@@ -1,4 +1,4 @@
-// Modified by Cedarflake for Kaze: receive Android shares from the original content provider.
+// Modified by Cedarflake for Kaze: keep incoming shares separate from the phone draft.
 import 'dart:async';
 
 import 'package:dart_mappable/dart_mappable.dart';
@@ -10,6 +10,7 @@ import 'package:localsend_app/config/refena.dart';
 import 'package:localsend_app/config/theme.dart';
 import 'package:localsend_app/gen/assets.gen.dart';
 import 'package:localsend_app/gen/strings.g.dart';
+import 'package:localsend_app/model/cross_file.dart';
 import 'package:localsend_app/pages/home_page.dart';
 import 'package:localsend_app/pages/home_page_controller.dart';
 import 'package:localsend_app/provider/animation_provider.dart';
@@ -274,8 +275,6 @@ Future<void> postInit(BuildContext context, Ref ref, bool appStart) async {
     }
   }
 
-  bool hasInitialShare = false;
-
   if (checkPlatform([TargetPlatform.android])) {
     if (appStart) {
       // A restored camera result or an unsized shared stream may live in the cache.
@@ -302,33 +301,22 @@ Future<void> postInit(BuildContext context, Ref ref, bool appStart) async {
   } else if (checkPlatformCanReceiveShareIntent()) {
     final shareHandler = ShareHandlerPlatform.instance;
 
-    if (appStart) {
-      final initialSharedPayload = await shareHandler.getInitialSharedMedia();
-      if (initialSharedPayload != null) {
-        hasInitialShare = true;
-        // ignore: unawaited_futures
-        ref.global.dispatchAsync(
-          _HandleShareIntentAction(
-            payload: initialSharedPayload,
-          ),
-        );
-      }
+    await _sharedMediaSubscription?.cancel();
+    final initial = appStart ? await shareHandler.getInitialSharedMedia() : null;
+    if (appStart && initial == null) await ref.global.dispatchAsync(ClearCacheAction());
+    void reportFailure(Object error, StackTrace stack) {
+      _logger.warning('Could not read shared items', error, stack);
+      if (context.mounted) context.showSnackBar(t.sendTab.shareFailed);
     }
 
-    _sharedMediaSubscription?.cancel(); // ignore: unawaited_futures
-    _sharedMediaSubscription = shareHandler.sharedMediaStream.listen((SharedMedia payload) async {
-      await ref.global.dispatchAsync(
-        _HandleShareIntentAction(
-          payload: payload,
-        ),
-      );
-    });
-  }
-
-  if (appStart && !hasInitialShare && checkPlatform([TargetPlatform.iOS])) {
-    // Clear cache on every app start.
-    // If we received a share intent, then don't clear it, otherwise the shared file will be lost.
-    ref.global.dispatchAsync(ClearCacheAction()); // ignore: unawaited_futures
+    // Subscribe while the initial attachments are being read, but preserve delivery order.
+    final first = initial == null ? null : ref.global.dispatchAsync(HandleIosShareAction(initial)).catchError(reportFailure);
+    _sharedMediaSubscription = shareHandler.sharedMediaStream
+        .asyncMap((payload) async {
+          await first;
+          await ref.global.dispatchAsync(HandleIosShareAction(payload));
+        })
+        .listen(null, onError: reportFailure);
   }
 
   final version = (await ref.future(versionProvider)).version;
@@ -382,28 +370,22 @@ class HandleAndroidShareAction extends AsyncGlobalAction {
   }
 }
 
-class _HandleShareIntentAction extends AsyncGlobalAction {
+class HandleIosShareAction extends AsyncGlobalAction {
   final SharedMedia payload;
 
-  _HandleShareIntentAction({
-    required this.payload,
-  });
+  HandleIosShareAction(this.payload);
 
   @override
   Future<void> reduce() async {
     final message = payload.content;
-    if (message != null && message.trim().isNotEmpty) {
-      ref.redux(selectedSendingFilesProvider).dispatch(AddMessageAction(message: message));
+    final seen = <String>{};
+    final files = <CrossFile>[
+      if (message != null && message.trim().isNotEmpty) messageFile(message),
+      for (final attachment in payload.attachments?.whereType<SharedAttachment>() ?? const <SharedAttachment>[])
+        if (seen.add(attachment.path)) await CrossFileConverters.convertSharedAttachment(attachment),
+    ];
+    if (files.isNotEmpty) {
+      ref.redux(homePageControllerProvider).dispatch(ChangeTabAction(HomeTab.send, sharedFiles: List.unmodifiable(files)));
     }
-    await ref
-        .redux(selectedSendingFilesProvider)
-        .dispatchAsync(
-          AddFilesAction(
-            files: payload.attachments?.where((a) => a != null).cast<SharedAttachment>() ?? <SharedAttachment>[],
-            converter: CrossFileConverters.convertSharedAttachment,
-          ),
-        );
-
-    ref.redux(homePageControllerProvider).dispatch(ChangeTabAction(HomeTab.send));
   }
 }

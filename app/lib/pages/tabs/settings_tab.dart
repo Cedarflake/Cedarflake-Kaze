@@ -492,9 +492,7 @@ class _SettingsSections extends StatelessWidget {
                           if (checkPlatformIsNotWaylandDesktop())
                             SettingsSwitch(
                               icon: Symbols.desktop_windows_rounded,
-                              label: defaultTargetPlatform == TargetPlatform.windows
-                                  ? t.settingsTab.general.saveWindowPlacementWindows
-                                  : t.settingsTab.general.saveWindowPlacement,
+                              label: t.settingsTab.general.saveWindowPlacementWindows,
                               value: vm.settings.saveWindowPlacement,
                               onChanged: (b) async {
                                 await settings.setSaveWindowPlacement(b);

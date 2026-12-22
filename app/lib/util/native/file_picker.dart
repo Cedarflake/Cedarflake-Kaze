@@ -1,4 +1,4 @@
-// Modified by Cedarflake for Kaze: Android camera, albums and filtered media sources.
+// Modified by Cedarflake for Kaze: mobile camera, albums and filtered media sources.
 import 'dart:async';
 
 import 'package:file_selector/file_selector.dart';
@@ -85,36 +85,25 @@ enum FilePickerOption {
     }
   }
 
-  static const androidSources = [camera, albums, images, audio, videos, otherFiles];
-  static const androidExtras = [text, clipboard, folder, app];
+  static List<FilePickerOption> mediaSources(TargetPlatform platform) => [
+    camera,
+    albums,
+    images,
+    videos,
+    audio,
+    if (platform == TargetPlatform.android) app,
+  ];
 
   static List<FilePickerOption> getOptionsForPlatform() {
-    if (checkPlatform([TargetPlatform.iOS])) {
-      // On iOS, picking from media is most common.
-      // The file app is very limited.
-      return [
-        FilePickerOption.media,
-        FilePickerOption.text,
-        FilePickerOption.clipboard,
-        FilePickerOption.file,
-        FilePickerOption.folder,
-      ];
-    } else if (checkPlatform([TargetPlatform.android])) {
-      return const [...androidSources, ...androidExtras];
-    } else {
-      // Desktop
-      return [
-        FilePickerOption.file,
-        FilePickerOption.folder,
-        FilePickerOption.text,
-        FilePickerOption.clipboard,
-      ];
+    if (defaultTargetPlatform.isKazeMobile) {
+      return [...mediaSources(defaultTargetPlatform), otherFiles, text, clipboard, folder];
     }
+    return const [file, folder, text, clipboard];
   }
 }
 
-// Android keeps a cross-category selection. A Windows pick starts a new batch.
-bool get _replaceSelection => defaultTargetPlatform == TargetPlatform.windows;
+// Phones combine sources, desktops replace a batch only after a successful pick.
+bool get _replaceSelection => checkPlatformIsDesktop();
 
 class PickFileAction extends AsyncGlobalAction {
   final FilePickerOption option;
@@ -222,7 +211,13 @@ Future<void> _pickFiles(BuildContext context, Ref ref, {String mimeType = '*/*'}
             );
       }
     } else {
-      final result = await openFiles();
+      final result = await openFiles(
+        acceptedTypeGroups: mimeType == 'audio/*' && defaultTargetPlatform == TargetPlatform.iOS
+            ? const [
+                XTypeGroup(uniformTypeIdentifiers: ['public.audio']),
+              ]
+            : const [],
+      );
       await ref
           .redux(selectedSendingFilesProvider)
           .dispatchAsync(

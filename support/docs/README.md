@@ -6,7 +6,7 @@
 
 ## Run Kaze
 
-The [product overview](../../README.md) describes Windows and Android. For a local build,
+The [product overview](../../README.md) describes sending and receiving files. For a local build,
 use the Flutter SDK in [`.fvmrc`](../../.fvmrc) and the Rust toolchain in
 [`rust-toolchain.toml`](../../rust-toolchain.toml). Follow the
 [toolchain guide](verification.md#toolchains-and-generation) for dependency and code generation commands.
@@ -19,8 +19,11 @@ flutter pub get --enforce-lockfile
 flutter run -d windows
 ```
 
-For Android, run `flutter devices` in the same directory, then `flutter run -d <device-id>`
-with the ID of the connected device. Use a second device on the same local network for
+Use `-d linux` or `-d macos` on those desktop hosts. For Android and iOS, run `flutter devices`
+in the same directory, then `flutter run -d <device-id>` with the ID of the connected device.
+Apple builds use CocoaPods. Configure your own signing team, app group and provisioning
+for the app and share extension before installing on a physical iPhone.
+Use a second device on the same local network for
 transfer checks. Kaze and LocalSend have separate profiles but share a default port.
 Run one receiver per port on each device.
 

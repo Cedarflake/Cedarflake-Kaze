@@ -1,5 +1,6 @@
 import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
+import 'package:localsend_app/util/native/platform_check.dart';
 import 'package:localsend_app/widget/animations/kaze_motion.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -10,7 +11,7 @@ class KazeScrollBehavior extends MaterialScrollBehavior {
   Widget buildScrollbar(BuildContext context, Widget child, ScrollableDetails details) {
     final decorated = super.buildScrollbar(context, child, details);
     final controller = details.controller;
-    if (getPlatform(context) != TargetPlatform.windows || controller == null || details.direction != AxisDirection.down) {
+    if (!getPlatform(context).isKazeDesktop || controller == null || details.direction != AxisDirection.down) {
       return decorated;
     }
     return _WheelScroll(controller: controller, child: decorated);

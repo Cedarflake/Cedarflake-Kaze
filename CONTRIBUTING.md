@@ -1,6 +1,6 @@
 # Contributing to Cedarflake Kaze
 
-Kaze targets Windows and Android. Read the [product overview](README.md) for the user
+Kaze shares one desktop workspace and one phone interface. Read the [product overview](README.md) for the user
 workflow and the [development guide](support/docs/README.md#run-kaze) to run it locally.
 
 Open a pull request against `Cedarflake/Cedarflake-Kaze` on `main`. Explain the change

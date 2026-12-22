@@ -36,7 +36,8 @@ Future<void> _clear(RootIsolateToken token) async {
     checkPlatform([TargetPlatform.iOS])
         ? PathProviderFoundation()
               .getContainerPath(
-                appGroupIdentifier: 'group.org.localsend.localsendApp',
+                // Modified by Cedarflake: only access Kaze's own share extension.
+                appGroupIdentifier: 'group.com.cedarflake.kaze',
               )
               .then((directoryPath) async {
                 if (directoryPath == null) {

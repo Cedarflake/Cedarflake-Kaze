@@ -6,6 +6,7 @@ import 'package:localsend_app/gen/strings.g.dart';
 import 'package:localsend_app/provider/settings_provider.dart';
 import 'package:localsend_app/provider/tv_provider.dart';
 import 'package:localsend_app/util/i18n.dart';
+import 'package:localsend_app/util/native/platform_check.dart';
 import 'package:localsend_app/widget/animations/kaze_motion.dart';
 import 'package:localsend_app/widget/kaze_scroll_behavior.dart';
 import 'package:localsend_app/widget/settings_section.dart';
@@ -34,7 +35,7 @@ class _LanguageSettingState extends State<LanguageSetting> {
   }
 
   Future<void> _showSheet() async {
-    final desktop = Theme.of(context).platform == TargetPlatform.windows;
+    final desktop = Theme.of(context).platform.isKazeDesktop;
     setState(() => _open = true);
     try {
       await showModalBottomSheet<void>(

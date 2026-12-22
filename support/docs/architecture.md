@@ -41,15 +41,17 @@ target directory for Flutter builds.
   behavior and `dart:io.Platform` for real OS calls. A Flutter test can simulate another platform.
   Keep platform capabilities behind `app/lib/util/native` and the platform hosts. Contain legacy
   Material interop for palettes and pickers in [plugin_material.dart](../../app/lib/util/ui/plugin_material.dart).
-- Windows Explorer arguments, drag and drop, paste and Android share intents feed the app's
-  selection and destination handling. A new Windows pick replaces the batch. Android allows
-  selections across categories. Keep receive-here requests out of the send selection.
+- [KazePlatform](../../app/lib/util/native/platform_check.dart) groups Windows, macOS and Linux
+  into the fixed desktop workspace with a rail and two panes. Android and iOS use the phone
+  navigator and sheets, including on wide screens. TV navigation retains its focus behavior.
+  A successful desktop pick, drop or paste replaces the batch. Phones allow selections across
+  categories. Keep Explorer receive-here requests out of the send selection.
 - The phone and desktop use the same [transfer controls](../../app/lib/widget/transfer_controls.dart)
   and [device rows](../../app/lib/widget/list_tile/device_list_tile.dart). The phone keeps media access
-  behind explicit source actions. Android share intents carry a separate selection on `HomePageVm`.
+  behind explicit source actions. Android intents and iOS shares carry a separate selection on `HomePageVm`.
   Only the share that opened the current sheet may dismiss it. Background completion must preserve
-  any in-app draft. The phone waits for the foreground service to start or for delivery to finish
-  before returning to the source app.
+  any in-app draft. Android can return to the source once the foreground service starts.
+  iOS keeps the sheet in Kaze while the transfer is in progress.
 
 ## Isolates and lifetimes
 

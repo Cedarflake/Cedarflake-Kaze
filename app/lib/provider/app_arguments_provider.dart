@@ -1,12 +1,12 @@
 // Modified by Cedarflake for Kaze: separate Explorer receive actions from outgoing files.
 import 'dart:async';
 
-import 'package:flutter/foundation.dart';
 import 'package:localsend_app/gen/strings.g.dart';
 import 'package:localsend_app/pages/home_page.dart';
 import 'package:localsend_app/pages/home_page_controller.dart';
 import 'package:localsend_app/provider/next_receive_folder_provider.dart';
 import 'package:localsend_app/provider/selection/selected_sending_files_provider.dart';
+import 'package:localsend_app/util/native/platform_check.dart';
 import 'package:localsend_app/util/ui/snackbar.dart';
 import 'package:localsend_app/widget/dialogs/loading_dialog.dart';
 import 'package:material_ui/material_ui.dart';
@@ -67,7 +67,7 @@ class HandleAppStartArgumentsAction extends AsyncGlobalAction {
     try {
       final filesAdded = await ref
           .redux(selectedSendingFilesProvider)
-          .dispatchAsyncTakeResult(LoadSelectionFromArgsAction(args, replace: defaultTargetPlatform == TargetPlatform.windows));
+          .dispatchAsyncTakeResult(LoadSelectionFromArgsAction(args, replace: checkPlatformIsDesktop()));
       if (filesAdded) {
         ref.redux(homePageControllerProvider).dispatch(ChangeTabAction(HomeTab.send));
       }

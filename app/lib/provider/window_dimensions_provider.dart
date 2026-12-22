@@ -1,4 +1,4 @@
-// Modified by Cedarflake for Kaze: restore only the position of the fixed Windows frame.
+// Modified by Cedarflake for Kaze: restore only the position of the fixed desktop frame.
 import 'dart:ui';
 
 import 'package:flutter/foundation.dart';
@@ -22,9 +22,6 @@ final windowDimensionProvider = Provider<WindowDimensionsController>((ref) {
   return WindowDimensionsController(ref.read(persistenceProvider));
 });
 
-const Size _minimalSize = Size(400, 500);
-const Size _defaultSize = Size(900, 600);
-
 class WindowDimensionsController {
   final PersistenceService _service;
 
@@ -32,24 +29,17 @@ class WindowDimensionsController {
 
   bool get _usesNativeWindowFrameAutosave => defaultTargetPlatform == TargetPlatform.macOS && !_service.isPortableMode();
 
-  /// Sets window position & size according to saved settings.
+  /// The host fixes the content size. Never restore a previous version's narrow frame.
   Future<void> initDimensionsConfiguration() async {
     final useSavedPlacement = _service.getSaveWindowPlacement();
-    if (defaultTargetPlatform == TargetPlatform.windows) {
-      final position = useSavedPlacement ? _service.getWindowLastDimensions()?.position : null;
-      await _positionWindowsFrame(position);
-      return;
+    final restored = _usesNativeWindowFrameAutosave && useSavedPlacement && await macos_channel.restoreWindowFrame();
+    if (!restored) {
+      await _positionDesktopFrame(useSavedPlacement ? _service.getWindowLastDimensions()?.position : null);
     }
-
-    await WindowManager.instance.setMinimumSize(_minimalSize);
-    if (_usesNativeWindowFrameAutosave) {
-      await _restoreNativeDimensions(useSavedPlacement: useSavedPlacement);
-    } else {
-      await _restorePersistedDimensions(useSavedPlacement: useSavedPlacement);
-    }
+    await configureWindowFrameAutosave(enabled: useSavedPlacement);
   }
 
-  Future<void> _positionWindowsFrame(Offset? position) async {
+  Future<void> _positionDesktopFrame(Offset? position) async {
     final window = WindowManager.instance;
     if (position != null) {
       final frame = position & await window.getSize();
@@ -65,40 +55,10 @@ class WindowDimensionsController {
     await window.center();
   }
 
-  Future<void> _restorePersistedDimensions({required bool useSavedPlacement}) async {
-    final persistedDimensions = _service.getWindowLastDimensions();
-    if (useSavedPlacement && persistedDimensions != null && await isInScreenBounds(persistedDimensions.position, persistedDimensions.size)) {
-      await _applyDimensions(persistedDimensions);
-    } else {
-      await _setDefaultDimensions();
-    }
-  }
-
-  Future<void> _restoreNativeDimensions({required bool useSavedPlacement}) async {
-    final restored = useSavedPlacement && await macos_channel.restoreWindowFrame();
-    if (!restored) {
-      // Migrate placement saved by earlier versions when AppKit has no saved frame.
-      await _restorePersistedDimensions(useSavedPlacement: useSavedPlacement);
-    }
-    await configureWindowFrameAutosave(enabled: useSavedPlacement);
-  }
-
   Future<void> configureWindowFrameAutosave({required bool enabled}) async {
     if (_usesNativeWindowFrameAutosave) {
       await macos_channel.configureWindowFrameAutosave(enabled: enabled);
     }
-  }
-
-  Future<void> _applyDimensions(WindowDimensions dimensions) async {
-    await WindowManager.instance.setSize(dimensions.size);
-    await WindowManager.instance.setPosition(dimensions.position);
-  }
-
-  Future<void> _setDefaultDimensions() async {
-    final primaryDisplay = await ScreenRetriever.instance.getPrimaryDisplay();
-    final hasEnoughWidthForDefaultSize = primaryDisplay.digestedSize.width >= 1200;
-    await WindowManager.instance.setSize(hasEnoughWidthForDefaultSize ? _defaultSize : _minimalSize);
-    await WindowManager.instance.center();
   }
 
   Future<bool> isInScreenBounds(Offset windowPosition, [Size? windowSize]) async {

@@ -1,4 +1,4 @@
-// Modified by Cedarflake for Kaze: cover fixed Windows placement.
+// Modified by Cedarflake for Kaze: cover fixed desktop placement.
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -41,8 +41,7 @@ void main() {
     messenger.setMockMethodCallHandler(windowChannel, (call) async {
       windowCalls.add(call);
       if (call.method == 'getBounds') {
-        final desktop = defaultTargetPlatform == TargetPlatform.windows;
-        return {'x': 0.0, 'y': 0.0, 'width': desktop ? 1000.0 : 900.0, 'height': desktop ? 680.0 : 600.0};
+        return {'x': 0.0, 'y': 0.0, 'width': 1000.0, 'height': 680.0};
       }
       return null;
     });
@@ -75,32 +74,34 @@ void main() {
     messenger.setMockMethodCallHandler(screenChannel, null);
   });
 
-  test('Windows restores only the position of a previously narrow window', () async {
-    debugDefaultTargetPlatformOverride = TargetPlatform.windows;
-    when(persistence.getWindowLastDimensions()).thenReturn(WindowDimensions(position: const Offset(80, 60), size: const Size(400, 500)));
+  for (final platform in [TargetPlatform.windows, TargetPlatform.linux]) {
+    test('$platform restores only the position of a previously narrow window', () async {
+      debugDefaultTargetPlatformOverride = platform;
+      when(persistence.getWindowLastDimensions()).thenReturn(WindowDimensions(position: const Offset(80, 60), size: const Size(400, 500)));
 
-    await WindowDimensionsController(persistence).initDimensionsConfiguration();
+      await WindowDimensionsController(persistence).initDimensionsConfiguration();
 
-    expect(windowCalls.map((call) => call.method), ['getBounds', 'setBounds']);
-    final placement = windowCalls.last.arguments as Map;
-    expect(placement['x'], 80.0);
-    expect(placement['y'], 60.0);
-    expect(placement['width'], isNull);
-    expect(placement['height'], isNull);
-  });
+      expect(windowCalls.map((call) => call.method), ['getBounds', 'setBounds']);
+      final placement = windowCalls.last.arguments as Map;
+      expect(placement['x'], 80.0);
+      expect(placement['y'], 60.0);
+      expect(placement['width'], isNull);
+      expect(placement['height'], isNull);
+    });
 
-  test('Windows centers the fixed frame if only the old narrow frame would fit', () async {
-    debugDefaultTargetPlatformOverride = TargetPlatform.windows;
-    when(persistence.getWindowLastDimensions()).thenReturn(WindowDimensions(position: const Offset(960, 60), size: const Size(400, 500)));
+    test('$platform centers the fixed frame if only the old narrow frame would fit', () async {
+      debugDefaultTargetPlatformOverride = platform;
+      when(persistence.getWindowLastDimensions()).thenReturn(WindowDimensions(position: const Offset(960, 60), size: const Size(400, 500)));
 
-    await WindowDimensionsController(persistence).initDimensionsConfiguration();
+      await WindowDimensionsController(persistence).initDimensionsConfiguration();
 
-    final placement = windowCalls.last.arguments as Map;
-    expect(placement['x'], 220.0);
-    expect(placement['y'], 110.0);
-    expect(placement['width'], isNull);
-    expect(placement['height'], isNull);
-  });
+      final placement = windowCalls.last.arguments as Map;
+      expect(placement['x'], 220.0);
+      expect(placement['y'], 110.0);
+      expect(placement['width'], isNull);
+      expect(placement['height'], isNull);
+    });
+  }
 
   test('macOS native frame wins over a legacy saved frame', () async {
     nativeRestoreResult = true;
@@ -109,7 +110,7 @@ void main() {
 
     expect(nativeCalls.map((call) => call.method), ['restoreWindowFrame', 'configureWindowFrameAutosave']);
     expect(nativeCalls.last.arguments, {'enabled': true});
-    expect(windowCalls.map((call) => call.method), ['setMinimumSize']);
+    expect(windowCalls, isEmpty);
     verifyNever(persistence.getWindowLastDimensions());
     expect(screenCalls, isEmpty);
   });
@@ -121,18 +122,12 @@ void main() {
 
     await WindowDimensionsController(persistence).initDimensionsConfiguration();
 
-    expect(screenCalls.map((call) => call.method), [
-      'getAllDisplays',
-      'getPrimaryDisplay',
-      'getPrimaryDisplay',
-      'getAllDisplays',
-      'getCursorScreenPoint',
-    ]);
-    expect(windowCalls.map((call) => call.method), ['setMinimumSize', 'setBounds', 'getBounds', 'setBounds']);
-    expect((windowCalls[1].arguments as Map)['width'], 900.0);
-    expect((windowCalls[1].arguments as Map)['height'], 600.0);
-    expect((windowCalls[3].arguments as Map)['x'], 270.0);
-    expect((windowCalls[3].arguments as Map)['y'], 150.0);
+    expect(windowCalls.where((call) => call.method == 'setBounds'), hasLength(1));
+    final placement = windowCalls.last.arguments as Map;
+    expect(placement['x'], 220.0);
+    expect(placement['y'], 110.0);
+    expect(placement['width'], isNull);
+    expect(placement['height'], isNull);
     expect(nativeCalls.map((call) => call.method), ['restoreWindowFrame', 'configureWindowFrameAutosave']);
   });
 
@@ -140,11 +135,11 @@ void main() {
     await WindowDimensionsController(persistence).initDimensionsConfiguration();
 
     expect(nativeCalls.map((call) => call.method), ['restoreWindowFrame', 'configureWindowFrameAutosave']);
-    expect(windowCalls.map((call) => call.method), ['setMinimumSize', 'setBounds', 'setBounds']);
-    expect((windowCalls[1].arguments as Map)['width'], legacyFrame.size.width);
-    expect((windowCalls[1].arguments as Map)['height'], legacyFrame.size.height);
-    expect((windowCalls[2].arguments as Map)['x'], legacyFrame.position.dx);
-    expect((windowCalls[2].arguments as Map)['y'], legacyFrame.position.dy);
+    expect(windowCalls.map((call) => call.method), ['getBounds', 'setBounds']);
+    expect((windowCalls[1].arguments as Map)['width'], isNull);
+    expect((windowCalls[1].arguments as Map)['height'], isNull);
+    expect((windowCalls.last.arguments as Map)['x'], legacyFrame.position.dx);
+    expect((windowCalls.last.arguments as Map)['y'], legacyFrame.position.dy);
     expect(screenCalls.map((call) => call.method), ['getAllDisplays']);
   });
 
@@ -183,8 +178,8 @@ void main() {
 
     expect(nativeCalls, isEmpty);
     expect(screenCalls.map((call) => call.method), ['getAllDisplays']);
-    expect(windowCalls.map((call) => call.method), ['setMinimumSize', 'setBounds', 'setBounds']);
-    expect((windowCalls[2].arguments as Map)['x'], legacyFrame.position.dx);
-    expect((windowCalls[2].arguments as Map)['y'], legacyFrame.position.dy);
+    expect(windowCalls.map((call) => call.method), ['getBounds', 'setBounds']);
+    expect((windowCalls.last.arguments as Map)['x'], legacyFrame.position.dx);
+    expect((windowCalls.last.arguments as Map)['y'], legacyFrame.position.dy);
   });
 }

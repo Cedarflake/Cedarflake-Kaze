@@ -160,9 +160,16 @@ class AppDelegate: FlutterAppDelegate {
                 result(FlutterError(code: "WINDOW_UNAVAILABLE", message: "Main window is unavailable", details: nil))
                 return
             }
-            result(window.setFrameUsingName("LocalSendMainWindow"))
+            // Modified by Cedarflake: restore the origin without resizing the fixed Kaze workspace.
+            let size = window.frame.size
+            let restored = window.setFrameUsingName("KazeMainWindow")
+            if restored && window.frame.size != size {
+                let frame = NSRect(origin: window.frame.origin, size: size)
+                window.setFrame(window.constrainFrameRect(frame, to: window.screen), display: true)
+            }
+            result(restored)
         case "configureWindowFrameAutosave":
-            let windowFrameStorageName = "LocalSendMainWindow"
+            let windowFrameStorageName = "KazeMainWindow"
             guard let arguments = call.arguments as? [String: Any],
                   let enabled = arguments["enabled"] as? Bool else {
                 result(FlutterError(code: "INVALID_ARGUMENT", message: "Expected window frame autosave options", details: nil))

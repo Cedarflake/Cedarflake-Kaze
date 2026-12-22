@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import 'package:localsend_app/util/native/platform_check.dart';
 import 'package:material_ui/material_ui.dart';
 
 class WorkspaceSurface extends StatelessWidget {
@@ -9,7 +10,7 @@ class WorkspaceSurface extends StatelessWidget {
   final Widget child;
 
   static bool isCompact(BuildContext context) {
-    if (Theme.of(context).platform == TargetPlatform.windows) return false;
+    if (Theme.of(context).platform.isKazeDesktop) return false;
     final size = MediaQuery.sizeOf(context);
     return size.width < 600 || size.height < 480;
   }
@@ -17,7 +18,7 @@ class WorkspaceSurface extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final compact = theme.platform == TargetPlatform.android || isCompact(context);
+    final compact = theme.platform.isKazeMobile || isCompact(context);
     final canvas = compact ? theme.colorScheme.surface : theme.colorScheme.surfaceBright;
     return Material(
       key: ValueKey('$name-surface'),
@@ -53,7 +54,7 @@ class WorkspaceBody extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    if (theme.platform == TargetPlatform.android) {
+    if (theme.platform.isKazeMobile) {
       return CustomScrollView(
         slivers: [
           SliverAppBar.medium(

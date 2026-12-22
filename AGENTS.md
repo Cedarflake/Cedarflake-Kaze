@@ -1,7 +1,7 @@
 # Cedarflake Kaze · 代理工作规范
 
-Kaze 是 Cedarflake 独立维护的 LocalSend 分支，当前面向 Windows 和 Android。
-沿用 LocalSend 的协议、Rust 引擎和工作区结构。其他平台代码和打包脚本仅供参考。
+Kaze 是 Cedarflake 独立维护的 LocalSend 分支，沿用 LocalSend 的协议、Rust 引擎和工作区结构。
+Windows、macOS 和 Linux 共用桌面界面，Android 和 iOS 共用手机界面。发布范围见[打包验证](support/docs/verification.md#packaging-checks)。
 给 LocalSend 投稿时另读[上游贡献要求](https://github.com/localsend/localsend/blob/main/CONTRIBUTING.md)。
 
 ## 从哪里开始
@@ -48,14 +48,14 @@ Kaze 是 Cedarflake 独立维护的 LocalSend 分支，当前面向 Windows 和 
 ## Kaze 界面开发
 
 - **优先使用现成组件。** 先看已有页面和[共享主题](app/lib/config/theme.dart)。使用 `material_ui`，
-  Windows 导轨沿用 `material_navigation`。插件需要的旧版 Material 类型集中在兼容边界。
+  桌面导轨沿用 `material_navigation`。插件需要的旧版 Material 类型集中在兼容边界。
   输入框、搜索栏、菜单、对话框和导航优先使用对应组件及其内置状态和动效。
 - **先核对依据。** 新增或实质改变组件、拿不准交互或平台行为时，查阅 Material 3、Flutter、Android
   或目标平台的官方文档与示例，核对锁定版本的源码、默认值和可选配置。示例无法访问时说明依据的范围。
   普通尺寸微调可沿用已核实的结论。
 - 依次考虑共享组件、主题、配置、组合和公开扩展点。仍有缺口时，先说明现有选项及局限并附依据，
   只自定义缺失的部分。保留键盘、焦点提示、无障碍语义、触控范围和状态反馈。
-- 先在实际页面验证一个完整操作，再推广新模式。Windows 保持固定大小的桌面窗口、导轨和双栏传输布局，
+- 先在实际页面验证一个完整操作，再推广新模式。桌面端保持固定大小的窗口、导轨和双栏传输布局，
   手机单独处理紧凑布局。检查相关的空态、长内容、输入焦点、深浅色和状态切换。
 - 沿用现有动效和滚动行为。过渡中途反向或取消时保持位置连续，尊重减少动态效果的偏好。
   进度更新时保留焦点和滚动位置，避免逐帧重建整个文件列表。

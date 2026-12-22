@@ -66,6 +66,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:mockito/mockito.dart';
 import 'package:refena_flutter/addons.dart';
 import 'package:refena_flutter/refena_flutter.dart';
+import 'package:share_handler/share_handler.dart';
 import 'package:system_date_time_format/system_date_time_format.dart';
 
 import '../mocks.mocks.dart';
@@ -304,8 +305,10 @@ Widget workspaceFixture(
 }
 
 void main() {
+  const phones = TargetPlatformVariant({TargetPlatform.android, TargetPlatform.iOS});
+
   testWidgets('the first frame is the transfer workspace and local details never replace the rail', (tester) async {
-    await tester.pumpWidget(workspaceFixture(TargetPlatform.windows, []));
+    await tester.pumpWidget(workspaceFixture(defaultTargetPlatform, []));
     expect(find.byType(TransferWorkspace), findsOneWidget);
     expect(find.byType(ReceiveTab), findsNothing);
     expect(find.text(t.sendTab.selection.empty), findsOneWidget);
@@ -330,10 +333,10 @@ void main() {
     expect(find.text(_ips.first), findsNothing);
     expect(find.byType(nav.NavigationRail), findsOneWidget);
     expect(tester.takeException(), isNull);
-  });
+  }, variant: TargetPlatformVariant.desktop());
 
   testWidgets('rail selection is immediate and a quick second choice replaces the pending destination', (tester) async {
-    await tester.pumpWidget(workspaceFixture(TargetPlatform.windows, []));
+    await tester.pumpWidget(workspaceFixture(defaultTargetPlatform, []));
     await tester.pumpAndSettle();
     final rail = find.byType(nav.NavigationRail);
     final page = find.byType(DestinationTransition);
@@ -350,7 +353,7 @@ void main() {
     expect(find.byType(TransferWorkspace), findsNothing);
     expect(find.byType(SettingsDisclosure), findsOneWidget);
     expect(opacity(), 1);
-  });
+  }, variant: TargetPlatformVariant.desktop());
 
   testWidgets('disabled animations switch the content on the next frame', (tester) async {
     await tester.pumpWidget(workspaceFixture(TargetPlatform.windows, [], animations: false));
@@ -475,7 +478,7 @@ void main() {
   });
 
   testWidgets('history uses the settings canvas and does not offer to clear an empty list', (tester) async {
-    await tester.pumpWidget(workspaceFixture(TargetPlatform.windows, []));
+    await tester.pumpWidget(workspaceFixture(defaultTargetPlatform, []));
     final transfer = tester.widget<Material>(find.byKey(const ValueKey('transfer-surface')));
     final devices = tester.widget<Material>(find.byKey(const ValueKey('devices-surface')));
     final railColor = tester.widget<nav.NavigationRail>(find.byType(nav.NavigationRail)).backgroundColor;
@@ -500,7 +503,7 @@ void main() {
     expect(tester.getRect(settings), bounds);
     expect(tester.widget<Material>(settings).color, history.color);
     expect(tester.widget<Material>(settings).borderRadius, history.borderRadius);
-  });
+  }, variant: TargetPlatformVariant.desktop());
 
   testWidgets('only the current batch appears in the workspace while the rail keeps earlier receipts', (tester) async {
     const channel = MethodChannel('system_date_time_format');
@@ -632,7 +635,7 @@ void main() {
   });
 
   testWidgets('the desktop language sheet dismisses by its handle or scrim without changing language', (tester) async {
-    await tester.pumpWidget(workspaceFixture(TargetPlatform.windows, []));
+    await tester.pumpWidget(workspaceFixture(defaultTargetPlatform, []));
     await tester.tap(find.text(t.settingsTab.title));
     await tester.pumpAndSettle();
     final row = find.byType(LanguageSetting);
@@ -651,7 +654,7 @@ void main() {
       expect(sheet, findsNothing);
       expect(tester.element(row).read(settingsProvider).locale, current);
     }
-  });
+  }, variant: TargetPlatformVariant.desktop());
 
   testWidgets('desktop language sheet uses the Material width, stays bottom centered and applies a search result in place', (tester) async {
     tester.view.devicePixelRatio = 1;
@@ -862,6 +865,7 @@ void main() {
   });
 
   testWidgets('phone opens its shared chooser without reading the library or requesting photo access', (tester) async {
+    final platform = defaultTargetPlatform;
     const channel = MethodChannel('com.fluttercandies/photo_manager');
     final calls = <String>[];
     tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(channel, (call) async {
@@ -871,7 +875,7 @@ void main() {
     tester.view.devicePixelRatio = 1;
     tester.view.physicalSize = const Size(390, 844);
     addTearDown(tester.view.reset);
-    await tester.pumpWidget(workspaceFixture(TargetPlatform.android, []));
+    await tester.pumpWidget(workspaceFixture(platform, []));
     await tester.pumpAndSettle();
     expect(find.text(t.sendTab.picker.camera), findsNothing);
     final axis = tester.getCenter(find.byTooltip(t.sendTab.mobile.newDevice)).dx;
@@ -885,7 +889,18 @@ void main() {
     for (int index = 0; index < 2; index++) {
       expect(tester.getCenter(arrows.at(index)).dx, closeTo(axis, .5));
     }
-    for (final option in [...FilePickerOption.androidSources, ...FilePickerOption.androidExtras]) {
+    for (final option in [
+      FilePickerOption.camera,
+      FilePickerOption.albums,
+      FilePickerOption.images,
+      FilePickerOption.audio,
+      FilePickerOption.videos,
+      FilePickerOption.otherFiles,
+      FilePickerOption.text,
+      FilePickerOption.clipboard,
+      FilePickerOption.folder,
+      if (platform == TargetPlatform.android) FilePickerOption.app,
+    ]) {
       final label = switch (option) {
         FilePickerOption.otherFiles => t.sendTab.mobile.browse,
         FilePickerOption.folder => t.sendTab.mobile.folder,
@@ -893,12 +908,16 @@ void main() {
       };
       expect(find.text(label).hitTestable(), findsOneWidget);
     }
+    if (platform == TargetPlatform.iOS) expect(find.text(FilePickerOption.app.label), findsNothing);
     expect(calls, isEmpty);
-  });
+  }, variant: phones);
 
   for (final (platform, size) in [
     (TargetPlatform.android, const Size(360, 720)),
+    (TargetPlatform.iOS, const Size(390, 844)),
     (TargetPlatform.windows, const Size(1000, 680)),
+    (TargetPlatform.macOS, const Size(1000, 680)),
+    (TargetPlatform.linux, const Size(1000, 680)),
   ]) {
     testWidgets('transfer layout at $size on $platform keeps selection and device actions reachable', (tester) async {
       tester.view.devicePixelRatio = 1;
@@ -910,11 +929,13 @@ void main() {
       await tester.pumpWidget(workspaceFixture(platform, [file]));
       await tester.pumpAndSettle();
       expect(find.text(_peer.alias), findsOneWidget);
-      expect(find.byType(nav.NavigationRail), platform == TargetPlatform.windows ? findsOneWidget : findsNothing);
+      final desktop = [TargetPlatform.windows, TargetPlatform.linux, TargetPlatform.macOS].contains(platform);
+      expect(find.byType(ReceiveTab), findsNothing);
+      expect(find.byType(nav.NavigationRail), desktop ? findsOneWidget : findsNothing);
       expect(find.byType(nav.NavigationBar), findsNothing);
       expect(find.text(t.sendTab.chooseDevice), findsOneWidget);
       expect(find.byTooltip(t.general.edit), findsNothing);
-      if (platform == TargetPlatform.windows) {
+      if (desktop) {
         expect(find.text(t.sendTab.picker.camera), findsNothing);
         expect(find.text('2.0 KB'), findsOneWidget);
         expect(find.byTooltip(t.sendTab.selection.remove).hitTestable(), findsOneWidget);
@@ -936,7 +957,7 @@ void main() {
         expect(find.text('notes.txt'), findsOneWidget);
       }
       expect(tester.takeException(), isNull);
-    });
+    }, variant: TargetPlatformVariant.only(platform));
   }
 
   for (final brightness in Brightness.values) {
@@ -995,10 +1016,11 @@ void main() {
   });
 
   testWidgets('history and settings are secondary phone pages with system Back, even after resizing', (tester) async {
+    final platform = defaultTargetPlatform;
     tester.view.devicePixelRatio = 1;
     tester.view.physicalSize = const Size(390, 844);
     addTearDown(tester.view.reset);
-    await tester.pumpWidget(workspaceFixture(TargetPlatform.android, [], liveSelection: true));
+    await tester.pumpWidget(workspaceFixture(platform, [], liveSelection: true));
     await tester.pumpAndSettle();
     final ref = tester.element(find.byType(TransferWorkspace)).ref;
     ref.redux(selectedSendingFilesProvider).dispatch(AddMessageAction(message: 'kept'));
@@ -1019,7 +1041,7 @@ void main() {
     await tester.pageBack();
     await tester.pumpAndSettle();
     expect(find.textContaining(t.sendTab.mobile.selected(n: 1)), findsOneWidget);
-  });
+  }, variant: phones);
 
   testWidgets('device first opens a picker, Back keeps the draft and sending is explicit', (tester) async {
     tester.view.devicePixelRatio = 1;
@@ -1062,16 +1084,21 @@ void main() {
     expect(ref.read(selectedSendingFilesProvider), isEmpty);
   });
 
-  testWidgets('a new Android share replaces only the external batch and Back keeps the in-app draft', (tester) async {
+  testWidgets('a new share replaces only the external batch and Back keeps the in-app draft', (tester) async {
+    final platform = defaultTargetPlatform;
     tester.view.devicePixelRatio = 1;
     tester.view.physicalSize = const Size(390, 844);
     addTearDown(tester.view.reset);
-    await tester.pumpWidget(workspaceFixture(TargetPlatform.android, [], liveSelection: true));
+    await tester.pumpWidget(workspaceFixture(platform, [], liveSelection: true));
     await tester.pumpAndSettle();
     final ref = tester.element(find.byType(TransferWorkspace)).ref;
     ref.redux(selectedSendingFilesProvider).dispatch(AddMessageAction(message: 'private draft'));
     for (final text in ['one', 'two']) {
-      await ref.global.dispatchAsync(HandleAndroidShareAction(AndroidShare.fromMap({'text': text, 'files': [], 'skipped': 0})));
+      if (platform == TargetPlatform.iOS) {
+        await ref.global.dispatchAsync(HandleIosShareAction(SharedMedia(content: text)));
+      } else {
+        await ref.global.dispatchAsync(HandleAndroidShareAction(AndroidShare.fromMap({'text': text, 'files': [], 'skipped': 0})));
+      }
       await tester.pumpAndSettle();
       expect(find.byType(BottomSheet), findsOneWidget);
       expect(find.text(text), findsOneWidget);
@@ -1083,7 +1110,7 @@ void main() {
     expect(ref.read(homePageControllerProvider).sharedFiles, isNull);
     expect(find.byType(BottomSheet), findsNothing);
     expect(String.fromCharCodes(ref.read(selectedSendingFilesProvider).single.bytes!), 'private draft');
-  });
+  }, variant: phones);
 
   testWidgets('empty device actions align with the title and hints stay centered', (tester) async {
     tester.view.devicePixelRatio = 1;

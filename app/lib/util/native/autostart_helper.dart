@@ -3,7 +3,6 @@ import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:localsend_app/util/native/macos_channel.dart';
 import 'package:logging/logging.dart';
-import 'package:package_info_plus/package_info_plus.dart';
 import 'package:win32_registry/win32_registry.dart';
 
 const startHiddenFlag = '--hidden';
@@ -12,21 +11,19 @@ final _logger = Logger('AutoStartHelper');
 
 Future<bool> enableAutoStart({required bool startHidden}) async {
   try {
-    final packageInfo = await PackageInfo.fromPlatform();
     switch (defaultTargetPlatform) {
       case TargetPlatform.linux:
         String contents =
             '''
 [Desktop Entry]
 Type=Application
-Name=${packageInfo.appName}
-Comment=${packageInfo.appName} startup script
-Icon=${packageInfo.packageName}
-Exec=${Platform.resolvedExecutable}${startHidden ? ' $startHiddenFlag' : ''}
+Name=Cedarflake Kaze
+Icon=com.cedarflake.kaze
+Exec="${Platform.resolvedExecutable}"${startHidden ? ' $startHiddenFlag' : ''}
 StartupNotify=false
 Terminal=false
 ''';
-        final file = File(_getLinuxFilePath(packageInfo.packageName));
+        final file = File(_getLinuxFilePath());
         if (!file.parent.existsSync()) {
           file.parent.createSync(recursive: true);
         }
@@ -55,10 +52,9 @@ Terminal=false
 
 Future<bool> disableAutoStart() async {
   try {
-    final packageInfo = await PackageInfo.fromPlatform();
     switch (defaultTargetPlatform) {
       case TargetPlatform.linux:
-        final file = File(_getLinuxFilePath(packageInfo.packageName));
+        final file = File(_getLinuxFilePath());
         if (file.existsSync()) {
           file.deleteSync();
         }
@@ -80,10 +76,9 @@ Future<bool> disableAutoStart() async {
 }
 
 Future<bool> isAutoStartEnabled() async {
-  final packageInfo = await PackageInfo.fromPlatform();
   switch (defaultTargetPlatform) {
     case TargetPlatform.linux:
-      return File(_getLinuxFilePath(packageInfo.packageName)).existsSync();
+      return File(_getLinuxFilePath()).existsSync();
     case TargetPlatform.macOS:
       return await getLaunchAtLogin();
     case TargetPlatform.windows:
@@ -94,10 +89,9 @@ Future<bool> isAutoStartEnabled() async {
 }
 
 Future<bool> isAutoStartHidden() async {
-  final packageInfo = await PackageInfo.fromPlatform();
   switch (defaultTargetPlatform) {
     case TargetPlatform.linux:
-      final file = File(_getLinuxFilePath(packageInfo.packageName));
+      final file = File(_getLinuxFilePath());
       if (!file.existsSync()) {
         return false;
       }
@@ -122,10 +116,10 @@ RegistryKey _getWindowsRegistryKey() {
   );
 }
 
-String _getLinuxFilePath(String appName) {
+String _getLinuxFilePath() {
   // XDG base directory paths must be absolute; unset, empty, or relative values fall back to $HOME/.config.
   // https://specifications.freedesktop.org/basedir/latest/#basics
   final configHome = Platform.environment['XDG_CONFIG_HOME'];
   final base = configHome == null || configHome.isEmpty || !Directory(configHome).isAbsolute ? '${Platform.environment['HOME']}/.config' : configHome;
-  return '$base/autostart/$appName.desktop';
+  return '$base/autostart/com.cedarflake.kaze.desktop';
 }

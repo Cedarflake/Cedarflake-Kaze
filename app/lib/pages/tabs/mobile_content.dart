@@ -111,14 +111,7 @@ class _ContentSheet extends StatelessWidget {
                           spacing: 8,
                           runSpacing: 4,
                           children: [
-                            for (final option in const [
-                              FilePickerOption.camera,
-                              FilePickerOption.albums,
-                              FilePickerOption.images,
-                              FilePickerOption.videos,
-                              FilePickerOption.audio,
-                              FilePickerOption.app,
-                            ])
+                            for (final option in FilePickerOption.mediaSources(theme.platform))
                               SizedBox(
                                 width: width,
                                 child: TransferSourceButton(option: option, compact: true, onPick: (source) => _pick(context, source)),

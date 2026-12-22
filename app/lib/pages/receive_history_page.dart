@@ -126,7 +126,7 @@ class ReceiveHistoryPage extends StatelessWidget {
   }
 
   Widget _entry(BuildContext context, ReceiveHistoryEntry entry) {
-    final android = Theme.of(context).platform == TargetPlatform.android;
+    final mobile = Theme.of(context).platform.isKazeMobile;
     final caption = Theme.of(context).textTheme.bodySmall?.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant);
     // The same corners as the thumbnail, which the focus highlight and ring hug.
     const borderRadius = BorderRadius.all(Radius.circular(10));
@@ -173,7 +173,7 @@ class ReceiveHistoryPage extends StatelessWidget {
         child: TvFocusRing(
           shape: const RoundedRectangleBorder(borderRadius: borderRadius),
           child: Row(
-            crossAxisAlignment: android ? CrossAxisAlignment.center : CrossAxisAlignment.start,
+            crossAxisAlignment: mobile ? CrossAxisAlignment.center : CrossAxisAlignment.start,
             children: [
               FilePathThumbnail(
                 path: entry.path,
@@ -192,7 +192,7 @@ class ReceiveHistoryPage extends StatelessWidget {
                       overflow: TextOverflow.fade,
                       softWrap: false,
                     ),
-                    if (android) ...[
+                    if (mobile) ...[
                       Text(entry.senderAlias, maxLines: 1, overflow: TextOverflow.ellipsis, style: caption),
                       Text('${entry.timestampString(context)} · ${entry.fileSize.asReadableFileSize}', style: caption),
                     ] else

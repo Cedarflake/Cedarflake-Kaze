@@ -8,6 +8,7 @@ import 'package:localsend_app/provider/local_ip_provider.dart';
 import 'package:localsend_app/provider/network/server/server_provider.dart';
 import 'package:localsend_app/provider/settings_provider.dart';
 import 'package:localsend_app/provider/whats_new_provider.dart';
+import 'package:localsend_app/util/native/platform_check.dart';
 import 'package:localsend_app/util/ui/snackbar.dart';
 import 'package:localsend_app/widget/animations/kaze_motion.dart';
 import 'package:localsend_app/widget/dialogs/whats_new_dialog.dart';
@@ -52,7 +53,7 @@ class ReceiverStatusButton extends StatelessWidget {
             ),
           );
 
-    if (Theme.of(context).platform == TargetPlatform.android || width < 600) {
+    if (Theme.of(context).platform.isKazeMobile || width < 600) {
       Future<void> showDetails() async {
         final settings = await showModalBottomSheet<bool>(
           context: context,
@@ -67,7 +68,7 @@ class ReceiverStatusButton extends StatelessWidget {
         if (settings == true && context.mounted) onSettings();
       }
 
-      if (Theme.of(context).platform == TargetPlatform.android) {
+      if (Theme.of(context).platform.isKazeMobile) {
         final name = context.watch(settingsProvider.select((s) => s.alias));
         final alias = context.watch(serverProvider.select((server) => server?.alias)) ?? name;
         return Semantics(
@@ -176,7 +177,7 @@ class _DeviceInfo extends StatelessWidget {
             color: theme.brightness == Brightness.dark ? colors.surfaceContainerLow : colors.surfaceContainerLowest,
             borderRadius: BorderRadius.circular(14),
             child: Padding(
-              padding: EdgeInsetsDirectional.fromSTEB(16, 6, theme.platform == TargetPlatform.android ? 0 : 6, 6),
+              padding: EdgeInsetsDirectional.fromSTEB(16, 6, theme.platform.isKazeMobile ? 0 : 6, 6),
               child: Table(
                 defaultVerticalAlignment: TableCellVerticalAlignment.middle,
                 columnWidths: const {0: IntrinsicColumnWidth(), 1: FlexColumnWidth()},

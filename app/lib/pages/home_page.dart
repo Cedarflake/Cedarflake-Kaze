@@ -14,6 +14,7 @@ import 'package:localsend_app/pages/tabs/settings_tab.dart';
 import 'package:localsend_app/provider/selection/selected_sending_files_provider.dart';
 import 'package:localsend_app/provider/tv_provider.dart';
 import 'package:localsend_app/util/native/cross_file_converters.dart';
+import 'package:localsend_app/util/native/platform_check.dart';
 import 'package:localsend_app/widget/animations/kaze_motion.dart';
 import 'package:localsend_app/widget/responsive_builder.dart';
 import 'package:localsend_app/widget/tv_focus_ring.dart';
@@ -24,8 +25,10 @@ import 'package:material_symbols_icons/symbols.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:refena_flutter/refena_flutter.dart';
 
-bool useTransferWorkspace(BuildContext context) =>
-    !context.read(tvProvider) && const [TargetPlatform.windows, TargetPlatform.android].contains(Theme.of(context).platform);
+bool useTransferWorkspace(BuildContext context) {
+  final platform = Theme.of(context).platform;
+  return !context.read(tvProvider) && (platform.isKazeDesktop || platform.isKazeMobile);
+}
 
 enum HomeTab {
   receive(Symbols.wifi_rounded),
@@ -98,7 +101,7 @@ class _HomePageState extends State<HomePage> with Refena {
         });
       },
       onDragDone: (event) async {
-        if (Theme.of(context).platform == TargetPlatform.windows) {
+        if (Theme.of(context).platform.isKazeDesktop) {
           final paths = event.files.map((file) => file.path).toList();
           final picked = await ref.redux(selectedSendingFilesProvider).dispatchAsyncTakeResult(LoadSelectionFromArgsAction(paths, replace: true));
           if (picked) vm.changeTab(HomeTab.send);
@@ -139,7 +142,7 @@ class HomeShell extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final workspace = useTransferWorkspace(context);
-    if (workspace && Theme.of(context).platform == TargetPlatform.android) return MobileHome(vm: vm);
+    if (workspace && Theme.of(context).platform.isKazeMobile) return MobileHome(vm: vm);
     return ResponsiveBuilder(
       builder: (sizingInformation) {
         final compact = workspace ? WorkspaceSurface.isCompact(context) : sizingInformation.isMobile;
@@ -277,7 +280,7 @@ class TransferAppBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final phone = theme.platform == TargetPlatform.android;
+    final phone = theme.platform.isKazeMobile;
     return AppBar(
       automaticallyImplyLeading: false,
       primary: phone,

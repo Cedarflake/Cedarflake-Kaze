@@ -25,10 +25,13 @@ bool checkPlatformIsNot(List<TargetPlatform> platforms, {bool web = false}) {
   return !checkPlatform(platforms, web: web);
 }
 
-/// This platform runs on a "traditional" computer
-bool checkPlatformIsDesktop() {
-  return checkPlatform([TargetPlatform.linux, TargetPlatform.windows, TargetPlatform.macOS]);
+// Modified by Cedarflake for Kaze: use the same device families for layout and selection.
+extension KazePlatform on TargetPlatform {
+  bool get isKazeDesktop => this == TargetPlatform.windows || this == TargetPlatform.macOS || this == TargetPlatform.linux;
+  bool get isKazeMobile => this == TargetPlatform.android || this == TargetPlatform.iOS;
 }
+
+bool checkPlatformIsDesktop() => defaultTargetPlatform.isKazeDesktop;
 
 /// This platform supports tray
 bool checkPlatformHasTray() {

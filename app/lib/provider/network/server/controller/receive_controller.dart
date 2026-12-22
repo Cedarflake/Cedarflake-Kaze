@@ -248,7 +248,7 @@ class ReceiveController {
       declineFileRequest();
       return;
     }
-    if (message == null && Theme.of(context).platform == TargetPlatform.android && !server.ref.read(tvProvider)) {
+    if (message == null && Theme.of(context).platform.isKazeMobile && !server.ref.read(tvProvider)) {
       unawaited(showMobileReceiveSheet(context, receiveProvider));
     } else {
       unawaited(context.push(() => ReceivePage(receiveProvider)));

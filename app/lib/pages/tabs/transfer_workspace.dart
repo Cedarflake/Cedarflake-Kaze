@@ -16,6 +16,7 @@ import 'package:localsend_app/util/file_type_ext.dart';
 import 'package:localsend_app/util/message_preview.dart';
 import 'package:localsend_app/util/native/file_picker.dart';
 import 'package:localsend_app/util/native/open_folder.dart';
+import 'package:localsend_app/util/native/platform_check.dart';
 import 'package:localsend_app/widget/animations/kaze_motion.dart';
 import 'package:localsend_app/widget/dialogs/message_input_dialog.dart';
 import 'package:localsend_app/widget/file_thumbnail.dart';
@@ -41,7 +42,7 @@ class TransferWorkspace extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (Theme.of(context).platform == TargetPlatform.android) {
+    if (Theme.of(context).platform.isKazeMobile) {
       return MobileDevicesPage(vm: vm);
     }
     final selected = vm.selectedFiles.isNotEmpty;

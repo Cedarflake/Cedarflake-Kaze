@@ -132,10 +132,10 @@ integration or default receive folder as a side effect of testing.
 - For a one-shot destination, try a message, decline, replacement choice and matching
   acceptance. Verify the next batch uses the expected folder. Check current-batch UI
   separately from durable history.
-- On Windows, run `flutter run -d windows` from `app/`. Check the fixed frame, rail and
+- On Windows, macOS and Linux, run the [desktop build](README.md#run-kaze). Check the fixed frame, rail and
   two-pane workspace with keyboard and mouse. For shell changes, exercise both Explorer
   actions with Kaze closed and already running in an isolated environment.
-- On Android, choose the intended device with `flutter devices` and run `flutter run -d <device-id>`
+- On Android and iOS, choose the intended device with `flutter devices` and run `flutter run -d <device-id>`
   from `app/`. Check compact touch targets, system Back, the picker and incoming shares.
   For URI changes, try multiple items, missing metadata, permission loss, background/resume
   and gallery fallback. Confirm original modification times when available.
@@ -162,9 +162,14 @@ integration or default receive folder as a side effect of testing.
 
 ## Packaging checks
 
-The inherited CI compares the app version without its build suffix to Inno Setup, the CLI
-and both AppImage recipes. The MSIX helper adds a trailing `.0`. Keep copyright and license
-years consistent and preserve the LocalSend attribution bundled in Kaze. Retain
+The [Kaze release workflow](../../.github/workflows/kaze-release.yml) runs manually on `main`.
+The default run builds and checks all five hosts. The Linux, macOS and iOS jobs check native
+builds only. Apple builds do not require signing credentials. For an authorized release,
+`publish=true` publishes the unsigned Windows x64 installer and portable ZIP, signed Android
+APK and SHA-256 sums after all required jobs pass. Keep Android signing in the isolated
+signing job and check the certificate against the pinned public fingerprint.
+
+Keep copyright and license years consistent and preserve the LocalSend attribution bundled in Kaze. Retain
 `# [FOSS_REMOVE]` and paired `// [FOSS_REMOVE_START]` / `// [FOSS_REMOVE_END]` markers used
 by [the FOSS script](../scripts/remove_proprietary_dependencies.sh). Run stripping only on a
 disposable copy. Before any authorized distribution verify the Kaze executable, publisher,

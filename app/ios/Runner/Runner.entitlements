@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!-- Modified by Cedarflake for Kaze. -->
 <plist version="1.0">
 <dict>
 	<key>aps-environment</key>
@@ -8,7 +9,7 @@
 	<true/>
 	<key>com.apple.security.application-groups</key>
 	<array>
-		<string>group.org.localsend.localsendApp</string>
+		<string>group.com.cedarflake.kaze</string>
 	</array>
 </dict>
 </plist>
