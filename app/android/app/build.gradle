@@ -1,7 +1,6 @@
 // Modified by Cedarflake for Kaze: separate installation and app storage.
 plugins {
     id "com.android.application"
-    id "com.android.built-in-kotlin"
     id "dev.flutter.flutter-gradle-plugin"
 }
 
@@ -39,6 +38,13 @@ android {
         includeInApk = false
         // Disables dependency metadata when building Android App Bundles.
         includeInBundle = false
+    }
+}
+
+// The shared Flutter plugin applies KGP while native plugins still require it.
+kotlin {
+    compilerOptions {
+        jvmTarget = org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17
     }
 }
 
