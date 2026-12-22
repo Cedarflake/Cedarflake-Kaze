@@ -23,7 +23,7 @@ for the locales you changed.
 
 ## README and screenshots
 
-Keep [English](README.md), [Simplified Chinese](README.zh-Hans.md) and [Japanese](README.ja.md)
+Keep [English](README.md), [Simplified Chinese](support/readme/README_ZH.md) and [Japanese](support/readme/README_JA.md)
 in sync. Describe the available product and link to Kaze packages only when published.
 Use the [screenshot guide](support/readme/images/README.md) when a visible workflow changes.
 
@@ -34,7 +34,7 @@ Use the [screenshot guide](support/readme/images/README.md) when a visible workf
 2. Point `support/submodules/flutter` and `FLUTTER_VERSION` in the [workflows](.github/workflows)
    at the same release. Do not change the checkout of a shared SDK used by another project.
 3. Review [upgrade checks](support/docs/verification.md#upgrade-checks), regenerate affected
-   files and verify both hosts.
+   files and verify all five hosts.
 
 ## Attribution
 

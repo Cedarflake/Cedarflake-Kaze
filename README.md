@@ -1,6 +1,6 @@
 <h1 align="center">Cedarflake Kaze</h1>
 
-<p align="center">English · <a href="README.zh-Hans.md">简体中文</a> · <a href="README.ja.md">日本語</a></p>
+<p align="center">English · <a href="support/readme/README_ZH.md">简体中文</a> · <a href="support/readme/README_JA.md">日本語</a></p>
 
 Kaze transfers files between your computer and phone over your local network. Send a folder from File Explorer, or share photos from your phone straight into the folder you’re working in. You don’t need an account or an internet connection.
 

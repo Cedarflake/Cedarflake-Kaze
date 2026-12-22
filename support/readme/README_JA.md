@@ -1,12 +1,12 @@
 <h1 align="center">Cedarflake Kaze</h1>
 
-<p align="center"><a href="README.md">English</a> · <a href="README.zh-Hans.md">简体中文</a> · 日本語</p>
+<p align="center"><a href="../../README.md">English</a> · <a href="README_ZH.md">简体中文</a> · 日本語</p>
 
 Kaze は、同じネットワークにつながったパソコンとスマートフォンの間でファイルをやり取りできるアプリです。パソコンからフォルダーごと送ったり、スマートフォンで撮った写真をパソコンの好きなフォルダーに直接保存したりできます。アカウント登録もインターネット接続も不要です。
 
 <p align="center">
-  <img src="support/readme/images/ja/request.png" width="72%" alt="スマートフォンから届いた送信リクエストをパソコンで確認する画面">
-  <img src="support/readme/images/ja/history.png" width="24.5%" alt="スマートフォンで受け取ったファイルの履歴">
+  <img src="images/ja/request.png" width="72%" alt="スマートフォンから届いた送信リクエストをパソコンで確認する画面">
+  <img src="images/ja/history.png" width="24.5%" alt="スマートフォンで受け取ったファイルの履歴">
 </p>
 
 ## スマートフォンの写真を指定したフォルダーに保存する
@@ -35,4 +35,4 @@ Kaze は、同じネットワークにつながったパソコンとスマート
 - **受け取ったファイルはどこにありますか？** 「履歴に保存」をオンにしておくと「履歴」から探せます。パソコンでは、ファイルのメニューから「フォルダーに表示」を選びます。
 - **更新日時は変わりますか？** 送信側で元の更新日時を取得でき、受信先で設定できる場合、Kaze はその日時を保ちます。作成日時は変わることがあります。
 
-<sub>画面はサンプルのファイルと端末を使ったものです。Kaze は [LocalSend](https://github.com/localsend/localsend) をもとに Cedarflake が独自に開発しています。LocalSend © 2022–2026 Tien Nam Do。[Apache ライセンス 2.0](LICENSE)</sub>
+<sub>画面はサンプルのファイルと端末を使ったものです。Kaze は [LocalSend](https://github.com/localsend/localsend) をもとに Cedarflake が独自に開発しています。LocalSend © 2022–2026 Tien Nam Do。[Apache ライセンス 2.0](../../LICENSE)</sub>

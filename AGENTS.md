@@ -10,7 +10,7 @@ Windows、macOS 和 Linux 共用桌面界面，Android 和 iOS 共用手机界�
 
 | 要做的事 | 先看哪里 |
 | --- | --- |
-| 确认产品范围、平台差异和启动方式 | [产品说明](README.zh-Hans.md)和[本地启动](support/docs/README.md#run-kaze) |
+| 确认产品范围、平台差异和启动方式 | [产品说明](support/readme/README_ZH.md)和[本地启动](support/docs/README.md#run-kaze) |
 | 修改页面、状态、收发、发现、持久化或原生接口 | [架构与传输边界](support/docs/architecture.md)和对应实现 |
 | 选择工具链、生成代码、增删或移动测试、验证改动 | [开发与验证](support/docs/verification.md) |
 | 升级 Flutter、Rust、桥接层或更改宿主线程策略 | [升级回归检查](support/docs/verification.md#upgrade-checks) |
