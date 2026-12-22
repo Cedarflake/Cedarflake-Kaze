@@ -1,0 +1,16 @@
+plugins {
+    id "com.android.library"
+}
+
+android {
+    namespace = "fr.g123k.deviceapps"
+    compileSdk = 36
+    defaultConfig {
+        minSdk = 21
+    }
+    sourceSets.main.java.setSrcDirs([gradle.ext.deviceAppsSources])
+}
+
+dependencies {
+    implementation "androidx.annotation:annotation:1.6.0"
+}

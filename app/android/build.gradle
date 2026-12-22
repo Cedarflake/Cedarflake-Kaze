@@ -5,21 +5,16 @@ allprojects {
     }
 }
 
-rootProject.buildDir = '../build'
+// Modified by Cedarflake for Kaze and Gradle 9.
+rootProject.layout.buildDirectory.set(rootProject.file('../build'))
 subprojects {
-    project.buildDir = "${rootProject.buildDir}/${project.name}"
+    project.layout.buildDirectory.set(rootProject.layout.buildDirectory.dir(project.name))
 }
 
-// temporary fix to keep using device_apps
-// https://stackoverflow.com/questions/69033022/message-error-resource-androidattr-lstar-not-found
 subprojects {
-    afterEvaluate { project ->
-        if (project.plugins.hasPlugin("com.android.application") ||
-                project.plugins.hasPlugin("com.android.library")) {
-            project.android {
-                compileSdkVersion 36
-                buildToolsVersion "36.0.0"
-            }
+    plugins.withId("com.android.library") {
+        androidComponents.finalizeDsl { android ->
+            if (!android.compileSdkPreview && (android.compileSdk ?: 0) < 36) android.compileSdk = 36
         }
     }
 }
@@ -49,5 +44,5 @@ subprojects {
 }
 
 tasks.register("clean", Delete) {
-    delete rootProject.buildDir
+    delete rootProject.layout.buildDirectory
 }

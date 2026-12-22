@@ -2,6 +2,8 @@
 /// Details: https://fzyzcjy.github.io/flutter_rust_bridge/manual/integrate/builtin
 
 import java.nio.file.Paths
+import javax.inject.Inject
+import org.gradle.process.ExecOperations
 import org.apache.tools.ant.taskdefs.condition.Os
 
 CargoKitPlugin.file = buildscript.sourceFile
@@ -14,6 +16,10 @@ class CargoKitExtension {
 }
 
 abstract class CargoKitBuildTask extends DefaultTask {
+
+    // Modified by Cedarflake: Gradle 9 removed Project.exec.
+    @Inject
+    abstract ExecOperations getExecOperations()
 
     @Input
     String buildMode
@@ -60,12 +66,12 @@ abstract class CargoKitBuildTask extends DefaultTask {
         def rootProjectDir = project.rootProject.projectDir
         
         if (!Os.isFamily(Os.FAMILY_WINDOWS)) {
-            project.exec {
+            execOperations.exec {
                 commandLine 'chmod', '+x', path
             }
         }
         
-        project.exec {
+        execOperations.exec {
             executable path
             args "build-gradle"
             environment "CARGOKIT_ROOT_PROJECT_DIR", rootProjectDir
@@ -88,32 +94,13 @@ class CargoKitPlugin implements Plugin<Project> {
 
     static String file;
 
-    private Plugin findFlutterPlugin(Project rootProject) {
-        _findFlutterPlugin(rootProject.childProjects)
-    }
-
-   private Plugin _findFlutterPlugin(Map projects) {
-        for (project in projects) {
-            for (plugin in project.value.getPlugins()) {
-                if (plugin.class.name == "com.flutter.gradle.FlutterPlugin") {
-                    return plugin;
-                }
-            }
-            def plugin = _findFlutterPlugin(project.value.childProjects);
-            if (plugin != null) {
-                return plugin;
-            }
-        }
-        return null;
-    }
-
     @Override
     void apply(Project project) {
-        def plugin = findFlutterPlugin(project.rootProject);
+        def host = project.rootProject.allprojects.find { it.plugins.hasPlugin("dev.flutter.flutter-gradle-plugin") }
 
         project.extensions.create("cargokit", CargoKitExtension)
 
-        if (plugin == null) {
+        if (host == null) {
             print("Flutter plugin not found, CargoKit plugin will not be applied.")
             return;
         }
@@ -121,8 +108,8 @@ class CargoKitPlugin implements Plugin<Project> {
         def cargoBuildDir = "${project.buildDir}/build"
         
         // Determine if the project is an application or library
-        def isApplication = plugin.project.plugins.hasPlugin('com.android.application')
-        def variants = isApplication ? plugin.project.android.applicationVariants : plugin.project.android.libraryVariants
+        def isApplication = host.plugins.hasPlugin('com.android.application')
+        def variants = isApplication ? host.android.applicationVariants : host.android.libraryVariants
 
         variants.all { variant ->
 
@@ -149,7 +136,7 @@ class CargoKitPlugin implements Plugin<Project> {
                     return
                 }
 
-                if (plugin.project.android.ndkVersion == null) {
+                if (host.android.ndkVersion == null) {
                     throw new GradleException("Please set 'android.ndkVersion' in 'app/build.gradle'.")
                 }
 
@@ -157,10 +144,10 @@ class CargoKitPlugin implements Plugin<Project> {
                     buildMode = variant.buildType.name
                     buildDir = cargoBuildDir
                     outputDir = cargoOutputDir
-                    ndkVersion = plugin.project.android.ndkVersion
-                    sdkDirectory = plugin.project.android.sdkDirectory
-                    minSdkVersion = plugin.project.android.defaultConfig.minSdkVersion.apiLevel as int
-                    compileSdkVersion = plugin.project.android.compileSdkVersion.substring(8) as int
+                    ndkVersion = host.android.ndkVersion
+                    sdkDirectory = host.androidComponents.sdkComponents.sdkDirectory.get().asFile.absolutePath
+                    minSdkVersion = host.android.defaultConfig.minSdk
+                    compileSdkVersion = host.android.compileSdk
                     targetPlatforms = platforms
                     pluginFile = CargoKitPlugin.file
                 }

@@ -13,7 +13,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: kaze-release
+  group: kaze-release-${{ github.sha }}
   cancel-in-progress: false
 
 env:

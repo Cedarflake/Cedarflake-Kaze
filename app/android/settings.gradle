@@ -18,8 +18,14 @@ pluginManagement {
 
 plugins {
     id "dev.flutter.flutter-plugin-loader" version "1.0.0"
-    id "com.android.application" version "8.12.1" apply false
-    id "org.jetbrains.kotlin.android" version "2.2.21" apply false
+    id "com.android.application" version "9.3.1" apply false
+    id "com.android.built-in-kotlin" version "9.3.1" apply false
+    id "org.jetbrains.kotlin.android" version "2.4.20" apply false
 }
 
 include ":app"
+
+// Modified by Cedarflake: compile the pinned plugin sources without its retired JCenter build.
+def deviceApps = project(":device_apps")
+gradle.ext.deviceAppsSources = new File(deviceApps.projectDir, "src/main/java")
+deviceApps.projectDir = file("device_apps/android")
