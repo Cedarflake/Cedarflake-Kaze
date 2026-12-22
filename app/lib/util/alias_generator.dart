@@ -1,15 +1,17 @@
+// Modified by Cedarflake for Kaze: give new devices a recognizable, non-identifying name.
 import 'dart:math';
 
-import 'package:localsend_app/gen/strings.g.dart';
+import 'package:flutter/foundation.dart';
 
 String generateRandomAlias() {
-  final random = Random();
-  final adj = t.aliasGenerator.adjectives;
-  final fruits = t.aliasGenerator.fruits;
-
-  // The combination of both is locale dependent too.
-  return t.aliasGenerator.combination(
-    adjective: adj[random.nextInt(adj.length)],
-    fruit: fruits[random.nextInt(fruits.length)],
-  );
+  final platform = switch (defaultTargetPlatform) {
+    TargetPlatform.windows => 'Windows',
+    TargetPlatform.android => 'Android',
+    TargetPlatform.iOS => 'iOS',
+    TargetPlatform.macOS => 'macOS',
+    TargetPlatform.linux => 'Linux',
+    TargetPlatform.fuchsia => 'Fuchsia',
+  };
+  final suffix = Random().nextInt(0x10000).toRadixString(16).padLeft(4, '0').toUpperCase();
+  return 'Kaze $platform · $suffix';
 }

@@ -29,12 +29,10 @@ class NearbyDevicesService extends ReduxNotifier<NearbyDevicesState> {
   final DiscoveryLogger _discoveryLogger;
 
   NearbyDevicesService({
-    required IsolateController isolateController,
-    required FavoritesService favoriteService,
+    required this._isolateController,
+    required this._favoriteService,
     required DiscoveryLogger discoveryLogs,
-  }) : _discoveryLogger = discoveryLogs,
-       _isolateController = isolateController,
-       _favoriteService = favoriteService;
+  }) : _discoveryLogger = discoveryLogs;
 
   @override
   NearbyDevicesState init() => const NearbyDevicesState(

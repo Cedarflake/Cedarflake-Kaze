@@ -1,5 +1,5 @@
 {
-  "appName": "LocalSend",
+  "appName": "Kaze",
   "general": {
     "accept": "Accept",
     "accepted": "Accepted",
@@ -48,20 +48,65 @@
       "alias": "Device name:"
     },
     "quickSave": {
-      "off": "@:general.off",
-      "favorites": "Favorites",
-      "on": "@:general.on"
+      "off": "Ask every time",
+      "favorites": "Favorites only",
+      "on": "All devices"
     },
     "link": "Receive via link"
   },
   "sendTab": {
+    "mobile": {
+      "chooseContent": "Choose content",
+      "selected": "{n} selected",
+      "clear": "Clear",
+      "newDevice": "New device",
+      "to": "Send to",
+      "several": "Send to {n} devices",
+      "link": "Link",
+      "browse": "Browse files",
+      "browseHint": "Select files in the system file picker",
+      "folder": "Choose a folder",
+      "folderHint": "Include files and subfolders",
+      "receive": "Receive files?"
+    },
+    "ready": "Ready to receive",
+    "noDevices": "No nearby devices",
+    "chooseDevice": "Choose a device",
+    "connectByIp": "Connect by IP",
+    "scanning": "Looking for nearby devices…",
+    "discoveryHint": "Open Kaze or LocalSend on the other device and connect both devices to the same Wi-Fi network.",
+    "sendTo": "Send to {device}",
+    "ipSuffix": "Last octet",
+    "dropHere": "Drop files or folders here",
+    "selectFiles": "Select files",
+    "receiveHere": "Receive next batch here",
+    "currentBatch": "Received this time",
+    "nextBatch": "Next batch",
+    "invalidFolder": "Choose one existing folder for the next transfer.",
+    "shareFailed": "Some shared files could not be opened. Select them again in Kaze.",
+    "cameraFailed": "Could not take a photo. Try again or choose one from Albums.",
+    "transfers": "Transfers",
+    "chooseContent": "Choose what to send",
+    "transfer": "Transfer",
+    "attribution": "This version of Kaze is maintained by Cedarflake and based on LocalSend.",
     "title": "Send",
     "selection": {
+      "pending": "Ready to send",
+      "empty": "Nothing selected yet",
+      "pasteHint": "Press Ctrl + V to paste files, images or text",
+      "remove": "Remove from selection",
+      "clear": "Clear selection",
       "title": "Selection",
-      "files": "Files: {files}",
+      "files": "{files} selected",
       "size": "Size: {size}"
     },
     "picker": {
+      "camera": "Camera",
+      "albums": "Albums",
+      "images": "Images",
+      "audio": "Audio",
+      "videos": "Videos",
+      "otherFiles": "Other files",
       "file": "File",
       "folder": "Folder",
       "media": "Media",
@@ -102,7 +147,9 @@
       },
       "language": "Language",
       "languageOptions": {
-        "system": "System"
+        "system": "System",
+        "search": "Search languages",
+        "noResults": "No matching languages"
       },
       "saveWindowPlacement": "Save window position after quit",
       "saveWindowPlacementWindows": "Save window position after exit",
@@ -111,7 +158,7 @@
       "minimizeToTray": "Minimize to the System Tray/Menu Bar when closing",
       "launchAtStartup": "Autostart after login",
       "launchMinimized": "Autostart: Start hidden",
-      "showInContextMenu": "Show LocalSend in context menu",
+      "showInContextMenu": "Show Kaze in File Explorer menus",
       "softwareRendering": "Software rendering",
       "softwareRenderingDescription": "Use if the window stays blank, glitches or closes on start. Takes effect after a restart.",
       "animations": "Animations"
@@ -123,7 +170,7 @@
       "requirePin": "@:webSharePage.requirePin",
       "autoFinish": "Auto Finish",
       "destination": "Save to folder",
-      "downloads": "(Downloads)",
+      "downloads": "Downloads",
       "saveToGallery": "Save media to gallery",
       "saveToHistory": "Save to history",
       "verifyChecksums": "Verify checksums when receiving files"
@@ -135,10 +182,17 @@
     },
     "network": {
       "title": "Network",
-      "needRestart": "Restart the server to apply the settings!",
-      "server": "Server",
+      "needRestart": "Restart to apply changes",
+      "server": "File receiver",
       "alias": "Device name",
       "deviceType": "Device type",
+      "deviceTypes": {
+        "mobile": "Mobile",
+        "desktop": "Computer",
+        "web": "Browser",
+        "headless": "Command line",
+        "server": "Server"
+      },
       "deviceModel": "Device model",
       "port": "Port",
       "network": "Network",
@@ -146,9 +200,10 @@
         "all": "All",
         "filtered": "Filtered"
       },
-      "discoveryTimeout": "Discovery Timeout",
+      "discoveryTimeout": "Discovery timeout (ms)",
+      "invalidTimeout": "Enter a positive whole number of milliseconds.",
       "useSystemName": "Use system name",
-      "generateRandomAlias": "Generate random alias",
+      "generateRandomAlias": "Generate a device name",
       "portWarning": "You might not be detected by other devices because you are using a custom port. (default: {defaultPort})",
       "encryption": "Encryption",
       "multicastGroup": "Multicast address",
@@ -184,7 +239,7 @@
   },
   "networkInterfacesPage": {
     "title": "Network Interfaces",
-    "info": "By default, LocalSend uses all available network interfaces. You can exclude unwanted networks here. You need to restart the server to apply the changes.",
+    "info": "By default, Kaze uses all available network interfaces. You can exclude unwanted networks here. You need to restart the server to apply the changes.",
     "preview": "Preview",
     "whitelist": "Whitelist",
     "blacklist": "Blacklist"
@@ -193,7 +248,9 @@
     "title": "History",
     "openFolder": "Open folder",
     "deleteHistory": "Delete history",
-    "empty": "The history is empty.",
+    "empty": "No files received yet",
+    "hint": "Files and messages you receive will appear here.",
+    "disabledHint": "Turn on “Save to history” in Settings to keep a record of new transfers.",
     "entryActions": {
       "open": "Open file",
       "showInFolder": "Show in folder",
@@ -295,12 +352,12 @@
   },
   "webSharePage": {
     "title": "Share via link",
-    "loading": "Starting server…",
-    "stopping": "Stopping server…",
-    "error": "An error occurred while starting the server.",
+    "loading": "Preparing the download link",
+    "stopping": "Stopping link sharing",
+    "error": "Couldn’t prepare the download link",
     "openLink": {
-      "one": "Open this link in your browser:",
-      "other": "Open one of these links in your browser:"
+      "one": "Open this link in your browser",
+      "other": "Open one of these links in your browser"
     },
     "requests": "Requests",
     "noRequests": "No requests yet.",
@@ -308,16 +365,16 @@
     "autoAccept": "Automatically accept requests",
     "requirePin": "Require PIN",
     "pinHint": "The PIN is \"{pin}\"",
-    "encryptionHint": "LocalSend uses a self-signed certificate. You need to accept it in your browser.",
+    "encryptionHint": "Kaze uses a self-signed certificate. Your browser may ask you to confirm it.",
     "pendingRequests": "Pending requests: {n}"
   },
   "webReceivePage": {
     "title": "Receive via link"
   },
   "aboutPage": {
-    "title": "About LocalSend",
+    "title": "About Kaze",
     "description": [
-      "LocalSend is a free, open-source app that allows you to securely share files and messages with nearby devices over your local network without needing an internet connection.",
+      "Kaze is a free, open-source app that allows you to securely share files and messages with nearby devices over your local network without needing an internet connection.",
       "This app is available on Android, iOS, macOS, Windows and Linux. You can find all download options on the official homepage."
     ],
     "author": "Author",
@@ -486,7 +543,7 @@
     },
     "localNetworkUnauthorized": {
       "title": "@:dialogs.noPermission.title",
-      "description": "LocalSend can't find other devices without having the permission to scan the local network. Please grant this permission in the settings.",
+      "description": "Kaze can't find other devices without having the permission to scan the local network. Please grant this permission in the settings.",
       "gotoSettings": "Settings"
     },
     "messageInput": {
@@ -536,7 +593,7 @@
       "link": "Recipients who do not have LocalSend installed can download the selected files by opening the link in their browser."
     },
     "zoom": {
-      "title": "URL"
+      "title": "Enlarge link"
     }
   },
   "sanitization": {
@@ -546,7 +603,7 @@
   "tray": {
     "@info": "Apple Guidelines are very strict about the \"close\" wording.",
     "open": "@:general.open",
-    "close": "Quit LocalSend",
+    "close": "Quit Kaze",
     "closeWindows": "Exit"
   },
   "web": {

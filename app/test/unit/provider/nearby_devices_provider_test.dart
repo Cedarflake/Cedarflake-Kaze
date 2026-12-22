@@ -1,12 +1,11 @@
+import 'package:flutter_test/flutter_test.dart';
 import 'package:localsend_app/provider/logging/discovery_logs_provider.dart';
 import 'package:localsend_app/provider/network/nearby_devices_provider.dart';
 import 'package:localsend_app/provider/persistence_provider.dart';
 import 'package:localsend_isolates/isolate.dart';
 import 'package:localsend_isolates/model/device.dart';
 import 'package:localsend_isolates/model/discovery_event.dart';
-import 'package:mockito/mockito.dart';
 import 'package:refena_flutter/refena_flutter.dart';
-import 'package:test/test.dart';
 
 import '../../mocks.mocks.dart';
 

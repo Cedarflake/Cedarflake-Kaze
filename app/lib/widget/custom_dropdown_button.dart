@@ -1,6 +1,6 @@
-import 'package:flutter/material.dart';
-import 'package:localsend_app/config/theme.dart';
+// Modified by Cedarflake for Kaze: keep dropdown styling independent of text inputs.
 import 'package:localsend_app/widget/tv_focus_ring.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// A [DropdownButton] with a custom theme.
 /// Currently, there is no easy way to apply color and border radius to all [DropdownButton].
@@ -19,12 +19,12 @@ class CustomDropdownButton<T> extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final borderRadius = Theme.of(context).inputDecorationTheme.borderRadius;
-    final shape = RoundedRectangleBorder(borderRadius: borderRadius);
+    const borderRadius = BorderRadius.all(Radius.circular(5));
+    const shape = RoundedRectangleBorder(borderRadius: borderRadius);
     return TvFocusRing.around(
       shape: shape,
       child: Material(
-        color: Theme.of(context).inputDecorationTheme.fillColor,
+        color: Theme.of(context).colorScheme.secondaryContainer,
         shape: shape,
         child: DropdownButton<T>(
           value: value,

@@ -44,8 +44,8 @@ class SignalingService extends ReduxNotifier<SignalingState> {
   final PersistenceService _persistence;
 
   SignalingService({
-    required PersistenceService persistence,
-  }) : _persistence = persistence;
+    required this._persistence,
+  });
 
   @override
   SignalingState init() {

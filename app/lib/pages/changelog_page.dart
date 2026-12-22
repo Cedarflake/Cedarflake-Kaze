@@ -1,10 +1,10 @@
-import 'package:flutter/material.dart';
 import 'package:flutter/services.dart' show rootBundle;
 import 'package:localsend_app/gen/assets.gen.dart';
 import 'package:localsend_app/gen/strings.g.dart';
 import 'package:localsend_app/util/changelog.dart';
 import 'package:localsend_app/widget/changelog_release.dart';
 import 'package:localsend_app/widget/responsive_list_view.dart';
+import 'package:material_ui/material_ui.dart';
 
 class ChangelogPage extends StatelessWidget {
   const ChangelogPage();

@@ -1,6 +1,6 @@
 // GENERATED CODE - DO NOT MODIFY BY HAND
 // coverage:ignore-file
-// ignore_for_file: type=lint
+// ignore_for_file: type=lint, type=warning, deprecated_member_use, deprecated_member_use_from_same_package
 // ignore_for_file: unused_element, deprecated_member_use, deprecated_member_use_from_same_package, use_function_type_syntax_for_parameters, unnecessary_const, avoid_init_to_null, invalid_override_different_default_values_named, prefer_expression_function_bodies, annotate_overrides, invalid_annotation_target, unnecessary_question_mark
 
 part of 'discovery.dart';
@@ -9,6 +9,7 @@ part of 'discovery.dart';
 // FreezedGenerator
 // **************************************************************************
 
+// GENERATED CODE - DO NOT MODIFY BY HAND
 // dart format off
 T _$identity<T>(T value) => value;
 /// @nodoc
@@ -20,7 +21,7 @@ mixin _$RsDeviceLogEvent {
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is RsDeviceLogEvent);
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is RsDeviceLogEvent);
 }
 
 
@@ -29,7 +30,7 @@ int get hashCode => runtimeType.hashCode;
 
 @override
 String toString() {
-  return 'RsDeviceLogEvent()';
+    return 'RsDeviceLogEvent()';
 }
 
 
@@ -202,16 +203,18 @@ $RsDeviceLogEvent_OutboundCopyWith<RsDeviceLogEvent_Outbound> get copyWith => _$
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is RsDeviceLogEvent_Outbound&&(identical(other.channel, channel) || other.channel == channel));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is RsDeviceLogEvent_Outbound&&(identical(other.channel, channel) || other.channel == channel));
 }
 
 
 @override
-int get hashCode => Object.hash(runtimeType,channel);
+int get hashCode {
+    return Object.hash(runtimeType,channel);
+}
 
 @override
 String toString() {
-  return 'RsDeviceLogEvent.outbound(channel: $channel)';
+    return 'RsDeviceLogEvent.outbound(channel: $channel)';
 }
 
 
@@ -270,16 +273,18 @@ $RsDeviceLogEvent_OutboundFailedCopyWith<RsDeviceLogEvent_OutboundFailed> get co
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is RsDeviceLogEvent_OutboundFailed&&(identical(other.channel, channel) || other.channel == channel)&&(identical(other.error, error) || other.error == error));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is RsDeviceLogEvent_OutboundFailed&&(identical(other.channel, channel) || other.channel == channel)&&(identical(other.error, error) || other.error == error));
 }
 
 
 @override
-int get hashCode => Object.hash(runtimeType,channel,error);
+int get hashCode {
+    return Object.hash(runtimeType,channel,error);
+}
 
 @override
 String toString() {
-  return 'RsDeviceLogEvent.outboundFailed(channel: $channel, error: $error)';
+    return 'RsDeviceLogEvent.outboundFailed(channel: $channel, error: $error)';
 }
 
 
@@ -337,16 +342,18 @@ $RsDeviceLogEvent_InboundCopyWith<RsDeviceLogEvent_Inbound> get copyWith => _$Rs
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is RsDeviceLogEvent_Inbound&&(identical(other.channel, channel) || other.channel == channel));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is RsDeviceLogEvent_Inbound&&(identical(other.channel, channel) || other.channel == channel));
 }
 
 
 @override
-int get hashCode => Object.hash(runtimeType,channel);
+int get hashCode {
+    return Object.hash(runtimeType,channel);
+}
 
 @override
 String toString() {
-  return 'RsDeviceLogEvent.inbound(channel: $channel)';
+    return 'RsDeviceLogEvent.inbound(channel: $channel)';
 }
 
 
@@ -405,16 +412,18 @@ $RsDeviceLogEvent_MulticastInboundCopyWith<RsDeviceLogEvent_MulticastInbound> ge
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is RsDeviceLogEvent_MulticastInbound&&(identical(other.host, host) || other.host == host));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is RsDeviceLogEvent_MulticastInbound&&(identical(other.host, host) || other.host == host));
 }
 
 
 @override
-int get hashCode => Object.hash(runtimeType,host);
+int get hashCode {
+    return Object.hash(runtimeType,host);
+}
 
 @override
 String toString() {
-  return 'RsDeviceLogEvent.multicastInbound(host: $host)';
+    return 'RsDeviceLogEvent.multicastInbound(host: $host)';
 }
 
 
@@ -461,7 +470,7 @@ mixin _$RsDiscoveryEvent {
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is RsDiscoveryEvent);
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is RsDiscoveryEvent);
 }
 
 
@@ -470,7 +479,7 @@ int get hashCode => runtimeType.hashCode;
 
 @override
 String toString() {
-  return 'RsDiscoveryEvent()';
+    return 'RsDiscoveryEvent()';
 }
 
 
@@ -631,16 +640,18 @@ $RsDiscoveryEvent_DeviceCopyWith<RsDiscoveryEvent_Device> get copyWith => _$RsDi
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is RsDiscoveryEvent_Device&&(identical(other.field0, field0) || other.field0 == field0));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is RsDiscoveryEvent_Device&&(identical(other.field0, field0) || other.field0 == field0));
 }
 
 
 @override
-int get hashCode => Object.hash(runtimeType,field0);
+int get hashCode {
+    return Object.hash(runtimeType,field0);
+}
 
 @override
 String toString() {
-  return 'RsDiscoveryEvent.device(field0: $field0)';
+    return 'RsDiscoveryEvent.device(field0: $field0)';
 }
 
 
@@ -700,16 +711,18 @@ $RsDiscoveryEvent_UnreachableCopyWith<RsDiscoveryEvent_Unreachable> get copyWith
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is RsDiscoveryEvent_Unreachable&&(identical(other.device, device) || other.device == device)&&(identical(other.error, error) || other.error == error));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is RsDiscoveryEvent_Unreachable&&(identical(other.device, device) || other.device == device)&&(identical(other.error, error) || other.error == error));
 }
 
 
 @override
-int get hashCode => Object.hash(runtimeType,device,error);
+int get hashCode {
+    return Object.hash(runtimeType,device,error);
+}
 
 @override
 String toString() {
-  return 'RsDiscoveryEvent.unreachable(device: $device, error: $error)';
+    return 'RsDiscoveryEvent.unreachable(device: $device, error: $error)';
 }
 
 

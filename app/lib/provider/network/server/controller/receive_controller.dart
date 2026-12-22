@@ -1,8 +1,8 @@
+// Modified by Cedarflake for Kaze: allow a single accepted batch to use a different folder.
 import 'dart:async';
 import 'dart:convert';
+
 import 'package:collection/collection.dart';
-import 'package:flutter/foundation.dart';
-import 'package:flutter/material.dart';
 import 'package:localsend_app/model/state/server/receive_session_state.dart';
 import 'package:localsend_app/model/state/server/receiving_file.dart';
 import 'package:localsend_app/pages/home_page.dart';
@@ -17,10 +17,12 @@ import 'package:localsend_app/provider/logging/discovery_logs_provider.dart';
 import 'package:localsend_app/provider/network/send_provider.dart';
 import 'package:localsend_app/provider/network/server/server_provider.dart';
 import 'package:localsend_app/provider/network/server/server_utils.dart';
+import 'package:localsend_app/provider/next_receive_folder_provider.dart';
 import 'package:localsend_app/provider/receive_history_provider.dart';
 import 'package:localsend_app/provider/security_provider.dart';
 import 'package:localsend_app/provider/selection/selected_receiving_files_provider.dart';
 import 'package:localsend_app/provider/settings_provider.dart';
+import 'package:localsend_app/provider/tv_provider.dart';
 import 'package:localsend_app/util/native/directories.dart';
 import 'package:localsend_app/util/native/platform_check.dart';
 import 'package:localsend_app/util/native/tray_helper.dart';
@@ -34,6 +36,7 @@ import 'package:localsend_isolates/rust/api/server.dart' show SessionEndReasonV2
 import 'package:localsend_isolates/util/rust.dart';
 import 'package:localsend_isolates/util/transfer_notification.dart';
 import 'package:logging/logging.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:permission_handler/permission_handler.dart';
 import 'package:refena_flutter/refena_flutter.dart';
 import 'package:routerino/routerino.dart';
@@ -75,7 +78,6 @@ class ReceiveController {
     }
 
     final settings = server.ref.read(settingsProvider);
-    final destinationDir = settings.destination ?? await getDefaultDestinationDirectory();
     final cacheDir = await getCacheDirectory();
     final sessionId = event.sessionId;
     final files = {
@@ -87,6 +89,14 @@ class ReceiveController {
     // self-reported one). It is null for an anonymous sender (e.g. a browser on the
     // receive-via-link page), which must never be treated as a favorite.
     final senderFingerprint = event.senderFingerprint;
+    final nextFolder = server.ref
+        .notifier(nextReceiveFolderProvider)
+        .forRequest(
+          sessionId: sessionId,
+          files: files.values,
+          senderFingerprint: senderFingerprint,
+        );
+    final destinationDir = nextFolder ?? settings.destination ?? await getDefaultDestinationDirectory();
     final senderFavorite = senderFingerprint == null
         ? null
         : server.ref.read(favoritesProvider).firstWhereOrNull((e) => e.fingerprint == senderFingerprint);
@@ -168,6 +178,7 @@ class ReceiveController {
           .redux(receiveHistoryProvider)
           .dispatchAsync(
             AddHistoryEntryAction(
+              sessionId: sessionId,
               entryId: const Uuid().v4(),
               fileName: message,
               fileType: FileType.text,
@@ -184,7 +195,8 @@ class ReceiveController {
     final receiveProvider = ViewProvider((ref) {
       // No select: comparing the selected session runs the dart_mappable deep equality
       // over the whole files map on every state change.
-      final session = ref.watch(serverProvider)?.session;
+      final current = ref.watch(serverProvider)?.session;
+      final session = current?.sessionId == sessionId ? current : null;
       return ReceivePageVm(
         status: session?.status,
         sender: session?.sender ?? Device.empty,
@@ -231,8 +243,16 @@ class ReceiveController {
 
     server.ref.notifier(selectedReceivingFilesProvider).setFiles(files.values.toList());
 
-    // ignore: use_build_context_synchronously, unawaited_futures
-    Routerino.context.push(() => ReceivePage(receiveProvider));
+    final context = Routerino.context;
+    if (!context.mounted) {
+      declineFileRequest();
+      return;
+    }
+    if (message == null && Theme.of(context).platform == TargetPlatform.android && !server.ref.read(tvProvider)) {
+      unawaited(showMobileReceiveSheet(context, receiveProvider));
+    } else {
+      unawaited(context.push(() => ReceivePage(receiveProvider)));
+    }
   }
 
   /// An accepted file started being uploaded.
@@ -356,6 +376,7 @@ class ReceiveController {
           .redux(receiveHistoryProvider)
           .dispatchAsync(
             AddHistoryEntryAction(
+              sessionId: event.sessionId,
               entryId: fileId,
               fileName: receivingFile.desiredName!,
               fileType: fileType,
@@ -429,7 +450,7 @@ class ReceiveController {
           _logger.info('Closing session');
 
           // ignore: use_build_context_synchronously, discarded_futures
-          Routerino.context.pushRootImmediately(() => const HomePage(initialTab: HomeTab.receive, appStart: false));
+          Routerino.context.pushRootImmediately(() => const HomePage(initialTab: HomeTab.send, appStart: false));
 
           // open the dialog to open file instantly
           if (filePath != null && filePath.isNotEmpty) {
@@ -592,9 +613,10 @@ class ReceiveController {
     // From here on, the server isolate receives all accepted files on its own
     // and reports back via upload progress/result events.
     final updatedSession = server.getStateOrNull()?.session;
-    if (updatedSession == null) {
+    if (updatedSession == null || updatedSession.sessionId != session.sessionId) {
       return;
     }
+    server.ref.notifier(nextReceiveFolderProvider).accepted(sessionId: updatedSession.sessionId, directory: updatedSession.destinationDirectory);
     server.ref
         .redux(parentIsolateProvider)
         .dispatch(IsolateHttpServerPrepareUploadDecisionAction(config: _buildReceiveConfig(updatedSession, fileNameMap)));

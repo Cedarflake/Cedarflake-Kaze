@@ -1,6 +1,5 @@
 import 'dart:async';
 
-import 'package:flutter/material.dart';
 import 'package:localsend_app/config/theme.dart';
 import 'package:localsend_app/gen/strings.g.dart';
 import 'package:localsend_app/model/state/send/send_session_state.dart';
@@ -18,6 +17,8 @@ import 'package:localsend_app/widget/list_tile/device_list_tile.dart';
 import 'package:localsend_app/widget/responsive_list_view.dart';
 import 'package:localsend_isolates/model/device.dart';
 import 'package:localsend_isolates/model/session_status.dart';
+import 'package:material_symbols_icons/symbols.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:refena_flutter/addons.dart';
 import 'package:refena_flutter/refena_flutter.dart';
 import 'package:routerino/routerino.dart';
@@ -129,7 +130,7 @@ class _SendPageState extends State<SendPage> with Refena {
                           const InitialFadeTransition(
                             duration: Duration(milliseconds: 300),
                             delay: Duration(milliseconds: 400),
-                            child: Icon(Icons.arrow_downward),
+                            child: Icon(Symbols.arrow_downward_rounded),
                           ),
                           const SizedBox(height: 20),
                           Hero(
@@ -155,7 +156,7 @@ class _SendPageState extends State<SendPage> with Refena {
                                 style: TextButton.styleFrom(
                                   foregroundColor: Theme.of(context).colorScheme.onSurface,
                                 ),
-                                icon: Icon(Icons.verified_user),
+                                icon: Icon(Symbols.verified_user_rounded),
                                 label: Text(t.verifyPage.title),
                               ),
                             ),
@@ -230,7 +231,7 @@ class _SendPageState extends State<SendPage> with Refena {
                                           context: context,
                                           builder: (_) => ErrorDialog(error: sendState.errorMessage!),
                                         ),
-                                        child: const Icon(Icons.info),
+                                        child: const Icon(Symbols.info_rounded),
                                       ),
                                   ],
                                 ),
@@ -243,7 +244,7 @@ class _SendPageState extends State<SendPage> with Refena {
                                   _cancel();
                                   context.global.dispatch(NavigateAction.popUntilRoot());
                                 },
-                                icon: Icon(waiting ? Icons.close : Icons.check_circle),
+                                icon: Icon(waiting ? Symbols.close_rounded : Symbols.check_circle_rounded),
                                 label: Text(waiting ? t.general.cancel : t.general.close),
                               ),
                             ),

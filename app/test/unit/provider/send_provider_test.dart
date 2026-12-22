@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 
+import 'package:flutter_test/flutter_test.dart';
 import 'package:localsend_app/model/cross_file.dart';
 import 'package:localsend_app/model/state/settings_state.dart';
 import 'package:localsend_app/provider/device_info_provider.dart';
@@ -16,9 +17,7 @@ import 'package:localsend_isolates/rust/api/cancel.dart';
 import 'package:localsend_isolates/rust/api/http.dart';
 import 'package:localsend_isolates/rust/api/model.dart' show PrepareUploadRequestDto, PrepareUploadResponseDto, ProtocolType;
 import 'package:localsend_isolates/rust/frb_generated.dart';
-import 'package:mockito/mockito.dart';
 import 'package:refena_flutter/refena_flutter.dart';
-import 'package:test/test.dart';
 
 import '../../mocks.mocks.dart';
 

@@ -1,144 +1,87 @@
-# AGENTS.md
+# Cedarflake Kaze · 代理工作规范
 
-LocalSend disallows AI generated contributions unless:
+Kaze 是 Cedarflake 独立维护的 LocalSend 分支，当前面向 Windows 和 Android。
+沿用 LocalSend 的协议、Rust 引擎和工作区结构。上游保留的其他平台代码、打包脚本和发布说明
+仅供参考。给 LocalSend 投稿时另读[上游贡献要求](CONTRIBUTING.md#contributing-to-localsend)。
 
-- they are bug fixes or
-- very small or
-- you prove your expertise in your field
+## 从哪里开始
 
-This file provides guidance to LLMs when working with code in this repository.
+本文件约定长期工作方式。按任务阅读相关文档，链接中的工程约定在各自范围内生效。
 
-## Repository layout
+| 要做的事 | 先看哪里 |
+| --- | --- |
+| 确认当前产品范围、平台差异和启动方式 | [Kaze 开发预览](README.md#development-preview) |
+| 修改页面、状态、收发、发现、持久化或原生接口 | [架构与传输边界](support/docs/architecture.md)和对应实现 |
+| 选择工具链、生成代码、增删或移动测试、验证改动 | [开发与验证](support/docs/verification.md) |
+| 升级 Flutter、Rust、桥接层或更改宿主线程策略 | [升级回归检查](support/docs/verification.md#upgrade-checks) |
 
-This is a multi-language monorepo: a Flutter app on top of a Rust protocol implementation.
+- 当前用户明确要求优先。先看目标仓库、分支、远端、已暂存和未暂存的改动，再核对实现、测试和相关决定。
+  区分已确定的需求、讨论中的建议和实际行为。其他项目的约定只在 Kaze 明确采用的范围内生效。
+- 讨论时给出判断与取舍，实施时一起完成受影响的行为、文案、验证和文档。能从现有资料确定的工程细节自行处理。
+  如果现有资料无法确定交互方式、数据范围或授权，先澄清再做相关部分。遵守已确认的选择和暂停要求。
+- 需要独立审查或可并行的调查时，在允许的范围内明确分工。默认只委派一个独立任务，避免重复调查、
+  同时改写相同文件或争用 SDK、设备、端口。主任务负责整合与核实结果。
 
-| Path                           | What it is                                                                                                                                                  |
-|--------------------------------|-------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| `app/`                         | The Flutter app (`localsend_app`). UI, providers, persistence, platform channels.                                                                           |
-| `packages/localsend_isolates/` | Dart isolate layer + `flutter_rust_bridge` (FRB) bindings. Owns `rust/` (the Flutter plugin crate `rust_lib_localsend_app`) and `rust_builder/` (cargokit). |
-| `packages/core/`               | Rust crate `localsend`: protocol, HTTP server/client, crypto, WebRTC. No Flutter dependency.                                                                |
-| `packages/typed_isolates/`     | Small standalone package wrapping Dart `Isolate` with typed send/receive channels.                                                                          |
-| `server/`                      | Axum WebSocket signaling server for WebRTC (`/v1/ws`). Deployed separately, see `server/Dockerfile`.                                                        |
-| `cli/`                         | Rust CLI crate (`localsend-cli`): interactive terminal client on top of `packages/core` (v2 HTTP + multicast).                                              |
-| `support/scripts/`             | Release/packaging scripts (per-platform builds, MSIX, Inno Setup, FOSS stripping).                                                                          |
+## 上下文恢复
 
-The four Rust crates (`packages/core`, `packages/localsend_isolates/rust`, `server`, `cli`) form a single Cargo workspace rooted at the repository root: one shared `Cargo.lock` and `target/`, and `[profile.*]` settings live only in the root `Cargo.toml` (member profiles would be ignored). Cargokit still builds the plugin crate into its own target dir during Flutter builds.
+压缩或恢复会话后，在首次回复（含进度更新）和继续工作前，用会话历史或原始记录找回本任务最近的
+用户消息以及对应的进度和最终回复。摘要、记忆和计划只用来定位记录。
 
-The three Dart packages (`app`, `packages/localsend_isolates`, `packages/typed_isolates`) form a pub workspace rooted at the repository root: one shared `pubspec.lock` and `.dart_tool/`, resolved by running `pub get` from any member. `rust_builder` and the vendored `cargokit/build_tool` are deliberately not members and still resolve standalone.
+1. 对照最新请求、纠正、已接受与否决的方案，区分已答复的问题和待决定的问题。
+2. 核对当前差异、仍在运行的任务、已完成的验证和剩余授权。输入未变时复用有效结果。
+3. 优先处理新的要求，否则从上次未完成的动作继续。交接时保留已完成与待办的界线、约束和下一步。
+   不重复汇报、追问或重启任务。原始记录确实不可用时说明缺口，只追问会影响下一步的关键决定。
 
-Dependency direction: `app` → `localsend_isolates` → (`typed_isolates`, `rust_lib_localsend_app` → `localsend` core).
-The app depends on **only** `localsend_isolates` — not on `flutter_rust_bridge`, `typed_isolates`, or the plugin crate directly.
+## 实现与数据保护
 
-## Flutter version
+- 保持现有分工。页面负责交互，Refena 管应用状态和收发决策，Dart isolate 协调任务，Rust core 管协议与传输。
+  按职责和生命周期拆分代码，避免增加只转发调用的类、通用服务容器或平行的会话状态。
+- 每个异步操作明确发起者、有效期、取消方式和结束状态。限制并发、队列和内存占用，避免在 UI isolate
+  同步遍历目录、读取大文件或处理网络流。找出错误发生的层级，修复原因，保留失败与重试的可见状态。
+- 发送只读取用户选定的内容。接收只写入获准的目标，按[文件与会话约束](support/docs/architecture.md#files-and-profiles)
+  处理重名、重试、部分文件和权限。清理前确认实际路径、归属和链接边界。不能因重置、测试或迁移改动 LocalSend 的数据。
+- 引入依赖前先查现有实现和已接入的包。确认维护状况、许可与随附声明、平台支持、资源成本和故障恢复。
+  固定新增依赖的可复现版本，保持工作区锁文件一致。替换桥接或传输实现前说明缺口、兼容范围与迁移办法。
+- 遵循各包格式和命名规则。注释解释约束、取舍和必要的 `unsafe` 安全前提。代码、提交、日志、正式文档
+  和界面文案不带对话人设、提示词或工作过程记录。
 
-Pinned to the version in `.fvmrc` (also mirrored in `.github/workflows/ci.yml` and `app/pubspec.yaml`, plus the `support/submodules/flutter` git submodule). Use **`fvm flutter` / `fvm dart`** instead of the system-wide toolchain.
-Bumping the version means updating all four places — see the "Bump Flutter" section of `CONTRIBUTING.md`.
+## Kaze 界面开发
 
-## Platform detection
+- **优先使用现成组件。** 先看已有页面和[共享主题](app/lib/config/theme.dart)。使用 `material_ui`，
+  Windows 导轨沿用 `material_navigation`。插件需要的旧版 Material 类型集中在兼容边界。
+  输入框、搜索栏、菜单、对话框和导航优先使用对应组件及其内置状态和动效。
+- **先核对依据。** 新增或实质改变组件、拿不准交互或平台行为时，查阅 Material 3、Flutter、Android
+  或目标平台的官方文档与示例，核对锁定版本的源码、默认值和可选配置。示例无法访问时说明依据的范围。
+  普通尺寸微调可沿用已核实的结论。
+- 依次考虑共享组件、主题、配置、组合和公开扩展点。仍有缺口时，先说明现有选项及局限并附依据，
+  只自定义缺失的部分。保留键盘、焦点提示、无障碍语义、触控范围和状态反馈。
+- 先在实际页面验证一个完整操作，再推广新模式。Windows 保持固定大小的桌面窗口、导轨和双栏传输布局，
+  手机单独处理紧凑布局。检查相关的空态、长内容、输入焦点、深浅色和状态切换。
+- 沿用现有动效和滚动行为。过渡中途反向或取消时保持位置连续，尊重减少动态效果的偏好。
+  进度更新时保留焦点和滚动位置，避免逐帧重建整个文件列表。
+- 文案写清正在做什么、影响哪些文件、用户能采取什么操作。区分等待接收、传输中、取消中、失败和完成。
+  使用 Slang 管理可见文本，保留文件名、路径、设备别名和消息原文。技术细节放在适当的诊断入口。
 
-Use `Theme.of(context).platform` for platform-specific styling in Material widgets, and `defaultTargetPlatform` for platform behavior in lower layers. Use `dart:io.Platform` for OS-specific native APIs: with the `FLUTTER_TEST` environment variable and assertions enabled, `defaultTargetPlatform` is set to Android regardless of the actual OS (unless `debugDefaultTargetPlatformOverride` is set).
+## 验证与交付
 
-## Commands
+- 按[测试归属](support/docs/verification.md#test-ownership)和[改动范围](support/docs/verification.md#choosing-checks)
+  选择能发现具体回归的最小检查。可见改动要确认正在运行的版本已加载修改，并从真实入口检查操作结果。
+  构建、模拟测试、真实设备和跨设备传输分别说明。未实际检查的部分写清影响。
+- 一条流程要覆盖相关的成功、拒绝、出错、取消、重试、退出和资源释放。优先解决崩溃、数据丢失、
+  错误接收、界面失去响应或虚报成功。报告实际结果和会影响使用的剩余问题，避免为每次修改生成验收记录。
+- 一个规则只在一处维护，其他入口链接过去。产品说明归 README，工程规则归本文件及
+  [开发文档](support/docs/README.md)。确有跨阶段工作时再记录范围、依赖和退出条件。
+  及时更新过时说明，临时计划、机器路径、私有样本、凭据和原始日志留在版本库外。
 
-Run from `app/` unless stated otherwise.
+## Git 与发布
 
-```bash
-fvm flutter pub get
-fvm dart run build_runner build  # dart_mappable, freezed, flutter_gen, mockito
-fvm dart run slang               # i18n codegen (slang_build_runner is disabled in build.yaml)
-fvm flutter run
-```
-
-Checks (what CI runs):
-
-```bash
-fvm dart format --set-exit-if-changed lib test   # CI deletes lib/gen first; generated code is not format-checked
-fvm flutter analyze
-fvm flutter test
-fvm flutter test test/unit/util/security_helper_test.dart          # single file
-fvm flutter test --plain-name 'some test name'                     # single test
-```
-
-Formatting is **150 columns** (`page_width: 150` in `analysis_options.yaml`, `trailing_commas: preserve`). Any tool that reformats generated Dart at 80 columns creates pure noise — reformat with `fvm dart format` afterwards.
-
-Rust:
-
-```bash
-cargo test --features full       # in packages/core — see "Core crate features" below
-cargo clippy --features full
-cargo check                      # in packages/localsend_isolates/rust, server, cli
-```
-
-FRB codegen — run from `packages/localsend_isolates/`:
-
-```bash
-flutter_rust_bridge_codegen generate    # config in flutter_rust_bridge.yaml (dart_format_line_length: 150)
-```
-
-Codegen has a habit of rewriting `app/test/mocks.mocks.dart` at 80 columns; revert that file if it shows up in the diff.
-
-`packages/localsend_isolates` has its own `build.yaml` and needs its own `build_runner` run when its models change (`pub get` is shared via the pub workspace). CI additionally runs `flutter pub get` in `packages/localsend_isolates/rust_builder/cargokit/build_tool`.
-
-## Core crate features
-
-`packages/core` gates almost everything behind Cargo features (`crypto`, `http`, `multicast`, `webrtc`, `webrtc-signaling`, `full`), and `default = []`. **Always build and test it with `--features full`.** A bare `cargo check`/`cargo build` fails because modules are declared unconditionally while their dependencies are optional — that is pre-existing and expected, not a regression.
-
-## Architecture
-
-### State management
-
-Refena (`refena_flutter`), not Riverpod. Providers live in `app/lib/provider/`; `NotifierProvider` for plain state, `ReduxProvider` + dispatched action classes for anything the isolate layer touches. `app/lib/config/init.dart` (`preInit`) is the bootstrap: it initialises logging, `RustLib.init()`, persistence, the isolate container, tray/window, and returns the `RefenaContainer` that `main.dart` mounts.
-
-Models are `dart_mappable` (`@MappableClass`, `.mapper.dart` parts) with renamed methods — `fromJson`/`toJson` are the **Map** converters and `deserialize`/`serialize` are the string ones (configured in both `build.yaml` files). Freezed is used for FRB-adjacent unions.
-
-### Isolates
-
-The heavy networking never runs on the main isolate. `packages/localsend_isolates/lib/src/isolate/`:
-
-- `parent/parent_isolate_provider.dart` — `ParentIsolateState` holds one `IsolateConnector` per child (http scan discovery, multicast discovery, http upload, http server) plus a `SyncState` mirrored into every child. `IsolateSetupAction` spawns them.
-- `parent/actions.dart`, `parent/actions_sync.dart` — the only supported way for the app to talk to the children.
-- `child/*_isolate.dart` — child entry points; they translate typed task messages into calls on `lib/src/task/`.
-- `lib/src/task/` — pure helpers only; **isolate logic is prohibited there** (see its `README.md`).
-
-State that children need (alias, port, protocol, whether the server runs, whether web send is on) is pushed via `IsolateSyncServerStateAction`. Children read `syncState` at start, so sync **before** starting the server.
-
-### Networking (Rust)
-
-The HTTP server and client are Rust, not Dart. `packages/core/src/http/server/` implements protocol v2 (v1 endpoints are not served) plus the "web send" download flow (`server/web.rs`) and an internal `show` endpoint used to foreground an already-running instance.
-
-Integration is channel-based: `start_with_port` takes a `ServerConfigV2 { pin, event_tx, web_send }` and emits `ServerEventV2` events (`Register`, `PrepareUpload` with a `decision_tx` oneshot, `FileUpload` with a byte stream + `result_tx`, `PrepareDownload`, `SessionEnd`, `PrepareUploadAborted`, `CancelReceived`). Only **one upload session is active at a time**; cancellation safety comes from drop guards (`PendingSessionGuard`, `UploadGuard`, `PendingWebSessionGuard`). There is deliberately no `auto_accept` in core — the app auto-accepts by answering `decision_tx` immediately. New server→app interactions should extend `ServerEventV2` rather than adding side channels.
-
-The FRB layer (`packages/localsend_isolates/rust/src/api/server.rs`) exposes `start_server` + an opaque `RsHttpServer` whose `listen` merges the v2, web-send and internal channels into one `RsServerEvent` stream; responder oneshots stay on the Rust side. On the Dart side `child/server_isolate.dart` turns those into `HttpServerEvent`s, which `app/lib/provider/network/server/server_provider.dart` routes to `ReceiveController` / `SendController` — these are **event handlers, not route handlers**.
-
-Save targets are decided in Dart (`prepareFileSaveTarget`) and written by Rust: a path, or an Android SAF file descriptor obtained through the `org.localsend.localsend_app/localsend` method channel. Gallery saves go through a cache file first.
-
-Server event `ip`s are `PeerIp` (IP + IPv6 scope): a link-local peer renders as `fe80::1%3`, which the HTTP client accepts back as a host, so event ips stay dialable.
-
-TLS uses per-device on-the-fly certificates with **mandatory client certificates** (optional while the web pages are served, so browsers can connect); the peer identity is the uppercase-hex SHA-256 of the client cert DER, and `Register` is simply not emitted when a payload's claimed fingerprint disagrees with the cert or no cert was presented; `prepare-upload` with a cert whose fingerprint disagrees with the claim is rejected with 403. Use `PrepareUpload`'s `sender_fingerprint` (Dart: `event.senderFingerprint`), never `info.fingerprint`: it is the cert fingerprint on TLS, the self-reported one only in encryption-off mode, and `null` for a cert-less TLS client (a browser while the web pages are served) — such a sender is anonymous and must never match a favorite.
-
-Both the receive pin and the web-send pin are fixed at server start, so changing either restarts the server.
-
-Web assets for the browser download page are embedded from `packages/core/assets/web/`.
-
-### Multicast discovery (Rust)
-
-`packages/core/src/multicast/` (feature `multicast`, independent of `http`) implements UDP multicast discovery for protocol v2.2 — v1 messages are not parsed.
-Integration mirrors the HTTP server: `multicast::start` takes a `MulticastConfig { group, group_v6, port, interface_filter, device, event_tx }` and emits `MulticastEvent::Discovered { ip, message }`; the returned `MulticastHandle` offers `announce` (the announcement burst) and `wait_stopped`.
-
-UDP is **announce-only**: responses go back over HTTP as a unicast register request to the announcing device.
-
-The discovery store (`packages/core/src/discovery/store.rs`) dedupes devices by fingerprint. Over plain HTTP a fingerprint is only claimed, so once a device is reached over (pinned) HTTPS it is `verified`: its HTTP channels are dropped and later HTTP observations of that fingerprint are ignored, otherwise anyone could route transfers to a known device through an unpinned HTTP channel.
-
-One socket is bound per interface IPv4 address (`SO_REUSEPORT`/`SO_REUSEADDR` + `IP_MULTICAST_IF`), because a single socket only sends on one interface. Multicast loopback stays on so that instances on one host see each other; own messages are dropped by fingerprint. IPv6 is a LocalSend extension (group `ff12::fd3a:e420`, `DEFAULT_MULTICAST_GROUP_V6`), enabled by setting `group_v6`: one `IPV6_V6ONLY` socket per interface, joined by interface index. `Discovered` carries the source's scope ID (interface index), which link-local IPv6 sources need for the HTTP answer.
-
-### i18n
-
-Slang, source files in `app/assets/i18n/` (`<locale>.json` plus `_missing_translations_<locale>.json`), generated output in `app/lib/gen/`. Translations are contributed via pull requests; fields prefixed with `@` are metadata for translators and are not used by the app. `app/test/unit/i18n_test.dart` guards the locale set.
-
-### FOSS build
-
-`in_app_purchase` and the donation UI are stripped for F-Droid by `support/scripts/remove_proprietary_dependencies.sh`, which relies on the `# [FOSS_REMOVE]` pubspec marker and `// [FOSS_REMOVE_START]` / `// [FOSS_REMOVE_END]` comment pairs. Preserve those markers when editing `lib/config/init.dart`, `lib/pages/donation/*`, or `lib/provider/purchase_provider.dart`.
-
-## Release notes
-
-`app/pubspec.yaml`'s version must match `#define MyAppVersion` in `support/scripts/compile_windows_exe-inno.iss` and the `version` in `cli/Cargo.toml` (the CLI prints it in its start banner) — CI fails on a mismatch. Platform build commands and release steps are documented in `README.md` ("Building") and `CONTRIBUTING.md` ("Release").
+- 小改动沿用合适的当前分支，跨层、迁移或独立基础设施改动默认用 `codex/<topic>`。
+  准备已授权的 Kaze 发版时直接在 `main` 操作。继承的 LocalSend 发布工作流、签名和分发渠道不自动用于 Kaze。
+- 只暂存本任务拥有的文件或片段，查看暂存差异并运行 `git diff --cached --check`。
+  保留其他人的工作和暂存状态。提交用英文 Conventional Commits，摘要不超过 20 个单词。
+  PR 说明聚焦修改内容和原因。
+- 常规交付包含向已授权的 Kaze 远端推送本次提交并检查适用的 CI。先核对仓库和分支，
+  `origin` 应指向 Cedarflake 的 Kaze，`upstream` 用于对照 LocalSend。
+  创建远端、向 LocalSend 提交、合并、发版或变更权限需要明确授权。不得擅自重写历史或丢弃改动。
+- 获准合并后，除非用户要求保留，核实目标已包含本次工作、分支没有新增未合并提交或占用的工作树，
+  再安全删除本地和对应远端的任务分支。保留主分支和上游引用。

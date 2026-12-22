@@ -1,4 +1,28 @@
-# LocalSend
+# Cedarflake Kaze · 風
+
+Kaze is a Windows and Android file transfer app based on [LocalSend](https://github.com/localsend/localsend). Cedarflake maintains this fork independently. It keeps LocalSend's Rust transfer engine and protocol paths.
+
+## Development preview
+
+- On Windows, drag files or folders into the transfer view, paste content, or use the file picker. Enable Explorer integration under **Settings → This device** to add Kaze to **Send to** and a receive action to the folder background menu.
+- Choose **Receive next batch here** to set a temporary folder. Declined requests and inline messages leave it available. Accepting a file batch for that folder clears the choice. It does not change the default folder or automatic acceptance settings.
+- On Android, tap a nearby device or **Choose content**. The same sheet lets you browse files, select a whole folder, take a photo, or add media, apps, text and clipboard content. You can select several recipients. The home screen does not browse your photo library.
+- Sharing from an Android app opens a separate selection for that share. Choose the items and recipients, then tap **Send**. Kaze waits for acceptance and an active foreground service before returning to the source app, or waits for completion if the service is unavailable. Android shares and gallery selections carry the original modification time when available. Creation time is not part of the transfer metadata.
+
+Use the Flutter version in `.fvmrc` and Rust toolchain in `rust-toolchain.toml`. If the matching Flutter SDK is already on your PATH, run these commands from `app/` on Windows.
+
+```powershell
+flutter pub get --enforce-lockfile
+flutter run -d windows
+```
+
+The two apps use separate profiles and share the default LocalSend port. Close the other instance before starting Kaze on the same machine.
+
+LocalSend copyright 2022–2026 Tien Nam Do. The [Apache 2.0 license](LICENSE) is also bundled with Kaze. The following upstream documentation describes LocalSend, including its own downloads and release scripts.
+
+---
+
+## LocalSend
 
 [![CI status][ci-badge]][ci-workflow]
 [![Packaging status][packaging-badge]][packaging-link]
@@ -150,10 +174,8 @@ To compile LocalSend from the source code, follow these steps:
 6. Run `flutter run` to start the app
 
 > [!NOTE]
-> LocalSend currently requires an older Flutter version (specified in [.fvmrc](.fvmrc))
-> and thus build issues may be caused by a mismatch between the required and the (system-wide) installed Flutter version.  
-> To make development more consistent, LocalSend uses [fvm](https://fvm.app) to manage the project Flutter version.
-> After installing `fvm`, run `fvm flutter` instead of `flutter`.
+> Kaze uses the Flutter version in [.fvmrc](.fvmrc). You can reuse an existing SDK at that version.
+> With [FVM](https://fvm.app), run `fvm flutter` instead of `flutter`.
 
 ## Command Line Interface
 

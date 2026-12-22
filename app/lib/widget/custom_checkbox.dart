@@ -1,6 +1,6 @@
-import 'package:flutter/material.dart';
 import 'package:localsend_app/provider/tv_provider.dart';
 import 'package:localsend_app/widget/tv_focus_ring.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:refena_flutter/refena_flutter.dart';
 
 /// A [Checkbox] with a focus ring on TV.

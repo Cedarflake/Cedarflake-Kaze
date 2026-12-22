@@ -1,4 +1,3 @@
-import 'package:flutter/material.dart';
 import 'package:localsend_app/config/theme.dart';
 import 'package:localsend_app/model/persistence/color_mode.dart';
 import 'package:localsend_app/pages/language_page.dart';
@@ -16,6 +15,7 @@ import 'package:localsend_app/widget/dialogs/custom_color_dialog.dart';
 import 'package:localsend_isolates/isolate.dart';
 import 'package:localsend_isolates/model/device_info_result.dart';
 import 'package:localsend_isolates/util/sleep.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:refena_flutter/refena_flutter.dart';
 import 'package:routerino/routerino.dart';
 
@@ -46,18 +46,13 @@ class SettingsTabController extends ReduxNotifier<SettingsTabVm> {
   final bool _supportsDynamicColors;
 
   SettingsTabController({
-    required SettingsService settingsService,
+    required this._settingsService,
     required ServerService serverNotifier,
-    required IsolateController isolateController,
-    required LocalIpService localIpService,
-    required DeviceInfoResult initialDeviceInfo,
-    required bool supportsDynamicColors,
-  }) : _settingsService = settingsService,
-       _serverService = serverNotifier,
-       _isolateController = isolateController,
-       _localIpService = localIpService,
-       _initialDeviceInfo = initialDeviceInfo,
-       _supportsDynamicColors = supportsDynamicColors;
+    required this._isolateController,
+    required this._localIpService,
+    required this._initialDeviceInfo,
+    required this._supportsDynamicColors,
+  }) : _serverService = serverNotifier;
 
   @override
   SettingsTabVm init() {

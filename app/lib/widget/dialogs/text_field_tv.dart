@@ -1,7 +1,7 @@
-import 'package:flutter/material.dart';
-import 'package:localsend_app/config/theme.dart';
+// Modified by Cedarflake for Kaze: decouple the TV button from the text field theme.
 import 'package:localsend_app/gen/strings.g.dart';
 import 'package:localsend_app/provider/tv_provider.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:refena_flutter/refena_flutter.dart';
 import 'package:routerino/routerino.dart';
 
@@ -32,8 +32,8 @@ class _TextFieldTvState extends State<TextFieldTv> with Refena {
     if (isTv) {
       return TextButton(
         style: TextButton.styleFrom(
-          backgroundColor: Theme.of(context).inputDecorationTheme.fillColor,
-          shape: RoundedRectangleBorder(borderRadius: Theme.of(context).inputDecorationTheme.borderRadius),
+          backgroundColor: Theme.of(context).colorScheme.secondaryContainer,
+          shape: const RoundedRectangleBorder(borderRadius: BorderRadius.all(Radius.circular(5))),
           foregroundColor: Theme.of(context).colorScheme.onSurface,
         ),
         onPressed: () async {

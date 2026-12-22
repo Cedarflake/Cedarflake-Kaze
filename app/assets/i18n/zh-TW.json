@@ -1,5 +1,5 @@
 {
-  "appName": "LocalSend",
+  "appName": "Kaze",
   "general": {
     "accept": "接受",
     "accepted": "已接受",
@@ -48,20 +48,65 @@
       "alias": "裝置名稱："
     },
     "quickSave": {
-      "off": "@:general.off",
-      "favorites": "最愛",
-      "on": "@:general.on"
+      "off": "每次詢問",
+      "favorites": "僅限最愛裝置",
+      "on": "所有裝置"
     },
     "link": "透過連結接收"
   },
   "sendTab": {
+    "mobile": {
+      "chooseContent": "選擇內容",
+      "selected": "已選 {n} 項",
+      "clear": "清除",
+      "newDevice": "新裝置",
+      "to": "傳送至",
+      "several": "傳送至 {n} 部裝置",
+      "link": "連結",
+      "browse": "瀏覽檔案",
+      "browseHint": "在系統檔案管理員中多選",
+      "folder": "選擇資料夾",
+      "folderHint": "傳送整個資料夾及其子資料夾",
+      "receive": "接收檔案？"
+    },
+    "ready": "可接收檔案",
+    "noDevices": "尚未找到附近的裝置",
+    "chooseDevice": "選擇接收裝置",
+    "connectByIp": "透過 IP 位址連線",
+    "scanning": "正在搜尋附近的裝置",
+    "discoveryHint": "在另一部裝置開啟 Kaze 或 LocalSend，確保兩部裝置連上同一個 Wi-Fi 網路。",
+    "sendTo": "傳送至 {device}",
+    "ipSuffix": "IP 末段",
+    "dropHere": "將檔案或資料夾拖曳至此",
+    "selectFiles": "選擇檔案",
+    "receiveHere": "在此接收下一批檔案",
+    "currentBatch": "本次接收",
+    "nextBatch": "下一批檔案將儲存至",
+    "invalidFolder": "請選擇一個現有資料夾來接收下一批檔案。",
+    "shareFailed": "部分分享的檔案無法開啟，請在 Kaze 中重新選擇。",
+    "cameraFailed": "拍照失敗，請重試或從相簿選擇。",
+    "transfers": "傳輸工作",
+    "chooseContent": "選擇要傳送的內容",
+    "transfer": "傳輸",
+    "attribution": "Kaze 以 LocalSend 為基礎開發，由 Cedarflake 獨立維護。",
     "title": "傳送",
     "selection": {
+      "pending": "待傳送",
+      "empty": "尚未選取要傳送的內容",
+      "pasteHint": "按 Ctrl + V 貼上檔案、圖片或文字",
+      "remove": "從待傳送清單移除",
+      "clear": "清除選取",
       "title": "選取",
-      "files": "檔案：{files}",
+      "files": "已選擇 {files} 個檔案",
       "size": "大小：{size}"
     },
     "picker": {
+      "camera": "相機",
+      "albums": "相簿",
+      "images": "圖片",
+      "audio": "音訊",
+      "videos": "影片",
+      "otherFiles": "其他檔案",
       "file": "檔案",
       "folder": "資料夾",
       "media": "媒體",
@@ -102,7 +147,9 @@
       },
       "language": "語言",
       "languageOptions": {
-        "system": "系統"
+        "system": "系統",
+        "search": "搜尋語言",
+        "noResults": "找不到符合的語言"
       },
       "saveWindowPlacement": "退出時儲存視窗位置",
       "saveWindowPlacementWindows": "離開時儲存視窗位置",
@@ -111,7 +158,7 @@
       "minimizeToTray": "關閉時最小化至系統匣",
       "launchAtStartup": "登入後自動啟動",
       "launchMinimized": "自動啟動至系統匣",
-      "showInContextMenu": "在檔案功能表「傳送到」項目中顯示 LocalSend",
+      "showInContextMenu": "在檔案總管右鍵選單顯示 Kaze",
       "softwareRendering": "軟體渲染",
       "softwareRenderingDescription": "若視窗持續空白、顯示異常或啟動時關閉，請啟用此項。重新啟動後生效。",
       "animations": "動畫"
@@ -123,7 +170,7 @@
       "requirePin": "@:webSharePage.requirePin",
       "autoFinish": "自動完成傳送任務",
       "destination": "儲存目錄",
-      "downloads": "(下載)",
+      "downloads": "下載資料夾",
       "saveToGallery": "儲存媒體至相簿",
       "saveToHistory": "儲存至歷史記錄",
       "verifyChecksums": "接收檔案時驗證校驗碼"
@@ -135,10 +182,17 @@
     },
     "network": {
       "title": "網路",
-      "needRestart": "重新啟動伺服器以套用設定！",
-      "server": "伺服器",
+      "needRestart": "重新啟動接收服務後生效",
+      "server": "接收服務",
       "alias": "裝置名稱",
       "deviceType": "裝置類型",
+      "deviceTypes": {
+        "mobile": "行動裝置",
+        "desktop": "電腦",
+        "web": "瀏覽器",
+        "headless": "命令列",
+        "server": "伺服器"
+      },
       "deviceModel": "裝置型號",
       "port": "通訊埠",
       "network": "網路",
@@ -146,9 +200,10 @@
         "all": "全部",
         "filtered": "已篩選"
       },
-      "discoveryTimeout": "探索裝置逾時",
+      "discoveryTimeout": "搜尋逾時（毫秒）",
+      "invalidTimeout": "請輸入大於 0 的整數，單位為毫秒。",
       "useSystemName": "使用系統名稱",
-      "generateRandomAlias": "隨機產生別名",
+      "generateRandomAlias": "產生裝置名稱",
       "portWarning": "您使用了自訂通訊埠，因此其他裝置可能無法偵測到您。（預設值：{defaultPort}）",
       "encryption": "加密",
       "multicastGroup": "多點傳送位址",
@@ -184,7 +239,7 @@
   },
   "networkInterfacesPage": {
     "title": "網路介面",
-    "info": "LocalSend 預設使用所有可用的網路介面，您可於此處排除不想使用的網路。您需要重新啟動伺服器以套用變更。",
+    "info": "Kaze 預設使用所有可用的網路介面，您可於此處排除不想使用的網路。您需要重新啟動伺服器以套用變更。",
     "preview": "預覽",
     "whitelist": "允許清單",
     "blacklist": "禁止清單"
@@ -193,7 +248,9 @@
     "title": "歷史記錄",
     "openFolder": "開啟資料夾",
     "deleteHistory": "刪除歷史記錄",
-    "empty": "沒有歷史記錄。",
+    "empty": "還沒有接收紀錄",
+    "hint": "收到的檔案和訊息會顯示在這裡",
+    "disabledHint": "在設定中開啟儲存接收紀錄，即可記錄之後收到的內容",
     "entryActions": {
       "open": "開啟檔案",
       "showInFolder": "在資料夾中顯示",
@@ -295,12 +352,12 @@
   },
   "webSharePage": {
     "title": "透過連結分享",
-    "loading": "正在啟動伺服器…",
-    "stopping": "正在關閉伺服器…",
-    "error": "啟動伺服器時發生錯誤。",
+    "loading": "正在準備下載連結",
+    "stopping": "正在停止分享",
+    "error": "無法準備下載連結",
     "openLink": {
-      "one": "在瀏覽器開啟此連結：",
-      "other": "在瀏覽器中開啟其中一個連結："
+      "one": "在瀏覽器開啟此連結",
+      "other": "在瀏覽器中開啟其中一個連結"
     },
     "requests": "要求",
     "noRequests": "目前沒有任何要求。",
@@ -308,16 +365,16 @@
     "autoAccept": "自動接受請求",
     "requirePin": "需要 PIN 碼",
     "pinHint": "PIN 碼是「{pin}」",
-    "encryptionHint": "LocalSend 使用自簽署憑證。您需要在瀏覽器中接受它。",
+    "encryptionHint": "Kaze 使用自簽憑證，瀏覽器可能會要求你確認。",
     "pendingRequests": "待處理的要求：{n}"
   },
   "webReceivePage": {
     "title": "透過連結接收"
   },
   "aboutPage": {
-    "title": "關於 LocalSend",
+    "title": "關於 Kaze",
     "description": [
-      "LocalSend 是一款免費的開源應用程式，可讓您透過區域網路與鄰近的裝置安全的分享檔案和訊息，無需網際網路連線。",
+      "Kaze 是一款免費的開源應用程式，可讓您透過區域網路與鄰近的裝置安全的分享檔案和訊息，無需網際網路連線。",
       "此應用程式可在 Android、iOS、macOS、Windows 和 Linux 上使用。 您可以在官網首頁上找到所有下載選項。"
     ],
     "author": "作者",
@@ -416,7 +473,7 @@
     },
     "localNetworkUnauthorized": {
       "title": "@:dialogs.noPermission.title",
-      "description": "在未取得掃描區域網路權限的狀況下 LocalSend 無法找到其他裝置，請在設定中授予此權限。",
+      "description": "在未取得掃描區域網路權限的狀況下 Kaze 無法找到其他裝置，請在設定中授予此權限。",
       "gotoSettings": "設定"
     },
     "messageInput": {
@@ -466,7 +523,7 @@
       "link": "未安裝 LocalSend 的接收者可以在瀏覽器中開啟連結，以下載選取的檔案。"
     },
     "zoom": {
-      "title": "網址"
+      "title": "放大連結"
     }
   },
   "sanitization": {
@@ -476,7 +533,7 @@
   "tray": {
     "@info": "Apple Guidelines are very strict about the 'close' wording.",
     "open": "@:general.open",
-    "close": "退出 LocalSend",
+    "close": "退出 Kaze",
     "closeWindows": "離開"
   },
   "web": {

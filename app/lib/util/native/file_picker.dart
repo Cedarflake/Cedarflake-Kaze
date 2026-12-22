@@ -1,9 +1,10 @@
+// Modified by Cedarflake for Kaze: Android camera, albums and filtered media sources.
 import 'dart:async';
 
 import 'package:file_selector/file_selector.dart';
 import 'package:flutter/foundation.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:image_picker/image_picker.dart' show ImagePicker, ImageSource;
 import 'package:localsend_app/config/theme.dart';
 import 'package:localsend_app/gen/strings.g.dart';
 import 'package:localsend_app/model/cross_file.dart';
@@ -17,6 +18,7 @@ import 'package:localsend_app/util/native/cross_file_converters.dart';
 import 'package:localsend_app/util/native/pick_directory_path.dart';
 import 'package:localsend_app/util/native/platform_check.dart';
 import 'package:localsend_app/util/ui/asset_picker_translated_text_delegate.dart';
+import 'package:localsend_app/util/ui/snackbar.dart';
 import 'package:localsend_app/widget/dialogs/loading_dialog.dart';
 import 'package:localsend_app/widget/dialogs/message_input_dialog.dart';
 import 'package:localsend_app/widget/dialogs/no_permission_dialog.dart';
@@ -24,6 +26,8 @@ import 'package:localsend_isolates/model/file_type.dart';
 import 'package:localsend_isolates/util/file_path_helper.dart';
 import 'package:localsend_isolates/util/sleep.dart';
 import 'package:logging/logging.dart';
+import 'package:material_symbols_icons/symbols.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:pasteboard/pasteboard.dart';
 import 'package:permission_handler/permission_handler.dart';
 import 'package:refena_flutter/refena_flutter.dart';
@@ -35,13 +39,18 @@ final _logger = Logger('FilePickerHelper');
 final _uriContent = UriContent();
 
 enum FilePickerOption {
-  file(Icons.description),
-  folder(Icons.folder),
-  media(Icons.image),
-  text(Icons.subject),
-  app(Icons.apps),
-  clipboard(Icons.paste)
-  ;
+  camera(Symbols.photo_camera_rounded),
+  albums(Symbols.photo_library_rounded),
+  images(Symbols.image_rounded),
+  audio(Symbols.music_note_rounded),
+  videos(Symbols.movie_rounded),
+  otherFiles(Symbols.folder_open_rounded),
+  file(Symbols.description_rounded),
+  folder(Symbols.folder_rounded),
+  media(Symbols.image_rounded),
+  text(Symbols.subject_rounded),
+  app(Symbols.apps_rounded),
+  clipboard(Symbols.content_paste_rounded);
 
   const FilePickerOption(this.icon);
 
@@ -49,6 +58,18 @@ enum FilePickerOption {
 
   String get label {
     switch (this) {
+      case FilePickerOption.camera:
+        return t.sendTab.picker.camera;
+      case FilePickerOption.albums:
+        return t.sendTab.picker.albums;
+      case FilePickerOption.images:
+        return t.sendTab.picker.images;
+      case FilePickerOption.audio:
+        return t.sendTab.picker.audio;
+      case FilePickerOption.videos:
+        return t.sendTab.picker.videos;
+      case FilePickerOption.otherFiles:
+        return t.sendTab.picker.otherFiles;
       case FilePickerOption.file:
         return t.sendTab.picker.file;
       case FilePickerOption.folder:
@@ -64,7 +85,9 @@ enum FilePickerOption {
     }
   }
 
-  /// Returns the options for the current platform.
+  static const androidSources = [camera, albums, images, audio, videos, otherFiles];
+  static const androidExtras = [text, clipboard, folder, app];
+
   static List<FilePickerOption> getOptionsForPlatform() {
     if (checkPlatform([TargetPlatform.iOS])) {
       // On iOS, picking from media is most common.
@@ -77,16 +100,7 @@ enum FilePickerOption {
         FilePickerOption.folder,
       ];
     } else if (checkPlatform([TargetPlatform.android])) {
-      // On android, the file app is most powerful.
-      // It actually also allows to pick media files.
-      return [
-        FilePickerOption.file,
-        FilePickerOption.media,
-        FilePickerOption.clipboard,
-        FilePickerOption.text,
-        FilePickerOption.folder,
-        FilePickerOption.app,
-      ];
+      return const [...androidSources, ...androidExtras];
     } else {
       // Desktop
       return [
@@ -98,6 +112,9 @@ enum FilePickerOption {
     }
   }
 }
+
+// Android keeps a cross-category selection. A Windows pick starts a new batch.
+bool get _replaceSelection => defaultTargetPlatform == TargetPlatform.windows;
 
 class PickFileAction extends AsyncGlobalAction {
   final FilePickerOption option;
@@ -111,6 +128,13 @@ class PickFileAction extends AsyncGlobalAction {
   @override
   Future<void> reduce() async {
     switch (option) {
+      case FilePickerOption.camera:
+        await _takePhoto(context, ref);
+        break;
+      case FilePickerOption.audio:
+        await _pickFiles(context, ref, mimeType: 'audio/*');
+        break;
+      case FilePickerOption.otherFiles:
       case FilePickerOption.file:
         await _pickFiles(context, ref);
         break;
@@ -118,9 +142,16 @@ class PickFileAction extends AsyncGlobalAction {
         // ignore: use_build_context_synchronously
         await _pickFolder(context, ref);
         break;
+      case FilePickerOption.albums:
+      case FilePickerOption.images:
+      case FilePickerOption.videos:
       case FilePickerOption.media:
-        // ignore: use_build_context_synchronously
-        await _pickMedia(context, ref);
+        final requestType = switch (option) {
+          FilePickerOption.images => RequestType.image,
+          FilePickerOption.videos => RequestType.video,
+          _ => RequestType.common,
+        };
+        await _pickMedia(context, ref, requestType);
         break;
       case FilePickerOption.text:
         // ignore: use_build_context_synchronously
@@ -143,19 +174,43 @@ class PickFileAction extends AsyncGlobalAction {
   }
 }
 
-Future<void> _pickFiles(BuildContext context, Ref ref) async {
-  if (checkPlatform([TargetPlatform.android])) {
-    // On android, the files are copied to the cache which takes some time.
-    // ignore: unawaited_futures
-    showDialog(
-      context: context,
-      barrierDismissible: false,
-      builder: (_) => const LoadingDialog(),
-    );
+Future<void> _takePhoto(BuildContext context, Ref ref) async {
+  try {
+    final photo = await ImagePicker().pickImage(source: ImageSource.camera);
+    if (photo != null) {
+      await ref.redux(selectedSendingFilesProvider).dispatchAsync(AddFilesAction(files: [photo], converter: CrossFileConverters.convertXFile));
+    }
+  } catch (e) {
+    _logger.warning('Failed to capture photo', e);
+    if (context.mounted) context.showSnackBar(t.sendTab.cameraFailed);
   }
+}
+
+/// Android can reclaim the activity while the camera is in the foreground.
+Future<bool> restoreCameraSelection(Ref ref) async {
+  try {
+    final result = await ImagePicker().retrieveLostData();
+    final photos = result.files;
+    if (photos == null || photos.isEmpty) return false;
+    await ref.redux(selectedSendingFilesProvider).dispatchAsync(AddFilesAction(files: photos, converter: CrossFileConverters.convertXFile));
+    return true;
+  } catch (e) {
+    _logger.warning('Could not restore camera result', e);
+    return false;
+  }
+}
+
+DialogRoute<void> _showPickerProgress(BuildContext context) {
+  final route = DialogRoute<void>(context: context, barrierDismissible: false, builder: (_) => const LoadingDialog());
+  unawaited(Navigator.of(context).push(route));
+  return route;
+}
+
+Future<void> _pickFiles(BuildContext context, Ref ref, {String mimeType = '*/*'}) async {
+  final loading = checkPlatform([TargetPlatform.android]) ? _showPickerProgress(context) : null;
   try {
     if (defaultTargetPlatform == TargetPlatform.android) {
-      final result = await android_channel.pickFilesAndroid();
+      final result = await android_channel.pickFilesAndroid(mimeType: mimeType);
       if (result != null) {
         await ref
             .redux(selectedSendingFilesProvider)
@@ -173,6 +228,7 @@ Future<void> _pickFiles(BuildContext context, Ref ref) async {
           .dispatchAsync(
             AddFilesAction(
               files: result,
+              replace: _replaceSelection,
               converter: CrossFileConverters.convertXFile,
             ),
           );
@@ -184,17 +240,17 @@ Future<void> _pickFiles(BuildContext context, Ref ref) async {
       return;
     }
 
-    // ignore: use_build_context_synchronously
-    await showDialog(context: context, builder: (_) => const NoPermissionDialog());
+    if (context.mounted) await showDialog(context: context, builder: (_) => const NoPermissionDialog());
     _logger.warning('Failed to pick files', e);
   } finally {
-    // ignore: use_build_context_synchronously
-    Routerino.context.popUntilRoot(); // remove loading dialog
+    if (loading != null && loading.isActive) loading.navigator?.removeRoute(loading);
   }
 }
 
 Future<void> _pickFolder(BuildContext context, Ref ref) async {
-  if (checkPlatform([TargetPlatform.android])) {
+  final android = defaultTargetPlatform == TargetPlatform.android;
+  final useTree = android && (ref.read(deviceInfoProvider).androidSdkInt ?? 0) >= android_channel.contentUriMinSdk;
+  if (android && !useTree) {
     try {
       await Permission.storage.request();
     } catch (e) {
@@ -206,15 +262,9 @@ Future<void> _pickFolder(BuildContext context, Ref ref) async {
     return;
   }
 
-  // ignore: unawaited_futures
-  showDialog(
-    context: context,
-    barrierDismissible: false,
-    builder: (_) => const LoadingDialog(),
-  );
-  await sleepAsync(200); // Wait for the dialog to be shown
+  final loading = _showPickerProgress(context);
   try {
-    if (defaultTargetPlatform == TargetPlatform.android && (ref.read(deviceInfoProvider).androidSdkInt ?? 0) >= android_channel.contentUriMinSdk) {
+    if (useTree) {
       // Android 8 and above have more predictable content URIs that we can parse.
       final result = await android_channel.pickDirectoryAndroid();
       if (result != null) {
@@ -223,7 +273,7 @@ Future<void> _pickFolder(BuildContext context, Ref ref) async {
     } else {
       final directoryPath = await pickDirectoryPath();
       if (directoryPath != null) {
-        await ref.redux(selectedSendingFilesProvider).dispatchAsync(AddDirectoryAction(directoryPath));
+        await ref.redux(selectedSendingFilesProvider).dispatchAsync(AddDirectoryAction(directoryPath, replace: _replaceSelection));
       }
     }
   } catch (e) {
@@ -234,24 +284,26 @@ Future<void> _pickFolder(BuildContext context, Ref ref) async {
     }
 
     _logger.warning('Failed to pick directory', e);
-    // ignore: use_build_context_synchronously
-    await showDialog(context: context, builder: (_) => const NoPermissionDialog());
+    if (context.mounted) await showDialog(context: context, builder: (_) => const NoPermissionDialog());
   } finally {
-    // ignore: use_build_context_synchronously
-    Routerino.context.popUntilRoot(); // remove loading dialog
+    if (loading.isActive) loading.navigator?.removeRoute(loading);
   }
 }
 
-Future<void> _pickMedia(BuildContext context, Ref ref) async {
+Future<void> _pickMedia(BuildContext context, Ref ref, RequestType requestType) async {
   if (checkPlatform([TargetPlatform.android])) {
-    await PhotoManager.requestPermissionExtend(
-      requestOption: const PermissionRequestOption(
+    final permission = await PhotoManager.requestPermissionExtend(
+      requestOption: PermissionRequestOption(
         androidPermission: AndroidPermission(
-          type: RequestType.common,
+          type: requestType,
           mediaLocation: true,
         ),
       ),
     );
+    if (!permission.hasAccess) {
+      if (context.mounted) await showDialog(context: context, builder: (_) => const NoPermissionDialog());
+      return;
+    }
   }
 
   if (!context.mounted) return;
@@ -259,7 +311,7 @@ Future<void> _pickMedia(BuildContext context, Ref ref) async {
   final oldBrightness = Theme.of(context).brightness;
   final List<AssetEntity>? result = await AssetPicker.pickAssets(
     context,
-    pickerConfig: const AssetPickerConfig(maxAssets: 999, textDelegate: TranslatedAssetPickerTextDelegate()),
+    pickerConfig: AssetPickerConfig(requestType: requestType, maxAssets: 999, textDelegate: const TranslatedAssetPickerTextDelegate()),
   );
 
   WidgetsBinding.instance.addPostFrameCallback((_) async {
@@ -285,14 +337,14 @@ Future<void> _pickMedia(BuildContext context, Ref ref) async {
 Future<void> _pickText(BuildContext context, Ref ref) async {
   final result = await showDialog<String>(context: context, builder: (_) => const MessageInputDialog());
   if (result != null) {
-    ref.redux(selectedSendingFilesProvider).dispatch(AddMessageAction(message: result));
+    ref.redux(selectedSendingFilesProvider).dispatch(AddMessageAction(message: result, replace: _replaceSelection));
   }
 }
 
 Future<void> _pickClipboard(BuildContext context, Ref ref) async {
   final data = await Clipboard.getData(Clipboard.kTextPlain);
   if (data?.text != null) {
-    ref.redux(selectedSendingFilesProvider).dispatch(AddMessageAction(message: data!.text!));
+    ref.redux(selectedSendingFilesProvider).dispatch(AddMessageAction(message: data!.text!, replace: _replaceSelection));
     return;
   }
 
@@ -320,6 +372,7 @@ Future<void> _pickClipboard(BuildContext context, Ref ref) async {
         .redux(selectedSendingFilesProvider)
         .dispatch(
           AddBinaryAction(
+            replace: _replaceSelection,
             bytes: currImage,
             fileType: FileType.image,
             fileName: fileName,
@@ -334,6 +387,7 @@ Future<void> _pickClipboard(BuildContext context, Ref ref) async {
         .redux(selectedSendingFilesProvider)
         .dispatchAsync(
           AddFilesAction(
+            replace: _replaceSelection,
             files: files.map((e) => XFile(e)).toList(),
             converter: (file) async {
               if (!file.path.startsWith('content://')) {

@@ -1,8 +1,8 @@
 import 'dart:math' as math;
 
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:localsend_app/widget/rotating_widget.dart';
+import 'package:material_ui/material_ui.dart';
 
 Widget _rotor({bool spinning = true, bool tickerEnabled = true}) {
   return MaterialApp(

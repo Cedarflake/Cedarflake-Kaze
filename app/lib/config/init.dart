@@ -1,3 +1,4 @@
+// Modified by Cedarflake for Kaze: receive Android shares from the original content provider.
 import 'dart:async';
 
 import 'package:dart_mappable/dart_mappable.dart';
@@ -8,6 +9,7 @@ import 'package:flutter_displaymode/flutter_displaymode.dart';
 import 'package:localsend_app/config/refena.dart';
 import 'package:localsend_app/config/theme.dart';
 import 'package:localsend_app/gen/assets.gen.dart';
+import 'package:localsend_app/gen/strings.g.dart';
 import 'package:localsend_app/pages/home_page.dart';
 import 'package:localsend_app/pages/home_page_controller.dart';
 import 'package:localsend_app/pages/whats_new_page.dart';
@@ -32,10 +34,10 @@ import 'package:localsend_app/util/i18n.dart';
 import 'package:localsend_app/util/native/autostart_helper.dart';
 import 'package:localsend_app/util/native/cache_helper.dart';
 import 'package:localsend_app/util/native/channel/android_channel.dart';
-import 'package:localsend_app/util/native/context_menu_helper.dart';
 import 'package:localsend_app/util/native/cross_file_converters.dart';
 import 'package:localsend_app/util/native/device_info_helper.dart';
 import 'package:localsend_app/util/native/exit_helper.dart';
+import 'package:localsend_app/util/native/file_picker.dart';
 import 'package:localsend_app/util/native/macos_channel.dart';
 import 'package:localsend_app/util/native/platform_check.dart';
 import 'package:localsend_app/util/native/tray_helper.dart';
@@ -98,10 +100,6 @@ Future<RefenaContainer> preInit(List<String> args) async {
     supportsDynamicColors: dynamicColors != null,
   );
 
-  if (persistenceService.isFirstAppStart && !persistenceService.isPortableMode()) {
-    await enableContextMenu();
-  }
-
   await initI18n();
 
   TransferNotification.init(notificationStrings);
@@ -155,13 +153,15 @@ Future<RefenaContainer> preInit(List<String> args) async {
 
   setDefaultRouteTransition();
 
+  final isTv = await checkIfTv();
   final container = RefenaContainer(
     observers: kDebugMode ? [CustomRefenaObserver()] : [],
     overrides: [
       persistenceProvider.overrideWithValue(persistenceService),
       deviceRawInfoProvider.overrideWithValue(await getDeviceInfo()),
       appArgumentsProvider.overrideWithValue(args),
-      tvProvider.overrideWithValue(await checkIfTv()),
+      tvProvider.overrideWithValue(isTv),
+      if (isTv) homePageControllerProvider.overrideWithNotifier((_) => HomePageController(initialTab: HomeTab.receive)),
       dynamicColorsProvider.overrideWithValue(dynamicColors),
       sleepProvider.overrideWithInitialState((ref) => startHidden),
     ],
@@ -280,7 +280,30 @@ Future<void> postInit(BuildContext context, Ref ref, bool appStart) async {
 
   bool hasInitialShare = false;
 
-  if (checkPlatformCanReceiveShareIntent()) {
+  if (checkPlatform([TargetPlatform.android])) {
+    if (appStart) {
+      // A restored camera result or an unsized shared stream may live in the cache.
+      // Finish cleaning old files before allowing the first incoming share through.
+      if (!await restoreCameraSelection(ref)) {
+        await ref.global.dispatchAsync(ClearCacheAction());
+      }
+    }
+    await _sharedMediaSubscription?.cancel();
+    _sharedMediaSubscription = AndroidShare.listen()
+        .asyncMap((share) async {
+          await ref.global.dispatchAsync(HandleAndroidShareAction(share, asSheet: !ref.read(tvProvider)));
+          if (share.skipped > 0 && context.mounted) {
+            context.showSnackBar(t.sendTab.shareFailed);
+          }
+        })
+        .listen(
+          null,
+          onError: (Object error, StackTrace stack) {
+            _logger.warning('Could not read shared items', error, stack);
+            if (context.mounted) context.showSnackBar(t.sendTab.shareFailed);
+          },
+        );
+  } else if (checkPlatformCanReceiveShareIntent()) {
     final shareHandler = ShareHandlerPlatform.instance;
 
     if (appStart) {
@@ -304,15 +327,9 @@ Future<void> postInit(BuildContext context, Ref ref, bool appStart) async {
         ),
       );
     });
-
-    if (checkPlatform([TargetPlatform.android])) {
-      // Both messages above travel through the same messenger in order, so the stream is
-      // guaranteed to be attached natively before MainActivity replays held-back intents.
-      await flushPendingShareIntentsAndroid();
-    }
   }
 
-  if (appStart && !hasInitialShare && (checkPlatformWithGallery() || checkPlatformCanReceiveShareIntent())) {
+  if (appStart && !hasInitialShare && checkPlatform([TargetPlatform.iOS])) {
     // Clear cache on every app start.
     // If we received a share intent, then don't clear it, otherwise the shared file will be lost.
     ref.global.dispatchAsync(ClearCacheAction()); // ignore: unawaited_futures
@@ -343,6 +360,41 @@ Future<void> postInit(BuildContext context, Ref ref, bool appStart) async {
     ref.redux(purchaseProvider).dispatchAsync(InitPurchaseStream());
   }
   // [FOSS_REMOVE_END]
+}
+
+class HandleAndroidShareAction extends AsyncGlobalAction {
+  final AndroidShare share;
+
+  final bool asSheet;
+
+  HandleAndroidShareAction(this.share, {this.asSheet = true});
+
+  @override
+  Future<void> reduce() async {
+    final text = share.text;
+    if (asSheet) {
+      // Android can deliver a new share while another draft is open.
+      final seen = <String>{};
+      final files = [
+        if (text != null && text.trim().isNotEmpty) messageFile(text),
+        for (final file in share.files)
+          if (seen.add(file.uri)) await CrossFileConverters.convertFileInfo(file),
+      ];
+      if (files.isNotEmpty) {
+        ref.redux(homePageControllerProvider).dispatch(ChangeTabAction(HomeTab.send, sharedFiles: List.unmodifiable(files)));
+      }
+      return;
+    }
+    if (text != null && text.trim().isNotEmpty) {
+      ref.redux(selectedSendingFilesProvider).dispatch(AddMessageAction(message: text));
+    } else if (share.files.isEmpty) {
+      return;
+    }
+    if (share.files.isNotEmpty) {
+      await ref.redux(selectedSendingFilesProvider).dispatchAsync(AddFilesAction(files: share.files, converter: CrossFileConverters.convertFileInfo));
+    }
+    ref.redux(homePageControllerProvider).dispatch(ChangeTabAction(HomeTab.send));
+  }
 }
 
 class _HandleShareIntentAction extends AsyncGlobalAction {

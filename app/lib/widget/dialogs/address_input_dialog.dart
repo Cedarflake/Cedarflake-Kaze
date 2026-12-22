@@ -1,8 +1,8 @@
+// Modified by Cedarflake for Kaze: allow direct IP entry before choosing files.
 import 'dart:async';
 
 import 'package:collection/collection.dart';
 import 'package:flutter/gestures.dart';
-import 'package:flutter/material.dart';
 import 'package:localsend_app/config/theme.dart';
 import 'package:localsend_app/gen/strings.g.dart';
 import 'package:localsend_app/provider/device_info_provider.dart';
@@ -14,13 +14,14 @@ import 'package:localsend_app/widget/dialogs/error_dialog.dart';
 import 'package:localsend_isolates/model/device.dart';
 import 'package:localsend_isolates/rust/api/model.dart';
 import 'package:localsend_isolates/util/rust.dart';
+import 'package:material_symbols_icons/symbols.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:refena_flutter/refena_flutter.dart';
 import 'package:routerino/routerino.dart';
 
 enum _InputMode {
   hashtag,
-  ip
-  ;
+  ip;
 
   String get label {
     return switch (this) {
@@ -33,15 +34,16 @@ enum _InputMode {
 /// A dialog to input an hash or address.
 /// Pops the dialog with the device if found.
 class AddressInputDialog extends StatefulWidget {
-  const AddressInputDialog();
+  const AddressInputDialog({this.preferIp = false});
+
+  final bool preferIp;
 
   @override
   State<AddressInputDialog> createState() => _AddressInputDialogState();
 }
 
 class _AddressInputDialogState extends State<AddressInputDialog> with Refena {
-  final _selected = List.generate(_InputMode.values.length, (index) => index == 0);
-  _InputMode _mode = _InputMode.hashtag;
+  late _InputMode _mode = widget.preferIp ? _InputMode.ip : _InputMode.hashtag;
   String _input = '';
   bool _fetching = false;
   String? _error;
@@ -49,6 +51,7 @@ class _AddressInputDialogState extends State<AddressInputDialog> with Refena {
   Future<void> _submit(List<String> localIps, int port, [String? candidate]) async {
     final List<String> candidates;
     final String input = _input.trim();
+    if (_fetching || (candidate == null && input.isEmpty)) return;
     if (candidate != null) {
       candidates = [candidate];
     } else if (_mode == _InputMode.ip) {
@@ -124,31 +127,52 @@ class _AddressInputDialogState extends State<AddressInputDialog> with Refena {
     final lastDevices = ref.watch(lastDevicesProvider);
 
     return AlertDialog(
+      scrollable: widget.preferIp,
       title: Text(t.dialogs.addressInput.title),
       content: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          ToggleButtons(
-            isSelected: _selected,
-            onPressed: (int index) {
-              setState(() {
-                for (int i = 0; i < _selected.length; i++) {
-                  _selected[i] = i == index;
-                }
-                _mode = _InputMode.values[index];
-              });
-            },
-            borderRadius: BorderRadius.circular(10),
-            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-            constraints: const BoxConstraints(minWidth: 0, minHeight: 0),
-            children: _InputMode.values.map((mode) {
-              return Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-                child: Text(mode.label),
-              );
-            }).toList(),
-          ),
+          if (widget.preferIp)
+            SegmentedButton<_InputMode>(
+              segments: [
+                ButtonSegment(value: _InputMode.ip, label: Text(_InputMode.ip.label)),
+                ButtonSegment(value: _InputMode.hashtag, label: Text(t.sendTab.ipSuffix)),
+              ],
+              selected: {_mode},
+              showSelectedIcon: false,
+              onSelectionChanged: _fetching
+                  ? null
+                  : (selection) {
+                      if (selection.single == _mode) return;
+                      setState(() {
+                        _input = '';
+                        _error = null;
+                        _mode = selection.single;
+                      });
+                    },
+            )
+          else
+            ToggleButtons(
+              isSelected: [for (final option in _InputMode.values) option == _mode],
+              onPressed: (int index) {
+                if (_mode.index == index) return;
+                setState(() {
+                  _input = '';
+                  _error = null;
+                  _mode = _InputMode.values[index];
+                });
+              },
+              borderRadius: BorderRadius.circular(10),
+              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+              constraints: const BoxConstraints(minWidth: 0, minHeight: 0),
+              children: _InputMode.values.map((mode) {
+                return Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                  child: Text(mode.label),
+                );
+              }).toList(),
+            ),
           const SizedBox(height: 15),
           TextFormField(
             key: ValueKey('input-$_mode'),
@@ -229,7 +253,7 @@ class _AddressInputDialogState extends State<AddressInputDialog> with Refena {
                       },
                       child: Padding(
                         padding: const EdgeInsets.symmetric(horizontal: 5),
-                        child: Icon(Icons.info, color: Theme.of(context).colorScheme.warning, size: 20),
+                        child: Icon(Symbols.info_rounded, color: Theme.of(context).colorScheme.warning, size: 20),
                       ),
                     ),
                   ],
@@ -244,7 +268,7 @@ class _AddressInputDialogState extends State<AddressInputDialog> with Refena {
           child: Text(t.general.cancel),
         ),
         FilledButton(
-          onPressed: _fetching ? null : () async => _submit(localIps, settings.port),
+          onPressed: _fetching || _input.trim().isEmpty ? null : () async => _submit(localIps, settings.port),
           child: Text(t.general.confirm),
         ),
       ],

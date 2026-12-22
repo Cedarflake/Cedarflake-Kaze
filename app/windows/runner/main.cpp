@@ -1,3 +1,4 @@
+// Modified by Cedarflake for the Kaze window title and desktop size.
 #include <flutter/dart_project.h>
 #include <flutter/flutter_view_controller.h>
 #include <windows.h>
@@ -36,8 +37,8 @@ int APIENTRY wWinMain(_In_ HINSTANCE instance, _In_opt_ HINSTANCE prev,
 
   FlutterWindow window(project);
   Win32Window::Point origin(10, 10);
-  Win32Window::Size size(500, 600);
-  if (!window.Create(L"LocalSend", origin, size)) {
+  Win32Window::Size size(1000, 680);
+  if (!window.Create(L"Cedarflake Kaze", origin, size)) {
     return EXIT_FAILURE;
   }
   window.SetQuitOnClose(true);

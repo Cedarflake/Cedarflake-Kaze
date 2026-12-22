@@ -43,8 +43,8 @@ class Translations with BaseTranslations<AppLocale, Translations> {
 
   // Translations
 
-  /// en: 'LocalSend'
-  String get appName => 'LocalSend';
+  /// en: 'Kaze'
+  String get appName => 'Kaze';
 
   late final Translations$general$en general = Translations$general$en.internal(_root);
   late final Translations$receiveTab$en receiveTab = Translations$receiveTab$en.internal(_root);
@@ -223,6 +223,67 @@ class Translations$sendTab$en {
   final Translations _root; // ignore: unused_field
 
   // Translations
+  late final Translations$sendTab$mobile$en mobile = Translations$sendTab$mobile$en.internal(_root);
+
+  /// en: 'Ready to receive'
+  String get ready => 'Ready to receive';
+
+  /// en: 'No nearby devices'
+  String get noDevices => 'No nearby devices';
+
+  /// en: 'Choose a device'
+  String get chooseDevice => 'Choose a device';
+
+  /// en: 'Connect by IP'
+  String get connectByIp => 'Connect by IP';
+
+  /// en: 'Looking for nearby devices…'
+  String get scanning => 'Looking for nearby devices…';
+
+  /// en: 'Open Kaze or LocalSend on the other device and connect both devices to the same Wi-Fi network.'
+  String get discoveryHint => 'Open Kaze or LocalSend on the other device and connect both devices to the same Wi-Fi network.';
+
+  /// en: 'Send to {device}'
+  String sendTo({required Object device}) => 'Send to ${device}';
+
+  /// en: 'Last octet'
+  String get ipSuffix => 'Last octet';
+
+  /// en: 'Drop files or folders here'
+  String get dropHere => 'Drop files or folders here';
+
+  /// en: 'Select files'
+  String get selectFiles => 'Select files';
+
+  /// en: 'Receive next batch here'
+  String get receiveHere => 'Receive next batch here';
+
+  /// en: 'Received this time'
+  String get currentBatch => 'Received this time';
+
+  /// en: 'Next batch'
+  String get nextBatch => 'Next batch';
+
+  /// en: 'Choose one existing folder for the next transfer.'
+  String get invalidFolder => 'Choose one existing folder for the next transfer.';
+
+  /// en: 'Some shared files could not be opened. Select them again in Kaze.'
+  String get shareFailed => 'Some shared files could not be opened. Select them again in Kaze.';
+
+  /// en: 'Could not take a photo. Try again or choose one from Albums.'
+  String get cameraFailed => 'Could not take a photo. Try again or choose one from Albums.';
+
+  /// en: 'Transfers'
+  String get transfers => 'Transfers';
+
+  /// en: 'Choose what to send'
+  String get chooseContent => 'Choose what to send';
+
+  /// en: 'Transfer'
+  String get transfer => 'Transfer';
+
+  /// en: 'This version of Kaze is maintained by Cedarflake and based on LocalSend.'
+  String get attribution => 'This version of Kaze is maintained by Cedarflake and based on LocalSend.';
 
   /// en: 'Send'
   String get title => 'Send';
@@ -317,9 +378,9 @@ class Translations$networkInterfacesPage$en {
   /// en: 'Network Interfaces'
   String get title => 'Network Interfaces';
 
-  /// en: 'By default, LocalSend uses all available network interfaces. You can exclude unwanted networks here. You need to restart the server to apply the changes.'
+  /// en: 'By default, Kaze uses all available network interfaces. You can exclude unwanted networks here. You need to restart the server to apply the changes.'
   String get info =>
-      'By default, LocalSend uses all available network interfaces. You can exclude unwanted networks here. You need to restart the server to apply the changes.';
+      'By default, Kaze uses all available network interfaces. You can exclude unwanted networks here. You need to restart the server to apply the changes.';
 
   /// en: 'Preview'
   String get preview => 'Preview';
@@ -348,8 +409,14 @@ class Translations$receiveHistoryPage$en {
   /// en: 'Delete history'
   String get deleteHistory => 'Delete history';
 
-  /// en: 'The history is empty.'
-  String get empty => 'The history is empty.';
+  /// en: 'No files received yet'
+  String get empty => 'No files received yet';
+
+  /// en: 'Files and messages you receive will appear here.'
+  String get hint => 'Files and messages you receive will appear here.';
+
+  /// en: 'Turn on “Save to history” in Settings to keep a record of new transfers.'
+  String get disabledHint => 'Turn on “Save to history” in Settings to keep a record of new transfers.';
 
   late final Translations$receiveHistoryPage$entryActions$en entryActions = Translations$receiveHistoryPage$entryActions$en.internal(_root);
 }
@@ -535,20 +602,20 @@ class Translations$webSharePage$en {
   /// en: 'Share via link'
   String get title => 'Share via link';
 
-  /// en: 'Starting server…'
-  String get loading => 'Starting server…';
+  /// en: 'Preparing the download link'
+  String get loading => 'Preparing the download link';
 
-  /// en: 'Stopping server…'
-  String get stopping => 'Stopping server…';
+  /// en: 'Stopping link sharing'
+  String get stopping => 'Stopping link sharing';
 
-  /// en: 'An error occurred while starting the server.'
-  String get error => 'An error occurred while starting the server.';
+  /// en: 'Couldn’t prepare the download link'
+  String get error => 'Couldn’t prepare the download link';
 
-  /// en: '(one) {Open this link in your browser:} (other) {Open one of these links in your browser:}'
+  /// en: '(one) {Open this link in your browser} (other) {Open one of these links in your browser}'
   String openLink({required num n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(
     n,
-    one: 'Open this link in your browser:',
-    other: 'Open one of these links in your browser:',
+    one: 'Open this link in your browser',
+    other: 'Open one of these links in your browser',
   );
 
   /// en: 'Requests'
@@ -569,8 +636,8 @@ class Translations$webSharePage$en {
   /// en: 'The PIN is "{pin}"'
   String pinHint({required Object pin}) => 'The PIN is "${pin}"';
 
-  /// en: 'LocalSend uses a self-signed certificate. You need to accept it in your browser.'
-  String get encryptionHint => 'LocalSend uses a self-signed certificate. You need to accept it in your browser.';
+  /// en: 'Kaze uses a self-signed certificate. Your browser may ask you to confirm it.'
+  String get encryptionHint => 'Kaze uses a self-signed certificate. Your browser may ask you to confirm it.';
 
   /// en: 'Pending requests: {n}'
   String pendingRequests({required Object n}) => 'Pending requests: ${n}';
@@ -596,11 +663,11 @@ class Translations$aboutPage$en {
 
   // Translations
 
-  /// en: 'About LocalSend'
-  String get title => 'About LocalSend';
+  /// en: 'About Kaze'
+  String get title => 'About Kaze';
 
   List<String> get description => [
-    'LocalSend is a free, open-source app that allows you to securely share files and messages with nearby devices over your local network without needing an internet connection.',
+    'Kaze is a free, open-source app that allows you to securely share files and messages with nearby devices over your local network without needing an internet connection.',
     'This app is available on Android, iOS, macOS, Windows and Linux. You can find all download options on the official homepage.',
   ];
 
@@ -814,8 +881,8 @@ class Translations$tray$en {
   /// en: 'Open'
   String get open => _root.general.open;
 
-  /// en: 'Quit LocalSend'
-  String get close => 'Quit LocalSend';
+  /// en: 'Quit Kaze'
+  String get close => 'Quit Kaze';
 
   /// en: 'Exit'
   String get closeWindows => 'Exit';
@@ -974,14 +1041,59 @@ class Translations$receiveTab$quickSave$en {
 
   // Translations
 
-  /// en: 'Off'
-  String get off => _root.general.off;
+  /// en: 'Ask every time'
+  String get off => 'Ask every time';
 
-  /// en: 'Favorites'
-  String get favorites => 'Favorites';
+  /// en: 'Favorites only'
+  String get favorites => 'Favorites only';
 
-  /// en: 'On'
-  String get on => _root.general.on;
+  /// en: 'All devices'
+  String get on => 'All devices';
+}
+
+// Path: sendTab.mobile
+class Translations$sendTab$mobile$en {
+  Translations$sendTab$mobile$en.internal(this._root);
+
+  final Translations _root; // ignore: unused_field
+
+  // Translations
+
+  /// en: 'Choose content'
+  String get chooseContent => 'Choose content';
+
+  /// en: '{n} selected'
+  String selected({required Object n}) => '${n} selected';
+
+  /// en: 'Clear'
+  String get clear => 'Clear';
+
+  /// en: 'New device'
+  String get newDevice => 'New device';
+
+  /// en: 'Send to'
+  String get to => 'Send to';
+
+  /// en: 'Send to {n} devices'
+  String several({required Object n}) => 'Send to ${n} devices';
+
+  /// en: 'Link'
+  String get link => 'Link';
+
+  /// en: 'Browse files'
+  String get browse => 'Browse files';
+
+  /// en: 'Select files in the system file picker'
+  String get browseHint => 'Select files in the system file picker';
+
+  /// en: 'Choose a folder'
+  String get folder => 'Choose a folder';
+
+  /// en: 'Include files and subfolders'
+  String get folderHint => 'Include files and subfolders';
+
+  /// en: 'Receive files?'
+  String get receive => 'Receive files?';
 }
 
 // Path: sendTab.selection
@@ -992,11 +1104,26 @@ class Translations$sendTab$selection$en {
 
   // Translations
 
+  /// en: 'Ready to send'
+  String get pending => 'Ready to send';
+
+  /// en: 'Nothing selected yet'
+  String get empty => 'Nothing selected yet';
+
+  /// en: 'Press Ctrl + V to paste files, images or text'
+  String get pasteHint => 'Press Ctrl + V to paste files, images or text';
+
+  /// en: 'Remove from selection'
+  String get remove => 'Remove from selection';
+
+  /// en: 'Clear selection'
+  String get clear => 'Clear selection';
+
   /// en: 'Selection'
   String get title => 'Selection';
 
-  /// en: 'Files: {files}'
-  String files({required Object files}) => 'Files: ${files}';
+  /// en: '{files} selected'
+  String files({required Object files}) => '${files} selected';
 
   /// en: 'Size: {size}'
   String size({required Object size}) => 'Size: ${size}';
@@ -1009,6 +1136,24 @@ class Translations$sendTab$picker$en {
   final Translations _root; // ignore: unused_field
 
   // Translations
+
+  /// en: 'Camera'
+  String get camera => 'Camera';
+
+  /// en: 'Albums'
+  String get albums => 'Albums';
+
+  /// en: 'Images'
+  String get images => 'Images';
+
+  /// en: 'Audio'
+  String get audio => 'Audio';
+
+  /// en: 'Videos'
+  String get videos => 'Videos';
+
+  /// en: 'Other files'
+  String get otherFiles => 'Other files';
 
   /// en: 'File'
   String get file => 'File';
@@ -1098,8 +1243,8 @@ class Translations$settingsTab$general$en {
   /// en: 'Autostart: Start hidden'
   String get launchMinimized => 'Autostart: Start hidden';
 
-  /// en: 'Show LocalSend in context menu'
-  String get showInContextMenu => 'Show LocalSend in context menu';
+  /// en: 'Show Kaze in File Explorer menus'
+  String get showInContextMenu => 'Show Kaze in File Explorer menus';
 
   /// en: 'Software rendering'
   String get softwareRendering => 'Software rendering';
@@ -1137,8 +1282,8 @@ class Translations$settingsTab$receive$en {
   /// en: 'Save to folder'
   String get destination => 'Save to folder';
 
-  /// en: '(Downloads)'
-  String get downloads => '(Downloads)';
+  /// en: 'Downloads'
+  String get downloads => 'Downloads';
 
   /// en: 'Save media to gallery'
   String get saveToGallery => 'Save media to gallery';
@@ -1179,17 +1324,19 @@ class Translations$settingsTab$network$en {
   /// en: 'Network'
   String get title => 'Network';
 
-  /// en: 'Restart the server to apply the settings!'
-  String get needRestart => 'Restart the server to apply the settings!';
+  /// en: 'Restart to apply changes'
+  String get needRestart => 'Restart to apply changes';
 
-  /// en: 'Server'
-  String get server => 'Server';
+  /// en: 'File receiver'
+  String get server => 'File receiver';
 
   /// en: 'Device name'
   String get alias => 'Device name';
 
   /// en: 'Device type'
   String get deviceType => 'Device type';
+
+  late final Translations$settingsTab$network$deviceTypes$en deviceTypes = Translations$settingsTab$network$deviceTypes$en.internal(_root);
 
   /// en: 'Device model'
   String get deviceModel => 'Device model';
@@ -1202,14 +1349,17 @@ class Translations$settingsTab$network$en {
 
   late final Translations$settingsTab$network$networkOptions$en networkOptions = Translations$settingsTab$network$networkOptions$en.internal(_root);
 
-  /// en: 'Discovery Timeout'
-  String get discoveryTimeout => 'Discovery Timeout';
+  /// en: 'Discovery timeout (ms)'
+  String get discoveryTimeout => 'Discovery timeout (ms)';
+
+  /// en: 'Enter a positive whole number of milliseconds.'
+  String get invalidTimeout => 'Enter a positive whole number of milliseconds.';
 
   /// en: 'Use system name'
   String get useSystemName => 'Use system name';
 
-  /// en: 'Generate random alias'
-  String get generateRandomAlias => 'Generate random alias';
+  /// en: 'Generate a device name'
+  String get generateRandomAlias => 'Generate a device name';
 
   /// en: 'You might not be detected by other devices because you are using a custom port. (default: {defaultPort})'
   String portWarning({required Object defaultPort}) =>
@@ -1697,9 +1847,9 @@ class Translations$dialogs$localNetworkUnauthorized$en {
   /// en: 'No permission'
   String get title => _root.dialogs.noPermission.title;
 
-  /// en: 'LocalSend can't find other devices without having the permission to scan the local network. Please grant this permission in the settings.'
+  /// en: 'Kaze can't find other devices without having the permission to scan the local network. Please grant this permission in the settings.'
   String get description =>
-      'LocalSend can\'t find other devices without having the permission to scan the local network. Please grant this permission in the settings.';
+      'Kaze can\'t find other devices without having the permission to scan the local network. Please grant this permission in the settings.';
 
   /// en: 'Settings'
   String get gotoSettings => 'Settings';
@@ -1876,8 +2026,8 @@ class Translations$dialogs$zoom$en {
 
   // Translations
 
-  /// en: 'URL'
-  String get title => 'URL';
+  /// en: 'Enlarge link'
+  String get title => 'Enlarge link';
 }
 
 // Path: settingsTab.general.brightnessOptions
@@ -1926,6 +2076,36 @@ class Translations$settingsTab$general$languageOptions$en {
 
   /// en: 'System'
   String get system => 'System';
+
+  /// en: 'Search languages'
+  String get search => 'Search languages';
+
+  /// en: 'No matching languages'
+  String get noResults => 'No matching languages';
+}
+
+// Path: settingsTab.network.deviceTypes
+class Translations$settingsTab$network$deviceTypes$en {
+  Translations$settingsTab$network$deviceTypes$en.internal(this._root);
+
+  final Translations _root; // ignore: unused_field
+
+  // Translations
+
+  /// en: 'Mobile'
+  String get mobile => 'Mobile';
+
+  /// en: 'Computer'
+  String get desktop => 'Computer';
+
+  /// en: 'Browser'
+  String get web => 'Browser';
+
+  /// en: 'Command line'
+  String get headless => 'Command line';
+
+  /// en: 'Server'
+  String get server => 'Server';
 }
 
 // Path: settingsTab.network.networkOptions

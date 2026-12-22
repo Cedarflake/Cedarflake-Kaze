@@ -1,17 +1,14 @@
-import 'package:flutter/material.dart';
+// Modified by Cedarflake for Kaze: keep a single source of truth for the visible tab.
+import 'package:localsend_app/model/cross_file.dart';
 import 'package:localsend_app/pages/home_page.dart';
 import 'package:refena_flutter/refena_flutter.dart';
 
 class HomePageVm {
-  final PageController controller;
   final HomeTab currentTab;
+  final List<CrossFile>? sharedFiles;
   final void Function(HomeTab) changeTab;
 
-  HomePageVm({
-    required this.controller,
-    required this.currentTab,
-    required this.changeTab,
-  });
+  const HomePageVm({required this.currentTab, required this.changeTab, this.sharedFiles});
 }
 
 final homePageControllerProvider = ReduxProvider<HomePageController, HomePageVm>(
@@ -19,28 +16,25 @@ final homePageControllerProvider = ReduxProvider<HomePageController, HomePageVm>
 );
 
 class HomePageController extends ReduxNotifier<HomePageVm> {
+  HomePageController({this.initialTab = HomeTab.send});
+
+  final HomeTab initialTab;
+
   @override
-  HomePageVm init() {
-    return HomePageVm(
-      controller: PageController(),
-      currentTab: HomeTab.receive,
-      changeTab: (tab) => redux.dispatch(ChangeTabAction(tab)),
-    );
-  }
+  HomePageVm init() => HomePageVm(
+    currentTab: initialTab,
+    changeTab: (tab) => redux.dispatch(ChangeTabAction(tab)),
+  );
 }
 
 class ChangeTabAction extends ReduxAction<HomePageController, HomePageVm> {
   final HomeTab tab;
+  final List<CrossFile>? sharedFiles;
 
-  ChangeTabAction(this.tab);
+  ChangeTabAction(this.tab, {this.sharedFiles});
 
   @override
-  HomePageVm reduce() {
-    state.controller.jumpToPage(tab.index);
-    return HomePageVm(
-      controller: state.controller,
-      currentTab: tab,
-      changeTab: state.changeTab,
-    );
-  }
+  HomePageVm reduce() => state.currentTab == tab && state.sharedFiles == sharedFiles
+      ? state
+      : HomePageVm(currentTab: tab, sharedFiles: sharedFiles, changeTab: state.changeTab);
 }

@@ -1,4 +1,10 @@
-# Dependency Diagram
+# Kaze development
+
+- [Agent instructions](../../AGENTS.md) cover project scope, file safety and delivery.
+- [Architecture](architecture.md) maps the workspaces, app state, protocol and platform boundaries.
+- [Verification](verification.md) covers toolchains, generation, test placement and platform checks.
+
+## Dependency Diagram
 
 From the repository root, generate the SVG with [D2](https://d2lang.com):
 

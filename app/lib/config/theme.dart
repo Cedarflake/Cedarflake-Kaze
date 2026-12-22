@@ -1,32 +1,23 @@
-import 'package:flutter/material.dart';
+// Modified by Cedarflake for Kaze: use the Material text field defaults for each interaction state.
 import 'package:flutter/services.dart';
 import 'package:localsend_app/gen/strings.g.dart';
 import 'package:localsend_app/model/persistence/color_mode.dart';
 import 'package:localsend_app/provider/device_info_provider.dart';
 import 'package:localsend_app/util/native/platform_check.dart';
 import 'package:localsend_app/util/ui/dynamic_colors.dart';
+import 'package:localsend_app/util/ui/plugin_material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:refena_flutter/refena_flutter.dart';
 import 'package:yaru/yaru.dart' as yaru;
 
-final _borderRadius = BorderRadius.circular(5);
-
 ThemeData getTheme(ColorMode colorMode, Color customColor, Brightness brightness, DynamicColors? dynamicColors, {required bool isTv}) {
-  final theme = colorMode == ColorMode.yaru ? _getYaruTheme(brightness) : _getLocalSendTheme(colorMode, customColor, brightness, dynamicColors);
-  return isTv ? _withFocusRing(theme) : theme;
+  final theme = _getLocalSendTheme(colorMode, customColor, brightness, dynamicColors);
+  final themed = theme.copyWith(iconTheme: theme.iconTheme.copyWith(weight: 300, opticalSize: 24));
+  return isTv ? _withFocusRing(themed) : themed;
 }
 
 ThemeData _getLocalSendTheme(ColorMode colorMode, Color customColor, Brightness brightness, DynamicColors? dynamicColors) {
   final colorScheme = _determineColorScheme(colorMode, customColor, brightness, dynamicColors);
-
-  final lightInputBorder = OutlineInputBorder(
-    borderSide: BorderSide(color: colorScheme.secondaryContainer),
-    borderRadius: _borderRadius,
-  );
-
-  final darkInputBorder = OutlineInputBorder(
-    borderSide: BorderSide(color: colorScheme.secondaryContainer),
-    borderRadius: _borderRadius,
-  );
 
   // https://github.com/localsend/localsend/issues/52
   final String? fontFamily;
@@ -60,14 +51,8 @@ ThemeData _getLocalSendTheme(ColorMode colorMode, Color customColor, Brightness 
             iconTheme: WidgetStateProperty.all(const IconThemeData(color: Colors.white)),
           )
         : null,
-    inputDecorationTheme: InputDecorationTheme(
-      filled: true,
-      fillColor: colorScheme.secondaryContainer,
-      border: colorScheme.brightness == Brightness.light ? lightInputBorder : darkInputBorder,
-      focusedBorder: colorScheme.brightness == Brightness.light ? lightInputBorder : darkInputBorder,
-      enabledBorder: colorScheme.brightness == Brightness.light ? lightInputBorder : darkInputBorder,
-      contentPadding: const EdgeInsets.symmetric(vertical: 0, horizontal: 10),
-    ),
+    inputDecorationTheme: const InputDecorationThemeData(border: OutlineInputBorder()),
+    searchBarTheme: const SearchBarThemeData(elevation: WidgetStatePropertyAll(0)),
     elevatedButtonTheme: ElevatedButtonThemeData(
       style: ElevatedButton.styleFrom(
         foregroundColor: colorScheme.brightness == Brightness.dark ? Colors.white : null,
@@ -137,10 +122,6 @@ extension ColorSchemeExt on ColorScheme {
   }
 }
 
-extension InputDecorationThemeExt on InputDecorationThemeData {
-  BorderRadius get borderRadius => _borderRadius;
-}
-
 /// A remote has no pointer, so the subtle default focus highlight is the only hint of where the user is.
 /// The ring is drawn outside the focused element, so one color contrasts with the page behind every element.
 BorderSide tvFocusRing(ColorScheme colorScheme) {
@@ -168,7 +149,8 @@ ThemeData _withFocusRing(ThemeData theme) {
 
 ColorScheme _determineColorScheme(ColorMode mode, Color customColor, Brightness brightness, DynamicColors? dynamicColors) {
   final defaultColorScheme = ColorScheme.fromSeed(
-    seedColor: Colors.teal,
+    // Modified by Cedarflake for Kaze. System and custom color settings still take precedence.
+    seedColor: const Color(0xff3467d6),
     brightness: brightness,
   );
 
@@ -178,7 +160,7 @@ ColorScheme _determineColorScheme(ColorMode mode, Color customColor, Brightness 
     ColorMode.oled => (dynamicColors?.dark ?? defaultColorScheme).copyWith(
       surface: Colors.black,
     ),
-    ColorMode.yaru => throw 'Should reach here',
+    ColorMode.yaru => pluginColorScheme((brightness == Brightness.light ? yaru.yaruLight : yaru.yaruDark).colorScheme),
     ColorMode.custom => ColorScheme.fromSeed(
       seedColor: customColor,
       brightness: brightness,
@@ -186,50 +168,4 @@ ColorScheme _determineColorScheme(ColorMode mode, Color customColor, Brightness 
   };
 
   return colorScheme ?? defaultColorScheme;
-}
-
-ThemeData _getYaruTheme(Brightness brightness) {
-  final baseTheme = brightness == Brightness.light ? yaru.yaruLight : yaru.yaruDark;
-  final colorScheme = baseTheme.colorScheme;
-
-  final lightInputBorder = OutlineInputBorder(
-    borderSide: BorderSide(color: colorScheme.secondaryContainer),
-    borderRadius: _borderRadius,
-  );
-
-  final darkInputBorder = OutlineInputBorder(
-    borderSide: BorderSide(color: colorScheme.secondaryContainer),
-    borderRadius: _borderRadius,
-  );
-
-  InputDecorationThemeData;
-
-  return baseTheme.copyWith(
-    // same density on all platforms so desktop matches mobile (defaults to compact on desktop)
-    visualDensity: VisualDensity.standard,
-    navigationBarTheme: colorScheme.brightness == Brightness.dark
-        ? NavigationBarThemeData(
-            iconTheme: WidgetStateProperty.all(const IconThemeData(color: Colors.white)),
-          )
-        : null,
-    inputDecorationTheme: InputDecorationTheme(
-      filled: true,
-      fillColor: colorScheme.secondaryContainer,
-      border: colorScheme.brightness == Brightness.light ? lightInputBorder : darkInputBorder,
-      focusedBorder: colorScheme.brightness == Brightness.light ? lightInputBorder : darkInputBorder,
-      enabledBorder: colorScheme.brightness == Brightness.light ? lightInputBorder : darkInputBorder,
-      contentPadding: const EdgeInsets.symmetric(vertical: 0, horizontal: 10),
-    ),
-    elevatedButtonTheme: ElevatedButtonThemeData(
-      style: ElevatedButton.styleFrom(
-        foregroundColor: colorScheme.brightness == Brightness.dark ? Colors.white : null,
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-      ),
-    ),
-    textButtonTheme: TextButtonThemeData(
-      style: TextButton.styleFrom(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-      ),
-    ),
-  );
 }

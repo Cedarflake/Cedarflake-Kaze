@@ -7,6 +7,7 @@
 import 'package:flutter/widgets.dart';
 import 'package:intl/intl.dart';
 import 'package:slang/generated.dart';
+
 import 'strings.g.dart';
 
 // Path: <root>
@@ -40,7 +41,7 @@ class TranslationsZhHk extends Translations with BaseTranslations<AppLocale, Tra
 
   // Translations
   @override
-  String get appName => 'LocalSend';
+  String get appName => 'Kaze';
   @override
   late final Translations$general$zh_HK general = Translations$general$zh_HK.internal(_root);
   @override
@@ -205,6 +206,48 @@ class Translations$sendTab$zh_HK extends Translations$sendTab$en {
 
   // Translations
   @override
+  late final Translations$sendTab$mobile$zh_HK mobile = Translations$sendTab$mobile$zh_HK.internal(_root);
+  @override
+  String get ready => '可以接收檔案';
+  @override
+  String get noDevices => '暫時未搵到附近裝置';
+  @override
+  String get chooseDevice => '揀選接收裝置';
+  @override
+  String get connectByIp => '透過 IP 位址連接';
+  @override
+  String get scanning => '正在搜尋附近的裝置';
+  @override
+  String get discoveryHint => '在另一部裝置開啟 Kaze 或 LocalSend，確保兩部裝置連接同一個 Wi-Fi 網絡。';
+  @override
+  String sendTo({required Object device}) => '傳送至 ${device}';
+  @override
+  String get ipSuffix => 'IP 末段';
+  @override
+  String get dropHere => '將檔案或資料夾拖到呢度';
+  @override
+  String get selectFiles => '揀選檔案';
+  @override
+  String get receiveHere => '喺度接收下一批檔案';
+  @override
+  String get currentBatch => '今次接收';
+  @override
+  String get nextBatch => '下一批檔案會儲存到';
+  @override
+  String get invalidFolder => '請揀一個現有資料夾接收下一批檔案。';
+  @override
+  String get shareFailed => '部分分享嘅檔案開唔到，請喺 Kaze 重新揀選。';
+  @override
+  String get cameraFailed => '影相失敗，請再試或者喺相簿揀相。';
+  @override
+  String get transfers => '傳輸工作';
+  @override
+  String get chooseContent => '揀選要傳送嘅內容';
+  @override
+  String get transfer => '傳輸';
+  @override
+  String get attribution => 'Kaze 建基於 LocalSend，由 Cedarflake 獨立維護。';
+  @override
   String get title => _root.settingsTab.send.title;
   @override
   late final Translations$sendTab$selection$zh_HK selection = Translations$sendTab$selection$zh_HK.internal(_root);
@@ -288,7 +331,7 @@ class Translations$networkInterfacesPage$zh_HK extends Translations$networkInter
   @override
   String get title => '網絡介面';
   @override
-  String get info => 'LocalSend 預設會用晒所有可用嘅網絡介面。你可以喺呢度排除唔需要嘅網絡。改完之後要熄咗個 server 再開過先會生效。';
+  String get info => 'Kaze 預設會用晒所有可用嘅網絡介面。你可以喺呢度排除唔需要嘅網絡。改完之後要熄咗個 server 再開過先會生效。';
   @override
   String get preview => '預覽';
   @override
@@ -311,7 +354,11 @@ class Translations$receiveHistoryPage$zh_HK extends Translations$receiveHistoryP
   @override
   String get deleteHistory => '清除記錄';
   @override
-  String get empty => '得個吉噃 :(';
+  String get empty => '仲未有接收記錄';
+  @override
+  String get hint => '收到嘅檔案同訊息會顯示喺呢度';
+  @override
+  String get disabledHint => '喺設定開啟儲存接收記錄，就可以記低之後收到嘅內容';
   @override
   late final Translations$receiveHistoryPage$entryActions$zh_HK entryActions = Translations$receiveHistoryPage$entryActions$zh_HK.internal(_root);
 }
@@ -470,16 +517,16 @@ class Translations$webSharePage$zh_HK extends Translations$webSharePage$en {
   @override
   String get title => _root.sendTab.sendModes.link;
   @override
-  String get loading => '開緊個 server……';
+  String get loading => '正在準備下載連結';
   @override
-  String get stopping => '閂緊個 server……';
+  String get stopping => '正在停止分享';
   @override
-  String get error => '開 server 嗰陣發生錯誤。';
+  String get error => '無法準備下載連結';
   @override
   String openLink({required num n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('zh'))(
     n,
-    one: '喺瀏覽器開啟以下連結：',
-    other: '喺瀏覽器開啟以下任何一個連結：',
+    one: '喺瀏覽器開啟以下連結',
+    other: '喺瀏覽器開啟以下任何一個連結',
   );
   @override
   String get requests => '請求';
@@ -494,7 +541,7 @@ class Translations$webSharePage$zh_HK extends Translations$webSharePage$en {
   @override
   String pinHint({required Object pin}) => '密碼為「${pin}」';
   @override
-  String get encryptionHint => 'LocalSend 用嘅係自我簽署憑證。麻煩你喺瀏覽器度允許咗佢。';
+  String get encryptionHint => 'Kaze 使用自簽憑證，瀏覽器可能會要求你確認。';
   @override
   String pendingRequests({required Object n}) => '仲有 ${n} 個請求未處理';
 }
@@ -518,10 +565,10 @@ class Translations$aboutPage$zh_HK extends Translations$aboutPage$en {
 
   // Translations
   @override
-  String get title => '關於 LocalSend';
+  String get title => '關於 Kaze';
   @override
   List<String> get description => [
-    'LocalSend 係一款免費嘅開源應用程式，佢可以透過區域網絡幫你安全噉將檔案同訊息分享畀附近嘅裝置，全程無需互聯網連線。',
+    'Kaze 係一款免費嘅開源應用程式，佢可以透過區域網絡幫你安全噉將檔案同訊息分享畀附近嘅裝置，全程無需互聯網連線。',
     '呢個 app 喺 Android、iOS、macOS、Windows 同 Linux 都用得㗎。你可以喺我哋嘅網站揾到呢個 app 所有平台嘅版本同其他下載方式。',
   ];
   @override
@@ -664,7 +711,7 @@ class Translations$tray$zh_HK extends Translations$tray$en {
   @override
   String get open => _root.general.open;
   @override
-  String get close => '退出 LocalSend';
+  String get close => '退出 Kaze';
   @override
   String get closeWindows => '離開';
 }
@@ -782,11 +829,44 @@ class Translations$receiveTab$quickSave$zh_HK extends Translations$receiveTab$qu
 
   // Translations
   @override
-  String get off => _root.general.off;
+  String get off => '每次詢問';
   @override
-  String get favorites => '已收藏裝置';
+  String get favorites => '只限已收藏裝置';
   @override
-  String get on => _root.general.on;
+  String get on => '所有裝置';
+}
+
+// Path: sendTab.mobile
+class Translations$sendTab$mobile$zh_HK extends Translations$sendTab$mobile$en {
+  Translations$sendTab$mobile$zh_HK.internal(TranslationsZhHk root) : this._root = root, super.internal(root);
+
+  final TranslationsZhHk _root; // ignore: unused_field
+
+  // Translations
+  @override
+  String get chooseContent => '選擇內容';
+  @override
+  String selected({required Object n}) => '已選 ${n} 項';
+  @override
+  String get clear => '清除';
+  @override
+  String get newDevice => '新裝置';
+  @override
+  String get to => '傳送至';
+  @override
+  String several({required Object n}) => '傳送至 ${n} 部裝置';
+  @override
+  String get link => '連結';
+  @override
+  String get browse => '瀏覽檔案';
+  @override
+  String get browseHint => '在系統檔案管理員中多選';
+  @override
+  String get folder => '選擇資料夾';
+  @override
+  String get folderHint => '傳送整個資料夾及其子資料夾';
+  @override
+  String get receive => '接收檔案？';
 }
 
 // Path: sendTab.selection
@@ -797,9 +877,19 @@ class Translations$sendTab$selection$zh_HK extends Translations$sendTab$selectio
 
   // Translations
   @override
+  String get pending => '待傳送';
+  @override
+  String get empty => '尚未選取要傳送的內容';
+  @override
+  String get pasteHint => '按 Ctrl + V 貼上檔案、圖片或文字';
+  @override
+  String get remove => '從待傳送清單移除';
+  @override
+  String get clear => '清除選擇';
+  @override
   String get title => '揀選';
   @override
-  String files({required Object files}) => '檔案：${files}';
+  String files({required Object files}) => '已選擇 ${files} 個檔案';
   @override
   String size({required Object size}) => '大細：${size}';
 }
@@ -811,6 +901,18 @@ class Translations$sendTab$picker$zh_HK extends Translations$sendTab$picker$en {
   final TranslationsZhHk _root; // ignore: unused_field
 
   // Translations
+  @override
+  String get camera => '相機';
+  @override
+  String get albums => '相簿';
+  @override
+  String get images => '圖片';
+  @override
+  String get audio => '音訊';
+  @override
+  String get videos => '影片';
+  @override
+  String get otherFiles => '其他檔案';
   @override
   String get file => '檔案';
   @override
@@ -879,7 +981,7 @@ class Translations$settingsTab$general$zh_HK extends Translations$settingsTab$ge
   @override
   String get launchMinimized => '自動啟動成通知圖示';
   @override
-  String get showInContextMenu => '喺檔案功能表嘅「傳送到」項目顯示 LocalSend';
+  String get showInContextMenu => '喺檔案總管右鍵選單顯示 Kaze';
   @override
   String get softwareRendering => '軟件渲染';
   @override
@@ -908,7 +1010,7 @@ class Translations$settingsTab$receive$zh_HK extends Translations$settingsTab$re
   @override
   String get destination => '儲存位置';
   @override
-  String get downloads => '（下載資料夾）';
+  String get downloads => '下載資料夾';
   @override
   String get saveToGallery => 'Save 落相簿';
   @override
@@ -942,13 +1044,15 @@ class Translations$settingsTab$network$zh_HK extends Translations$settingsTab$ne
   @override
   String get title => '網絡';
   @override
-  String get needRestart => '熄咗個 server 再開過，設定先會生效！';
+  String get needRestart => '重新啟動接收服務後生效';
   @override
-  String get server => 'Server';
+  String get server => '接收服務';
   @override
   String get alias => '名';
   @override
   String get deviceType => '裝置類型';
+  @override
+  late final Translations$settingsTab$network$deviceTypes$zh_HK deviceTypes = Translations$settingsTab$network$deviceTypes$zh_HK.internal(_root);
   @override
   String get deviceModel => '裝置型號';
   @override
@@ -960,11 +1064,13 @@ class Translations$settingsTab$network$zh_HK extends Translations$settingsTab$ne
     _root,
   );
   @override
-  String get discoveryTimeout => '裝置搜尋逾時';
+  String get discoveryTimeout => '搜尋逾時（毫秒）';
+  @override
+  String get invalidTimeout => '請輸入大於 0 嘅整數，單位係毫秒。';
   @override
   String get useSystemName => '用系統名稱';
   @override
-  String get generateRandomAlias => '求其改個名';
+  String get generateRandomAlias => '產生裝置名稱';
   @override
   String portWarning({required Object defaultPort}) => '改 port 嘅話其他裝置有機會偵測唔到你。（預設：${defaultPort}）';
   @override
@@ -1367,7 +1473,7 @@ class Translations$dialogs$localNetworkUnauthorized$zh_HK extends Translations$d
   @override
   String get title => _root.dialogs.noPermission.title;
   @override
-  String get description => '喺冇權掃描區域網絡嘅情況下 LocalSend 唔會偵測到其他裝置。麻煩你喺系統設定開返呢個權限。';
+  String get description => '喺冇權掃描區域網絡嘅情況下 Kaze 唔會偵測到其他裝置。麻煩你喺系統設定開返呢個權限。';
   @override
   String get gotoSettings => '開啟系統設定';
 }
@@ -1522,7 +1628,7 @@ class Translations$dialogs$zoom$zh_HK extends Translations$dialogs$zoom$en {
 
   // Translations
   @override
-  String get title => '網址';
+  String get title => '放大連結';
 }
 
 // Path: settingsTab.general.brightnessOptions
@@ -1564,6 +1670,29 @@ class Translations$settingsTab$general$languageOptions$zh_HK extends Translation
   // Translations
   @override
   String get system => '跟機';
+  @override
+  String get search => '搜尋語言';
+  @override
+  String get noResults => '搵唔到符合嘅語言';
+}
+
+// Path: settingsTab.network.deviceTypes
+class Translations$settingsTab$network$deviceTypes$zh_HK extends Translations$settingsTab$network$deviceTypes$en {
+  Translations$settingsTab$network$deviceTypes$zh_HK.internal(TranslationsZhHk root) : this._root = root, super.internal(root);
+
+  final TranslationsZhHk _root; // ignore: unused_field
+
+  // Translations
+  @override
+  String get mobile => '流動裝置';
+  @override
+  String get desktop => '電腦';
+  @override
+  String get web => '瀏覽器';
+  @override
+  String get headless => '命令列';
+  @override
+  String get server => '伺服器';
 }
 
 // Path: settingsTab.network.networkOptions

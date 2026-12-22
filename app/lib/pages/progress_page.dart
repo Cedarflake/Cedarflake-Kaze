@@ -2,7 +2,6 @@ import 'dart:async';
 import 'dart:typed_data';
 
 import 'package:flutter/gestures.dart';
-import 'package:flutter/material.dart';
 import 'package:localsend_app/config/theme.dart';
 import 'package:localsend_app/gen/strings.g.dart';
 import 'package:localsend_app/model/state/server/receive_session_state.dart';
@@ -26,6 +25,8 @@ import 'package:localsend_isolates/model/file_status.dart';
 import 'package:localsend_isolates/model/session_status.dart';
 import 'package:localsend_isolates/util/file_size_helper.dart';
 import 'package:localsend_isolates/util/file_speed_helper.dart';
+import 'package:material_symbols_icons/symbols.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:refena_flutter/addons.dart';
 import 'package:refena_flutter/refena_flutter.dart';
 import 'package:routerino/routerino.dart';
@@ -427,7 +428,7 @@ class _ProgressPageState extends State<ProgressPage> with Refena {
                                         },
                                         child: Padding(
                                           padding: const EdgeInsets.symmetric(horizontal: 5),
-                                          child: Icon(Icons.info, color: Theme.of(context).colorScheme.warning, size: 20),
+                                          child: Icon(Symbols.info_rounded, color: Theme.of(context).colorScheme.warning, size: 20),
                                         ),
                                       ),
                                     ],
@@ -438,7 +439,7 @@ class _ProgressPageState extends State<ProgressPage> with Refena {
                         ),
                         if (sendSession != null && fileStatus == FileStatus.failed)
                           IconButton(
-                            icon: const Icon(Icons.refresh),
+                            icon: const Icon(Symbols.refresh_rounded),
                             onPressed: () async {
                               await ref
                                   .notifier(sendProvider)
@@ -526,13 +527,13 @@ class _ProgressPageState extends State<ProgressPage> with Refena {
                                 onPressed: () {
                                   setState(() => _advanced = !_advanced);
                                 },
-                                icon: const Icon(Icons.info),
+                                icon: const Icon(Symbols.info_rounded),
                                 label: Text(_advanced ? t.general.hide : t.general.advanced),
                               ),
                               TextButton.icon(
                                 style: TextButton.styleFrom(foregroundColor: Theme.of(context).colorScheme.onSurface),
                                 onPressed: () => _exit(closeSession: true),
-                                icon: Icon(status == SessionStatus.sending ? Icons.close : Icons.check_circle),
+                                icon: Icon(status == SessionStatus.sending ? Symbols.close_rounded : Symbols.check_circle_rounded),
                                 label: Text(
                                   status == SessionStatus.sending
                                       ? t.general.cancel

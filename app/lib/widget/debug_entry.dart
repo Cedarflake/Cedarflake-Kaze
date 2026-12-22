@@ -1,5 +1,5 @@
-import 'package:flutter/material.dart';
 import 'package:localsend_app/widget/copyable_text.dart';
+import 'package:material_ui/material_ui.dart';
 
 class DebugEntry extends StatelessWidget {
   static const headerStyle = TextStyle(fontWeight: FontWeight.bold);

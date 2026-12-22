@@ -1,0 +1,1272 @@
+import 'dart:async';
+import 'dart:io';
+
+import 'package:flutter/foundation.dart';
+import 'package:flutter/gestures.dart' show PointerDeviceKind;
+import 'package:flutter/services.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:localsend_app/config/init.dart';
+import 'package:localsend_app/config/theme.dart';
+import 'package:localsend_app/gen/strings.g.dart';
+import 'package:localsend_app/model/cross_file.dart';
+import 'package:localsend_app/model/persistence/color_mode.dart';
+import 'package:localsend_app/model/persistence/quick_save_mode.dart';
+import 'package:localsend_app/model/persistence/receive_history_entry.dart';
+import 'package:localsend_app/model/send_mode.dart';
+import 'package:localsend_app/model/state/nearby_devices_state.dart';
+import 'package:localsend_app/model/state/network_state.dart';
+import 'package:localsend_app/model/state/send/send_session_state.dart';
+import 'package:localsend_app/model/state/send/web/web_download_state.dart';
+import 'package:localsend_app/model/state/server/server_state.dart';
+import 'package:localsend_app/model/state/server/web_share_state.dart';
+import 'package:localsend_app/model/state/settings_state.dart';
+import 'package:localsend_app/pages/home_page.dart';
+import 'package:localsend_app/pages/home_page_controller.dart';
+import 'package:localsend_app/pages/language_page.dart';
+import 'package:localsend_app/pages/tabs/receive_tab.dart';
+import 'package:localsend_app/pages/tabs/send_tab_vm.dart';
+import 'package:localsend_app/pages/tabs/settings_tab_controller.dart';
+import 'package:localsend_app/pages/tabs/transfer_workspace.dart';
+import 'package:localsend_app/pages/web_share_page.dart';
+import 'package:localsend_app/provider/app_arguments_provider.dart';
+import 'package:localsend_app/provider/device_info_provider.dart';
+import 'package:localsend_app/provider/favorites_provider.dart';
+import 'package:localsend_app/provider/local_ip_provider.dart';
+import 'package:localsend_app/provider/logging/discovery_logs_provider.dart';
+import 'package:localsend_app/provider/network/nearby_devices_provider.dart';
+import 'package:localsend_app/provider/network/send_provider.dart';
+import 'package:localsend_app/provider/network/server/server_provider.dart';
+import 'package:localsend_app/provider/next_receive_folder_provider.dart';
+import 'package:localsend_app/provider/persistence_provider.dart';
+import 'package:localsend_app/provider/receive_history_provider.dart';
+import 'package:localsend_app/provider/selection/selected_sending_files_provider.dart';
+import 'package:localsend_app/provider/settings_provider.dart';
+import 'package:localsend_app/provider/tv_provider.dart';
+import 'package:localsend_app/util/i18n.dart';
+import 'package:localsend_app/util/native/cache_helper.dart';
+import 'package:localsend_app/util/native/channel/android_channel.dart';
+import 'package:localsend_app/util/native/cross_file_converters.dart';
+import 'package:localsend_app/util/native/file_picker.dart';
+import 'package:localsend_app/util/ui/plugin_material.dart';
+import 'package:localsend_app/widget/animations/kaze_motion.dart';
+import 'package:localsend_app/widget/file_thumbnail.dart';
+import 'package:localsend_app/widget/kaze_scroll_behavior.dart';
+import 'package:localsend_app/widget/settings_section.dart';
+import 'package:localsend_app/widget/transfer_controls.dart';
+import 'package:localsend_isolates/constants.dart';
+import 'package:localsend_isolates/isolate.dart';
+import 'package:localsend_isolates/model/device.dart';
+import 'package:localsend_isolates/model/device_info_result.dart';
+import 'package:localsend_isolates/model/dto/file_dto.dart';
+import 'package:localsend_isolates/model/file_type.dart';
+import 'package:localsend_isolates/model/session_status.dart';
+import 'package:material_navigation/material_navigation.dart' as nav;
+import 'package:material_symbols_icons/symbols.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:mockito/mockito.dart';
+import 'package:refena_flutter/addons.dart';
+import 'package:refena_flutter/refena_flutter.dart';
+import 'package:system_date_time_format/system_date_time_format.dart';
+
+import '../mocks.mocks.dart';
+
+const _timestamp = '2021-01-01T00:00:00.123Z';
+const _document = {'uri': 'content://media/1', 'name': 'photo.jpg', 'size': 2048, 'lastModified': _timestamp};
+
+Future<RefenaContainer> _mountPages(WidgetTester tester) async {
+  final ref = RefenaContainer();
+  await tester.pumpWidget(
+    MaterialApp(
+      navigatorKey: ref.read(navigationProvider).key,
+      home: const Scaffold(),
+    ),
+  );
+  return ref;
+}
+
+const _name = 'Kaze Windows · B250';
+const _ips = ['192.168.1.72', '172.22.112.1'];
+
+class _SettingsService extends SettingsService {
+  _SettingsService(super.persistence, this.destination);
+
+  final String? destination;
+
+  @override
+  SettingsState init() => SettingsState(
+    showToken: '',
+    alias: _name,
+    theme: ThemeMode.system,
+    colorMode: ColorMode.localsend,
+    customColor: Colors.blue,
+    locale: null,
+    port: defaultPort,
+    networkWhitelist: null,
+    networkBlacklist: null,
+    multicastGroup: defaultMulticastGroup,
+    destination: destination,
+    saveToGallery: true,
+    saveToHistory: true,
+    quickSave: false,
+    quickSaveFromFavorites: true,
+    receivePin: null,
+    autoFinish: false,
+    minimizeToTray: true,
+    https: true,
+    sendMode: SendMode.single,
+    saveWindowPlacement: true,
+    alwaysOnTop: false,
+    enableAnimations: true,
+    deviceType: null,
+    deviceModel: null,
+    shareViaLinkAutoAccept: false,
+    receiveViaLinkAutoAccept: false,
+    createChecksums: false,
+    verifyChecksums: false,
+    discoveryTimeout: 5,
+    advancedSettings: false,
+  );
+}
+
+class _Ips extends LocalIpService {
+  _Ips(super.settings);
+
+  @override
+  get initialAction => null;
+
+  @override
+  NetworkState init() => const NetworkState(localIps: _ips, initialized: true);
+}
+
+class _SettingsController extends SettingsTabController {
+  _SettingsController(Ref ref)
+    : super(
+        settingsService: ref.notifier(settingsProvider),
+        serverNotifier: ref.notifier(serverProvider),
+        isolateController: _Isolates(),
+        localIpService: ref.notifier(localIpProvider),
+        initialDeviceInfo: DeviceInfoResult(deviceType: DeviceType.desktop, deviceModel: 'Desktop', androidSdkInt: null),
+        supportsDynamicColors: false,
+      );
+
+  @override
+  get initialAction => null;
+}
+
+class _Server extends ServerService {
+  @override
+  ServerState init() => const ServerState(alias: _name, port: defaultPort, https: true, session: null, web: null);
+
+  @override
+  Future<void> restartServerWithWebDownload({
+    required String alias,
+    required int port,
+    required bool https,
+    required List<CrossFile> files,
+    String? pin,
+  }) async {
+    await Future<void>.delayed(const Duration(milliseconds: 100));
+    state = ServerState(
+      alias: alias,
+      port: port,
+      https: https,
+      session: null,
+      web: WebShareDownload(
+        state: const WebDownloadState(sessions: {}, files: {}, autoAccept: false),
+        pin: pin,
+      ),
+    );
+  }
+
+  @override
+  Future<ServerState?> restartServerFromSettings() async => state = init();
+}
+
+class _Isolates extends Fake implements IsolateController {}
+
+final _peer = Device.empty.copyWith(alias: 'Blue Mountain', ip: '192.168.1.2', fingerprint: 'peer', https: true);
+
+class _PhoneSender extends SendNotifier {
+  final batches = <String, List<CrossFile>>{};
+  final results = <String, Completer<void>>{};
+
+  @override
+  Future<void> startSession({
+    required Device target,
+    required List<CrossFile> files,
+    required bool background,
+    ValueChanged<String>? onSessionCreated,
+    ValueChanged<String>? onDelivered,
+  }) async {
+    expect(background, isTrue);
+    final id = target.fingerprint;
+    batches[id] = files;
+    final pending = results[id] = Completer<void>();
+    state = {
+      ...state,
+      id: SendSessionState(
+        sessionId: id,
+        remoteSessionId: null,
+        background: true,
+        status: SessionStatus.waiting,
+        target: target,
+        files: const {},
+        hashedFileCount: 0,
+        startTime: null,
+        endTime: null,
+        sendingTasks: null,
+        errorMessage: null,
+      ),
+    };
+    onSessionCreated?.call(id);
+    await pending.future;
+    if (state[id]?.status == SessionStatus.finished) {
+      state = {...state}..remove(id);
+      onDelivered?.call(id);
+    }
+  }
+
+  void respond(String id, SessionStatus status) {
+    state = {...state, id: state[id]!.copyWith(status: status)};
+    if (status != SessionStatus.sending) results[id]!.complete();
+  }
+}
+
+class _Nearby extends NearbyDevicesService {
+  _Nearby(PersistenceService persistence)
+    : super(isolateController: _Isolates(), favoriteService: FavoritesService(persistence), discoveryLogs: DiscoveryLogger());
+
+  @override
+  NearbyDevicesState init() => super.init().copyWith(devices: {'peer': _peer});
+}
+
+SendTabVm _viewModel(List<CrossFile> files, Future<void> Function(BuildContext, Device)? onSend, List<Device>? peers) => SendTabVm(
+  sendMode: SendMode.single,
+  selectedFiles: files,
+  localIps: [],
+  nearbyDevices: peers ?? [_peer],
+  favoriteDevices: [],
+  onTapAddress: (_) async {},
+  onTapFavorite: (_) async {},
+  onTapSendMode: (_, _) async {},
+  onTapDevice: onSend ?? (_, _) async {},
+  onTapDeviceMultiSend: (_, _) async {},
+);
+
+Widget workspaceFixture(
+  TargetPlatform platform,
+  List<CrossFile> files, {
+  Brightness brightness = Brightness.light,
+  double scale = 1,
+  bool animations = true,
+  bool liveSelection = false,
+  List<Device>? peers,
+  SendNotifier? sender,
+  Future<void> Function(BuildContext, Device)? onSend,
+  List<ReceiveHistoryEntry> history = const [],
+  String? destination,
+}) {
+  final persistence = MockPersistenceService();
+  when(persistence.getReceiveHistory()).thenReturn(history);
+  when(persistence.isSaveToHistory()).thenReturn(true);
+  return RefenaScope(
+    overrides: [
+      globalReduxProvider.overrideWithGlobalReducer(reducer: {ClearCacheAction: null}),
+      persistenceProvider.overrideWithValue(persistence),
+      tvProvider.overrideWithValue(false),
+      deviceRawInfoProvider.overrideWithValue(DeviceInfoResult(deviceType: DeviceType.mobile, deviceModel: 'Android', androidSdkInt: 35)),
+      if (sender != null) sendProvider.overrideWithNotifier((_) => sender),
+      serverProvider.overrideWithNotifier((_) => _Server()),
+      settingsProvider.overrideWithNotifier((_) => _SettingsService(persistence, destination)),
+      localIpProvider.overrideWithNotifier((ref) => _Ips(ref.notifier(settingsProvider))),
+      settingsTabControllerProvider.overrideWithNotifier((ref) => _SettingsController(ref)),
+      nearbyDevicesProvider.overrideWithNotifier((_) => _Nearby(persistence)),
+      sendTabVmProvider.overrideWithBuilder((ref) => _viewModel(liveSelection ? ref.watch(selectedSendingFilesProvider) : files, onSend, peers)),
+    ],
+    child: TranslationProvider(
+      child: MaterialApp(
+        scrollBehavior: const KazeScrollBehavior(),
+        builder: (context, child) => KazeMotionScope(enabled: animations, child: withPluginMaterial(child!)),
+        theme: getTheme(ColorMode.localsend, Colors.blue, brightness, null, isTv: false).copyWith(platform: platform),
+        home: Builder(
+          builder: (context) => MediaQuery(
+            data: MediaQuery.of(context).copyWith(textScaler: TextScaler.linear(scale)),
+            child: HomeShell(
+              vm: context.watch(homePageControllerProvider),
+              initialTab: HomeTab.send,
+              dragging: false,
+            ),
+          ),
+        ),
+      ),
+    ),
+  );
+}
+
+void main() {
+  testWidgets('the first frame is the transfer workspace and local details never replace the rail', (tester) async {
+    await tester.pumpWidget(workspaceFixture(TargetPlatform.windows, []));
+    expect(find.byType(TransferWorkspace), findsOneWidget);
+    expect(find.byType(ReceiveTab), findsNothing);
+    expect(find.text(t.sendTab.selection.empty), findsOneWidget);
+    expect(find.text(t.sendTab.selection.pasteHint), findsOneWidget);
+    expect(find.text(_name), findsNothing);
+    expect(find.text(t.receiveTab.link), findsNothing);
+    await tester.tap(find.text(t.sendTab.ready));
+    await tester.pumpAndSettle();
+    expect(find.byType(BackButton), findsNothing);
+    expect(find.byType(nav.NavigationRail), findsOneWidget);
+    expect(find.byType(TransferWorkspace), findsOneWidget);
+    expect(find.text(_name), findsOneWidget);
+    expect(tester.getTopRight(find.byTooltip(t.general.settings)).dx, lessThan(tester.view.physicalSize.width / tester.view.devicePixelRatio - 16));
+    for (final ip in _ips) {
+      expect(find.text(ip), findsOneWidget);
+    }
+    expect(find.byTooltip(t.general.copy), findsNWidgets(2));
+    expect(tester.getBottomLeft(find.text(_ips.first)).dy, lessThan(tester.getTopLeft(find.text(_ips.last)).dy));
+    await tester.tap(find.byTooltip(t.general.settings));
+    await tester.pumpAndSettle();
+    expect(find.text(t.settingsTab.general.brightness), findsOneWidget);
+    expect(find.text(_ips.first), findsNothing);
+    expect(find.byType(nav.NavigationRail), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('rail selection is immediate and a quick second choice replaces the pending destination', (tester) async {
+    await tester.pumpWidget(workspaceFixture(TargetPlatform.windows, []));
+    await tester.pumpAndSettle();
+    final rail = find.byType(nav.NavigationRail);
+    final page = find.byType(DestinationTransition);
+    double opacity() => tester.widget<FadeTransition>(find.descendant(of: page, matching: find.byType(FadeTransition)).first).opacity.value;
+    await tester.tap(find.descendant(of: rail, matching: find.text(t.receiveHistoryPage.title)));
+    await tester.pump();
+    expect(tester.widget<nav.NavigationRail>(rail).selectedIndex, 1);
+    await tester.pump(const Duration(milliseconds: 45));
+    expect(find.byType(TransferWorkspace), findsOneWidget);
+    expect(opacity(), inExclusiveRange(0, 1));
+    await tester.tap(find.text(t.settingsTab.title));
+    await tester.pumpAndSettle();
+    expect(tester.widget<nav.NavigationRail>(rail).selectedIndex, 2);
+    expect(find.byType(TransferWorkspace), findsNothing);
+    expect(find.byType(SettingsDisclosure), findsOneWidget);
+    expect(opacity(), 1);
+  });
+
+  testWidgets('disabled animations switch the content on the next frame', (tester) async {
+    await tester.pumpWidget(workspaceFixture(TargetPlatform.windows, [], animations: false));
+    await tester.tap(find.text(t.settingsTab.title));
+    await tester.pump();
+    expect(find.byType(SettingsDisclosure), findsOneWidget);
+    expect(find.byType(TransferWorkspace), findsNothing);
+    final menu = find.descendant(of: find.byType(SettingsChoice<ThemeMode>), matching: find.byType(MenuAnchor));
+    expect(tester.widget<MenuAnchor>(menu).animated, isFalse);
+    await tester.pumpAndSettle();
+  });
+
+  testWidgets('advanced controls unfold below the same heading and invalid ports cannot be submitted', (tester) async {
+    await tester.pumpWidget(workspaceFixture(TargetPlatform.windows, []));
+    await tester.tap(find.text(t.settingsTab.title));
+    await tester.pumpAndSettle();
+    final heading = find.text(t.settingsTab.advancedSettings);
+    final advanced = find.byType(SettingsDisclosure);
+    final port = find.text(t.settingsTab.network.port);
+    final networkGroup = find.ancestor(of: find.text(t.settingsTab.network.server), matching: find.byType(SettingsSection));
+    expect(find.descendant(of: networkGroup, matching: advanced), findsOneWidget);
+    final serviceCard = find.ancestor(of: find.text(t.settingsTab.network.server), matching: find.byType(Card));
+    final advancedCard = find.ancestor(of: advanced, matching: find.byType(Card));
+    expect(tester.getTopLeft(advancedCard).dy - tester.getBottomLeft(serviceCard).dy, 2);
+    expect(tester.getTopLeft(heading).dx, tester.getTopLeft(find.text(t.settingsTab.network.server)).dx);
+    expect(find.descendant(of: advanced, matching: find.textContaining(t.networkInterfacesPage.title)), findsOneWidget);
+    expect(find.descendant(of: advanced, matching: find.byType(Switch)), findsNothing);
+    expect(port, findsNothing);
+    await Scrollable.ensureVisible(tester.element(heading), alignment: .25);
+    await tester.pumpAndSettle();
+    final top = tester.getTopLeft(heading);
+    final initialHeight = tester.getSize(advanced).height;
+    await tester.tap(heading);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 40));
+    final partialHeight = tester.getSize(advanced).height;
+    await tester.pumpAndSettle();
+    expect(partialHeight, inExclusiveRange(initialHeight, tester.getSize(advanced).height));
+    expect(tester.getTopLeft(heading), top);
+    expect(find.text(t.settingsTab.network.title), findsOneWidget);
+    expect(find.descendant(of: advanced, matching: find.text(t.networkInterfacesPage.title)), findsOneWidget);
+    expect(tester.getTopLeft(port).dy, greaterThan(top.dy));
+    expect(tester.element(heading).read(settingsProvider).advancedSettings, isTrue);
+    expect(find.text(t.settingsTab.network.deviceTypes.desktop), findsOneWidget);
+    expect(find.descendant(of: advanced, matching: find.text(t.settingsTab.send.createChecksums)), findsOneWidget);
+    await tester.ensureVisible(port);
+    await tester.tap(port);
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextFormField), '65536');
+    await tester.pumpAndSettle();
+    expect(find.text(t.dialogs.favoriteEditDialog.invalidPort), findsOneWidget);
+    expect(tester.widget<FilledButton>(find.byType(FilledButton)).onPressed, isNull);
+    await tester.tap(find.text(t.general.cancel));
+    await tester.pumpAndSettle();
+    expect(tester.element(heading).read(settingsProvider).port, defaultPort);
+    await tester.ensureVisible(heading);
+    await tester.pumpAndSettle();
+    await tester.tap(heading);
+    await tester.pumpAndSettle();
+    expect(port, findsNothing);
+    expect(tester.element(heading).read(settingsProvider).advancedSettings, isFalse);
+  });
+
+  testWidgets('only the value opens the theme menu and Escape restores keyboard focus', (tester) async {
+    await tester.pumpWidget(workspaceFixture(TargetPlatform.windows, []));
+    await tester.tap(find.text(t.settingsTab.title));
+    await tester.pumpAndSettle();
+    final choice = find.byType(SettingsChoice<ThemeMode>);
+    final button = find.descendant(of: choice, matching: find.bySubtype<TextButton>());
+    final tile = find.descendant(of: choice, matching: find.byType(ListTile));
+    expect(tester.widget<ListTile>(tile).onTap, isNull);
+    final focus = tester.widget<TextButton>(button).focusNode!;
+    final buttonEnd = tester.getTopRight(button).dx;
+    focus.requestFocus();
+    await tester.pump();
+    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+    await tester.pumpAndSettle();
+    final items = find.byType(MenuItemButton);
+    expect(items, findsNWidgets(ThemeMode.values.length));
+    expect(find.descendant(of: items, matching: find.byIcon(Icons.circle)), findsOneWidget);
+    expect(find.descendant(of: items, matching: find.byIcon(Symbols.check_rounded)), findsNothing);
+    expect(tester.getTopRight(items.first).dx, closeTo(buttonEnd, 1));
+    expect(
+      tester.getTopLeft(find.text(t.settingsTab.general.brightnessOptions.light)).dx,
+      tester.getTopLeft(find.text(t.settingsTab.general.brightnessOptions.dark)).dx,
+    );
+    final arrow = find.descendant(of: choice, matching: find.byType(DisclosureArrow));
+    expect(tester.widget<DisclosureArrow>(arrow).expanded, isTrue);
+    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+    await tester.pumpAndSettle();
+    expect(find.byType(MenuItemButton), findsNothing);
+    expect(tester.widget<DisclosureArrow>(arrow).expanded, isFalse);
+    expect(focus.hasFocus, isTrue);
+  });
+
+  testWidgets('auto-save uses one exclusive choice and can return to manual acceptance', (tester) async {
+    await tester.pumpWidget(workspaceFixture(TargetPlatform.windows, []));
+    await tester.tap(find.text(t.settingsTab.title));
+    await tester.pumpAndSettle();
+    final menu = find.byType(SettingsChoice<QuickSaveMode>);
+    final button = find.descendant(of: menu, matching: find.bySubtype<TextButton>());
+    await Scrollable.ensureVisible(tester.element(button), alignment: .3);
+    await tester.pumpAndSettle();
+    expect(tester.widget<SettingsChoice<QuickSaveMode>>(menu).value, QuickSaveMode.paired);
+    await tester.tap(button);
+    await tester.pumpAndSettle();
+    expect(find.byType(MenuItemButton), findsNWidgets(3));
+    await tester.tap(find.text(t.receiveTab.quickSave.off));
+    await tester.pumpAndSettle();
+    final settings = tester.element(menu).read(settingsProvider);
+    expect(settings.quickSave, isFalse);
+    expect(settings.quickSaveFromFavorites, isFalse);
+  });
+
+  test('all locales remain available with the active language and its regional variants together', () {
+    final locales = orderedLanguages(AppLocale.zhTw);
+    expect(locales.toSet(), AppLocale.values.toSet());
+    expect(locales, hasLength(AppLocale.values.length));
+    expect(locales.first, AppLocale.zhTw);
+    expect(locales.take(3).every((locale) => locale.languageCode == 'zh'), isTrue);
+    expect(locales.indexOf(AppLocale.enIn), locales.indexOf(AppLocale.en) + 1);
+  });
+
+  testWidgets('history uses the settings canvas and does not offer to clear an empty list', (tester) async {
+    await tester.pumpWidget(workspaceFixture(TargetPlatform.windows, []));
+    final transfer = tester.widget<Material>(find.byKey(const ValueKey('transfer-surface')));
+    final devices = tester.widget<Material>(find.byKey(const ValueKey('devices-surface')));
+    final railColor = tester.widget<nav.NavigationRail>(find.byType(nav.NavigationRail)).backgroundColor;
+    expect(tester.widget<AppBar>(find.byType(AppBar)).backgroundColor, railColor);
+    expect(transfer.color, devices.color);
+    expect(find.text(t.receiveHistoryPage.empty), findsNothing);
+    await tester.tap(find.text(t.receiveHistoryPage.title));
+    await tester.pumpAndSettle();
+    final panel = find.byKey(const ValueKey('history-surface'));
+    final history = tester.widget<Material>(panel);
+    expect(history.color, transfer.color);
+    expect(tester.widget<nav.NavigationRail>(find.byType(nav.NavigationRail)).backgroundColor, railColor);
+    final bounds = tester.getRect(panel);
+    expect(find.text(t.receiveHistoryPage.empty), findsOneWidget);
+    expect(find.text(t.receiveHistoryPage.hint), findsOneWidget);
+    expect(find.byTooltip(t.receiveHistoryPage.deleteHistory), findsNothing);
+    final title = find.descendant(of: panel, matching: find.text(t.receiveHistoryPage.title));
+    expect(tester.getCenter(title).dy, closeTo(tester.getCenter(find.byTooltip(t.receiveHistoryPage.openFolder)).dy, 1));
+    await tester.tap(find.text(t.settingsTab.title));
+    await tester.pumpAndSettle();
+    final settings = find.byKey(const ValueKey('settings-surface'));
+    expect(tester.getRect(settings), bounds);
+    expect(tester.widget<Material>(settings).color, history.color);
+    expect(tester.widget<Material>(settings).borderRadius, history.borderRadius);
+  });
+
+  testWidgets('only the current batch appears in the workspace while the rail keeps earlier receipts', (tester) async {
+    const channel = MethodChannel('system_date_time_format');
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(channel, (call) async {
+      return switch (call.method) {
+        'getDateFormat' => 'y-MM-dd',
+        'getTimeFormat' => 'HH:mm',
+        _ => null,
+      };
+    });
+    addTearDown(() => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(channel, null));
+    await tester.runAsync(() => GlobalMaterialLocalizations.delegate.load(const Locale('en')));
+    await tester.pumpWidget(SDTFScope(child: workspaceFixture(TargetPlatform.windows, [])));
+    final context = tester.element(find.byType(TransferWorkspace));
+    Future<void> receive(String session, String name) async {
+      await context
+          .redux(receiveHistoryProvider)
+          .dispatchAsync(
+            AddHistoryEntryAction(
+              sessionId: session,
+              entryId: name,
+              fileName: name,
+              fileType: FileType.other,
+              path: null,
+              savedToGallery: false,
+              isMessage: false,
+              fileSize: 120,
+              senderAlias: 'Pixel',
+              timestamp: DateTime.utc(2025),
+            ),
+          );
+      await tester.pumpAndSettle();
+    }
+
+    await receive('first', 'old.pdf');
+    expect(find.text(t.sendTab.selection.empty), findsNothing);
+    await receive('next', 'one.pdf');
+    await receive('next', 'two.pdf');
+    expect(find.text('old.pdf'), findsNothing);
+    expect(find.text('one.pdf'), findsOneWidget);
+    expect(find.text('two.pdf'), findsOneWidget);
+    context.redux(selectedSendingFilesProvider).dispatch(AddMessageAction(message: 'new', replace: true));
+    await tester.pumpAndSettle();
+    expect(find.text('one.pdf'), findsNothing);
+    await tester.tap(find.text(t.receiveHistoryPage.title));
+    await tester.pumpAndSettle();
+    expect(find.text('old.pdf'), findsOneWidget);
+    expect(find.text('one.pdf'), findsOneWidget);
+    expect(find.text('two.pdf'), findsOneWidget);
+    expect(find.byTooltip(t.receiveHistoryPage.deleteHistory), findsOneWidget);
+  });
+
+  test('a new desktop pick replaces the previous batch atomically, including overlapping files', () async {
+    final ref = RefenaContainer();
+    final selection = ref.redux(selectedSendingFilesProvider);
+    Future<void> pick(List<String> names) async {
+      await selection.dispatchAsync(
+        AddFilesAction<String>(
+          replace: true,
+          files: names,
+          converter: (name) => CrossFileConverters.convertFileInfo(FileInfo(name: name, size: 10, uri: 'content://$name', lastModified: null)),
+        ),
+      );
+    }
+
+    List<String> names() => ref.read(selectedSendingFilesProvider).map((file) => file.name).toList();
+    await pick(['a', 'b']);
+    await pick([]);
+    expect(names(), ['a', 'b']);
+    await pick(['b', 'c', 'b']);
+    expect(names(), ['b', 'c']);
+    await expectLater(
+      selection.dispatchAsync(
+        AddFilesAction<String>(files: ['bad'], replace: true, converter: (_) async => throw const FileSystemException('failed')),
+      ),
+      throwsA(isA<FileSystemException>()),
+    );
+    expect(names(), ['b', 'c']);
+    await selection.dispatchAsyncTakeResult(LoadSelectionFromArgsAction(['--text', 'first', '--text', 'second'], replace: true));
+    expect(ref.read(selectedSendingFilesProvider).map((f) => String.fromCharCodes(f.bytes!)), ['first', 'second']);
+  });
+
+  testWidgets('desktop files are numbered before their thumbnails and renumbered after removal', (tester) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(1000, 760);
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(workspaceFixture(TargetPlatform.windows, [], liveSelection: true));
+    final context = tester.element(find.byType(TransferWorkspace));
+    final selected = context.redux(selectedSendingFilesProvider);
+    await selected.dispatchAsync(
+      AddFilesAction<String>(
+        replace: true,
+        files: List.generate(17, (i) => 'note-$i.txt'),
+        converter: (name) => CrossFileConverters.convertFileInfo(FileInfo(name: name, size: 1024, uri: 'content://$name', lastModified: null)),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.byType(TextField), findsNothing);
+    expect(find.text(t.sendTab.selection.empty), findsNothing);
+    expect(find.text(t.sendTab.selection.pending), findsOneWidget);
+    expect(find.text(t.sendTab.selection.clear), findsOneWidget);
+    Finder rowFor(String name) => find.ancestor(of: find.text(name), matching: find.byType(ListTile));
+    double checkNumber(String name, int number) {
+      final row = rowFor(name);
+      final label = find.descendant(of: row, matching: find.text('$number'));
+      final thumbnail = find.descendant(of: row, matching: find.byType(SmartFileThumbnail));
+      expect(tester.getTopRight(label).dx, lessThan(tester.getTopLeft(thumbnail).dx));
+      expect(tester.getCenter(label).dy, closeTo(tester.getCenter(thumbnail).dy, 1));
+      return tester.getTopLeft(thumbnail).dx;
+    }
+
+    final firstThumbnail = checkNumber('note-0.txt', 1);
+    final scrollable = find.descendant(of: find.byKey(const ValueKey('transfer-content')), matching: find.byType(Scrollable)).first;
+    final last = find.text('note-16.txt');
+    await tester.scrollUntilVisible(last, 180, scrollable: scrollable);
+    await tester.pumpAndSettle();
+    expect(checkNumber('note-16.txt', 17), firstThumbnail);
+    await tester.tap(find.descendant(of: rowFor('note-15.txt'), matching: find.byTooltip(t.sendTab.selection.remove)));
+    await tester.pumpAndSettle();
+    expect(context.read(selectedSendingFilesProvider), hasLength(16));
+    expect(context.read(selectedSendingFilesProvider).last.name, 'note-16.txt');
+    expect(find.text('note-15.txt'), findsNothing);
+    expect(checkNumber('note-16.txt', 16), firstThumbnail);
+    await tester.scrollUntilVisible(find.text(t.sendTab.selection.clear), -180, scrollable: scrollable);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(t.sendTab.selection.clear));
+    await tester.pumpAndSettle();
+    expect(find.text(t.sendTab.selection.empty), findsOneWidget);
+  });
+
+  testWidgets('the desktop language sheet dismisses by its handle or scrim without changing language', (tester) async {
+    await tester.pumpWidget(workspaceFixture(TargetPlatform.windows, []));
+    await tester.tap(find.text(t.settingsTab.title));
+    await tester.pumpAndSettle();
+    final row = find.byType(LanguageSetting);
+    final current = tester.element(row).read(settingsProvider).locale;
+    final sheet = find.byType(BottomSheet);
+    for (final drag in [true, false]) {
+      await tester.tap(find.descendant(of: row, matching: find.bySubtype<TextButton>()));
+      await tester.pumpAndSettle();
+      final top = tester.getRect(sheet).topCenter;
+      if (drag) {
+        await tester.dragFrom(top + const Offset(0, 24), Offset(0, tester.getSize(sheet).height * .75), kind: PointerDeviceKind.mouse);
+      } else {
+        await tester.tapAt(top - const Offset(0, 24));
+      }
+      await tester.pumpAndSettle();
+      expect(sheet, findsNothing);
+      expect(tester.element(row).read(settingsProvider).locale, current);
+    }
+  });
+
+  testWidgets('desktop language sheet uses the Material width, stays bottom centered and applies a search result in place', (tester) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(1000, 680);
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(workspaceFixture(TargetPlatform.windows, []));
+    await tester.tap(find.text(t.settingsTab.title));
+    await tester.pumpAndSettle();
+    final row = find.byType(LanguageSetting);
+    await tester.tap(find.descendant(of: row, matching: find.bySubtype<TextButton>()));
+    await tester.pumpAndSettle();
+    final sheet = find.byType(BottomSheet);
+    expect(sheet, findsOneWidget);
+    final surface = find.byKey(const ValueKey('settings-surface'));
+    final sheetContent = find.descendant(of: sheet, matching: find.byType(CustomScrollView));
+    expect(tester.getRect(sheetContent).bottomCenter, tester.getRect(surface).bottomCenter);
+    expect(tester.getSize(sheetContent).width, 640);
+    expect(tester.widget<BottomSheet>(sheet).showDragHandle, isTrue);
+    expect(find.descendant(of: sheet, matching: find.byTooltip(t.general.close)), findsNothing);
+    expect(find.descendant(of: sheet, matching: find.byType(SliverGrid)), findsOneWidget);
+    final search = find.byKey(const ValueKey('language-search'));
+    expect(tester.getSize(search).width, lessThan(tester.getSize(sheetContent).width));
+    final searchSurface = find.descendant(of: search, matching: find.byType(Material)).first;
+    expect(tester.widget<Material>(searchSurface).elevation, 0);
+    await tester.enterText(search, 'English');
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip(MaterialLocalizations.of(tester.element(search)).clearButtonTooltip));
+    await tester.pumpAndSettle();
+    expect(sheet, findsOneWidget);
+    expect(tester.widget<SearchBar>(search).controller!.text, isEmpty);
+    await tester.enterText(search, 'English');
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('locale-en')));
+    await tester.pumpAndSettle();
+    expect(sheet, findsNothing);
+    expect(tester.element(row).read(settingsProvider).locale, AppLocale.en);
+    expect(find.descendant(of: row, matching: find.text('English')), findsOneWidget);
+  });
+
+  for (final width in [360.0, 1000.0]) {
+    testWidgets('settings and link sharing fit a ${width}px window', (tester) async {
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = Size(width, 740);
+      addTearDown(tester.view.reset);
+      const path = 'D:/Photos/Projects/Graduation/2026/Field Work/Original Photos/Camera';
+      final desktop = width > 600;
+      if (desktop) debugDefaultTargetPlatformOverride = TargetPlatform.windows;
+      try {
+        await tester.pumpWidget(workspaceFixture(desktop ? TargetPlatform.windows : TargetPlatform.android, [], destination: path));
+        await tester.pumpAndSettle();
+        await tester.tap(desktop ? find.text(t.settingsTab.title) : find.byTooltip(t.settingsTab.title));
+        await tester.pumpAndSettle();
+        expect(find.byType(SettingsSection), findsWidgets);
+        final surface = find.byKey(const ValueKey('settings-surface'));
+        final page = tester.widget<Material>(surface);
+        expect(find.descendant(of: surface, matching: find.text(t.settingsTab.title)), desktop ? findsOneWidget : findsWidgets);
+        expect(find.byType(TransferAppBar), findsNothing);
+        final firstGroup = find.byType(SettingsSection).first;
+        final cards = find.descendant(of: firstGroup, matching: find.byType(Card));
+        expect(tester.widget<Card>(cards.first).color, isNot(page.color));
+        if (desktop) {
+          expect(page.borderRadius, BorderRadius.circular(28));
+          expect(tester.widget<nav.NavigationRail>(find.byType(nav.NavigationRail)).backgroundColor, isNot(page.color));
+          expect(tester.getTopRight(surface), Offset(width - 16, 16));
+          expect(tester.getTopLeft(surface).dx, tester.getTopRight(find.byType(nav.NavigationRail)).dx);
+        } else {
+          expect(page.borderRadius, BorderRadius.zero);
+          expect(page.color, Theme.of(tester.element(surface)).colorScheme.surface);
+        }
+        final firstRow = tester.widget<Card>(cards.first).shape! as RoundedRectangleBorder;
+        final corners = firstRow.borderRadius.resolve(TextDirection.ltr);
+        expect(corners.topLeft, const Radius.circular(16));
+        expect(corners.bottomLeft, const Radius.circular(4));
+        expect(find.text(path), findsOneWidget);
+        final themeRow = find.byType(SettingsChoice<ThemeMode>);
+        final themeButton = find.descendant(of: themeRow, matching: find.bySubtype<TextButton>());
+        await tester.tap(find.text(t.settingsTab.general.brightness));
+        await tester.tapAt(tester.getCenter(themeRow));
+        await tester.pumpAndSettle();
+        expect(find.byType(MenuItemButton), findsNothing);
+        expect(tester.getTopLeft(themeButton).dx, greaterThan(tester.getCenter(themeRow).dx));
+        await tester.tap(themeButton);
+        await tester.pumpAndSettle();
+        expect(find.text(t.settingsTab.general.brightnessOptions.light), findsOneWidget);
+        await tester.tapAt(const Offset(4, 4));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text(t.settingsTab.general.language));
+        await tester.pumpAndSettle();
+        expect(find.byType(LanguagePage), findsNothing);
+        final languageRow = find.ancestor(of: find.text(t.settingsTab.general.language), matching: find.byType(SettingsRow));
+        await tester.tap(find.descendant(of: languageRow, matching: find.bySubtype<TextButton>()));
+        await tester.pumpAndSettle();
+        expect(find.byType(LanguagePage), findsNothing);
+        expect(find.byType(BackButton), desktop ? findsNothing : findsOneWidget);
+        final search = find.byKey(const ValueKey('language-search'));
+        expect(search, findsOneWidget);
+        expect(find.descendant(of: find.byType(BottomSheet), matching: find.byTooltip(t.general.close)), findsNothing);
+        await tester.enterText(search, 'zh_');
+        await tester.pumpAndSettle();
+        expect(find.text('简体中文'), findsOneWidget);
+        expect(find.text('繁體中文 (香港)'), findsOneWidget);
+        expect(find.text('繁體中文 (台灣)'), findsOneWidget);
+        await tester.enterText(search, 'not-a-language');
+        await tester.pumpAndSettle();
+        expect(find.text(t.settingsTab.general.languageOptions.noResults), findsOneWidget);
+        if (desktop) {
+          await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+        } else {
+          await tester.binding.handlePopRoute();
+        }
+        await tester.pumpAndSettle();
+        expect(search, findsNothing);
+        expect(find.byType(desktop ? nav.NavigationRail : SliverAppBar), findsOneWidget);
+        await tester.ensureVisible(find.text(path));
+        await tester.pumpAndSettle();
+        expect(find.byTooltip(t.general.reset), findsOneWidget);
+        expect(Scrollable.of(tester.element(find.text(path))).position.pixels, greaterThan(0));
+        final switches = find.byType(Switch);
+        expect(tester.getCenter(switches.first).dx, tester.getCenter(switches.last).dx);
+        if (desktop) {
+          await tester.tap(find.text(t.sendTab.transfer));
+        } else {
+          await tester.binding.handlePopRoute();
+        }
+        await tester.pumpAndSettle();
+        final context = tester.element(find.byType(TransferWorkspace));
+        final open = WebSharePage.open(context, []);
+        await tester.pump();
+        await tester.pump();
+        expect(find.byType(LinearProgressIndicator), findsOneWidget);
+        await tester.pumpAndSettle();
+        expect(find.byType(Dialog), desktop ? findsOneWidget : findsNothing);
+        expect(find.byTooltip(t.general.copy), findsNWidgets(2));
+        expect(find.byTooltip(t.dialogs.qr.title), findsNWidgets(2));
+        expect(find.byType(Switch), findsNWidgets(3));
+        await tester.tap(find.text(t.webSharePage.encryption));
+        await tester.pumpAndSettle();
+        expect(find.text('https://${_ips.first}:$defaultPort'), findsOneWidget);
+        await tester.tap(find.byTooltip(t.general.close));
+        await tester.pumpAndSettle();
+        await open;
+        expect(find.byType(TransferWorkspace), findsOneWidget);
+        expect(context.read(serverProvider)?.web, isNull);
+        expect(tester.takeException(), isNull);
+      } finally {
+        debugDefaultTargetPlatformOverride = null;
+      }
+    });
+  }
+
+  test('gallery modification times use UTC seconds and ignore missing or invalid values', () {
+    expect(CrossFileConverters.galleryModified(1609459200), '2021-01-01T00:00:00.000Z');
+    for (final value in [null, -1, 0, 1609459200000]) {
+      expect(CrossFileConverters.galleryModified(value), isNull);
+    }
+  });
+
+  testWidgets('Android multi-share preserves timestamps and distinct URIs, then opens the target list', (tester) async {
+    final ref = await _mountPages(tester);
+    final batch = AndroidShare.fromMap({
+      'text': 'Caption',
+      'files': [
+        _document,
+        _document,
+        {..._document, 'uri': 'content://media/2', 'lastModified': null},
+      ],
+      'skipped': 1,
+    });
+    ref.redux(homePageControllerProvider).dispatch(ChangeTabAction(HomeTab.history));
+    await ref.global.dispatchAsync(HandleAndroidShareAction(batch));
+    await tester.pumpAndSettle();
+    final selection = ref.read(homePageControllerProvider).sharedFiles!;
+    expect(ref.read(selectedSendingFilesProvider), isEmpty);
+    expect(ref.read(homePageControllerProvider).currentTab, HomeTab.send);
+    expect(selection.map((f) => f.path), [null, 'content://media/1', 'content://media/2']);
+    expect(selection[1].lastModified, _timestamp);
+    expect(selection[2].lastModified, isNull);
+    expect(FileMetadata(lastModified: selection[1].lastModified, lastAccessed: null).toJson(), {'modified': _timestamp});
+    await ref.redux(selectedSendingFilesProvider).dispatchAsync(AddFilesAction(files: batch.files, converter: CrossFileConverters.convertFileInfo));
+    expect(ref.read(selectedSendingFilesProvider), hasLength(2));
+  });
+
+  testWidgets('audio and unfiltered document picks use different MIME filters and keep source time', (tester) async {
+    const channel = MethodChannel('org.localsend.localsend_app/localsend');
+    final filters = <String>[];
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(channel, (call) async {
+      expect(call.method, 'pickFiles');
+      filters.add(call.arguments['mimeType'] as String);
+      return [_document];
+    });
+    final result = await pickFilesAndroid(mimeType: 'audio/*');
+    expect(result!.single.lastModified, _timestamp);
+    await pickFilesAndroid();
+    expect(filters, ['audio/*', '*/*']);
+  });
+
+  testWidgets('Explorer receive-here never adds the folder to the send queue', (tester) async {
+    final ref = await _mountPages(tester);
+    await tester.runAsync(() => ref.global.dispatchAsync(HandleAppStartArgumentsAction(args: [receiveHereFlag, Directory.current.path])));
+    await tester.pumpAndSettle();
+    expect(ref.read(homePageControllerProvider).currentTab, HomeTab.send);
+    expect(ref.read(nextReceiveFolderProvider), Directory.current.path.replaceAll('\\', '/'));
+    expect(ref.read(selectedSendingFilesProvider), isEmpty);
+    await ref.global.dispatchAsync(HandleAppStartArgumentsAction(args: [receiveHereFlag, 'folder1', 'folder2']));
+    await tester.pump();
+    expect(find.text(t.sendTab.invalidFolder), findsOneWidget);
+    expect(ref.read(selectedSendingFilesProvider), isEmpty);
+  });
+
+  testWidgets('phone opens its shared chooser without reading the library or requesting photo access', (tester) async {
+    const channel = MethodChannel('com.fluttercandies/photo_manager');
+    final calls = <String>[];
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(channel, (call) async {
+      calls.add(call.method);
+      return 2;
+    });
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(390, 844);
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(workspaceFixture(TargetPlatform.android, []));
+    await tester.pumpAndSettle();
+    expect(find.text(t.sendTab.picker.camera), findsNothing);
+    final axis = tester.getCenter(find.byTooltip(t.sendTab.mobile.newDevice)).dx;
+    expect(tester.getCenter(find.byTooltip(t.settingsTab.title)).dx, closeTo(axis, .5));
+    expect(tester.getCenter(find.byType(TransferRowArrow)).dx, closeTo(axis, .5));
+    await tester.tap(find.text(t.sendTab.mobile.chooseContent));
+    await tester.pumpAndSettle();
+    expect(find.byType(BottomSheet), findsOneWidget);
+    final arrows = find.descendant(of: find.byType(BottomSheet), matching: find.byType(TransferRowArrow));
+    expect(arrows, findsNWidgets(2));
+    for (int index = 0; index < 2; index++) {
+      expect(tester.getCenter(arrows.at(index)).dx, closeTo(axis, .5));
+    }
+    for (final option in [...FilePickerOption.androidSources, ...FilePickerOption.androidExtras]) {
+      final label = switch (option) {
+        FilePickerOption.otherFiles => t.sendTab.mobile.browse,
+        FilePickerOption.folder => t.sendTab.mobile.folder,
+        _ => option.label,
+      };
+      expect(find.text(label).hitTestable(), findsOneWidget);
+    }
+    expect(calls, isEmpty);
+  });
+
+  for (final (platform, size) in [
+    (TargetPlatform.android, const Size(360, 720)),
+    (TargetPlatform.windows, const Size(1000, 680)),
+  ]) {
+    testWidgets('transfer layout at $size on $platform keeps selection and device actions reachable', (tester) async {
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = size;
+      addTearDown(tester.view.reset);
+      final file = await CrossFileConverters.convertFileInfo(
+        FileInfo(name: 'notes.txt', size: 2048, uri: 'content://notes', lastModified: _timestamp),
+      );
+      await tester.pumpWidget(workspaceFixture(platform, [file]));
+      await tester.pumpAndSettle();
+      expect(find.text(_peer.alias), findsOneWidget);
+      expect(find.byType(nav.NavigationRail), platform == TargetPlatform.windows ? findsOneWidget : findsNothing);
+      expect(find.byType(nav.NavigationBar), findsNothing);
+      expect(find.text(t.sendTab.chooseDevice), findsOneWidget);
+      expect(find.byTooltip(t.general.edit), findsNothing);
+      if (platform == TargetPlatform.windows) {
+        expect(find.text(t.sendTab.picker.camera), findsNothing);
+        expect(find.text('2.0 KB'), findsOneWidget);
+        expect(find.byTooltip(t.sendTab.selection.remove).hitTestable(), findsOneWidget);
+        expect(find.text('1'), findsOneWidget);
+        expect(find.text('notes.txt'), findsOneWidget);
+        expect(find.text(t.sendTab.selection.files(files: 1)), findsNothing);
+        expect(find.text(t.receiveHistoryPage.empty), findsNothing);
+        expect(find.text(t.sendTab.receiveHere), findsNothing);
+        expect(find.text(t.sendTab.dropHere), findsNothing);
+        expect(tester.getCenter(find.text(t.sendTab.chooseDevice)).dx, lessThan(tester.getCenter(find.text(t.sendTab.selection.pending)).dx));
+      } else {
+        await tester.ensureVisible(find.text(_peer.alias));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text(_peer.alias));
+        await tester.pumpAndSettle();
+        expect(find.textContaining('2.0 KB'), findsWidgets);
+        expect(find.text(t.sendTab.sendTo(device: _peer.alias)).hitTestable(), findsOneWidget);
+        expect(find.text(t.sendTab.picker.camera), findsNothing);
+        expect(find.text('notes.txt'), findsOneWidget);
+      }
+      expect(tester.takeException(), isNull);
+    });
+  }
+
+  for (final brightness in Brightness.values) {
+    testWidgets('Android $brightness uses one continuous canvas and accessible touch targets', (tester) async {
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = const Size(360, 900);
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(workspaceFixture(TargetPlatform.android, [], brightness: brightness));
+      await tester.pumpAndSettle();
+      final surface = find.byKey(const ValueKey('transfer-surface'));
+      final colors = Theme.of(tester.element(surface)).colorScheme;
+      final canvas = tester.widget<Material>(surface);
+      expect(tester.widget<AppBar>(find.byType(AppBar)).backgroundColor, colors.surface);
+      expect(canvas.color, colors.surface);
+      expect(canvas.borderRadius, BorderRadius.zero);
+      expect(tester.getSize(surface).width, 360);
+      await expectLater(tester, meetsGuideline(androidTapTargetGuideline));
+      await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
+      await expectLater(tester, meetsGuideline(textContrastGuideline));
+    });
+  }
+
+  testWidgets('Android keeps details under the title and connection tools under New device', (tester) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(360, 720);
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(workspaceFixture(TargetPlatform.android, []));
+    await tester.pumpAndSettle();
+    final status = find.text(t.sendTab.ready);
+    expect(tester.getTopLeft(status).dy, greaterThan(tester.getTopLeft(find.text('Kaze')).dy));
+    final details = tester.getSemantics(find.byType(TransferBanner));
+    expect(details.label, contains(t.sendTab.thisDevice));
+    expect(details.label, contains(_name));
+    final axis = tester.getCenter(find.byTooltip(t.sendTab.mobile.newDevice)).dx;
+    await tester.tap(find.text(_name));
+    await tester.pumpAndSettle();
+    expect(find.text(t.sendTab.thisDevice), findsOneWidget);
+    expect(find.text(_ips.first), findsOneWidget);
+    final copy = find.byTooltip(t.general.copy);
+    expect(copy, findsNWidgets(_ips.length));
+    for (var i = 0; i < _ips.length; i++) {
+      expect(tester.getCenter(copy.at(i)).dx, closeTo(axis, .5));
+    }
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(find.byType(DrawerButton), findsNothing);
+    expect(find.text(t.sendTab.sendMode), findsNothing);
+    expect(find.byTooltip(t.sendTab.sendModes.link), findsNothing);
+    await tester.tap(find.byTooltip(t.sendTab.mobile.newDevice));
+    await tester.pumpAndSettle();
+    expect(find.text(t.sendTab.connectByIp), findsOneWidget);
+    expect(find.text(t.dialogs.favoriteDialog.title), findsOneWidget);
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(find.text(_peer.alias), findsOneWidget);
+  });
+
+  testWidgets('history and settings are secondary phone pages with system Back, even after resizing', (tester) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(390, 844);
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(workspaceFixture(TargetPlatform.android, [], liveSelection: true));
+    await tester.pumpAndSettle();
+    final ref = tester.element(find.byType(TransferWorkspace)).ref;
+    ref.redux(selectedSendingFilesProvider).dispatch(AddMessageAction(message: 'kept'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip(t.receiveHistoryPage.title));
+    await tester.pumpAndSettle();
+    expect(find.text(t.receiveHistoryPage.empty), findsOneWidget);
+    tester.view.physicalSize = const Size(720, 900);
+    await tester.pumpAndSettle();
+    expect(find.byType(nav.NavigationRail), findsNothing);
+    expect(find.byType(nav.NavigationBar), findsNothing);
+    expect(find.byType(BackButton), findsOneWidget);
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip(t.settingsTab.title));
+    await tester.pumpAndSettle();
+    expect(find.byType(SettingsSection), findsWidgets);
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    expect(find.textContaining(t.sendTab.mobile.selected(n: 1)), findsOneWidget);
+  });
+
+  testWidgets('device first opens a picker, Back keeps the draft and sending is explicit', (tester) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(390, 844);
+    addTearDown(tester.view.reset);
+    final sent = <Device>[];
+    await tester.pumpWidget(workspaceFixture(TargetPlatform.android, [], liveSelection: true, onSend: (_, device) async => sent.add(device)));
+    await tester.pumpAndSettle();
+    final ref = tester.element(find.byType(TransferWorkspace)).ref;
+    await tester.tap(find.text(_peer.alias));
+    await tester.pumpAndSettle();
+    expect(find.byType(BottomSheet), findsOneWidget);
+    expect(find.text(t.sendTab.sendTo(device: _peer.alias)), findsOneWidget);
+    Future<void> addText(String message) async {
+      await tester.tap(find.text(t.sendTab.picker.text).hitTestable().last);
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextFormField), message);
+      await tester.pump();
+      await tester.tap(find.text(t.general.confirm));
+      await tester.pumpAndSettle();
+    }
+
+    await addText('first note');
+    await addText('second note');
+    expect(ref.read(selectedSendingFilesProvider), hasLength(2));
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(find.textContaining(t.sendTab.mobile.selected(n: 2)), findsOneWidget);
+    expect(find.textContaining('second note'), findsOneWidget);
+    await tester.tap(find.byType(CheckboxListTile).first);
+    await tester.pumpAndSettle();
+    expect(ref.read(selectedSendingFilesProvider), hasLength(1));
+    expect(sent, isEmpty);
+    await tester.tap(find.text(t.sendTab.sendTo(device: _peer.alias)));
+    await tester.pumpAndSettle();
+    expect(sent, [_peer]);
+    await tester.tap(find.text(t.sendTab.mobile.clear));
+    await tester.pumpAndSettle();
+    expect(find.text(t.sendTab.nearbyDevices), findsOneWidget);
+    expect(ref.read(selectedSendingFilesProvider), isEmpty);
+  });
+
+  testWidgets('a new Android share replaces only the external batch and Back keeps the in-app draft', (tester) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(390, 844);
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(workspaceFixture(TargetPlatform.android, [], liveSelection: true));
+    await tester.pumpAndSettle();
+    final ref = tester.element(find.byType(TransferWorkspace)).ref;
+    ref.redux(selectedSendingFilesProvider).dispatch(AddMessageAction(message: 'private draft'));
+    for (final text in ['one', 'two']) {
+      await ref.global.dispatchAsync(HandleAndroidShareAction(AndroidShare.fromMap({'text': text, 'files': [], 'skipped': 0})));
+      await tester.pumpAndSettle();
+      expect(find.byType(BottomSheet), findsOneWidget);
+      expect(find.text(text), findsOneWidget);
+      expect(find.text('private draft'), findsNothing);
+      expect(ref.read(selectedSendingFilesProvider), hasLength(1));
+    }
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(ref.read(homePageControllerProvider).sharedFiles, isNull);
+    expect(find.byType(BottomSheet), findsNothing);
+    expect(String.fromCharCodes(ref.read(selectedSendingFilesProvider).single.bytes!), 'private draft');
+  });
+
+  testWidgets('empty device actions align with the title and hints stay centered', (tester) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(390, 844);
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(workspaceFixture(TargetPlatform.android, [], peers: []));
+    await tester.pumpAndSettle();
+    final heading = tester.getCenter(find.text(t.sendTab.nearbyDevices));
+    final add = tester.getCenter(find.byTooltip(t.sendTab.mobile.newDevice));
+    expect(add.dy, closeTo(heading.dy, 1));
+    expect(add.dx, greaterThan(heading.dx));
+    for (final label in [t.sendTab.noDevices, t.sendTab.help]) {
+      expect(tester.widget<Text>(find.text(label)).textAlign, TextAlign.center);
+      expect(tester.getCenter(find.text(label)).dx, closeTo(195, 1));
+    }
+  });
+
+  testWidgets('a canceled document pick leaves the sheet and selection intact, then a directory keeps paths', (tester) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(390, 844);
+    addTearDown(tester.view.reset);
+    const channel = MethodChannel('org.localsend.localsend_app/localsend');
+    const tree = 'content://com.android.externalstorage.documents/tree/primary%3AProject';
+    var picks = 0;
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(channel, (call) async {
+      if (call.method == 'pickFiles') {
+        if (++picks == 2) throw PlatformException(code: 'CANCELED');
+        return [
+          {..._document, 'name': 'notes.txt'},
+        ];
+      }
+      expect(call.method, 'pickDirectory');
+      return {
+        'directoryUri': tree,
+        'files': [
+          {..._document, 'name': 'test.pdf', 'uri': '$tree/document/primary%3AProject%2Ftest.pdf'},
+        ],
+      };
+    });
+    await tester.pumpWidget(workspaceFixture(TargetPlatform.android, [], liveSelection: true));
+    await tester.pumpAndSettle();
+    final ref = tester.element(find.byType(TransferWorkspace)).ref;
+    await tester.tap(find.text(t.sendTab.mobile.chooseContent));
+    await tester.pumpAndSettle();
+    for (final label in [t.sendTab.mobile.browse, t.sendTab.mobile.browse, t.sendTab.mobile.folder]) {
+      await tester.tap(find.text(label));
+      await tester.pumpAndSettle();
+      expect(find.byType(BottomSheet), findsOneWidget);
+    }
+    expect(picks, 2);
+    expect(ref.read(selectedSendingFilesProvider).map((file) => file.name), ['notes.txt', 'Project/test.pdf']);
+  });
+
+  testWidgets('sharing sends only checked items to both targets and stays visible on refusal', (tester) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(390, 844);
+    addTearDown(tester.view.reset);
+    final sender = _PhoneSender();
+    final peer2 = _peer.copyWith(fingerprint: 'peer2', alias: 'Tablet', ip: '192.168.1.3');
+    await tester.pumpWidget(workspaceFixture(TargetPlatform.android, [], liveSelection: true, sender: sender, peers: [_peer, peer2]));
+    await tester.pumpAndSettle();
+    final ref = tester.element(find.byType(TransferWorkspace)).ref;
+    ref.redux(selectedSendingFilesProvider).dispatch(AddMessageAction(message: 'draft'));
+    await ref.global.dispatchAsync(
+      HandleAndroidShareAction(
+        AndroidShare.fromMap({
+          'text': 'caption',
+          'files': [
+            {..._document, 'name': 'share.pdf'},
+          ],
+          'skipped': 0,
+        }),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Kaze'), findsNothing);
+    expect(find.byType(TransferAppBar), findsNothing);
+    expect(find.text(t.sendTab.selection.pending), findsOneWidget);
+    expect(tester.getCenter(find.byType(Checkbox).first).dx, closeTo(tester.getCenter(find.byTooltip(t.sendTab.mobile.newDevice)).dx, .5));
+    await tester.tap(find.byKey(const ValueKey('shared-file-0')));
+    await tester.tap(find.text(_peer.alias));
+    await tester.tap(find.text(peer2.alias));
+    await tester.pumpAndSettle();
+    expect(sender.batches, isEmpty);
+    await tester.tap(find.text(t.sendTab.mobile.several(n: 2)));
+    await tester.pumpAndSettle();
+    expect(sender.batches.keys, unorderedEquals(['peer', 'peer2']));
+    for (final files in sender.batches.values) {
+      expect(files.single.name, 'share.pdf');
+      expect(files.single.lastModified, _timestamp);
+    }
+    expect(find.text(t.sendPage.waiting), findsNWidgets(2));
+    sender.respond('peer', SessionStatus.declined);
+    sender.respond('peer2', SessionStatus.recipientBusy);
+    await tester.pumpAndSettle();
+    expect(find.text(t.sendPage.rejected), findsOneWidget);
+    expect(find.text(t.sendPage.busy), findsOneWidget);
+    expect(ref.read(selectedSendingFilesProvider), hasLength(1));
+  });
+
+  testWidgets('a share keeps its UI until a service is available or the requested files are delivered', (tester) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(390, 844);
+    addTearDown(tester.view.reset);
+    const service = MethodChannel('flutter_foreground_task/methods');
+    final calls = <String>[];
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(service, (call) async {
+      calls.add(call.method);
+      return null;
+    });
+    final sender = _PhoneSender();
+    await tester.pumpWidget(workspaceFixture(TargetPlatform.android, [], liveSelection: true, sender: sender));
+    await tester.pumpAndSettle();
+    final ref = tester.element(find.byType(TransferWorkspace)).ref;
+    await ref.global.dispatchAsync(HandleAndroidShareAction(AndroidShare.fromMap({'text': 'hello', 'files': [], 'skipped': 0})));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(_peer.alias));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(t.sendTab.sendTo(device: _peer.alias)));
+    await tester.pumpAndSettle();
+    expect(calls, isEmpty);
+    sender.respond('peer', SessionStatus.sending);
+    await tester.pump();
+    await tester.pump();
+    expect(calls, isEmpty);
+    expect(find.byType(BottomSheet), findsOneWidget);
+    sender.respond('peer', SessionStatus.finished);
+    await tester.pumpAndSettle();
+    expect(calls, ['minimizeApp']);
+    expect(find.byType(BottomSheet), findsNothing);
+    expect(ref.read(homePageControllerProvider).sharedFiles, isNull);
+  });
+
+  testWidgets('the file list scrolls independently of the bottom avatar strip and trailing controls align', (tester) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(390, 844);
+    addTearDown(tester.view.reset);
+    final peers = [for (int i = 0; i < 10; i++) _peer.copyWith(alias: 'Peer $i', fingerprint: 'device-$i', ip: '192.168.0.${i + 2}')];
+    await tester.pumpWidget(workspaceFixture(TargetPlatform.android, [], liveSelection: true, peers: peers));
+    await tester.pumpAndSettle();
+    final ref = tester.element(find.byType(TransferWorkspace)).ref;
+    for (int i = 0; i < 25; i++) {
+      ref.redux(selectedSendingFilesProvider).dispatch(AddMessageAction(message: 'Note $i'));
+    }
+    await tester.pumpAndSettle();
+    final strip = find.byKey(const ValueKey('recipient-strip'));
+    final start = tester.getTopLeft(strip);
+    final addX = tester.getCenter(find.byTooltip(t.general.add)).dx;
+    expect(tester.getCenter(find.byTooltip(t.sendTab.mobile.newDevice)).dx, closeTo(addX, .5));
+    expect(tester.getCenter(find.byType(Checkbox).first).dx, closeTo(addX, .5));
+    expect(tester.getSize(strip).height, lessThan(88));
+    expect(tester.getCenter(find.byTooltip(t.settingsTab.title)).dx, closeTo(addX, .5));
+    expect(find.byTooltip(t.sendTab.sendModes.link), findsOneWidget);
+    expect(find.text(t.sendTab.mobile.link), findsNothing);
+    await tester.tap(find.text('Peer 0'));
+    await tester.drag(strip, const Offset(-820, 0));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Peer 9'));
+    await tester.pumpAndSettle();
+    expect(find.text(t.sendTab.mobile.several(n: 2)), findsOneWidget);
+    await tester.drag(find.byType(CheckboxListTile).first, const Offset(0, -2200));
+    await tester.pumpAndSettle();
+    expect(find.text('Note 24').hitTestable(), findsOneWidget);
+    expect(tester.getTopLeft(strip), start);
+    expect(find.textContaining(t.sendTab.mobile.selected(n: 25)), findsOneWidget);
+  });
+
+  testWidgets('a compact phone at 200 percent text scale still exposes file and folder picks', (tester) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(320, 640);
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(workspaceFixture(TargetPlatform.android, [], scale: 2));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(t.sendTab.mobile.chooseContent));
+    await tester.pumpAndSettle();
+    expect(find.text(t.sendTab.mobile.browse).hitTestable(), findsOneWidget);
+    await tester.scrollUntilVisible(
+      find.text(t.sendTab.mobile.folder),
+      100,
+      scrollable: find.descendant(of: find.byType(BottomSheet), matching: find.byType(Scrollable)).first,
+    );
+    await tester.pumpAndSettle();
+    expect(find.text(t.sendTab.mobile.folder).hitTestable(), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+}

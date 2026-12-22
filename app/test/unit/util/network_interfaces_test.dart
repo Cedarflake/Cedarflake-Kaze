@@ -1,5 +1,5 @@
+import 'package:flutter_test/flutter_test.dart';
 import 'package:localsend_isolates/util/network_interfaces.dart';
-import 'package:test/test.dart';
 
 void main() {
   test('Should allow any IP', () {

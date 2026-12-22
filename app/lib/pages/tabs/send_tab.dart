@@ -1,11 +1,13 @@
+// Modified by Cedarflake for Kaze: reuse device actions in the native transfer workspace.
 import 'package:collection/collection.dart';
-import 'package:flutter/material.dart';
 import 'package:localsend_app/config/theme.dart';
 import 'package:localsend_app/gen/strings.g.dart';
 import 'package:localsend_app/model/send_mode.dart';
 import 'package:localsend_app/pages/device_details_page.dart';
+import 'package:localsend_app/pages/home_page.dart';
 import 'package:localsend_app/pages/selected_files_page.dart';
 import 'package:localsend_app/pages/tabs/send_tab_vm.dart';
+import 'package:localsend_app/pages/tabs/transfer_workspace.dart';
 import 'package:localsend_app/pages/troubleshoot_page.dart';
 import 'package:localsend_app/provider/animation_provider.dart';
 import 'package:localsend_app/provider/file_transfer_provider.dart';
@@ -33,11 +35,13 @@ import 'package:localsend_app/widget/tv_focus_ring.dart';
 import 'package:localsend_isolates/model/device.dart';
 import 'package:localsend_isolates/model/session_status.dart';
 import 'package:localsend_isolates/util/file_size_helper.dart';
+import 'package:material_symbols_icons/symbols.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:refena_flutter/refena_flutter.dart';
 import 'package:routerino/routerino.dart';
 
 const _horizontalPadding = 15.0;
-final pickerOptions = FilePickerOption.getOptionsForPlatform();
+List<FilePickerOption> get pickerOptions => FilePickerOption.getOptionsForPlatform();
 
 class SendTab extends StatelessWidget {
   const SendTab();
@@ -48,6 +52,31 @@ class SendTab extends StatelessWidget {
       provider: (ref) => sendTabVmProvider,
       init: (context) async => context.global.dispatchAsync(SendTabInitAction(context)), // ignore: discarded_futures
       builder: (context, vm) {
+        Widget deviceTile(Device device) {
+          final favoriteEntry = vm.favoriteDevices.findDevice(device);
+          return Hero(
+            tag: 'device-${device.ip}',
+            child: vm.sendMode == SendMode.multiple
+                ? _MultiSendDeviceListTile(device: device, isFavorite: favoriteEntry != null, nameOverride: favoriteEntry?.alias, vm: vm)
+                : DeviceListTile(
+                    device: device,
+                    flat: useTransferWorkspace(context),
+                    isFavorite: favoriteEntry != null,
+                    nameOverride: favoriteEntry?.alias,
+                    onDetailsTap: () async => await context.push(() => DeviceDetailsPage(device: device)),
+                    onTap: () async => await vm.onTapDevice(context, device),
+                  ),
+          );
+        }
+
+        if (useTransferWorkspace(context)) {
+          return TransferWorkspace(
+            vm: vm,
+            deviceTile: deviceTile,
+            scanButton: _ScanButton(ips: vm.localIps),
+            modeButton: _SendModeButton(onSelect: (mode) async => vm.onTapSendMode(context, mode)),
+          );
+        }
         final sizingInformation = SizingInformation(MediaQuery.sizeOf(context).width);
         final buttonWidth = sizingInformation.isDesktop ? BigButton.desktopWidth : BigButton.mobileWidth;
         final ref = context.ref;
@@ -99,7 +128,7 @@ class SendTab extends StatelessWidget {
                           const Spacer(),
                           CustomIconButton(
                             onPressed: () => ref.redux(selectedSendingFilesProvider).dispatch(ClearSelectionAction()),
-                            child: Icon(Icons.close, color: Theme.of(context).colorScheme.secondary),
+                            child: Icon(Symbols.close_rounded, color: Theme.of(context).colorScheme.secondary),
                           ),
                           const SizedBox(width: 5),
                         ],
@@ -157,7 +186,7 @@ class SendTab extends StatelessWidget {
                                 options: pickerOptions,
                               );
                             },
-                            icon: const Icon(Icons.add),
+                            icon: const Icon(Symbols.add_rounded),
                             label: Text(t.general.add),
                           ),
                           const SizedBox(width: 15),
@@ -185,14 +214,14 @@ class SendTab extends StatelessWidget {
                   message: t.sendTab.manualSending,
                   child: CustomIconButton(
                     onPressed: () async => vm.onTapAddress(context),
-                    child: const Icon(Icons.ads_click),
+                    child: const Icon(Symbols.ads_click_rounded),
                   ),
                 ),
                 Tooltip(
                   message: t.dialogs.favoriteDialog.title,
                   child: CustomIconButton(
                     onPressed: () async => await vm.onTapFavorite(context),
-                    child: const Icon(Icons.favorite),
+                    child: const Icon(Symbols.favorite_rounded),
                   ),
                 ),
                 _SendModeButton(
@@ -209,26 +238,9 @@ class SendTab extends StatelessWidget {
                 ),
               ),
             ...vm.nearbyDevices.map((device) {
-              final favoriteEntry = vm.favoriteDevices.findDevice(device);
               return Padding(
                 padding: const EdgeInsets.only(bottom: 10, left: _horizontalPadding, right: _horizontalPadding),
-                child: Hero(
-                  tag: 'device-${device.ip}',
-                  child: vm.sendMode == SendMode.multiple
-                      ? _MultiSendDeviceListTile(
-                          device: device,
-                          isFavorite: favoriteEntry != null,
-                          nameOverride: favoriteEntry?.alias,
-                          vm: vm,
-                        )
-                      : DeviceListTile(
-                          device: device,
-                          isFavorite: favoriteEntry != null,
-                          nameOverride: favoriteEntry?.alias,
-                          onDetailsTap: () async => await context.push(() => DeviceDetailsPage(device: device)),
-                          onTap: () async => await vm.onTapDevice(context, device),
-                        ),
-                ),
+                child: deviceTile(device),
               );
             }),
             const SizedBox(height: 10),
@@ -300,14 +312,17 @@ class _CircularPopupButton<T> extends StatelessWidget {
           type: MaterialType.transparency,
           child: DividerTheme(
             data: DividerThemeData(
-              color: Theme.of(context).brightness == Brightness.light ? Colors.teal.shade100 : Colors.grey.shade700,
+              color: Theme.of(context).colorScheme.outlineVariant,
             ),
             child: PopupMenuButton(
               offset: const Offset(0, 40),
               onSelected: onSelected,
               tooltip: tooltip,
               itemBuilder: itemBuilder,
-              child: child,
+              child: SizedBox.square(
+                dimension: kMinInteractiveDimension,
+                child: Center(child: child),
+              ),
             ),
           ),
         ),
@@ -333,19 +348,17 @@ class _ScanButton extends StatelessWidget {
     final iconColor = !animations && scanningIps.isNotEmpty ? Theme.of(context).colorScheme.warning : null;
 
     if (ips.length <= StartSmartScan.maxInterfaces) {
-      return Tooltip(
-        message: t.sendTab.scan,
-        child: RotatingWidget(
+      return IconButton(
+        tooltip: t.sendTab.scan,
+        onPressed: () async {
+          context.redux(nearbyDevicesProvider).dispatch(ClearFoundDevicesAction());
+          await context.global.dispatchAsync(StartSmartScan());
+        },
+        icon: RotatingWidget(
           duration: const Duration(seconds: 2),
           spinning: spinning,
           reverse: true,
-          child: CustomIconButton(
-            onPressed: () async {
-              context.redux(nearbyDevicesProvider).dispatch(ClearFoundDevicesAction());
-              await context.global.dispatchAsync(StartSmartScan());
-            },
-            child: Icon(Icons.sync, color: iconColor),
-          ),
+          child: Icon(Symbols.sync_rounded, color: iconColor),
         ),
       );
     }
@@ -380,7 +393,7 @@ class _ScanButton extends StatelessWidget {
         reverse: true,
         child: Padding(
           padding: const EdgeInsets.all(8),
-          child: Icon(Icons.sync, color: iconColor),
+          child: Icon(Symbols.sync_rounded, color: iconColor),
         ),
       ),
     );
@@ -400,7 +413,7 @@ class _RotatingSyncIcon extends StatelessWidget {
       duration: const Duration(seconds: 2),
       spinning: scanningIps.contains(ip),
       reverse: true,
-      child: const Icon(Icons.sync),
+      child: const Icon(Symbols.sync_rounded),
     );
   }
 }
@@ -444,7 +457,7 @@ class _SendModeButton extends StatelessWidget {
                     maintainSize: true,
                     maintainAnimation: true,
                     maintainState: true,
-                    child: const Icon(Icons.check_circle),
+                    child: const Icon(Symbols.check_circle_rounded),
                   );
                 },
               ),
@@ -466,7 +479,7 @@ class _SendModeButton extends StatelessWidget {
                     maintainSize: true,
                     maintainAnimation: true,
                     maintainState: true,
-                    child: const Icon(Icons.check_circle),
+                    child: const Icon(Symbols.check_circle_rounded),
                   );
                 },
               ),
@@ -485,7 +498,7 @@ class _SendModeButton extends StatelessWidget {
                 maintainSize: true,
                 maintainAnimation: true,
                 maintainState: true,
-                child: Icon(Icons.check_circle),
+                child: Icon(Symbols.check_circle_rounded),
               ),
               const SizedBox(width: 10),
               Text(t.sendTab.sendModes.link),
@@ -500,7 +513,7 @@ class _SendModeButton extends StatelessWidget {
             children: [
               const Directionality(
                 textDirection: TextDirection.ltr,
-                child: Icon(Icons.help),
+                child: Icon(Symbols.help_rounded),
               ),
               const SizedBox(width: 10),
               Text(t.sendTab.sendModeHelp),
@@ -510,7 +523,7 @@ class _SendModeButton extends StatelessWidget {
       ],
       child: const Padding(
         padding: EdgeInsets.all(8),
-        child: Icon(Icons.settings),
+        child: Icon(Symbols.tune_rounded),
       ),
     );
   }
@@ -554,6 +567,7 @@ class _MultiSendDeviceListTile extends StatelessWidget {
     }
     return DeviceListTile(
       device: device,
+      flat: useTransferWorkspace(context),
       info: info,
       progress: progress,
       isFavorite: isFavorite,

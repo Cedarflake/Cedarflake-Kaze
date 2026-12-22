@@ -1,11 +1,12 @@
+// Modified by Cedarflake for Kaze attribution and project links.
 import 'package:collection/collection.dart';
 import 'package:flutter/gestures.dart';
-import 'package:flutter/material.dart';
 import 'package:localsend_app/gen/strings.g.dart';
 import 'package:localsend_app/pages/debug/debug_page.dart';
 import 'package:localsend_app/util/i18n.dart';
 import 'package:localsend_app/widget/local_send_logo.dart';
 import 'package:localsend_app/widget/responsive_list_view.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:routerino/routerino.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -32,17 +33,18 @@ class AboutPage extends StatelessWidget {
         children: [
           const SizedBox(height: 20),
           const LocalSendLogo(withText: true),
-          Text(
-            '© ${DateTime.now().year} Tien Nam Do',
+          Text(t.sendTab.attribution, textAlign: TextAlign.center),
+          const Text(
+            'LocalSend © 2022–2026 Tien Nam Do · Apache-2.0',
             textAlign: TextAlign.center,
           ),
           const SizedBox(height: 10),
           Center(
             child: TextButton(
               onPressed: () async {
-                await launchUrl(Uri.parse('https://localsend.org'));
+                await launchUrl(Uri.parse('https://github.com/Cedarflake/Cedarflake-Kaze'));
               },
-              child: const Text('localsend.org'),
+              child: const Text('Cedarflake / Cedarflake-Kaze'),
             ),
           ),
           const SizedBox(height: 10),
@@ -139,13 +141,13 @@ class AboutPage extends StatelessWidget {
                 onPressed: () async {
                   await launchUrl(Uri.parse('https://localsend.org'));
                 },
-                child: const Text('Homepage'),
+                child: const Text('LocalSend'),
               ),
               TextButton(
                 onPressed: () async {
                   await launchUrl(Uri.parse('https://github.com/localsend/localsend'), mode: LaunchMode.externalApplication);
                 },
-                child: const Text('Source Code (Github)'),
+                child: const Text('LocalSend (GitHub)'),
               ),
               TextButton(
                 onPressed: () async {

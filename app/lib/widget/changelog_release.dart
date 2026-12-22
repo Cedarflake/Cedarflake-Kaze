@@ -1,8 +1,8 @@
-import 'package:flutter/material.dart';
 import 'package:localsend_app/config/theme.dart';
 import 'package:localsend_app/model/changelog.dart';
 import 'package:localsend_app/util/system_date_time_formatter.dart';
 import 'package:localsend_app/widget/device_bage.dart';
+import 'package:material_ui/material_ui.dart';
 
 class ChangelogReleaseCard extends StatelessWidget {
   final EdgeInsets margin;

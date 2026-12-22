@@ -1,5 +1,5 @@
-import 'package:flutter/material.dart';
-import 'package:localsend_app/gen/assets.gen.dart';
+// Modified by Cedarflake for the Kaze wordmark.
+import 'package:material_ui/material_ui.dart';
 
 class LocalSendLogo extends StatelessWidget {
   final bool withText;
@@ -8,23 +8,14 @@ class LocalSendLogo extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final logo = ColorFiltered(
-      colorFilter: ColorFilter.mode(
-        Theme.of(context).colorScheme.primary,
-        BlendMode.srcATop,
-      ),
-      child: Assets.img.logo512.image(
-        width: 200,
-        height: 200,
-      ),
-    );
+    final logo = Icon(Icons.air_rounded, size: withText ? 78 : 128, color: Theme.of(context).colorScheme.primary);
 
     if (withText) {
       return Column(
         children: [
           logo,
           const Text(
-            'LocalSend',
+            'Kaze',
             style: TextStyle(fontSize: 36, fontWeight: FontWeight.bold),
             textAlign: TextAlign.center,
           ),

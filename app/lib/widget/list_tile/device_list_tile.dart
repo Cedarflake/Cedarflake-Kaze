@@ -1,13 +1,34 @@
-import 'package:flutter/material.dart';
+// Modified by Cedarflake for Kaze: announce the device details action.
+import 'package:localsend_app/gen/strings.g.dart';
 import 'package:localsend_app/util/device_type_ext.dart';
 import 'package:localsend_app/widget/custom_progress_bar.dart';
 import 'package:localsend_app/widget/device_bage.dart';
 import 'package:localsend_app/widget/list_tile/custom_list_tile.dart';
+import 'package:localsend_app/widget/transfer_controls.dart';
 import 'package:localsend_isolates/model/device.dart';
+import 'package:material_symbols_icons/symbols.dart';
+import 'package:material_ui/material_ui.dart';
+
+class DeviceAvatar extends StatelessWidget {
+  const DeviceAvatar({required this.device, super.key});
+  final Device device;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    return CircleAvatar(
+      backgroundColor: colors.primaryContainer,
+      foregroundColor: colors.onPrimaryContainer,
+      child: Icon(device.deviceType.icon, size: 22),
+    );
+  }
+}
 
 class DeviceListTile extends StatelessWidget {
   final Device device;
   final bool isFavorite;
+  final bool flat;
+  final bool compact;
 
   /// If not null, this name is used instead of [Device.alias].
   /// This is the case when the device is marked as favorite.
@@ -21,6 +42,8 @@ class DeviceListTile extends StatelessWidget {
   const DeviceListTile({
     required this.device,
     this.isFavorite = false,
+    this.flat = false,
+    this.compact = false,
     this.nameOverride,
     this.info,
     this.progress,
@@ -30,6 +53,47 @@ class DeviceListTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (flat) {
+      final colors = Theme.of(context).colorScheme;
+      final details = [device.deviceModel, device.ip, device.https ? 'HTTPS' : (device.ip == null ? 'WebRTC' : 'HTTP')].nonNulls.join(' · ');
+      final avatar = DeviceAvatar(device: device);
+      final title = Text(
+        nameOverride ?? device.alias,
+        style: Theme.of(context).textTheme.bodyLarge?.copyWith(fontWeight: FontWeight.w500),
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+      );
+      final shape = RoundedRectangleBorder(borderRadius: BorderRadius.circular(16));
+      return Material(
+        color: Colors.transparent,
+        child: ListTile(
+          onTap: onTap,
+          onLongPress: compact ? onDetailsTap : null,
+          shape: shape,
+          contentPadding: EdgeInsets.zero,
+          horizontalTitleGap: 12,
+          leading: avatar,
+          title: title,
+          subtitle: compact
+              ? null
+              : progress == null
+              ? Text(
+                  info ?? details,
+                  style: Theme.of(context).textTheme.bodySmall?.copyWith(color: colors.onSurfaceVariant),
+                  overflow: TextOverflow.ellipsis,
+                  maxLines: 2,
+                )
+              : LinearProgressIndicator(value: progress),
+          trailing: compact
+              ? const TransferRowArrow()
+              : IconButton(
+                  tooltip: t.deviceDetailsPage.title,
+                  onPressed: onDetailsTap,
+                  icon: const Icon(Symbols.info_rounded, size: 20),
+                ),
+        ),
+      );
+    }
     final badgeColor = Color.lerp(Theme.of(context).colorScheme.secondaryContainer, Colors.white, 0.3)!;
     return CustomListTile(
       icon: Icon(device.deviceType.icon, size: 46),
@@ -39,13 +103,14 @@ class DeviceListTile extends StatelessWidget {
           Text(nameOverride ?? device.alias, style: const TextStyle(fontSize: 20)),
           if (isFavorite) ...[
             const SizedBox(width: 5),
-            Icon(Icons.check_circle, size: 16),
+            Icon(Symbols.check_circle_rounded, size: 16),
           ],
         ],
       ),
       trailing: onDetailsTap != null
           ? IconButton(
-              icon: const Icon(Icons.info_outline),
+              tooltip: t.deviceDetailsPage.title,
+              icon: const Icon(Symbols.info_rounded),
               onPressed: onDetailsTap,
             )
           : null,

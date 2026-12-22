@@ -1,6 +1,6 @@
+import 'package:flutter_test/flutter_test.dart';
 import 'package:localsend_app/model/changelog.dart';
 import 'package:localsend_app/util/changelog.dart';
-import 'package:test/test.dart';
 
 void main() {
   test('parseChangelog splits releases into categorized entries', () {

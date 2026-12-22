@@ -15,11 +15,10 @@ class HttpClientCollection {
   final RsHttpClient discovery;
 
   HttpClientCollection({
-    required String privateKey,
-    required String certificate,
+    required this._privateKey,
+    required this._certificate,
     required this.discovery,
-  }) : _privateKey = privateKey,
-       _certificate = certificate;
+  });
 
   /// A client that only talks to the peer holding the certificate with the
   /// given [fingerprint].

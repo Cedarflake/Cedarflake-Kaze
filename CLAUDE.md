@@ -1,8 +1,5 @@
-# CLAUDE.md
+# Cedarflake Kaze
 
-Always use **`fvm flutter`** / **`fvm dart`**, never the bare `flutter` / `dart` binaries — this repo pins its
-Flutter version in `.fvmrc` and the system-wide toolchain will not match it.
-
-Full guidance for this repository lives in AGENTS.md:
+Use the shared Kaze instructions below. Follow the linked guides for the affected work.
 
 @AGENTS.md

@@ -1,407 +1,306 @@
-import 'package:flutter/material.dart';
+// Modified by Cedarflake for Kaze: offer downloads from a scoped sharing surface.
 import 'package:flutter/services.dart';
-import 'package:localsend_app/config/theme.dart';
 import 'package:localsend_app/gen/strings.g.dart';
 import 'package:localsend_app/model/cross_file.dart';
-import 'package:localsend_app/model/state/server/web_share_state.dart';
 import 'package:localsend_app/provider/local_ip_provider.dart';
 import 'package:localsend_app/provider/network/server/server_provider.dart';
 import 'package:localsend_app/provider/settings_provider.dart';
 import 'package:localsend_app/util/native/platform_check.dart';
 import 'package:localsend_app/util/ui/snackbar.dart';
-import 'package:localsend_app/widget/custom_checkbox.dart';
 import 'package:localsend_app/widget/dialogs/pin_dialog.dart';
 import 'package:localsend_app/widget/dialogs/qr_dialog.dart';
 import 'package:localsend_app/widget/dialogs/zoom_dialog.dart';
-import 'package:localsend_app/widget/responsive_list_view.dart';
-import 'package:localsend_isolates/util/sleep.dart';
+import 'package:localsend_app/widget/settings_section.dart';
 import 'package:logging/logging.dart';
+import 'package:material_symbols_icons/symbols.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:refena_flutter/refena_flutter.dart';
-import 'package:routerino/routerino.dart';
 
 final _logger = Logger('WebSharePage');
 
 enum _ServerState { initializing, running, error, stopping }
 
-/// Shares a link with web browsers, in one of two modes:
-/// - send: offers [WebSharePage.files] for download.
-/// - receive: serves the upload page so browsers can upload files to this device.
-///   Incoming requests are not listed here because they open the receive page
-///   like any other incoming request.
 class WebSharePage extends StatefulWidget {
-  /// The files offered for download (share via link).
-  /// `null` serves the upload page instead (receive via link).
-  final List<CrossFile>? files;
+  final List<CrossFile> files;
 
-  const WebSharePage({this.files});
+  const WebSharePage({required this.files, super.key});
+
+  static Future<void> open(BuildContext context, List<CrossFile> files) {
+    final page = WebSharePage(files: files);
+    if (MediaQuery.sizeOf(context).width < 600) {
+      return Navigator.of(context).push<void>(MaterialPageRoute(builder: (_) => page));
+    }
+    return showDialog<void>(
+      context: context,
+      barrierDismissible: false,
+      builder: (context) => Dialog(
+        clipBehavior: Clip.antiAlias,
+        child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 680, maxHeight: 720), child: page),
+      ),
+    );
+  }
 
   @override
   State<WebSharePage> createState() => _WebSharePageState();
 }
 
 class _WebSharePageState extends State<WebSharePage> with Refena {
-  _ServerState _stateEnum = _ServerState.initializing;
+  _ServerState _phase = _ServerState.initializing;
   bool _encrypted = false;
-  String? _initializedError;
-
-  bool get _sendMode => widget.files != null;
+  bool _closeRequested = false;
+  String? _pin;
+  String? _error;
 
   @override
   void initState() {
     super.initState();
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      _init(encrypted: false);
+    ensureRef((ref) async {
+      _pin = ref.read(serverProvider)?.web?.pin;
+      await _start();
     });
   }
 
-  void _init({required bool encrypted}) async {
-    final settings = ref.read(settingsProvider);
+  Future<void> _start({bool updatePin = false}) async {
     setState(() {
-      _stateEnum = _ServerState.initializing;
-      _encrypted = encrypted;
-      _initializedError = null;
+      _phase = _ServerState.initializing;
+      _error = null;
     });
-    await sleepAsync(500);
+    final settings = ref.read(settingsProvider);
     try {
-      final files = widget.files;
-
-      // The pin of a previous web share session is kept;
-      // receive mode initially uses the receive pin from settings.
-      final previousWeb = ref.read(serverProvider)?.web;
-      final webPin = previousWeb != null ? previousWeb.pin : (files == null ? settings.receivePin : null);
-
-      if (files != null) {
-        // The auto accept setting of a previous web download state is kept.
+      if (updatePin) {
+        await ref.notifier(serverProvider).setWebPin(_pin);
+      } else {
         await ref
             .notifier(serverProvider)
             .restartServerWithWebDownload(
               alias: settings.alias,
               port: settings.port,
               https: _encrypted,
-              files: files,
-              pin: webPin,
-            );
-      } else {
-        await ref
-            .notifier(serverProvider)
-            .restartServer(
-              alias: settings.alias,
-              port: settings.port,
-              https: _encrypted,
-              web: WebShareUpload(pin: webPin),
+              files: widget.files,
+              pin: _pin,
             );
       }
+      if (!mounted) return;
+      if (ref.read(serverProvider)?.webDownloadState == null) throw StateError(t.general.offline);
+      setState(() => _phase = _ServerState.running);
+    } catch (error) {
+      if (!mounted) return;
       setState(() {
-        _stateEnum = _ServerState.running;
+        _error = error.toString();
+        _phase = _ServerState.error;
       });
-    } catch (e) {
-      if (context.mounted) {
-        setState(() {
-          _stateEnum = _ServerState.error;
-          _initializedError = e.toString();
-        });
-      }
     }
+    if (_closeRequested) await _close();
   }
 
-  /// Web share uses unencrypted http by default, so we need to revert to the previous state.
-  Future<void> _revertServerState() async {
-    await ref.notifier(serverProvider).restartServerFromSettings();
+  Future<void> _close() async {
+    if (_phase == _ServerState.stopping) return;
+    if (_phase == _ServerState.initializing) {
+      setState(() => _closeRequested = true);
+      return;
+    }
+    setState(() => _phase = _ServerState.stopping);
+    try {
+      await ref.notifier(serverProvider).restartServerFromSettings();
+    } catch (error) {
+      _logger.warning('Failed to restore the server', error);
+    }
+    if (mounted) Navigator.of(context).pop();
+  }
+
+  Future<void> _changePin(bool enabled) async {
+    String? newPin;
+    if (enabled) {
+      newPin = await showDialog<String>(context: context, builder: (_) => const PinDialog(obscureText: false, generateRandom: true));
+      if (!mounted || newPin == null || newPin.isEmpty) return;
+    }
+    _pin = newPin;
+    await _start(updatePin: true);
   }
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final closing = _closeRequested || _phase == _ServerState.stopping;
+    final server = context.watch(serverProvider);
+    final downloads = server?.webDownloadState;
+    final ips = context.watch(localIpProvider.select((state) => state.localIps));
+    final error = _error;
+    final pin = server?.web?.pin;
     return PopScope(
-      onPopInvokedWithResult: (_, _) async {
-        if (_stateEnum == _ServerState.initializing || _stateEnum == _ServerState.stopping) {
-          return;
-        }
-
-        setState(() {
-          _stateEnum = _ServerState.stopping;
-        });
-        await sleepAsync(250);
-        try {
-          // Also needed in the error state: the failed restart already stopped the old server.
-          await _revertServerState();
-        } catch (e) {
-          _logger.warning('Failed to restore the server', e);
-        }
-        await sleepAsync(250);
-
-        if (context.mounted) {
-          context.pop();
-        }
-      },
       canPop: false,
-      child: Scaffold(
-        appBar: AppBar(
-          title: Text(_sendMode ? t.webSharePage.title : t.webReceivePage.title),
-        ),
-        body: Builder(
-          builder: (context) {
-            if (_stateEnum != _ServerState.running) {
-              return Column(
-                mainAxisSize: MainAxisSize.max,
-                mainAxisAlignment: MainAxisAlignment.center,
-                crossAxisAlignment: CrossAxisAlignment.center,
-                children: [
-                  if (_stateEnum == _ServerState.initializing || _stateEnum == _ServerState.stopping) ...[
-                    const CircularProgressIndicator(),
-                    const SizedBox(height: 20),
-                    Center(
-                      child: Text(
-                        _stateEnum == _ServerState.initializing ? t.webSharePage.loading : t.webSharePage.stopping,
-                        style: Theme.of(context).textTheme.titleLarge,
-                      ),
-                    ),
-                  ] else if (_initializedError != null) ...[
-                    const Icon(Icons.error_outline, size: 48, color: Colors.red),
-                    const SizedBox(height: 10),
-                    Center(
-                      child: Text(t.webSharePage.error, style: Theme.of(context).textTheme.titleLarge),
-                    ),
-                    const SizedBox(height: 10),
-                    Center(
-                      child: SelectableText(_initializedError!, style: Theme.of(context).textTheme.bodyMedium),
+      onPopInvokedWithResult: (didPop, _) async {
+        if (!didPop) await _close();
+      },
+      child: ScaffoldMessenger(
+        child: Scaffold(
+          backgroundColor: theme.colorScheme.surfaceBright,
+          appBar: AppBar(
+            automaticallyImplyLeading: false,
+            centerTitle: false,
+            titleSpacing: 24,
+            title: Text(t.webSharePage.title),
+            backgroundColor: theme.colorScheme.surfaceBright,
+            scrolledUnderElevation: 0,
+            actions: [
+              IconButton(tooltip: t.general.close, icon: const Icon(Symbols.close_rounded), onPressed: closing ? null : _close),
+              const SizedBox(width: 12),
+            ],
+          ),
+          body: ListView(
+            padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
+            children: [
+              if (closing || _phase == _ServerState.initializing) ...[
+                Text(closing ? t.webSharePage.stopping : t.webSharePage.loading, style: theme.textTheme.bodyMedium),
+                const SizedBox(height: 12),
+                const LinearProgressIndicator(),
+              ] else if (downloads == null || server == null || error != null)
+                SettingsSection(
+                  title: t.webSharePage.error,
+                  children: [
+                    SettingsRow(
+                      icon: Symbols.link_off_rounded,
+                      label: t.general.restart,
+                      description: error ?? t.general.offline,
+                      onTap: _start,
+                      trailing: const Icon(Symbols.refresh_rounded),
                     ),
                   ],
-                ],
-              );
-            }
-
-            final serverState = context.watch(serverProvider);
-            final webDownloadState = serverState?.webDownloadState;
-            if (serverState == null || (_sendMode && webDownloadState == null)) {
-              // the server is restarting (e.g. because the pin changed)
-              return const Center(child: CircularProgressIndicator());
-            }
-            final networkState = context.watch(localIpProvider);
-            final settings = context.watch(settingsProvider);
-            final pin = serverState.web?.pin;
-
-            return ResponsiveListView(
-              padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 20),
-              children: [
-                Text(t.webSharePage.openLink(n: networkState.localIps.length), style: Theme.of(context).textTheme.titleMedium),
-                const SizedBox(height: 10),
-                Card(
-                  color: Theme.of(context).colorScheme.secondaryContainer,
-                  child: Padding(
-                    padding: const EdgeInsets.all(10),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        ...networkState.localIps.map((ip) {
-                          final url = '${_encrypted ? 'https' : 'http'}://$ip:${serverState.port}';
-                          final urlWithPin = switch (pin) {
-                            String() => '$url/?pin=${Uri.encodeQueryComponent(pin)}',
-                            null => url,
-                          };
-                          return Padding(
-                            padding: const EdgeInsets.all(5),
-                            child: Row(
-                              children: [
-                                SelectableText(
-                                  url,
-                                  style: Theme.of(context).textTheme.bodyMedium,
-                                ),
-                                const SizedBox(width: 5),
-                                InkWell(
-                                  onTap: () async {
-                                    await Clipboard.setData(ClipboardData(text: url));
-                                    if (context.mounted && checkPlatformIsDesktop()) {
-                                      context.showSnackBar(t.general.copiedToClipboard);
-                                    }
-                                  },
-                                  child: const Padding(
-                                    padding: EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-                                    child: Icon(Icons.content_copy, size: 16),
-                                  ),
-                                ),
-                                InkWell(
-                                  onTap: () async {
-                                    await showDialog(
-                                      context: context,
-                                      builder: (_) => QrDialog(
-                                        data: urlWithPin,
-                                        label: url,
-                                        listenIncomingWebDownloadRequests: _sendMode,
-                                        pin: pin,
-                                      ),
-                                    );
-                                  },
-                                  child: const Padding(
-                                    padding: EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-                                    child: Icon(Icons.qr_code, size: 16),
-                                  ),
-                                ),
-                                InkWell(
-                                  onTap: () async {
-                                    await showDialog(
-                                      context: context,
-                                      builder: (_) => ZoomDialog(
-                                        label: url,
-                                        listenIncomingWebDownloadRequests: _sendMode,
-                                        pin: pin,
-                                      ),
-                                    );
-                                  },
-                                  child: const Padding(
-                                    padding: EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-                                    child: Icon(Icons.tv, size: 16),
-                                  ),
-                                ),
-                              ],
-                            ),
-                          );
-                        }),
-                      ],
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 20),
-                if (webDownloadState != null) ...[
-                  Text(t.webSharePage.requests, style: Theme.of(context).textTheme.titleMedium),
-                  const SizedBox(height: 10),
-                  if (webDownloadState.sessions.isEmpty)
-                    Padding(
-                      padding: const EdgeInsets.only(bottom: 30),
-                      child: Text(t.webSharePage.noRequests),
-                    ),
-                  ...webDownloadState.sessions.entries.map((entry) {
-                    final session = entry.value;
-                    return Padding(
-                      padding: const EdgeInsets.only(bottom: 10),
-                      child: Card(
-                        child: Padding(
-                          padding: const EdgeInsets.all(10),
-                          child: Row(
-                            children: [
-                              Expanded(
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Text(
-                                      session.deviceInfo,
-                                      style: Theme.of(context).textTheme.bodyLarge!.copyWith(
-                                        color: session.pending ? Theme.of(context).colorScheme.warning : null,
-                                      ),
-                                    ),
-                                    const SizedBox(height: 5),
-                                    Text(session.ip, style: Theme.of(context).textTheme.bodyMedium!.copyWith(color: Colors.grey)),
-                                  ],
-                                ),
-                              ),
-                              if (session.pending) ...[
-                                TextButton(
-                                  onPressed: () {
-                                    ref.notifier(serverProvider).declineWebDownloadRequest(session.sessionId);
-                                  },
-                                  style: TextButton.styleFrom(
-                                    foregroundColor: Theme.of(context).colorScheme.onSurface,
-                                    iconSize: 24,
-                                  ),
-                                  child: const Icon(Icons.close),
-                                ),
-                                TextButton(
-                                  onPressed: () {
-                                    ref.notifier(serverProvider).acceptWebDownloadRequest(session.sessionId);
-                                  },
-                                  style: TextButton.styleFrom(
-                                    foregroundColor: Theme.of(context).colorScheme.onSurface,
-                                    iconSize: 24,
-                                  ),
-                                  child: const Icon(Icons.check_circle),
-                                ),
-                              ] else
-                                Padding(
-                                  padding: const EdgeInsets.symmetric(horizontal: 20),
-                                  child: Text(
-                                    t.general.accepted,
-                                    style: Theme.of(context).textTheme.bodyMedium!.copyWith(
-                                      color: Theme.of(context).colorScheme.onSecondaryContainer,
-                                    ),
-                                  ),
-                                ),
-                            ],
-                          ),
-                        ),
-                      ),
-                    );
-                  }),
-                ],
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.center,
+                )
+              else ...[
+                SettingsSection(
+                  title: t.webSharePage.openLink(n: ips.length),
                   children: [
-                    Text(t.webSharePage.encryption, style: Theme.of(context).textTheme.titleMedium),
-                    const SizedBox(width: 10),
-                    CustomCheckbox(
-                      value: _encrypted,
-                      onChanged: (value) {
-                        _init(encrypted: value == true);
-                      },
-                    ),
+                    if (ips.isEmpty) SettingsRow(icon: Symbols.wifi_off_rounded, label: t.general.offline, description: t.sendTab.help),
+                    for (final ip in ips)
+                      _ShareLink(
+                        url: Uri(scheme: server.https ? 'https' : 'http', host: ip, port: server.port).toString(),
+                        pin: pin,
+                      ),
                   ],
                 ),
-                if (_encrypted)
-                  Text(
-                    t.webSharePage.encryptionHint,
-                    style: Theme.of(context).textTheme.bodyMedium!.copyWith(color: Theme.of(context).colorScheme.warning),
-                  ),
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.center,
+                SettingsSection(
+                  title: t.general.settings,
                   children: [
-                    Text(t.webSharePage.autoAccept, style: Theme.of(context).textTheme.titleMedium),
-                    const SizedBox(width: 10),
-                    CustomCheckbox(
-                      value: webDownloadState != null ? webDownloadState.autoAccept : settings.receiveViaLinkAutoAccept,
+                    SettingsSwitch(
+                      icon: Symbols.lock_rounded,
+                      label: t.webSharePage.encryption,
+                      value: server.https,
+                      description: server.https ? t.webSharePage.encryptionHint : null,
                       onChanged: (value) async {
-                        if (webDownloadState != null) {
-                          ref.notifier(serverProvider).setWebDownloadAutoAccept(value == true);
-                        } else {
-                          await ref.notifier(settingsProvider).setReceiveViaLinkAutoAccept(value == true);
-                        }
+                        _encrypted = value;
+                        await _start();
                       },
                     ),
-                  ],
-                ),
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.center,
-                  children: [
-                    Text(t.webSharePage.requirePin, style: Theme.of(context).textTheme.titleMedium),
-                    const SizedBox(width: 10),
-                    CustomCheckbox(
+                    SettingsSwitch(
+                      icon: Symbols.task_alt_rounded,
+                      label: t.webSharePage.autoAccept,
+                      value: downloads.autoAccept,
+                      onChanged: ref.notifier(serverProvider).setWebDownloadAutoAccept,
+                    ),
+                    SettingsSwitch(
+                      icon: Symbols.password_rounded,
+                      label: t.webSharePage.requirePin,
+                      description: pin != null ? t.webSharePage.pinHint(pin: pin) : null,
                       value: pin != null,
-                      onChanged: (value) async {
-                        if (pin != null) {
-                          await ref.notifier(serverProvider).setWebPin(null);
-                        } else {
-                          final String? newPin = await showDialog<String>(
-                            context: context,
-                            builder: (_) => const PinDialog(
-                              obscureText: false,
-                              generateRandom: true,
-                            ),
-                          );
-
-                          if (newPin != null && newPin.isNotEmpty) {
-                            await ref.notifier(serverProvider).setWebPin(newPin);
-                          }
-                        }
-                      },
+                      onChanged: _changePin,
                     ),
                   ],
                 ),
-                if (pin != null)
-                  Text(
-                    t.webSharePage.pinHint(pin: pin),
-                    style: Theme.of(context).textTheme.bodyMedium!.copyWith(color: Theme.of(context).colorScheme.warning),
-                  ),
+                SettingsSection(
+                  title: t.webSharePage.requests,
+                  children: [
+                    if (downloads.sessions.isEmpty) SettingsRow(icon: Symbols.inbox_rounded, label: t.webSharePage.noRequests),
+                    for (final session in downloads.sessions.values)
+                      SettingsRow(
+                        icon: Symbols.devices_rounded,
+                        label: session.deviceInfo,
+                        description: session.pending ? session.ip : '${session.ip} · ${t.general.accepted}',
+                        trailing: session.pending
+                            ? Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  IconButton(
+                                    tooltip: t.general.decline,
+                                    icon: const Icon(Symbols.close_rounded),
+                                    onPressed: () => ref.notifier(serverProvider).declineWebDownloadRequest(session.sessionId),
+                                  ),
+                                  IconButton.filledTonal(
+                                    tooltip: t.general.accept,
+                                    icon: const Icon(Symbols.check_rounded),
+                                    onPressed: () => ref.notifier(serverProvider).acceptWebDownloadRequest(session.sessionId),
+                                  ),
+                                ],
+                              )
+                            : null,
+                      ),
+                  ],
+                ),
               ],
-            );
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _ShareLink extends StatelessWidget {
+  const _ShareLink({required this.url, required this.pin});
+
+  final String url;
+  final String? pin;
+
+  @override
+  Widget build(BuildContext context) {
+    final urlWithPin = pin == null ? url : '$url/?pin=${Uri.encodeQueryComponent(pin!)}';
+    final actions = Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        IconButton(
+          tooltip: t.general.copy,
+          icon: const Icon(Symbols.content_copy_rounded, size: 20),
+          onPressed: () async {
+            await Clipboard.setData(ClipboardData(text: url));
+            if (context.mounted && checkPlatformIsDesktop()) context.showSnackBar(t.general.copiedToClipboard);
           },
         ),
+        IconButton(
+          tooltip: t.dialogs.qr.title,
+          icon: const Icon(Symbols.qr_code_rounded),
+          onPressed: () => showDialog<void>(
+            context: context,
+            builder: (_) => QrDialog(data: urlWithPin, label: url, listenIncomingWebDownloadRequests: true, pin: pin),
+          ),
+        ),
+        IconButton(
+          tooltip: t.dialogs.zoom.title,
+          icon: const Icon(Symbols.zoom_out_map_rounded, size: 20),
+          onPressed: () => showDialog<void>(
+            context: context,
+            builder: (_) => ZoomDialog(label: url, listenIncomingWebDownloadRequests: true, pin: pin),
+          ),
+        ),
+      ],
+    );
+    final address = SelectableText(url, style: Theme.of(context).textTheme.bodyLarge);
+    return Padding(
+      padding: const EdgeInsetsDirectional.fromSTEB(20, 12, 12, 12),
+      child: LayoutBuilder(
+        builder: (context, constraints) => constraints.maxWidth < MediaQuery.textScalerOf(context).scale(260) + 144
+            ? Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  address,
+                  Align(alignment: AlignmentDirectional.centerEnd, child: actions),
+                ],
+              )
+            : Row(
+                children: [
+                  Expanded(child: address),
+                  actions,
+                ],
+              ),
       ),
     );
   }

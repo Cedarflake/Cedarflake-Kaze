@@ -1,3 +1,4 @@
+// Modified by Cedarflake for Kaze: receive original Android share URIs and filter document picks.
 package org.localsend.localsend_app
 
 import android.annotation.SuppressLint
@@ -10,12 +11,14 @@ import android.database.Cursor
 import android.media.MediaScannerConnection
 import android.net.Uri
 import android.os.Build
+import android.os.Bundle
 import android.os.Environment
 import android.provider.DocumentsContract
 import android.provider.Settings
 import android.webkit.MimeTypeMap
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
+import io.flutter.plugin.common.EventChannel
 import io.flutter.plugin.common.MethodCall
 import io.flutter.plugin.common.MethodChannel
 import java.io.File
@@ -39,29 +42,24 @@ class MainActivity : FlutterActivity() {
     private var pendingResult: MethodChannel.Result? = null
     private var pendingPermissionResult: MethodChannel.Result? = null
 
-    /// share_handler drops share intents arriving via onNewIntent while the Dart side
-    /// is not subscribed to its media stream yet, which happens when this singleTask
-    /// activity is relaunched into an existing task while the app is still starting.
-    /// Hold such intents back until Dart reports readiness ("shareIntentReady"), then
-    /// replay them through the regular plugin path.
-    private val pendingShareIntents = mutableListOf<Intent>()
-    private var shareIntentReady = false
+    private val shares = AndroidShares()
 
-    override fun onNewIntent(intent: Intent) {
-        if (!shareIntentReady && (intent.action == Intent.ACTION_SEND || intent.action == Intent.ACTION_SEND_MULTIPLE)) {
-            pendingShareIntents.add(intent)
-            return
+    override fun onCreate(savedInstanceState: Bundle?) {
+        // Consume before Flutter attaches share_handler, which otherwise copies the
+        // streams to the cache and loses their origin and last modification time.
+        if (shares.accept(intent)) {
+            intent = Intent(this, MainActivity::class.java).setAction(Intent.ACTION_MAIN)
         }
-        super.onNewIntent(intent)
+        super.onCreate(savedInstanceState)
     }
 
-    private fun onShareIntentReady() {
-        shareIntentReady = true
-        val pending = pendingShareIntents.toList()
-        pendingShareIntents.clear()
-        for (intent in pending) {
-            super.onNewIntent(intent)
-        }
+    override fun onNewIntent(intent: Intent) {
+        if (!shares.accept(intent)) super.onNewIntent(intent)
+    }
+
+    override fun onDestroy() {
+        shares.close()
+        super.onDestroy()
     }
 
     // Overriding the static methods we need from the Java class, as described
@@ -78,6 +76,8 @@ class MainActivity : FlutterActivity() {
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
+        EventChannel(flutterEngine.dartExecutor.binaryMessenger, "$CHANNEL/shares")
+            .setStreamHandler(shares.handler(applicationContext))
         MethodChannel(
             flutterEngine.dartExecutor.binaryMessenger,
             CHANNEL
@@ -90,7 +90,7 @@ class MainActivity : FlutterActivity() {
 
                 "pickFiles" -> {
                     pendingResult = result
-                    openFilePicker()
+                    openFilePicker(call.argument<String>("mimeType") ?: "*/*")
                 }
 
                 "pickDirectoryPath" -> {
@@ -115,11 +115,6 @@ class MainActivity : FlutterActivity() {
 
                 "openGallery" -> {
                     openGallery()
-                    result.success(null)
-                }
-
-                "shareIntentReady" -> {
-                    onShareIntentReady()
                     result.success(null)
                 }
 
@@ -334,12 +329,12 @@ class MainActivity : FlutterActivity() {
         )
     }
 
-    private fun openFilePicker() {
+    private fun openFilePicker(mimeType: String) {
         val intent = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
             addCategory(Intent.CATEGORY_OPENABLE)
             putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true)
             putExtra("multi-pick", true)
-            type = "*/*"
+            type = mimeType
             addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION)
         }
         startActivityForResult(intent, REQUEST_CODE_PICK_FILE)
@@ -545,7 +540,7 @@ data class FileInfo(
 }
 
 /// Formats milliseconds since epoch as an RFC 3339 string in UTC.
-private fun Long.toRfc3339(): String {
+internal fun Long.toRfc3339(): String {
     val format = SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss.SSS'Z'", Locale.US)
     format.timeZone = TimeZone.getTimeZone("UTC")
     return format.format(Date(this))

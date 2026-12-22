@@ -1,7 +1,7 @@
-import 'package:flutter/material.dart';
 import 'package:localsend_app/gen/strings.g.dart';
 import 'package:localsend_app/model/changelog.dart';
 import 'package:localsend_app/widget/changelog_release.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:routerino/routerino.dart';
 
 class WhatsNewDialog extends StatelessWidget {

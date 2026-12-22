@@ -1,7 +1,7 @@
 import 'dart:math';
 
+import 'package:flutter_test/flutter_test.dart';
 import 'package:localsend_app/util/fingerprint_alphabet.dart';
-import 'package:test/test.dart';
 
 void main() {
   group('iconAlphabet', () {

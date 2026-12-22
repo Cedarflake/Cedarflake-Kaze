@@ -1,3 +1,4 @@
+// Modified by Cedarflake for Kaze: cover fixed Windows placement.
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -39,7 +40,10 @@ void main() {
     });
     messenger.setMockMethodCallHandler(windowChannel, (call) async {
       windowCalls.add(call);
-      if (call.method == 'getBounds') return {'x': 0.0, 'y': 0.0, 'width': 900.0, 'height': 600.0};
+      if (call.method == 'getBounds') {
+        final desktop = defaultTargetPlatform == TargetPlatform.windows;
+        return {'x': 0.0, 'y': 0.0, 'width': desktop ? 1000.0 : 900.0, 'height': desktop ? 680.0 : 600.0};
+      }
       return null;
     });
     messenger.setMockMethodCallHandler(screenChannel, (call) async {
@@ -69,6 +73,33 @@ void main() {
     messenger.setMockMethodCallHandler(nativeChannel, null);
     messenger.setMockMethodCallHandler(windowChannel, null);
     messenger.setMockMethodCallHandler(screenChannel, null);
+  });
+
+  test('Windows restores only the position of a previously narrow window', () async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.windows;
+    when(persistence.getWindowLastDimensions()).thenReturn(WindowDimensions(position: const Offset(80, 60), size: const Size(400, 500)));
+
+    await WindowDimensionsController(persistence).initDimensionsConfiguration();
+
+    expect(windowCalls.map((call) => call.method), ['getBounds', 'setBounds']);
+    final placement = windowCalls.last.arguments as Map;
+    expect(placement['x'], 80.0);
+    expect(placement['y'], 60.0);
+    expect(placement['width'], isNull);
+    expect(placement['height'], isNull);
+  });
+
+  test('Windows centers the fixed frame if only the old narrow frame would fit', () async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.windows;
+    when(persistence.getWindowLastDimensions()).thenReturn(WindowDimensions(position: const Offset(960, 60), size: const Size(400, 500)));
+
+    await WindowDimensionsController(persistence).initDimensionsConfiguration();
+
+    final placement = windowCalls.last.arguments as Map;
+    expect(placement['x'], 220.0);
+    expect(placement['y'], 110.0);
+    expect(placement['width'], isNull);
+    expect(placement['height'], isNull);
   });
 
   test('macOS native frame wins over a legacy saved frame', () async {

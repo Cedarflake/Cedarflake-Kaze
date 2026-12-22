@@ -1,5 +1,5 @@
+import 'package:flutter_test/flutter_test.dart';
 import 'package:localsend_isolates/util/file_path_helper.dart';
-import 'package:test/test.dart';
 
 void main() {
   test('rename a file without an extension does not add a trailing dot', () {

@@ -42,14 +42,13 @@ class $AssetsImgGen {
   List<dynamic> get values => [logo128, logo256, logo32Black, logo32White, logo32, logo512White, logo512, logo];
 }
 
-class Assets {
-  const Assets._();
-
+abstract final class Assets {
   static const String changelog = 'assets/CHANGELOG.md';
+  static const String localSendLICENSE = 'assets/LocalSend-LICENSE.txt';
   static const $AssetsImgGen img = $AssetsImgGen();
 
   /// List of all assets
-  static List<String> get values => [changelog];
+  static List<String> get values => [changelog, localSendLICENSE];
 }
 
 class AssetGenImage {

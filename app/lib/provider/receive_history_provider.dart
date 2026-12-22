@@ -5,16 +5,42 @@ import 'package:refena_flutter/refena_flutter.dart';
 
 const _maxHistoryEntries = 30;
 
+/// The transfer page only shows the latest batch received during this run.
+/// Keep the session key out of the persisted, cross-session history.
+final currentReceiveBatchProvider = NotifierProvider<CurrentReceiveBatch, List<ReceiveHistoryEntry>>((ref) => CurrentReceiveBatch());
+
+class CurrentReceiveBatch extends Notifier<List<ReceiveHistoryEntry>> {
+  String? _session;
+
+  @override
+  List<ReceiveHistoryEntry> init() => const [];
+
+  void record(String session, ReceiveHistoryEntry entry) {
+    final previous = _session == session ? state : const <ReceiveHistoryEntry>[];
+    _session = session;
+    state = [entry, ...previous.take(_maxHistoryEntries - 1)];
+  }
+
+  void remove(String id) => state = state.where((e) => e.id != id).toList();
+
+  void clear() {
+    _session = null;
+    state = const [];
+  }
+}
+
 /// This provider stores the history of received files.
 /// It automatically saves the history to the device's storage.
 final receiveHistoryProvider = ReduxProvider<ReceiveHistoryService, List<ReceiveHistoryEntry>>((ref) {
-  return ReceiveHistoryService(ref.read(persistenceProvider));
+  return ReceiveHistoryService(ref.read(persistenceProvider), ref.notifier(currentReceiveBatchProvider));
 });
 
 class ReceiveHistoryService extends ReduxNotifier<List<ReceiveHistoryEntry>> {
   final PersistenceService _persistence;
 
-  ReceiveHistoryService(this._persistence);
+  final CurrentReceiveBatch? _batch;
+
+  ReceiveHistoryService(this._persistence, [this._batch]);
 
   @override
   List<ReceiveHistoryEntry> init() => _persistence.getReceiveHistory();
@@ -22,6 +48,7 @@ class ReceiveHistoryService extends ReduxNotifier<List<ReceiveHistoryEntry>> {
 
 /// Adds a history entry.
 class AddHistoryEntryAction extends AsyncReduxAction<ReceiveHistoryService, List<ReceiveHistoryEntry>> {
+  final String? sessionId;
   final String entryId;
   final String fileName;
   final FileType fileType;
@@ -33,6 +60,7 @@ class AddHistoryEntryAction extends AsyncReduxAction<ReceiveHistoryService, List
   final DateTime timestamp;
 
   AddHistoryEntryAction({
+    this.sessionId,
     required this.entryId,
     required this.fileName,
     required this.fileType,
@@ -65,6 +93,7 @@ class AddHistoryEntryAction extends AsyncReduxAction<ReceiveHistoryService, List
       ...state,
     ].take(_maxHistoryEntries).toList();
     await notifier._persistence.setReceiveHistory(updated);
+    if (sessionId != null) notifier._batch?.record(sessionId!, updated.first);
     return updated;
   }
 }
@@ -83,6 +112,7 @@ class RemoveHistoryEntryAction extends AsyncReduxAction<ReceiveHistoryService, L
     }
     final updated = [...state]..removeAt(index);
     await notifier._persistence.setReceiveHistory(updated);
+    notifier._batch?.remove(entryId);
     return updated;
   }
 }
@@ -92,6 +122,7 @@ class RemoveAllHistoryEntriesAction extends AsyncReduxAction<ReceiveHistoryServi
   @override
   Future<List<ReceiveHistoryEntry>> reduce() async {
     await notifier._persistence.setReceiveHistory([]);
+    notifier._batch?.clear();
     return [];
   }
 }

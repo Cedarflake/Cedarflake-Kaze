@@ -1,15 +1,16 @@
-import 'package:flutter/material.dart';
 import 'package:localsend_isolates/model/file_type.dart';
+import 'package:material_symbols_icons/symbols.dart';
+import 'package:material_ui/material_ui.dart';
 
 extension FileTypeExt on FileType {
   IconData get icon {
     return switch (this) {
-      FileType.image => Icons.image,
-      FileType.video => Icons.movie,
-      FileType.pdf => Icons.description,
-      FileType.text => Icons.subject,
-      FileType.apk => Icons.android,
-      FileType.other => Icons.file_present_sharp,
+      FileType.image => Symbols.image_rounded,
+      FileType.video => Symbols.movie_rounded,
+      FileType.pdf => Symbols.description_rounded,
+      FileType.text => Symbols.subject_rounded,
+      FileType.apk => Symbols.android_rounded,
+      FileType.other => Symbols.draft_rounded,
     };
   }
 }

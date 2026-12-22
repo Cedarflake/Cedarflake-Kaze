@@ -1,5 +1,6 @@
-import 'package:flutter/material.dart';
+// Modified by Cedarflake for Kaze: keep the message editor bounded while typing.
 import 'package:localsend_app/gen/strings.g.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:routerino/routerino.dart';
 
 class MessageInputDialog extends StatefulWidget {
@@ -28,13 +29,19 @@ class _MessageInputDialogState extends State<MessageInputDialog> {
 
   @override
   Widget build(BuildContext context) {
+    final availableHeight = MediaQuery.sizeOf(context).height - MediaQuery.viewInsetsOf(context).bottom;
+    final compact = availableHeight < MediaQuery.textScalerOf(context).scale(280);
     return AlertDialog(
+      constraints: const BoxConstraints.tightFor(width: 520),
+      insetPadding: compact ? const EdgeInsets.all(16) : null,
       scrollable: true,
       title: Text(t.dialogs.messageInput.title),
       content: TextFormField(
         controller: _textController,
         keyboardType: TextInputType.multiline,
-        maxLines: null,
+        minLines: compact ? 1 : 4,
+        maxLines: compact ? 2 : 8,
+        textInputAction: TextInputAction.newline,
         autofocus: true,
       ),
       actions: [
@@ -42,13 +49,12 @@ class _MessageInputDialogState extends State<MessageInputDialog> {
           onPressed: () => context.pop(),
           child: Text(t.general.cancel),
         ),
-        ElevatedButton(
-          style: ElevatedButton.styleFrom(
-            backgroundColor: Theme.of(context).colorScheme.primary,
-            foregroundColor: Theme.of(context).colorScheme.onPrimary,
+        ValueListenableBuilder<TextEditingValue>(
+          valueListenable: _textController,
+          builder: (context, value, child) => FilledButton(
+            onPressed: value.text.isEmpty ? null : () => context.pop(value.text),
+            child: Text(t.general.confirm),
           ),
-          onPressed: () => context.pop(_textController.text),
-          child: Text(t.general.confirm),
         ),
       ],
     );

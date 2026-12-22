@@ -1,17 +1,18 @@
 import 'dart:convert';
 
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:localsend_app/model/cross_file.dart';
 import 'package:localsend_app/pages/selected_files_page.dart';
+import 'package:localsend_app/provider/receive_history_provider.dart';
 import 'package:localsend_app/provider/selection/selected_sending_files_provider.dart';
 import 'package:localsend_isolates/model/file_type.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:refena_flutter/refena_flutter.dart';
 
 class _TestSelection extends SelectedSendingFilesNotifier {
   final List<CrossFile> files;
 
-  _TestSelection(this.files);
+  _TestSelection(Ref ref, this.files) : super(ref.notifier(currentReceiveBatchProvider));
 
   @override
   List<CrossFile> init() => files;
@@ -24,7 +25,7 @@ void main() {
       RefenaScope(
         overrides: [
           selectedSendingFilesProvider.overrideWithNotifier(
-            (_) => _TestSelection([
+            (ref) => _TestSelection(ref, [
               CrossFile(
                 name: 'message.txt',
                 fileType: FileType.text,

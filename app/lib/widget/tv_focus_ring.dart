@@ -1,6 +1,6 @@
-import 'package:flutter/material.dart';
 import 'package:localsend_app/config/theme.dart';
 import 'package:localsend_app/provider/tv_provider.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:refena_flutter/refena_flutter.dart';
 
 /// Draws [tvFocusRing] in [shape] around [child] on TV, while the nearest [Focus] above it is focused itself.

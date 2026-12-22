@@ -1,7 +1,6 @@
+// Modified by Cedarflake for Kaze: keep the navigation rail stable on the history tab.
 import 'dart:io';
 
-import 'package:flutter/material.dart';
-import 'package:localsend_app/config/theme.dart';
 import 'package:localsend_app/gen/strings.g.dart';
 import 'package:localsend_app/model/persistence/receive_history_entry.dart';
 import 'package:localsend_app/pages/receive_page.dart';
@@ -14,11 +13,13 @@ import 'package:localsend_app/util/native/platform_check.dart';
 import 'package:localsend_app/widget/dialogs/file_info_dialog.dart';
 import 'package:localsend_app/widget/dialogs/history_clear_dialog.dart';
 import 'package:localsend_app/widget/file_thumbnail.dart';
-import 'package:localsend_app/widget/responsive_list_view.dart';
 import 'package:localsend_app/widget/tv_focus_ring.dart';
+import 'package:localsend_app/widget/workspace_surface.dart';
 import 'package:localsend_isolates/model/device.dart';
 import 'package:localsend_isolates/model/session_status.dart';
 import 'package:localsend_isolates/util/file_size_helper.dart';
+import 'package:material_symbols_icons/symbols.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as path;
 import 'package:refena_flutter/refena_flutter.dart';
 import 'package:routerino/routerino.dart';
@@ -27,8 +28,7 @@ enum _EntryOption {
   open,
   showInFolder,
   info,
-  delete
-  ;
+  delete;
 
   String get label {
     return switch (this) {
@@ -44,7 +44,9 @@ const _optionsAll = _EntryOption.values;
 final _optionsWithoutOpen = [_EntryOption.info, _EntryOption.delete];
 
 class ReceiveHistoryPage extends StatelessWidget {
-  const ReceiveHistoryPage({super.key});
+  final bool embedded;
+
+  const ReceiveHistoryPage({this.embedded = false, super.key});
 
   Future<void> _openFile(
     BuildContext context,
@@ -64,188 +66,223 @@ class ReceiveHistoryPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final entries = context.watch(receiveHistoryProvider);
+    final canOpenFolder = !checkPlatform([TargetPlatform.iOS]);
+    Future<void> openDestination() async {
+      final destination = context.read(settingsProvider).destination ?? await getDefaultDestinationDirectory();
+      await openFolder(folderPath: destination);
+    }
 
+    final theme = Theme.of(context);
+    final actions = [
+      if (canOpenFolder)
+        IconButton(tooltip: t.receiveHistoryPage.openFolder, onPressed: openDestination, icon: const Icon(Symbols.folder_open_rounded)),
+      if (entries.isNotEmpty)
+        IconButton(
+          tooltip: t.receiveHistoryPage.deleteHistory,
+          icon: const Icon(Symbols.delete_rounded),
+          onPressed: () async {
+            final clear = await showDialog<bool>(context: context, builder: (_) => const HistoryClearDialog());
+            if (clear == true && context.mounted) {
+              await context.redux(receiveHistoryProvider).dispatchAsync(RemoveAllHistoryEntriesAction());
+            }
+          },
+        ),
+    ];
+    final content = entries.isEmpty
+        ? const _EmptyHistory()
+        : Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            spacing: 2,
+            children: [
+              for (final (index, entry) in entries.indexed)
+                Material(
+                  color: theme.colorScheme.surfaceContainerLow,
+                  borderRadius: BorderRadius.vertical(
+                    top: Radius.circular(index == 0 ? 16 : 4),
+                    bottom: Radius.circular(index == entries.length - 1 ? 16 : 4),
+                  ),
+                  clipBehavior: Clip.antiAlias,
+                  child: _entry(context, entry),
+                ),
+            ],
+          );
+    if (embedded) {
+      return WorkspaceSurface(
+        name: 'history',
+        child: WorkspaceBody(
+          key: const PageStorageKey('history'),
+          icon: Symbols.history_rounded,
+          title: t.receiveHistoryPage.title,
+          actions: actions,
+          fill: entries.isEmpty,
+          child: content,
+        ),
+      );
+    }
     return Scaffold(
-      appBar: AppBar(
-        title: Text(t.receiveHistoryPage.title),
-      ),
-      body: ResponsiveListView(
-        padding: const EdgeInsets.symmetric(vertical: 20),
-        children: [
-          SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
-            child: Row(
-              children: [
-                const SizedBox(width: 15),
-                ElevatedButton.icon(
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: Theme.of(context).colorScheme.secondaryContainerIfDark,
-                    foregroundColor: Theme.of(context).colorScheme.onSecondaryContainerIfDark,
-                  ),
-                  onPressed: checkPlatform([TargetPlatform.iOS])
-                      ? null
-                      : () async {
-                          // ignore: use_build_context_synchronously
-                          final destination = context.read(settingsProvider).destination ?? await getDefaultDestinationDirectory();
-                          await openFolder(folderPath: destination);
-                        },
-                  icon: const Icon(Icons.folder),
-                  label: Text(t.receiveHistoryPage.openFolder),
-                ),
-                const SizedBox(width: 20),
-                ElevatedButton.icon(
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: Theme.of(context).colorScheme.secondaryContainerIfDark,
-                    foregroundColor: Theme.of(context).colorScheme.onSecondaryContainerIfDark,
-                  ),
-                  onPressed: entries.isEmpty
-                      ? null
-                      : () async {
-                          final result = await showDialog(
-                            context: context,
-                            builder: (_) => const HistoryClearDialog(),
-                          );
+      appBar: AppBar(title: Text(t.receiveHistoryPage.title), actions: actions),
+      body: SingleChildScrollView(padding: const EdgeInsets.all(16), child: content),
+    );
+  }
 
-                          if (context.mounted && result == true) {
-                            await context.redux(receiveHistoryProvider).dispatchAsync(RemoveAllHistoryEntriesAction());
-                          }
-                        },
-                  icon: const Icon(Icons.delete),
-                  label: Text(t.receiveHistoryPage.deleteHistory),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 20),
-          if (entries.isEmpty)
-            Padding(
-              padding: const EdgeInsets.only(top: 100),
-              child: Center(child: Text(t.receiveHistoryPage.empty, style: Theme.of(context).textTheme.headlineMedium)),
-            )
-          else
-            ...entries.map((entry) {
-              // The same corners as the thumbnail, which the focus highlight and ring hug.
-              const borderRadius = BorderRadius.all(Radius.circular(10));
-              return Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 8),
-                child: InkWell(
-                  borderRadius: borderRadius,
-                  splashColor: Colors.transparent,
-                  splashFactory: NoSplash.splashFactory,
-                  highlightColor: Colors.transparent,
-                  hoverColor: Colors.transparent,
-                  onTap: entry.path != null || entry.isMessage
-                      ? () async {
-                          if (entry.isMessage) {
-                            final vm = ViewProvider((ref) {
-                              return ReceivePageVm(
-                                status: SessionStatus.waiting,
-                                sender: Device(
-                                  signalingId: null,
-                                  ip: '0.0.0.0',
-                                  version: '1.0.0',
-                                  port: 8080,
-                                  https: false,
-                                  fingerprint: 'fingerprint',
-                                  alias: entry.senderAlias,
-                                  deviceModel: 'deviceModel',
-                                  deviceType: DeviceType.web,
-                                  download: true,
-                                  channels: const [],
-                                ),
-                                showSenderInfo: false,
-                                files: [],
-                                message: entry.fileName,
-                                onAccept: () {},
-                                onDecline: () {},
-                                onClose: () {},
-                              );
-                            });
+  Widget _entry(BuildContext context, ReceiveHistoryEntry entry) {
+    final android = Theme.of(context).platform == TargetPlatform.android;
+    final caption = Theme.of(context).textTheme.bodySmall?.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant);
+    // The same corners as the thumbnail, which the focus highlight and ring hug.
+    const borderRadius = BorderRadius.all(Radius.circular(10));
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+      child: InkWell(
+        borderRadius: borderRadius,
+        onTap: entry.path != null || entry.isMessage
+            ? () async {
+                if (entry.isMessage) {
+                  final vm = ViewProvider((ref) {
+                    return ReceivePageVm(
+                      status: SessionStatus.waiting,
+                      sender: Device(
+                        signalingId: null,
+                        ip: '0.0.0.0',
+                        version: '1.0.0',
+                        port: 8080,
+                        https: false,
+                        fingerprint: 'fingerprint',
+                        alias: entry.senderAlias,
+                        deviceModel: 'deviceModel',
+                        deviceType: DeviceType.web,
+                        download: true,
+                        channels: const [],
+                      ),
+                      showSenderInfo: false,
+                      files: [],
+                      message: entry.fileName,
+                      onAccept: () {},
+                      onDecline: () {},
+                      onClose: () {},
+                    );
+                  });
 
-                            // ignore: unawaited_futures
-                            context.push(() => ReceivePage(vm));
-                            return;
-                          }
+                  // ignore: unawaited_futures
+                  context.push(() => ReceivePage(vm));
+                  return;
+                }
 
-                          await _openFile(context, entry, context.redux(receiveHistoryProvider));
-                        }
-                      : null,
-                  child: TvFocusRing(
-                    shape: const RoundedRectangleBorder(borderRadius: borderRadius),
-                    child: Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        FilePathThumbnail(
-                          path: entry.path,
-                          fileType: entry.fileType,
-                        ),
-                        const SizedBox(width: 10),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              const SizedBox(height: 3),
-                              Text(
-                                entry.fileName,
-                                style: const TextStyle(fontSize: 16),
-                                maxLines: 1,
-                                overflow: TextOverflow.fade,
-                                softWrap: false,
-                              ),
-                              Text(
-                                '${entry.timestampString(context)} - ${entry.fileSize.asReadableFileSize} - ${entry.senderAlias}',
-                                maxLines: 1,
-                                overflow: TextOverflow.fade,
-                                softWrap: false,
-                                style: const TextStyle(color: Colors.grey),
-                              ),
-                            ],
-                          ),
-                        ),
-                        const SizedBox(width: 10),
-                        PopupMenuButton<_EntryOption>(
-                          onSelected: (_EntryOption item) async {
-                            switch (item) {
-                              case _EntryOption.open:
-                                await _openFile(context, entry, context.redux(receiveHistoryProvider));
-                                break;
-                              case _EntryOption.showInFolder:
-                                if (entry.path != null) {
-                                  await openFolder(
-                                    folderPath: File(entry.path!).parent.path,
-                                    fileName: path.basename(entry.path!),
-                                  );
-                                }
-                                break;
-                              case _EntryOption.info:
-                                // ignore: use_build_context_synchronously
-                                await showDialog(
-                                  context: context,
-                                  builder: (_) => FileInfoDialog(entry: entry),
-                                );
-                                break;
-                              case _EntryOption.delete:
-                                // ignore: use_build_context_synchronously
-                                await context.redux(receiveHistoryProvider).dispatchAsync(RemoveHistoryEntryAction(entry.id));
-                                break;
-                            }
-                          },
-                          itemBuilder: (BuildContext context) {
-                            return (entry.path != null ? _optionsAll : _optionsWithoutOpen).map((e) {
-                              return PopupMenuItem<_EntryOption>(
-                                value: e,
-                                child: Text(e.label),
-                              );
-                            }).toList();
-                          },
-                        ),
-                      ],
+                await _openFile(context, entry, context.redux(receiveHistoryProvider));
+              }
+            : null,
+        child: TvFocusRing(
+          shape: const RoundedRectangleBorder(borderRadius: borderRadius),
+          child: Row(
+            crossAxisAlignment: android ? CrossAxisAlignment.center : CrossAxisAlignment.start,
+            children: [
+              FilePathThumbnail(
+                path: entry.path,
+                fileType: entry.fileType,
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const SizedBox(height: 3),
+                    Text(
+                      entry.fileName,
+                      style: Theme.of(context).textTheme.titleMedium,
+                      maxLines: 1,
+                      overflow: TextOverflow.fade,
+                      softWrap: false,
                     ),
-                  ),
+                    if (android) ...[
+                      Text(entry.senderAlias, maxLines: 1, overflow: TextOverflow.ellipsis, style: caption),
+                      Text('${entry.timestampString(context)} · ${entry.fileSize.asReadableFileSize}', style: caption),
+                    ] else
+                      Text(
+                        '${entry.timestampString(context)} - ${entry.fileSize.asReadableFileSize} - ${entry.senderAlias}',
+                        maxLines: 1,
+                        overflow: TextOverflow.fade,
+                        softWrap: false,
+                        style: caption,
+                      ),
+                  ],
                 ),
-              );
-            }),
-        ],
+              ),
+              const SizedBox(width: 10),
+              PopupMenuButton<_EntryOption>(
+                onSelected: (_EntryOption item) async {
+                  switch (item) {
+                    case _EntryOption.open:
+                      await _openFile(context, entry, context.redux(receiveHistoryProvider));
+                      break;
+                    case _EntryOption.showInFolder:
+                      if (entry.path != null) {
+                        await openFolder(
+                          folderPath: File(entry.path!).parent.path,
+                          fileName: path.basename(entry.path!),
+                        );
+                      }
+                      break;
+                    case _EntryOption.info:
+                      // ignore: use_build_context_synchronously
+                      await showDialog(
+                        context: context,
+                        builder: (_) => FileInfoDialog(entry: entry),
+                      );
+                      break;
+                    case _EntryOption.delete:
+                      // ignore: use_build_context_synchronously
+                      await context.redux(receiveHistoryProvider).dispatchAsync(RemoveHistoryEntryAction(entry.id));
+                      break;
+                  }
+                },
+                itemBuilder: (BuildContext context) {
+                  return (entry.path != null ? _optionsAll : _optionsWithoutOpen).map((e) {
+                    return PopupMenuItem<_EntryOption>(
+                      value: e,
+                      child: Text(e.label),
+                    );
+                  }).toList();
+                },
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _EmptyHistory extends StatelessWidget {
+  const _EmptyHistory();
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final enabled = context.watch(settingsProvider.select((settings) => settings.saveToHistory));
+    return Align(
+      alignment: const Alignment(0, -.24),
+      child: Padding(
+        padding: const EdgeInsets.only(bottom: 32),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 420),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(Symbols.history_rounded, size: 64, color: theme.colorScheme.primary),
+              const SizedBox(height: 20),
+              Text(
+                t.receiveHistoryPage.empty,
+                textAlign: TextAlign.center,
+                style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w500),
+              ),
+              const SizedBox(height: 12),
+              Text(
+                enabled ? t.receiveHistoryPage.hint : t.receiveHistoryPage.disabledHint,
+                textAlign: TextAlign.center,
+                style: theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }

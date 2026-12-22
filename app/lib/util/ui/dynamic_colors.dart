@@ -1,5 +1,7 @@
+// Modified by Cedarflake for Kaze: preserve plugin colors with standalone Material.
 import 'package:dynamic_color/dynamic_color.dart';
-import 'package:flutter/material.dart';
+import 'package:localsend_app/util/ui/plugin_material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:refena_flutter/refena_flutter.dart';
 
 class DynamicColors {
@@ -23,8 +25,8 @@ Future<DynamicColors?> getDynamicColors() async {
     if (corePalette != null) {
       debugPrint('dynamic_color: Core palette detected.');
       return DynamicColors(
-        light: corePalette.toColorScheme(),
-        dark: corePalette.toColorScheme(brightness: Brightness.dark),
+        light: pluginColorScheme(corePalette.toColorScheme()),
+        dark: pluginColorScheme(corePalette.toColorScheme(brightness: Brightness.dark)),
       );
     }
   } catch (e) {

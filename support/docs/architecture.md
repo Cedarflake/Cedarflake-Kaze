@@ -1,0 +1,124 @@
+# Kaze architecture
+
+Follow the [Kaze agent instructions](../../AGENTS.md) and the existing
+[dependency diagram](dependency-hierarchy.svg). Trace a change from its entry point to the
+owner of the result, including what happens when the caller goes away.
+
+## Workspaces
+
+| Path | Responsibility |
+| --- | --- |
+| [app](../../app) | Flutter app (`localsend_app`), Refena state, presentation, preferences and host integration |
+| [localsend_isolates](../../packages/localsend_isolates) | Typed network tasks, Dart bindings, the `rust_lib_localsend_app` plugin under `rust/` and Cargokit under `rust_builder/` |
+| [typed_isolates](../../packages/typed_isolates) | Typed channels between Dart isolates |
+| [core](../../packages/core) | Flutter-independent `localsend` Rust crate for discovery, HTTP, identity and WebRTC |
+| [cli](../../cli) | Rust client using core for LocalSend v2 and discovery |
+| [server](../../server) | Separately deployed Axum WebRTC signaling server at `/v1/ws` |
+| [support/scripts](../scripts) | Platform builds, packaging and FOSS tooling |
+
+The app uses `localsend_isolates` as its entry into the transfer stack. Keep direct
+`typed_isolates`, `flutter_rust_bridge` (FRB) and plugin dependencies there. The plugin
+translates between Dart and core. Keep protocol rules in core and user choices in the app.
+Do not rename internal packages, channel IDs or protocol fields as part of branding.
+
+The [pub workspace](../../pubspec.yaml) shares a root lockfile and package resolution across
+the app and both Dart packages. The plugin builder and its vendored Cargokit build tool resolve
+separately. The [Cargo workspace](../../Cargo.toml) shares the lockfile, target directory and
+root profiles across core, the plugin, CLI and server. Cargokit builds the plugin in a separate
+target directory for Flutter builds.
+
+## App and host
+
+- [preInit](../../app/lib/config/init.dart) sets up logging, Rust, persistence, translations,
+  host services and isolates. [main.dart](../../app/lib/main.dart) mounts the Refena container
+  and handles lifecycle events. Preserve resume checks for the Android listener and cleanup on detach.
+- Keep layouts, focus and page state in `app/lib/pages` and reusable controls in `app/lib/widget`.
+  Dispatch actions to the existing providers. Use `NotifierProvider` for notifier state and
+  `ReduxProvider` for action-driven state, including the parent isolate. Keep send sessions in
+  [SendNotifier](../../app/lib/provider/network/send_provider.dart) and incoming requests in
+  [ServerService](../../app/lib/provider/network/server/server_provider.dart) and its controllers.
+- Use `Theme.of(context).platform` for Material styling, `defaultTargetPlatform` for lower-level
+  behavior and `dart:io.Platform` for real OS calls. A Flutter test can simulate another platform.
+  Keep platform capabilities behind `app/lib/util/native` and the platform hosts. Contain legacy
+  Material interop for palettes and pickers in [plugin_material.dart](../../app/lib/util/ui/plugin_material.dart).
+- Windows Explorer arguments, drag and drop, paste and Android share intents feed the app's
+  selection and destination handling. A new Windows pick replaces the batch. Android allows
+  selections across categories. Keep receive-here requests out of the send selection.
+- The phone and desktop use the same [transfer controls](../../app/lib/widget/transfer_controls.dart)
+  and [device rows](../../app/lib/widget/list_tile/device_list_tile.dart). The phone keeps media access
+  behind explicit source actions. Android share intents carry a separate selection on `HomePageVm`.
+  Only the share that opened the current sheet may dismiss it. Background completion must preserve
+  any in-app draft. The phone waits for the foreground service to start or for delivery to finish
+  before returning to the source app.
+
+## Isolates and lifetimes
+
+[IsolateSetupAction](../../packages/localsend_isolates/lib/src/isolate/parent/parent_isolate_provider.dart)
+creates three child connections for discovery, HTTP upload and the HTTP server. Use
+[parent actions](../../packages/localsend_isolates/lib/src/isolate/parent/actions.dart) and
+[sync actions](../../packages/localsend_isolates/lib/src/isolate/parent/actions_sync.dart).
+Publish `IsolateSyncServerStateAction` before the start task. Child entry points handle messages
+and isolate state. Keep [task helpers](../../packages/localsend_isolates/lib/src/task/README.md)
+free of isolate coordination.
+
+Scope progress and results by session and file ID. Recheck ownership after asynchronous work,
+including permission prompts and destination changes. Late events cannot update a replacement
+batch. Give each stream, subscription, timer, isolate, server and file descriptor one owner.
+Handle rejection, disconnect, cancellation, restart and shutdown without leaving pending
+responders or ports in use. Keep slow I/O outside shared locks where possible. Bound pending
+work and stream file contents instead of buffering a whole batch.
+
+## HTTP and peer identity
+
+[HTTP server](../../packages/core/src/http/server/mod.rs) uses `start_with_port` with separate
+v2, web and internal configurations. Kaze uses v2, with no v1 routes. `ServerConfigV2` carries
+`pin`, `verify_checksums` and `event_tx`. Web sharing selects disabled, download or upload
+mode. Browser uploads use v2. Web downloads have their own events. Changing a receive or web PIN
+requires restarting the server. Keep the internal `show` endpoint token-protected.
+
+- Extend the relevant event channel. [ServerEventV2](../../packages/core/src/http/server/v2.rs)
+  handles registration, upload decisions, file targets, aborts, cancellation, session end and
+  listener failure. The app decides acceptance, including quick save. The core allows one
+  active upload session. Preserve `PendingSessionGuard`, `UploadGuard` and `PendingWebSessionGuard`
+  so an abandoned request releases its slot.
+- [start_server](../../packages/localsend_isolates/rust/src/api/server.rs) exposes an opaque
+  `RsHttpServer`. Its listener merges the channels as `RsServerEvent` and keeps one-shot
+  responders in Rust. The [server isolate](../../packages/localsend_isolates/lib/src/isolate/child/server_isolate.dart)
+  translates events for Dart. The app routes them to `ReceiveController` and `SendController`.
+  Check the remote session and peer before acting on a remote cancellation.
+- TLS normally requires client certificates. Web sharing allows browser clients without one.
+  Use `event.senderFingerprint` for sender matching. Under TLS it is the uppercase
+  SHA-256 fingerprint of the client certificate or null for an anonymous client. Never match
+  anonymous clients to favorites. Plain HTTP fingerprints are self-reported. Do not substitute
+  the payload's `info.fingerprint` for the event identity. Keep the registration and upload
+  checks against the certificate in core. Browser pages live in [core assets](../../packages/core/assets/web).
+
+## Discovery
+
+[Multicast](../../packages/core/src/multicast/mod.rs) announces over UDP using protocol v2.2.
+Replies register over HTTP. Preserve per-interface IPv4 sockets, loopback for same-host peers,
+self filtering and the optional IPv6 group (`DEFAULT_MULTICAST_GROUP_V6`). Carry the interface
+scope of link-local `PeerIp` addresses through the HTTP reply, for example `fe80::1%3`.
+The [discovery store](../../packages/core/src/discovery/store.rs) deduplicates by fingerprint.
+Once pinned HTTPS verifies a device, discard its plain HTTP channels and ignore later plain
+observations of that fingerprint. A heard but unreachable device is not a transfer target.
+
+## Files and profiles
+
+- Treat filenames supplied by a peer as untrusted relative paths. Keep directory and filename validation,
+  link containment and collision handling together in the
+  [file saver](../../packages/localsend_isolates/lib/src/task/server/file_saver.dart).
+  A fresh transfer must not overwrite an unrelated file. Only retry the same file against
+  its own validated target. Rust writes to the selected path or Android Storage Access Framework
+  descriptor. Use `prepareFileSaveTarget` for a new file and `reopenFileSaveTarget` for a retry.
+  Preserve the received copy if gallery import fails and report the actual fallback destination.
+- The [one-shot folder](../../app/lib/provider/next_receive_folder_provider.dart) belongs to the
+  matching accepted file batch. A decline, message, anonymous request or stale acceptance must
+  leave the current choice intact. It does not change quick save or the default folder.
+  Keep [the current batch and saved history](../../app/lib/provider/receive_history_provider.dart)
+  separate. Removing a history entry does not grant permission to delete the received file.
+- [Persistence](../../app/lib/provider/persistence_provider.dart) owns Kaze settings and migrations.
+  Keep the Windows profile, portable settings, Explorer entries and Android app identity separate
+  from LocalSend. Preserve preferences, identity, favorites and history across upgrades.
+  Only clean up the operation's own scratch data. Keep payloads, private paths, tokens, PINs,
+  private keys and identifying logs out of fixtures, commits and published diagnostics.

@@ -94,3 +94,14 @@ extension AppLocaleExt on AppLocale {
     };
   }
 }
+
+/// Keep regional and script variants together, with the current language first.
+List<AppLocale> orderedLanguages(AppLocale current) {
+  final groups = <String, List<AppLocale>>{};
+  for (final locale in AppLocale.values) {
+    (groups[locale.languageCode] ??= []).add(locale);
+  }
+  final preferred = groups.remove(current.languageCode)!;
+  final remaining = groups.values.toList()..sort((a, b) => a.first.getLocaleName().compareTo(b.first.getLocaleName()));
+  return [current, ...preferred.where((locale) => locale != current), ...remaining.expand((group) => group)];
+}

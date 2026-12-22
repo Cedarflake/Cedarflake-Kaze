@@ -1,5 +1,5 @@
+import 'package:flutter_test/flutter_test.dart';
 import 'package:localsend_isolates/util/content_uri_helper.dart';
-import 'package:test/test.dart';
 
 void main() {
   group('getPathFromTreeUri', () {
@@ -55,8 +55,7 @@ void main() {
           folderContentUri: 'content://com.android.externalstorage.documents/tree/primary%3ADocuments%2FOffice%20Lens',
           basePath: 'primary:Documents/Office Lens',
           folderName: 'Office Lens',
-          uri:
-              'content://com.android.externalstorage.documents/tree/primary%3ADocuments%2FOffice%20Lens/document/primary%3ADocuments%2FOffice%20Lens%2FTest.pdf',
+          uri: 'content://com.android.externalstorage.documents/tree/primary%3ADocuments%2FOffice%20Lens/document/primary%3ADocuments%2FOffice%20Lens%2FTest.pdf',
         ),
         'Office Lens/Test.pdf',
       );

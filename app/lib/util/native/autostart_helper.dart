@@ -111,7 +111,8 @@ Future<bool> isAutoStartHidden() async {
   }
 }
 
-const _windowsRegistryKeyValue = 'LocalSend';
+// Modified by Cedarflake so Kaze and LocalSend manage separate startup entries.
+const _windowsRegistryKeyValue = 'Cedarflake Kaze';
 
 RegistryKey _getWindowsRegistryKey() {
   return Registry.openPath(

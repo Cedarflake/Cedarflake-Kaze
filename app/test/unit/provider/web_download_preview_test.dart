@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:flutter_test/flutter_test.dart';
 import 'package:localsend_app/model/cross_file.dart';
 import 'package:localsend_app/model/state/send/web/web_download_state.dart';
 import 'package:localsend_app/model/state/server/server_state.dart';
@@ -7,7 +8,6 @@ import 'package:localsend_app/model/state/server/web_share_state.dart';
 import 'package:localsend_app/provider/network/server/controller/send_controller.dart';
 import 'package:localsend_app/provider/network/server/server_utils.dart';
 import 'package:localsend_isolates/model/file_type.dart';
-import 'package:test/test.dart';
 
 CrossFile _file(String name, String contents, {FileType type = FileType.text}) {
   final bytes = utf8.encode(contents);

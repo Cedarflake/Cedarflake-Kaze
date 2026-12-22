@@ -1,4 +1,3 @@
-import 'package:flutter/scheduler.dart';
 import 'package:localsend_app/provider/settings_provider.dart';
 import 'package:localsend_app/util/native/platform_check.dart';
 import 'package:refena_flutter/refena_flutter.dart';
@@ -16,7 +15,6 @@ final animationProvider = ViewProvider<bool>((ref) {
   final enableAnimations = ref.watch(settingsProvider.select((s) => s.enableAnimations));
   final animations = enableAnimations && !sleeping;
 
-  timeDilation = animations ? 1.0 : 0.00001;
   if (animations) {
     setDefaultRouteTransition();
   } else {

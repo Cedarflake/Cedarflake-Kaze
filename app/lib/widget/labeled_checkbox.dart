@@ -1,5 +1,5 @@
-import 'package:flutter/material.dart';
 import 'package:localsend_app/widget/custom_checkbox.dart';
+import 'package:material_ui/material_ui.dart';
 
 class LabeledCheckbox extends StatelessWidget {
   final String label;

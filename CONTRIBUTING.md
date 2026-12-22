@@ -1,4 +1,15 @@
-# Contributing to LocalSend
+# Contributing to Cedarflake Kaze
+
+Kaze is maintained independently. Start with the [development preview](README.md#development-preview)
+and the [engineering guides](support/docs/README.md). For AI-assisted work, follow
+[the Kaze agent instructions](AGENTS.md). Review the resulting changes and verify the
+affected workflow before submission. For Flutter upgrades, use the shared
+[version checklist](#bump-flutter) and the [Kaze regression checks](support/docs/verification.md#upgrade-checks).
+
+## Contributing to LocalSend
+
+The AI contribution policy, issue contacts, distribution channels and release procedure below
+belong to upstream LocalSend.
 
 LocalSend is an open-source project, and we welcome contributions from anyone who is interested in helping improve the app. Whether you're a developer, a translator, or a documentation writer, there are many ways to get involved.
 
@@ -19,7 +30,8 @@ After you have installed [Flutter](https://flutter.dev), then you can start this
 ```shell
 cd app
 flutter pub get
-dart run build_runner build -d
+dart run build_runner build
+dart run slang
 flutter run
 ```
 
@@ -35,7 +47,7 @@ You can help in translating this app to other languages!
 3. Optional: Re-run this app
    1. Run `cd app` to enter the app directory.
    2. Make sure you have [run](#run) this app once.
-   3. Update translations via `flutter pub run slang`
+   3. Update translations via `dart run slang`
    4. Run the app via `flutter run`
 4. Open a pull request
 
@@ -162,19 +174,19 @@ buildTypes {
 
 ### Bump Flutter
 
-Suppose we want to update flutter to `3.41.9`:
+Suppose we want to update Flutter to `3.50.3`
 
-1. Update flutter from fvm: `fvm use 3.41.9`
+1. Set `.fvmrc` to match the shared SDK, or use `fvm use 3.50.3`.
 2. Update flutter from submodule:
    1. `git submodule update --init`
    2. `cd support/submodules/flutter`
    3. `git fetch`
-   4. `git checkout 3.41.9`
+   4. `git checkout 3.50.3`
    5. `cd ../../..`
    6. `git add support/submodules/flutter`
 3. Update flutter constraints:
-   1. In CI: `.github/workflows/ci.yml`
-   2. In pubspec: `pubspec.yaml`
+   1. Update `FLUTTER_VERSION` in the CI and build workflows.
+   2. Update the SDK constraints in `pubspec.yaml`, `app/pubspec.yaml` and `packages/localsend_isolates/pubspec.yaml`.
 
 ### Release
 

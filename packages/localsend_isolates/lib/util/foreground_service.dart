@@ -1,3 +1,6 @@
+// Modified by Cedarflake for Kaze: hand off Android shares after the service starts.
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter_foreground_task/flutter_foreground_task.dart';
 import 'package:localsend_isolates/util/future_queue.dart';
@@ -33,6 +36,17 @@ class ForegroundService {
 
   /// Whether the service is currently keeping the process alive.
   static bool get isRunning => _running;
+
+  /// Wait for the queued permission and service requests before leaving the foreground.
+  static Future<bool> settleStart() {
+    final result = Completer<bool>();
+    _queue.add(() async => result.complete(_running));
+    return result.future;
+  }
+
+  static void returnToSource() {
+    if (_isSupported) FlutterForegroundTask.minimizeApp();
+  }
 
   /// Whether [updateNotification] would actually forward an update right now.
   /// Lets callers skip building a text that gets throttled away anyway.

@@ -41,18 +41,14 @@ class WebRTCReceiveService extends ReduxNotifier<WebRTCReceiveState> {
   final StoredSecurityContext _key;
 
   WebRTCReceiveService({
-    required String signalingServer,
-    required List<String> stunServers,
-    required LsSignalingConnection connection,
-    required WsServerSdpMessage offer,
+    required this._signalingServer,
+    required this._stunServers,
+    required this._connection,
+    required this._offer,
     required SettingsState settings,
     required List<FavoriteDevice> favorites,
-    required StoredSecurityContext key,
-  }) : _signalingServer = signalingServer,
-       _stunServers = stunServers,
-       _connection = connection,
-       _offer = offer,
-       _key = key;
+    required this._key,
+  });
 
   @override
   WebRTCReceiveState init() {

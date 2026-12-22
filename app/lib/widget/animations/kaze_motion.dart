@@ -1,0 +1,189 @@
+import 'dart:math' as math;
+
+import 'package:flutter/physics.dart';
+import 'package:material_ui/material_ui.dart';
+
+abstract final class KazeMotion {
+  static const fastSpatial = Springs.expressiveFastSpatial;
+  static const defaultSpatial = Springs.expressiveDefaultSpatial;
+  static const defaultEffects = Springs.expressiveDefaultEffects;
+  static const fastEffects = Springs.expressiveFastEffects;
+
+  static final effects = _SpringCurve(defaultEffects, Durations.medium1);
+  static final quickEffects = _SpringCurve(fastEffects, Durations.short4);
+
+  static bool reduced(BuildContext context) => MediaQuery.disableAnimationsOf(context) || MediaQuery.reduceMotionOf(context);
+
+  static AnimationStyle reveal(BuildContext context) => KazeMotion.reduced(context)
+      ? AnimationStyle.noAnimation
+      : AnimationStyle(duration: Durations.medium1, reverseDuration: Durations.short4, curve: effects, reverseCurve: quickEffects.flipped);
+}
+
+class _SpringCurve extends Curve {
+  _SpringCurve(SpringDescription spring, Duration duration)
+    : _simulation = SpringSimulation(spring, 0, 1, 0),
+      _seconds = duration.inMicroseconds / Duration.microsecondsPerSecond;
+
+  final SpringSimulation _simulation;
+  final double _seconds;
+
+  @override
+  double transformInternal(double t) => _simulation.x(t * _seconds).clamp(0.0, 1.0);
+}
+
+/// A new target keeps the velocity of a gesture or animation already in flight.
+class SpringProgress extends StatefulWidget {
+  const SpringProgress({required this.active, required this.builder, required this.child, super.key});
+
+  final bool active;
+  final Widget child;
+  final Widget Function(BuildContext, double, Widget) builder;
+
+  @override
+  State<SpringProgress> createState() => _SpringProgressState();
+}
+
+class _SpringProgressState extends State<SpringProgress> with SingleTickerProviderStateMixin {
+  double get _target => widget.active ? 1 : 0;
+  late final _controller = AnimationController.unbounded(vsync: this, value: _target);
+  bool _reduced = false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _reduced = KazeMotion.reduced(context);
+    if (_reduced) _controller.value = _target;
+  }
+
+  @override
+  void didUpdateWidget(SpringProgress oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.active == oldWidget.active) return;
+    if (_reduced) {
+      _controller.value = _target;
+    } else {
+      _controller.animateWith(SpringSimulation(KazeMotion.fastSpatial, _controller.value, _target, _controller.velocity, snapToEnd: true));
+    }
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => AnimatedBuilder(
+    animation: _controller,
+    builder: (context, child) => widget.builder(context, _controller.value, child!),
+    child: widget.child,
+  );
+}
+
+class DisclosureArrow extends StatelessWidget {
+  const DisclosureArrow({required this.expanded, this.size = 24, super.key});
+
+  final bool expanded;
+  final double size;
+
+  @override
+  Widget build(BuildContext context) => SpringProgress(
+    active: expanded,
+    builder: (context, value, child) => Transform.rotate(angle: value * math.pi, child: child),
+    child: Icon(Icons.expand_more_rounded, size: size),
+  );
+}
+
+/// Keep platform accessibility settings when the app animation setting changes.
+class KazeMotionScope extends StatelessWidget {
+  const KazeMotionScope({required this.enabled, required this.child, super.key});
+
+  final bool enabled;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final media = MediaQuery.of(context);
+    final reduced = !enabled || media.disableAnimations || media.reduceMotion;
+    return MediaQuery(
+      data: media.copyWith(disableAnimations: reduced, reduceMotion: reduced),
+      child: child,
+    );
+  }
+}
+
+/// Fade through a single mounted destination so shortcuts and nested navigation
+/// always belong to the visible page, including during rapid changes.
+class DestinationTransition extends StatefulWidget {
+  const DestinationTransition({required this.destination, required this.child, super.key});
+
+  final Object destination;
+  final Widget child;
+
+  @override
+  State<DestinationTransition> createState() => _DestinationTransitionState();
+}
+
+class _DestinationTransitionState extends State<DestinationTransition> with SingleTickerProviderStateMixin {
+  late Object _visible = widget.destination;
+  late Widget _page = widget.child;
+  late final _controller = AnimationController(
+    vsync: this,
+    value: 1,
+    duration: Durations.short4,
+    reverseDuration: Durations.short2,
+  )..addStatusListener(_swap);
+  late final _opacity = CurvedAnimation(parent: _controller, curve: Easing.standardDecelerate, reverseCurve: Easing.standardAccelerate.flipped);
+  bool _reduced = false;
+
+  void _swap(AnimationStatus status) {
+    if (status != AnimationStatus.dismissed) return;
+    setState(() {
+      _visible = widget.destination;
+      _page = widget.child;
+    });
+    _controller.forward();
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _reduced = KazeMotion.reduced(context);
+    if (_reduced) {
+      _visible = widget.destination;
+      _page = widget.child;
+      _controller.value = 1;
+    }
+  }
+
+  @override
+  void didUpdateWidget(DestinationTransition oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (_reduced || _visible == widget.destination) {
+      _visible = widget.destination;
+      _page = widget.child;
+      if (_controller.status == AnimationStatus.reverse) _controller.forward();
+    } else if (_controller.status != AnimationStatus.reverse) {
+      _controller.reverse();
+    }
+  }
+
+  @override
+  void dispose() {
+    _opacity.dispose();
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final leaving = _visible != widget.destination;
+    return IgnorePointer(
+      ignoring: leaving,
+      child: ExcludeFocus(
+        excluding: leaving,
+        child: FadeTransition(opacity: _opacity, child: _page),
+      ),
+    );
+  }
+}

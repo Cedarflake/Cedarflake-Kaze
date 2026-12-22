@@ -1,5 +1,4 @@
 import 'package:collection/collection.dart';
-import 'package:flutter/material.dart';
 import 'package:localsend_app/gen/strings.g.dart';
 import 'package:localsend_app/model/persistence/color_mode.dart';
 import 'package:localsend_app/model/persistence/quick_save_mode.dart';
@@ -10,6 +9,7 @@ import 'package:localsend_app/provider/window_dimensions_provider.dart';
 import 'package:localsend_app/util/native/platform_check.dart';
 import 'package:localsend_isolates/isolate.dart';
 import 'package:localsend_isolates/model/device.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:refena_flutter/refena_flutter.dart';
 import 'package:window_manager/window_manager.dart';
 
@@ -179,29 +179,7 @@ class SettingsService extends PureNotifier<SettingsState> {
     );
   }
 
-  Future<void> setQuickSave(bool quickSave) async {
-    final old = _persistence.getQuickSave();
-    final QuickSaveMode mode;
-    if (quickSave) {
-      mode = QuickSaveMode.on;
-    } else {
-      mode = old == QuickSaveMode.on ? QuickSaveMode.off : old;
-    }
-    await _setQuickSaveMode(mode);
-  }
-
-  Future<void> setQuickSaveFromFavorites(bool quickSaveFromFavorites) async {
-    final old = _persistence.getQuickSave();
-    final QuickSaveMode mode;
-    if (quickSaveFromFavorites) {
-      mode = QuickSaveMode.paired;
-    } else {
-      mode = old == QuickSaveMode.paired ? QuickSaveMode.off : old;
-    }
-    await _setQuickSaveMode(mode);
-  }
-
-  Future<void> _setQuickSaveMode(QuickSaveMode mode) async {
+  Future<void> setQuickSaveMode(QuickSaveMode mode) async {
     await _persistence.setQuickSave(mode);
     state = state.copyWith(
       quickSave: mode == QuickSaveMode.on,

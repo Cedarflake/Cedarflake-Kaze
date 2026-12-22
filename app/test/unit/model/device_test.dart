@@ -1,5 +1,5 @@
+import 'package:flutter_test/flutter_test.dart';
 import 'package:localsend_isolates/model/device.dart';
-import 'package:test/test.dart';
 
 void main() {
   test('HttpChannel should default to an untested channel the device was never seen on', () {

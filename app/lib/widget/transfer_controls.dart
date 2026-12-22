@@ -1,0 +1,163 @@
+import 'package:localsend_app/util/native/file_picker.dart';
+import 'package:material_symbols_icons/symbols.dart';
+import 'package:material_ui/material_ui.dart';
+
+/// Match the trailing slot of the adjacent section's IconButton.
+class TransferRowArrow extends StatelessWidget {
+  const TransferRowArrow({super.key});
+
+  @override
+  Widget build(BuildContext context) => const SizedBox(
+    width: kMinInteractiveDimension,
+    child: Icon(Symbols.chevron_right_rounded),
+  );
+}
+
+class TransferSectionHeader extends StatelessWidget {
+  final String title;
+  final String? detail;
+  final List<Widget> actions;
+
+  const TransferSectionHeader({required this.title, required this.actions, this.detail, super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final heading = Text(title, style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w600));
+    return ConstrainedBox(
+      constraints: const BoxConstraints(minHeight: 48),
+      child: Row(
+        children: [
+          Expanded(
+            child: detail == null
+                ? heading
+                : Wrap(
+                    spacing: 10,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    children: [
+                      heading,
+                      Text(detail!, style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
+                    ],
+                  ),
+          ),
+          ...actions,
+        ],
+      ),
+    );
+  }
+}
+
+class TransferBanner extends StatelessWidget {
+  const TransferBanner({required this.icon, required this.title, required this.onTap, this.subtitle, super.key});
+
+  final Widget icon;
+  final String title;
+  final Widget? subtitle;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    return Material(
+      color: colors.surfaceContainerLow,
+      borderRadius: BorderRadius.circular(16),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onTap,
+        child: CustomPaint(
+          painter: _Breeze(colors.primary),
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(16, 28, 16, 24),
+            child: Column(
+              children: [
+                icon,
+                SizedBox(height: subtitle == null ? 16 : 12),
+                Text(
+                  title,
+                  style: theme.textTheme.titleMedium?.copyWith(color: colors.onSurface, fontWeight: FontWeight.w600),
+                  textAlign: TextAlign.center,
+                ),
+                if (subtitle != null) ...[const SizedBox(height: 4), subtitle!],
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _Breeze extends CustomPainter {
+  final Color color;
+
+  const _Breeze(this.color);
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final w = size.width;
+    final h = size.height;
+    final paint = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.4
+      ..strokeCap = StrokeCap.round;
+    for (var i = 0; i < 3; i++) {
+      final d = i * 9.0;
+      paint.color = color.withValues(alpha: .17 - i * .04);
+      final path = Path()
+        ..moveTo(-2, h * .30 + 2 * d)
+        ..cubicTo(w * .16, h * .24 + d, w * .24, h * .77 + d, w * .42 - d, h * .43 + d)
+        ..moveTo(w * .60 + d, h * .30 - d)
+        ..cubicTo(w * .76, h * .05 - d, w * .85, h * .57 + d, w + 2, h * .42 + d);
+      canvas.drawPath(path, paint);
+    }
+  }
+
+  @override
+  bool shouldRepaint(_Breeze oldDelegate) => oldDelegate.color != color;
+}
+
+class TransferSourceButton extends StatelessWidget {
+  const TransferSourceButton({
+    required this.option,
+    required this.onPick,
+    this.primary = false,
+    this.label,
+    this.icon,
+    this.compact = false,
+    super.key,
+  });
+
+  final FilePickerOption option;
+  final ValueChanged<FilePickerOption> onPick;
+  final bool primary;
+  final bool compact;
+  final String? label;
+  final IconData? icon;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    final padding = compact ? const EdgeInsets.symmetric(horizontal: 2) : null;
+    final glyph = Icon(icon ?? option.icon, size: primary && !compact ? null : 18);
+    final text = Text(label ?? option.label, textAlign: TextAlign.center);
+    if (primary) {
+      return FilledButton.icon(
+        onPressed: () => onPick(option),
+        style: compact ? FilledButton.styleFrom(padding: padding) : null,
+        icon: glyph,
+        label: text,
+      );
+    }
+    return FilledButton.tonalIcon(
+      onPressed: () => onPick(option),
+      style: FilledButton.styleFrom(
+        backgroundColor: colors.surfaceContainerHigh,
+        foregroundColor: colors.onSurface,
+        padding: padding ?? const EdgeInsets.symmetric(horizontal: 14),
+      ),
+      icon: glyph,
+      label: text,
+    );
+  }
+}

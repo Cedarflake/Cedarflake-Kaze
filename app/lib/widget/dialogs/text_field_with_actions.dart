@@ -1,12 +1,15 @@
-import 'package:flutter/material.dart';
-import 'package:localsend_app/config/theme.dart';
+// Modified by Cedarflake for Kaze: edit named settings in a dialog from the full row.
 import 'package:localsend_app/gen/strings.g.dart';
+import 'package:localsend_app/widget/settings_section.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:routerino/routerino.dart';
 
-/// A [AlertDialog] on all devices.
-/// The button opens a dialog box with actions.
 class TextFieldWithActions extends StatefulWidget {
+  final IconData icon;
   final String name;
+  final String? hint;
+  final bool Function(String)? validate;
+  final String? validationMessage;
   final TextEditingController controller;
   final bool allowEmpty;
 
@@ -18,12 +21,16 @@ class TextFieldWithActions extends StatefulWidget {
   final List<Widget> actions;
 
   const TextFieldWithActions({
+    required this.icon,
     required this.name,
+    this.hint,
+    this.validate,
+    this.validationMessage,
     required this.controller,
     this.allowEmpty = true,
     this.onChanged,
     this.onSubmitted,
-    required this.actions,
+    this.actions = const [],
   });
 
   @override
@@ -31,41 +38,44 @@ class TextFieldWithActions extends StatefulWidget {
 }
 
 class _TextFieldWithActionsState extends State<TextFieldWithActions> {
+  bool canSubmit(String text) => (widget.allowEmpty || text.trim().isNotEmpty) && (widget.validate?.call(text.trim()) ?? true);
+
   @override
   Widget build(BuildContext context) {
-    return TextButton(
-      style: TextButton.styleFrom(
-        backgroundColor: Theme.of(context).inputDecorationTheme.fillColor,
-        shape: RoundedRectangleBorder(borderRadius: Theme.of(context).inputDecorationTheme.borderRadius),
-        foregroundColor: Theme.of(context).colorScheme.onSurface,
-      ),
-      onPressed: () async {
+    return SettingsRow(
+      icon: widget.icon,
+      label: widget.name,
+      description: [widget.controller.text, ?widget.hint].where((text) => text.isNotEmpty).join('\n'),
+      trailing: const Icon(Icons.edit_outlined, size: 22),
+      onTap: () async {
         final originalText = widget.controller.text;
         final confirmedText = await showDialog<String>(
           context: context,
           builder: (dialogContext) {
             return AlertDialog(
               title: Text(widget.name),
+              scrollable: true,
               content: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  // Display actions inside the dialog
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.start,
-                    children: widget.actions,
-                  ),
-                  const SizedBox(height: 10),
                   TextFormField(
                     controller: widget.controller,
-                    textAlign: TextAlign.center,
+                    textAlign: TextAlign.start,
                     onChanged: widget.onChanged,
+                    autovalidateMode: AutovalidateMode.onUserInteraction,
+                    validator: (text) => canSubmit(text ?? '') ? null : widget.validationMessage,
                     autofocus: true,
                     onFieldSubmitted: (text) {
-                      if (widget.allowEmpty || text.trim().isNotEmpty) {
+                      if (canSubmit(text)) {
                         dialogContext.pop(text);
                       }
                     },
                   ),
+                  if (widget.actions.isNotEmpty)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 8),
+                      child: Row(children: widget.actions),
+                    ),
                 ],
               ),
               actions: [
@@ -75,12 +85,8 @@ class _TextFieldWithActionsState extends State<TextFieldWithActions> {
                 ),
                 ValueListenableBuilder<TextEditingValue>(
                   valueListenable: widget.controller,
-                  builder: (context, value, child) => ElevatedButton(
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: Theme.of(dialogContext).colorScheme.primary,
-                      foregroundColor: Theme.of(dialogContext).colorScheme.onPrimary,
-                    ),
-                    onPressed: widget.allowEmpty || value.text.trim().isNotEmpty ? () => dialogContext.pop(widget.controller.text) : null,
+                  builder: (context, value, child) => FilledButton(
+                    onPressed: canSubmit(value.text) ? () => dialogContext.pop(widget.controller.text) : null,
                     child: Text(t.general.confirm),
                   ),
                 ),
@@ -102,14 +108,6 @@ class _TextFieldWithActionsState extends State<TextFieldWithActions> {
           widget.onSubmitted?.call(confirmedText);
         }
       },
-      child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 5),
-        child: Text(
-          widget.controller.text,
-          style: Theme.of(context).textTheme.titleMedium,
-          overflow: TextOverflow.ellipsis,
-        ),
-      ),
     );
   }
 }

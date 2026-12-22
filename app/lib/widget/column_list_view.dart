@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Behaves like a [Column] if there is enough space, otherwise like a [ListView].
 class ColumnListView extends StatelessWidget {

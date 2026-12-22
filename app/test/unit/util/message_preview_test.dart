@@ -1,7 +1,7 @@
 import 'dart:convert';
 
+import 'package:flutter_test/flutter_test.dart';
 import 'package:localsend_app/util/message_preview.dart';
-import 'package:test/test.dart';
 
 void main() {
   test('short UTF-8 messages are decoded without changing the contents', () {

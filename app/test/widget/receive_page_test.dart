@@ -1,4 +1,3 @@
-import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:localsend_app/gen/strings.g.dart';
@@ -12,6 +11,7 @@ import 'package:localsend_isolates/model/device.dart';
 import 'package:localsend_isolates/model/dto/file_dto.dart';
 import 'package:localsend_isolates/model/file_type.dart';
 import 'package:localsend_isolates/model/session_status.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:mockito/mockito.dart';
 import 'package:refena_flutter/refena_flutter.dart';
 
@@ -102,6 +102,89 @@ void main() {
     );
     await tester.pumpAndSettle();
   }
+
+  Future<void> openPhoneRequest(WidgetTester tester, {SessionStatus status = SessionStatus.waiting}) async {
+    final persistence = MockPersistenceService();
+    when(persistence.getFavorites()).thenReturn([]);
+    await tester.pumpWidget(
+      RefenaScope(
+        overrides: [
+          persistenceProvider.overrideWithValue(persistence),
+          selectedReceivingFilesProvider.overrideWithNotifier((_) => _TestSelection({_file.id: _file.fileName})),
+        ],
+        child: MaterialApp(
+          home: Scaffold(
+            body: Builder(
+              builder: (context) => FilledButton(
+                onPressed: () => showMobileReceiveSheet(
+                  context,
+                  ViewProvider(
+                    (_) => ReceivePageVm(
+                      status: status,
+                      sender: _sender,
+                      showSenderInfo: true,
+                      files: const [_file],
+                      message: null,
+                      onAccept: () => accepted++,
+                      onDecline: () => declined++,
+                      onClose: () {},
+                    ),
+                  ),
+                ),
+                child: const Text('open'),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('open'));
+    await tester.pumpAndSettle();
+    expect(find.byType(BottomSheet), findsOneWidget);
+    expect(ModalRoute.of(tester.element(find.byType(BottomSheet)))?.settings.name, '$ReceivePage');
+    expect(find.text(_sender.alias), findsOneWidget);
+  }
+
+  testWidgets('Android file request requires a selection and accepts once', (tester) async {
+    await openPhoneRequest(tester);
+    await tester.tap(find.text(_file.fileName));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(t.general.accept));
+    expect(accepted, 0);
+    await tester.tap(find.text(_file.fileName));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(t.general.accept));
+    await tester.tap(find.text(t.general.accept));
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(accepted, 1);
+    expect(declined, 0);
+  });
+
+  for (final back in [true, false]) {
+    testWidgets('Android declines exactly once via ${back ? "Back" : "the decline button"}', (tester) async {
+      await openPhoneRequest(tester);
+      if (back) {
+        await tester.binding.handlePopRoute();
+      } else {
+        await tester.tap(find.text(t.general.decline));
+      }
+      await tester.pumpAndSettle();
+      expect(find.byType(BottomSheet), findsNothing);
+      expect(accepted, 0);
+      expect(declined, 1);
+    });
+  }
+
+  testWidgets('a canceled phone request cannot be accepted', (tester) async {
+    await openPhoneRequest(tester, status: SessionStatus.canceledBySender);
+    expect(find.text(t.general.accept), findsNothing);
+    expect(find.text(t.receivePage.canceled), findsOneWidget);
+    await tester.tap(find.text(t.general.close));
+    await tester.pumpAndSettle();
+    expect(accepted, 0);
+    expect(declined, 0);
+  });
 
   // A TV sends these as Android key events: the D-pad center (OK) key arrives as select.
   Future<void> press(WidgetTester tester, LogicalKeyboardKey key) async {

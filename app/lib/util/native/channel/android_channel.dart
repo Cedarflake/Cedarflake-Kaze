@@ -1,3 +1,4 @@
+// Modified by Cedarflake for Kaze: source-aware Android sharing and audio selection.
 import 'package:dart_mappable/dart_mappable.dart';
 import 'package:flutter/services.dart';
 import 'package:logging/logging.dart';
@@ -30,14 +31,16 @@ Future<String?> pickDirectoryPathAndroid() async {
   return result;
 }
 
-Future<List<FileInfo>?> pickFilesAndroid() async {
-  final result = await _methodChannel.invokeMethod<List>('pickFiles');
+Future<List<FileInfo>?> pickFilesAndroid({String mimeType = '*/*'}) async {
+  final result = await _methodChannel.invokeMethod<List>('pickFiles', {'mimeType': mimeType});
   if (result == null) {
     return null;
   }
 
-  return result.map((e) => FileInfoMapper.fromJson((e as Map).cast<String, dynamic>())).toList();
+  return _readFiles(result);
 }
+
+List<FileInfo> _readFiles(List<Object?> data) => data.map((e) => FileInfoMapper.fromJson((e as Map).cast<String, dynamic>())).toList();
 
 /// Returns the global "Download" directory, e.g. /storage/emulated/0/Download.
 Future<String?> getDownloadsDirectoryAndroid() async {
@@ -73,13 +76,20 @@ Future<void> openContentUri({
   });
 }
 
-/// Tells MainActivity that the Dart side is now subscribed to the share_handler media stream,
-/// so share intents that were held back during app start can be replayed.
-Future<void> flushPendingShareIntentsAndroid() async {
-  try {
-    await _methodChannel.invokeMethod('shareIntentReady');
-  } catch (e) {
-    _logger.warning('Could not flush pending share intents', e);
+class AndroidShare {
+  final String? text;
+  final List<FileInfo> files;
+  final int skipped;
+
+  AndroidShare.fromMap(Map<Object?, Object?> data)
+    : text = data['text'] as String?,
+      files = _readFiles(data['files'] as List<Object?>),
+      skipped = data['skipped'] as int;
+
+  static Stream<AndroidShare> listen() {
+    return const EventChannel(
+      'org.localsend.localsend_app/localsend/shares',
+    ).receiveBroadcastStream().map((data) => AndroidShare.fromMap(data as Map<Object?, Object?>));
   }
 }
 

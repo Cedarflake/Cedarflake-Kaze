@@ -7,6 +7,7 @@
 import 'package:flutter/widgets.dart';
 import 'package:intl/intl.dart';
 import 'package:slang/generated.dart';
+
 import 'strings.g.dart';
 
 // Path: <root>
@@ -40,7 +41,7 @@ class TranslationsZhCn extends Translations with BaseTranslations<AppLocale, Tra
 
   // Translations
   @override
-  String get appName => 'LocalSend';
+  String get appName => 'Kaze';
   @override
   late final Translations$general$zh_CN general = Translations$general$zh_CN.internal(_root);
   @override
@@ -157,7 +158,7 @@ class Translations$general$zh_CN extends Translations$general$en {
   @override
   String get quickSave => '自动保存';
   @override
-  String get quickSaveFromFavorites => '自动保存来自“收藏夹(白名单)”设备的文件';
+  String get quickSaveFromFavorites => '自动保存来自收藏设备的文件';
   @override
   String get renamed => '重命名成功';
   @override
@@ -207,6 +208,48 @@ class Translations$sendTab$zh_CN extends Translations$sendTab$en {
 
   // Translations
   @override
+  late final Translations$sendTab$mobile$zh_CN mobile = Translations$sendTab$mobile$zh_CN.internal(_root);
+  @override
+  String get ready => '可接收文件';
+  @override
+  String get noDevices => '暂未发现附近设备';
+  @override
+  String get chooseDevice => '选择接收设备';
+  @override
+  String get connectByIp => '通过 IP 地址连接';
+  @override
+  String get scanning => '正在查找附近的设备';
+  @override
+  String get discoveryHint => '在另一台设备上打开 Kaze 或 LocalSend，确保两台设备连接同一 Wi-Fi。';
+  @override
+  String sendTo({required Object device}) => '发送到 ${device}';
+  @override
+  String get ipSuffix => 'IP 末段';
+  @override
+  String get dropHere => '拖入文件或文件夹';
+  @override
+  String get selectFiles => '选择文件';
+  @override
+  String get receiveHere => '在此接收下一批文件';
+  @override
+  String get currentBatch => '本次接收';
+  @override
+  String get nextBatch => '下一批文件将保存到';
+  @override
+  String get invalidFolder => '请选择一个现有文件夹来接收下一批文件。';
+  @override
+  String get shareFailed => '有些分享的文件打不开，请在 Kaze 中重新选择。';
+  @override
+  String get cameraFailed => '拍照失败，请重试或从相册选择。';
+  @override
+  String get transfers => '传输任务';
+  @override
+  String get chooseContent => '选择要发送的内容';
+  @override
+  String get transfer => '传输';
+  @override
+  String get attribution => 'Kaze 基于 LocalSend 开发，由 Cedarflake 独立维护。';
+  @override
   String get title => '发送';
   @override
   late final Translations$sendTab$selection$zh_CN selection = Translations$sendTab$selection$zh_CN.internal(_root);
@@ -231,7 +274,7 @@ class Translations$sendTab$zh_CN extends Translations$sendTab$en {
   @override
   String get help => '请确保目标连接到同一个 Wi‑Fi 网络。';
   @override
-  String get placeItems => '列出要分享的项目。';
+  String get placeItems => '松开即可添加到待发送列表';
 }
 
 // Path: settingsTab
@@ -290,7 +333,7 @@ class Translations$networkInterfacesPage$zh_CN extends Translations$networkInter
   @override
   String get title => '网络接口';
   @override
-  String get info => '默认情况下，LocalSend 使用所有可用的网络接口。您可以在此处排除不需要的网络接口。您需要重新启动服务器以应用更改。';
+  String get info => '默认情况下，Kaze 使用所有可用的网络接口。您可以在此处排除不需要的网络接口。您需要重新启动服务器以应用更改。';
   @override
   String get preview => '预览';
   @override
@@ -313,7 +356,11 @@ class Translations$receiveHistoryPage$zh_CN extends Translations$receiveHistoryP
   @override
   String get deleteHistory => '删除历史记录';
   @override
-  String get empty => '无历史记录。';
+  String get empty => '还没有接收记录';
+  @override
+  String get hint => '收到的文件和消息会显示在这里';
+  @override
+  String get disabledHint => '在设置的「接收」中开启「保存到历史记录」，即可记录之后收到的内容';
   @override
   late final Translations$receiveHistoryPage$entryActions$zh_CN entryActions = Translations$receiveHistoryPage$entryActions$zh_CN.internal(_root);
 }
@@ -470,18 +517,18 @@ class Translations$webSharePage$zh_CN extends Translations$webSharePage$en {
 
   // Translations
   @override
-  String get title => '分享为链接';
+  String get title => '通过链接分享';
   @override
-  String get loading => '正在启动服务器……';
+  String get loading => '正在准备下载链接';
   @override
-  String get stopping => '正在停止服务器……';
+  String get stopping => '正在停止分享';
   @override
-  String get error => '在启动服务器过程中发生了错误。';
+  String get error => '无法准备下载链接';
   @override
   String openLink({required num n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('zh'))(
     n,
-    one: '在浏览器中打开链接：',
-    other: '在浏览器中打开其中一个链接：',
+    one: '在浏览器中打开链接',
+    other: '在浏览器中打开其中一个链接',
   );
   @override
   String get requests => '请求';
@@ -492,11 +539,11 @@ class Translations$webSharePage$zh_CN extends Translations$webSharePage$en {
   @override
   String get autoAccept => '自动接受请求';
   @override
-  String get requirePin => '启用 PIN 密码';
+  String get requirePin => '需要 PIN 码';
   @override
   String pinHint({required Object pin}) => 'PIN 为 “${pin}”';
   @override
-  String get encryptionHint => 'LocalSend 使用自签名证书。您需要在浏览器中允许它。';
+  String get encryptionHint => 'Kaze 使用自签名证书，浏览器可能会要求你确认。';
   @override
   String pendingRequests({required Object n}) => '待处理请求：${n}';
 }
@@ -520,10 +567,10 @@ class Translations$aboutPage$zh_CN extends Translations$aboutPage$en {
 
   // Translations
   @override
-  String get title => '关于 LocalSend';
+  String get title => '关于 Kaze';
   @override
   List<String> get description => [
-    'LocalSend 是一款免费的开源应用程序，可让您通过本地网络与附近的设备安全地分享文件和信息，而无需互联网连接。',
+    'Kaze 是一款免费的开源应用程序，可让您通过本地网络与附近的设备安全地分享文件和信息，而无需互联网连接。',
     '本程序可在 Android、iOS、macOS、Windows 和 Linux 上使用。您可以在官方主页找到所有下载选项。',
   ];
   @override
@@ -747,7 +794,7 @@ class Translations$tray$zh_CN extends Translations$tray$en {
   @override
   String get open => _root.general.open;
   @override
-  String get close => '退出 LocalSend';
+  String get close => '退出 Kaze';
   @override
   String get closeWindows => '退出';
 }
@@ -865,11 +912,44 @@ class Translations$receiveTab$quickSave$zh_CN extends Translations$receiveTab$qu
 
   // Translations
   @override
-  String get off => _root.general.off;
+  String get off => '每次询问';
   @override
-  String get favorites => '收藏夹';
+  String get favorites => '仅收藏设备';
   @override
-  String get on => _root.general.on;
+  String get on => '所有设备';
+}
+
+// Path: sendTab.mobile
+class Translations$sendTab$mobile$zh_CN extends Translations$sendTab$mobile$en {
+  Translations$sendTab$mobile$zh_CN.internal(TranslationsZhCn root) : this._root = root, super.internal(root);
+
+  final TranslationsZhCn _root; // ignore: unused_field
+
+  // Translations
+  @override
+  String get chooseContent => '选择内容';
+  @override
+  String selected({required Object n}) => '已选 ${n} 项';
+  @override
+  String get clear => '清空';
+  @override
+  String get newDevice => '新设备';
+  @override
+  String get to => '发送到';
+  @override
+  String several({required Object n}) => '发送给 ${n} 台设备';
+  @override
+  String get link => '链接';
+  @override
+  String get browse => '浏览文件';
+  @override
+  String get browseHint => '在系统文件管理器中多选';
+  @override
+  String get folder => '选择文件夹';
+  @override
+  String get folderHint => '发送整个文件夹及其子文件夹';
+  @override
+  String get receive => '接收文件？';
 }
 
 // Path: sendTab.selection
@@ -880,9 +960,19 @@ class Translations$sendTab$selection$zh_CN extends Translations$sendTab$selectio
 
   // Translations
   @override
+  String get pending => '待发送';
+  @override
+  String get empty => '还没有待发送的内容';
+  @override
+  String get pasteHint => '按 Ctrl + V 粘贴文件、图片或文本';
+  @override
+  String get remove => '移出待发送列表';
+  @override
+  String get clear => '清空选择';
+  @override
   String get title => '选择';
   @override
-  String files({required Object files}) => '文件：${files}';
+  String files({required Object files}) => '已选 ${files} 个文件';
   @override
   String size({required Object size}) => '大小：${size}';
 }
@@ -894,6 +984,18 @@ class Translations$sendTab$picker$zh_CN extends Translations$sendTab$picker$en {
   final TranslationsZhCn _root; // ignore: unused_field
 
   // Translations
+  @override
+  String get camera => '相机';
+  @override
+  String get albums => '相册';
+  @override
+  String get images => '图片';
+  @override
+  String get audio => '音频';
+  @override
+  String get videos => '视频';
+  @override
+  String get otherFiles => '其他文件';
   @override
   String get file => '文件';
   @override
@@ -962,7 +1064,7 @@ class Translations$settingsTab$general$zh_CN extends Translations$settingsTab$ge
   @override
   String get launchMinimized => '自动启动时隐藏窗口';
   @override
-  String get showInContextMenu => '在“发送到...”文件菜单中显示 LocalSend';
+  String get showInContextMenu => '在资源管理器右键菜单中显示 Kaze';
   @override
   String get softwareRendering => '软件渲染';
   @override
@@ -991,7 +1093,7 @@ class Translations$settingsTab$receive$zh_CN extends Translations$settingsTab$re
   @override
   String get destination => '保存目录';
   @override
-  String get downloads => '(下载)';
+  String get downloads => '下载文件夹';
   @override
   String get saveToGallery => '保存到相册';
   @override
@@ -1025,13 +1127,15 @@ class Translations$settingsTab$network$zh_CN extends Translations$settingsTab$ne
   @override
   String get title => '网络';
   @override
-  String get needRestart => '重启服务器后生效！';
+  String get needRestart => '重启接收服务后生效';
   @override
-  String get server => '服务器';
+  String get server => '接收服务';
   @override
   String get alias => '设备名称';
   @override
   String get deviceType => '设备类型';
+  @override
+  late final Translations$settingsTab$network$deviceTypes$zh_CN deviceTypes = Translations$settingsTab$network$deviceTypes$zh_CN.internal(_root);
   @override
   String get deviceModel => '设备型号';
   @override
@@ -1043,11 +1147,13 @@ class Translations$settingsTab$network$zh_CN extends Translations$settingsTab$ne
     _root,
   );
   @override
-  String get discoveryTimeout => '搜索设备超时';
+  String get discoveryTimeout => '搜索超时（毫秒）';
+  @override
+  String get invalidTimeout => '请输入大于 0 的整数，单位为毫秒。';
   @override
   String get useSystemName => '使用系统名称';
   @override
-  String get generateRandomAlias => '生成随机昵称';
+  String get generateRandomAlias => '生成设备名称';
   @override
   String portWarning({required Object defaultPort}) => '由于正在使用自定义端口，你可能不会被其他设备检测到。（默认端口：${defaultPort}）';
   @override
@@ -1449,7 +1555,7 @@ class Translations$dialogs$localNetworkUnauthorized$zh_CN extends Translations$d
   @override
   String get title => _root.dialogs.noPermission.title;
   @override
-  String get description => 'LocalSend 在没有扫描本地网络的权限的情况下无法找到其他设备。请在设置中授予此权限。';
+  String get description => 'Kaze 在没有扫描本地网络的权限的情况下无法找到其他设备。请在设置中授予此权限。';
   @override
   String get gotoSettings => '设置';
 }
@@ -1602,7 +1708,7 @@ class Translations$dialogs$zoom$zh_CN extends Translations$dialogs$zoom$en {
 
   // Translations
   @override
-  String get title => 'URL';
+  String get title => '放大链接';
 }
 
 // Path: settingsTab.general.brightnessOptions
@@ -1644,6 +1750,29 @@ class Translations$settingsTab$general$languageOptions$zh_CN extends Translation
   // Translations
   @override
   String get system => '跟随系统';
+  @override
+  String get search => '搜索语言';
+  @override
+  String get noResults => '没有找到匹配的语言';
+}
+
+// Path: settingsTab.network.deviceTypes
+class Translations$settingsTab$network$deviceTypes$zh_CN extends Translations$settingsTab$network$deviceTypes$en {
+  Translations$settingsTab$network$deviceTypes$zh_CN.internal(TranslationsZhCn root) : this._root = root, super.internal(root);
+
+  final TranslationsZhCn _root; // ignore: unused_field
+
+  // Translations
+  @override
+  String get mobile => '移动设备';
+  @override
+  String get desktop => '电脑';
+  @override
+  String get web => '浏览器';
+  @override
+  String get headless => '命令行';
+  @override
+  String get server => '服务器';
 }
 
 // Path: settingsTab.network.networkOptions

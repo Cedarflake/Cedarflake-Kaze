@@ -1,12 +1,13 @@
+// Modified by Cedarflake for Kaze: exercise file handoff from a non-transfer tab.
 import 'dart:async';
 import 'dart:io';
 
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:localsend_app/pages/home_page.dart';
 import 'package:localsend_app/pages/home_page_controller.dart';
 import 'package:localsend_app/provider/app_arguments_provider.dart';
 import 'package:localsend_app/widget/dialogs/loading_dialog.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:refena_flutter/addons.dart';
 import 'package:refena_flutter/refena_flutter.dart';
 
@@ -25,13 +26,11 @@ void main() {
 
   Future<void> mount(WidgetTester tester) async {
     ref = RefenaContainer();
+    ref.read(homePageControllerProvider).changeTab(HomeTab.receive);
     await tester.pumpWidget(
       MaterialApp(
         navigatorKey: ref.read(navigationProvider).key,
-        home: PageView(
-          controller: ref.read(homePageControllerProvider).controller,
-          children: const [Text('Receive'), Text('Send'), Text('Settings')],
-        ),
+        home: const Scaffold(),
       ),
     );
   }

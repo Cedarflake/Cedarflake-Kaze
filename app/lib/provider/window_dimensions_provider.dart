@@ -1,4 +1,6 @@
+// Modified by Cedarflake for Kaze: restore only the position of the fixed Windows frame.
 import 'dart:ui';
+
 import 'package:flutter/foundation.dart';
 import 'package:localsend_app/provider/persistence_provider.dart';
 import 'package:localsend_app/util/native/macos_channel.dart' as macos_channel;
@@ -32,14 +34,35 @@ class WindowDimensionsController {
 
   /// Sets window position & size according to saved settings.
   Future<void> initDimensionsConfiguration() async {
-    await WindowManager.instance.setMinimumSize(_minimalSize);
-
     final useSavedPlacement = _service.getSaveWindowPlacement();
+    if (defaultTargetPlatform == TargetPlatform.windows) {
+      final position = useSavedPlacement ? _service.getWindowLastDimensions()?.position : null;
+      await _positionWindowsFrame(position);
+      return;
+    }
+
+    await WindowManager.instance.setMinimumSize(_minimalSize);
     if (_usesNativeWindowFrameAutosave) {
       await _restoreNativeDimensions(useSavedPlacement: useSavedPlacement);
     } else {
       await _restorePersistedDimensions(useSavedPlacement: useSavedPlacement);
     }
+  }
+
+  Future<void> _positionWindowsFrame(Offset? position) async {
+    final window = WindowManager.instance;
+    if (position != null) {
+      final frame = position & await window.getSize();
+      final displays = await ScreenRetriever.instance.getAllDisplays();
+      for (final display in displays) {
+        final workArea = (display.visiblePosition ?? Offset.zero) & display.digestedSize;
+        if (workArea.intersect(frame) == frame) {
+          await window.setPosition(position);
+          return;
+        }
+      }
+    }
+    await window.center();
   }
 
   Future<void> _restorePersistedDimensions({required bool useSavedPlacement}) async {

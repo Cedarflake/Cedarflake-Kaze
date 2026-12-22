@@ -1,5 +1,5 @@
+// Modified by Cedarflake for Kaze: use the Material search bar.
 import 'package:device_apps/device_apps.dart';
-import 'package:flutter/material.dart';
 import 'package:localsend_app/gen/strings.g.dart';
 import 'package:localsend_app/provider/apk_provider.dart';
 import 'package:localsend_app/provider/selection/selected_sending_files_provider.dart';
@@ -10,6 +10,7 @@ import 'package:localsend_app/widget/responsive_list_view.dart';
 import 'package:localsend_app/widget/sliver/sliver_pinned_header.dart';
 import 'package:localsend_isolates/model/file_type.dart';
 import 'package:localsend_isolates/util/file_size_helper.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:refena_flutter/refena_flutter.dart';
 import 'package:routerino/routerino.dart';
 
@@ -136,30 +137,26 @@ class _ApkPickerPageState extends State<ApkPickerPage> with Refena {
               height: 80,
               child: Padding(
                 padding: const EdgeInsets.only(top: 10),
-                child: TextFormField(
+                child: SearchBar(
                   controller: _textController,
-                  autofocus: true,
+                  autoFocus: true,
+                  hintText: MaterialLocalizations.of(context).searchFieldLabel,
+                  leading: const Icon(Icons.search),
                   onChanged: (s) {
                     ref.notifier(apkSearchParamProvider).setState((old) => old.copyWith(query: s));
                     setState(() {});
                   },
-                  decoration: InputDecoration(
-                    fillColor: ElevationOverlay.applySurfaceTint(
-                      Theme.of(context).inputDecorationTheme.fillColor!,
-                      Theme.of(context).colorScheme.surfaceTint,
-                      3,
-                    ),
-                    prefixIcon: const Icon(Icons.search),
-                    suffixIcon: apkParams.query.isNotEmpty
-                        ? IconButton(
-                            onPressed: () {
-                              ref.notifier(apkSearchParamProvider).setState((old) => old.copyWith(query: ''));
-                              _textController.clear();
-                            },
-                            icon: const Icon(Icons.clear),
-                          )
-                        : Text(apkParams.query),
-                  ),
+                  trailing: [
+                    if (apkParams.query.isNotEmpty)
+                      IconButton(
+                        tooltip: MaterialLocalizations.of(context).clearButtonTooltip,
+                        onPressed: () {
+                          ref.notifier(apkSearchParamProvider).setState((old) => old.copyWith(query: ''));
+                          _textController.clear();
+                        },
+                        icon: const Icon(Icons.clear),
+                      ),
+                  ],
                 ),
               ),
             ),

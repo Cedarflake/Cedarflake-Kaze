@@ -1,5 +1,5 @@
-import 'package:flutter/material.dart';
 import 'package:localsend_isolates/util/sleep.dart';
+import 'package:material_ui/material_ui.dart';
 
 class RotatingWidget extends StatefulWidget {
   final Duration duration;

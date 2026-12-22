@@ -1,6 +1,6 @@
+import 'package:flutter_test/flutter_test.dart';
 import 'package:localsend_isolates/api_route_builder.dart';
 import 'package:localsend_isolates/model/device.dart';
-import 'package:test/test.dart';
 
 void main() {
   group('ApiRoute server urls', () {

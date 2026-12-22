@@ -1,5 +1,5 @@
+// Modified by Cedarflake for Kaze: keep link sharing within the transfer workspace.
 import 'package:collection/collection.dart';
-import 'package:flutter/material.dart';
 import 'package:localsend_app/model/cross_file.dart';
 import 'package:localsend_app/model/persistence/favorite_device.dart';
 import 'package:localsend_app/model/send_mode.dart';
@@ -19,6 +19,7 @@ import 'package:localsend_app/widget/dialogs/address_input_dialog.dart';
 import 'package:localsend_app/widget/dialogs/favorite_dialog.dart';
 import 'package:localsend_isolates/model/device.dart';
 import 'package:localsend_isolates/model/session_status.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:refena_flutter/refena_flutter.dart';
 import 'package:routerino/routerino.dart';
 
@@ -133,7 +134,7 @@ final sendTabVmProvider = ViewProvider((ref) {
         if (files.isEmpty || !context.mounted) {
           return;
         }
-        await context.push(() => WebSharePage(files: files));
+        await WebSharePage.open(context, files);
         return;
       }
 

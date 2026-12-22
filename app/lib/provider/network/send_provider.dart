@@ -1,5 +1,6 @@
+// Modified by Cedarflake for Kaze: track the sessions started by an Android share.
 import 'dart:async';
-import 'package:flutter/material.dart';
+
 import 'package:localsend_app/model/cross_file.dart';
 import 'package:localsend_app/model/send_mode.dart';
 import 'package:localsend_app/model/state/send/send_session_state.dart';
@@ -29,6 +30,7 @@ import 'package:localsend_isolates/util/rust.dart';
 import 'package:localsend_isolates/util/sleep.dart';
 import 'package:localsend_isolates/util/transfer_notification.dart';
 import 'package:logging/logging.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:refena_flutter/addons.dart';
 import 'package:refena_flutter/refena_flutter.dart';
 import 'package:routerino/routerino.dart';
@@ -89,6 +91,8 @@ class SendNotifier extends Notifier<Map<String, SendSessionState>> {
     required Device target,
     required List<CrossFile> files,
     required bool background,
+    ValueChanged<String>? onSessionCreated,
+    ValueChanged<String>? onDelivered,
   }) async {
     // Pinned to the device the user picked, so the request is not sent at all
     // if someone else answers on that address.
@@ -151,6 +155,7 @@ class SendNotifier extends Notifier<Map<String, SendSessionState>> {
           statuses: {for (final f in selectedFiles) f.id: FileStatus.queue},
         );
 
+    onSessionCreated?.call(sessionId);
     if (!background) {
       // ignore: use_build_context_synchronously, unawaited_futures
       Routerino.context.push(
@@ -425,6 +430,7 @@ class SendNotifier extends Notifier<Map<String, SendSessionState>> {
         ref.global.dispatch(NavigateAction.popUntilRoot());
       }
 
+      onDelivered?.call(sessionId);
       closeSession(sessionId);
       return;
     }
@@ -481,7 +487,7 @@ class SendNotifier extends Notifier<Map<String, SendSessionState>> {
     // foreground, because Android 12+ rejects starting a foreground service from the background.
     TransferNotification.start(sessionId: sessionId, receiving: false);
 
-    await _sendLoop(sessionId, sendingFiles);
+    if (await _sendLoop(sessionId, sendingFiles)) onDelivered?.call(sessionId);
   }
 
   /// Tells the discovery whether [target] could be reached at the address it
@@ -545,7 +551,7 @@ class SendNotifier extends Notifier<Map<String, SendSessionState>> {
     );
   }
 
-  Future<void> _sendLoop(String sessionId, Map<String, SendingFile> files) async {
+  Future<bool> _sendLoop(String sessionId, Map<String, SendingFile> files) async {
     state = state.updateSession(
       sessionId: sessionId,
       state: (s) => s?.copyWith(startTime: DateTime.now().millisecondsSinceEpoch),
@@ -556,13 +562,13 @@ class SendNotifier extends Notifier<Map<String, SendSessionState>> {
       files: files.values.toList(),
     );
 
-    _finish(sessionId: sessionId);
+    return _finish(sessionId: sessionId);
   }
 
-  void _finish({required String sessionId}) {
+  bool _finish({required String sessionId}) {
     final sessionState = state[sessionId];
     if (sessionState == null) {
-      return;
+      return false;
     }
 
     // The transfer is over, the process no longer needs to be kept alive for it.
@@ -570,6 +576,7 @@ class SendNotifier extends Notifier<Map<String, SendSessionState>> {
 
     if (state[sessionId]!.status != SessionStatus.sending) {
       _logger.info('Transfer was canceled.');
+      return false;
     } else {
       final hasError = ref.read(fileTransferProvider).getStatuses(sessionId).any((status) => status == FileStatus.failed);
       if (!hasError && sessionState.background == true) {
@@ -592,6 +599,7 @@ class SendNotifier extends Notifier<Map<String, SendSessionState>> {
           _logger.info('Transfer finished successfully.');
         }
       }
+      return !hasError;
     }
   }
 
@@ -845,7 +853,7 @@ class SendNotifier extends Notifier<Map<String, SendSessionState>> {
     _hashCancelTokens.remove(sessionId)?.cancel();
     _prepareUploadCancelTokens.remove(sessionId)?.cancel();
     state = state.removeSession(ref, sessionId);
-    if (sessionState.status == SessionStatus.finished && ref.read(settingsProvider).sendMode == SendMode.single) {
+    if (!sessionState.background && sessionState.status == SessionStatus.finished && ref.read(settingsProvider).sendMode == SendMode.single) {
       // clear selected files
       ref.redux(selectedSendingFilesProvider).dispatch(ClearSelectionAction());
     }

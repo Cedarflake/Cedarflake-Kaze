@@ -1,27 +1,37 @@
+// Modified by Cedarflake for Kaze: keep the receiver available from the transfer workspace.
 import 'dart:io';
 
 import 'package:desktop_drop/desktop_drop.dart';
-import 'package:flutter/material.dart';
 import 'package:localsend_app/config/init.dart';
 import 'package:localsend_app/config/theme.dart';
 import 'package:localsend_app/gen/strings.g.dart';
 import 'package:localsend_app/pages/home_page_controller.dart';
+import 'package:localsend_app/pages/mobile_home.dart';
+import 'package:localsend_app/pages/receive_history_page.dart';
 import 'package:localsend_app/pages/tabs/receive_tab.dart';
 import 'package:localsend_app/pages/tabs/send_tab.dart';
 import 'package:localsend_app/pages/tabs/settings_tab.dart';
 import 'package:localsend_app/provider/selection/selected_sending_files_provider.dart';
 import 'package:localsend_app/provider/tv_provider.dart';
 import 'package:localsend_app/util/native/cross_file_converters.dart';
+import 'package:localsend_app/widget/animations/kaze_motion.dart';
 import 'package:localsend_app/widget/responsive_builder.dart';
 import 'package:localsend_app/widget/tv_focus_ring.dart';
 import 'package:localsend_app/widget/tv_side_menu_focus.dart';
+import 'package:localsend_app/widget/workspace_surface.dart';
+import 'package:material_navigation/material_navigation.dart' as nav;
+import 'package:material_symbols_icons/symbols.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:refena_flutter/refena_flutter.dart';
 
+bool useTransferWorkspace(BuildContext context) =>
+    !context.read(tvProvider) && const [TargetPlatform.windows, TargetPlatform.android].contains(Theme.of(context).platform);
+
 enum HomeTab {
-  receive(Icons.wifi),
-  send(Icons.send),
-  settings(Icons.settings)
-  ;
+  receive(Symbols.wifi_rounded),
+  send(Symbols.send_rounded),
+  settings(Symbols.settings_rounded),
+  history(Symbols.history_rounded);
 
   const HomeTab(this.icon);
 
@@ -35,6 +45,8 @@ enum HomeTab {
         return t.sendTab.title;
       case HomeTab.settings:
         return t.settingsTab.title;
+      case HomeTab.history:
+        return t.receiveHistoryPage.title;
     }
   }
 }
@@ -64,7 +76,7 @@ class _HomePageState extends State<HomePage> with Refena {
     super.initState();
 
     ensureRef((ref) async {
-      ref.redux(homePageControllerProvider).dispatch(ChangeTabAction(widget.initialTab));
+      if (!widget.appStart) ref.redux(homePageControllerProvider).dispatch(ChangeTabAction(widget.initialTab));
       await postInit(context, ref, widget.appStart);
     });
   }
@@ -86,6 +98,12 @@ class _HomePageState extends State<HomePage> with Refena {
         });
       },
       onDragDone: (event) async {
+        if (Theme.of(context).platform == TargetPlatform.windows) {
+          final paths = event.files.map((file) => file.path).toList();
+          final picked = await ref.redux(selectedSendingFilesProvider).dispatchAsyncTakeResult(LoadSelectionFromArgsAction(paths, replace: true));
+          if (picked) vm.changeTab(HomeTab.send);
+          return;
+        }
         // the drop may contain a mix of files and directories
         final droppedDirectories = event.files.where((file) => Directory(file.path).existsSync()).toList();
         final droppedFiles = event.files.where((file) => !Directory(file.path).existsSync()).toList();
@@ -106,16 +124,102 @@ class _HomePageState extends State<HomePage> with Refena {
         }
         vm.changeTab(HomeTab.send);
       },
-      child: ResponsiveBuilder(
-        builder: (sizingInformation) {
-          return Scaffold(
+      child: HomeShell(vm: vm, initialTab: widget.initialTab, dragging: _dragAndDropIndicator),
+    );
+  }
+}
+
+class HomeShell extends StatelessWidget {
+  final HomePageVm vm;
+  final HomeTab initialTab;
+  final bool dragging;
+
+  const HomeShell({required this.vm, required this.initialTab, required this.dragging});
+
+  @override
+  Widget build(BuildContext context) {
+    final workspace = useTransferWorkspace(context);
+    if (workspace && Theme.of(context).platform == TargetPlatform.android) return MobileHome(vm: vm);
+    return ResponsiveBuilder(
+      builder: (sizingInformation) {
+        final compact = workspace ? WorkspaceSurface.isCompact(context) : sizingInformation.isMobile;
+        final tabs = workspace ? const [HomeTab.send, HomeTab.history, HomeTab.settings] : const [HomeTab.receive, HomeTab.send, HomeTab.settings];
+        final colors = Theme.of(context).colorScheme;
+        final panel = vm.currentTab == HomeTab.settings || vm.currentTab == HomeTab.history;
+        final background = compact ? colors.surface : colors.surfaceDim;
+        final selectedIndex = vm.currentTab == HomeTab.receive ? 0 : tabs.indexOf(vm.currentTab);
+        void select(int index) => vm.changeTab(tabs[index]);
+        String label(HomeTab tab) => workspace && tab == HomeTab.send ? t.sendTab.transfer : tab.label;
+        IconData icon(HomeTab tab) => workspace && tab == HomeTab.send ? Symbols.swap_horiz_rounded : tab.icon;
+        final motion = KazeMotion.reduced(context)
+            ? const nav.NavigationMotion.standard(duration: Duration.zero)
+            : const nav.NavigationMotion.expressive();
+        final destinations = [for (final tab in tabs) nav.NavigationDestination(icon: Icon(icon(tab)), label: label(tab))];
+        final content = Column(
+          children: [
+            if (workspace && !panel) SizedBox(height: 64, child: TransferAppBar(vm, compact: compact)),
+            Expanded(
+              child: Stack(
+                fit: StackFit.expand,
+                children: [
+                  switch (vm.currentTab) {
+                    HomeTab.receive when !workspace => const ReceiveTab(),
+                    HomeTab.send || HomeTab.receive => const SendTab(),
+                    HomeTab.settings || HomeTab.history => Padding(
+                      padding: compact ? EdgeInsets.zero : const EdgeInsetsDirectional.only(top: 16, end: 16, bottom: 16),
+                      child: vm.currentTab == HomeTab.history
+                          ? const ReceiveHistoryPage(embedded: true)
+                          : SettingsTab(onExit: workspace ? () => vm.changeTab(HomeTab.send) : null),
+                    ),
+                  },
+                  if (dragging)
+                    Container(
+                      width: double.infinity,
+                      decoration: BoxDecoration(
+                        color: Theme.of(context).scaffoldBackgroundColor,
+                      ),
+                      child: Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          const Icon(Symbols.download_rounded, size: 128),
+                          const SizedBox(height: 30),
+                          Text(t.sendTab.placeItems, style: Theme.of(context).textTheme.titleLarge),
+                        ],
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          ],
+        );
+        return PopScope(
+          canPop: !workspace || vm.currentTab != HomeTab.history,
+          onPopInvokedWithResult: (didPop, _) {
+            if (!didPop && workspace && vm.currentTab == HomeTab.history) vm.changeTab(HomeTab.send);
+          },
+          child: Scaffold(
+            backgroundColor: workspace ? background : null,
             body: TvSideMenuFocus(
-              selectedIndex: vm.currentTab.index,
-              menu: sizingInformation.isMobile
+              selectedIndex: selectedIndex,
+              menu: compact
                   ? null
+                  : workspace
+                  ? nav.NavigationRail(
+                      selectedIndex: selectedIndex,
+                      onDestinationSelected: select,
+                      motion: motion,
+                      minWidth: 80,
+                      backgroundColor: background,
+                      style: const nav.NavigationRailStyle(topSpace: 0, fabSpace: 0, headerSpace: 8),
+                      leading: SizedBox(
+                        height: 64,
+                        child: Center(child: Icon(Symbols.air_rounded, size: 32, color: colors.primary)),
+                      ),
+                      destinations: destinations,
+                    )
                   : NavigationRail(
-                      selectedIndex: vm.currentTab.index,
-                      onDestinationSelected: (index) => vm.changeTab(HomeTab.values[index]),
+                      selectedIndex: selectedIndex,
+                      onDestinationSelected: select,
                       extended: sizingInformation.isDesktop,
                       backgroundColor: Theme.of(context).cardColorWithElevation,
                       leading: sizingInformation.isDesktop
@@ -123,7 +227,7 @@ class _HomePageState extends State<HomePage> with Refena {
                               children: [
                                 SizedBox(height: 20),
                                 Text(
-                                  'LocalSend',
+                                  'Kaze',
                                   style: TextStyle(fontSize: 32, fontWeight: FontWeight.bold),
                                   textAlign: TextAlign.center,
                                 ),
@@ -131,58 +235,73 @@ class _HomePageState extends State<HomePage> with Refena {
                               ],
                             )
                           : null,
-                      destinations: HomeTab.values.map((tab) {
+                      destinations: tabs.map((tab) {
                         return NavigationRailDestination(
-                          // The initial tab, not the current one: the tab is only set after the first frame.
-                          icon: _RailIcon(icon: tab.icon, autofocus: tab == widget.initialTab),
-                          label: Text(tab.label),
+                          icon: _RailIcon(icon: icon(tab), autofocus: tab == initialTab),
+                          label: Text(label(tab)),
                         );
                       }).toList(),
                     ),
               page: SafeArea(
-                left: sizingInformation.isMobile,
-                child: Stack(
-                  children: [
-                    PageView(
-                      controller: vm.controller,
-                      physics: const NeverScrollableScrollPhysics(),
-                      children: const [
-                        ReceiveTab(),
-                        SendTab(),
-                        SettingsTab(),
-                      ],
-                    ),
-                    if (_dragAndDropIndicator)
-                      Container(
-                        width: double.infinity,
-                        decoration: BoxDecoration(
-                          color: Theme.of(context).scaffoldBackgroundColor,
-                        ),
-                        child: Column(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            const Icon(Icons.file_download, size: 128),
-                            const SizedBox(height: 30),
-                            Text(t.sendTab.placeItems, style: Theme.of(context).textTheme.titleLarge),
-                          ],
-                        ),
-                      ),
-                  ],
-                ),
+                left: compact,
+                child: workspace ? DestinationTransition(destination: vm.currentTab, child: content) : content,
               ),
             ),
-            bottomNavigationBar: sizingInformation.isMobile
-                ? NavigationBar(
-                    selectedIndex: vm.currentTab.index,
-                    onDestinationSelected: (index) => vm.changeTab(HomeTab.values[index]),
-                    destinations: HomeTab.values.map((tab) {
-                      return NavigationDestination(icon: Icon(tab.icon), label: tab.label);
-                    }).toList(),
+            bottomNavigationBar: !compact
+                ? null
+                : workspace
+                ? nav.NavigationBar(
+                    selectedIndex: selectedIndex,
+                    onDestinationSelected: select,
+                    motion: motion,
+                    destinations: destinations,
                   )
-                : null,
-          );
-        },
+                : NavigationBar(
+                    selectedIndex: selectedIndex,
+                    onDestinationSelected: select,
+                    destinations: [for (final tab in tabs) NavigationDestination(icon: Icon(icon(tab)), label: label(tab))],
+                  ),
+          ),
+        );
+      },
+    );
+  }
+}
+
+class TransferAppBar extends StatelessWidget {
+  final HomePageVm vm;
+  final bool compact;
+
+  const TransferAppBar(this.vm, {required this.compact});
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final phone = theme.platform == TargetPlatform.android;
+    return AppBar(
+      automaticallyImplyLeading: false,
+      primary: phone,
+      backgroundColor: compact ? theme.colorScheme.surface : theme.colorScheme.surfaceDim,
+      surfaceTintColor: Colors.transparent,
+      scrolledUnderElevation: 0,
+      toolbarHeight: 64,
+      centerTitle: false,
+      titleSpacing: 0,
+      leadingWidth: phone ? 68 : 52,
+      leading: compact ? Icon(Symbols.air_rounded, color: theme.colorScheme.primary, size: 26) : null,
+      title: Text(
+        'Kaze',
+        overflow: TextOverflow.ellipsis,
+        style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w600),
       ),
+      actions: [
+        if (phone) ...[
+          IconButton(tooltip: t.receiveHistoryPage.title, onPressed: () => vm.changeTab(HomeTab.history), icon: const Icon(Symbols.history_rounded)),
+          IconButton(tooltip: t.settingsTab.title, onPressed: () => vm.changeTab(HomeTab.settings), icon: const Icon(Symbols.settings_rounded)),
+        ] else
+          ReceiverStatusButton(onSettings: () => vm.changeTab(HomeTab.settings)),
+        SizedBox(width: compact && !phone ? 8 : 16),
+      ],
     );
   }
 }

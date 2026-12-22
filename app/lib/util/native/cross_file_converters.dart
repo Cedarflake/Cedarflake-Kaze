@@ -1,3 +1,4 @@
+// Modified by Cedarflake for Kaze: use the gallery timestamp, not the exported copy's.
 import 'dart:io';
 
 import 'package:device_apps/device_apps.dart';
@@ -13,9 +14,15 @@ import 'package:wechat_assets_picker/wechat_assets_picker.dart';
 
 /// Utility functions to convert third party models to common [CrossFile] model.
 class CrossFileConverters {
+  static String? galleryModified(int? seconds) {
+    if (seconds == null || seconds <= 0 || seconds > 253402300799) return null;
+    return DateTime.fromMillisecondsSinceEpoch(seconds * 1000, isUtc: true).toIso8601String();
+  }
+
   static Future<CrossFile> convertAssetEntity(AssetEntity asset) async {
     final file = (await asset.originFile)!;
-    final metadata = await readFileMetadata(path: file.path);
+    final android = defaultTargetPlatform == TargetPlatform.android;
+    final metadata = android ? null : await readFileMetadata(path: file.path);
     return CrossFile(
       name: await asset.titleAsync,
       fileType: asset.type == AssetType.video ? FileType.video : FileType.image,
@@ -24,7 +31,7 @@ class CrossFileConverters {
       asset: asset,
       path: file.path,
       bytes: null,
-      lastModified: metadata?.modified,
+      lastModified: android ? galleryModified(asset.modifiedDateSecond) : metadata?.modified,
       lastAccessed: metadata?.accessed,
     );
   }
@@ -109,6 +116,7 @@ class CrossFileConverters {
 
 extension CompareFile on CrossFile {
   bool isSameFile({required CrossFile otherFile}) {
-    return (path ?? '') == (otherFile.path ?? '');
+    if (asset != null && otherFile.asset != null) return asset!.id == otherFile.asset!.id;
+    return path != null && path == otherFile.path;
   }
 }

@@ -1,6 +1,6 @@
+// Modified by Cedarflake for Kaze: present Android file requests as a modal sheet.
 import 'dart:async';
 
-import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:localsend_app/config/theme.dart';
 import 'package:localsend_app/gen/strings.g.dart';
@@ -13,18 +13,25 @@ import 'package:localsend_app/provider/selection/selected_receiving_files_provid
 import 'package:localsend_app/provider/settings_provider.dart';
 import 'package:localsend_app/util/device_type_ext.dart';
 import 'package:localsend_app/util/favorites.dart';
+import 'package:localsend_app/util/file_type_ext.dart';
 import 'package:localsend_app/util/native/platform_check.dart';
 import 'package:localsend_app/util/native/taskbar_helper.dart';
 import 'package:localsend_app/util/ui/snackbar.dart';
+import 'package:localsend_app/widget/animations/kaze_motion.dart';
 import 'package:localsend_app/widget/device_bage.dart';
 import 'package:localsend_app/widget/responsive_list_view.dart';
 import 'package:localsend_isolates/model/device.dart';
 import 'package:localsend_isolates/model/dto/file_dto.dart';
 import 'package:localsend_isolates/model/session_status.dart';
+import 'package:localsend_isolates/util/file_size_helper.dart';
+import 'package:material_symbols_icons/symbols.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:refena_flutter/addons.dart';
 import 'package:refena_flutter/refena_flutter.dart';
 import 'package:routerino/routerino.dart';
 import 'package:url_launcher/url_launcher.dart';
+
+part 'mobile_receive_sheet.dart';
 
 class ReceivePageVm {
   final SessionStatus? status;
@@ -177,7 +184,7 @@ class _ReceivePageState extends State<ReceivePage> with Refena {
                                                   style: TextButton.styleFrom(
                                                     foregroundColor: Theme.of(context).colorScheme.onSurface,
                                                   ),
-                                                  icon: Icon(Icons.verified_user),
+                                                  icon: Icon(Symbols.verified_user_rounded),
                                                   label: Text(t.verifyPage.title),
                                                 ),
                                                 TextButton.icon(
@@ -187,7 +194,7 @@ class _ReceivePageState extends State<ReceivePage> with Refena {
                                                   onPressed: () async {
                                                     await context.push(() => ReceiveOptionsPage(vm));
                                                   },
-                                                  icon: const Icon(Icons.settings),
+                                                  icon: const Icon(Symbols.settings_rounded),
                                                   label: Text(t.receiveOptionsPage.title),
                                                 ),
                                               ],
@@ -226,7 +233,7 @@ class _ReceivePageState extends State<ReceivePage> with Refena {
                                                           fingerprint: CombinedFingerprint.load(context, vm.sender.fingerprint),
                                                         ),
                                                       ),
-                                                      icon: Icon(Icons.verified_user),
+                                                      icon: Icon(Symbols.verified_user_rounded),
                                                       label: Text(t.verifyPage.title),
                                                     ),
                                                   ElevatedButton.icon(
@@ -240,7 +247,7 @@ class _ReceivePageState extends State<ReceivePage> with Refena {
                                                       vm.onAccept();
                                                       context.global.dispatch(NavigateAction.popUntil<WebSharePage>());
                                                     },
-                                                    icon: Icon(Icons.copy),
+                                                    icon: Icon(Symbols.content_copy_rounded),
                                                     label: Text(t.general.copy),
                                                   ),
                                                   if (vm.isLink)
@@ -255,7 +262,7 @@ class _ReceivePageState extends State<ReceivePage> with Refena {
                                                         vm.onAccept();
                                                         context.global.dispatch(NavigateAction.popUntil<WebSharePage>());
                                                       },
-                                                      icon: Icon(Icons.open_in_new),
+                                                      icon: Icon(Symbols.open_in_new_rounded),
                                                       label: Text(t.general.open),
                                                     ),
                                                 ],
@@ -331,7 +338,7 @@ class _Actions extends StatelessWidget {
             vm.onAccept();
             context.global.dispatch(NavigateAction.popUntil<WebSharePage>());
           },
-          icon: const Icon(Icons.close),
+          icon: const Icon(Symbols.close_rounded),
           label: Text(t.general.close),
         ),
       );
@@ -354,7 +361,7 @@ class _Actions extends StatelessWidget {
                 vm.onClose();
                 context.global.dispatch(NavigateAction.popUntil<WebSharePage>());
               },
-              icon: const Icon(Icons.check_circle),
+              icon: const Icon(Symbols.check_circle_rounded),
               label: Text(t.general.close),
             ),
           ),
@@ -381,7 +388,7 @@ class _Actions extends StatelessWidget {
                 foregroundColor: colorMode == ColorMode.yaru ? Theme.of(context).colorScheme.onSurface : Theme.of(context).colorScheme.onError,
               ),
               onPressed: decline,
-              icon: const Icon(Icons.close),
+              icon: const Icon(Symbols.close_rounded),
               label: Text(t.general.decline),
             ),
             const SizedBox(width: 20),
@@ -391,7 +398,7 @@ class _Actions extends StatelessWidget {
                 foregroundColor: Theme.of(context).colorScheme.onPrimary,
               ),
               onPressed: onAccept,
-              icon: const Icon(Icons.check_circle),
+              icon: const Icon(Symbols.check_circle_rounded),
               label: Text(t.general.accept),
             ),
           ],

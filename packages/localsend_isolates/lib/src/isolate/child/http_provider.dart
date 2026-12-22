@@ -7,10 +7,9 @@ class HttpClientCollection {
   final String _certificate;
 
   HttpClientCollection({
-    required String privateKey,
-    required String certificate,
-  }) : _privateKey = privateKey,
-       _certificate = certificate;
+    required this._privateKey,
+    required this._certificate,
+  });
 
   /// A client that only talks to the peer holding the certificate with the
   /// given [fingerprint].

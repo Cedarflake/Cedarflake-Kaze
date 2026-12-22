@@ -1,138 +1,251 @@
-import 'package:flutter/material.dart';
+// Modified by Cedarflake for Kaze: keep local device details next to the transfer status.
+import 'package:flutter/services.dart';
 import 'package:localsend_app/config/theme.dart';
 import 'package:localsend_app/gen/strings.g.dart';
-import 'package:localsend_app/model/state/server/server_state.dart';
 import 'package:localsend_app/pages/changelog_page.dart';
-import 'package:localsend_app/pages/home_page.dart';
-import 'package:localsend_app/pages/home_page_controller.dart';
 import 'package:localsend_app/pages/receive_history_page.dart';
-import 'package:localsend_app/pages/web_share_page.dart';
-import 'package:localsend_app/provider/animation_provider.dart';
 import 'package:localsend_app/provider/local_ip_provider.dart';
 import 'package:localsend_app/provider/network/server/server_provider.dart';
 import 'package:localsend_app/provider/settings_provider.dart';
 import 'package:localsend_app/provider/whats_new_provider.dart';
-import 'package:localsend_app/util/ip_helper.dart';
-import 'package:localsend_app/widget/animations/initial_fade_transition.dart';
-import 'package:localsend_app/widget/column_list_view.dart';
-import 'package:localsend_app/widget/custom_icon_button.dart';
+import 'package:localsend_app/util/ui/snackbar.dart';
+import 'package:localsend_app/widget/animations/kaze_motion.dart';
 import 'package:localsend_app/widget/dialogs/whats_new_dialog.dart';
-import 'package:localsend_app/widget/local_send_logo.dart';
 import 'package:localsend_app/widget/responsive_list_view.dart';
-import 'package:localsend_app/widget/rotating_widget.dart';
-import 'package:localsend_isolates/util/sleep.dart';
+import 'package:localsend_app/widget/transfer_controls.dart';
+import 'package:material_symbols_icons/symbols.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:refena_flutter/addons.dart';
 import 'package:refena_flutter/refena_flutter.dart';
 import 'package:routerino/routerino.dart';
 
-class ReceiveTab extends StatefulWidget {
-  const ReceiveTab();
+class ReceiverStatusButton extends StatelessWidget {
+  const ReceiverStatusButton({required this.onSettings});
 
-  @override
-  State<ReceiveTab> createState() => _ReceiveTabState();
-}
-
-class _ReceiveTabState extends State<ReceiveTab> {
-  /// Whether the advanced network info is shown
-  bool _showAdvanced = false;
-
-  /// Whether the history button is shown
-  /// This extra boolean is needed to delay the animation
-  bool _showHistoryButton = true;
-
-  Future<void> _toggleAdvanced() async {
-    if (_showAdvanced) {
-      setState(() => _showAdvanced = false);
-      await sleepAsync(200);
-      if (mounted) {
-        setState(() => _showHistoryButton = true);
-      }
-    } else {
-      setState(() {
-        _showAdvanced = true;
-        _showHistoryButton = false;
-      });
-    }
-  }
+  final VoidCallback onSettings;
 
   @override
   Widget build(BuildContext context) {
-    final alias = context.watch(settingsProvider.select((s) => s.alias));
-    final serverState = context.watch(serverProvider);
-    final localIps = context.watch(localIpProvider.select((s) => s.localIps));
+    final online = context.watch(serverProvider.select((state) => state != null));
+    final status = online ? t.sendTab.ready : t.general.offline;
+    final colors = Theme.of(context).colorScheme;
+    final icon = Icon(online ? Symbols.wifi_rounded : Symbols.wifi_off_rounded, size: 20, color: online ? colors.primary : colors.error);
+    final width = MediaQuery.sizeOf(context).width;
+    final compact = width < 360 || MediaQuery.textScalerOf(context).scale(16) > 20;
 
-    return Stack(
-      children: [
-        Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: ResponsiveListView.defaultMaxWidth),
+    Widget button(VoidCallback onPressed, bool expanded) => compact
+        ? IconButton(tooltip: status, icon: icon, onPressed: onPressed)
+        : TextButton.icon(
+            onPressed: onPressed,
+            icon: icon,
+            style: TextButton.styleFrom(foregroundColor: colors.onSurface),
+            label: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                ConstrainedBox(
+                  constraints: BoxConstraints(maxWidth: width * .36),
+                  child: Text(status, maxLines: 1, overflow: TextOverflow.ellipsis),
+                ),
+                const SizedBox(width: 4),
+                DisclosureArrow(expanded: expanded, size: 18),
+              ],
+            ),
+          );
+
+    if (Theme.of(context).platform == TargetPlatform.android || width < 600) {
+      Future<void> showDetails() async {
+        final settings = await showModalBottomSheet<bool>(
+          context: context,
+          showDragHandle: true,
+          useSafeArea: true,
+          isScrollControlled: true,
+          builder: (context) => SafeArea(
+            top: false,
+            child: SingleChildScrollView(child: _DeviceInfo(onSettings: () => Navigator.pop(context, true))),
+          ),
+        );
+        if (settings == true && context.mounted) onSettings();
+      }
+
+      if (Theme.of(context).platform == TargetPlatform.android) {
+        final name = context.watch(settingsProvider.select((s) => s.alias));
+        final alias = context.watch(serverProvider.select((server) => server?.alias)) ?? name;
+        return Semantics(
+          button: true,
+          label: t.sendTab.thisDevice,
+          child: TransferBanner(
+            icon: Icon(online ? Symbols.sensors_rounded : Symbols.wifi_off_rounded, color: online ? colors.primary : colors.error, size: 48),
+            title: status,
+            subtitle: Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              spacing: 6,
+              children: [
+                Flexible(
+                  child: Text(
+                    alias,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: colors.onSurfaceVariant),
+                  ),
+                ),
+                Icon(Symbols.info_rounded, size: 18, color: colors.onSurfaceVariant),
+              ],
+            ),
+            onTap: showDetails,
+          ),
+        );
+      }
+      return button(showDetails, false);
+    }
+
+    const panelWidth = 352.0;
+    return MenuAnchor(
+      animated: !KazeMotion.reduced(context),
+      semanticLabel: status,
+      alignmentOffset: const Offset(-panelWidth, 12),
+      reservedPadding: const EdgeInsets.all(16),
+      style: MenuStyle(
+        alignment: AlignmentDirectional.bottomEnd,
+        padding: const WidgetStatePropertyAll(EdgeInsets.zero),
+        shape: WidgetStatePropertyAll(RoundedRectangleBorder(borderRadius: BorderRadius.circular(20))),
+        backgroundColor: WidgetStatePropertyAll(colors.surfaceContainerHigh),
+        elevation: const WidgetStatePropertyAll(2),
+        shadowColor: WidgetStatePropertyAll(colors.shadow.withValues(alpha: .20)),
+      ),
+      builder: (context, controller, _) => button(controller.isOpen ? controller.close : () => controller.open(), controller.isOpen),
+      menuChildren: [
+        Builder(
+          builder: (context) => SizedBox(
+            width: panelWidth,
+            child: _DeviceInfo(
+              onSettings: () {
+                MenuController.maybeOf(context)?.close();
+                onSettings();
+              },
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _DeviceInfo extends StatelessWidget {
+  const _DeviceInfo({this.onSettings});
+
+  final VoidCallback? onSettings;
+
+  @override
+  Widget build(BuildContext context) {
+    final server = context.watch(serverProvider);
+    final name = context.watch(settingsProvider.select((settings) => settings.alias));
+    final alias = server?.alias ?? name;
+    final ips = context.watch(localIpProvider.select((state) => state.localIps));
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    final caption = theme.textTheme.bodySmall?.copyWith(color: colors.onSurfaceVariant);
+    return Padding(
+      padding: const EdgeInsets.all(16),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              CircleAvatar(
+                backgroundColor: colors.primaryContainer,
+                foregroundColor: colors.onPrimaryContainer,
+                child: const Icon(Symbols.devices_rounded, size: 22),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(t.sendTab.thisDevice, style: caption),
+                    const SizedBox(height: 2),
+                    SelectableText(alias, style: theme.textTheme.titleMedium),
+                  ],
+                ),
+              ),
+              if (onSettings != null) IconButton(tooltip: t.general.settings, icon: const Icon(Symbols.settings_rounded), onPressed: onSettings),
+            ],
+          ),
+          const SizedBox(height: 16),
+          Material(
+            color: theme.brightness == Brightness.dark ? colors.surfaceContainerLow : colors.surfaceContainerLowest,
+            borderRadius: BorderRadius.circular(14),
             child: Padding(
-              padding: const EdgeInsets.all(30),
-              child: ColumnListView(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
+              padding: EdgeInsetsDirectional.fromSTEB(16, 6, theme.platform == TargetPlatform.android ? 0 : 6, 6),
+              child: Table(
+                defaultVerticalAlignment: TableCellVerticalAlignment.middle,
+                columnWidths: const {0: IntrinsicColumnWidth(), 1: FlexColumnWidth()},
                 children: [
-                  Expanded(
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
+                  for (final (index, ip) in ips.indexed)
+                    TableRow(
                       children: [
-                        InitialFadeTransition(
-                          duration: const Duration(milliseconds: 300),
-                          delay: const Duration(milliseconds: 200),
-                          child: Consumer(
-                            builder: (context, ref) {
-                              final animations = ref.watch(animationProvider);
-                              final activeTab = ref.watch(homePageControllerProvider.select((state) => state.currentTab));
-                              return RotatingWidget(
-                                duration: const Duration(seconds: 15),
-                                spinning: serverState != null && animations && activeTab == HomeTab.receive,
-                                child: const LocalSendLogo(withText: false),
-                              );
-                            },
-                          ),
-                        ),
-                        FittedBox(
-                          fit: BoxFit.scaleDown,
-                          child: Text(serverState?.alias ?? alias, style: const TextStyle(fontSize: 48)),
-                        ),
-                        InitialFadeTransition(
-                          duration: const Duration(milliseconds: 300),
-                          delay: const Duration(milliseconds: 500),
-                          child: Text(
-                            serverState == null ? t.general.offline : localIps.map((ip) => '#${ip.visualId}').toSet().join(' '),
-                            style: const TextStyle(fontSize: 24),
-                            textAlign: TextAlign.center,
-                          ),
+                        if (index == 0) Text('IP', style: caption) else const SizedBox.shrink(),
+                        Row(
+                          children: [
+                            Expanded(child: SelectableText(ip, style: theme.textTheme.bodyMedium)),
+                            IconButton(
+                              tooltip: t.general.copy,
+                              icon: const Icon(Symbols.content_copy_rounded, size: 18),
+                              onPressed: () async {
+                                await Clipboard.setData(ClipboardData(text: ip));
+                                if (context.mounted) context.showSnackBar(t.general.copiedToClipboard);
+                              },
+                            ),
+                          ],
                         ),
                       ],
                     ),
-                  ),
-                  Padding(
-                    padding: const EdgeInsets.only(top: 10),
-                    child: Center(
-                      child: OutlinedButton.icon(
-                        onPressed: () async {
-                          await context.global.dispatchAsync(NavigateAction.push(const WebSharePage()));
-                        },
-                        icon: Icon(Icons.language),
-                        label: Text(t.receiveTab.link),
-                      ),
+                  if (ips.isEmpty)
+                    TableRow(
+                      children: [
+                        Text('IP', style: caption),
+                        Padding(padding: const EdgeInsets.symmetric(vertical: 10), child: Text(t.general.unknown)),
+                      ],
                     ),
+                  TableRow(
+                    children: [
+                      Padding(
+                        padding: const EdgeInsetsDirectional.only(end: 20),
+                        child: Text(t.settingsTab.network.port, style: caption),
+                      ),
+                      Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 10),
+                        child: SelectableText(server?.port.toString() ?? t.general.offline, style: theme.textTheme.bodyMedium),
+                      ),
+                    ],
                   ),
-                  const SizedBox(height: 15),
                 ],
               ),
             ),
           ),
-        ),
-        _InfoBox(
-          serverState: serverState,
-          localIps: localIps,
-          showAdvanced: _showAdvanced,
-        ),
-        _CornerButtons(
-          showAdvanced: _showAdvanced,
-          showHistoryButton: _showHistoryButton,
-          toggleAdvanced: _toggleAdvanced,
+          if (context.watch(whatsNewBannerProvider) != null) const Padding(padding: EdgeInsets.only(top: 16), child: _WhatsNewBanner()),
+        ],
+      ),
+    );
+  }
+}
+
+class ReceiveTab extends StatelessWidget {
+  const ReceiveTab();
+
+  @override
+  Widget build(BuildContext context) {
+    return ResponsiveListView(
+      padding: const EdgeInsets.all(16),
+      children: [
+        Text(t.receiveTab.title, style: Theme.of(context).textTheme.headlineSmall),
+        const SizedBox(height: 16),
+        const Card.filled(child: _DeviceInfo()),
+        ListTile(
+          leading: const Icon(Symbols.history_rounded),
+          title: Text(t.receiveHistoryPage.title),
+          trailing: const Icon(Symbols.chevron_right_rounded),
+          onTap: () => context.push(() => const ReceiveHistoryPage()),
         ),
       ],
     );
@@ -173,7 +286,7 @@ class _WhatsNewBanner extends StatelessWidget {
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(Icons.auto_awesome, size: 18, color: colors.primary),
+              Icon(Symbols.auto_awesome_rounded, size: 18, color: colors.primary),
               const SizedBox(width: 8),
               Flexible(
                 child: Text(
@@ -187,132 +300,9 @@ class _WhatsNewBanner extends StatelessWidget {
                 tooltip: t.general.close,
                 iconSize: 18,
                 visualDensity: VisualDensity.compact,
-                icon: const Icon(Icons.close),
+                icon: const Icon(Symbols.close_rounded),
               ),
             ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _CornerButtons extends StatelessWidget {
-  final bool showAdvanced;
-  final bool showHistoryButton;
-  final Future<void> Function() toggleAdvanced;
-
-  const _CornerButtons({
-    required this.showAdvanced,
-    required this.showHistoryButton,
-    required this.toggleAdvanced,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Align(
-      alignment: Alignment.topRight,
-      child: Padding(
-        padding: const EdgeInsets.all(20),
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.end,
-          children: [
-            // The info box would cover the banner, so it is hidden together with the history button.
-            if (!showAdvanced)
-              Flexible(
-                child: AnimatedOpacity(
-                  opacity: showHistoryButton ? 1 : 0,
-                  duration: const Duration(milliseconds: 200),
-                  child: const _WhatsNewBanner(),
-                ),
-              ),
-            if (!showAdvanced)
-              AnimatedOpacity(
-                opacity: showHistoryButton ? 1 : 0,
-                duration: const Duration(milliseconds: 200),
-                child: CustomIconButton(
-                  onPressed: () async {
-                    await context.push(() => const ReceiveHistoryPage());
-                  },
-                  child: const Icon(Icons.history),
-                ),
-              ),
-            CustomIconButton(
-              key: const ValueKey('info-btn'),
-              onPressed: toggleAdvanced,
-              child: const Icon(Icons.info),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _InfoBox extends StatelessWidget {
-  final ServerState? serverState;
-  final List<String> localIps;
-  final bool showAdvanced;
-
-  const _InfoBox({
-    required this.serverState,
-    required this.localIps,
-    required this.showAdvanced,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return AnimatedCrossFade(
-      crossFadeState: showAdvanced ? CrossFadeState.showSecond : CrossFadeState.showFirst,
-      duration: const Duration(milliseconds: 200),
-      firstChild: Container(),
-      secondChild: Align(
-        alignment: Alignment.topRight,
-        child: Padding(
-          padding: const EdgeInsets.all(15),
-          child: Card(
-            child: Padding(
-              padding: const EdgeInsets.all(15),
-              child: Table(
-                columnWidths: const {
-                  0: IntrinsicColumnWidth(),
-                  1: IntrinsicColumnWidth(),
-                  2: IntrinsicColumnWidth(),
-                },
-                children: [
-                  TableRow(
-                    children: [
-                      Text(t.receiveTab.infoBox.alias),
-                      const SizedBox(width: 10),
-                      Padding(
-                        padding: const EdgeInsets.only(right: 30),
-                        child: SelectableText(serverState?.alias ?? '-'),
-                      ),
-                    ],
-                  ),
-                  TableRow(
-                    children: [
-                      Text(t.receiveTab.infoBox.ip),
-                      const SizedBox(width: 10),
-                      Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          if (localIps.isEmpty) Text(t.general.unknown),
-                          ...localIps.map((ip) => SelectableText(ip)),
-                        ],
-                      ),
-                    ],
-                  ),
-                  TableRow(
-                    children: [
-                      Text(t.receiveTab.infoBox.port),
-                      const SizedBox(width: 10),
-                      SelectableText(serverState?.port.toString() ?? '-'),
-                    ],
-                  ),
-                ],
-              ),
-            ),
           ),
         ),
       ),
