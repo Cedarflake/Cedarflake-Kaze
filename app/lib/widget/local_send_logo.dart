@@ -1,4 +1,5 @@
 // Modified by Cedarflake for the Kaze wordmark.
+import 'package:material_symbols_icons/symbols.dart';
 import 'package:material_ui/material_ui.dart';
 
 class LocalSendLogo extends StatelessWidget {
@@ -8,7 +9,7 @@ class LocalSendLogo extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final logo = Icon(Icons.air_rounded, size: withText ? 78 : 128, color: Theme.of(context).colorScheme.primary);
+    final logo = Icon(Symbols.air_rounded, size: withText ? 78 : 128, color: Theme.of(context).colorScheme.primary);
 
     if (withText) {
       return Column(

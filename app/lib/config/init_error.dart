@@ -1,3 +1,5 @@
+// Modified by Cedarflake to identify Kaze in startup diagnostics.
+import 'package:localsend_app/gen/strings.g.dart';
 import 'package:localsend_app/util/native/platform_check.dart';
 import 'package:localsend_app/util/native/tray_helper.dart';
 import 'package:logging/logging.dart';
@@ -53,17 +55,17 @@ class _ErrorAppState extends State<_ErrorApp> {
   void initState() {
     super.initState();
 
-    _controller.text = 'Error: ${widget.error}\n\n${widget.stackTrace}';
+    _controller.text = '${t.general.error}\n${widget.error}\n\n${widget.stackTrace}';
     WidgetsBinding.instance.addPostFrameCallback((_) async {
       final info = await PackageInfo.fromPlatform();
-      _controller.text = 'LocalSend ${info.version} (${info.buildNumber})\n\nError: ${widget.error}\n\n${widget.stackTrace}';
+      _controller.text = 'Kaze ${info.version} (${info.buildNumber})\n\n${t.general.error}\n${widget.error}\n\n${widget.stackTrace}';
     });
   }
 
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: 'LocalSend: Error',
+      title: 'Cedarflake Kaze',
       debugShowCheckedModeBanner: false,
       home: Scaffold(
         body: TextFormField(

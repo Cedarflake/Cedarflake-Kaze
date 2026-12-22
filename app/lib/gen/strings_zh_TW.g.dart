@@ -218,7 +218,7 @@ class Translations$sendTab$zh_TW extends Translations$sendTab$en {
   @override
   String get scanning => '正在搜尋附近的裝置';
   @override
-  String get discoveryHint => '在另一部裝置開啟 Kaze 或 LocalSend，確保兩部裝置連上同一個 Wi-Fi 網路。';
+  String get discoveryHint => '請在兩台裝置上開啟 Kaze，並連上同一個區域網路。';
   @override
   String sendTo({required Object device}) => '傳送至 ${device}';
   @override
@@ -270,7 +270,7 @@ class Translations$sendTab$zh_TW extends Translations$sendTab$en {
   @override
   String get sendModeHelp => '說明';
   @override
-  String get help => '請確認目標裝置也已連線至相同的 Wi‑Fi 網路。';
+  String get help => '請確認兩台裝置連上同一個區域網路。';
   @override
   String get placeItems => '列出要分享的項目。';
 }
@@ -331,7 +331,7 @@ class Translations$networkInterfacesPage$zh_TW extends Translations$networkInter
   @override
   String get title => '網路介面';
   @override
-  String get info => 'Kaze 預設使用所有可用的網路介面，您可於此處排除不想使用的網路。您需要重新啟動伺服器以套用變更。';
+  String get info => 'Kaze 預設使用所有可用的網路。選取要排除的網路後，請重新啟動接收服務。';
   @override
   String get preview => '預覽';
   @override
@@ -358,7 +358,7 @@ class Translations$receiveHistoryPage$zh_TW extends Translations$receiveHistoryP
   @override
   String get hint => '收到的檔案和訊息會顯示在這裡';
   @override
-  String get disabledHint => '在設定中開啟儲存接收紀錄，即可記錄之後收到的內容';
+  String get disabledHint => '在設定的「接收」中開啟「儲存至歷史記錄」，即可記錄之後收到的內容。';
   @override
   late final Translations$receiveHistoryPage$entryActions$zh_TW entryActions = Translations$receiveHistoryPage$entryActions$zh_TW.internal(_root);
 }
@@ -462,7 +462,7 @@ class Translations$receiveOptionsPage$zh_TW extends Translations$receiveOptionsP
   @override
   String get destination => _root.settingsTab.receive.destination;
   @override
-  String get appDirectory => '(LocalSend 資料夾)';
+  String get appDirectory => '應用程式資料夾';
   @override
   String get saveToGallery => _root.settingsTab.receive.saveToGallery;
   @override
@@ -568,8 +568,7 @@ class Translations$aboutPage$zh_TW extends Translations$aboutPage$en {
   String get title => '關於 Kaze';
   @override
   List<String> get description => [
-    'Kaze 是一款免費的開源應用程式，可讓您透過區域網路與鄰近的裝置安全的分享檔案和訊息，無需網際網路連線。',
-    '此應用程式可在 Android、iOS、macOS、Windows 和 Linux 上使用。 您可以在官網首頁上找到所有下載選項。',
+    'Kaze 可在同一區域網路內的 Windows 電腦和 Android 裝置之間互傳檔案、資料夾和文字。無需帳號，也無需連上網際網路。',
   ];
   @override
   String get author => '作者';
@@ -579,6 +578,14 @@ class Translations$aboutPage$zh_TW extends Translations$aboutPage$en {
   String get packagers => '封裝人員';
   @override
   String get translators => '翻譯人員';
+  @override
+  String get licenses => '開放原始碼授權';
+  @override
+  String get diagnostics => '診斷';
+  @override
+  String get project => 'Kaze 專案首頁';
+  @override
+  String get credits => 'LocalSend 致謝';
 }
 
 // Path: donationPage
@@ -609,6 +616,14 @@ class Translations$changelogPage$zh_TW extends Translations$changelogPage$en {
   // Translations
   @override
   String get title => '變更記錄';
+  @override
+  String get preview => 'Kaze 預覽版';
+  @override
+  List<String> get highlights => [
+    '在 Windows 檔案總管指定下一批檔案的儲存位置。',
+    '透過 Android 分享選單，或在 Kaze 裡選取內容，一次傳送至多台裝置。',
+    '當來源和儲存位置都支援時，保留檔案原本的修改時間。',
+  ];
 }
 
 // Path: whatsNewPage
@@ -850,7 +865,7 @@ class Translations$sendTab$mobile$zh_TW extends Translations$sendTab$mobile$en {
   @override
   String get clear => '清除';
   @override
-  String get newDevice => '新裝置';
+  String get newDevice => '新增裝置';
   @override
   String get to => '傳送至';
   @override
@@ -860,11 +875,11 @@ class Translations$sendTab$mobile$zh_TW extends Translations$sendTab$mobile$en {
   @override
   String get browse => '瀏覽檔案';
   @override
-  String get browseHint => '在系統檔案管理員中多選';
+  String get browseHint => '在系統檔案管理員選取多個檔案';
   @override
   String get folder => '選擇資料夾';
   @override
-  String get folderHint => '傳送整個資料夾及其子資料夾';
+  String get folderHint => '包含子資料夾中的檔案';
   @override
   String get receive => '接收檔案？';
 }
@@ -1472,7 +1487,7 @@ class Translations$dialogs$localNetworkUnauthorized$zh_TW extends Translations$d
   @override
   String get title => _root.dialogs.noPermission.title;
   @override
-  String get description => '在未取得掃描區域網路權限的狀況下 Kaze 無法找到其他裝置，請在設定中授予此權限。';
+  String get description => '請在系統設定中允許 Kaze 存取區域網路，以便尋找附近的裝置。';
   @override
   String get gotoSettings => '設定';
 }
@@ -1610,11 +1625,11 @@ class Translations$dialogs$sendModeHelp$zh_TW extends Translations$dialogs$sendM
   @override
   String get title => '傳送模式';
   @override
-  String get single => '傳送檔案給單一接收者；檔案傳輸完成後，系統會清除選取項目。';
+  String get single => '傳送至一台裝置，完成後清除選取項目。';
   @override
-  String get multiple => '傳送檔案給多位接收者；檔案傳輸完成後，系統不會清除選取項目。';
+  String get multiple => '保留已選內容，方便繼續傳送至其他裝置。';
   @override
-  String get link => '未安裝 LocalSend 的接收者可以在瀏覽器中開啟連結，以下載選取的檔案。';
+  String get link => '分享連結後，同一區域網路中的使用者可以透過瀏覽器下載所選檔案。';
 }
 
 // Path: dialogs.zoom

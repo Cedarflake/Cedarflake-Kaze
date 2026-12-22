@@ -27,7 +27,7 @@
     "open": "Open",
     "queue": "Queue",
     "quickSave": "Quick Save",
-    "quickSaveFromFavorites": "Quick Save for \"Favorites\"",
+    "quickSaveFromFavorites": "Quick Save from favorites",
     "renamed": "Renamed",
     "reset": "Undo changes",
     "restart": "Restart",
@@ -59,14 +59,14 @@
       "chooseContent": "Choose content",
       "selected": "{n} selected",
       "clear": "Clear",
-      "newDevice": "New device",
+      "newDevice": "Add a device",
       "to": "Send to",
       "several": "Send to {n} devices",
       "link": "Link",
       "browse": "Browse files",
-      "browseHint": "Select files in the system file picker",
+      "browseHint": "Select multiple files in the system file picker",
       "folder": "Choose a folder",
-      "folderHint": "Include files and subfolders",
+      "folderHint": "Include files in subfolders",
       "receive": "Receive files?"
     },
     "ready": "Ready to receive",
@@ -74,21 +74,21 @@
     "chooseDevice": "Choose a device",
     "connectByIp": "Connect by IP",
     "scanning": "Looking for nearby devices…",
-    "discoveryHint": "Open Kaze or LocalSend on the other device and connect both devices to the same Wi-Fi network.",
+    "discoveryHint": "Open Kaze on both devices and connect them to the same network.",
     "sendTo": "Send to {device}",
     "ipSuffix": "Last octet",
     "dropHere": "Drop files or folders here",
     "selectFiles": "Select files",
     "receiveHere": "Receive next batch here",
-    "currentBatch": "Received this time",
-    "nextBatch": "Next batch",
+    "currentBatch": "Last received",
+    "nextBatch": "The next batch will be saved to",
     "invalidFolder": "Choose one existing folder for the next transfer.",
     "shareFailed": "Some shared files could not be opened. Select them again in Kaze.",
     "cameraFailed": "Could not take a photo. Try again or choose one from Albums.",
     "transfers": "Transfers",
     "chooseContent": "Choose what to send",
     "transfer": "Transfer",
-    "attribution": "This version of Kaze is maintained by Cedarflake and based on LocalSend.",
+    "attribution": "Cedarflake maintains Kaze independently. It is based on LocalSend.",
     "title": "Send",
     "selection": {
       "pending": "Ready to send",
@@ -118,7 +118,7 @@
     "nearbyDevices": "Nearby devices",
     "thisDevice": "This Device",
     "scan": "Search devices",
-    "manualSending": "Manual sending",
+    "manualSending": "Send manually",
     "sendMode": "Send mode",
     "sendModes": {
       "single": "Single recipient",
@@ -126,7 +126,7 @@
       "link": "Share via link"
     },
     "sendModeHelp": "Explanation",
-    "help": "Please ensure that the desired target is also on the same Wi-Fi network.",
+    "help": "Check that both devices are on the same network.",
     "placeItems": "Place items to share."
   },
   "settingsTab": {
@@ -182,7 +182,7 @@
     },
     "network": {
       "title": "Network",
-      "needRestart": "Restart to apply changes",
+      "needRestart": "Restart the receiver to apply changes",
       "server": "File receiver",
       "alias": "Device name",
       "deviceType": "Device type",
@@ -239,7 +239,7 @@
   },
   "networkInterfacesPage": {
     "title": "Network Interfaces",
-    "info": "By default, Kaze uses all available network interfaces. You can exclude unwanted networks here. You need to restart the server to apply the changes.",
+    "info": "Kaze uses all available networks by default. Choose which ones to exclude, then restart the receiver to apply your changes.",
     "preview": "Preview",
     "whitelist": "Whitelist",
     "blacklist": "Blacklist"
@@ -248,7 +248,7 @@
     "title": "History",
     "openFolder": "Open folder",
     "deleteHistory": "Delete history",
-    "empty": "No files received yet",
+    "empty": "Nothing received yet",
     "hint": "Files and messages you receive will appear here.",
     "disabledHint": "Turn on “Save to history” in Settings to keep a record of new transfers.",
     "entryActions": {
@@ -313,7 +313,7 @@
   "receiveOptionsPage": {
     "title": "Options",
     "destination": "@:settingsTab.receive.destination",
-    "appDirectory": "(LocalSend folder)",
+    "appDirectory": "App folder",
     "saveToGallery": "@:settingsTab.receive.saveToGallery",
     "saveToGalleryOff": "Turned off automatically because there are folders."
   },
@@ -374,13 +374,16 @@
   "aboutPage": {
     "title": "About Kaze",
     "description": [
-      "Kaze is a free, open-source app that allows you to securely share files and messages with nearby devices over your local network without needing an internet connection.",
-      "This app is available on Android, iOS, macOS, Windows and Linux. You can find all download options on the official homepage."
+      "Kaze sends files, folders and text between Windows and Android devices on the same local network. You don’t need an account or an internet connection."
     ],
     "author": "Author",
     "contributors": "Contributors",
     "packagers": "Packagers",
-    "translators": "Translators"
+    "translators": "Translators",
+    "licenses": "Open source licenses",
+    "diagnostics": "Diagnostics",
+    "project": "Kaze on GitHub",
+    "credits": "LocalSend credits"
   },
   "donationPage": {
     "title": "Donate",
@@ -390,7 +393,13 @@
     "restore": "Restore purchase"
   },
   "changelogPage": {
-    "title": "Changelog"
+    "title": "Changelog",
+    "preview": "Kaze preview",
+    "highlights": [
+      "Choose a folder in File Explorer to receive the next batch of files.",
+      "Share from an Android app or select files in Kaze and send them to several devices.",
+      "Kaze preserves the original modification time when the source and destination support it."
+    ]
   },
   "whatsNewPage": {
     "title": "What's new in {version}",
@@ -543,7 +552,7 @@
     },
     "localNetworkUnauthorized": {
       "title": "@:dialogs.noPermission.title",
-      "description": "Kaze can't find other devices without having the permission to scan the local network. Please grant this permission in the settings.",
+      "description": "Allow Kaze to access the local network in your device settings to find nearby devices.",
       "gotoSettings": "Settings"
     },
     "messageInput": {
@@ -580,7 +589,7 @@
     "quickSaveFromFavoritesNotice": {
       "title": "@:general.quickSaveFromFavorites",
       "content": [
-        "File requests are now accepted automatically from devices in your favorites list."
+        "Kaze will automatically accept files from devices in your favorites."
       ]
     },
     "pin": {
@@ -588,9 +597,9 @@
     },
     "sendModeHelp": {
       "title": "Send modes",
-      "single": "Sends files to one recipient. Selection will be cleared after finished files transfer.",
-      "multiple": "Sends files to multiple recipients. Selection will not be cleared after finished files transfer.",
-      "link": "Recipients who do not have LocalSend installed can download the selected files by opening the link in their browser."
+      "single": "Send to one device and clear the selection when the transfer finishes.",
+      "multiple": "Keep the selection so you can send it to more devices.",
+      "link": "Share a link so someone on the same network can download the selected files in a browser."
     },
     "zoom": {
       "title": "Enlarge link"

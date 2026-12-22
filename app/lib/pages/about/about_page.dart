@@ -6,6 +6,7 @@ import 'package:localsend_app/pages/debug/debug_page.dart';
 import 'package:localsend_app/util/i18n.dart';
 import 'package:localsend_app/widget/local_send_logo.dart';
 import 'package:localsend_app/widget/responsive_list_view.dart';
+import 'package:material_symbols_icons/symbols.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:routerino/routerino.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -23,7 +24,6 @@ class AboutPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final primaryColor = Theme.of(context).colorScheme.primary;
     return Scaffold(
       appBar: AppBar(
         title: Text(t.aboutPage.title),
@@ -33,151 +33,140 @@ class AboutPage extends StatelessWidget {
         children: [
           const SizedBox(height: 20),
           const LocalSendLogo(withText: true),
+          const SizedBox(height: 16),
+          Text(t.aboutPage.description.join('\n\n'), textAlign: TextAlign.center),
+          const SizedBox(height: 12),
+          Wrap(
+            alignment: WrapAlignment.center,
+            spacing: 12,
+            children: [
+              TextButton(
+                onPressed: () async {
+                  await launchUrl(Uri.parse('https://github.com/Cedarflake/Cedarflake-Kaze'), mode: LaunchMode.externalApplication);
+                },
+                child: Text(t.aboutPage.project),
+              ),
+              TextButton(
+                onPressed: () => context.push(() => const LicensePage(applicationName: 'Cedarflake Kaze')),
+                child: Text(t.aboutPage.licenses),
+              ),
+            ],
+          ),
+          const SizedBox(height: 20),
           Text(t.sendTab.attribution, textAlign: TextAlign.center),
-          const Text(
-            'LocalSend © 2022–2026 Tien Nam Do · Apache-2.0',
-            textAlign: TextAlign.center,
+          const Text('LocalSend © 2022–2026 Tien Nam Do · Apache-2.0', textAlign: TextAlign.center),
+          const SizedBox(height: 12),
+          ExpansionTile(
+            title: Text(t.aboutPage.credits),
+            expandedCrossAxisAlignment: CrossAxisAlignment.stretch,
+            childrenPadding: const EdgeInsets.all(16),
+            children: const [_Credits()],
           ),
-          const SizedBox(height: 10),
-          Center(
-            child: TextButton(
-              onPressed: () async {
-                await launchUrl(Uri.parse('https://github.com/Cedarflake/Cedarflake-Kaze'));
-              },
-              child: const Text('Cedarflake / Cedarflake-Kaze'),
-            ),
-          ),
-          const SizedBox(height: 10),
-          Text(t.aboutPage.description.join('\n\n')),
-          const SizedBox(height: 20),
-          Text(t.aboutPage.author, style: const TextStyle(fontWeight: FontWeight.bold)),
-          Text.rich(
-            _buildContributor(
-              label: 'Tien Nam Do (@Tienisto)',
-              primaryColor: primaryColor,
-            ),
-          ),
-          const SizedBox(height: 20),
-          Text(t.aboutPage.contributors, style: const TextStyle(fontWeight: FontWeight.bold)),
-          ..._contributors.map((contributor) {
-            return Text.rich(
-              _buildContributor(
-                label: contributor,
-                primaryColor: primaryColor,
-              ),
-            );
-          }),
-          const SizedBox(height: 20),
-          Text(t.aboutPage.packagers, style: const TextStyle(fontWeight: FontWeight.bold)),
-          Table(
-            columnWidths: const {
-              0: IntrinsicColumnWidth(),
-              1: FlexColumnWidth(),
-            },
-            children: [
-              ..._packagers.entries.map(
-                (e) => TableRow(
-                  children: [
-                    Padding(
-                      padding: const EdgeInsets.only(right: 10),
-                      child: Text(e.key),
-                    ),
-                    Text.rich(
-                      TextSpan(
-                        children: e.value.mapIndexed(
-                          (index, translator) {
-                            return _buildContributor(
-                              label: translator,
-                              primaryColor: primaryColor,
-                              newLine: index != 0,
-                            );
-                          },
-                        ).toList(),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 20),
-          Text(t.aboutPage.translators, style: const TextStyle(fontWeight: FontWeight.bold)),
-          Table(
-            columnWidths: const {
-              0: IntrinsicColumnWidth(),
-              1: FlexColumnWidth(),
-            },
-            children: [
-              ..._translators.entries.map(
-                (e) => TableRow(
-                  children: [
-                    Padding(
-                      padding: const EdgeInsets.only(right: 10),
-                      child: Text(e.key.getLocaleName()),
-                    ),
-                    Text.rich(
-                      TextSpan(
-                        children: e.value.mapIndexed(
-                          (index, translator) {
-                            return _buildContributor(
-                              label: translator,
-                              primaryColor: primaryColor,
-                              newLine: index != 0,
-                            );
-                          },
-                        ).toList(),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 20),
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              TextButton(
-                onPressed: () async {
-                  await launchUrl(Uri.parse('https://localsend.org'));
-                },
-                child: const Text('LocalSend'),
-              ),
-              TextButton(
-                onPressed: () async {
-                  await launchUrl(Uri.parse('https://github.com/localsend/localsend'), mode: LaunchMode.externalApplication);
-                },
-                child: const Text('LocalSend (GitHub)'),
-              ),
-              TextButton(
-                onPressed: () async {
-                  await launchUrl(Uri.parse('https://codeberg.org/localsend/localsend'), mode: LaunchMode.externalApplication);
-                },
-                child: const Text('Source Code (Codeberg)'),
-              ),
-              TextButton(
-                onPressed: () async {
-                  await launchUrl(Uri.parse('https://www.apache.org/licenses/LICENSE-2.0'));
-                },
-                child: const Text('Apache License 2.0'),
-              ),
-              TextButton(
-                onPressed: () async {
-                  await context.push(() => const LicensePage());
-                },
-                child: const Text('License Notices'),
-              ),
-              TextButton(
-                onPressed: () async {
-                  await context.push(() => const DebugPage());
-                },
-                child: const Text('Debugging'),
-              ),
-            ],
+          ListTile(
+            title: Text(t.aboutPage.diagnostics),
+            trailing: const Icon(Symbols.chevron_right_rounded),
+            onTap: () => context.push(() => const DebugPage()),
           ),
           const SizedBox(height: 50),
         ],
       ),
+    );
+  }
+}
+
+class _Credits extends StatelessWidget {
+  const _Credits();
+
+  @override
+  Widget build(BuildContext context) {
+    final primaryColor = Theme.of(context).colorScheme.primary;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(t.aboutPage.author, style: const TextStyle(fontWeight: FontWeight.bold)),
+        Text.rich(
+          _buildContributor(
+            label: 'Tien Nam Do (@Tienisto)',
+            primaryColor: primaryColor,
+          ),
+        ),
+        const SizedBox(height: 20),
+        Text(t.aboutPage.contributors, style: const TextStyle(fontWeight: FontWeight.bold)),
+        ..._contributors.map((contributor) {
+          return Text.rich(
+            _buildContributor(
+              label: contributor,
+              primaryColor: primaryColor,
+            ),
+          );
+        }),
+        const SizedBox(height: 20),
+        Text(t.aboutPage.packagers, style: const TextStyle(fontWeight: FontWeight.bold)),
+        Table(
+          columnWidths: const {
+            0: IntrinsicColumnWidth(),
+            1: FlexColumnWidth(),
+          },
+          children: [
+            ..._packagers.entries.map(
+              (e) => TableRow(
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.only(right: 10),
+                    child: Text(e.key),
+                  ),
+                  Text.rich(
+                    TextSpan(
+                      children: e.value.mapIndexed(
+                        (index, translator) {
+                          return _buildContributor(
+                            label: translator,
+                            primaryColor: primaryColor,
+                            newLine: index != 0,
+                          );
+                        },
+                      ).toList(),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 20),
+        Text(t.aboutPage.translators, style: const TextStyle(fontWeight: FontWeight.bold)),
+        Table(
+          columnWidths: const {
+            0: IntrinsicColumnWidth(),
+            1: FlexColumnWidth(),
+          },
+          children: [
+            ..._translators.entries.map(
+              (e) => TableRow(
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.only(right: 10),
+                    child: Text(e.key.getLocaleName()),
+                  ),
+                  Text.rich(
+                    TextSpan(
+                      children: e.value.mapIndexed(
+                        (index, translator) {
+                          return _buildContributor(
+                            label: translator,
+                            primaryColor: primaryColor,
+                            newLine: index != 0,
+                          );
+                        },
+                      ).toList(),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ],
     );
   }
 }

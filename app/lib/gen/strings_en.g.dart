@@ -161,8 +161,8 @@ class Translations$general$en {
   /// en: 'Quick Save'
   String get quickSave => 'Quick Save';
 
-  /// en: 'Quick Save for "Favorites"'
-  String get quickSaveFromFavorites => 'Quick Save for "Favorites"';
+  /// en: 'Quick Save from favorites'
+  String get quickSaveFromFavorites => 'Quick Save from favorites';
 
   /// en: 'Renamed'
   String get renamed => 'Renamed';
@@ -240,8 +240,8 @@ class Translations$sendTab$en {
   /// en: 'Looking for nearby devices…'
   String get scanning => 'Looking for nearby devices…';
 
-  /// en: 'Open Kaze or LocalSend on the other device and connect both devices to the same Wi-Fi network.'
-  String get discoveryHint => 'Open Kaze or LocalSend on the other device and connect both devices to the same Wi-Fi network.';
+  /// en: 'Open Kaze on both devices and connect them to the same network.'
+  String get discoveryHint => 'Open Kaze on both devices and connect them to the same network.';
 
   /// en: 'Send to {device}'
   String sendTo({required Object device}) => 'Send to ${device}';
@@ -258,11 +258,11 @@ class Translations$sendTab$en {
   /// en: 'Receive next batch here'
   String get receiveHere => 'Receive next batch here';
 
-  /// en: 'Received this time'
-  String get currentBatch => 'Received this time';
+  /// en: 'Last received'
+  String get currentBatch => 'Last received';
 
-  /// en: 'Next batch'
-  String get nextBatch => 'Next batch';
+  /// en: 'The next batch will be saved to'
+  String get nextBatch => 'The next batch will be saved to';
 
   /// en: 'Choose one existing folder for the next transfer.'
   String get invalidFolder => 'Choose one existing folder for the next transfer.';
@@ -282,8 +282,8 @@ class Translations$sendTab$en {
   /// en: 'Transfer'
   String get transfer => 'Transfer';
 
-  /// en: 'This version of Kaze is maintained by Cedarflake and based on LocalSend.'
-  String get attribution => 'This version of Kaze is maintained by Cedarflake and based on LocalSend.';
+  /// en: 'Cedarflake maintains Kaze independently. It is based on LocalSend.'
+  String get attribution => 'Cedarflake maintains Kaze independently. It is based on LocalSend.';
 
   /// en: 'Send'
   String get title => 'Send';
@@ -303,8 +303,8 @@ class Translations$sendTab$en {
   /// en: 'Search devices'
   String get scan => 'Search devices';
 
-  /// en: 'Manual sending'
-  String get manualSending => 'Manual sending';
+  /// en: 'Send manually'
+  String get manualSending => 'Send manually';
 
   /// en: 'Send mode'
   String get sendMode => 'Send mode';
@@ -314,8 +314,8 @@ class Translations$sendTab$en {
   /// en: 'Explanation'
   String get sendModeHelp => 'Explanation';
 
-  /// en: 'Please ensure that the desired target is also on the same Wi-Fi network.'
-  String get help => 'Please ensure that the desired target is also on the same Wi-Fi network.';
+  /// en: 'Check that both devices are on the same network.'
+  String get help => 'Check that both devices are on the same network.';
 
   /// en: 'Place items to share.'
   String get placeItems => 'Place items to share.';
@@ -378,9 +378,8 @@ class Translations$networkInterfacesPage$en {
   /// en: 'Network Interfaces'
   String get title => 'Network Interfaces';
 
-  /// en: 'By default, Kaze uses all available network interfaces. You can exclude unwanted networks here. You need to restart the server to apply the changes.'
-  String get info =>
-      'By default, Kaze uses all available network interfaces. You can exclude unwanted networks here. You need to restart the server to apply the changes.';
+  /// en: 'Kaze uses all available networks by default. Choose which ones to exclude, then restart the receiver to apply your changes.'
+  String get info => 'Kaze uses all available networks by default. Choose which ones to exclude, then restart the receiver to apply your changes.';
 
   /// en: 'Preview'
   String get preview => 'Preview';
@@ -409,8 +408,8 @@ class Translations$receiveHistoryPage$en {
   /// en: 'Delete history'
   String get deleteHistory => 'Delete history';
 
-  /// en: 'No files received yet'
-  String get empty => 'No files received yet';
+  /// en: 'Nothing received yet'
+  String get empty => 'Nothing received yet';
 
   /// en: 'Files and messages you receive will appear here.'
   String get hint => 'Files and messages you receive will appear here.';
@@ -536,8 +535,8 @@ class Translations$receiveOptionsPage$en {
   /// en: 'Save to folder'
   String get destination => _root.settingsTab.receive.destination;
 
-  /// en: '(LocalSend folder)'
-  String get appDirectory => '(LocalSend folder)';
+  /// en: 'App folder'
+  String get appDirectory => 'App folder';
 
   /// en: 'Save media to gallery'
   String get saveToGallery => _root.settingsTab.receive.saveToGallery;
@@ -667,8 +666,7 @@ class Translations$aboutPage$en {
   String get title => 'About Kaze';
 
   List<String> get description => [
-    'Kaze is a free, open-source app that allows you to securely share files and messages with nearby devices over your local network without needing an internet connection.',
-    'This app is available on Android, iOS, macOS, Windows and Linux. You can find all download options on the official homepage.',
+    'Kaze sends files, folders and text between Windows and Android devices on the same local network. You don’t need an account or an internet connection.',
   ];
 
   /// en: 'Author'
@@ -682,6 +680,18 @@ class Translations$aboutPage$en {
 
   /// en: 'Translators'
   String get translators => 'Translators';
+
+  /// en: 'Open source licenses'
+  String get licenses => 'Open source licenses';
+
+  /// en: 'Diagnostics'
+  String get diagnostics => 'Diagnostics';
+
+  /// en: 'Kaze on GitHub'
+  String get project => 'Kaze on GitHub';
+
+  /// en: 'LocalSend credits'
+  String get credits => 'LocalSend credits';
 }
 
 // Path: donationPage
@@ -718,6 +728,15 @@ class Translations$changelogPage$en {
 
   /// en: 'Changelog'
   String get title => 'Changelog';
+
+  /// en: 'Kaze preview'
+  String get preview => 'Kaze preview';
+
+  List<String> get highlights => [
+    'Choose a folder in File Explorer to receive the next batch of files.',
+    'Share from an Android app or select files in Kaze and send them to several devices.',
+    'Kaze preserves the original modification time when the source and destination support it.',
+  ];
 }
 
 // Path: whatsNewPage
@@ -1068,8 +1087,8 @@ class Translations$sendTab$mobile$en {
   /// en: 'Clear'
   String get clear => 'Clear';
 
-  /// en: 'New device'
-  String get newDevice => 'New device';
+  /// en: 'Add a device'
+  String get newDevice => 'Add a device';
 
   /// en: 'Send to'
   String get to => 'Send to';
@@ -1083,14 +1102,14 @@ class Translations$sendTab$mobile$en {
   /// en: 'Browse files'
   String get browse => 'Browse files';
 
-  /// en: 'Select files in the system file picker'
-  String get browseHint => 'Select files in the system file picker';
+  /// en: 'Select multiple files in the system file picker'
+  String get browseHint => 'Select multiple files in the system file picker';
 
   /// en: 'Choose a folder'
   String get folder => 'Choose a folder';
 
-  /// en: 'Include files and subfolders'
-  String get folderHint => 'Include files and subfolders';
+  /// en: 'Include files in subfolders'
+  String get folderHint => 'Include files in subfolders';
 
   /// en: 'Receive files?'
   String get receive => 'Receive files?';
@@ -1270,7 +1289,7 @@ class Translations$settingsTab$receive$en {
   /// en: 'Quick Save'
   String get quickSave => _root.general.quickSave;
 
-  /// en: 'Quick Save for "Favorites"'
+  /// en: 'Quick Save from favorites'
   String get quickSaveFromFavorites => _root.general.quickSaveFromFavorites;
 
   /// en: 'Require PIN'
@@ -1324,8 +1343,8 @@ class Translations$settingsTab$network$en {
   /// en: 'Network'
   String get title => 'Network';
 
-  /// en: 'Restart to apply changes'
-  String get needRestart => 'Restart to apply changes';
+  /// en: 'Restart the receiver to apply changes'
+  String get needRestart => 'Restart the receiver to apply changes';
 
   /// en: 'File receiver'
   String get server => 'File receiver';
@@ -1847,9 +1866,8 @@ class Translations$dialogs$localNetworkUnauthorized$en {
   /// en: 'No permission'
   String get title => _root.dialogs.noPermission.title;
 
-  /// en: 'Kaze can't find other devices without having the permission to scan the local network. Please grant this permission in the settings.'
-  String get description =>
-      'Kaze can\'t find other devices without having the permission to scan the local network. Please grant this permission in the settings.';
+  /// en: 'Allow Kaze to access the local network in your device settings to find nearby devices.'
+  String get description => 'Allow Kaze to access the local network in your device settings to find nearby devices.';
 
   /// en: 'Settings'
   String get gotoSettings => 'Settings';
@@ -1977,11 +1995,11 @@ class Translations$dialogs$quickSaveFromFavoritesNotice$en {
 
   // Translations
 
-  /// en: 'Quick Save for "Favorites"'
+  /// en: 'Quick Save from favorites'
   String get title => _root.general.quickSaveFromFavorites;
 
   List<String> get content => [
-    'File requests are now accepted automatically from devices in your favorites list.',
+    'Kaze will automatically accept files from devices in your favorites.',
   ];
 }
 
@@ -2008,14 +2026,14 @@ class Translations$dialogs$sendModeHelp$en {
   /// en: 'Send modes'
   String get title => 'Send modes';
 
-  /// en: 'Sends files to one recipient. Selection will be cleared after finished files transfer.'
-  String get single => 'Sends files to one recipient. Selection will be cleared after finished files transfer.';
+  /// en: 'Send to one device and clear the selection when the transfer finishes.'
+  String get single => 'Send to one device and clear the selection when the transfer finishes.';
 
-  /// en: 'Sends files to multiple recipients. Selection will not be cleared after finished files transfer.'
-  String get multiple => 'Sends files to multiple recipients. Selection will not be cleared after finished files transfer.';
+  /// en: 'Keep the selection so you can send it to more devices.'
+  String get multiple => 'Keep the selection so you can send it to more devices.';
 
-  /// en: 'Recipients who do not have LocalSend installed can download the selected files by opening the link in their browser.'
-  String get link => 'Recipients who do not have LocalSend installed can download the selected files by opening the link in their browser.';
+  /// en: 'Share a link so someone on the same network can download the selected files in a browser.'
+  String get link => 'Share a link so someone on the same network can download the selected files in a browser.';
 }
 
 // Path: dialogs.zoom

@@ -1,3 +1,4 @@
+// Modified by Cedarflake for the Kaze preview and release notes.
 import 'package:flutter/services.dart' show rootBundle;
 import 'package:localsend_app/gen/assets.gen.dart';
 import 'package:localsend_app/gen/strings.g.dart';
@@ -22,6 +23,20 @@ class ChangelogPage extends StatelessWidget {
             return Container();
           }
           final releases = parseChangelog(data.data!);
+          if (releases.isEmpty) {
+            return ResponsiveListView(
+              padding: const EdgeInsets.all(16),
+              children: [
+                Text(t.changelogPage.preview, style: Theme.of(context).textTheme.titleLarge),
+                const SizedBox(height: 12),
+                for (final change in t.changelogPage.highlights)
+                  Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 8),
+                    child: Text(change, style: Theme.of(context).textTheme.bodyLarge),
+                  ),
+              ],
+            );
+          }
           return ResponsiveListView.builder(
             padding: const EdgeInsets.all(15),
             itemCount: releases.length,

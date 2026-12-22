@@ -220,7 +220,7 @@ class Translations$sendTab$zh_CN extends Translations$sendTab$en {
   @override
   String get scanning => '正在查找附近的设备';
   @override
-  String get discoveryHint => '在另一台设备上打开 Kaze 或 LocalSend，确保两台设备连接同一 Wi-Fi。';
+  String get discoveryHint => '请在两台设备上打开 Kaze，并连接同一个局域网。';
   @override
   String sendTo({required Object device}) => '发送到 ${device}';
   @override
@@ -272,7 +272,7 @@ class Translations$sendTab$zh_CN extends Translations$sendTab$en {
   @override
   String get sendModeHelp => '提示';
   @override
-  String get help => '请确保目标连接到同一个 Wi‑Fi 网络。';
+  String get help => '请确认两台设备连接了同一个局域网。';
   @override
   String get placeItems => '松开即可添加到待发送列表';
 }
@@ -333,7 +333,7 @@ class Translations$networkInterfacesPage$zh_CN extends Translations$networkInter
   @override
   String get title => '网络接口';
   @override
-  String get info => '默认情况下，Kaze 使用所有可用的网络接口。您可以在此处排除不需要的网络接口。您需要重新启动服务器以应用更改。';
+  String get info => 'Kaze 默认使用所有可用网络。选择要排除的网络后，重启接收服务即可生效。';
   @override
   String get preview => '预览';
   @override
@@ -464,7 +464,7 @@ class Translations$receiveOptionsPage$zh_CN extends Translations$receiveOptionsP
   @override
   String get destination => _root.settingsTab.receive.destination;
   @override
-  String get appDirectory => '(LocalSend 文件夹)';
+  String get appDirectory => '应用文件夹';
   @override
   String get saveToGallery => _root.settingsTab.receive.saveToGallery;
   @override
@@ -570,8 +570,7 @@ class Translations$aboutPage$zh_CN extends Translations$aboutPage$en {
   String get title => '关于 Kaze';
   @override
   List<String> get description => [
-    'Kaze 是一款免费的开源应用程序，可让您通过本地网络与附近的设备安全地分享文件和信息，而无需互联网连接。',
-    '本程序可在 Android、iOS、macOS、Windows 和 Linux 上使用。您可以在官方主页找到所有下载选项。',
+    'Kaze 可以在同一局域网内的 Windows 电脑和 Android 设备之间传送文件、文件夹和文本。无需账号，也无需连接互联网。',
   ];
   @override
   String get author => '作者';
@@ -581,6 +580,14 @@ class Translations$aboutPage$zh_CN extends Translations$aboutPage$en {
   String get packagers => '打包者';
   @override
   String get translators => '翻译者';
+  @override
+  String get licenses => '开源许可';
+  @override
+  String get diagnostics => '诊断';
+  @override
+  String get project => 'Kaze 项目主页';
+  @override
+  String get credits => 'LocalSend 致谢';
 }
 
 // Path: donationPage
@@ -611,6 +618,14 @@ class Translations$changelogPage$zh_CN extends Translations$changelogPage$en {
   // Translations
   @override
   String get title => '更新日志';
+  @override
+  String get preview => 'Kaze 预览版';
+  @override
+  List<String> get highlights => [
+    '在 Windows 文件资源管理器中为下一批文件指定保存位置。',
+    '从 Android 的分享菜单发送，或在 Kaze 里选择内容，一次发给多台设备。',
+    '当来源和保存位置都支持时，保留文件原来的修改时间。',
+  ];
 }
 
 // Path: whatsNewPage
@@ -933,7 +948,7 @@ class Translations$sendTab$mobile$zh_CN extends Translations$sendTab$mobile$en {
   @override
   String get clear => '清空';
   @override
-  String get newDevice => '新设备';
+  String get newDevice => '添加设备';
   @override
   String get to => '发送到';
   @override
@@ -943,11 +958,11 @@ class Translations$sendTab$mobile$zh_CN extends Translations$sendTab$mobile$en {
   @override
   String get browse => '浏览文件';
   @override
-  String get browseHint => '在系统文件管理器中多选';
+  String get browseHint => '在系统文件管理器中选择多个文件';
   @override
   String get folder => '选择文件夹';
   @override
-  String get folderHint => '发送整个文件夹及其子文件夹';
+  String get folderHint => '包含子文件夹中的文件';
   @override
   String get receive => '接收文件？';
 }
@@ -1555,7 +1570,7 @@ class Translations$dialogs$localNetworkUnauthorized$zh_CN extends Translations$d
   @override
   String get title => _root.dialogs.noPermission.title;
   @override
-  String get description => 'Kaze 在没有扫描本地网络的权限的情况下无法找到其他设备。请在设置中授予此权限。';
+  String get description => '请在系统设置中允许 Kaze 访问局域网，以便查找附近的设备。';
   @override
   String get gotoSettings => '设置';
 }
@@ -1668,7 +1683,7 @@ class Translations$dialogs$quickSaveFromFavoritesNotice$zh_CN extends Translatio
   String get title => _root.general.quickSaveFromFavorites;
   @override
   List<String> get content => [
-    '当前会自动接受收藏夹中设备的文件请求。',
+    'Kaze 会自动接收来自收藏设备的文件。',
   ];
 }
 
@@ -1693,11 +1708,11 @@ class Translations$dialogs$sendModeHelp$zh_CN extends Translations$dialogs$sendM
   @override
   String get title => '发送模式';
   @override
-  String get single => '发送文件给一个接收者。已选择的文件在发送后会取消选择。';
+  String get single => '发送给一台设备，传输完成后清空选择。';
   @override
-  String get multiple => '发送文件给多个接收者。已选择的文件在发送后不会取消选择。';
+  String get multiple => '保留已选内容，方便继续发给其他设备。';
   @override
-  String get link => '未安装 LocalSend 的接收者可以在浏览器中打开链接以下载选中的文件。';
+  String get link => '分享链接后，同一局域网内的人可以用浏览器下载所选文件。';
 }
 
 // Path: dialogs.zoom

@@ -27,7 +27,7 @@
     "open": "開啟",
     "queue": "佇列",
     "quickSave": "自動儲存",
-    "quickSaveFromFavorites": "自動儲存已收藏裝置 send 過嚟嘅檔案",
+    "quickSaveFromFavorites": "自動儲存來自已收藏裝置的檔案",
     "renamed": "改咗名",
     "reset": "重設",
     "restart": "重新啟動",
@@ -44,7 +44,7 @@
     "title": "@:settingsTab.receive.title",
     "infoBox": {
       "ip": "IP：",
-      "port": "Port：",
+      "port": "連接埠：",
       "alias": "名："
     },
     "quickSave": {
@@ -52,21 +52,21 @@
       "favorites": "只限已收藏裝置",
       "on": "所有裝置"
     },
-    "link": "用 link 接收"
+    "link": "透過連結接收"
   },
   "sendTab": {
     "mobile": {
       "chooseContent": "選擇內容",
       "selected": "已選 {n} 項",
       "clear": "清除",
-      "newDevice": "新裝置",
+      "newDevice": "新增裝置",
       "to": "傳送至",
       "several": "傳送至 {n} 部裝置",
       "link": "連結",
       "browse": "瀏覽檔案",
-      "browseHint": "在系統檔案管理員中多選",
+      "browseHint": "喺系統檔案管理員揀選多個檔案",
       "folder": "選擇資料夾",
-      "folderHint": "傳送整個資料夾及其子資料夾",
+      "folderHint": "包括子資料夾內嘅檔案",
       "receive": "接收檔案？"
     },
     "ready": "可以接收檔案",
@@ -74,7 +74,7 @@
     "chooseDevice": "揀選接收裝置",
     "connectByIp": "透過 IP 位址連接",
     "scanning": "正在搜尋附近的裝置",
-    "discoveryHint": "在另一部裝置開啟 Kaze 或 LocalSend，確保兩部裝置連接同一個 Wi-Fi 網絡。",
+    "discoveryHint": "請喺兩部裝置開啟 Kaze，並連接同一個區域網絡。",
     "sendTo": "傳送至 {device}",
     "ipSuffix": "IP 末段",
     "dropHere": "將檔案或資料夾拖到呢度",
@@ -123,10 +123,10 @@
     "sendModes": {
       "single": "單一接收者",
       "multiple": "多個接收者",
-      "link": "用 link 分享"
+      "link": "透過連結分享"
     },
     "sendModeHelp": "説明",
-    "help": "請確保目標裝置駁緊同一個 Wi‑Fi 網絡。",
+    "help": "請確認兩部裝置連接同一個區域網絡。",
     "placeItems": "將要分享嘅檔案拉過嚟呢度。"
   },
   "settingsTab": {
@@ -171,21 +171,21 @@
       "autoFinish": "完成後自動關閉傳輸畫面",
       "destination": "儲存位置",
       "downloads": "下載資料夾",
-      "saveToGallery": "Save 落相簿",
-      "saveToHistory": "Save 去歷史紀錄",
-      "verifyChecksums": "接收檔案嗰陣驗證 checksum"
+      "saveToGallery": "儲存到相簿",
+      "saveToHistory": "儲存到歷史記錄",
+      "verifyChecksums": "接收檔案時驗證校驗碼"
     },
     "send": {
       "title": "傳送",
-      "shareViaLinkAutoAccept": "用 link 分享檔案嗰陣自動接收",
-      "createChecksums": "傳送檔案嗰陣建立 checksum",
+      "shareViaLinkAutoAccept": "透過連結分享時自動接受下載要求",
+      "createChecksums": "傳送檔案時建立校驗碼",
       "@info": "Translating to 接收 rather than 接受 is intentional to reflect the actual usage."
     },
     "network": {
       "title": "網絡",
       "needRestart": "重新啟動接收服務後生效",
       "server": "接收服務",
-      "alias": "名",
+      "alias": "裝置名稱",
       "deviceType": "裝置類型",
       "deviceTypes": {
         "mobile": "流動裝置",
@@ -195,7 +195,7 @@
         "server": "伺服器"
       },
       "deviceModel": "裝置型號",
-      "port": "Port",
+      "port": "連接埠",
       "network": "網絡",
       "networkOptions": {
         "all": "全部",
@@ -205,7 +205,7 @@
       "invalidTimeout": "請輸入大於 0 嘅整數，單位係毫秒。",
       "useSystemName": "用系統名稱",
       "generateRandomAlias": "產生裝置名稱",
-      "portWarning": "改 port 嘅話其他裝置有機會偵測唔到你。（預設：{defaultPort}）",
+      "portWarning": "更改連接埠後，其他裝置可能搵唔到你。預設連接埠為 {defaultPort}。",
       "encryption": "加密傳送",
       "multicastGroup": "多播 IP 地址",
       "multicastGroupWarning": "用自訂多播地址嘅話其他裝置有機會偵測唔到你。（預設：{defaultMulticast}）"
@@ -221,26 +221,26 @@
   },
   "troubleshootPage": {
     "title": "疑難排解",
-    "subTitle": "個 app 唔 work？你可以喺度揾到一啲常見問題嘅解決辦法。",
+    "subTitle": "傳送或接收遇到問題？試下以下方法。",
     "solution": "解決辦法：",
     "fixButton": "自動修復",
     "firewall": {
-      "symptom": "我 send 到嘢但係接收唔到。",
-      "solution": "應該係防火牆嘅問題，可以透過允許接受 port {port} 嘅連線（UDP 同 TCP）嚟解決。",
+      "symptom": "可以傳送，但接收唔到檔案。",
+      "solution": "請檢查防火牆有冇允許 Kaze 喺連接埠 {port} 接收 UDP 同 TCP 連線。",
       "openFirewall": "開啟防火牆設定"
     },
     "noDiscovery": {
       "symptom": "呢部機偵測唔到其他裝置。",
-      "solution": "請確保所有裝置都駁緊同一個 Wi‑Fi 網絡同用緊相同嘅設定（port、多播 IP 地址同有冇開加密傳送）。你亦都可以試下人手輸入目標裝置嘅 IP 地址。如果噉樣 work，就可以收藏呢部裝置，等佢日後可以自動偵測到，唔使再輸入。"
+      "solution": "請確認兩部裝置連接同一個區域網絡，連接埠、多播 IP 地址同加密設定亦都一樣。你可以試下直接輸入對方嘅 IP 地址連線。"
     },
     "noConnection": {
-      "symptom": "兩部裝置都偵測唔到同 send 唔到嘢畀對方。",
-      "solution": "如果兩邊都發生同樣嘅情況，你要 check 清楚兩邊係咪駁緊同一個 Wi‑Fi 網絡同用緊相同嘅設定（port、多播 IP 地址同有冇開加密傳送）。亦可能係個 Wi‑Fi 唔畀裝置之間通訊，呢種情況下要喺 router 嗰邊熄咗「接入點 (AP) 隔離」模式至得。"
+      "symptom": "兩部裝置都搵唔到對方，亦都無法互傳檔案。",
+      "solution": "先確認兩邊嘅網絡、連接埠、多播 IP 地址同加密設定相同。如果路由器啟用咗裝置隔離，請改用允許裝置互相連線嘅網絡。"
     }
   },
   "networkInterfacesPage": {
     "title": "網絡介面",
-    "info": "Kaze 預設會用晒所有可用嘅網絡介面。你可以喺呢度排除唔需要嘅網絡。改完之後要熄咗個 server 再開過先會生效。",
+    "info": "Kaze 預設會使用所有可用嘅網絡。揀好要排除嘅網絡後，請重新啟動接收服務。",
     "preview": "預覽",
     "whitelist": "白名單",
     "blacklist": "黑名單"
@@ -251,7 +251,7 @@
     "deleteHistory": "清除記錄",
     "empty": "仲未有接收記錄",
     "hint": "收到嘅檔案同訊息會顯示喺呢度",
-    "disabledHint": "喺設定開啟儲存接收記錄，就可以記低之後收到嘅內容",
+    "disabledHint": "喺設定嘅「接收」開啟「儲存到歷史記錄」，之後收到嘅內容就會顯示喺呢度。",
     "entryActions": {
       "open": "@:dialogs.openFile.title",
       "showInFolder": "喺檔案瀏覽器顯示",
@@ -275,7 +275,7 @@
     "info": {
       "name": "名稱",
       "version": "版本",
-      "protocol": "Protocol v{version}"
+      "protocol": "通訊協定 v{version}"
     },
     "channels": {
       "title": "通道",
@@ -304,35 +304,35 @@
   },
   "receivePage": {
     "subTitle": {
-      "one": "想 send 1 個檔案畀你",
-      "other": "想 send {n} 個檔案畀你"
+      "one": "想傳送 1 個檔案畀你",
+      "other": "想傳送 {n} 個檔案畀你"
     },
-    "subTitleMessage": "send 咗條訊息畀你：",
-    "subTitleLink": "send 咗條 link 畀你：",
+    "subTitleMessage": "傳送咗一則訊息畀你",
+    "subTitleLink": "傳送咗一條連結畀你",
     "canceled": "對方取消咗個請求。"
   },
   "receiveOptionsPage": {
     "title": "@:general.settings",
     "destination": "@:settingsTab.receive.destination",
-    "appDirectory": "（LocalSend 資料夾）",
+    "appDirectory": "應用程式資料夾",
     "saveToGallery": "@:settingsTab.receive.saveToGallery",
     "saveToGalleryOff": "有資料夾存在，所以自動閂咗。"
   },
   "sendPage": {
-    "calculatingChecksum": "計緊 checksum（{curr} / {n}）",
+    "calculatingChecksum": "正在計算校驗碼（{curr} / {n}）",
     "waiting": "等緊回應……",
     "rejected": "對方拒絕咗個請求。",
     "tooManyAttempts": "@:web.tooManyAttempts",
     "busy": "對方忙緊另一個請求。"
   },
   "progressPage": {
-    "titleSending": "Send 緊……",
-    "titleReceiving": "接收緊……",
-    "savedToGallery": "成功 save 咗落相簿",
+    "titleSending": "正在傳送檔案",
+    "titleReceiving": "正在接收檔案",
+    "savedToGallery": "已儲存到相簿",
     "total": {
       "title": {
         "sending": "進度：{time}",
-        "finishedError": "搞掂，不過有 error",
+        "finishedError": "傳輸出錯",
         "canceledSender": "傳送者取消咗",
         "canceledReceiver": "接收者取消咗"
       },
@@ -370,28 +370,37 @@
     "pendingRequests": "仲有 {n} 個請求未處理"
   },
   "webReceivePage": {
-    "title": "用 link 接收"
+    "title": "透過連結接收"
   },
   "aboutPage": {
     "title": "關於 Kaze",
     "description": [
-      "Kaze 係一款免費嘅開源應用程式，佢可以透過區域網絡幫你安全噉將檔案同訊息分享畀附近嘅裝置，全程無需互聯網連線。",
-      "呢個 app 喺 Android、iOS、macOS、Windows 同 Linux 都用得㗎。你可以喺我哋嘅網站揾到呢個 app 所有平台嘅版本同其他下載方式。"
+      "Kaze 可以喺同一區域網絡內嘅 Windows 電腦同 Android 裝置之間互傳檔案、資料夾同文字，毋須帳戶或互聯網連線。"
     ],
     "author": "作者",
     "contributors": "貢獻者",
     "packagers": "封裝人員",
-    "translators": "翻譯人員"
+    "translators": "翻譯人員",
+    "licenses": "開放源碼授權",
+    "diagnostics": "診斷",
+    "project": "Kaze 專案首頁",
+    "credits": "LocalSend 鳴謝"
   },
   "donationPage": {
     "title": "@:settingsTab.other.donate",
-    "info": "LocalSend 唔單只免費、開源，仲係冇廣告添㗎！如果你鍾意呢個 app，不妨捐款贊助我哋開發？",
+    "info": "LocalSend 係免費、開放源碼嘅應用程式。你可以捐款支持佢嘅開發。",
     "donate": "捐 {amount}",
     "thanks": "多謝支持！",
-    "restore": "還原 app 內購買"
+    "restore": "還原應用程式內購買項目"
   },
   "changelogPage": {
-    "title": "更新記錄"
+    "title": "更新記錄",
+    "preview": "Kaze 預覽版",
+    "highlights": [
+      "喺 Windows 檔案總管指定下一批檔案嘅儲存位置。",
+      "用 Android 分享選單，或者喺 Kaze 揀選內容，一次過傳送畀多部裝置。",
+      "如果來源同儲存位置都支援，會保留檔案原本嘅修改時間。"
+    ]
   },
   "whatsNewPage": {
     "title": "{version} 有咩新嘢",
@@ -419,7 +428,7 @@
     },
     "addressInput": {
       "title": "輸入地址",
-      "hashtag": "Hashtag",
+      "hashtag": "標籤",
       "ip": "IP 地址",
       "recentlyUsed": "輸入記錄："
     },
@@ -453,7 +462,7 @@
       "name": "名",
       "auto": "（自動）",
       "ip": "IP 地址",
-      "port": "Port",
+      "port": "連接埠",
       "invalidPort": "請輸入 1 至 65535 之間嘅整數。"
     },
     "fileInfo": {
@@ -474,7 +483,7 @@
     },
     "localNetworkUnauthorized": {
       "title": "@:dialogs.noPermission.title",
-      "description": "喺冇權掃描區域網絡嘅情況下 Kaze 唔會偵測到其他裝置。麻煩你喺系統設定開返呢個權限。",
+      "description": "請喺系統設定允許 Kaze 存取區域網絡，以便搜尋附近嘅裝置。",
       "gotoSettings": "開啟系統設定"
     },
     "messageInput": {
@@ -494,7 +503,7 @@
       "content": "此功能只適用於："
     },
     "qr": {
-      "title": "QR Code"
+      "title": "二維碼"
     },
     "quickActions": {
       "title": "快速動作",
@@ -506,14 +515,13 @@
     },
     "quickSaveNotice": {
       "title": "@:general.quickSave",
-      "content": "自動接受所有檔案傳輸請求。留意返，噉樣會令呢個網絡嘅所有人都 send 得嘢畀你。"
+      "content": "開啟後，Kaze 會自動接收同一區域網絡上任何人傳送嘅檔案。"
     },
     "quickSaveFromFavoritesNotice": {
       "title": "@:general.quickSaveFromFavorites",
       "content": [
-        "自動接受已收藏裝置嘅檔案傳輸請求。",
-        "警告：呢個選項目前並非絕對安全，黑客只要攞到你任何一部已收藏裝置嘅指紋，就可以無限制噉 send 嘢畀你。",
-        "不過，揀已收藏裝置點都安全過揀所有裝置嘅。"
+        "自動接受已收藏裝置嘅檔案傳輸要求。",
+        "只喺信任嘅網絡使用自動儲存。如要逐次確認，請揀「每次詢問」。"
       ]
     },
     "pin": {
@@ -521,9 +529,9 @@
     },
     "sendModeHelp": {
       "title": "@:sendTab.sendMode",
-      "single": "淨係 send 畀一部裝置，傳輸完成後會清除揀選項目。",
-      "multiple": "一次過 send 畀多部裝置，揀選項目會一路保留。",
-      "link": "冇裝 LocalSend 嘅裝置可以透過條 link 嚟 download 返揀選嘅項目。"
+      "single": "傳送至一部裝置，完成後清除選取項目。",
+      "multiple": "保留已選內容，方便再傳送畀其他裝置。",
+      "link": "分享連結後，同一區域網絡嘅人可以用瀏覽器下載已選檔案。"
     },
     "zoom": {
       "title": "放大連結"
@@ -562,9 +570,9 @@
     "emptyList": "列表冇嘢",
     "unSupportedAssetType": "檔案類型唔支援。",
     "unableToAccessAll": "無法存取裝置入面所有檔案",
-    "viewingLimitedAssetsTip": "你淨係可以睇到個 app 能夠存取嘅檔案同相簿。",
+    "viewingLimitedAssetsTip": "目前只會顯示 Kaze 獲准存取嘅檔案同相簿。",
     "changeAccessibleLimitedAssets": "撳呢度更新可存取檔案",
-    "accessAllTip": "個 app 只能夠存取裝置入面部分檔案。要存取所有媒體，你要去系統設定開返個權限。",
+    "accessAllTip": "Kaze 目前只可存取部分檔案。你可以喺系統設定允許存取所有相片同影片。",
     "goToSystemSettings": "開啟系統設定",
     "accessLimitedAssets": "喺限制存取嘅情況下繼續",
     "accessiblePathName": "可存取檔案",

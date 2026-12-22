@@ -59,14 +59,14 @@
       "chooseContent": "选择内容",
       "selected": "已选 {n} 项",
       "clear": "清空",
-      "newDevice": "新设备",
+      "newDevice": "添加设备",
       "to": "发送到",
       "several": "发送给 {n} 台设备",
       "link": "链接",
       "browse": "浏览文件",
-      "browseHint": "在系统文件管理器中多选",
+      "browseHint": "在系统文件管理器中选择多个文件",
       "folder": "选择文件夹",
-      "folderHint": "发送整个文件夹及其子文件夹",
+      "folderHint": "包含子文件夹中的文件",
       "receive": "接收文件？"
     },
     "ready": "可接收文件",
@@ -74,7 +74,7 @@
     "chooseDevice": "选择接收设备",
     "connectByIp": "通过 IP 地址连接",
     "scanning": "正在查找附近的设备",
-    "discoveryHint": "在另一台设备上打开 Kaze 或 LocalSend，确保两台设备连接同一 Wi-Fi。",
+    "discoveryHint": "请在两台设备上打开 Kaze，并连接同一个局域网。",
     "sendTo": "发送到 {device}",
     "ipSuffix": "IP 末段",
     "dropHere": "拖入文件或文件夹",
@@ -126,7 +126,7 @@
       "link": "通过链接分享"
     },
     "sendModeHelp": "提示",
-    "help": "请确保目标连接到同一个 Wi‑Fi 网络。",
+    "help": "请确认两台设备连接了同一个局域网。",
     "placeItems": "松开即可添加到待发送列表"
   },
   "settingsTab": {
@@ -239,7 +239,7 @@
   },
   "networkInterfacesPage": {
     "title": "网络接口",
-    "info": "默认情况下，Kaze 使用所有可用的网络接口。您可以在此处排除不需要的网络接口。您需要重新启动服务器以应用更改。",
+    "info": "Kaze 默认使用所有可用网络。选择要排除的网络后，重启接收服务即可生效。",
     "preview": "预览",
     "whitelist": "白名单",
     "blacklist": "黑名单"
@@ -313,7 +313,7 @@
   "receiveOptionsPage": {
     "title": "设置",
     "destination": "@:settingsTab.receive.destination",
-    "appDirectory": "(LocalSend 文件夹)",
+    "appDirectory": "应用文件夹",
     "saveToGallery": "@:settingsTab.receive.saveToGallery",
     "saveToGalleryOff": "由于分享内容中存在文件夹，已自动关闭。"
   },
@@ -374,13 +374,16 @@
   "aboutPage": {
     "title": "关于 Kaze",
     "description": [
-      "Kaze 是一款免费的开源应用程序，可让您通过本地网络与附近的设备安全地分享文件和信息，而无需互联网连接。",
-      "本程序可在 Android、iOS、macOS、Windows 和 Linux 上使用。您可以在官方主页找到所有下载选项。"
+      "Kaze 可以在同一局域网内的 Windows 电脑和 Android 设备之间传送文件、文件夹和文本。无需账号，也无需连接互联网。"
     ],
     "author": "作者",
     "contributors": "贡献者",
     "packagers": "打包者",
-    "translators": "翻译者"
+    "translators": "翻译者",
+    "licenses": "开源许可",
+    "diagnostics": "诊断",
+    "project": "Kaze 项目主页",
+    "credits": "LocalSend 致谢"
   },
   "donationPage": {
     "title": "捐赠",
@@ -390,7 +393,13 @@
     "restore": "恢复购买"
   },
   "changelogPage": {
-    "title": "更新日志"
+    "title": "更新日志",
+    "preview": "Kaze 预览版",
+    "highlights": [
+      "在 Windows 文件资源管理器中为下一批文件指定保存位置。",
+      "从 Android 的分享菜单发送，或在 Kaze 里选择内容，一次发给多台设备。",
+      "当来源和保存位置都支持时，保留文件原来的修改时间。"
+    ]
   },
   "whatsNewPage": {
     "title": "{version} 中的新增功能",
@@ -542,7 +551,7 @@
     },
     "localNetworkUnauthorized": {
       "title": "@:dialogs.noPermission.title",
-      "description": "Kaze 在没有扫描本地网络的权限的情况下无法找到其他设备。请在设置中授予此权限。",
+      "description": "请在系统设置中允许 Kaze 访问局域网，以便查找附近的设备。",
       "gotoSettings": "设置"
     },
     "messageInput": {
@@ -579,7 +588,7 @@
     "quickSaveFromFavoritesNotice": {
       "title": "@:general.quickSaveFromFavorites",
       "content": [
-        "当前会自动接受收藏夹中设备的文件请求。"
+        "Kaze 会自动接收来自收藏设备的文件。"
       ]
     },
     "pin": {
@@ -587,9 +596,9 @@
     },
     "sendModeHelp": {
       "title": "发送模式",
-      "single": "发送文件给一个接收者。已选择的文件在发送后会取消选择。",
-      "multiple": "发送文件给多个接收者。已选择的文件在发送后不会取消选择。",
-      "link": "未安装 LocalSend 的接收者可以在浏览器中打开链接以下载选中的文件。"
+      "single": "发送给一台设备，传输完成后清空选择。",
+      "multiple": "保留已选内容，方便继续发给其他设备。",
+      "link": "分享链接后，同一局域网内的人可以用浏览器下载所选文件。"
     },
     "zoom": {
       "title": "放大链接"

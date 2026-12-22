@@ -5,7 +5,6 @@ import 'package:localsend_app/model/persistence/color_mode.dart';
 import 'package:localsend_app/model/persistence/quick_save_mode.dart';
 import 'package:localsend_app/pages/about/about_page.dart';
 import 'package:localsend_app/pages/changelog_page.dart';
-import 'package:localsend_app/pages/donation/donation_page.dart';
 import 'package:localsend_app/pages/language_page.dart';
 import 'package:localsend_app/pages/settings/network_interfaces_page.dart';
 import 'package:localsend_app/pages/tabs/settings_tab_controller.dart';
@@ -30,7 +29,6 @@ import 'package:material_symbols_icons/symbols.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:refena_flutter/refena_flutter.dart';
 import 'package:routerino/routerino.dart';
-import 'package:url_launcher/url_launcher.dart';
 
 class SettingsTab extends StatefulWidget {
   const SettingsTab({this.onExit, this.mobile = false});
@@ -534,35 +532,12 @@ class _SettingsSections extends StatelessWidget {
                   onTap: () => context.push(() => const ChangelogPage()),
                 ),
                 SettingsRow(
-                  icon: Symbols.favorite_rounded,
-                  label: t.settingsTab.other.support,
+                  icon: Symbols.description_rounded,
+                  label: t.aboutPage.licenses,
                   trailing: const Icon(Symbols.chevron_right_rounded),
-                  onTap: () => context.push(() => const DonationPage()),
+                  onTap: () => context.push(() => const LicensePage(applicationName: 'Cedarflake Kaze')),
                 ),
-                SettingsRow(
-                  icon: Symbols.privacy_tip_rounded,
-                  label: t.settingsTab.other.privacyPolicy,
-                  trailing: const Icon(Symbols.open_in_new_rounded),
-                  onTap: () => launchUrl(Uri.parse('https://localsend.org/privacy'), mode: LaunchMode.externalApplication),
-                ),
-                if (checkPlatform([TargetPlatform.iOS, TargetPlatform.macOS]))
-                  SettingsRow(
-                    icon: Symbols.description_rounded,
-                    label: t.settingsTab.other.termsOfUse,
-                    trailing: const Icon(Symbols.open_in_new_rounded),
-                    onTap: () async {
-                      await launchUrl(
-                        Uri.parse('https://www.apple.com/legal/internet-services/itunes/dev/stdeula/'),
-                        mode: LaunchMode.externalApplication,
-                      );
-                    },
-                  ),
               ],
-            ),
-            Text(
-              'LocalSend © 2022–2026 Tien Nam Do',
-              style: Theme.of(context).textTheme.bodySmall?.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant),
-              textAlign: TextAlign.center,
             ),
           ],
         );

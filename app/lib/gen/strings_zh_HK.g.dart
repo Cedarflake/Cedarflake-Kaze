@@ -156,7 +156,7 @@ class Translations$general$zh_HK extends Translations$general$en {
   @override
   String get quickSave => '自動儲存';
   @override
-  String get quickSaveFromFavorites => '自動儲存已收藏裝置 send 過嚟嘅檔案';
+  String get quickSaveFromFavorites => '自動儲存來自已收藏裝置的檔案';
   @override
   String get renamed => '改咗名';
   @override
@@ -195,7 +195,7 @@ class Translations$receiveTab$zh_HK extends Translations$receiveTab$en {
   @override
   late final Translations$receiveTab$quickSave$zh_HK quickSave = Translations$receiveTab$quickSave$zh_HK.internal(_root);
   @override
-  String get link => '用 link 接收';
+  String get link => '透過連結接收';
 }
 
 // Path: sendTab
@@ -218,7 +218,7 @@ class Translations$sendTab$zh_HK extends Translations$sendTab$en {
   @override
   String get scanning => '正在搜尋附近的裝置';
   @override
-  String get discoveryHint => '在另一部裝置開啟 Kaze 或 LocalSend，確保兩部裝置連接同一個 Wi-Fi 網絡。';
+  String get discoveryHint => '請喺兩部裝置開啟 Kaze，並連接同一個區域網絡。';
   @override
   String sendTo({required Object device}) => '傳送至 ${device}';
   @override
@@ -270,7 +270,7 @@ class Translations$sendTab$zh_HK extends Translations$sendTab$en {
   @override
   String get sendModeHelp => '説明';
   @override
-  String get help => '請確保目標裝置駁緊同一個 Wi‑Fi 網絡。';
+  String get help => '請確認兩部裝置連接同一個區域網絡。';
   @override
   String get placeItems => '將要分享嘅檔案拉過嚟呢度。';
 }
@@ -308,7 +308,7 @@ class Translations$troubleshootPage$zh_HK extends Translations$troubleshootPage$
   @override
   String get title => '疑難排解';
   @override
-  String get subTitle => '個 app 唔 work？你可以喺度揾到一啲常見問題嘅解決辦法。';
+  String get subTitle => '傳送或接收遇到問題？試下以下方法。';
   @override
   String get solution => '解決辦法：';
   @override
@@ -331,7 +331,7 @@ class Translations$networkInterfacesPage$zh_HK extends Translations$networkInter
   @override
   String get title => '網絡介面';
   @override
-  String get info => 'Kaze 預設會用晒所有可用嘅網絡介面。你可以喺呢度排除唔需要嘅網絡。改完之後要熄咗個 server 再開過先會生效。';
+  String get info => 'Kaze 預設會使用所有可用嘅網絡。揀好要排除嘅網絡後，請重新啟動接收服務。';
   @override
   String get preview => '預覽';
   @override
@@ -358,7 +358,7 @@ class Translations$receiveHistoryPage$zh_HK extends Translations$receiveHistoryP
   @override
   String get hint => '收到嘅檔案同訊息會顯示喺呢度';
   @override
-  String get disabledHint => '喺設定開啟儲存接收記錄，就可以記低之後收到嘅內容';
+  String get disabledHint => '喺設定嘅「接收」開啟「儲存到歷史記錄」，之後收到嘅內容就會顯示喺呢度。';
   @override
   late final Translations$receiveHistoryPage$entryActions$zh_HK entryActions = Translations$receiveHistoryPage$entryActions$zh_HK.internal(_root);
 }
@@ -439,13 +439,13 @@ class Translations$receivePage$zh_HK extends Translations$receivePage$en {
   @override
   String subTitle({required num n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('zh'))(
     n,
-    one: '想 send 1 個檔案畀你',
-    other: '想 send ${n} 個檔案畀你',
+    one: '想傳送 1 個檔案畀你',
+    other: '想傳送 ${n} 個檔案畀你',
   );
   @override
-  String get subTitleMessage => 'send 咗條訊息畀你：';
+  String get subTitleMessage => '傳送咗一則訊息畀你';
   @override
-  String get subTitleLink => 'send 咗條 link 畀你：';
+  String get subTitleLink => '傳送咗一條連結畀你';
   @override
   String get canceled => '對方取消咗個請求。';
 }
@@ -462,7 +462,7 @@ class Translations$receiveOptionsPage$zh_HK extends Translations$receiveOptionsP
   @override
   String get destination => _root.settingsTab.receive.destination;
   @override
-  String get appDirectory => '（LocalSend 資料夾）';
+  String get appDirectory => '應用程式資料夾';
   @override
   String get saveToGallery => _root.settingsTab.receive.saveToGallery;
   @override
@@ -477,7 +477,7 @@ class Translations$sendPage$zh_HK extends Translations$sendPage$en {
 
   // Translations
   @override
-  String calculatingChecksum({required Object curr, required Object n}) => '計緊 checksum（${curr} / ${n}）';
+  String calculatingChecksum({required Object curr, required Object n}) => '正在計算校驗碼（${curr} / ${n}）';
   @override
   String get waiting => '等緊回應……';
   @override
@@ -496,11 +496,11 @@ class Translations$progressPage$zh_HK extends Translations$progressPage$en {
 
   // Translations
   @override
-  String get titleSending => 'Send 緊……';
+  String get titleSending => '正在傳送檔案';
   @override
-  String get titleReceiving => '接收緊……';
+  String get titleReceiving => '正在接收檔案';
   @override
-  String get savedToGallery => '成功 save 咗落相簿';
+  String get savedToGallery => '已儲存到相簿';
   @override
   late final Translations$progressPage$total$zh_HK total = Translations$progressPage$total$zh_HK.internal(_root);
   @override
@@ -554,7 +554,7 @@ class Translations$webReceivePage$zh_HK extends Translations$webReceivePage$en {
 
   // Translations
   @override
-  String get title => '用 link 接收';
+  String get title => '透過連結接收';
 }
 
 // Path: aboutPage
@@ -568,8 +568,7 @@ class Translations$aboutPage$zh_HK extends Translations$aboutPage$en {
   String get title => '關於 Kaze';
   @override
   List<String> get description => [
-    'Kaze 係一款免費嘅開源應用程式，佢可以透過區域網絡幫你安全噉將檔案同訊息分享畀附近嘅裝置，全程無需互聯網連線。',
-    '呢個 app 喺 Android、iOS、macOS、Windows 同 Linux 都用得㗎。你可以喺我哋嘅網站揾到呢個 app 所有平台嘅版本同其他下載方式。',
+    'Kaze 可以喺同一區域網絡內嘅 Windows 電腦同 Android 裝置之間互傳檔案、資料夾同文字，毋須帳戶或互聯網連線。',
   ];
   @override
   String get author => '作者';
@@ -579,6 +578,14 @@ class Translations$aboutPage$zh_HK extends Translations$aboutPage$en {
   String get packagers => '封裝人員';
   @override
   String get translators => '翻譯人員';
+  @override
+  String get licenses => '開放源碼授權';
+  @override
+  String get diagnostics => '診斷';
+  @override
+  String get project => 'Kaze 專案首頁';
+  @override
+  String get credits => 'LocalSend 鳴謝';
 }
 
 // Path: donationPage
@@ -591,13 +598,13 @@ class Translations$donationPage$zh_HK extends Translations$donationPage$en {
   @override
   String get title => _root.settingsTab.other.donate;
   @override
-  String get info => 'LocalSend 唔單只免費、開源，仲係冇廣告添㗎！如果你鍾意呢個 app，不妨捐款贊助我哋開發？';
+  String get info => 'LocalSend 係免費、開放源碼嘅應用程式。你可以捐款支持佢嘅開發。';
   @override
   String donate({required Object amount}) => '捐 ${amount}';
   @override
   String get thanks => '多謝支持！';
   @override
-  String get restore => '還原 app 內購買';
+  String get restore => '還原應用程式內購買項目';
 }
 
 // Path: changelogPage
@@ -609,6 +616,14 @@ class Translations$changelogPage$zh_HK extends Translations$changelogPage$en {
   // Translations
   @override
   String get title => '更新記錄';
+  @override
+  String get preview => 'Kaze 預覽版';
+  @override
+  List<String> get highlights => [
+    '喺 Windows 檔案總管指定下一批檔案嘅儲存位置。',
+    '用 Android 分享選單，或者喺 Kaze 揀選內容，一次過傳送畀多部裝置。',
+    '如果來源同儲存位置都支援，會保留檔案原本嘅修改時間。',
+  ];
 }
 
 // Path: whatsNewPage
@@ -771,11 +786,11 @@ class Translations$assetPicker$zh_HK extends Translations$assetPicker$en {
   @override
   String get unableToAccessAll => '無法存取裝置入面所有檔案';
   @override
-  String get viewingLimitedAssetsTip => '你淨係可以睇到個 app 能夠存取嘅檔案同相簿。';
+  String get viewingLimitedAssetsTip => '目前只會顯示 Kaze 獲准存取嘅檔案同相簿。';
   @override
   String get changeAccessibleLimitedAssets => '撳呢度更新可存取檔案';
   @override
-  String get accessAllTip => '個 app 只能夠存取裝置入面部分檔案。要存取所有媒體，你要去系統設定開返個權限。';
+  String get accessAllTip => 'Kaze 目前只可存取部分檔案。你可以喺系統設定允許存取所有相片同影片。';
   @override
   String get goToSystemSettings => '開啟系統設定';
   @override
@@ -816,7 +831,7 @@ class Translations$receiveTab$infoBox$zh_HK extends Translations$receiveTab$info
   @override
   String get ip => 'IP：';
   @override
-  String get port => 'Port：';
+  String get port => '連接埠：';
   @override
   String get alias => '名：';
 }
@@ -850,7 +865,7 @@ class Translations$sendTab$mobile$zh_HK extends Translations$sendTab$mobile$en {
   @override
   String get clear => '清除';
   @override
-  String get newDevice => '新裝置';
+  String get newDevice => '新增裝置';
   @override
   String get to => '傳送至';
   @override
@@ -860,11 +875,11 @@ class Translations$sendTab$mobile$zh_HK extends Translations$sendTab$mobile$en {
   @override
   String get browse => '瀏覽檔案';
   @override
-  String get browseHint => '在系統檔案管理員中多選';
+  String get browseHint => '喺系統檔案管理員揀選多個檔案';
   @override
   String get folder => '選擇資料夾';
   @override
-  String get folderHint => '傳送整個資料夾及其子資料夾';
+  String get folderHint => '包括子資料夾內嘅檔案';
   @override
   String get receive => '接收檔案？';
 }
@@ -939,7 +954,7 @@ class Translations$sendTab$sendModes$zh_HK extends Translations$sendTab$sendMode
   @override
   String get multiple => '多個接收者';
   @override
-  String get link => '用 link 分享';
+  String get link => '透過連結分享';
 }
 
 // Path: settingsTab.general
@@ -1012,11 +1027,11 @@ class Translations$settingsTab$receive$zh_HK extends Translations$settingsTab$re
   @override
   String get downloads => '下載資料夾';
   @override
-  String get saveToGallery => 'Save 落相簿';
+  String get saveToGallery => '儲存到相簿';
   @override
-  String get saveToHistory => 'Save 去歷史紀錄';
+  String get saveToHistory => '儲存到歷史記錄';
   @override
-  String get verifyChecksums => '接收檔案嗰陣驗證 checksum';
+  String get verifyChecksums => '接收檔案時驗證校驗碼';
 }
 
 // Path: settingsTab.send
@@ -1029,9 +1044,9 @@ class Translations$settingsTab$send$zh_HK extends Translations$settingsTab$send$
   @override
   String get title => '傳送';
   @override
-  String get shareViaLinkAutoAccept => '用 link 分享檔案嗰陣自動接收';
+  String get shareViaLinkAutoAccept => '透過連結分享時自動接受下載要求';
   @override
-  String get createChecksums => '傳送檔案嗰陣建立 checksum';
+  String get createChecksums => '傳送檔案時建立校驗碼';
 }
 
 // Path: settingsTab.network
@@ -1048,7 +1063,7 @@ class Translations$settingsTab$network$zh_HK extends Translations$settingsTab$ne
   @override
   String get server => '接收服務';
   @override
-  String get alias => '名';
+  String get alias => '裝置名稱';
   @override
   String get deviceType => '裝置類型';
   @override
@@ -1056,7 +1071,7 @@ class Translations$settingsTab$network$zh_HK extends Translations$settingsTab$ne
   @override
   String get deviceModel => '裝置型號';
   @override
-  String get port => 'Port';
+  String get port => '連接埠';
   @override
   String get network => '網絡';
   @override
@@ -1072,7 +1087,7 @@ class Translations$settingsTab$network$zh_HK extends Translations$settingsTab$ne
   @override
   String get generateRandomAlias => '產生裝置名稱';
   @override
-  String portWarning({required Object defaultPort}) => '改 port 嘅話其他裝置有機會偵測唔到你。（預設：${defaultPort}）';
+  String portWarning({required Object defaultPort}) => '更改連接埠後，其他裝置可能搵唔到你。預設連接埠為 ${defaultPort}。';
   @override
   String get encryption => '加密傳送';
   @override
@@ -1108,9 +1123,9 @@ class Translations$troubleshootPage$firewall$zh_HK extends Translations$troubles
 
   // Translations
   @override
-  String get symptom => '我 send 到嘢但係接收唔到。';
+  String get symptom => '可以傳送，但接收唔到檔案。';
   @override
-  String solution({required Object port}) => '應該係防火牆嘅問題，可以透過允許接受 port ${port} 嘅連線（UDP 同 TCP）嚟解決。';
+  String solution({required Object port}) => '請檢查防火牆有冇允許 Kaze 喺連接埠 ${port} 接收 UDP 同 TCP 連線。';
   @override
   String get openFirewall => '開啟防火牆設定';
 }
@@ -1125,7 +1140,7 @@ class Translations$troubleshootPage$noDiscovery$zh_HK extends Translations$troub
   @override
   String get symptom => '呢部機偵測唔到其他裝置。';
   @override
-  String get solution => '請確保所有裝置都駁緊同一個 Wi‑Fi 網絡同用緊相同嘅設定（port、多播 IP 地址同有冇開加密傳送）。你亦都可以試下人手輸入目標裝置嘅 IP 地址。如果噉樣 work，就可以收藏呢部裝置，等佢日後可以自動偵測到，唔使再輸入。';
+  String get solution => '請確認兩部裝置連接同一個區域網絡，連接埠、多播 IP 地址同加密設定亦都一樣。你可以試下直接輸入對方嘅 IP 地址連線。';
 }
 
 // Path: troubleshootPage.noConnection
@@ -1136,10 +1151,9 @@ class Translations$troubleshootPage$noConnection$zh_HK extends Translations$trou
 
   // Translations
   @override
-  String get symptom => '兩部裝置都偵測唔到同 send 唔到嘢畀對方。';
+  String get symptom => '兩部裝置都搵唔到對方，亦都無法互傳檔案。';
   @override
-  String get solution =>
-      '如果兩邊都發生同樣嘅情況，你要 check 清楚兩邊係咪駁緊同一個 Wi‑Fi 網絡同用緊相同嘅設定（port、多播 IP 地址同有冇開加密傳送）。亦可能係個 Wi‑Fi 唔畀裝置之間通訊，呢種情況下要喺 router 嗰邊熄咗「接入點 (AP) 隔離」模式至得。';
+  String get solution => '先確認兩邊嘅網絡、連接埠、多播 IP 地址同加密設定相同。如果路由器啟用咗裝置隔離，請改用允許裝置互相連線嘅網絡。';
 }
 
 // Path: receiveHistoryPage.entryActions
@@ -1171,7 +1185,7 @@ class Translations$deviceDetailsPage$info$zh_HK extends Translations$deviceDetai
   @override
   String get version => '版本';
   @override
-  String protocol({required Object version}) => 'Protocol v${version}';
+  String protocol({required Object version}) => '通訊協定 v${version}';
 }
 
 // Path: deviceDetailsPage.channels
@@ -1308,7 +1322,7 @@ class Translations$dialogs$addressInput$zh_HK extends Translations$dialogs$addre
   @override
   String get title => '輸入地址';
   @override
-  String get hashtag => 'Hashtag';
+  String get hashtag => '標籤';
   @override
   String get ip => 'IP 地址';
   @override
@@ -1411,7 +1425,7 @@ class Translations$dialogs$favoriteEditDialog$zh_HK extends Translations$dialogs
   @override
   String get ip => 'IP 地址';
   @override
-  String get port => 'Port';
+  String get port => '連接埠';
   @override
   String get invalidPort => '請輸入 1 至 65535 之間嘅整數。';
 }
@@ -1473,7 +1487,7 @@ class Translations$dialogs$localNetworkUnauthorized$zh_HK extends Translations$d
   @override
   String get title => _root.dialogs.noPermission.title;
   @override
-  String get description => '喺冇權掃描區域網絡嘅情況下 Kaze 唔會偵測到其他裝置。麻煩你喺系統設定開返呢個權限。';
+  String get description => '請喺系統設定允許 Kaze 存取區域網絡，以便搜尋附近嘅裝置。';
   @override
   String get gotoSettings => '開啟系統設定';
 }
@@ -1538,7 +1552,7 @@ class Translations$dialogs$qr$zh_HK extends Translations$dialogs$qr$en {
 
   // Translations
   @override
-  String get title => 'QR Code';
+  String get title => '二維碼';
 }
 
 // Path: dialogs.quickActions
@@ -1572,7 +1586,7 @@ class Translations$dialogs$quickSaveNotice$zh_HK extends Translations$dialogs$qu
   @override
   String get title => _root.general.quickSave;
   @override
-  String get content => '自動接受所有檔案傳輸請求。留意返，噉樣會令呢個網絡嘅所有人都 send 得嘢畀你。';
+  String get content => '開啟後，Kaze 會自動接收同一區域網絡上任何人傳送嘅檔案。';
 }
 
 // Path: dialogs.quickSaveFromFavoritesNotice
@@ -1586,9 +1600,8 @@ class Translations$dialogs$quickSaveFromFavoritesNotice$zh_HK extends Translatio
   String get title => _root.general.quickSaveFromFavorites;
   @override
   List<String> get content => [
-    '自動接受已收藏裝置嘅檔案傳輸請求。',
-    '警告：呢個選項目前並非絕對安全，黑客只要攞到你任何一部已收藏裝置嘅指紋，就可以無限制噉 send 嘢畀你。',
-    '不過，揀已收藏裝置點都安全過揀所有裝置嘅。',
+    '自動接受已收藏裝置嘅檔案傳輸要求。',
+    '只喺信任嘅網絡使用自動儲存。如要逐次確認，請揀「每次詢問」。',
   ];
 }
 
@@ -1613,11 +1626,11 @@ class Translations$dialogs$sendModeHelp$zh_HK extends Translations$dialogs$sendM
   @override
   String get title => _root.sendTab.sendMode;
   @override
-  String get single => '淨係 send 畀一部裝置，傳輸完成後會清除揀選項目。';
+  String get single => '傳送至一部裝置，完成後清除選取項目。';
   @override
-  String get multiple => '一次過 send 畀多部裝置，揀選項目會一路保留。';
+  String get multiple => '保留已選內容，方便再傳送畀其他裝置。';
   @override
-  String get link => '冇裝 LocalSend 嘅裝置可以透過條 link 嚟 download 返揀選嘅項目。';
+  String get link => '分享連結後，同一區域網絡嘅人可以用瀏覽器下載已選檔案。';
 }
 
 // Path: dialogs.zoom
@@ -1718,7 +1731,7 @@ class Translations$progressPage$total$title$zh_HK extends Translations$progressP
   @override
   String sending({required Object time}) => '進度：${time}';
   @override
-  String get finishedError => '搞掂，不過有 error';
+  String get finishedError => '傳輸出錯';
   @override
   String get canceledSender => '傳送者取消咗';
   @override
