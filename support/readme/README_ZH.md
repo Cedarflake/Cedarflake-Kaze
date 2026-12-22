@@ -2,6 +2,8 @@
 
 <p align="center"><a href="../../README.md">English</a> · 简体中文 · <a href="README_JA.md">日本語</a></p>
 
+<p align="center"><a href="https://github.com/Cedarflake/Cedarflake-Kaze/releases/download/v0.1.0-alpha.1/Cedarflake-Kaze-0.1.0-alpha.1-windows-x64-setup.exe">电脑安装版 · x64</a> · <a href="https://github.com/Cedarflake/Cedarflake-Kaze/releases/download/v0.1.0-alpha.1/Cedarflake-Kaze-0.1.0-alpha.1-windows-x64-portable.zip">电脑便携版 · x64</a> · <a href="https://github.com/Cedarflake/Cedarflake-Kaze/releases/download/v0.1.0-alpha.1/Cedarflake-Kaze-0.1.0-alpha.1-android.apk">手机安装包 · APK</a></p>
+
 用 Kaze 在手机和电脑之间互传文件。你可以把整个文件夹发到手机，也可以把相册里的照片直接存进电脑上的项目目录。只要两台设备在同一个局域网里，就能传输，无需账号或互联网连接。
 
 ![电脑上的 Kaze，左侧是附近的设备，右侧是拖放区和刚从手机收到的三个文件](images/zh-Hans/windows.png)
