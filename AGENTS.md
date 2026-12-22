@@ -1,8 +1,8 @@
 # Cedarflake Kaze · 代理工作规范
 
 Kaze 是 Cedarflake 独立维护的 LocalSend 分支，当前面向 Windows 和 Android。
-沿用 LocalSend 的协议、Rust 引擎和工作区结构。上游保留的其他平台代码、打包脚本和发布说明
-仅供参考。给 LocalSend 投稿时另读[上游贡献要求](CONTRIBUTING.md#contributing-to-localsend)。
+沿用 LocalSend 的协议、Rust 引擎和工作区结构。其他平台代码和打包脚本仅供参考。
+给 LocalSend 投稿时另读[上游贡献要求](https://github.com/localsend/localsend/blob/main/CONTRIBUTING.md)。
 
 ## 从哪里开始
 
@@ -10,7 +10,7 @@ Kaze 是 Cedarflake 独立维护的 LocalSend 分支，当前面向 Windows 和 
 
 | 要做的事 | 先看哪里 |
 | --- | --- |
-| 确认当前产品范围、平台差异和启动方式 | [Kaze 开发预览](README.md#development-preview) |
+| 确认产品范围、平台差异和启动方式 | [产品说明](README.zh-Hans.md)和[本地启动](support/docs/README.md#run-kaze) |
 | 修改页面、状态、收发、发现、持久化或原生接口 | [架构与传输边界](support/docs/architecture.md)和对应实现 |
 | 选择工具链、生成代码、增删或移动测试、验证改动 | [开发与验证](support/docs/verification.md) |
 | 升级 Flutter、Rust、桥接层或更改宿主线程策略 | [升级回归检查](support/docs/verification.md#upgrade-checks) |
