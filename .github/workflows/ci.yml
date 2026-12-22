@@ -96,52 +96,12 @@ jobs:
 
     steps:
       - uses: actions/checkout@v6
-      - name: Extract version from pubspec.yaml
-        id: pubspec_version
+      - name: Check Kaze app identity and bundled license
         run: |
-          VERSION=$(grep '^version: ' app/pubspec.yaml | sed 's/version: //' | sed 's/\+.*//')
-          echo "Pubspec version is $VERSION"
-          echo "pubspec_version=$VERSION" >> $GITHUB_ENV
-
-      - name: Extract version from Inno Setup configuration
-        id: inno_version
-        run: |
-          VERSION=$(grep '#define MyAppVersion ' support/scripts/compile_windows_exe-inno.iss | sed 's/#define MyAppVersion "//' | sed 's/"//')
-          echo "Inno Setup version is $VERSION"
-          echo "inno_version=$VERSION" >> $GITHUB_ENV
-
-      - name: Extract version from CLI Cargo.toml
-        id: cli_version
-        run: |
-          VERSION=$(grep '^version = ' cli/Cargo.toml | sed 's/version = "//' | sed 's/"//')
-          echo "CLI version is $VERSION"
-          echo "cli_version=$VERSION" >> $GITHUB_ENV
-
-      - name: Extract version from MSIX helper manifest
-        id: msix_version
-        run: |
-          VERSION=$(grep -o ' Version="[0-9.]*"' support/build/msix/content/AppxManifest.xml | sed 's/ Version="//' | sed 's/"//')
-          echo "MSIX helper version is $VERSION"
-          echo "msix_version=$VERSION" >> $GITHUB_ENV
-
-      - name: Extract version from AppImage recipes
-        id: appimage_version
-        run: |
-          VERSION_X86_64=$(grep '^    version: ' support/build/appimage/AppImageBuilder_x86_64.yml | sed 's/    version: //')
-          echo "AppImage x86_64 version is $VERSION_X86_64"
-          echo "appimage_x86_64_version=$VERSION_X86_64" >> $GITHUB_ENV
-          VERSION_ARM_64=$(grep '^    version: ' support/build/appimage/AppImageBuilder_arm_64.yml | sed 's/    version: //')
-          echo "AppImage arm_64 version is $VERSION_ARM_64"
-          echo "appimage_arm_64_version=$VERSION_ARM_64" >> $GITHUB_ENV
-
-      - name: Compare pubspec, Inno Setup, CLI, MSIX helper and AppImage versions
-        run: |
-          if [ "$pubspec_version" != "$inno_version" ] || [ "$pubspec_version" != "$cli_version" ] || [ "$pubspec_version.0" != "$msix_version" ] || [ "$pubspec_version" != "$appimage_x86_64_version" ] || [ "$pubspec_version" != "$appimage_arm_64_version" ]; then
-            echo "Version mismatch detected!"
-            exit 1
-          else
-            echo "Versions match."
-          fi
+          grep -F 'applicationId "com.cedarflake.kaze"' app/android/app/build.gradle
+          grep -F 'set(BINARY_NAME "kaze")' app/windows/CMakeLists.txt
+          grep -Fx 'AppId=com.cedarflake.kaze' support/scripts/kaze.iss
+          cmp LICENSE app/assets/LocalSend-LICENSE.txt
 
       # Binaries must carry identical copyright strings (macOS conventionally uses
       # the © symbol, which is normalized for the comparison). License files use the

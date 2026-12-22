@@ -2,11 +2,9 @@
 
 <p align="center"><a href="README.md">English</a> · 简体中文 · <a href="README.ja.md">日本語</a></p>
 
-Kaze 可以在同一局域网内的 Windows 电脑和 Android 设备之间互传文件。把电脑上的整个文件夹发到手机，或把手机相册里的照片直接存进电脑上的项目目录，都不需要账号或互联网连接。
+用 Kaze 在手机和电脑之间互传文件。你可以把整个文件夹发到手机，也可以把相册里的照片直接存进电脑上的项目目录。只要两台设备在同一个局域网里，就能传输，无需账号或互联网连接。
 
-*Kaze 目前处于开发预览阶段，暂未发布安装包。*
-
-![Windows 上的 Kaze，左侧是附近的设备，右侧是拖放区和刚从手机收到的三个文件](support/readme/images/zh-Hans/windows.png)
+![电脑上的 Kaze，左侧是附近的设备，右侧是拖放区和刚从手机收到的三个文件](support/readme/images/zh-Hans/windows.png)
 
 ## 把手机照片直接存进电脑上的指定文件夹
 
@@ -23,7 +21,7 @@ Kaze 可以在同一局域网内的 Windows 电脑和 Android 设备之间互传
 点附近的设备，再选要发的内容。也可以先点「选择内容」，拍照、浏览文件、选择整个文件夹，或粘贴文字。想把同一份资料发给电脑和平板，就点选两台设备的头像，再点「发送给 2 台设备」。
 
 <p align="center">
-  <img src="support/readme/images/zh-Hans/picker.png" width="32%" alt="从 Android 选择文件、文件夹或其他内容">
+  <img src="support/readme/images/zh-Hans/picker.png" width="32%" alt="在手机上选择文件、文件夹或其他内容">
   <img src="support/readme/images/zh-Hans/send.png" width="32%" alt="选中四个文件，同时发给电脑和平板">
   <img src="support/readme/images/zh-Hans/receive.png" width="32%" alt="接收前查看并勾选需要保存的文件">
 </p>

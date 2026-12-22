@@ -2,42 +2,40 @@
 
 <p align="center">English · <a href="README.zh-Hans.md">简体中文</a> · <a href="README.ja.md">日本語</a></p>
 
-Kaze transfers files between Windows PCs and Android devices over your local network. Send a folder from File Explorer, or share photos from your phone straight into the folder you’re working in. You don’t need an account or an internet connection.
+Kaze transfers files between your computer and phone over your local network. Send a folder from File Explorer, or share photos from your phone straight into the folder you’re working in. You don’t need an account or an internet connection.
 
-*Kaze is in development. No installers have been published yet.*
-
-![Kaze on Windows with nearby devices, the drop area and three files just received from a phone](support/readme/images/en/windows.png)
+![Kaze on a computer with nearby devices, the drop area and three files just received from a phone](support/readme/images/en/windows.png)
 
 ## Save a batch of photos to a folder on your PC
 
 Open Kaze on both devices and connect them to the same network. Your PC can use Ethernet while your phone uses Wi-Fi.
 
-1. On Windows, go to **Settings → This Device** and turn on **Show Kaze in File Explorer menus**. You only need to do this once.
+1. On your computer, go to **Settings → This Device** and turn on **Show Kaze in File Explorer menus**. You only need to do this once.
 2. In File Explorer, open the folder where you want the photos. Right-click an empty area and choose **Kaze · Receive next batch here**.
 3. On your phone, select the photos in your gallery, tap **Share → Kaze**, choose your PC and tap **Send**. Accept the request on your PC if prompted.
 
 The folder applies to the next batch of files you accept. Receiving a message or declining a request keeps that choice in place. Your default save folder stays the same.
 
-## Send from Android
+## Send from your phone
 
 Tap a nearby device to choose what to send, or start with **Choose content**. You can take a photo, browse files, select an entire folder or paste text. To send the same files to a PC and a tablet, tap both device icons, then tap **Send to 2 devices**.
 
 <p align="center">
-  <img src="support/readme/images/en/picker.png" width="32%" alt="Choosing files or a folder on Android">
+  <img src="support/readme/images/en/picker.png" width="32%" alt="Choosing files or a folder on a phone">
   <img src="support/readme/images/en/send.png" width="32%" alt="Four files ready to send to a PC and a tablet">
   <img src="support/readme/images/en/receive.png" width="32%" alt="Reviewing three files before accepting a transfer">
 </p>
 
-## Send from Windows
+## Send from your computer
 
 Drag files or folders into Kaze, then click the receiving device. You can also paste an image, text or a link with **Ctrl + V**. With the File Explorer menus enabled, right-click your selection and choose **Send to → Kaze**, then pick a device.
 
-On Android, turn on **Settings → Receive → Save media to gallery** to see incoming photos and videos in your gallery. Media sent inside a folder stays with the folder.
+On your phone, turn on **Settings → Receive → Save media to gallery** to see incoming photos and videos in your gallery. Media sent inside a folder stays with the folder.
 
 ## Find a transfer
 
-- **Can’t see the other device?** Tap the receiving status in Kaze to see its IP address. On the sending phone, tap **+ → Connect by IP**. On Windows, select the files, then choose **Send manually → IP Address**.
-- **Looking for a file?** On Windows, click the folder icon beside a file under **Last received**. If **Save to history** is on, find earlier items in **History** and choose **Show in folder** from the file’s menu.
+- **Can’t see the other device?** Tap the receiving status in Kaze to see its IP address. On the sending phone, tap **+ → Connect by IP**. On your computer, select the files, then choose **Send manually → IP Address**.
+- **Looking for a file?** On your computer, click the folder icon beside a file under **Last received**. If **Save to history** is on, find earlier items in **History** and choose **Show in folder** from the file’s menu.
 - **Which date is kept?** Kaze preserves the original modification time when both devices can read and write it. The creation time may change.
 
 <sub>Screenshots show Kaze with sample files and devices. Cedarflake maintains Kaze independently, based on [LocalSend](https://github.com/localsend/localsend) © 2022–2026 Tien Nam Do. [Apache License 2.0](LICENSE)</sub>

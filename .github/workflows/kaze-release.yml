@@ -1,0 +1,192 @@
+name: Kaze release
+
+on:
+  workflow_dispatch:
+    inputs:
+      publish:
+        description: Publish the verified packages as a GitHub prerelease
+        type: boolean
+        required: true
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: kaze-release
+  cancel-in-progress: false
+
+env:
+  VERSION: '0.1.0-alpha.1'
+  FLUTTER_SUPPRESS_ANALYTICS: 'true'
+
+jobs:
+  windows:
+    if: github.repository == 'Cedarflake/Cedarflake-Kaze' && github.ref == 'refs/heads/main'
+    runs-on: windows-2022
+    timeout-minutes: 50
+    steps:
+      - run: git config --global core.longpaths true
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - name: Ensure unzip is available
+        run: if (!(Get-Command unzip -ErrorAction SilentlyContinue)) { choco install unzip -y --no-progress }
+      - uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2.24.0
+        with:
+          channel: stable
+          flutter-version-file: .fvmrc
+      - name: Set up Rust
+        run: rustup toolchain install --profile minimal
+      - name: Resolve packages
+        working-directory: app
+        run: flutter pub get --enforce-lockfile
+      - name: Build Windows x64
+        working-directory: app
+        run: flutter build windows --release --no-pub
+      - name: Package and verify unsigned installer and portable ZIP
+        run: ./support/scripts/package-kaze-windows.ps1 -Version $env:VERSION
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        with:
+          name: kaze-windows
+          path: dist/*
+          if-no-files-found: error
+          compression-level: 0
+
+  android:
+    if: github.repository == 'Cedarflake/Cedarflake-Kaze' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2.24.0
+        with:
+          channel: stable
+          flutter-version-file: .fvmrc
+      - name: Set up Android and Rust targets
+        run: |
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" 'platforms;android-36' 'build-tools;36.0.0' 'ndk;28.2.13676358'
+          rustup toolchain install --profile minimal
+          rustup target add aarch64-linux-android armv7-linux-androideabi x86_64-linux-android
+      - name: Resolve packages without the unused purchase plugin
+        run: |
+          (cd app && flutter pub get --enforce-lockfile)
+          sh support/scripts/remove_proprietary_dependencies.sh
+          (cd app && flutter pub get --offline)
+      - name: Build and inspect the universal APK
+        run: |
+          (cd app && flutter build apk --release --no-pub)
+          bash support/scripts/package-kaze-android.sh "$VERSION"
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        with:
+          name: kaze-unsigned-input
+          path: app/build/app/outputs/flutter-apk/app-release.apk
+          retention-days: 1
+          if-no-files-found: error
+          compression-level: 0
+
+  sign-android:
+    needs: android
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions: {}
+    steps:
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7
+        with:
+          name: kaze-unsigned-input
+      - name: Install Android signing tools
+        run: '"$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "build-tools;36.0.0"'
+      - name: Sign and match the Kaze certificate
+        env:
+          KAZE_ANDROID_P12: ${{ secrets.KAZE_ANDROID_P12 }}
+          KAZE_ANDROID_PASSWORD: ${{ secrets.KAZE_ANDROID_PASSWORD }}
+          CERT_SHA256: '8b4eb24c8c96b43c5085b3370970d90297af591cb992c7b17e83dabce59ac0d5'
+        run: |
+          set -euo pipefail
+          umask 077
+          ks=$(mktemp "$RUNNER_TEMP/kaze.XXXXXXXX.p12")
+          trap 'rm -f -- "$ks"' EXIT
+          printf '%s' "$KAZE_ANDROID_P12" | base64 --decode > "$ks"
+          unset KAZE_ANDROID_P12
+          signer="$ANDROID_HOME/build-tools/36.0.0/apksigner"
+          apk="Cedarflake-Kaze-$VERSION-android.apk"
+          "$signer" sign --ks "$ks" --ks-type PKCS12 --ks-key-alias kaze \
+            --ks-pass env:KAZE_ANDROID_PASSWORD --v4-signing-enabled false --out "$apk" app-release.apk
+          unset KAZE_ANDROID_PASSWORD
+          "$signer" verify --verbose --print-certs "$apk" | tee "$RUNNER_TEMP/verify.txt"
+          grep -Fxi "Signer #1 certificate SHA-256 digest: $CERT_SHA256" "$RUNNER_TEMP/verify.txt"
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        with:
+          name: kaze-android
+          path: Cedarflake-Kaze-*-android.apk
+          if-no-files-found: error
+          compression-level: 0
+
+  checks:
+    if: github.repository == 'Cedarflake/Cedarflake-Kaze' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2.24.0
+        with:
+          channel: stable
+          flutter-version-file: .fvmrc
+      - name: Verify version, license and release notes
+        run: |
+          test "$(sed -n 's/^version: \([^+]*\)+.*/\1/p' app/pubspec.yaml)" = "${VERSION%%-*}"
+          cmp LICENSE app/assets/LocalSend-LICENSE.txt
+          test -s "support/releases/v$VERSION.md"
+      - name: Check the application
+        working-directory: app
+        run: |
+          flutter pub get --enforce-lockfile
+          dart analyze lib test
+          flutter test --no-pub
+      - name: Test the transfer layer
+        working-directory: packages/localsend_isolates
+        run: flutter test --no-pub
+
+  publish:
+    if: inputs.publish && github.repository == 'Cedarflake/Cedarflake-Kaze' && github.ref == 'refs/heads/main'
+    needs: [checks, windows, sign-android]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7
+        with:
+          name: kaze-windows
+          path: dist
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7
+        with:
+          name: kaze-android
+          path: dist
+      - name: Publish only verified release files from this run
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test "$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)" = "$GITHUB_SHA"
+          base="Cedarflake-Kaze-$VERSION"
+          cd dist
+          files=("$base-windows-x64-setup.exe" "$base-windows-x64-portable.zip" "$base-android.apk")
+          for f in "${files[@]}"; do test -s "$f"; done
+          unzip -tq "$base-windows-x64-portable.zip"
+          unzip -tq "$base-android.apk"
+          sha256sum "${files[@]}" > SHA256SUMS.txt
+          gh release create "v$VERSION" --target "$GITHUB_SHA" --prerelease \
+            --title "Cedarflake Kaze $VERSION" --notes-file "../support/releases/v$VERSION.md" \
+            "${files[@]}" SHA256SUMS.txt
