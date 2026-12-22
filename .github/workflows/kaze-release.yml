@@ -174,9 +174,9 @@ jobs:
           - platform: linux
             runner: ubuntu-24.04
           - platform: macos
-            runner: macos-latest
+            runner: macos-26-intel
           - platform: ios
-            runner: macos-latest
+            runner: macos-26-intel
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 50
     steps:

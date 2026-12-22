@@ -19,6 +19,15 @@ subprojects {
     }
 }
 
+// file_picker 11 checks only the AGP major version and skips Kotlin even when built-in Kotlin is disabled.
+project(':file_picker') { picker ->
+    picker.plugins.withId('com.android.library') {
+        if (!picker.providers.gradleProperty('android.builtInKotlin').getOrElse('true').toBoolean()) {
+            picker.pluginManager.apply('org.jetbrains.kotlin.android')
+            picker.kotlin.compilerOptions.jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17)
+        }
+    }
+}
 
 // Disable the linker build-id in the "jni" pub package's native library.
 // https://github.com/localsend/localsend/issues/3219
