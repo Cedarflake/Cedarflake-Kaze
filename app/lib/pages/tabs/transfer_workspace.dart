@@ -212,8 +212,6 @@ class FileSources extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final colors = theme.colorScheme;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -226,7 +224,6 @@ class FileSources extends StatelessWidget {
               : Padding(
                   padding: const EdgeInsets.only(bottom: 12),
                   child: TransferBanner(
-                    icon: Transform.rotate(angle: -0.55, child: Icon(Symbols.send_rounded, fill: 1, color: colors.primary, size: 48)),
                     title: t.sendTab.dropHere,
                     onTap: () => onPick(FilePickerOption.file),
                   ),

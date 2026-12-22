@@ -81,7 +81,16 @@ jobs:
           (cd app && flutter pub get --offline)
       - name: Build and inspect the universal APK
         run: |
-          (cd app && flutter build apk --release --no-pub)
+          set -euo pipefail
+          log="$RUNNER_TEMP/kaze-android-build.log"
+          if ! (cd app && flutter build apk --release --no-pub) 2>&1 | tee "$log"; then
+            grep -Eq 'repo\.maven\.apache\.org.*(429|Too Many Requests)' "$log" || exit 1
+            # Retry Central throttling once, including the Flutter SDK's Gradle plugin build.
+            init="${GRADLE_USER_HOME:-$HOME/.gradle}/init.d"
+            mkdir -p "$init"
+            cp support/scripts/central-mirror.init.gradle "$init/"
+            (cd app && flutter build apk --release --no-pub)
+          fi
           bash support/scripts/package-kaze-android.sh "$VERSION"
       - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
         with:

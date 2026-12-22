@@ -1,4 +1,4 @@
-# Cedarflake Kaze
+<h1 align="center">Cedarflake Kaze</h1>
 
 <p align="center"><a href="README.md">English</a> · <a href="README.zh-Hans.md">简体中文</a> · 日本語</p>
 

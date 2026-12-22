@@ -48,9 +48,9 @@ class TransferSectionHeader extends StatelessWidget {
 }
 
 class TransferBanner extends StatelessWidget {
-  const TransferBanner({required this.icon, required this.title, required this.onTap, this.subtitle, super.key});
+  const TransferBanner({required this.title, required this.onTap, this.subtitle, this.offline = false, super.key});
 
-  final Widget icon;
+  final bool offline;
   final String title;
   final Widget? subtitle;
   final VoidCallback onTap;
@@ -71,7 +71,10 @@ class TransferBanner extends StatelessWidget {
             padding: const EdgeInsets.fromLTRB(16, 28, 16, 24),
             child: Column(
               children: [
-                icon,
+                if (offline)
+                  Icon(Symbols.wifi_off_rounded, color: colors.error, size: 48)
+                else
+                  Transform.rotate(angle: -0.55, child: Icon(Symbols.send_rounded, fill: 1, color: colors.primary, size: 48)),
                 SizedBox(height: subtitle == null ? 16 : 12),
                 Text(
                   title,

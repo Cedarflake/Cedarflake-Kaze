@@ -1,0 +1,20 @@
+// CI fallback for Maven Central rate limits. Preserve Google Maven and the plugin portal.
+def central = 'https://maven-central.storage-download.googleapis.com/maven2/'
+
+gradle.beforeSettings { settings ->
+    settings.pluginManagement.repositories {
+        google()
+        maven { url = central }
+        gradlePluginPortal()
+    }
+    settings.dependencyResolutionManagement.repositories {
+        maven { url = central }
+    }
+}
+
+gradle.beforeProject { project ->
+    project.buildscript.repositories.maven { url = central }
+    project.repositories.withType(MavenArtifactRepository).configureEach { repo ->
+        if (repo.url?.host == 'repo.maven.apache.org') repo.url = central
+    }
+}

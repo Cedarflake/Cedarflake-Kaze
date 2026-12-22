@@ -75,7 +75,7 @@ class ReceiverStatusButton extends StatelessWidget {
           button: true,
           label: t.sendTab.thisDevice,
           child: TransferBanner(
-            icon: Icon(online ? Symbols.sensors_rounded : Symbols.wifi_off_rounded, color: online ? colors.primary : colors.error, size: 48),
+            offline: !online,
             title: status,
             subtitle: Row(
               mainAxisAlignment: MainAxisAlignment.center,
