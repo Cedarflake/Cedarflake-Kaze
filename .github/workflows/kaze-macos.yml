@@ -2,6 +2,11 @@ name: Kaze macOS
 
 on:
   workflow_call:
+    inputs:
+      source:
+        description: Release commit or existing tag to package
+        type: string
+        required: true
   workflow_dispatch:
 
 permissions:
@@ -16,6 +21,7 @@ jobs:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           persist-credentials: false
+          ref: ${{ inputs.source || github.sha }}
       - uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2.24.0
         with:
           channel: stable
@@ -58,3 +64,27 @@ jobs:
           for arch in aarch64 x86_64; do
             test -s "$GITHUB_WORKSPACE/target/$arch-apple-darwin/release/librust_lib_localsend_app.a"
           done
+      - name: Package and verify the universal application
+        run: |
+          set -euo pipefail
+          app=app/build/macos/Build/Products/Release/Kaze.app
+          extension="$app/Contents/PlugIns/ShareExtension.appex"
+          # Local integrity signatures for Apple silicon. No Developer ID or notarization.
+          while IFS= read -r -d '' item; do
+            codesign --force --sign - --timestamp=none "$item"
+          done < <(find "$app/Contents" -depth \( -name '*.framework' -o -name '*.dylib' \) -print0)
+          codesign --force --sign - --timestamp=none --entitlements app/macos/ShareExtension/ShareExtension.entitlements "$extension"
+          codesign --force --sign - --timestamp=none --entitlements app/macos/Runner/Release.entitlements "$app"
+          mkdir -p dist
+          ditto -c -k --norsrc --keepParent "$app" dist/macos-universal.zip
+          ditto -x -k dist/macos-universal.zip "$RUNNER_TEMP/check-mac"
+          restored="$RUNNER_TEMP/check-mac/Kaze.app"
+          codesign --verify --deep --strict --all-architectures "$restored"
+          test -x "$restored/Contents/MacOS/Kaze"
+          test -s "$restored/Contents/Frameworks/App.framework/Resources/flutter_assets/assets/LocalSend-LICENSE.txt"
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        with:
+          name: kaze-host-macos
+          path: dist/macos-universal.zip
+          if-no-files-found: error
+          compression-level: 0

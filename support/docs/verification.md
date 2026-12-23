@@ -164,11 +164,23 @@ integration or default receive folder as a side effect of testing.
 ## Packaging checks
 
 The [Kaze release workflow](../../.github/workflows/kaze-release.yml) runs manually on `main`.
-The default run builds and checks all five hosts. The Linux, macOS and iOS jobs check native
-builds only. Apple builds do not require signing credentials. For an authorized release,
-`publish=true` publishes the unsigned Windows x64 installer and portable ZIP, signed Android
-APK and SHA-256 sums after all required jobs pass. Keep Android signing in the isolated
-signing job and check the certificate against the pinned public fingerprint.
+The default run builds and verifies archives for all five platforms. For an authorized release,
+`publish=true` publishes six packages and their SHA-256 sums after all required jobs pass.
+Check the public files against the manifest and verify the download links.
+
+- Windows x64 gets an unsigned installer and portable ZIP. Android gets a universal APK signed
+  in an isolated job with a certificate checked against its pinned public fingerprint.
+- The Linux x64 tarball includes the Flutter bundle. Extract it and check the executable,
+  native libraries and system dependencies on the Ubuntu runner.
+- The universal macOS ZIP preserves the app bundle and share extension. It has a local ad hoc
+  signature for integrity only, without Developer ID signing or notarization.
+- The iOS device IPA includes the share extension. It requires signing and provisioning for the
+  app and extension before installation. Keep the unsigned status visible in every download link.
+
+To recover missing platform packages, set `package_tag` to the existing release tag and leave
+`publish` off. This builds only macOS, Linux and iOS from the tag. The run uploads CI artifacts
+without creating or modifying a release. Verify the source commit and existing asset hashes
+before updating an authorized release. Preserve the tag and all existing binary downloads.
 
 Run [Kaze macOS](../../.github/workflows/kaze-macos.yml) on its own to check the universal
 app and share extension without building other platforms. The release workflow calls the same
@@ -176,7 +188,7 @@ job. It caches Flutter, pub packages and Cargo dependencies, and checks both arm
 outputs. The CI-only Xcode setting points CargoKit at the cached workspace target directory.
 Local Apple builds keep their Xcode temporary directories.
 
-Keep the three direct download links in each README. After publishing, CI verifies the uploaded
+Keep direct download links in each README. After publishing, CI verifies the uploaded
 assets against the build checksums and updates just those URLs in one commit. The push must
 fast-forward `main`. If the branch has advanced, review the newer changes before retrying.
 
