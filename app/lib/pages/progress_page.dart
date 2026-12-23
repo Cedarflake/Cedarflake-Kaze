@@ -374,7 +374,7 @@ class _ProgressPageState extends State<ProgressPage> with Refena {
                     splashFactory: NoSplash.splashFactory,
                     highlightColor: Colors.transparent,
                     hoverColor: Colors.transparent,
-                    onTap: filePath != null && receiveSession != null ? () async => openFile(context, file.fileType, filePath!) : null,
+                    onTap: filePath != null && receiveSession != null ? () => openFile(context, file.fileType, filePath!, fileName: fileName) : null,
                     child: Row(
                       crossAxisAlignment: CrossAxisAlignment.center,
                       children: [

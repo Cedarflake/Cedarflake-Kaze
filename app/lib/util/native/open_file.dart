@@ -13,14 +13,16 @@ Future<void> openFile(
   BuildContext context,
   FileType fileType,
   String filePath, {
+  required String fileName,
   Future<void> Function()? onDeleteTap,
 }) async {
+  final isContentUri = filePath.startsWith('content://');
   if ((fileType == FileType.apk || filePath.toLowerCase().endsWith('.apk')) && checkPlatform([TargetPlatform.android])) {
     await Permission.requestInstallPackages.request();
   }
 
   try {
-    if (filePath.startsWith('content://')) {
+    if (isContentUri) {
       await android_channel.openContentUri(uri: filePath);
       return;
     }
@@ -31,6 +33,6 @@ Future<void> openFile(
   }
 
   if (context.mounted) {
-    await CannotOpenFileDialog.open(context, filePath, onDeleteTap);
+    await CannotOpenFileDialog.open(context, isContentUri ? fileName : filePath, onDeleteTap);
   }
 }

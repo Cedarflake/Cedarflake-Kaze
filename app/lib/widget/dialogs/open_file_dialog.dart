@@ -1,3 +1,4 @@
+// Modified by Cedarflake for Kaze: dismiss the timed prompt before opening a received document.
 import 'dart:async';
 import 'dart:io';
 
@@ -7,36 +8,43 @@ import 'package:localsend_app/util/native/channel/android_channel.dart' as andro
 import 'package:localsend_app/util/native/open_file.dart';
 import 'package:localsend_app/util/native/open_folder.dart';
 import 'package:localsend_isolates/model/file_type.dart';
+import 'package:localsend_isolates/util/content_uri_helper.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as path;
-import 'package:routerino/routerino.dart';
+
+enum _FileAction { open, reveal }
 
 class OpenFileDialog extends StatefulWidget {
-  final String filePath;
-  final FileType fileType;
-  final bool openGallery;
+  final bool canReveal;
 
   const OpenFileDialog({
     super.key,
-    required this.filePath,
-    required this.fileType,
-    required this.openGallery,
+    required this.canReveal,
   });
 
   static Future<void> open(
     BuildContext context, {
     required String filePath,
+    required String fileName,
     required FileType fileType,
     required bool openGallery,
   }) async {
-    await showDialog(
+    final isContentUri = filePath.startsWith('content://');
+    final parent = isContentUri ? path.posix.dirname(filePath) : File(filePath).parent.path;
+    final action = await showDialog<_FileAction>(
       context: context,
-      builder: (context) => OpenFileDialog(
-        filePath: filePath,
-        fileType: fileType,
-        openGallery: openGallery,
+      builder: (_) => OpenFileDialog(
+        canReveal: !openGallery && (!isContentUri || ContentUriHelper.isDownloadsCollection(parent)),
       ),
     );
+    if (!context.mounted || action == null) return;
+    if (action == _FileAction.reveal) {
+      await openFolder(folderPath: parent, fileName: path.basename(filePath));
+    } else if (openGallery && defaultTargetPlatform == TargetPlatform.android) {
+      await android_channel.openGallery();
+    } else {
+      await openFile(context, fileType, filePath, fileName: fileName);
+    }
   }
 
   @override
@@ -63,12 +71,14 @@ class _OpenFileDialogState extends State<OpenFileDialog> {
           _countdown--;
         });
       } else {
-        timer.cancel();
-        if (context.mounted) {
-          context.pop(); // Automatically close the dialog
-        }
+        _dismiss();
       }
     });
+  }
+
+  void _dismiss([_FileAction? action]) {
+    _timer.cancel();
+    if (ModalRoute.isCurrentOf(context) == true) Navigator.of(context).pop(action);
   }
 
   @override
@@ -78,28 +88,16 @@ class _OpenFileDialogState extends State<OpenFileDialog> {
       content: Text(t.dialogs.openFile.content),
       actions: [
         TextButton(
-          onPressed: () async {
-            if (widget.openGallery && defaultTargetPlatform == TargetPlatform.android) {
-              await android_channel.openGallery();
-            } else {
-              await openFile(context, widget.fileType, widget.filePath);
-            }
-          },
+          onPressed: () => _dismiss(_FileAction.open),
           child: Text(t.general.open),
         ),
-        if (!widget.openGallery)
+        if (widget.canReveal)
           TextButton(
-            onPressed: () async => await openFolder(
-              folderPath: File(widget.filePath).parent.path,
-              fileName: path.basename(widget.filePath),
-            ),
+            onPressed: () => _dismiss(_FileAction.reveal),
             child: Text(t.receiveHistoryPage.entryActions.showInFolder),
           ),
         TextButton(
-          onPressed: () {
-            _timer.cancel();
-            context.pop();
-          },
+          onPressed: _dismiss,
           child: Text('${t.general.close} ($_countdown)'),
         ),
       ],

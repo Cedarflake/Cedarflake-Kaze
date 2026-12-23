@@ -312,7 +312,7 @@ class _FileRow extends StatelessWidget {
         overflow: TextOverflow.ellipsis,
         style: failed ? TextStyle(color: Theme.of(context).colorScheme.error) : null,
       ),
-      onTap: path == null ? null : () => openFile(context, file.fileType, path),
+      onTap: path == null ? null : () => openFile(context, file.fileType, path, fileName: name),
       trailing: failed && (send != null || error != null)
           ? Row(
               mainAxisSize: MainAxisSize.min,

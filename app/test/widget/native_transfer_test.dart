@@ -61,6 +61,7 @@ import 'package:localsend_app/util/native/open_folder.dart';
 import 'package:localsend_app/util/native/platform_check.dart';
 import 'package:localsend_app/util/ui/plugin_material.dart';
 import 'package:localsend_app/widget/animations/kaze_motion.dart';
+import 'package:localsend_app/widget/dialogs/open_file_dialog.dart';
 import 'package:localsend_app/widget/file_thumbnail.dart';
 import 'package:localsend_app/widget/kaze_scroll_behavior.dart';
 import 'package:localsend_app/widget/settings_section.dart';
@@ -1181,7 +1182,15 @@ void main() {
     tester.view.physicalSize = platform.isKazeDesktop ? const Size(1050, 700) : const Size(390, 740);
     addTearDown(tester.view.reset);
     const channel = MethodChannel('open_file');
+    const documents = MethodChannel('org.localsend.localsend_app/localsend');
+    const uri = 'content://media/external_primary/downloads/107';
+    final thirdPath = platform == TargetPlatform.android ? uri : '/downloads/test-3.pdf';
     final attempts = <String>[];
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(documents, (call) async {
+      if (call.method != 'openContentUri') return null;
+      attempts.add(call.arguments['uri'] as String);
+      throw PlatformException(code: 'missing');
+    });
     tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(channel, (call) async {
       attempts.add(call.arguments['file_path'] as String);
       return '{"type":-2,"message":"missing"}';
@@ -1193,7 +1202,7 @@ void main() {
           batchId: i < 2 ? 'batch' : null,
           fileName: 'test-$i.pdf',
           fileType: FileType.other,
-          path: 'test-$i.pdf',
+          path: i == 3 ? thirdPath : 'test-$i.pdf',
           savedToGallery: false,
           isMessage: false,
           fileSize: 140,
@@ -1215,13 +1224,16 @@ void main() {
       await tester.tap(find.text('test-$i.pdf'));
       await tester.pumpAndSettle();
       expect(find.text(t.dialogs.cannotOpenFile.title), findsOneWidget);
+      final label = i == 3 && platform != TargetPlatform.android ? thirdPath : 'test-$i.pdf';
+      expect(find.text(t.dialogs.cannotOpenFile.content(file: label)), findsOneWidget);
+      expect(find.textContaining(uri), findsNothing);
       await tester.tap(find.text(t.general.close));
       await tester.pumpAndSettle();
       expect(find.text(t.dialogs.cannotOpenFile.title), findsNothing);
       expect(find.text('test-2.pdf').hitTestable(), findsOneWidget);
       expect(ref.read(receiveHistoryProvider), history);
     }
-    expect(attempts, ['test-2.pdf', 'test-3.pdf']);
+    expect(attempts, ['test-2.pdf', thirdPath]);
     for (final i in [2, 3]) {
       await tester.tap(find.text('test-$i.pdf'));
       await tester.pumpAndSettle();
@@ -1237,6 +1249,44 @@ void main() {
     expect(find.text('test-0.pdf'), findsOneWidget);
     expect(find.text('test-1.pdf'), findsOneWidget);
   }, variant: TargetPlatformVariant.all(excluding: {TargetPlatform.fuchsia}));
+
+  testWidgets('opening a missing download retires the timed prompt without closing the error', (tester) async {
+    const documents = MethodChannel('org.localsend.localsend_app/localsend');
+    const uri = 'content://media/external_primary/downloads/109';
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(documents, (call) async {
+      if (call.method != 'openContentUri') return null;
+      expect(call.arguments['uri'], uri);
+      throw PlatformException(code: 'missing');
+    });
+    await tester.pumpWidget(const MaterialApp(home: Scaffold(body: Text('workspace'))));
+    final context = tester.element(find.text('workspace'));
+    Future<void> showPrompt() => OpenFileDialog.open(
+      context,
+      filePath: uri,
+      fileName: 'notes.pdf',
+      fileType: FileType.other,
+      openGallery: false,
+    );
+    final prompt = showPrompt();
+    await tester.pumpAndSettle();
+    expect(find.text(t.receiveHistoryPage.entryActions.showInFolder), findsOneWidget);
+    await tester.tap(find.text(t.general.open));
+    await tester.pumpAndSettle();
+    await tester.pump(const Duration(seconds: 6));
+    expect(find.byType(OpenFileDialog), findsNothing);
+    expect(find.text(t.dialogs.cannotOpenFile.content(file: 'notes.pdf')), findsOneWidget);
+    await tester.tap(find.text(t.general.close));
+    await tester.pumpAndSettle();
+    await prompt;
+    expect(find.text('workspace').hitTestable(), findsOneWidget);
+    final timeout = showPrompt();
+    await tester.pumpAndSettle();
+    await tester.pump(const Duration(seconds: 6));
+    await tester.pumpAndSettle();
+    await timeout;
+    expect(find.byType(OpenFileDialog), findsNothing);
+    expect(find.text('workspace').hitTestable(), findsOneWidget);
+  }, variant: const TargetPlatformVariant(<TargetPlatform>{TargetPlatform.android}));
 
   testWidgets('only the current batch appears in the workspace while the rail keeps earlier receipts', (tester) async {
     await prepareHistory(tester);

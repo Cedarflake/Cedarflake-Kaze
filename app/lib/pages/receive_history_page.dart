@@ -243,6 +243,7 @@ class _HistoryDetail extends StatelessWidget {
         context,
         entry.fileType,
         entry.path!,
+        fileName: entry.fileName,
         onDeleteTap: () => dispatcher.dispatchAsync(RemoveHistoryEntryAction(entry.id, batchId: entry.batchId)),
       );
     }

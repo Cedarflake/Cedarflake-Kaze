@@ -364,6 +364,7 @@ class ReceiveController {
     }
 
     final fileType = receivingFile.file.fileType;
+    final fileName = receivingFile.desiredName!;
     final filePath = event.path;
     final error = event.error;
 
@@ -387,7 +388,7 @@ class ReceiveController {
             AddHistoryEntryAction(
               sessionId: event.sessionId,
               entryId: fileId,
-              fileName: receivingFile.desiredName!,
+              fileName: fileName,
               fileType: fileType,
               path: filePath,
               savedToGallery: event.savedToGallery,
@@ -475,7 +476,7 @@ class ReceiveController {
                         } else if (folder) {
                           await openFolder(folderPath: session.destinationDirectory);
                         } else if (context.mounted && filePath != null) {
-                          await openFile(context, fileType, filePath);
+                          await openFile(context, fileType, filePath, fileName: fileName);
                         }
                       },
                     ),
@@ -493,6 +494,7 @@ class ReceiveController {
             OpenFileDialog.open(
               Routerino.context, // ignore: use_build_context_synchronously
               filePath: filePath,
+              fileName: fileName,
               fileType: fileType,
               openGallery: event.savedToGallery,
             );
