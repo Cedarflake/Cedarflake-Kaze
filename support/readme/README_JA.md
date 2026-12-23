@@ -2,7 +2,7 @@
 
 <p align="center"><a href="../../README.md">English</a> · <a href="README_ZH.md">简体中文</a> · 日本語</p>
 
-<p align="center"><a href="https://github.com/Cedarflake/Cedarflake-Kaze/releases">Kaze をダウンロード</a></p>
+<p align="center"><a href="https://github.com/Cedarflake/Cedarflake-Kaze/releases/download/v0.1.0-alpha.1/Cedarflake-Kaze-0.1.0-alpha.1-windows-x64-setup.exe">パソコン用インストーラー · x64</a> · <a href="https://github.com/Cedarflake/Cedarflake-Kaze/releases/download/v0.1.0-alpha.1/Cedarflake-Kaze-0.1.0-alpha.1-windows-x64-portable.zip">ポータブル版 · x64</a> · <a href="https://github.com/Cedarflake/Cedarflake-Kaze/releases/download/v0.1.0-alpha.1/Cedarflake-Kaze-0.1.0-alpha.1-android.apk">スマートフォン用 APK</a></p>
 
 Kaze は、同じネットワークにつながったパソコンとスマートフォンの間でファイルをやり取りできるアプリです。パソコンからフォルダーごと送ったり、スマートフォンで撮った写真をパソコンの好きなフォルダーに直接保存したりできます。アカウント登録もインターネット接続も不要です。
 

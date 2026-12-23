@@ -164,6 +164,10 @@ jobs:
         working-directory: packages/localsend_isolates
         run: flutter test --no-pub
 
+  macos:
+    if: github.repository == 'Cedarflake/Cedarflake-Kaze' && github.ref == 'refs/heads/main'
+    uses: ./.github/workflows/kaze-macos.yml
+
   host-check:
     if: github.repository == 'Cedarflake/Cedarflake-Kaze' && github.ref == 'refs/heads/main'
     name: Verify ${{ matrix.platform }} host
@@ -173,8 +177,6 @@ jobs:
         include:
           - platform: linux
             runner: ubuntu-24.04
-          - platform: macos
-            runner: macos-26-intel
           - platform: ios
             runner: macos-26-intel
     runs-on: ${{ matrix.runner }}
@@ -195,9 +197,9 @@ jobs:
               sudo apt-get update
               sudo apt-get install -y clang cmake libgtk-3-dev ninja-build libayatana-appindicator3-dev
               ;;
-            macos|ios)
+            ios)
               flutter config --no-enable-swift-package-manager
-              rustup target add aarch64-apple-darwin x86_64-apple-darwin aarch64-apple-ios
+              rustup target add aarch64-apple-ios
               ;;
           esac
       - name: Build the app and check its identity
@@ -212,12 +214,6 @@ jobs:
               test -s build/linux/x64/release/bundle/lib/librust_lib_localsend_app.so
               exit 0
               ;;
-            macos)
-              echo 'CODE_SIGNING_ALLOWED = NO' > "$RUNNER_TEMP/unsigned.xcconfig"
-              XCODE_XCCONFIG_FILE="$RUNNER_TEMP/unsigned.xcconfig" flutter build macos --release --no-pub
-              bundle=build/macos/Build/Products/Release/Kaze.app/Contents
-              extension="$bundle/PlugIns/ShareExtension.appex/Contents"
-              ;;
             ios)
               flutter build ios --release --no-codesign --no-pub
               bundle=build/ios/iphoneos/Runner.app
@@ -229,7 +225,7 @@ jobs:
 
   publish:
     if: inputs.publish && github.repository == 'Cedarflake/Cedarflake-Kaze' && github.ref == 'refs/heads/main'
-    needs: [checks, windows, sign-android, host-check]
+    needs: [checks, windows, sign-android, host-check, macos]
     runs-on: ubuntu-24.04
     timeout-minutes: 12
     permissions:
@@ -262,3 +258,18 @@ jobs:
           gh release create "v$VERSION" --target "$GITHUB_SHA" --prerelease \
             --title "Cedarflake Kaze $VERSION" --notes-file "../support/releases/v$VERSION.md" \
             "${files[@]}" SHA256SUMS.txt
+      - name: Update direct downloads after publication
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          readmes=(README.md support/readme/README_ZH.md support/readme/README_JA.md)
+          gh api "repos/$GITHUB_REPOSITORY/releases/tags/v$VERSION" |
+            python3 support/scripts/update-kaze-downloads.py "$VERSION" dist/SHA256SUMS.txt "${readmes[@]}"
+          git add -- "${readmes[@]}"
+          git diff --cached --check
+          if git diff --cached --quiet; then exit 0; fi
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
+            commit -m "docs: update Kaze downloads for v$VERSION"
+          gh auth setup-git --hostname github.com
+          git push origin HEAD:refs/heads/main

@@ -25,8 +25,8 @@ export CARGOKIT_CONFIGURATION=$CONFIGURATION
 # Path to directory containing Cargo.toml.
 export CARGOKIT_MANIFEST_DIR=$PODS_TARGET_SRCROOT/$1
 
-# Temporary directory for build artifacts.
-export CARGOKIT_TARGET_TEMP_DIR=$TARGET_TEMP_DIR
+# Modified by Cedarflake to share Cargo's target directory with the macOS CI cache.
+export CARGOKIT_TARGET_TEMP_DIR="${CARGOKIT_TARGET_TEMP_DIR:-$TARGET_TEMP_DIR}"
 
 # Output directory for final artifacts.
 export CARGOKIT_OUTPUT_DIR=$PODS_CONFIGURATION_BUILD_DIR/$PRODUCT_NAME

@@ -1,0 +1,39 @@
+"""Point the Kaze READMEs at the published files from this build."""
+
+import json
+import re
+import sys
+from pathlib import Path
+
+
+def update_downloads(version, manifest, readmes, release):
+    tag = f"v{version}"
+    if release["draft"] or release["tag_name"] != tag:
+        raise ValueError(f"Expected published release {tag}")
+
+    root = "https://github.com/Cedarflake/Cedarflake-Kaze/releases/download"
+    assets = {asset["name"]: asset for asset in release["assets"]}
+    checksums = {name: digest for digest, name in (line.split() for line in manifest.read_text().splitlines())}
+    documents = {path: path.read_bytes().decode("utf-8") for path in readmes}
+
+    for suffix in ("windows-x64-setup.exe", "windows-x64-portable.zip", "android.apk"):
+        name = f"Cedarflake-Kaze-{version}-{suffix}"
+        url = f"{root}/{tag}/{name}"
+        asset = assets[name]
+        if asset["state"] != "uploaded" or asset["size"] <= 0 or asset["browser_download_url"] != url:
+            raise ValueError(f"Download unavailable for {name}")
+        if asset["digest"] != f"sha256:{checksums[name]}":
+            raise ValueError(f"Checksum mismatch for {name}")
+
+        link = re.compile(rf'href="{re.escape(root)}/v([\w.+-]+)/Cedarflake-Kaze-\1-{re.escape(suffix)}"')
+        for path, content in documents.items():
+            documents[path], count = link.subn(f'href="{url}"', content)
+            if count != 1:
+                raise ValueError(f"Expected one {suffix} link in {path}, found {count}")
+
+    for path, content in documents.items():
+        path.write_bytes(content.encode("utf-8"))
+
+
+if __name__ == "__main__":
+    update_downloads(sys.argv[1], Path(sys.argv[2]), map(Path, sys.argv[3:]), json.load(sys.stdin))

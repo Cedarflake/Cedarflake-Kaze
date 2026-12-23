@@ -170,8 +170,15 @@ builds only. Apple builds do not require signing credentials. For an authorized 
 APK and SHA-256 sums after all required jobs pass. Keep Android signing in the isolated
 signing job and check the certificate against the pinned public fingerprint.
 
-Keep the README download links in every language pointed at the [releases page](https://github.com/Cedarflake/Cedarflake-Kaze/releases).
-Put versioned package links and checksums in the release notes so publishing a build requires no README edit.
+Run [Kaze macOS](../../.github/workflows/kaze-macos.yml) on its own to check the universal
+app and share extension without building other platforms. The release workflow calls the same
+job. It caches Flutter, pub packages and Cargo dependencies, and checks both arm64 and x86_64
+outputs. The CI-only Xcode setting points CargoKit at the cached workspace target directory.
+Local Apple builds keep their Xcode temporary directories.
+
+Keep the three direct download links in each README. After publishing, CI verifies the uploaded
+assets against the build checksums and updates just those URLs in one commit. The push must
+fast-forward `main`. If the branch has advanced, review the newer changes before retrying.
 
 Keep copyright and license years consistent and preserve the LocalSend attribution bundled in Kaze. Retain
 `# [FOSS_REMOVE]` and paired `// [FOSS_REMOVE_START]` / `// [FOSS_REMOVE_END]` markers used

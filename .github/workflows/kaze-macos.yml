@@ -1,0 +1,60 @@
+name: Kaze macOS
+
+on:
+  workflow_call:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Verify macOS host
+    runs-on: macos-26
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2.24.0
+        with:
+          channel: stable
+          flutter-version-file: .fvmrc
+          cache: true
+      - name: Prepare the macOS toolchains
+        id: toolchains
+        run: |
+          set -euo pipefail
+          rustup toolchain install --profile minimal
+          rustup target add aarch64-apple-darwin x86_64-apple-darwin
+          echo "sdk=$(xcrun --sdk macosx --show-sdk-build-version)" >> "$GITHUB_OUTPUT"
+          flutter config --no-enable-swift-package-manager
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          key: kaze-macos-${{ steps.toolchains.outputs.sdk }}
+          cache-bin: false
+      - name: Resolve locked dependencies
+        working-directory: app
+        run: flutter pub get --enforce-lockfile
+      - name: Build the universal macOS app
+        working-directory: app
+        run: |
+          set -euo pipefail
+          export XCODE_XCCONFIG_FILE="$RUNNER_TEMP/unsigned.xcconfig"
+          printf '%s\n' 'CODE_SIGNING_ALLOWED = NO' "CARGOKIT_TARGET_TEMP_DIR = $GITHUB_WORKSPACE/target" > "$XCODE_XCCONFIG_FILE"
+          flutter build macos --release --no-pub
+      - name: Verify app, extension and both CPU architectures
+        working-directory: app
+        run: |
+          set -euo pipefail
+          bundle=build/macos/Build/Products/Release/Kaze.app/Contents
+          extension="$bundle/PlugIns/ShareExtension.appex/Contents"
+          test "$(plutil -extract CFBundleIdentifier raw "$bundle/Info.plist")" = com.cedarflake.kaze
+          test "$(plutil -extract CFBundleIdentifier raw "$extension/Info.plist")" = com.cedarflake.kaze.ShareExtension
+          for contents in "$bundle" "$extension"; do
+            executable=$(plutil -extract CFBundleExecutable raw "$contents/Info.plist")
+            lipo "$contents/MacOS/$executable" -verify_arch arm64 x86_64
+          done
+          for arch in aarch64 x86_64; do
+            test -s "$GITHUB_WORKSPACE/target/$arch-apple-darwin/release/librust_lib_localsend_app.a"
+          done
