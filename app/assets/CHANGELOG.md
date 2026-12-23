@@ -1,3 +1,11 @@
+# Cedarflake Kaze 0.1.0-alpha.4
+
+- See files and nearby devices side by side on a phone in landscape. Scroll through the files while the send button stays in reach.
+- Rotate a tablet or resize a split view without losing your files or selected devices. Wide windows show two panes.
+- Scroll through photos shared from Android while smaller previews load in the background.
+- Dismiss a share sheet without briefly showing a different device or an empty Kaze screen.
+- Keep long filenames on one line when reviewing incoming files.
+
 # Cedarflake Kaze 0.1.0-alpha.3
 
 - Follow progress in the transfer workspace and open the destination folder from the device row.
