@@ -170,6 +170,9 @@ builds only. Apple builds do not require signing credentials. For an authorized 
 APK and SHA-256 sums after all required jobs pass. Keep Android signing in the isolated
 signing job and check the certificate against the pinned public fingerprint.
 
+Keep the README download links in every language pointed at the [releases page](https://github.com/Cedarflake/Cedarflake-Kaze/releases).
+Put versioned package links and checksums in the release notes so publishing a build requires no README edit.
+
 Keep copyright and license years consistent and preserve the LocalSend attribution bundled in Kaze. Retain
 `# [FOSS_REMOVE]` and paired `// [FOSS_REMOVE_START]` / `// [FOSS_REMOVE_END]` markers used
 by [the FOSS script](../scripts/remove_proprietary_dependencies.sh). Run stripping only on a

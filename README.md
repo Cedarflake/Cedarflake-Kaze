@@ -2,7 +2,7 @@
 
 <p align="center">English · <a href="support/readme/README_ZH.md">简体中文</a> · <a href="support/readme/README_JA.md">日本語</a></p>
 
-<p align="center"><a href="https://github.com/Cedarflake/Cedarflake-Kaze/releases/download/v0.1.0-alpha.1/Cedarflake-Kaze-0.1.0-alpha.1-windows-x64-setup.exe">Desktop installer · x64</a> · <a href="https://github.com/Cedarflake/Cedarflake-Kaze/releases/download/v0.1.0-alpha.1/Cedarflake-Kaze-0.1.0-alpha.1-windows-x64-portable.zip">Portable ZIP · x64</a> · <a href="https://github.com/Cedarflake/Cedarflake-Kaze/releases/download/v0.1.0-alpha.1/Cedarflake-Kaze-0.1.0-alpha.1-android.apk">Phone · APK</a></p>
+<p align="center"><a href="https://github.com/Cedarflake/Cedarflake-Kaze/releases">Download Kaze</a></p>
 
 Kaze transfers files between your computer and phone over your local network. Send a folder from File Explorer, or share photos from your phone straight into the folder you’re working in. You don’t need an account or an internet connection.
 
