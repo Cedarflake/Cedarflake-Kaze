@@ -34,12 +34,13 @@ class $AssetsImgGen {
 }
 
 abstract final class Assets {
+  static const String archiveLICENSE = 'assets/Archive-LICENSE.txt';
   static const String changelog = 'assets/CHANGELOG.md';
   static const String localSendLICENSE = 'assets/LocalSend-LICENSE.txt';
   static const $AssetsImgGen img = $AssetsImgGen();
 
   /// List of all assets
-  static List<String> get values => [changelog, localSendLICENSE];
+  static List<String> get values => [archiveLICENSE, changelog, localSendLICENSE];
 }
 
 class AssetGenImage {

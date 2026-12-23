@@ -1,285 +1,634 @@
-<!DOCTYPE html>
-<html>
+<!doctype html>
+<!-- Modified by Cedarflake for Kaze. This page is served directly from the device, including when offline. -->
+<html lang="en">
 <head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>LocalSend</title>
-    <style>
-        body {
-            font-family: sans-serif, system-ui;
-            margin: 0;
-            line-height: 1.5;
-            text-align: center;
-        }
-
-        a {
-            text-decoration: none;
-            color: #FFFFFF;
-        }
-
-        #file-list {
-            box-sizing: border-box;
-            width: 100%;
-            max-width: 1000px;
-            padding: 0 1em;
-            margin: 0 auto;
-            text-align: left;
-        }
-
-        .file-item {
-            display: table;
-            width: 100%;
-            padding: 0.5em 1em;
-            background-color: #00796B;
-            border-radius: 0.5em;
-            margin-bottom: 1em;
-            float: left;
-            box-sizing: border-box;
-        }
-
-        .file-item:hover {
-            background-color: #009688;
-        }
-
-        .file-name-cell, .file-size-cell, .file-index-cell {
-            display: table-cell;
-            vertical-align: middle;
-        }
-
-        .file-name-cell {
-            width: 100%;
-            padding: 0 0.5em;
-        }
-
-        .file-size-cell, .file-index-cell {
-            font-size: 0.8em;
-            white-space: nowrap;
-            color: #E0E0E0;
-        }
-
-        /* Two columns layout */
-        .file-item {
-            width: 100%;
-        }
-
-        @media screen and (min-width: 768px) {
-            #file-list.file-item {
-                width: 48%;
-                margin-right: 2%;
-            }
-            #file-list.file-item:nth-child(2n) {
-                margin-right: 0;
-            }
-        }
-
-        /* Single file mode */
-
-        #single-file {
-            box-sizing: border-box;
-            width: 100%;
-            text-align: left;
-            max-width: 400px;
-            padding: 0 1em;
-            margin: 0 auto;
-        }
-    </style>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <meta name="color-scheme" content="light dark">
+  <title>Kaze</title>
+  <style>
+    :root {
+      color-scheme: light dark;
+      --surface: #fff8f5;
+      --container: #fbede5;
+      --hover: #f4e2d7;
+      --ink: #221a15;
+      --secondary: #54443b;
+      --primary: #8d4f29;
+      --on-primary: #fff;
+      --tonal: #ffdbc7;
+      --on-tonal: #703813;
+      --outline: #867368;
+      --error: #ba1a1a;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --surface: #1a120d;
+        --container: #281e18;
+        --hover: #372b24;
+        --ink: #f1dfd6;
+        --secondary: #d8c2b6;
+        --primary: #ffb68e;
+        --on-primary: #522303;
+        --tonal: #703813;
+        --on-tonal: #ffdbc7;
+        --outline: #a08d82;
+        --error: #ffb4ab;
+      }
+    }
+    * { box-sizing: border-box; }
+    [hidden] { display: none !important; }
+    body {
+      margin: 0;
+      background: #fff8f5;
+      background: var(--surface);
+      color: var(--ink);
+      font: 1rem/1.5 system-ui, "Segoe UI", "Microsoft YaHei", sans-serif;
+    }
+    main { width: 100%; max-width: 48rem; margin: 0 auto; padding: 32px 24px; }
+    header, .brand, .sender, .heading, .selection, .file, .choose, button, .symbol, .action {
+      display: flex;
+      align-items: center;
+    }
+    header, .heading { justify-content: space-between; gap: 16px; }
+    .brand { gap: 10px; font-size: 1.5rem; font-weight: 680; letter-spacing: -.04em; }
+    .brand svg { width: 42px; height: 42px; }
+    .sender { min-width: 0; gap: 8px; font-size: .92rem; color: var(--secondary); }
+    .sender bdi { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    svg { flex: none; }
+    .icon { width: 24px; height: 24px; fill: currentColor; }
+    .sender .icon { width: 20px; height: 20px; }
+    .heading { margin: 26px 0 14px; flex-wrap: wrap; gap: 8px; }
+    .selection { gap: 12px; }
+    .selection h1 { font-size: 1.125rem; }
+    #batch { margin: 0; font-size: .9rem; padding: 10px 18px; }
+    .check { display: grid; place-items: center; flex: none; width: 44px; height: 44px; cursor: pointer; }
+    .check input { width: 18px; height: 18px; margin: 0; accent-color: var(--primary); cursor: pointer; }
+    .choose { flex: 1; min-width: 0; gap: 12px; cursor: pointer; padding: 10px 0; }
+    .file:has(:checked) { background: var(--hover); }
+    .file:has(:checked) .symbol { background: var(--primary); color: var(--on-primary); }
+    h1, h2 { margin: 0; font-size: 1.25rem; line-height: 1.4; font-weight: 600; }
+    .size, .secondary { font-size: .875rem; color: var(--secondary); font-variant-numeric: tabular-nums; }
+    ul { margin: 0; padding: 0; list-style: none; }
+    li { margin-top: 2px; }
+    .file {
+      gap: 8px;
+      padding: 0 12px 0 0;
+      text-decoration: none;
+      color: inherit;
+      background: var(--container);
+      border-radius: 4px;
+      transition: background-color 140ms;
+    }
+    li.file:first-child { border-top-left-radius: 22px; border-top-right-radius: 22px; }
+    li.file:last-child { border-bottom-left-radius: 22px; border-bottom-right-radius: 22px; }
+    .symbol, .action {
+      width: 44px;
+      height: 44px;
+      flex: none;
+      justify-content: center;
+      border-radius: 14px;
+      color: var(--on-tonal);
+      background: var(--tonal);
+    }
+    .action { color: var(--primary); background: transparent; border-radius: 50%; text-decoration: none; }
+    .file:only-child { position: relative; padding-left: 14px; }
+    .file:only-child .action::after { content: ""; position: absolute; inset: 0; border-radius: 22px; }
+    .label { flex: 1; min-width: 0; overflow-wrap: anywhere; word-wrap: break-word; }
+    .label bdi { display: block; font-weight: 550; white-space: pre-wrap; }
+    .size { display: block; margin-top: 2px; }
+    .file:active, .file:focus-within { background: var(--hover); }
+    @media (hover:hover) {
+      .file:hover { background: var(--hover); }
+      .file:hover .action { background: var(--tonal); color: var(--on-tonal); }
+      button:hover { filter: brightness(1.08); }
+    }
+    .action:focus-visible, button:focus-visible { outline: 3px solid var(--primary); outline-offset: 2px; }
+    #notice, #unlock {
+      margin: 48px auto 0;
+      max-width: 24rem;
+      padding: 28px 24px;
+      border-radius: 24px;
+      background: var(--container);
+      text-align: center;
+    }
+    #status { margin: 0; font-weight: 500; }
+    progress { display: block; width: 100%; height: 6px; margin-top: 20px; accent-color: var(--primary); }
+    button, input { font: inherit; color: inherit; }
+    button {
+      justify-content: center;
+      gap: 8px;
+      margin: 20px auto 0;
+      min-height: 44px;
+      padding: 10px 24px;
+      border: 0;
+      border-radius: 999px;
+      color: var(--on-primary);
+      background: var(--primary);
+      cursor: pointer;
+      font-weight: 600;
+    }
+    button .icon { width: 20px; height: 20px; }
+    #unlock .symbol { border-radius: 50%; margin: 0 auto 14px; }
+    #pin {
+      display: block;
+      width: 100%;
+      padding: 12px;
+      margin-top: 20px;
+      background: transparent;
+      border: 1px solid var(--outline);
+      border-radius: 12px;
+      text-align: center;
+      letter-spacing: .18em;
+    }
+    #pin:focus { outline: 2px solid var(--primary); outline-offset: -2px; }
+    input[aria-invalid="true"] { border-color: var(--error); }
+    #pin-error { margin: 8px 0 0; font-size: .875rem; color: var(--error); }
+    #pin-error:empty { display: none; }
+    @media (max-width: 540px) {
+      main { padding: 20px 16px; }
+      .brand { font-size: 1.375rem; gap: 8px; }
+      .brand svg { width: 36px; height: 36px; }
+      .heading { margin-top: 24px; }
+      .file { padding-right: 6px; gap: 4px; }
+      .selection { gap: 4px; }
+      .choose { gap: 10px; }
+      .symbol { width: 40px; height: 40px; }
+      #batch { padding: 10px 14px; }
+    }
+    @media (prefers-reduced-motion: reduce) { .file { transition: none; } }
+    @media (forced-colors: active) { .file, button { border: 1px solid ButtonText; } }
+  </style>
 </head>
 <body>
-<noscript>
-    LocalSend requires JavaScript, which is currently disabled. Please enable it and try again.
-</noscript>
+  <!-- Material Symbols Rounded, Google (Apache-2.0), from material_symbols_icons 4.2960.0. -->
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+    <symbol id="icon-download" viewBox="0 0 960 960"><path d="M452 612 308 468Q296 456 296.5 440Q297 424 308 412Q320 400 336.5 399.5Q353 399 365 411L440 486V200Q440 183 451.5 171.5Q463 160 480 160Q497 160 508.5 171.5Q520 183 520 200V486L595 411Q607 399 623.5 399.5Q640 400 652 412Q663 424 663.5 440Q664 456 652 468L508 612Q502 618 495 620.5Q488 623 480 623Q472 623 465 620.5Q458 618 452 612ZM240 800Q207 800 183.5 776.5Q160 753 160 720V640Q160 623 171.5 611.5Q183 600 200 600Q217 600 228.5 611.5Q240 623 240 640V720Q240 720 240 720Q240 720 240 720H720Q720 720 720 720Q720 720 720 720V640Q720 623 731.5 611.5Q743 600 760 600Q777 600 788.5 611.5Q800 623 800 640V720Q800 753 776.5 776.5Q753 800 720 800Z"/></symbol>
+    <symbol id="icon-image" viewBox="0 0 960 960"><path d="M200 840Q167 840 143.5 816.5Q120 793 120 760V200Q120 167 143.5 143.5Q167 120 200 120H760Q793 120 816.5 143.5Q840 167 840 200V760Q840 793 816.5 816.5Q793 840 760 840ZM200 760H760Q760 760 760 760Q760 760 760 760V200Q760 200 760 200Q760 200 760 200H200Q200 200 200 200Q200 200 200 200V760Q200 760 200 760Q200 760 200 760ZM200 760Q200 760 200 760Q200 760 200 760V200Q200 200 200 200Q200 200 200 200Q200 200 200 200Q200 200 200 200V760Q200 760 200 760Q200 760 200 760ZM280 680H680Q692 680 698 669Q704 658 696 648L586 501Q580 493 570 493Q560 493 554 501L450 640L376 541Q370 533 360 533Q350 533 344 541L264 648Q256 658 262 669Q268 680 280 680Z"/></symbol>
+    <symbol id="icon-description" viewBox="0 0 960 960"><path d="M360 720H600Q617 720 628.5 708.5Q640 697 640 680Q640 663 628.5 651.5Q617 640 600 640H360Q343 640 331.5 651.5Q320 663 320 680Q320 697 331.5 708.5Q343 720 360 720ZM360 560H600Q617 560 628.5 548.5Q640 537 640 520Q640 503 628.5 491.5Q617 480 600 480H360Q343 480 331.5 491.5Q320 503 320 520Q320 537 331.5 548.5Q343 560 360 560ZM240 880Q207 880 183.5 856.5Q160 833 160 800V160Q160 127 183.5 103.5Q207 80 240 80H527Q543 80 557.5 86Q572 92 583 103L777 297Q788 308 794 322.5Q800 337 800 353V800Q800 833 776.5 856.5Q753 880 720 880ZM520 320V160H240Q240 160 240 160Q240 160 240 160V800Q240 800 240 800Q240 800 240 800H720Q720 800 720 800Q720 800 720 800V360H560Q543 360 531.5 348.5Q520 337 520 320ZM240 160V320Q240 337 240 348.5Q240 360 240 360V160V320Q240 337 240 348.5Q240 360 240 360V800Q240 800 240 800Q240 800 240 800Q240 800 240 800Q240 800 240 800V160Q240 160 240 160Q240 160 240 160Z"/></symbol>
+    <symbol id="icon-videocam" viewBox="0 0 960 960"><path d="M160 800Q127 800 103.5 776.5Q80 753 80 720V240Q80 207 103.5 183.5Q127 160 160 160H640Q673 160 696.5 183.5Q720 207 720 240V420L846 294Q856 284 868 289Q880 294 880 308V652Q880 666 868 671Q856 676 846 666L720 540V720Q720 753 696.5 776.5Q673 800 640 800ZM160 720H640Q640 720 640 720Q640 720 640 720V240Q640 240 640 240Q640 240 640 240H160Q160 240 160 240Q160 240 160 240V720Q160 720 160 720Q160 720 160 720ZM160 720Q160 720 160 720Q160 720 160 720V240Q160 240 160 240Q160 240 160 240Q160 240 160 240Q160 240 160 240V720Q160 720 160 720Q160 720 160 720Z"/></symbol>
+    <symbol id="icon-music_note" viewBox="0 0 960 960"><path d="M400 520Q423 520 442.5 525.5Q462 531 480 542V160Q480 143 491.5 131.5Q503 120 520 120H680Q697 120 708.5 131.5Q720 143 720 160V240Q720 257 708.5 268.5Q697 280 680 280H560V680Q560 746 513 793Q466 840 400 840Q334 840 287 793Q240 746 240 680Q240 614 287 567Q334 520 400 520Z"/></symbol>
+    <symbol id="icon-folder_zip" viewBox="0 0 960 960"><path d="M640 480V400H720V480ZM640 560H560V480H640ZM640 640V560H720V640ZM447 320 367 240H160Q160 240 160 240Q160 240 160 240V720Q160 720 160 720Q160 720 160 720H560V640H640V720H800Q800 720 800 720Q800 720 800 720V320Q800 320 800 320Q800 320 800 320H640V400H560V320ZM160 800Q127 800 103.5 776.5Q80 753 80 720V240Q80 207 103.5 183.5Q127 160 160 160H367Q383 160 397.5 166Q412 172 423 183L480 240H800Q833 240 856.5 263.5Q880 287 880 320V720Q880 753 856.5 776.5Q833 800 800 800ZM160 720Q160 720 160 720Q160 720 160 720V320Q160 320 160 320Q160 320 160 320V240Q160 240 160 240Q160 240 160 240Q160 240 160 240Q160 240 160 240V720Q160 720 160 720Q160 720 160 720Z"/></symbol>
+    <symbol id="icon-insert_drive_file" viewBox="0 0 960 960"><path d="M240 880Q207 880 183.5 856.5Q160 833 160 800V160Q160 127 183.5 103.5Q207 80 240 80H527Q543 80 557.5 86Q572 92 583 103L777 297Q788 308 794 322.5Q800 337 800 353V800Q800 833 776.5 856.5Q753 880 720 880ZM520 320V160H240Q240 160 240 160Q240 160 240 160V800Q240 800 240 800Q240 800 240 800H720Q720 800 720 800Q720 800 720 800V360H560Q543 360 531.5 348.5Q520 337 520 320ZM240 160V320Q240 337 240 348.5Q240 360 240 360V160V320Q240 337 240 348.5Q240 360 240 360V800Q240 800 240 800Q240 800 240 800Q240 800 240 800Q240 800 240 800V160Q240 160 240 160Q240 160 240 160Z"/></symbol>
+    <symbol id="icon-laptop" viewBox="0 0 960 960"><path d="M80 840Q63 840 51.5 828.5Q40 817 40 800Q40 783 51.5 771.5Q63 760 80 760H880Q897 760 908.5 771.5Q920 783 920 800Q920 817 908.5 828.5Q897 840 880 840ZM160 720Q127 720 103.5 696.5Q80 673 80 640V200Q80 167 103.5 143.5Q127 120 160 120H800Q833 120 856.5 143.5Q880 167 880 200V640Q880 673 856.5 696.5Q833 720 800 720ZM160 640H800Q800 640 800 640Q800 640 800 640V200Q800 200 800 200Q800 200 800 200H160Q160 200 160 200Q160 200 160 200V640Q160 640 160 640Q160 640 160 640ZM160 640Q160 640 160 640Q160 640 160 640V200Q160 200 160 200Q160 200 160 200Q160 200 160 200Q160 200 160 200V640Q160 640 160 640Q160 640 160 640Z"/></symbol>
+    <symbol id="icon-smartphone" viewBox="0 0 960 960"><path d="M280 920Q247 920 223.5 896.5Q200 873 200 840V120Q200 87 223.5 63.5Q247 40 280 40H680Q713 40 736.5 63.5Q760 87 760 120V244Q778 251 789 266Q800 281 800 300V380Q800 399 789 414Q778 429 760 436V840Q760 873 736.5 896.5Q713 920 680 920ZM280 840H680Q680 840 680 840Q680 840 680 840V120Q680 120 680 120Q680 120 680 120H280Q280 120 280 120Q280 120 280 120V840Q280 840 280 840Q280 840 280 840ZM280 840Q280 840 280 840Q280 840 280 840V120Q280 120 280 120Q280 120 280 120Q280 120 280 120Q280 120 280 120V840Q280 840 280 840Q280 840 280 840ZM480 240Q497 240 508.5 228.5Q520 217 520 200Q520 183 508.5 171.5Q497 160 480 160Q463 160 451.5 171.5Q440 183 440 200Q440 217 451.5 228.5Q463 240 480 240Z"/></symbol>
+    <symbol id="icon-lock" viewBox="0 0 960 960"><path d="M240 880Q207 880 183.5 856.5Q160 833 160 800V400Q160 367 183.5 343.5Q207 320 240 320H280V240Q280 157 338.5 98.5Q397 40 480 40Q563 40 621.5 98.5Q680 157 680 240V320H720Q753 320 776.5 343.5Q800 367 800 400V800Q800 833 776.5 856.5Q753 880 720 880ZM240 800H720Q720 800 720 800Q720 800 720 800V400Q720 400 720 400Q720 400 720 400H240Q240 400 240 400Q240 400 240 400V800Q240 800 240 800Q240 800 240 800ZM560 600Q560 567 536.5 543.5Q513 520 480 520Q447 520 423.5 543.5Q400 567 400 600Q400 633 423.5 656.5Q447 680 480 680Q513 680 536.5 656.5Q560 633 560 600ZM360 320H600V240Q600 190 565 155Q530 120 480 120Q430 120 395 155Q360 190 360 240ZM240 800Q240 800 240 800Q240 800 240 800V400Q240 400 240 400Q240 400 240 400Q240 400 240 400Q240 400 240 400V800Q240 800 240 800Q240 800 240 800Z"/></symbol>
+    <symbol id="icon-refresh" viewBox="0 0 960 960"><path d="M480 800Q346 800 253 707Q160 614 160 480Q160 346 253 253Q346 160 480 160Q549 160 612 188.5Q675 217 720 270V200Q720 183 731.5 171.5Q743 160 760 160Q777 160 788.5 171.5Q800 183 800 200V400Q800 417 788.5 428.5Q777 440 760 440H560Q543 440 531.5 428.5Q520 417 520 400Q520 383 531.5 371.5Q543 360 560 360H688Q656 304 600.5 272Q545 240 480 240Q380 240 310 310Q240 380 240 480Q240 580 310 650Q380 720 480 720Q548 720 604.5 685.5Q661 651 692 593Q700 579 714.5 573.5Q729 568 744 573Q760 578 767 594Q774 610 766 624Q725 704 649 752Q573 800 480 800Z"/></symbol>
+  </svg>
+  <main>
+    <header>
+      <div class="brand">
+        <!-- support/branding/Kaze-CF.svg -->
+        <svg viewBox="0 0 576 576" aria-hidden="true" focusable="false">
+          <defs>
+            <linearGradient id="tail-shade" gradientUnits="userSpaceOnUse" x1="392" y1="453" x2="349" y2="538">
+              <stop stop-color="#663629"/>
+              <stop offset=".47" stop-color="#804332"/>
+              <stop offset="1" stop-color="#AD6847"/>
+            </linearGradient>
+            <linearGradient id="ear-left" gradientUnits="userSpaceOnUse" x1="181" y1="42" x2="208" y2="75">
+              <stop stop-color="#E4A96F"/>
+              <stop offset="1" stop-color="#844529"/>
+            </linearGradient>
+            <linearGradient id="ear-right" gradientUnits="userSpaceOnUse" x1="393" y1="46" x2="373" y2="90">
+              <stop stop-color="#C98A54"/>
+              <stop offset="1" stop-color="#683325"/>
+            </linearGradient>
+            <linearGradient id="base" gradientUnits="userSpaceOnUse" x1="288" y1="58" x2="288" y2="472">
+              <stop stop-color="#CD8C5C"/>
+              <stop offset=".234" stop-color="#C58355"/>
+              <stop offset=".478" stop-color="#B56D42"/>
+              <stop offset=".732" stop-color="#A7603E"/>
+              <stop offset="1" stop-color="#985036"/>
+            </linearGradient>
+            <radialGradient id="side-light" gradientUnits="userSpaceOnUse" cx="0" cy="0" r="1"
+                            gradientTransform="translate(-46 123) scale(355 622)">
+              <stop stop-color="#FBD299" stop-opacity="0.795"/>
+              <stop offset="0.16" stop-color="#FBD299" stop-opacity="0.74"/>
+              <stop offset="0.33" stop-color="#FBD299" stop-opacity="0.592"/>
+              <stop offset="0.67" stop-color="#FBD299" stop-opacity="0.203"/>
+              <stop offset="0.84" stop-color="#FBD299" stop-opacity="0.055"/>
+              <stop offset="1" stop-color="#FBD299" stop-opacity="0"/>
+            </radialGradient>
+            <radialGradient id="rim-light" gradientUnits="userSpaceOnUse" cx="0" cy="0" r="1"
+                            gradientTransform="translate(608 108) scale(273 372)">
+              <stop stop-color="#F9D8AC" stop-opacity="0.254"/>
+              <stop offset="0.16" stop-color="#F9D8AC" stop-opacity="0.237"/>
+              <stop offset="0.33" stop-color="#F9D8AC" stop-opacity="0.189"/>
+              <stop offset="0.67" stop-color="#F9D8AC" stop-opacity="0.065"/>
+              <stop offset="0.84" stop-color="#F9D8AC" stop-opacity="0.017"/>
+              <stop offset="1" stop-color="#F9D8AC" stop-opacity="0"/>
+            </radialGradient>
+            <radialGradient id="lower-fur" gradientUnits="userSpaceOnUse" cx="0" cy="0" r="1"
+                            gradientTransform="translate(394 463) scale(301 281)">
+              <stop stop-color="#652C1D" stop-opacity="0.321"/>
+              <stop offset="0.16" stop-color="#652C1D" stop-opacity="0.299"/>
+              <stop offset="0.33" stop-color="#652C1D" stop-opacity="0.239"/>
+              <stop offset="0.67" stop-color="#652C1D" stop-opacity="0.082"/>
+              <stop offset="0.84" stop-color="#652C1D" stop-opacity="0.022"/>
+              <stop offset="1" stop-color="#652C1D" stop-opacity="0"/>
+            </radialGradient>
+            <linearGradient id="cream" x2="0" y2="1">
+              <stop stop-color="#FFF7E7"/>
+              <stop offset="1" stop-color="#FFF0D5"/>
+            </linearGradient>
+            <linearGradient id="paw" x2="0" y2="1">
+              <stop stop-color="#FFF0D5"/>
+              <stop offset=".42" stop-color="#FFF1D6"/>
+              <stop offset="1" stop-color="#FFE6BC"/>
+            </linearGradient>
+            <linearGradient id="chestnut" gradientUnits="userSpaceOnUse" x1="288" y1="58" x2="288" y2="106">
+              <stop stop-color="#683221"/>
+              <stop offset="1" stop-color="#934E30"/>
+            </linearGradient>
+            <clipPath id="body-shape">
+              <path d="M288 57.9
+                       C211.5 57.9 147 100 131 168
+                       C107.5 177 81.5 157.5 56 157.5
+                       C35 157.5 15.8 176.5 15.8 195
+                       C15.8 244.5 98.5 269 98.5 351.5
+                       C98.5 396.5 71.5 411 71.5 441
+                       C71.5 461 88 477.5 108 477.5
+                       C141 477.5 183 427.5 275 427.5
+                       C377 427.5 429 481 468 481
+                       C488 481 504 465 504 445
+                       C504 416 477.3 401.5 477.3 352
+                       C477.3 262 561.7 241 561.7 190
+                       C561.7 170.5 542 152.2 523 152.2
+                       C496 152.2 471 173 444.8 167.3
+                       C428.8 102 365 57.9 288 57.9 Z"/>
+            </clipPath>
+          </defs>
 
-<h1 style="padding: 0.5em">LocalSend</h1>
-<p id="status-text"></p>
-<div id="file-list"></div>
-<div id="single-file"></div>
+          <path id="tail" fill="url(#tail-shade)"
+                d="M282 406 C282 486 332 544 393 544
+                   C424 544 446.5 526 446.5 503
+                   C446.5 479 419 457 383 436
+                   C353 419 317 411 282 406 Z"/>
 
-<script>
-    // IMPORTANT: This script works in Internet Explorer 8!
+          <g id="ears">
+            <path fill="url(#ear-left)"
+                  d="M165 112 C156 90 157.5 64.5 172.5 49.5
+                     C180 41 189 36 199.6 36.2
+                     C220 36.2 232 53 243 78 Z"/>
+            <path fill="url(#ear-right)"
+                  d="M333 78 C342 54 356 36 375 36
+                     C398 36 415.2 58 415.2 83
+                     C415.2 95 412 107 408 115 Z"/>
+          </g>
 
-    var BASE_URL = '/api/localsend/v2';
+          <g id="body" clip-path="url(#body-shape)">
+            <rect x="12" y="55" width="554" height="430" fill="url(#base)"/>
+            <rect x="12" y="55" width="554" height="430" fill="url(#side-light)"/>
+            <rect x="12" y="55" width="554" height="430" fill="url(#rim-light)"/>
+            <rect x="12" y="55" width="554" height="430" fill="url(#lower-fur)"/>
+            <g id="crown" fill="url(#chestnut)">
+              <path d="M215 52 C220 72 234 87 249 90 C254 91 258 89 259 85 L246 50 Z"/>
+              <path d="M270 50 C271 78 278 115 288 115 C298 115 305 78 306 50 Z"/>
+              <path d="M361 52 C356 72 342 87 327 90 C322 91 318 89 317 85 L330 50 Z"/>
+              <path fill="#FFE3B5" d="M237 52 C241 70 253 92 267 98 C272 100 274 98 273 92 L263 50 Z
+                                      M339 52 C335 70 323 92 309 98 C304 100 302 98 303 92 L313 50 Z"/>
+            </g>
+            <path id="belly" fill="#FDD69E"
+                  d="M288 278.8
+                     C205 278.8 158.3 362.5 158.3 424
+                     C158.3 441 163 456 170 470
+                     H399
+                     C406 456 410.8 441 410.8 424
+                     C410.8 361 367.25 278.8 288 278.8 Z"/>
+            <g id="paws" fill="url(#paw)">
+              <path id="hand-left" d="M6 145 H51 C70 156 79 171 75 186
+                                     C71 202 56 213.5 41 213.5 C27 213.5 17 206 13 193 L6 188 Z"/>
+              <path id="hand-right" d="M568 140 H539 C515 147 502.5 161 502.5 176.5
+                                      C502.5 192.5 519 208.5 536 208.5 C552 208.5 566 199 568 183 Z"/>
+              <path id="foot-left" d="M64 445 C74 426 85 418.5 97 418.5 C114 418.5 130 435 130 451.5
+                                     C130 465 122 476 109 479 L50 509 Z"/>
+              <path id="foot-right" d="M473 485 C455 480 444.5 469 444.5 454 C444.5 437 460 421.5 477.5 421.5
+                                      C490 421.5 501 428 510 446 L515 503 Z"/>
+            </g>
+          </g>
 
-    var i18n = {};
-    var sessionId = sessionStorage.getItem('sessionId');
-    var queryParams = location.search.slice(1).split('&');
-    var queryPin = null;
+          <path id="face" fill="url(#cream)"
+                d="M287.8 149.1
+                   C278 120 255.5 101.3 225.5 101.3
+                   C187 101.3 157.5 132 157.5 169
+                   C157.5 220.5 216 264 287.5 264
+                   C359.5 264 417.5 220.5 417.5 169
+                   C417.5 131 388 101.3 350 101.3
+                   C320.5 101.3 297.5 119.7 287.8 149.1 Z"/>
+          <g id="expression" fill="#43232C">
+            <ellipse id="eye-left" cx="220" cy="168.5" rx="16.1" ry="18.3"/>
+            <ellipse id="eye-right" cx="356.3" cy="168.4" rx="16.1" ry="18.4"/>
+            <path id="nose"
+                  d="M288 179.7 C296 179.7 302.5 181 302.5 187
+                     C302.5 190.3 295 200.7 291.4 203
+                     Q288 205.1 284.6 203
+                     C281 200.7 273.5 190.3 273.5 187
+                     C273.5 181 280 179.7 288 179.7 Z"/>
+          </g>
+        </svg>
+        Kaze
+      </div>
+      <div class="sender" id="sender" hidden></div>
+    </header>
+    <noscript>Enable JavaScript to receive files with Kaze.</noscript>
+    <section id="notice" hidden>
+      <p id="status" role="status" aria-live="polite"></p>
+      <progress id="progress" aria-labelledby="status"></progress>
+      <button id="retry" type="button" hidden>
+        <svg class="icon" aria-hidden="true"><use href="#icon-refresh"/></svg>
+        <span id="retry-label"></span>
+      </button>
+    </section>
+    <form id="unlock" hidden>
+      <span class="symbol"><svg class="icon" aria-hidden="true"><use href="#icon-lock"/></svg></span>
+      <h2><label for="pin" id="prompt"></label></h2>
+      <input id="pin" type="password" autocomplete="one-time-code" autocapitalize="none" spellcheck="false"
+             aria-describedby="pin-error" required>
+      <p id="pin-error" role="alert"></p>
+      <button id="submit" type="submit"></button>
+    </form>
+    <section id="content" aria-labelledby="heading" hidden>
+      <div class="heading">
+        <div class="selection">
+          <label class="check" id="all-box"><input type="checkbox" id="all"></label>
+          <div>
+            <h1 id="heading" tabindex="-1"></h1>
+            <div class="secondary" id="total"></div>
+          </div>
+        </div>
+        <button type="button" id="batch">
+          <svg class="icon" aria-hidden="true"><use href="#icon-download"/></svg>
+          <span id="batch-label"></span>
+        </button>
+      </div>
+      <form id="archive" method="post">
+        <ul id="list"></ul>
+      </form>
+    </section>
+  </main>
+  <script>
+    (function () {
+      'use strict'
 
-    // Parse query parameters manually for IE
-    for (var i = 0; i < queryParams.length; i++) {
-      var pair = queryParams[i].split('=');
-      if (pair[0] === 'pin') {
-        queryPin = decodeURIComponent(pair[1]);
-        break;
+      var api = '/api/localsend/v2'
+      var id = function (name) { return document.getElementById(name) }
+      var messages
+      var session = ''
+      var urlPin = null
+      var busy = false
+      var language = navigator.language || 'en'
+      var zh = /^zh/i.test(language)
+      var traditional = /Hant|TW|HK|MO/i.test(language)
+      // Extra labels for browser controls that are not in the server's WebI18n.
+      function label(en, cn, tw) {
+        return zh ? (traditional ? tw : cn) : en
       }
-    }
-
-    function firstRequestFiles() {
-      document.getElementById('status-text').innerText = i18n.waiting;
-      var initialUrl = BASE_URL + '/prepare-download';
-
-      if (sessionId) {
-        initialUrl += '?sessionId=' + encodeURIComponent(sessionId);
-        if (queryPin) {
-          initialUrl += '&pin=' + encodeURIComponent(queryPin);
-        }
-      } else if (queryPin) {
-        initialUrl += '?pin=' + encodeURIComponent(queryPin);
+      function configureLabels() {
+        id('retry-label').textContent = label('Retry', '重试', '重試')
+        id('submit').textContent = label('Confirm', '确认', '確認')
       }
 
-      makeRequest(initialUrl, 'POST', function (response) {
-        if (response.status === 401) {
-          pinRequestFiles(true);
-          return;
-        }
-
-        if (response.status === 403) {
-          document.getElementById('status-text').innerText = i18n.rejected;
-          return;
-        }
-
-        if (response.status === 429) {
-          document.getElementById('status-text').innerText = i18n.tooManyAttempts;
-          return;
-        }
-
-        if (response.status !== 200) {
-          document.getElementById('status-text').innerText = 'Error: ' + response.status;
-          return;
-        }
-
-        handleSuccess(response);
-      });
-    }
-
-    function pinRequestFiles(firstAttempt) {
-      var pin = prompt(i18n.enterPin + (firstAttempt ? '' : '\n' + i18n.invalidPin));
-      if (!pin) {
-        document.getElementById('status-text').innerText = i18n.invalidPin;
-        return;
+      // Storage is optional in private browsing. Never save the PIN.
+      try { session = sessionStorage.getItem('sessionId') || '' } catch (_) {}
+      var match = /(?:^|[?&])pin=([^&]*)/.exec(location.search)
+      if (match) {
+        try { urlPin = decodeURIComponent(match[1]) } catch (_) {}
       }
 
-      makeRequest(BASE_URL + '/prepare-download?pin=' + encodeURIComponent(pin), 'POST', function (response) {
-        if (response.status === 401) {
-          pinRequestFiles(false);
-          return;
-        }
-
-        if (response.status === 403) {
-          document.getElementById('status-text').innerText = i18n.rejected;
-          return;
-        }
-
-        if (response.status === 429) {
-          document.getElementById('status-text').innerText = i18n.tooManyAttempts;
-          return;
-        }
-
-        if (response.status !== 200) {
-          document.getElementById('status-text').innerText = 'Error: ' + response.status;
-          return;
-        }
-
-        handleSuccess(response);
-      });
-    }
-
-    function makeRequest(url, method, callback) {
-      var xhr = new XMLHttpRequest();
-      xhr.open(method, url, true);
-      xhr.onreadystatechange = function () {
-        if (xhr.readyState === 4) {
-          callback(xhr);
-        }
-      };
-      xhr.send();
-    }
-
-    function fetchI18n(then) {
-      makeRequest('/i18n.json', 'GET', function (response) {
-        if (response.status !== 200) {
-          alert('Could not load translations. Please reload the page to try again.');
-          return;
-        }
-        try {
-          i18n = JSON.parse(response.responseText);
-        } catch (e) {
-          alert('Could not parse translations. Please reload the page to try again.');
-          return;
-        }
-        then();
-      });
-    }
-
-    function init() {
-      fetchI18n(firstRequestFiles);
-    }
-
-    function handleSuccess(response) {
-      var data = JSON.parse(response.responseText);
-      var files = data.files;
-      sessionId = data.sessionId;
-      sessionStorage.setItem('sessionId', sessionId);
-
-      document.getElementById('status-text').innerText = i18n.files + ' (' + getKeys(data.files).length + ')';
-
-      // Handling file display
-      handleFilesDisplay(files, sessionId);
-    }
-
-    function handleFilesDisplay(files, sessionId) {
-      var html = '';
-      var fileKeys = getKeys(files);
-      for (var i = 0; i < fileKeys.length; i++) {
-        var file = files[fileKeys[i]];
-        html += '<a class="file-item" href="' + BASE_URL + '/download?sessionId=' + encodeURIComponent(sessionId) + '&fileId=' + encodeURIComponent(fileKeys[i]) + '">' +
-            '<div class="file-index-cell">' + (i + 1) + '</div>' +
-            '<div class="file-name-cell">' + escapeHtml(file.fileName) + '</div>' +
-            '<div class="file-size-cell">' + formatBytes(file.size) + '</div>' +
-            '</a>';
+      function show(panel) {
+        id('content').hidden = panel !== 'content'
+        id('unlock').hidden = panel !== 'unlock'
+        id('notice').hidden = panel !== 'notice'
       }
 
-      if (fileKeys.length === 1) {
-        document.getElementById('single-file').innerHTML = html;
-      } else {
-        document.getElementById('file-list').innerHTML = html;
+      function status(text, waiting) {
+        busy = waiting
+        id('status').textContent = text
+        id('progress').hidden = !waiting
+        id('retry').hidden = waiting
+        show('notice')
       }
-    }
 
-    function escapeHtml(text) {
-      if (text === null || text === undefined) {
-        return '';
+      function failed() {
+        status(label('Could not load the files', '无法加载文件列表', '無法載入檔案列表'), false)
       }
-      var map = {
-        '&': '&amp;',
-        '<': '&lt;',
-        '>': '&gt;',
-        '"': '&quot;',
-        "'": '&#039;'
-      };
-      return String(text).replace(/[&<>"']/g, function (m) { return map[m]; });
-    }
 
-    function formatBytes(bytes) {
-      if (bytes < 1024) {
-        return bytes + ' B';
-      } else if (bytes < 1024 * 1024) {
-        return (bytes / 1024).toFixed(1) + ' KB';
-      } else if (bytes < 1024 * 1024 * 1024) {
-        return (bytes / (1024 * 1024)).toFixed(1) + ' MB';
-      } else {
-        return (bytes / (1024 * 1024 * 1024)).toFixed(1) + ' GB';
+      function request(method, path, complete) {
+        var xhr = new XMLHttpRequest()
+        xhr.open(method, path, true)
+        xhr.onerror = xhr.ontimeout = failed
+        xhr.onload = function () {
+          var data
+          if (xhr.status === 200) {
+            try { data = JSON.parse(xhr.responseText) } catch (_) { return failed() }
+            if (!data || typeof data !== 'object') return failed()
+          }
+          complete(xhr.status, data)
+        }
+        xhr.send()
       }
-    }
 
-    function getKeys(obj) {
-      var keys = [];
-      for (var key in obj) {
-        keys.push(key);
+      function start() {
+        if (busy) return
+        if (messages) return prepare(null)
+        status('Kaze', true)
+        request('GET', '/i18n.json', function (code, data) {
+          if (code !== 200 || !data.files || !data.waiting) return failed()
+          messages = data
+          if (messages.files === '文件' || messages.files === '檔案') {
+            zh = true
+            traditional = messages.files === '檔案'
+            language = traditional ? 'zh-Hant' : 'zh-Hans'
+          } else if (messages.files === 'Files') {
+            zh = false
+            language = 'en'
+          }
+          document.documentElement.lang = language
+          configureLabels()
+          id('prompt').textContent = messages.enterPin
+          prepare(urlPin)
+          urlPin = null
+        })
       }
-      return keys;
-    }
 
-    init();
-</script>
+      function askForPin(invalid) {
+        busy = false
+        id('pin-error').textContent = invalid ? messages.invalidPin : ''
+        id('pin').setAttribute('aria-invalid', String(invalid))
+        show('unlock')
+        id('pin').focus()
+      }
+
+      function prepare(pin) {
+        status(messages.waiting, true)
+        var query = []
+        if (session) query.push('sessionId=' + encodeURIComponent(session))
+        if (pin) query.push('pin=' + encodeURIComponent(pin))
+        var path = api + '/prepare-download' + (query.length ? '?' + query.join('&') : '')
+        request('POST', path, function (code, data) {
+          if (code === 401) return askForPin(!!pin)
+          if (code === 403) return status(messages.rejected, false)
+          if (code === 429) return status(messages.tooManyAttempts, false)
+          if (code === 409 || code === 503) return status(messages.busy, false)
+          if (code !== 200 || !data.sessionId || !data.files || typeof data.files !== 'object') return failed()
+          session = data.sessionId
+          try { sessionStorage.setItem('sessionId', session) } catch (_) {}
+          showFiles(data)
+        })
+      }
+
+      function sizeText(bytes) {
+        var units = ['B', 'KB', 'MB', 'GB', 'TB', 'PB']
+        var unit = 0
+        while (bytes >= 1024 && unit < units.length - 1) {
+          bytes /= 1024
+          unit++
+        }
+        return bytes.toFixed(unit ? 1 : 0) + ' ' + units[unit]
+      }
+
+      function fileIcon(file) {
+        var mime = file.fileType || ''
+        var name = file.fileName
+        if (/^image\//.test(mime) || /\.(jpe?g|png|heic|avif|webp|gif|bmp|svg)$/i.test(name)) return 'image'
+        if (/^video\//.test(mime) || /\.(mp4|mkv|webm|mov|avi)$/i.test(name)) return 'videocam'
+        if (/^audio\//.test(mime) || /\.(mp3|wav|flac|ogg|m4a)$/i.test(name)) return 'music_note'
+        if (/\.(zip|7z|rar|tar|gz)$/i.test(name)) return 'folder_zip'
+        if (/^text\//.test(mime) || /\.(txt|md|pdf|docx?|xlsx?|pptx?)$/i.test(name)) return 'description'
+        return 'insert_drive_file'
+      }
+
+      function icon(name) {
+        var svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg')
+        svg.setAttribute('class', 'icon')
+        svg.setAttribute('aria-hidden', 'true')
+        var use = document.createElementNS(svg.namespaceURI, 'use')
+        use.setAttribute('href', '#icon-' + name)
+        svg.appendChild(use)
+        return svg
+      }
+
+      function child(parent, tag, className, text) {
+        var element = document.createElement(tag)
+        if (className) element.className = className
+        if (text) element.textContent = text
+        parent.appendChild(element)
+        return element
+      }
+
+      function setupSelection(count, total) {
+        var all = id('all')
+        var form = id('archive')
+        var boxes = form.querySelectorAll('input')
+        var names = id('list').getElementsByTagName('a')
+        var button = id('batch')
+        var selected = 0
+        var size = 0
+        var every = label('Download all', '全部下载', '全部下載')
+        var some = label('Download selected', '下载所选', '下載所選')
+
+        function update() {
+          var heading = messages.files + ' (' + count + ')'
+          if (selected) heading = label('Selected', '已选', '已選') + ' (' + selected + '/' + count + ')'
+          id('heading').textContent = heading
+          id('total').textContent = sizeText(selected ? size : total)
+          id('batch-label').textContent = selected ? some : every
+          all.checked = selected === count
+          all.indeterminate = selected > 0 && selected < count
+        }
+
+        id('all-box').hidden = button.hidden = count < 2
+        all.setAttribute('aria-label', label('Select all', '全选', '全選'))
+        all.onchange = function () {
+          for (var i = 0; i < boxes.length; i++) boxes[i].checked = all.checked
+          selected = all.checked ? count : 0
+          size = all.checked ? total : 0
+          update()
+        }
+        form.onchange = function (event) {
+          var input = event.target
+          var direction = input.checked ? 1 : -1
+          selected += direction
+          size += direction * Number(input.getAttribute('data-size'))
+          update()
+        }
+        form.action = api + '/download-archive?sessionId=' + encodeURIComponent(session)
+        button.onclick = function () {
+          if (selected === 1) {
+            for (var i = 0; i < boxes.length; i++) {
+              if (boxes[i].checked) return names[i].click()
+            }
+          }
+          // Send only IDs. A normal form submission lets the browser stream a
+          // large archive straight to disk without holding a Blob in memory.
+          if (!selected) {
+            for (var j = 0; j < boxes.length; j++) boxes[j].checked = true
+            form.submit()
+            for (var k = 0; k < boxes.length; k++) boxes[k].checked = false
+          } else {
+            form.submit()
+          }
+        }
+        update()
+      }
+
+      function showFiles(data) {
+        var ids = Object.keys(data.files)
+        if (!ids.length) return status(label('No files available', '暂无可下载的文件', '暫無可下載的檔案'), false)
+        var list = document.createDocumentFragment()
+        var total = 0
+        var prefix = api + '/download?sessionId=' + encodeURIComponent(session) + '&fileId='
+        for (var i = 0; i < ids.length; i++) {
+          var file = data.files[ids[i]]
+          if (!file || typeof file.fileName !== 'string' || typeof file.size !== 'number' || file.size < 0) return failed()
+          total += file.size
+          // Native links stream to the browser's download manager, without buffering files in the page.
+          var row = child(list, 'li', 'file')
+          var choice = child(row, ids.length > 1 ? 'label' : 'span', 'choose')
+          if (ids.length > 1) {
+            var box = child(child(choice, 'span', 'check'), 'input')
+            box.type = 'checkbox'
+            box.name = 'fileId'
+            box.value = ids[i]
+            box.setAttribute('data-size', file.size)
+          }
+          child(choice, 'span', 'symbol').appendChild(icon(fileIcon(file)))
+          var title = child(choice, 'span', 'label')
+          child(title, 'bdi', '', file.fileName)
+          child(title, 'span', 'size', sizeText(file.size))
+          var link = child(row, 'a', 'action')
+          link.href = prefix + encodeURIComponent(ids[i])
+          link.setAttribute('download', '')
+          link.title = label('Download', '下载', '下載') + ' ' + file.fileName
+          link.setAttribute('aria-label', link.title)
+          link.appendChild(icon('download'))
+        }
+        if (data.info && data.info.alias) {
+          var sender = id('sender')
+          sender.appendChild(icon(data.info.deviceType === 'MOBILE' ? 'smartphone' : 'laptop'))
+          child(sender, 'bdi', '', data.info.alias)
+          sender.title = data.info.alias
+          sender.hidden = false
+        }
+        id('list').appendChild(list)
+        setupSelection(ids.length, total)
+        show('content')
+        if (document.activeElement !== document.body) id('heading').focus()
+      }
+
+      id('retry').onclick = start
+      id('unlock').onsubmit = function () {
+        if (!busy && id('pin').value) {
+          prepare(id('pin').value)
+          id('pin').value = ''
+        }
+        return false
+      }
+      configureLabels()
+      start()
+    })()
+  </script>
 </body>
 </html>

@@ -33,6 +33,7 @@ import 'package:system_date_time_format/system_date_time_format.dart';
 Future<void> main(List<String> args) async {
   LicenseRegistry.addLicense(() async* {
     yield LicenseEntryWithLineBreaks(['LocalSend'], await rootBundle.loadString('assets/LocalSend-LICENSE.txt'));
+    yield LicenseEntryWithLineBreaks(['zip', 'typed-path'], await rootBundle.loadString('assets/Archive-LICENSE.txt'));
   });
   final RefenaContainer container;
   try {

@@ -121,6 +121,10 @@ requires restarting the server. Keep the internal `show` endpoint token-protecte
   responders in Rust. The [server isolate](../../packages/localsend_isolates/lib/src/isolate/child/server_isolate.dart)
   translates events for Dart. The app routes them to `ReceiveController` and `SendController`.
   Check the remote session and peer before acting on a remote cancellation.
+- A browser can fetch one file with the v2 download endpoint or submit repeated `fileId`
+  fields to Kaze's `POST /api/localsend/v2/download-archive?sessionId=…` extension. Both
+  require the accepted session and matching peer IP. The [ZIP writer](../../packages/core/src/http/server/web/archive.rs)
+  resolves IDs against the offer, streams one source at a time and stops when the browser disconnects.
 - TLS normally requires client certificates. Web sharing allows browser clients without one.
   Use `event.senderFingerprint` for sender matching. Under TLS it is the uppercase
   SHA-256 fingerprint of the client certificate or null for an anonymous client. Never match

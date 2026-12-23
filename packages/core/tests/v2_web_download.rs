@@ -244,7 +244,9 @@ async fn test_web_page() {
     let response = client.get(&base_url).send().await.unwrap();
     assert_eq!(response.status().as_u16(), 200);
     let body = response.text().await.unwrap();
-    assert!(body.contains("LocalSend"));
+    assert!(body.contains("<title>Kaze</title>"));
+    assert!(!body.contains("LocalSend"));
+    assert!(body.contains("/i18n.json"));
     assert!(body.contains("prepare-download"));
 
     let response = client
@@ -394,6 +396,81 @@ async fn test_custom_web_pages() {
         response.text().await.unwrap(),
         "<html>custom upload page</html>"
     );
+}
+
+#[tokio::test]
+async fn archive_only_serves_selected_files_after_acceptance() {
+    use std::io::{Cursor, Read};
+    let (mut config, mut contents, disk_path, expected) = web_download_config(None);
+    config
+        .files
+        .insert("second".into(), file_dto("second", "../dir/data.bin", 4));
+    contents.insert(
+        "second".into(),
+        TestFileContent::Bytes(Bytes::from_static(b"next")),
+    );
+    let server = start_test_server(Some((config, contents)), true).await;
+    let client = localsend::reqwest::Client::new();
+    let url = format!(
+        "http://127.0.0.1:{}/api/localsend/v2/download-archive",
+        server.port
+    );
+    let archive = |session: &str, ids: &'static str| {
+        client
+            .post(format!("{url}?sessionId={session}"))
+            .body(ids)
+            .send()
+    };
+    assert_eq!(
+        archive("unknown", "fileId=file-text")
+            .await
+            .unwrap()
+            .status(),
+        403
+    );
+    let accepted = LsHttpClientV2::try_new_without_cert()
+        .unwrap()
+        .prepare_download(ProtocolType::Http, "127.0.0.1", server.port, None, None)
+        .await
+        .unwrap();
+    let session = &accepted.session_id;
+    for invalid in ["", "fileId=file-text&fileId=missing", "fileId=../test"] {
+        assert_eq!(archive(session, invalid).await.unwrap().status(), 400);
+    }
+    let response = archive(session, "fileId=file-disk&fileId=second&fileId=file-disk")
+        .await
+        .unwrap();
+    assert_eq!(response.status(), 200);
+    assert_eq!(response.headers()["content-type"], "application/zip");
+    let data = response.bytes().await.unwrap();
+    let mut zip = zip::ZipArchive::new(Cursor::new(data)).unwrap();
+    assert_eq!(zip.len(), 2);
+    assert!(zip.by_name("message.txt").is_err());
+    let mut bytes = Vec::new();
+    zip.by_name("dir/data.bin")
+        .unwrap()
+        .read_to_end(&mut bytes)
+        .unwrap();
+    assert_eq!(bytes, expected);
+    let mut text = String::new();
+    zip.by_name("dir/2 - data.bin")
+        .unwrap()
+        .read_to_string(&mut text)
+        .unwrap();
+    assert_eq!(text, "next");
+    let all = archive(session, "fileId=file-text&fileId=file-disk&fileId=second")
+        .await
+        .unwrap();
+    let data = all.bytes().await.unwrap();
+    let mut zip = zip::ZipArchive::new(Cursor::new(data)).unwrap();
+    assert_eq!(zip.len(), 3);
+    let mut text = String::new();
+    zip.by_name("message.txt")
+        .unwrap()
+        .read_to_string(&mut text)
+        .unwrap();
+    assert_eq!(text, "hello");
+    std::fs::remove_file(disk_path).unwrap();
 }
 
 #[tokio::test]

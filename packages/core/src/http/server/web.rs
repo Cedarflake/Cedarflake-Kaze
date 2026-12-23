@@ -1,3 +1,6 @@
+// Modified by Cedarflake for Kaze: serve selected files as a streamed ZIP.
+mod archive;
+
 use crate::http::dto_v2::{InfoResponseDtoV2, PrepareDownloadResponseDtoV2};
 use crate::http::server::common::error::AppError;
 use crate::http::server::common::pin::check_pin;
@@ -186,6 +189,7 @@ impl Default for WebI18n {
 
 /// Runtime state of the web download (download API) endpoints.
 pub(crate) struct WebDownloadState {
+    archives: Arc<tokio::sync::Semaphore>,
     /// The metadata of the files offered for download, mapped by file ID.
     pub(crate) files: HashMap<String, FileDto>,
 
@@ -205,6 +209,7 @@ pub(crate) struct WebDownloadState {
 impl WebDownloadState {
     pub(crate) fn new(config: WebDownloadConfig) -> Self {
         Self {
+            archives: Arc::new(tokio::sync::Semaphore::new(2)),
             files: config.files,
             pin: config.pin,
             event_tx: config.event_tx,
@@ -417,6 +422,10 @@ pub(crate) async fn download(
         }
     }
 
+    if req.method() == http::Method::POST {
+        return archive::download(req.into_body(), web, session_id.clone()).await;
+    }
+
     let Some(file_id) = query.get("fileId") else {
         return Err(AppError::BadRequest("Missing fileId.".to_string()));
     };
@@ -428,21 +437,7 @@ pub(crate) async fn download(
         ));
     };
 
-    // The application provides the file content as a stream of bytes.
-    let (content_tx, content_rx) = oneshot::channel::<FileContent>();
-    let event = WebDownloadEvent::FileDownload {
-        session_id: session_id.clone(),
-        file_id: file_id.clone(),
-        file: file.clone(),
-        content_tx,
-    };
-    if web.event_tx.send(event).await.is_err() {
-        return Err(AppError::Status(StatusCode::INTERNAL_SERVER_ERROR));
-    }
-
-    let content = content_rx
-        .await
-        .map_err(|_| AppError::Status(StatusCode::INTERNAL_SERVER_ERROR))?;
+    let content = request_content(&web, session_id, file_id, file).await?;
 
     let size = file.size;
     let body = file_content_body(content);
@@ -465,6 +460,26 @@ pub(crate) async fn download(
     headers.insert(http::header::CONTENT_LENGTH, http::HeaderValue::from(size));
 
     Ok(response)
+}
+
+async fn request_content(
+    web: &WebDownloadState,
+    session_id: &str,
+    file_id: &str,
+    file: &FileDto,
+) -> Result<FileContent, AppError> {
+    let (content_tx, content_rx) = oneshot::channel();
+    let unavailable = || AppError::Status(StatusCode::INTERNAL_SERVER_ERROR);
+    web.event_tx
+        .send(WebDownloadEvent::FileDownload {
+            session_id: session_id.to_owned(),
+            file_id: file_id.to_owned(),
+            file: file.clone(),
+            content_tx,
+        })
+        .await
+        .map_err(|_| unavailable())?;
+    content_rx.await.map_err(|_| unavailable())
 }
 
 fn require_web(state: &AppState) -> Result<Arc<WebDownloadState>, AppError> {

@@ -128,6 +128,7 @@ flutter:
       platforms: [linux]
     - assets/CHANGELOG.md
     - assets/LocalSend-LICENSE.txt
+    - assets/Archive-LICENSE.txt
 
 flutter_gen:
   line_length: 150
