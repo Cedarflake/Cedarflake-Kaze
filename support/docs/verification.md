@@ -132,9 +132,10 @@ integration or default receive folder as a side effect of testing.
 - For a one-shot destination, try a message, decline, replacement choice and matching
   acceptance. Verify the next batch uses the expected folder. Check current-batch UI
   separately from durable history.
-- On Windows, macOS and Linux, run the [desktop build](README.md#run-kaze). Check the fixed frame, rail and
-  two-pane workspace with keyboard and mouse. For shell changes, exercise both Explorer
-  actions with Kaze closed and already running in an isolated environment.
+- On Windows, macOS and Linux, run the [desktop build](README.md#run-kaze). Resize down to the
+  minimum, enlarge, maximize and restore. Check that the rail, both panes and the selection
+  remain available. With placement saving on, reopen at the last normal size. For shell changes,
+  exercise both Explorer actions with Kaze closed and already running in an isolated environment.
 - On Android and iOS, choose the intended device with `flutter devices` and run `flutter run -d <device-id>`
   from `app/`. Check compact touch targets, system Back, the picker and incoming shares.
   For URI changes, try multiple items, missing metadata, permission loss, background/resume

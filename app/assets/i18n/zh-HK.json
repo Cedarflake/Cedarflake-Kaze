@@ -152,7 +152,7 @@
         "noResults": "搵唔到符合嘅語言"
       },
       "saveWindowPlacement": "退出嗰陣記低視窗位置",
-      "saveWindowPlacementWindows": "離開嗰陣記低視窗位置",
+      "saveWindowPlacementWindows": "記住視窗大小同位置",
       "alwaysOnTop": "視窗置頂",
       "alwaysOnTopUnavailable": "Wayland 唔支援",
       "minimizeToTray": "關閉嗰陣縮細做通知圖示",

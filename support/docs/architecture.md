@@ -42,7 +42,8 @@ target directory for Flutter builds.
   Keep platform capabilities behind `app/lib/util/native` and the platform hosts. Contain legacy
   Material interop for palettes and pickers in [plugin_material.dart](../../app/lib/util/ui/plugin_material.dart).
 - [KazePlatform](../../app/lib/util/native/platform_check.dart) groups Windows, macOS and Linux
-  into the fixed desktop workspace with a rail and two panes. Android and iOS use the phone
+  into a resizable desktop workspace with a rail and two panes. The default and minimum
+  window size is 1000 × 680 logical pixels. Android and iOS use the phone
   navigator and sheets, including on wide screens. TV navigation retains its focus behavior.
   A successful desktop pick, drop or paste replaces the batch. Phones allow selections across
   categories. Keep Explorer receive-here requests out of the send selection.

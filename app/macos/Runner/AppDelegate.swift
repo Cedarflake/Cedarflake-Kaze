@@ -160,14 +160,8 @@ class AppDelegate: FlutterAppDelegate {
                 result(FlutterError(code: "WINDOW_UNAVAILABLE", message: "Main window is unavailable", details: nil))
                 return
             }
-            // Modified by Cedarflake: restore the origin without resizing the fixed Kaze workspace.
-            let size = window.frame.size
-            let restored = window.setFrameUsingName("KazeMainWindow")
-            if restored && window.frame.size != size {
-                let frame = NSRect(origin: window.frame.origin, size: size)
-                window.setFrame(window.constrainFrameRect(frame, to: window.screen), display: true)
-            }
-            result(restored)
+            // Modified by Cedarflake to restore Kaze's own window frame.
+            result(window.setFrameUsingName("KazeMainWindow"))
         case "configureWindowFrameAutosave":
             let windowFrameStorageName = "KazeMainWindow"
             guard let arguments = call.arguments as? [String: Any],

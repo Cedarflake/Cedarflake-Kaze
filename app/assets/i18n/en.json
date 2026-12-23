@@ -152,7 +152,7 @@
         "noResults": "No matching languages"
       },
       "saveWindowPlacement": "Save window position after quit",
-      "saveWindowPlacementWindows": "Save window position after exit",
+      "saveWindowPlacementWindows": "Remember window size and position",
       "alwaysOnTop": "Always on top",
       "alwaysOnTopUnavailable": "Not supported on Wayland",
       "minimizeToTray": "Minimize to the System Tray/Menu Bar when closing",

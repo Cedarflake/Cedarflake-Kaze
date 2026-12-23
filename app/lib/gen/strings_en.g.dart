@@ -1244,8 +1244,8 @@ class Translations$settingsTab$general$en {
   /// en: 'Save window position after quit'
   String get saveWindowPlacement => 'Save window position after quit';
 
-  /// en: 'Save window position after exit'
-  String get saveWindowPlacementWindows => 'Save window position after exit';
+  /// en: 'Remember window size and position'
+  String get saveWindowPlacementWindows => 'Remember window size and position';
 
   /// en: 'Always on top'
   String get alwaysOnTop => 'Always on top';

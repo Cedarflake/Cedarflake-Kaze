@@ -984,7 +984,7 @@ class Translations$settingsTab$general$zh_TW extends Translations$settingsTab$ge
   @override
   String get saveWindowPlacement => '退出時儲存視窗位置';
   @override
-  String get saveWindowPlacementWindows => '離開時儲存視窗位置';
+  String get saveWindowPlacementWindows => '記住視窗大小和位置';
   @override
   String get alwaysOnTop => '視窗置頂';
   @override

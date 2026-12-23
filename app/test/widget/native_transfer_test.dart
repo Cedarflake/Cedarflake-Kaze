@@ -945,7 +945,14 @@ void main() {
         expect(find.text(t.receiveHistoryPage.empty), findsNothing);
         expect(find.text(t.sendTab.receiveHere), findsNothing);
         expect(find.text(t.sendTab.dropHere), findsNothing);
-        expect(tester.getCenter(find.text(t.sendTab.chooseDevice)).dx, lessThan(tester.getCenter(find.text(t.sendTab.selection.pending)).dx));
+        for (final viewport in [const Size(1600, 900), size]) {
+          tester.view.physicalSize = viewport;
+          await tester.pumpAndSettle();
+          expect(find.byType(nav.NavigationRail), findsOneWidget);
+          expect(find.text('notes.txt').hitTestable(), findsOneWidget);
+          expect(find.text(_peer.alias).hitTestable(), findsOneWidget);
+          expect(tester.getCenter(find.text(t.sendTab.chooseDevice)).dx, lessThan(tester.getCenter(find.text(t.sendTab.selection.pending)).dx));
+        }
       } else {
         await tester.ensureVisible(find.text(_peer.alias));
         await tester.pumpAndSettle();

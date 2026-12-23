@@ -1,3 +1,4 @@
+// Modified by Cedarflake to keep the last normal Kaze window frame.
 import 'dart:async';
 
 import 'package:localsend_app/provider/animation_provider.dart';
@@ -65,39 +66,36 @@ class _WindowWatcherState extends State<WindowWatcher> with WindowListener, Refe
     super.dispose();
   }
 
-  //Linux alternative for onWindowMoved and onWindowResized
+  Future<void> _saveFrame() async {
+    try {
+      await _dimensionsController?.saveCurrentFrame();
+    } catch (e) {
+      _logger.warning('Failed to save window placement', e);
+    }
+  }
+
+  // Linux alternative for onWindowMoved and onWindowResized.
   @override
   Future<void> onWindowMove() async {
     if (checkPlatform([TargetPlatform.linux]) && s.elapsedMilliseconds >= 600) {
       s.reset();
-      final windowOffset = await windowManager.getPosition();
-      final windowSize = await windowManager.getSize();
-      await _dimensionsController?.storeDimensions(windowOffset: windowOffset, windowSize: windowSize);
+      await _saveFrame();
     }
   }
 
   @override
-  Future<void> onWindowMoved() async {
-    final windowOffset = await windowManager.getPosition();
-    await _dimensionsController?.storePosition(windowOffset: windowOffset);
-  }
+  Future<void> onWindowMoved() => _saveFrame();
 
   @override
-  Future<void> onWindowResized() async {
-    final windowSize = await windowManager.getSize();
-    await _dimensionsController?.storeSize(windowSize: windowSize);
-  }
+  Future<void> onWindowResized() => _saveFrame();
 
   @override
   Future<void> onWindowClose() async {
-    final windowOffset = await windowManager.getPosition();
-    final windowSize = await windowManager.getSize();
-    await _dimensionsController?.storeDimensions(windowOffset: windowOffset, windowSize: windowSize);
-
     if (!checkPlatformIsDesktop()) {
       return;
     }
 
+    await _saveFrame();
     try {
       if (ref.read(settingsProvider).minimizeToTray) {
         await hideToTray();

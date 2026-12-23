@@ -152,7 +152,7 @@
         "noResults": "找不到符合的語言"
       },
       "saveWindowPlacement": "退出時儲存視窗位置",
-      "saveWindowPlacementWindows": "離開時儲存視窗位置",
+      "saveWindowPlacementWindows": "記住視窗大小和位置",
       "alwaysOnTop": "視窗置頂",
       "alwaysOnTopUnavailable": "Wayland 不支援",
       "minimizeToTray": "關閉時最小化至系統匣",

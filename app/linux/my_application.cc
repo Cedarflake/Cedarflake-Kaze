@@ -289,9 +289,8 @@ static void my_application_activate(GApplication* application) {
     gtk_window_set_title(window, "Cedarflake Kaze");
   }
 
-  // Modified by Cedarflake for the fixed Kaze workspace.
+  // Modified by Cedarflake for Kaze's initial window size.
   gtk_window_set_default_size(window, 1000, 680);
-  gtk_window_set_resizable(window, FALSE);
 
   if (!start_hidden) {
     gtk_widget_show(GTK_WIDGET(window));
