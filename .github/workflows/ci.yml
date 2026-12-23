@@ -103,6 +103,9 @@ jobs:
           grep -Fx 'AppId=com.cedarflake.kaze' support/scripts/kaze.iss
           cmp LICENSE app/assets/LocalSend-LICENSE.txt
 
+      - name: Verify release link migration
+        run: python3 -m unittest discover -s support/scripts -p test_kaze_downloads.py
+
       # Binaries must carry identical copyright strings (macOS conventionally uses
       # the © symbol, which is normalized for the comparison). License files use the
       # Apache boilerplate format ("Copyright 2022-2026 Tien Nam Do") and typed_isolates

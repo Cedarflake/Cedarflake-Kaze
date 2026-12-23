@@ -118,7 +118,14 @@ flutter:
   uses-material-design: true
 
   assets:
-    - assets/img/
+    - assets/img/logo-128.png
+    - assets/img/logo-512.png
+    - path: assets/img/logo.ico
+      platforms: [windows]
+    - path: assets/img/logo-256.png
+      platforms: [linux]
+    - path: assets/img/logo-32-white.png
+      platforms: [linux]
     - assets/CHANGELOG.md
     - assets/LocalSend-LICENSE.txt
 

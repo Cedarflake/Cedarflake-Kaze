@@ -16,6 +16,7 @@ Copy-Item -Path "$source\*.dll", "$root\support\build\windows\x64\*.dll" -Destin
 Copy-Item -LiteralPath "$source\data" -Destination $payload.FullName -Recurse
 Copy-Item -LiteralPath "$root\LICENSE" -Destination "$payload\LICENSE.txt"
 foreach ($file in @('flutter_windows.dll', 'rust_lib_localsend_app.dll', 'data\app.so', 'data\icudtl.dat',
+                    'data\flutter_assets\assets\img\logo.ico',
                     'data\flutter_assets\assets\LocalSend-LICENSE.txt', 'msvcp140.dll', 'vcruntime140.dll', 'vcruntime140_1.dll')) {
     if (!(Test-Path -LiteralPath (Join-Path $payload.FullName $file) -PathType Leaf)) { throw "Missing $file" }
 }

@@ -44,8 +44,6 @@ Future<void> initTray() async {
       }
       _logger.info('Using "$icon" as path of system tray icon');
       await tm.trayManager.setIcon(icon);
-    } else {
-      await tm.trayManager.setIcon(Assets.img.logo32.path);
     }
 
     final items = [

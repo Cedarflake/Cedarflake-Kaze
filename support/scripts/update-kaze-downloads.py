@@ -5,10 +5,15 @@ import re
 import sys
 from pathlib import Path
 
+ANDROID = {
+    "arm64-v8a": "ARM64",
+    "armeabi-v7a": "ARMv7",
+    "x86_64": "x86_64",
+}
 PACKAGES = (
     "windows-x64-setup.exe",
     "windows-x64-portable.zip",
-    "android.apk",
+    *(f"android-{abi}.apk" for abi in ANDROID),
     "macos-universal.zip",
     "linux-x64.tar.gz",
     "ios-unsigned.ipa",
@@ -24,6 +29,17 @@ def update_downloads(version, manifest, readmes, release):
     assets = {asset["name"]: asset for asset in release["assets"]}
     checksums = {name: digest for digest, name in (line.split() for line in manifest.read_text().splitlines())}
     documents = {path: path.read_bytes().decode("utf-8") for path in readmes}
+
+    # Migrate the single Android link only after the first split release is live.
+    legacy = re.compile(
+        rf' · <a href="({re.escape(root)}/v([\w.+-]+)/Cedarflake-Kaze-\2)-android\.apk">Android APK</a>'
+    )
+    for path, content in documents.items():
+        if legacy.search(content):
+            links = ' · '.join(
+                rf'<a href="\g<1>-android-{abi}.apk">{label}</a>' for abi, label in ANDROID.items()
+            )
+            documents[path] = legacy.sub(f'<br>\n  Android APK · {links}', content)
 
     for suffix in PACKAGES:
         name = f"Cedarflake-Kaze-{version}-{suffix}"

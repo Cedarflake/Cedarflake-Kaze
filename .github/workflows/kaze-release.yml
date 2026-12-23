@@ -3,6 +3,15 @@ name: Kaze release
 on:
   workflow_dispatch:
     inputs:
+      target:
+        description: Build all platforms or just one Android APK (publishing requires all)
+        type: choice
+        options:
+          - all
+          - arm64-v8a
+          - armeabi-v7a
+          - x86_64
+        default: all
       publish:
         description: Publish the verified packages as a GitHub prerelease
         type: boolean
@@ -27,16 +36,17 @@ permissions:
   contents: read
 
 concurrency:
-  group: kaze-release-${{ github.sha }}
+  group: kaze-release-${{ github.sha }}-${{ inputs.target }}
   cancel-in-progress: false
 
 env:
   VERSION: '0.1.0-alpha.5'
+  ANDROID_ABIS: ${{ inputs.target == 'all' && 'arm64-v8a armeabi-v7a x86_64' || inputs.target }}
   FLUTTER_SUPPRESS_ANALYTICS: 'true'
 
 jobs:
   windows:
-    if: github.repository == 'Cedarflake/Cedarflake-Kaze' && github.ref == 'refs/heads/main' && !inputs.package_tag && !inputs.retry_macos_from
+    if: github.repository == 'Cedarflake/Cedarflake-Kaze' && github.ref == 'refs/heads/main' && inputs.target == 'all' && !inputs.package_tag && !inputs.retry_macos_from
     runs-on: windows-2022
     timeout-minutes: 50
     steps:
@@ -68,10 +78,15 @@ jobs:
           compression-level: 0
 
   android:
-    if: github.repository == 'Cedarflake/Cedarflake-Kaze' && github.ref == 'refs/heads/main' && !inputs.package_tag && !inputs.retry_macos_from
+    if: github.repository == 'Cedarflake/Cedarflake-Kaze' && github.ref == 'refs/heads/main' && (inputs.target != 'all' || (!inputs.package_tag && !inputs.retry_macos_from))
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     steps:
+      - name: Reject a partial release or conflicting recovery inputs
+        if: inputs.target != 'all' && (inputs.publish || inputs.package_tag || inputs.retry_macos_from)
+        run: |
+          echo "::error::Use target=all to publish or recover a release."
+          exit 1
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           persist-credentials: false
@@ -87,29 +102,43 @@ jobs:
         run: |
           "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" 'platforms;android-36' 'build-tools;36.0.0' 'ndk;28.2.13676358'
           rustup toolchain install --profile minimal
-          rustup target add aarch64-linux-android armv7-linux-androideabi x86_64-linux-android
+          platforms=()
+          rust_targets=()
+          for abi in $ANDROID_ABIS; do
+            case "$abi" in
+              arm64-v8a) platforms+=(android-arm64); rust_targets+=(aarch64-linux-android) ;;
+              armeabi-v7a) platforms+=(android-arm); rust_targets+=(armv7-linux-androideabi) ;;
+              x86_64) platforms+=(android-x64); rust_targets+=(x86_64-linux-android) ;;
+              *) exit 1 ;;
+            esac
+          done
+          rustup target add "${rust_targets[@]}"
+          (IFS=,; echo "APK_PLATFORMS=${platforms[*]}") >> "$GITHUB_ENV"
       - name: Resolve packages without the unused purchase plugin
         run: |
           (cd app && flutter pub get --enforce-lockfile)
           sh support/scripts/remove_proprietary_dependencies.sh
           (cd app && flutter pub get --offline)
-      - name: Build and inspect the universal APK
+      - name: Build and inspect one standalone APK per ABI
         run: |
           set -euo pipefail
           log="$RUNNER_TEMP/kaze-android-build.log"
-          if ! (cd app && flutter build apk --release --no-pub) 2>&1 | tee "$log"; then
+          build_apks() {
+            (cd app && flutter build apk --release --no-pub --split-per-abi --target-platform="$APK_PLATFORMS")
+          }
+          if ! build_apks 2>&1 | tee "$log"; then
             grep -Eq 'repo\.maven\.apache\.org.*(429|Too Many Requests)' "$log" || exit 1
             # Retry Central throttling once, including the Flutter SDK's Gradle plugin build.
             init="${GRADLE_USER_HOME:-$HOME/.gradle}/init.d"
             mkdir -p "$init"
             cp support/scripts/central-mirror.init.gradle "$init/"
-            (cd app && flutter build apk --release --no-pub)
+            build_apks
           fi
-          bash support/scripts/package-kaze-android.sh "$VERSION"
+          bash support/scripts/package-kaze-android.sh "$VERSION" $ANDROID_ABIS
       - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
         with:
           name: kaze-unsigned-input
-          path: app/build/app/outputs/flutter-apk/app-release.apk
+          path: app/build/app/outputs/flutter-apk/app-*-release.apk
           retention-days: 1
           if-no-files-found: error
           compression-level: 0
@@ -138,21 +167,26 @@ jobs:
           printf '%s' "$KAZE_ANDROID_P12" | base64 --decode > "$ks"
           unset KAZE_ANDROID_P12
           signer="$ANDROID_HOME/build-tools/36.0.0/apksigner"
-          apk="Cedarflake-Kaze-$VERSION-android.apk"
-          "$signer" sign --ks "$ks" --ks-type PKCS12 --ks-key-alias kaze \
-            --ks-pass env:KAZE_ANDROID_PASSWORD --v4-signing-enabled false --out "$apk" app-release.apk
+          for abi in $ANDROID_ABIS; do
+            apk="Cedarflake-Kaze-$VERSION-android-$abi.apk"
+            "$signer" sign --ks "$ks" --ks-type PKCS12 --ks-key-alias kaze \
+              --ks-pass env:KAZE_ANDROID_PASSWORD --v4-signing-enabled false --out "$apk" "app-$abi-release.apk"
+          done
           unset KAZE_ANDROID_PASSWORD
-          "$signer" verify --verbose --print-certs "$apk" | tee "$RUNNER_TEMP/verify.txt"
-          grep -Fxi "Signer #1 certificate SHA-256 digest: $CERT_SHA256" "$RUNNER_TEMP/verify.txt"
+          for abi in $ANDROID_ABIS; do
+            apk="Cedarflake-Kaze-$VERSION-android-$abi.apk"
+            "$signer" verify --verbose --print-certs "$apk" | tee "$RUNNER_TEMP/verify.txt"
+            grep -Fxi "Signer #1 certificate SHA-256 digest: $CERT_SHA256" "$RUNNER_TEMP/verify.txt"
+          done
       - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
         with:
           name: kaze-android
-          path: Cedarflake-Kaze-*-android.apk
+          path: Cedarflake-Kaze-*-android-*.apk
           if-no-files-found: error
           compression-level: 0
 
   checks:
-    if: github.repository == 'Cedarflake/Cedarflake-Kaze' && github.ref == 'refs/heads/main' && !inputs.package_tag
+    if: github.repository == 'Cedarflake/Cedarflake-Kaze' && github.ref == 'refs/heads/main' && inputs.target == 'all' && !inputs.package_tag
     runs-on: ubuntu-24.04
     timeout-minutes: 25
     permissions:
@@ -202,14 +236,14 @@ jobs:
         run: flutter test --no-pub
 
   macos:
-    if: github.repository == 'Cedarflake/Cedarflake-Kaze' && github.ref == 'refs/heads/main'
+    if: github.repository == 'Cedarflake/Cedarflake-Kaze' && github.ref == 'refs/heads/main' && inputs.target == 'all'
     uses: ./.github/workflows/kaze-macos.yml
     with:
       intel: ${{ inputs.macos_intel }}
       source: ${{ inputs.package_tag && format('refs/tags/{0}', inputs.package_tag) || github.sha }}
 
   host-check:
-    if: github.repository == 'Cedarflake/Cedarflake-Kaze' && github.ref == 'refs/heads/main' && !inputs.retry_macos_from
+    if: github.repository == 'Cedarflake/Cedarflake-Kaze' && github.ref == 'refs/heads/main' && inputs.target == 'all' && !inputs.retry_macos_from
     name: Package ${{ matrix.platform }}
     strategy:
       fail-fast: false
@@ -255,6 +289,8 @@ jobs:
               test -x build/linux/x64/release/bundle/kaze
               test -s build/linux/x64/release/bundle/lib/librust_lib_localsend_app.so
               test -s build/linux/x64/release/bundle/data/flutter_assets/assets/LocalSend-LICENSE.txt
+              test -s build/linux/x64/release/bundle/data/flutter_assets/assets/img/logo-256.png
+              test -s build/linux/x64/release/bundle/data/flutter_assets/assets/img/logo-32-white.png
               mkdir -p ../dist "$RUNNER_TEMP/check-linux"
               tar -czf ../dist/linux-x64.tar.gz --transform='flags=r;s,^bundle,Kaze,' -C build/linux/x64/release bundle
               tar -xzf ../dist/linux-x64.tar.gz -C "$RUNNER_TEMP/check-linux"
@@ -310,7 +346,7 @@ jobs:
 
   publish:
     if: >-
-      inputs.publish && !inputs.package_tag && !cancelled() && !failure() &&
+      inputs.publish && inputs.target == 'all' && !inputs.package_tag && !cancelled() && !failure() &&
       github.repository == 'Cedarflake/Cedarflake-Kaze' && github.ref == 'refs/heads/main' &&
       needs.checks.result == 'success' && needs.macos.result == 'success' &&
       (inputs.retry_macos_from || !contains(needs.*.result, 'skipped'))
@@ -343,14 +379,18 @@ jobs:
           test "$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)" = "$GITHUB_SHA"
           base="Cedarflake-Kaze-$VERSION"
           cd dist
-          files=("$base-windows-x64-setup.exe" "$base-windows-x64-portable.zip" "$base-android.apk")
+          files=("$base-windows-x64-setup.exe" "$base-windows-x64-portable.zip")
+          for abi in $ANDROID_ABIS; do
+            apk="$base-android-$abi.apk"
+            unzip -tq "$apk"
+            files+=("$apk")
+          done
           for archive in macos-universal.zip linux-x64.tar.gz ios-unsigned.ipa; do
             mv "$archive" "$base-$archive"
             files+=("$base-$archive")
           done
           for f in "${files[@]}"; do test -s "$f"; done
           unzip -tq "$base-windows-x64-portable.zip"
-          unzip -tq "$base-android.apk"
           unzip -tq "$base-macos-universal.zip"
           tar -tzf "$base-linux-x64.tar.gz" > /dev/null
           unzip -tq "$base-ios-unsigned.ipa"
