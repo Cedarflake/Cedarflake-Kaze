@@ -1,3 +1,4 @@
+// Modified by Cedarflake for Kaze: clear the previous Dock result when the transfer changes.
 import 'package:localsend_app/util/native/macos_channel.dart';
 import 'package:localsend_app/util/native/platform_check.dart';
 import 'package:localsend_isolates/model/session_status.dart';
@@ -10,17 +11,22 @@ class TaskbarHelper {
   static final _isWindows = checkPlatform([TargetPlatform.windows]);
   static final _isMacos = checkPlatform([TargetPlatform.macOS]);
   static int? _lastProgressPercent;
+  static TaskbarIcon _dockIcon = TaskbarIcon.regular;
 
   static Future<void> clearProgressBar() async {
     _lastProgressPercent = null;
     if (_isWindows) {
       await WindowsTaskbar.setProgressMode(TaskbarProgressMode.noProgress);
     } else if (_isMacos) {
-      await updateDockProgress(1.0);
+      await setTaskbarIcon(TaskbarIcon.regular);
     }
   }
 
   static Future<void> setProgressBar(int progress, int total) async {
+    // Auto-accepted batches can start without a waiting state between transfers.
+    if (_isMacos && _dockIcon != TaskbarIcon.regular) {
+      await setTaskbarIcon(TaskbarIcon.regular);
+    }
     // Scale down to 0-100 range because Windows Taskbar only supports 32-bit integers
     // This ensures that files with a size of 2^32 bytes or greater can still be displayed correctly
     if (total > 0 && total != double.maxFinite.toInt()) {
@@ -56,6 +62,8 @@ class TaskbarHelper {
 
   static Future<void> setTaskbarIcon(TaskbarIcon icon) async {
     if (_isMacos) {
+      _lastProgressPercent = null;
+      _dockIcon = icon;
       await setDockIcon(icon);
     }
   }

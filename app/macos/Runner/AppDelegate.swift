@@ -42,8 +42,9 @@ class AppDelegate: FlutterAppDelegate {
     override func applicationDidFinishLaunching(_ notification: Notification) {
         NSApplication.shared.servicesProvider = self
         
-        let localsendBrandColor = NSColor(red: 0, green: 0.392, blue: 0.353, alpha: 0.8) // #00645a
-        DockProgress.style = .squircle(color: localsendBrandColor)
+        // Modified by Cedarflake for Kaze. Match the Dock ring to the app's seed color.
+        let kazeColor = NSColor(srgbRed: 181 / 255, green: 109 / 255, blue: 66 / 255, alpha: 1)
+        DockProgress.style = .squircle(color: kazeColor)
         
         isLaunchedAsLoginItem = LaunchAtLogin.wasLaunchedAtLogin
         for result in pendingLoginItemResults {
@@ -67,13 +68,14 @@ class AppDelegate: FlutterAppDelegate {
     }
     
     private func setDockIcon(icon: DockIcon) {
+        DockProgress.resetProgress()
         switch icon {
         case .regular:
-            NSApplication.shared.applicationIconImage = NSImage(named: NSImage.applicationIconName)
+            NSApplication.shared.applicationIconImage = nil
         case .error:
-            NSApplication.shared.applicationIconImage = NSImage(named: "AppIconWithErrorMark")!
+            NSApplication.shared.applicationIconImage = NSImage(named: "AppIconWithErrorMark")
         case .success:
-            NSApplication.shared.applicationIconImage = NSImage(named: "AppIconWithSuccessMark")!
+            NSApplication.shared.applicationIconImage = NSImage(named: "AppIconWithSuccessMark")
         }
     }
     

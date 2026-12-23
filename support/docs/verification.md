@@ -58,6 +58,14 @@ Regenerate only the affected outputs. Review tracked outputs with their inputs. 
 bindings, discard a whole generated file to suppress unrelated noise, or delete `app/lib/gen`
 in a shared checkout. CI excludes that directory in its disposable formatting job.
 
+The editable [Kaze artwork](../branding/Kaze-CF.svg) and [banner](../branding/banner.svg)
+are standalone vectors. Edit the chipmunk in `Kaze-CF.svg` and the scenery and wordmark in
+`banner.svg`. From the repository root, run `pnpm -C support/branding install --frozen-lockfile`
+and `pnpm -C support/branding generate`. This refreshes the mascot in the banner, exports
+the shared README PNG and rebuilds the platform icons. Check the monochrome face, adaptive
+icon crop, and Dock badges at small sizes. Refresh [app screenshots](../readme/images/README.md)
+separately when the visible theme changes.
+
 | Changed input | Working directory | Command |
 | --- | --- | --- |
 | App models, assets or mock declarations | `app/` | `dart run build_runner build` |

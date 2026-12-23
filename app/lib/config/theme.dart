@@ -150,7 +150,7 @@ ThemeData _withFocusRing(ThemeData theme) {
 ColorScheme _determineColorScheme(ColorMode mode, Color customColor, Brightness brightness, DynamicColors? dynamicColors) {
   final defaultColorScheme = ColorScheme.fromSeed(
     // Modified by Cedarflake for Kaze. System and custom color settings still take precedence.
-    seedColor: const Color(0xff3467d6),
+    seedColor: kazeSeedColor,
     brightness: brightness,
   );
 

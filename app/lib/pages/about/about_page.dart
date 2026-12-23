@@ -4,7 +4,7 @@ import 'package:flutter/gestures.dart';
 import 'package:localsend_app/gen/strings.g.dart';
 import 'package:localsend_app/pages/debug/debug_page.dart';
 import 'package:localsend_app/util/i18n.dart';
-import 'package:localsend_app/widget/local_send_logo.dart';
+import 'package:localsend_app/widget/kaze_logo.dart';
 import 'package:localsend_app/widget/responsive_list_view.dart';
 import 'package:material_symbols_icons/symbols.dart';
 import 'package:material_ui/material_ui.dart';
@@ -32,7 +32,13 @@ class AboutPage extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: 15),
         children: [
           const SizedBox(height: 20),
-          const LocalSendLogo(withText: true),
+          const Center(child: KazeLogo(size: 96)),
+          const SizedBox(height: 8),
+          Text(
+            'Kaze',
+            style: Theme.of(context).textTheme.headlineLarge?.copyWith(fontWeight: FontWeight.bold),
+            textAlign: TextAlign.center,
+          ),
           const SizedBox(height: 16),
           Text(t.aboutPage.description.join('\n\n'), textAlign: TextAlign.center),
           const SizedBox(height: 12),

@@ -1,4 +1,4 @@
-<h1 align="center">Kaze</h1>
+![Kaze](images/kaze.png)
 
 <p align="center"><a href="../../README.md">English</a> · 简体中文 · <a href="README_JA.md">日本語</a></p>
 

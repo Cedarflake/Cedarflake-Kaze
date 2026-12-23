@@ -36,6 +36,11 @@
         android:requestLegacyExternalStorage="true"
     >
 
+        <!-- Modified by Cedarflake for Kaze. Android tints notification icons from their alpha channel. -->
+        <meta-data
+            android:name="com.cedarflake.kaze.notification_icon"
+            android:resource="@mipmap/ic_launcher_quicktile_foreground" />
+
         <!-- localsend: prevent multiple instances by android:launchMode="singleTask" -->
         <activity
             android:name=".MainActivity"

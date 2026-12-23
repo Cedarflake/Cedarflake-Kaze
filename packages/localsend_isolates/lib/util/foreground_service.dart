@@ -81,6 +81,7 @@ class ForegroundService {
       final result = await FlutterForegroundTask.startService(
         serviceId: _serviceId,
         serviceTypes: const [ForegroundServiceTypes.dataSync],
+        notificationIcon: const NotificationIcon(metaDataName: 'com.cedarflake.kaze.notification_icon'),
         notificationTitle: title,
         notificationText: text,
       );

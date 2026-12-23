@@ -16,6 +16,7 @@ import 'package:localsend_app/provider/tv_provider.dart';
 import 'package:localsend_app/util/native/cross_file_converters.dart';
 import 'package:localsend_app/util/native/platform_check.dart';
 import 'package:localsend_app/widget/animations/kaze_motion.dart';
+import 'package:localsend_app/widget/kaze_logo.dart';
 import 'package:localsend_app/widget/responsive_builder.dart';
 import 'package:localsend_app/widget/transfer_activity.dart';
 import 'package:localsend_app/widget/tv_focus_ring.dart';
@@ -268,9 +269,9 @@ class WorkspaceRail extends StatelessWidget {
       minWidth: 80,
       backgroundColor: colors.surfaceDim,
       style: const nav.NavigationRailStyle(topSpace: 0, fabSpace: 0, headerSpace: 8),
-      leading: SizedBox(
+      leading: const SizedBox(
         height: 64,
-        child: Center(child: Icon(Symbols.air_rounded, size: 32, color: colors.primary)),
+        child: Center(child: KazeLogo(size: 40)),
       ),
       destinations: [
         for (final tab in tabs)
@@ -303,7 +304,7 @@ class TransferAppBar extends StatelessWidget {
       centerTitle: false,
       titleSpacing: 0,
       leadingWidth: phone ? 68 : 52,
-      leading: compact ? Icon(Symbols.air_rounded, color: theme.colorScheme.primary, size: 26) : null,
+      leading: compact ? const Center(child: KazeLogo(size: 34)) : null,
       title: Text(
         'Kaze',
         overflow: TextOverflow.ellipsis,

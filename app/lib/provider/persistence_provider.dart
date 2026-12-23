@@ -171,15 +171,10 @@ class PersistenceService {
       }
     }
 
-    if (prefs.getString(_colorKey) == null) {
-      await _initColorSetting(prefs, supportsDynamicColors);
-    } else {
-      // fix when device does not support dynamic colors
-      final supported = supportsDynamicColors ? ColorMode.values : ColorMode.values.where((e) => e != ColorMode.system);
-      final colorMode = supported.firstWhereOrNull((color) => color.name == prefs.getString(_colorKey));
-      if (colorMode == null) {
-        await _initColorSetting(prefs, supportsDynamicColors);
-      }
+    // Modified by Cedarflake for Kaze. Preserve any supported color chosen before the upgrade.
+    final colorMode = ColorMode.values.asNameMap()[prefs.getString(_colorKey)];
+    if (colorMode == null || (colorMode == ColorMode.system && !supportsDynamicColors)) {
+      await prefs.setString(_colorKey, ColorMode.localsend.name);
     }
 
     // migrate legacy auto start settings (current implementation is stateless and relies on the Windows registry / file system)
@@ -193,13 +188,6 @@ class PersistenceService {
     }
 
     return PersistenceService._(prefs, isFirstAppStart);
-  }
-
-  static Future<void> _initColorSetting(SharedPreferences prefs, bool supportsDynamicColors) async {
-    await prefs.setString(
-      _colorKey,
-      checkPlatform([TargetPlatform.android]) && supportsDynamicColors ? ColorMode.system.name : ColorMode.localsend.name,
-    );
   }
 
   bool isPortableMode() {
@@ -286,11 +274,7 @@ class PersistenceService {
   }
 
   ColorMode getColorMode() {
-    final value = _prefs.getString(_colorKey);
-    if (value == null) {
-      return ColorMode.system;
-    }
-    return ColorMode.values.firstWhereOrNull((color) => color.name == value) ?? ColorMode.system;
+    return ColorMode.values.asNameMap()[_prefs.getString(_colorKey)] ?? ColorMode.localsend;
   }
 
   Future<void> setColorMode(ColorMode color) async {
@@ -301,7 +285,7 @@ class PersistenceService {
     final value = _prefs.getString(_customColorKey);
     final rgb = value == null ? null : int.tryParse(value, radix: 16);
     if (rgb == null) {
-      return Colors.teal;
+      return kazeSeedColor;
     }
     return Color(0xff000000 | rgb);
   }

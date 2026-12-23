@@ -1,0 +1,150 @@
+<svg xmlns="http://www.w3.org/2000/svg"
+     width="1024" height="1024" viewBox="0 0 576 576" role="img" aria-labelledby="kaze-title">
+  <title id="kaze-title">Kaze · Cedarflake</title>
+  <defs>
+    <linearGradient id="tail-shade" gradientUnits="userSpaceOnUse" x1="392" y1="453" x2="349" y2="538">
+      <stop stop-color="#663629"/>
+      <stop offset=".47" stop-color="#804332"/>
+      <stop offset="1" stop-color="#AD6847"/>
+    </linearGradient>
+    <linearGradient id="ear-left" gradientUnits="userSpaceOnUse" x1="181" y1="42" x2="208" y2="75">
+      <stop stop-color="#E4A96F"/>
+      <stop offset="1" stop-color="#844529"/>
+    </linearGradient>
+    <linearGradient id="ear-right" gradientUnits="userSpaceOnUse" x1="393" y1="46" x2="373" y2="90">
+      <stop stop-color="#C98A54"/>
+      <stop offset="1" stop-color="#683325"/>
+    </linearGradient>
+    <linearGradient id="base" gradientUnits="userSpaceOnUse" x1="288" y1="58" x2="288" y2="472">
+      <stop stop-color="#CD8C5C"/>
+      <stop offset=".234" stop-color="#C58355"/>
+      <stop offset=".478" stop-color="#B56D42"/>
+      <stop offset=".732" stop-color="#A7603E"/>
+      <stop offset="1" stop-color="#985036"/>
+    </linearGradient>
+    <radialGradient id="side-light" gradientUnits="userSpaceOnUse" cx="0" cy="0" r="1"
+                    gradientTransform="translate(-46 123) scale(355 622)">
+      <stop stop-color="#FBD299" stop-opacity="0.795"/>
+      <stop offset="0.16" stop-color="#FBD299" stop-opacity="0.74"/>
+      <stop offset="0.33" stop-color="#FBD299" stop-opacity="0.592"/>
+      <stop offset="0.67" stop-color="#FBD299" stop-opacity="0.203"/>
+      <stop offset="0.84" stop-color="#FBD299" stop-opacity="0.055"/>
+      <stop offset="1" stop-color="#FBD299" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="rim-light" gradientUnits="userSpaceOnUse" cx="0" cy="0" r="1"
+                    gradientTransform="translate(608 108) scale(273 372)">
+      <stop stop-color="#F9D8AC" stop-opacity="0.254"/>
+      <stop offset="0.16" stop-color="#F9D8AC" stop-opacity="0.237"/>
+      <stop offset="0.33" stop-color="#F9D8AC" stop-opacity="0.189"/>
+      <stop offset="0.67" stop-color="#F9D8AC" stop-opacity="0.065"/>
+      <stop offset="0.84" stop-color="#F9D8AC" stop-opacity="0.017"/>
+      <stop offset="1" stop-color="#F9D8AC" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="lower-fur" gradientUnits="userSpaceOnUse" cx="0" cy="0" r="1"
+                    gradientTransform="translate(394 463) scale(301 281)">
+      <stop stop-color="#652C1D" stop-opacity="0.321"/>
+      <stop offset="0.16" stop-color="#652C1D" stop-opacity="0.299"/>
+      <stop offset="0.33" stop-color="#652C1D" stop-opacity="0.239"/>
+      <stop offset="0.67" stop-color="#652C1D" stop-opacity="0.082"/>
+      <stop offset="0.84" stop-color="#652C1D" stop-opacity="0.022"/>
+      <stop offset="1" stop-color="#652C1D" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="cream" x2="0" y2="1">
+      <stop stop-color="#FFF7E7"/>
+      <stop offset="1" stop-color="#FFF0D5"/>
+    </linearGradient>
+    <linearGradient id="paw" x2="0" y2="1">
+      <stop stop-color="#FFF0D5"/>
+      <stop offset=".42" stop-color="#FFF1D6"/>
+      <stop offset="1" stop-color="#FFE6BC"/>
+    </linearGradient>
+    <linearGradient id="chestnut" gradientUnits="userSpaceOnUse" x1="288" y1="58" x2="288" y2="106">
+      <stop stop-color="#683221"/>
+      <stop offset="1" stop-color="#934E30"/>
+    </linearGradient>
+    <clipPath id="body-shape">
+      <path d="M288 57.9
+               C211.5 57.9 147 100 131 168
+               C107.5 177 81.5 157.5 56 157.5
+               C35 157.5 15.8 176.5 15.8 195
+               C15.8 244.5 98.5 269 98.5 351.5
+               C98.5 396.5 71.5 411 71.5 441
+               C71.5 461 88 477.5 108 477.5
+               C141 477.5 183 427.5 275 427.5
+               C377 427.5 429 481 468 481
+               C488 481 504 465 504 445
+               C504 416 477.3 401.5 477.3 352
+               C477.3 262 561.7 241 561.7 190
+               C561.7 170.5 542 152.2 523 152.2
+               C496 152.2 471 173 444.8 167.3
+               C428.8 102 365 57.9 288 57.9 Z"/>
+    </clipPath>
+  </defs>
+
+  <path id="tail" fill="url(#tail-shade)"
+        d="M282 406 C282 486 332 544 393 544
+           C424 544 446.5 526 446.5 503
+           C446.5 479 419 457 383 436
+           C353 419 317 411 282 406 Z"/>
+
+  <g id="ears">
+    <path fill="url(#ear-left)"
+          d="M165 112 C156 90 157.5 64.5 172.5 49.5
+             C180 41 189 36 199.6 36.2
+             C220 36.2 232 53 243 78 Z"/>
+    <path fill="url(#ear-right)"
+          d="M333 78 C342 54 356 36 375 36
+             C398 36 415.2 58 415.2 83
+             C415.2 95 412 107 408 115 Z"/>
+  </g>
+
+  <g id="body" clip-path="url(#body-shape)">
+    <rect x="12" y="55" width="554" height="430" fill="url(#base)"/>
+    <rect x="12" y="55" width="554" height="430" fill="url(#side-light)"/>
+    <rect x="12" y="55" width="554" height="430" fill="url(#rim-light)"/>
+    <rect x="12" y="55" width="554" height="430" fill="url(#lower-fur)"/>
+    <g id="crown" fill="url(#chestnut)">
+      <path d="M215 52 C220 72 234 87 249 90 C254 91 258 89 259 85 L246 50 Z"/>
+      <path d="M270 50 C271 78 278 115 288 115 C298 115 305 78 306 50 Z"/>
+      <path d="M361 52 C356 72 342 87 327 90 C322 91 318 89 317 85 L330 50 Z"/>
+      <path fill="#FFE3B5" d="M237 52 C241 70 253 92 267 98 C272 100 274 98 273 92 L263 50 Z
+                              M339 52 C335 70 323 92 309 98 C304 100 302 98 303 92 L313 50 Z"/>
+    </g>
+    <path id="belly" fill="#FDD69E"
+          d="M288 278.8
+             C205 278.8 158.3 362.5 158.3 424
+             C158.3 441 163 456 170 470
+             H399
+             C406 456 410.8 441 410.8 424
+             C410.8 361 367.25 278.8 288 278.8 Z"/>
+    <g id="paws" fill="url(#paw)">
+      <path id="hand-left" d="M6 145 H51 C70 156 79 171 75 186
+                             C71 202 56 213.5 41 213.5 C27 213.5 17 206 13 193 L6 188 Z"/>
+      <path id="hand-right" d="M568 140 H539 C515 147 502.5 161 502.5 176.5
+                              C502.5 192.5 519 208.5 536 208.5 C552 208.5 566 199 568 183 Z"/>
+      <path id="foot-left" d="M64 445 C74 426 85 418.5 97 418.5 C114 418.5 130 435 130 451.5
+                             C130 465 122 476 109 479 L50 509 Z"/>
+      <path id="foot-right" d="M473 485 C455 480 444.5 469 444.5 454 C444.5 437 460 421.5 477.5 421.5
+                              C490 421.5 501 428 510 446 L515 503 Z"/>
+    </g>
+  </g>
+
+  <path id="face" fill="url(#cream)"
+        d="M287.8 149.1
+           C278 120 255.5 101.3 225.5 101.3
+           C187 101.3 157.5 132 157.5 169
+           C157.5 220.5 216 264 287.5 264
+           C359.5 264 417.5 220.5 417.5 169
+           C417.5 131 388 101.3 350 101.3
+           C320.5 101.3 297.5 119.7 287.8 149.1 Z"/>
+  <g id="expression" fill="#43232C">
+    <ellipse id="eye-left" cx="220" cy="168.5" rx="16.1" ry="18.3"/>
+    <ellipse id="eye-right" cx="356.3" cy="168.4" rx="16.1" ry="18.4"/>
+    <path id="nose"
+          d="M288 179.7 C296 179.7 302.5 181 302.5 187
+             C302.5 190.3 295 200.7 291.4 203
+             Q288 205.1 284.6 203
+             C281 200.7 273.5 190.3 273.5 187
+             C273.5 181 280 179.7 288 179.7 Z"/>
+  </g>
+</svg>
