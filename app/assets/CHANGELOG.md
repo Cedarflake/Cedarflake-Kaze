@@ -1,3 +1,10 @@
+# Cedarflake Kaze 0.1.0-alpha.5
+
+- Look for the chipmunk icon on your computer and phone.
+- Try the new chestnut palette in light or dark mode. Choose Kaze under Settings → Color to switch from system or custom colors.
+- See the chipmunk in Android themed icons, Quick Settings and transfer notifications.
+- On macOS, the Dock icon clears the previous result when you dismiss a transfer or start a new one.
+
 # Cedarflake Kaze 0.1.0-alpha.4
 
 - See files and nearby devices side by side on a phone in landscape. Scroll through the files while the send button stays in reach.
