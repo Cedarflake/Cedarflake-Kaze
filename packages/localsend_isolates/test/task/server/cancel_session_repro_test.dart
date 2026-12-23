@@ -34,7 +34,13 @@ class _ReceiveSession {
 
 void main() {
   test('new session works after receiver-side cancel during transfer', () async {
-    final dylib = File('${Directory.current.path}/../../target/debug/librust_lib_localsend_app.dylib');
+    // Modified by Cedarflake for Kaze: exercise the native library of this host.
+    final name = Platform.isWindows
+        ? 'rust_lib_localsend_app.dll'
+        : Platform.isLinux
+        ? 'librust_lib_localsend_app.so'
+        : 'librust_lib_localsend_app.dylib';
+    final dylib = File('${Directory.current.path}/../../target/debug/$name');
     if (!dylib.existsSync()) {
       markTestSkipped('Rust dylib not built (cargo build -p rust_lib_localsend_app)');
       return;

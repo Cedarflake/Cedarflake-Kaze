@@ -1,11 +1,15 @@
+// Modified by Cedarflake for Kaze: exercise scoped Downloads and retry handling.
 import 'dart:io';
 
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:localsend_isolates/rust/frb_generated.dart';
 import 'package:localsend_isolates/src/task/server/file_saver.dart';
+import 'package:localsend_isolates/util/android_channel.dart';
 import 'package:path/path.dart' as p;
 
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
   late Directory tempDir;
 
   setUpAll(() {
@@ -30,6 +34,69 @@ void main() {
     );
     return path;
   }
+
+  group('Android public storage', () {
+    const media = MethodChannel('org.localsend.localsend_app/localsend/media');
+    const platform = MethodChannel('org.localsend.localsend_app/localsend');
+    const downloads = 'content://media/external_primary/downloads';
+    final messenger = TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+    final calls = <MethodCall>[];
+
+    setUp(() {
+      calls.clear();
+      messenger.setMockMethodCallHandler(media, (call) async {
+        calls.add(call);
+        if (call.method == 'publish') return null;
+        if (call.arguments['gallery'] == true) throw PlatformException(code: 'STORAGE_ERROR');
+        return {'uri': '$downloads/31', 'fd': 4, 'gallery': false};
+      });
+      messenger.setMockMethodCallHandler(platform, (call) async {
+        calls.add(call);
+        return 5;
+      });
+    });
+
+    tearDown(() {
+      messenger.setMockMethodCallHandler(media, null);
+      messenger.setMockMethodCallHandler(platform, null);
+    });
+
+    Future<FileSaveTarget> prepare(String name, {bool gallery = false}) => prepareFileSaveTarget(
+      destinationDirectory: downloads,
+      cacheDirectory: tempDir.path,
+      fileName: name,
+      saveToGallery: gallery,
+      createdDirectories: {},
+      androidSdkInt: 35,
+    );
+
+    test('retries use the same pending item and keep its nested destination', () async {
+      final first = await prepare('project/notes.txt');
+      expect(first.path, isNull);
+      expect(first.fileDescriptor, 4);
+      expect(first.mediaStoreGallery, isFalse);
+      expect(calls.single.arguments['parts'], ['project', 'notes.txt']);
+      final retry = await reopenFileSaveTarget(first);
+      expect(retry.fileDescriptor, 5);
+      expect(retry.displayPath, first.displayPath);
+      expect(retry.mediaStoreGallery, isFalse);
+      await publishMediaFile(retry.displayPath);
+      expect(calls.map((c) => c.method), ['create', 'openFileForWriting', 'publish']);
+      expect(calls.last.arguments['uri'], '$downloads/31');
+    });
+
+    test('falls back to Downloads if the gallery cannot create the image', () async {
+      final target = await prepare('screen.png', gallery: true);
+      expect(target.displayPath, '$downloads/31');
+      expect(target.mediaStoreGallery, isFalse);
+      expect(calls.map((c) => c.arguments['gallery']), [true, false]);
+    });
+
+    test('rejects traversal before asking Android to create a file', () async {
+      await expectLater(prepare('../outside.txt'), throwsA('Path traversal detected'));
+      expect(calls, isEmpty);
+    });
+  });
 
   test('creates the destination directory when it does not exist', () async {
     final destination = p.join(tempDir.path, 'gone');

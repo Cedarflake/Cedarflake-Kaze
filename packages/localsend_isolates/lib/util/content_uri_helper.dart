@@ -1,4 +1,7 @@
+// Modified by Cedarflake for Kaze: distinguish system Downloads from document trees.
 class ContentUriHelper {
+  static bool isDownloadsCollection(String path) => path.startsWith('content://media/') && path.endsWith('/downloads');
+
   /// Converts
   /// content://com.android.externalstorage.documents/tree/primary%3ADocuments
   /// to primary:Documents

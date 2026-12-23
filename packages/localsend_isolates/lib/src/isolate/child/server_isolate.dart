@@ -1,3 +1,4 @@
+// Modified by Cedarflake for Kaze: finalize pending Android media after a successful write.
 import 'dart:async';
 import 'dart:io';
 
@@ -714,7 +715,11 @@ Future<void> _handleFileUpload({
   try {
     String? filePath;
     bool savedToGallery = false;
-    if (shouldSaveToGallery) {
+    if (target.mediaStoreGallery case final gallery?) {
+      await publishMediaFile(target.displayPath);
+      savedToGallery = gallery;
+      filePath = target.displayPath;
+    } else if (shouldSaveToGallery) {
       (savedToGallery, filePath) = await saveCachedFileToGallery(
         cachedPath: target.displayPath,
         destinationDirectory: config.destinationDirectory,

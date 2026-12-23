@@ -1,5 +1,7 @@
+// Modified by Cedarflake for Kaze: stream to Android's public media collections.
 import 'dart:io';
 
+import 'package:flutter/services.dart' show PlatformException;
 import 'package:gal/gal.dart';
 import 'package:localsend_isolates/rust/api/filename.dart' as rust_filename;
 import 'package:localsend_isolates/util/android_channel.dart' as android_channel;
@@ -24,10 +26,14 @@ class FileSaveTarget {
   /// and to locate the file after it has been written.
   final String displayPath;
 
+  /// Null for plain paths and SAF. Pending MediaStore rows are published after verification.
+  final bool? mediaStoreGallery;
+
   FileSaveTarget({
     required this.path,
     required this.fileDescriptor,
     required this.displayPath,
+    this.mediaStoreGallery,
   });
 }
 
@@ -48,6 +54,23 @@ Future<FileSaveTarget> prepareFileSaveTarget({
   required Set<String> createdDirectories,
   int? androidSdkInt,
 }) async {
+  if (ContentUriHelper.isDownloadsCollection(destinationDirectory)) {
+    final parts = sanitizeRelativeName(fileName);
+    Future<FileSaveTarget> create(bool gallery) async {
+      final entry = await android_channel.createPendingMediaFile(parts, gallery: gallery);
+      return FileSaveTarget(path: null, fileDescriptor: entry.fd, displayPath: entry.uri, mediaStoreGallery: entry.gallery);
+    }
+
+    if (saveToGallery) {
+      try {
+        return await create(true);
+      } on PlatformException {
+        _logger.warning('Gallery unavailable, saving to Downloads');
+      }
+    }
+    return create(false);
+  }
+
   final parentDirectory = saveToGallery ? cacheDirectory : destinationDirectory;
 
   final (destinationPath, documentUri, finalName) = await digestFilePathAndPrepareDirectory(
@@ -109,6 +132,7 @@ Future<FileSaveTarget> reopenFileSaveTarget(FileSaveTarget target) async {
     path: null,
     fileDescriptor: await android_channel.openFileForWritingAndroid(uri: target.displayPath),
     displayPath: target.displayPath,
+    mediaStoreGallery: target.mediaStoreGallery,
   );
 }
 

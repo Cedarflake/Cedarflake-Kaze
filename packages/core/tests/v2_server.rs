@@ -378,7 +378,7 @@ async fn test_full_upload_flow() {
     assert_status(result, 403);
 }
 
-/// The sender-provided metadata timestamps are applied to the written file.
+/// Modified by Cedarflake for Kaze: check per-item dates across a mixed gallery share.
 #[tokio::test]
 async fn test_upload_applies_file_timestamps() {
     let save_dir = std::env::temp_dir().join(format!("localsend-test-{}", uuid::Uuid::new_v4()));
@@ -387,12 +387,19 @@ async fn test_upload_applies_file_timestamps() {
     let server = start_test_server(None, true, Some(save_dir.clone())).await;
     let client = LsHttpClientV2::try_new_without_cert().unwrap();
 
-    let bytes = b"hello".to_vec();
-    let mut file = file_dto("file-a", "a.bin", bytes.len() as u64);
-    file.metadata = Some(FileMetadata {
-        modified: Some("2020-08-15T10:20:30.500Z".to_string()),
-        accessed: None,
-    });
+    let bytes = vec![0xab; 512 * 1024 + 3];
+    let mut files = Vec::new();
+    for (id, date) in [
+        ("photo.jpg", "2020-08-15T10:20:30.500Z"),
+        ("screen.png", "2021-01-01T00:00:00.123Z"),
+    ] {
+        let mut file = file_dto(id, id, bytes.len() as u64);
+        file.metadata = Some(FileMetadata {
+            modified: Some(date.to_string()),
+            accessed: None,
+        });
+        files.push(file);
+    }
 
     let response = client
         .prepare_upload(
@@ -400,7 +407,7 @@ async fn test_upload_applies_file_timestamps() {
             "127.0.0.1",
             server.port,
             None,
-            prepare_upload_request(&[file]),
+            prepare_upload_request(&files),
             None,
             CancellationToken::new(),
         )
@@ -409,26 +416,32 @@ async fn test_upload_applies_file_timestamps() {
         .response
         .unwrap();
 
-    upload_bytes(
-        &client,
-        server.port,
-        &response.session_id,
-        "file-a",
-        &response.files["file-a"],
-        &bytes,
-    )
-    .await
-    .unwrap();
-
-    let modified = tokio::fs::metadata(save_dir.join("file-a"))
+    for (id, millis) in [
+        ("photo.jpg", 1_597_486_830_500),
+        ("screen.png", 1_609_459_200_123),
+    ] {
+        upload_bytes(
+            &client,
+            server.port,
+            &response.session_id,
+            id,
+            &response.files[id],
+            &bytes,
+        )
         .await
-        .unwrap()
-        .modified()
         .unwrap();
-    assert_eq!(
-        modified,
-        std::time::SystemTime::UNIX_EPOCH + Duration::from_millis(1_597_486_830_500),
-    );
+        let path = save_dir.join(id);
+        let modified = tokio::fs::metadata(&path)
+            .await
+            .unwrap()
+            .modified()
+            .unwrap();
+        assert_eq!(
+            modified,
+            std::time::SystemTime::UNIX_EPOCH + Duration::from_millis(millis),
+        );
+        assert_eq!(tokio::fs::read(&path).await.unwrap(), bytes);
+    }
 
     tokio::fs::remove_dir_all(&save_dir).await.unwrap();
 }

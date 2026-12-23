@@ -5,6 +5,7 @@ import android.content.Context
 import android.content.Intent
 import android.database.Cursor
 import android.net.Uri
+import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import android.os.ParcelFileDescriptor
@@ -26,6 +27,7 @@ internal class AndroidShares {
     private var listener: EventChannel.EventSink? = null
     private var context: Context? = null
     private var reading = false
+    val hasPending: Boolean get() = pending.isNotEmpty()
 
     fun accept(intent: Intent): Boolean {
         if (intent.action != Intent.ACTION_SEND && intent.action != Intent.ACTION_SEND_MULTIPLE) return false
@@ -103,20 +105,17 @@ private fun readSharedFile(context: Context, uri: Uri, index: Int): FileInfo {
     var name: String? = null
     var size: Long? = null
     var modified: Long? = null
-    // A FileProvider, MediaStore and a document provider expose different columns.
-    // Request the provider's default projection instead of assuming support for all three.
+    // Ask for the default projection first. Many providers reject unknown columns.
     runCatching {
         resolver.query(uri, null, null, null, null)?.use { cursor ->
             if (cursor.moveToFirst()) {
                 name = cursor.getColumnIndex(OpenableColumns.DISPLAY_NAME).takeIf { it >= 0 }?.let(cursor::getString)
                 size = cursor.number(OpenableColumns.SIZE)?.takeIf { it >= 0 }
-                modified = sourceModifiedMillis(
-                    cursor.number(DocumentsContract.Document.COLUMN_LAST_MODIFIED),
-                    cursor.number(MediaStore.MediaColumns.DATE_MODIFIED),
-                )
+                modified = cursor.modifiedMillis()
             }
         }
     }
+    if (modified == null) modified = querySharedModificationTime(context, uri)
     val displayName = name?.substringAfterLast('/')?.substringAfterLast('\\')
         ?.takeIf { it.isNotBlank() && it != "." && it != ".." && '\u0000' !in it }
         ?: "file-${index + 1}"
@@ -126,11 +125,16 @@ private fun readSharedFile(context: Context, uri: Uri, index: Int): FileInfo {
     }
 
     if (size == null || modified == null) {
-        requireNotNull(resolver.openFileDescriptor(uri, "r")).use { fd ->
+        val descriptor = runCatching { resolver.openFileDescriptor(uri, "r") }.getOrNull()
+        // Some providers support streams but not a separate descriptor for stat.
+        descriptor?.use { fd ->
             val stat = runCatching { Os.fstat(fd.fileDescriptor) }.getOrNull()
             if (stat != null && OsConstants.S_ISREG(stat.st_mode)) {
                 if (size == null) size = stat.st_size
-                if (modified == null) modified = sourceModifiedMillis(null, stat.st_mtime)
+                if (modified == null) {
+                    val nanos = if (Build.VERSION.SDK_INT >= 27) stat.st_mtim.tv_nsec else 0L
+                    modified = secondsToMillis(stat.st_mtime)?.plus(nanos / 1_000_000)
+                }
             }
             if (size == null) {
                 // A pipe with unknown length cannot be announced to a LocalSend peer.
@@ -150,12 +154,44 @@ private fun readSharedFile(context: Context, uri: Uri, index: Int): FileInfo {
     return FileInfo(fileName, requireNotNull(size), uri.toString(), modified?.toRfc3339())
 }
 
-private fun Cursor.number(column: String): Long? {
+private fun Cursor.number(column: String): Long? = runCatching {
     val index = getColumnIndex(column)
-    return if (index >= 0 && !isNull(index)) getLong(index) else null
+    if (index >= 0 && !isNull(index)) getString(index)?.toLongOrNull() else null
+}.getOrNull()
+
+private fun Cursor.modifiedMillis() = sourceModifiedMillis(
+    number(DocumentsContract.Document.COLUMN_LAST_MODIFIED),
+    number(MediaStore.MediaColumns.DATE_MODIFIED),
+)
+
+private fun querySharedModificationTime(context: Context, uri: Uri): Long? {
+    fun query(source: Uri, column: String): Long? = runCatching {
+        context.contentResolver.query(source, arrayOf(column), null, null, null)?.use { cursor ->
+            if (cursor.moveToFirst()) cursor.modifiedMillis() else null
+        }
+    }.getOrNull()
+
+    // A gallery may omit dates from its default projection. Request each column
+    // independently so an unsupported one cannot hide the other.
+    query(uri, MediaStore.MediaColumns.DATE_MODIFIED)?.let { return it }
+    query(uri, DocumentsContract.Document.COLUMN_LAST_MODIFIED)?.let { return it }
+    if (Build.VERSION.SDK_INT < 29) return null
+    val mediaUri = runCatching {
+        if (DocumentsContract.isDocumentUri(context, uri)) MediaStore.getMediaUri(context, uri) else null
+    }.getOrNull() ?: return null
+    return query(mediaUri, MediaStore.MediaColumns.DATE_MODIFIED)
 }
 
+// The protocol uses RFC 3339, whose four-digit years end at 9999.
+private const val MAX_MILLIS = 253_402_300_799_999L
+
+private fun secondsToMillis(seconds: Long?): Long? =
+    seconds?.takeIf { it in 1..(MAX_MILLIS / 1000) }?.times(1000)
+
 internal fun sourceModifiedMillis(documentMillis: Long?, mediaSeconds: Long?): Long? {
-    return documentMillis?.takeIf { it > 0 }
-        ?: mediaSeconds?.takeIf { it in 1..(Long.MAX_VALUE / 1000) }?.times(1000)
+    return documentMillis?.takeIf { it in 1..MAX_MILLIS }
+        ?: secondsToMillis(mediaSeconds)
+        // Some gallery providers put milliseconds in date_modified. Only accept
+        // these when the value cannot represent seconds on the wire.
+        ?: mediaSeconds?.takeIf { it in (MAX_MILLIS / 1000 + 1)..MAX_MILLIS }
 }

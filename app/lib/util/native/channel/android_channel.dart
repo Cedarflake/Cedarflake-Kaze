@@ -45,7 +45,7 @@ Future<List<FileInfo>?> pickFilesAndroid({String mimeType = '*/*'}) async {
 
 List<FileInfo> _readFiles(List<Object?> data) => data.map((e) => FileInfoMapper.fromJson((e as Map).cast<String, dynamic>())).toList();
 
-/// Returns the global "Download" directory, e.g. /storage/emulated/0/Download.
+/// System Downloads collection on Android 10+, shared directory on older Android.
 Future<String?> getDownloadsDirectoryAndroid() async {
   try {
     return await _methodChannel.invokeMethod<String>('getDownloadsDirectory');
@@ -54,6 +54,8 @@ Future<String?> getDownloadsDirectoryAndroid() async {
     return null;
   }
 }
+
+Future<void> openDownloadsAndroid() => _methodChannel.invokeMethod<void>('openDownloads');
 
 Future<bool> getSystemAnimationsStatusAndroid() async {
   return await _methodChannel.invokeMethod('isAnimationsEnabled') ?? true;
@@ -80,6 +82,8 @@ Future<void> openContentUri({
 }
 
 class AndroidShare {
+  static Future<bool> hasPending() async => await _methodChannel.invokeMethod<bool>('hasPendingShare') ?? false;
+
   final String? text;
   final List<FileInfo> files;
   final int skipped;

@@ -1,3 +1,4 @@
+// Modified by Cedarflake for Kaze: publish Android downloads after the upload succeeds.
 import 'dart:async';
 
 import 'package:flutter/services.dart';
@@ -5,7 +6,16 @@ import 'package:localsend_isolates/util/content_uri_helper.dart';
 import 'package:logging/logging.dart';
 
 const _methodChannel = MethodChannel('org.localsend.localsend_app/localsend');
+const _mediaChannel = MethodChannel('org.localsend.localsend_app/localsend/media');
 final _logger = Logger('AndroidSaf');
+
+Future<({String uri, int fd, bool gallery})> createPendingMediaFile(List<String> parts, {required bool gallery}) async {
+  final result = await _mediaChannel.invokeMapMethod<String, Object>('create', {'parts': parts, 'gallery': gallery});
+  if (result == null) throw StateError('Android could not create the received file');
+  return (uri: result['uri']! as String, fd: result['fd']! as int, gallery: result['gallery']! as bool);
+}
+
+Future<void> publishMediaFile(String uri) => _mediaChannel.invokeMethod<void>('publish', {'uri': uri});
 
 /// Scans a saved file at an absolute filesystem [path]
 Future<void> scanFileAndroid({required String path}) async {

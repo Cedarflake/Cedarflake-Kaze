@@ -3,6 +3,9 @@ package org.localsend.localsend_app
 
 import android.annotation.SuppressLint
 import android.app.Activity
+import android.app.ActivityManager
+import android.app.DownloadManager
+import android.content.ActivityNotFoundException
 import android.content.ContentResolver
 import android.content.Context
 import android.content.Intent
@@ -14,7 +17,9 @@ import android.os.Build
 import android.os.Bundle
 import android.os.Environment
 import android.provider.DocumentsContract
+import android.provider.MediaStore
 import android.provider.Settings
+import android.util.Log
 import android.webkit.MimeTypeMap
 import androidx.lifecycle.Lifecycle
 import io.flutter.embedding.android.FlutterActivity
@@ -46,6 +51,7 @@ class MainActivity : FlutterActivity() {
     private var pendingShareReturn: MethodChannel.Result? = null
 
     private val shares = AndroidShares()
+    private var shareOnlyTask = false
 
     // A share can arrive on the existing singleTask activity via onNewIntent.
     // Flutter chooses its rendering surface only once, before the first frame.
@@ -55,13 +61,36 @@ class MainActivity : FlutterActivity() {
         // Consume before Flutter attaches share_handler, which otherwise copies the
         // streams to the cache and loses their origin and last modification time.
         if (shares.accept(intent)) {
+            shareOnlyTask = shares.hasPending
             intent = Intent(this, MainActivity::class.java).setAction(Intent.ACTION_MAIN)
         }
         super.onCreate(savedInstanceState)
     }
 
     override fun onNewIntent(intent: Intent) {
-        if (!shares.accept(intent)) super.onNewIntent(intent)
+        // A share delivered to an existing home task must not hide that task.
+        if (shares.accept(intent)) return
+        shareOnlyTask = false
+        super.onNewIntent(intent)
+    }
+
+    // Keep the engine and URI grants alive for transfers even after the sheet
+    // returns to the gallery. Opening Kaze normally reuses this singleTask.
+    @Suppress("DEPRECATION")
+    private fun updateRecents() {
+        try {
+            val manager = getSystemService(Context.ACTIVITY_SERVICE) as ActivityManager
+            for (task in manager.appTasks) {
+                val info = task.taskInfo ?: continue
+                val id = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) info.taskId else info.id
+                if (id != taskId) continue
+                val excluded = info.baseIntent.flags and Intent.FLAG_ACTIVITY_EXCLUDE_FROM_RECENTS != 0
+                if (excluded != shareOnlyTask) task.setExcludeFromRecents(shareOnlyTask)
+                return
+            }
+        } catch (error: RuntimeException) {
+            Log.w("Kaze", "Could not update the current task in Recents", error)
+        }
     }
 
     // moveTaskToBack can return while the translucent window is still on screen.
@@ -77,6 +106,7 @@ class MainActivity : FlutterActivity() {
 
     override fun onResume() {
         super.onResume()
+        updateRecents()
         // The task can be brought back before it reaches onStop.
         completeShareReturn()
     }
@@ -104,11 +134,15 @@ class MainActivity : FlutterActivity() {
         EventChannel(flutterEngine.dartExecutor.binaryMessenger, "$CHANNEL/shares")
             .setStreamHandler(shares.handler(applicationContext))
         registerContentThumbnails(flutterEngine.dartExecutor.binaryMessenger, "$CHANNEL/thumbnails", applicationContext.contentResolver)
+        if (Build.VERSION.SDK_INT >= 29) {
+            registerMediaStore(flutterEngine.dartExecutor.binaryMessenger, "$CHANNEL/media", contentResolver)
+        }
         MethodChannel(
             flutterEngine.dartExecutor.binaryMessenger,
             CHANNEL
         ).setMethodCallHandler { call, result ->
             when (call.method) {
+                "hasPendingShare" -> result.success(shares.hasPending)
                 "returnFromShare" -> {
                     if (pendingShareReturn == null && lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED) && moveTaskToBack(true)) {
                         pendingShareReturn = result
@@ -159,6 +193,14 @@ class MainActivity : FlutterActivity() {
                 "getDownloadsDirectory" -> {
                     result.success(getDownloadsDirectory())
                 }
+                "openDownloads" -> {
+                    try {
+                        startActivity(Intent(DownloadManager.ACTION_VIEW_DOWNLOADS))
+                        result.success(null)
+                    } catch (_: ActivityNotFoundException) {
+                        result.error("UNAVAILABLE", "No downloads app available", null)
+                    }
+                }
 
                 "requestLocalNetworkPermission" -> {
                     if (hasLocalNetworkPermission()) {
@@ -190,9 +232,11 @@ class MainActivity : FlutterActivity() {
         }
     }
 
-    /// Absolute path of the shared "Download" directory (usually /storage/emulated/0/Download).
     @Suppress("DEPRECATION")
     private fun getDownloadsDirectory(): String {
+        if (Build.VERSION.SDK_INT >= 29) {
+            return MediaStore.Downloads.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY).toString()
+        }
         return Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS).absolutePath
     }
 

@@ -1,13 +1,25 @@
+// Modified by Cedarflake for Kaze: resolve platform destinations without guessing a storage volume.
 import 'dart:io' show Directory, FileSystemException, Platform;
 
 import 'package:flutter/foundation.dart';
+import 'package:localsend_app/gen/strings.g.dart';
 import 'package:localsend_app/util/native/channel/android_channel.dart';
+import 'package:localsend_isolates/util/content_uri_helper.dart';
 import 'package:path_provider/path_provider.dart' as path;
+
+String destinationLabel(String destination) {
+  if (ContentUriHelper.isDownloadsCollection(destination)) return t.settingsTab.receive.downloads;
+  if (!destination.startsWith('content://')) return destination;
+  final tree = ContentUriHelper.getPathFromTreeUri(destination);
+  return tree == null ? destination : ContentUriHelper.getEntityNameFromPath(tree) ?? destination;
+}
 
 Future<String> getDefaultDestinationDirectory() async {
   switch (defaultTargetPlatform) {
     case TargetPlatform.android:
-      return await getDownloadsDirectoryAndroid() ?? '/storage/emulated/0/Download';
+      final downloads = await getDownloadsDirectoryAndroid();
+      if (downloads == null || downloads.isEmpty) throw const FileSystemException('Downloads unavailable');
+      return downloads;
     case TargetPlatform.iOS:
       return (await path.getApplicationDocumentsDirectory()).path;
     case TargetPlatform.linux:
@@ -16,17 +28,9 @@ Future<String> getDefaultDestinationDirectory() async {
     case TargetPlatform.fuchsia:
       var downloadDir = await path.getDownloadsDirectory();
       if (downloadDir == null) {
-        if (defaultTargetPlatform == TargetPlatform.windows) {
-          downloadDir = Directory('${Platform.environment['HOMEPATH']}/Downloads');
-          if (!downloadDir.existsSync()) {
-            downloadDir = Directory(Platform.environment['HOMEPATH']!);
-          }
-        } else {
-          downloadDir = Directory('${Platform.environment['HOME']}/Downloads');
-          if (!downloadDir.existsSync()) {
-            downloadDir = Directory(Platform.environment['HOME']!);
-          }
-        }
+        final home = Platform.environment[defaultTargetPlatform == TargetPlatform.windows ? 'USERPROFILE' : 'HOME'];
+        if (home == null || home.isEmpty) throw const FileSystemException('Downloads unavailable');
+        downloadDir = Directory('$home/Downloads');
       }
       try {
         // Downloads may be a link, including the macOS sandbox Downloads folder.

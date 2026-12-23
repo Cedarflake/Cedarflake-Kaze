@@ -1,8 +1,10 @@
+// Modified by Cedarflake for Kaze: open system Downloads through Android.
 import 'dart:io';
 
 import 'package:flutter/foundation.dart';
 import 'package:localsend_app/util/native/channel/android_channel.dart' as android_channel;
 import 'package:localsend_app/util/native/platform_check.dart';
+import 'package:localsend_isolates/util/content_uri_helper.dart';
 import 'package:logging/logging.dart';
 import 'package:open_file/open_file.dart';
 
@@ -13,6 +15,10 @@ Future<void> openFolder({
   required String folderPath,
   String? fileName,
 }) async {
+  if (ContentUriHelper.isDownloadsCollection(folderPath)) {
+    await android_channel.openDownloadsAndroid();
+    return;
+  }
   if (folderPath.startsWith('content://')) {
     await android_channel.openContentUri(uri: folderPath);
     return;
