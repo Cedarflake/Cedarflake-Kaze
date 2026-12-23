@@ -75,6 +75,8 @@
     "noDevices": "No nearby devices",
     "chooseDevice": "Choose a device",
     "connectByIp": "Connect by IP",
+    "preparingShare": "Preparing shared items",
+    "connecting": "Connecting to device",
     "scanning": "Looking for nearby devices…",
     "discoveryHint": "Open Kaze on both devices and connect them to the same network.",
     "sendTo": "Send to {device}",

@@ -237,6 +237,12 @@ class Translations$sendTab$en {
   /// en: 'Connect by IP'
   String get connectByIp => 'Connect by IP';
 
+  /// en: 'Preparing shared items'
+  String get preparingShare => 'Preparing shared items';
+
+  /// en: 'Connecting to device'
+  String get connecting => 'Connecting to device';
+
   /// en: 'Looking for nearby devices…'
   String get scanning => 'Looking for nearby devices…';
 

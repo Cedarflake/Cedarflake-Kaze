@@ -218,6 +218,10 @@ class Translations$sendTab$zh_CN extends Translations$sendTab$en {
   @override
   String get connectByIp => '通过 IP 地址连接';
   @override
+  String get preparingShare => '正在准备分享内容';
+  @override
+  String get connecting => '正在连接设备';
+  @override
   String get scanning => '正在查找附近的设备';
   @override
   String get discoveryHint => '请在两台设备上打开 Kaze，并连接同一个局域网。';

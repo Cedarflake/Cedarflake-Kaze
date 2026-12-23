@@ -7,6 +7,7 @@ import 'package:localsend_app/provider/http_provider.dart';
 import 'package:localsend_app/provider/settings_provider.dart';
 import 'package:localsend_app/widget/dialogs/error_dialog.dart';
 import 'package:localsend_app/widget/dialogs/favorite_delete_dialog.dart';
+import 'package:localsend_app/widget/loading_content.dart';
 import 'package:localsend_isolates/model/device.dart';
 import 'package:localsend_isolates/rust/api/model.dart';
 import 'package:localsend_isolates/util/rust.dart';
@@ -107,7 +108,7 @@ class _FavoriteEditDialogState extends State<FavoriteEditDialog> with Refena {
 
                   if (context.mounted && result == true) {
                     await context.ref.redux(favoritesProvider).dispatchAsync(RemoveFavoriteAction(deviceFingerprint: widget.favorite!.fingerprint));
-                    if (context.mounted) {
+                    if (context.mounted && ModalRoute.isCurrentOf(context) == true) {
                       context.pop();
                     }
                   }
@@ -157,7 +158,7 @@ class _FavoriteEditDialogState extends State<FavoriteEditDialog> with Refena {
                     if (existingFavorite.ip != ip || existingFavorite.port != port) {
                       await ref.redux(favoritesProvider).dispatchAsync(UpdateFavoriteAction(existingFavorite.copyWith(ip: ip, port: port)));
                     }
-                    if (context.mounted) {
+                    if (context.mounted && ModalRoute.isCurrentOf(context) == true) {
                       context.pop();
                     }
                   } else {
@@ -165,6 +166,7 @@ class _FavoriteEditDialogState extends State<FavoriteEditDialog> with Refena {
                     final ip = _ipController.text;
                     final https = ref.read(settingsProvider).https;
                     setState(() {
+                      _error = null;
                       _fetching = true;
                     });
 
@@ -182,6 +184,7 @@ class _FavoriteEditDialogState extends State<FavoriteEditDialog> with Refena {
                         payload: payload,
                       );
 
+                      if (!context.mounted || ModalRoute.isCurrentOf(context) != true) return;
                       // Without encryption there is no certificate to pin, so the claimed fingerprint is all there is to compare.
                       if (knownFingerprint != null && response.fingerprint != knownFingerprint) {
                         throw StateError('The device at $ip:$port is not the selected device.');
@@ -198,18 +201,18 @@ class _FavoriteEditDialogState extends State<FavoriteEditDialog> with Refena {
                             AddFavoriteAction(
                               FavoriteDevice.fromValues(
                                 fingerprint: response.fingerprint,
-                                ip: _ipController.text,
+                                ip: ip,
                                 port: port,
                                 alias: response.body.alias,
                               ),
                             ),
                           );
 
-                      if (context.mounted) {
+                      if (context.mounted && ModalRoute.isCurrentOf(context) == true) {
                         context.pop();
                       }
                     } catch (e) {
-                      if (!mounted) {
+                      if (!context.mounted || ModalRoute.isCurrentOf(context) != true) {
                         // The dialog was closed while the request was running.
                         return;
                       }
@@ -220,7 +223,7 @@ class _FavoriteEditDialogState extends State<FavoriteEditDialog> with Refena {
                     }
                   }
                 },
-          child: Text(t.general.confirm),
+          child: LoadingContent.action(busy: _fetching, semanticsLabel: t.sendTab.connecting, content: Text(t.general.confirm)),
         ),
       ],
     );

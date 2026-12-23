@@ -216,6 +216,10 @@ class Translations$sendTab$zh_HK extends Translations$sendTab$en {
   @override
   String get connectByIp => '透過 IP 位址連接';
   @override
+  String get preparingShare => '正在準備分享內容';
+  @override
+  String get connecting => '正在連接裝置';
+  @override
   String get scanning => '正在搜尋附近的裝置';
   @override
   String get discoveryHint => '請喺兩部裝置開啟 Kaze，並連接同一個區域網絡。';

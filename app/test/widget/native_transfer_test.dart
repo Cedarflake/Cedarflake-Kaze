@@ -453,12 +453,59 @@ void main() {
     final ref = tester.element(find.byType(HomeShell)).ref;
     expect(find.text(t.sendTab.ready), findsNothing);
     expect(find.text(t.sendTab.nearbyDevices), findsNothing);
+    await tester.pump(const Duration(milliseconds: 499));
+    expect(find.byType(LoadingIndicator), findsNothing);
+    await tester.pump(const Duration(milliseconds: 1));
+    expect(find.byType(LoadingIndicator), findsOneWidget);
+    expect(find.byType(TransferAppBar), findsNothing);
     await ref.global.dispatchAsync(HandleAndroidShareAction(AndroidShare.fromMap({'text': 'share', 'files': [], 'skipped': 0})));
     ref.notifier(openingShareProvider).setState((_) => false);
     await tester.pumpAndSettle();
     expect(find.text(t.sendTab.selection.pending), findsOneWidget);
+    expect(find.byType(LoadingIndicator), findsNothing);
     expect(find.text(t.sendTab.ready), findsNothing);
   });
+
+  test('Android announces each read before the corresponding shared batch', () async {
+    const channel = EventChannel('org.localsend.localsend_app/localsend/shares');
+    final messenger = TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+    messenger.setMockStreamHandler(
+      channel,
+      MockStreamHandler.inline(
+        onListen: (_, events) {
+          for (final text in ['A', 'B']) {
+            events.success('reading');
+            events.success({'text': text, 'files': [], 'skipped': 0});
+          }
+        },
+      ),
+    );
+    final seen = await AndroidShare.listen().map((share) => share?.text).take(4).toList().timeout(const Duration(seconds: 5));
+    expect(seen, [null, 'A', null, 'B']);
+  });
+
+  testWidgets('short share preparation keeps a warm draft and restores its page without flashing', (tester) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(390, 844);
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(workspaceFixture(defaultTargetPlatform, [], liveSelection: true));
+    await tester.pumpAndSettle();
+    final view = tester.element(find.byType(TransferWorkspace));
+    final ref = view.ref;
+    ref.redux(selectedSendingFilesProvider).dispatch(AddMessageAction(message: 'Kept draft'));
+    await tester.pumpAndSettle();
+    ref.notifier(openingShareProvider).setState((_) => true);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 250));
+    expect(find.text('Kept draft'), findsNothing);
+    expect(find.byType(LoadingIndicator), findsNothing);
+    ref.notifier(openingShareProvider).setState((_) => false);
+    await tester.pumpAndSettle();
+    expect(tester.element(find.byType(TransferWorkspace)), same(view));
+    expect(find.text('Kept draft'), findsOneWidget);
+    await tester.pump(const Duration(seconds: 1));
+    expect(find.byType(LoadingIndicator), findsNothing);
+  }, variant: phones);
 
   testWidgets('system Downloads uses the native Android destination and opens the downloads app', (tester) async {
     const channel = MethodChannel('org.localsend.localsend_app/localsend');

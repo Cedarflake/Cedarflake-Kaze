@@ -75,6 +75,8 @@
     "noDevices": "尚未找到附近的裝置",
     "chooseDevice": "選擇接收裝置",
     "connectByIp": "透過 IP 位址連線",
+    "preparingShare": "正在準備分享內容",
+    "connecting": "正在連線至裝置",
     "scanning": "正在搜尋附近的裝置",
     "discoveryHint": "請在兩台裝置上開啟 Kaze，並連上同一個區域網路。",
     "sendTo": "傳送至 {device}",

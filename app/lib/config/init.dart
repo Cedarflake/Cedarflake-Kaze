@@ -298,6 +298,10 @@ Future<void> postInit(BuildContext context, Ref ref, bool appStart) async {
     await _sharedMediaSubscription?.cancel();
     _sharedMediaSubscription = AndroidShare.listen()
         .asyncMap((share) async {
+          if (share == null) {
+            ref.notifier(openingShareProvider).setState((_) => true);
+            return;
+          }
           await ref.global.dispatchAsync(HandleAndroidShareAction(share, asSheet: !ref.read(tvProvider)));
           ref.notifier(openingShareProvider).setState((_) => false);
           if (share.skipped > 0 && context.mounted) {
@@ -323,12 +327,21 @@ Future<void> postInit(BuildContext context, Ref ref, bool appStart) async {
       if (context.mounted) context.showSnackBar(t.sendTab.shareFailed);
     }
 
+    Future<void> readAttachments(SharedMedia payload) async {
+      ref.notifier(openingShareProvider).setState((_) => true);
+      try {
+        await ref.global.dispatchAsync(HandleIosShareAction(payload));
+      } finally {
+        ref.notifier(openingShareProvider).setState((_) => false);
+      }
+    }
+
     // Subscribe while the initial attachments are being read, but preserve delivery order.
-    final first = initial == null ? null : ref.global.dispatchAsync(HandleIosShareAction(initial)).catchError(reportFailure);
+    final first = initial == null ? null : readAttachments(initial).catchError(reportFailure);
     _sharedMediaSubscription = shareHandler.sharedMediaStream
         .asyncMap((payload) async {
           await first;
-          await ref.global.dispatchAsync(HandleIosShareAction(payload));
+          await readAttachments(payload);
         })
         .listen(null, onError: reportFailure);
   }

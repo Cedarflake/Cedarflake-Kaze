@@ -1,11 +1,15 @@
+import 'dart:async';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:localsend_app/gen/strings.g.dart';
 import 'package:localsend_app/model/persistence/favorite_device.dart';
 import 'package:localsend_app/model/state/settings_state.dart';
 import 'package:localsend_app/provider/device_info_provider.dart';
 import 'package:localsend_app/provider/http_provider.dart';
+import 'package:localsend_app/provider/local_ip_provider.dart';
 import 'package:localsend_app/provider/persistence_provider.dart';
 import 'package:localsend_app/provider/settings_provider.dart';
+import 'package:localsend_app/widget/dialogs/address_input_dialog.dart';
 import 'package:localsend_app/widget/dialogs/favorite_edit_dialog.dart';
 import 'package:localsend_isolates/model/device.dart';
 import 'package:localsend_isolates/rust/api/http.dart';
@@ -35,8 +39,9 @@ class _TestSettingsService extends SettingsService {
 
 /// Answers every register request with [certFingerprint] as the presented certificate and [claimedFingerprint] in the body.
 class _AnsweringClient extends Mock implements RsHttpClient {
-  _AnsweringClient({required this.certFingerprint, required this.claimedFingerprint});
+  _AnsweringClient({required this.certFingerprint, required this.claimedFingerprint, this.gate});
 
+  final Future<void>? gate;
   final String? certFingerprint;
   final String claimedFingerprint;
 
@@ -47,11 +52,19 @@ class _AnsweringClient extends Mock implements RsHttpClient {
     required int port,
     required rust.RegisterDto payload,
   }) async {
+    await gate;
     return ResultWithPublicKeyRegisterResponseDto(
       certFingerprint: certFingerprint,
       body: rust.RegisterResponseDto(alias: 'Answering device', version: '2.1', token: claimedFingerprint, hasWebInterface: false),
     );
   }
+}
+
+class _LocalIps extends LocalIpService {
+  _LocalIps(super.settings);
+
+  @override
+  get initialAction => null;
 }
 
 /// Hands out the same client pinned and unpinned and records the pins, as the real clients need the native library.
@@ -165,6 +178,55 @@ void main() {
     expect(find.byType(FavoriteEditDialog), findsNothing);
     expect(find.text('Edit favorite'), findsOneWidget);
   });
+
+  for (final manual in [true, false]) {
+    testWidgets('delayed ${manual ? 'IP connection' : 'favorite registration'} stays in its button and respects cancellation', (tester) async {
+      final gate = Completer<void>();
+      final client = _AnsweringClient(certFingerprint: 'CERT', claimedFingerprint: 'CERT', gate: gate.future);
+      await tester.pumpWidget(
+        RefenaScope(
+          overrides: [
+            persistenceProvider.overrideWithValue(persistence),
+            settingsProvider.overrideWithNotifier((ref) => _TestSettingsService(persistence, _Settings())),
+            localIpProvider.overrideWithNotifier((ref) => _LocalIps(ref.notifier(settingsProvider))),
+            deviceFullInfoProvider.overrideWithBuilder((ref) => _device('TEST')),
+            httpProvider.overrideWithBuilder((ref) => _Http(client)),
+          ],
+          child: MaterialApp(
+            home: Builder(
+              builder: (context) => TextButton(
+                onPressed: () => showDialog<Object?>(
+                  context: context,
+                  builder: (_) => manual ? const AddressInputDialog(preferIp: true) : const FavoriteEditDialog(),
+                ),
+                child: const Text('Connect'),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.tap(find.text('Connect'));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextFormField).at(manual ? 0 : 1), '192.168.1.2');
+      await tester.pump();
+      final confirm = find.byType(FilledButton).last;
+      final before = tester.getRect(confirm);
+      await tester.tap(confirm);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 499));
+      expect(find.byType(LoadingIndicator), findsNothing);
+      await tester.pump(const Duration(milliseconds: 1));
+      expect(find.descendant(of: confirm, matching: find.byType(LoadingIndicator)), findsOneWidget);
+      expect(tester.getRect(confirm), before);
+      await tester.tap(find.text(t.general.cancel));
+      await tester.pump();
+      gate.complete();
+      await tester.pumpAndSettle();
+      expect(find.text('Connect'), findsOneWidget);
+      expect(find.byType(LoadingIndicator), findsNothing);
+      verifyNever(persistence.setFavorites(any));
+    });
+  }
 
   group('adding a favorite', () {
     Future<void> addFavorite(WidgetTester tester, _Http http, {Device? prefilledDevice}) async {

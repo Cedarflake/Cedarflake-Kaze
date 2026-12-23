@@ -103,7 +103,7 @@ const _thisDevice = Device(
 const _favorite = FavoriteDevice(id: 'id', fingerprint: 'FAVORITE', ip: '192.168.1.2', port: 53317, alias: 'Favorite');
 
 /// Opens the dialog with [_favorite], taps it and returns what the dialog popped with.
-Future<Device?> _pickFavorite(WidgetTester tester, _Http http) async {
+Future<Device?> _pickFavorite(WidgetTester tester, _Http http, {bool pending = false}) async {
   final persistence = MockPersistenceService();
   when(persistence.getFavorites()).thenReturn([_favorite]);
   Device? picked;
@@ -131,7 +131,11 @@ Future<Device?> _pickFavorite(WidgetTester tester, _Http http) async {
   await tester.tap(find.text('Open favorites'));
   await tester.pumpAndSettle();
   await tester.tap(find.text('Favorite\n(192.168.1.2)'));
-  await tester.pumpAndSettle();
+  if (pending) {
+    await tester.pump();
+  } else {
+    await tester.pumpAndSettle();
+  }
   return picked;
 }
 
@@ -166,11 +170,29 @@ void main() {
     expect(find.text(t.general.error), findsOneWidget);
   });
 
+  testWidgets('a slow favorite shows one delayed indicator and preserves the device label', (tester) async {
+    final answer = Completer<void>();
+    final http = _Http(_AnsweringClient(certFingerprint: 'FAVORITE', claimedFingerprint: 'FAVORITE', answerAfter: answer.future));
+    await _pickFavorite(tester, http, pending: true);
+    expect(find.byType(LoadingIndicator), findsNothing);
+    final label = find.text('Favorite\n(192.168.1.2)');
+    final bounds = tester.getRect(label);
+    await tester.pump(const Duration(milliseconds: 510));
+    expect(find.byType(LoadingIndicator), findsOneWidget);
+    expect(tester.getRect(label), bounds);
+    await tester.tap(find.text(t.general.cancel));
+    await tester.pump();
+    answer.complete();
+    await tester.pumpAndSettle();
+    expect(find.text('Open favorites'), findsOneWidget);
+    expect(find.byType(LoadingIndicator), findsNothing);
+  });
+
   testWidgets('a mismatch arriving after the dialog was closed is ignored', (tester) async {
     final answer = Completer<void>();
     final http = _Http(_AnsweringClient(certFingerprint: null, claimedFingerprint: 'ATTACKER', answerAfter: answer.future));
 
-    await _pickFavorite(tester, http);
+    await _pickFavorite(tester, http, pending: true);
     expect(find.byType(FavoritesDialog), findsOneWidget);
     await tester.tap(find.text(t.general.cancel));
     await tester.pumpAndSettle();

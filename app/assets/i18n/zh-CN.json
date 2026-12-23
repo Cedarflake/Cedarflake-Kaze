@@ -75,6 +75,8 @@
     "noDevices": "暂未发现附近设备",
     "chooseDevice": "选择接收设备",
     "connectByIp": "通过 IP 地址连接",
+    "preparingShare": "正在准备分享内容",
+    "connecting": "正在连接设备",
     "scanning": "正在查找附近的设备",
     "discoveryHint": "请在两台设备上打开 Kaze，并连接同一个局域网。",
     "sendTo": "发送到 {device}",

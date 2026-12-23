@@ -7,8 +7,10 @@ import 'package:localsend_app/provider/http_provider.dart';
 import 'package:localsend_app/provider/settings_provider.dart';
 import 'package:localsend_app/widget/dialogs/error_dialog.dart';
 import 'package:localsend_app/widget/dialogs/favorite_edit_dialog.dart';
+import 'package:localsend_app/widget/loading_content.dart';
 import 'package:localsend_isolates/rust/api/model.dart';
 import 'package:localsend_isolates/util/rust.dart';
+import 'package:material_symbols_icons/symbols.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:refena_flutter/refena_flutter.dart';
 import 'package:routerino/routerino.dart';
@@ -23,7 +25,8 @@ class FavoritesDialog extends StatefulWidget {
 
 class _FavoritesDialogState extends State<FavoritesDialog> with Refena {
   final _scrollController = ScrollController();
-  bool _fetching = false;
+  String? _connectingId;
+  bool get _fetching => _connectingId != null;
   String? _error;
 
   @override
@@ -35,7 +38,8 @@ class _FavoritesDialogState extends State<FavoritesDialog> with Refena {
   /// Checks if the device is reachable and pops the dialog with the result if it is.
   Future<void> _checkConnectionToDevice(FavoriteDevice favorite) async {
     setState(() {
-      _fetching = true;
+      _connectingId = favorite.id;
+      _error = null;
     });
 
     final https = ref.read(settingsProvider).https;
@@ -60,16 +64,16 @@ class _FavoritesDialogState extends State<FavoritesDialog> with Refena {
 
       final device = response.toDevice(favorite.ip, favorite.port, https);
 
-      if (mounted) {
+      if (mounted && ModalRoute.isCurrentOf(context) == true) {
         context.pop(device);
       }
     } catch (e) {
-      if (!mounted) {
+      if (!mounted || ModalRoute.isCurrentOf(context) != true) {
         // The dialog was closed while the request was running.
         return;
       }
       setState(() {
-        _fetching = false;
+        _connectingId = null;
         _error = e.toString();
       });
     }
@@ -113,15 +117,19 @@ class _FavoritesDialogState extends State<FavoritesDialog> with Refena {
                             style: TextButton.styleFrom(foregroundColor: Theme.of(context).colorScheme.onSurface),
                             onPressed: _fetching ? null : () async => await _checkConnectionToDevice(favorite),
                             child: Align(
-                              alignment: Alignment.centerLeft,
+                              alignment: AlignmentDirectional.centerStart,
                               child: Text('${names[favorite.fingerprint] ?? favorite.alias}\n(${favorite.ip})'),
                             ),
                           ),
                         ),
-                        TextButton(
-                          style: TextButton.styleFrom(foregroundColor: Theme.of(context).colorScheme.onSurface, iconSize: 24),
+                        IconButton(
+                          tooltip: _connectingId == favorite.id ? t.sendTab.connecting : t.general.edit,
                           onPressed: _fetching ? null : () async => await _showDeviceDialog(favorite),
-                          child: const Icon(Icons.edit),
+                          icon: LoadingContent.action(
+                            busy: _connectingId == favorite.id,
+                            semanticsLabel: t.sendTab.connecting,
+                            content: const Icon(Symbols.edit_rounded),
+                          ),
                         ),
                       ],
                     ),
@@ -146,7 +154,7 @@ class _FavoritesDialogState extends State<FavoritesDialog> with Refena {
           child: Text(t.general.cancel),
         ),
         FilledButton(
-          onPressed: _showDeviceDialog,
+          onPressed: _fetching ? null : _showDeviceDialog,
           child: Text(t.dialogs.favoriteDialog.addFavorite),
         ),
       ],

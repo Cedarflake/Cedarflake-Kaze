@@ -93,10 +93,12 @@ class AndroidShare {
       files = _readFiles(data['files'] as List<Object?>),
       skipped = data['skipped'] as int;
 
-  static Stream<AndroidShare> listen() {
+  /// A read starts before Android resolves the URIs. Keep start and completion
+  /// on the same stream so asyncMap processes successive shares in order.
+  static Stream<AndroidShare?> listen() {
     return const EventChannel(
       'org.localsend.localsend_app/localsend/shares',
-    ).receiveBroadcastStream().map((data) => AndroidShare.fromMap(data as Map<Object?, Object?>));
+    ).receiveBroadcastStream().map((data) => data == 'reading' ? null : AndroidShare.fromMap(data as Map<Object?, Object?>));
   }
 
   /// Keep the outgoing window transparent until Android has hidden the task.

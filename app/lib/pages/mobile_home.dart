@@ -1,8 +1,10 @@
+import 'package:localsend_app/gen/strings.g.dart';
 import 'package:localsend_app/pages/home_page.dart';
 import 'package:localsend_app/pages/home_page_controller.dart';
 import 'package:localsend_app/pages/receive_history_page.dart';
 import 'package:localsend_app/pages/tabs/send_tab.dart';
 import 'package:localsend_app/pages/tabs/settings_tab.dart';
+import 'package:localsend_app/widget/loading_content.dart';
 import 'package:localsend_app/widget/workspace_surface.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:refena_flutter/refena_flutter.dart';
@@ -22,7 +24,7 @@ class _MobileHomeState extends State<MobileHome> {
   @override
   Widget build(BuildContext context) {
     final vm = widget.vm;
-    if (context.watch(openingShareProvider) && vm.sharedFiles == null) return const SizedBox.expand();
+    final preparing = context.watch(openingShareProvider) && vm.sharedFiles == null;
     final transparent = vm.sharedFiles != null && Theme.of(context).platform == TargetPlatform.android;
     final rail = !transparent && !WorkspaceSurface.isCompact(context);
     final colors = Theme.of(context).colorScheme;
@@ -59,7 +61,8 @@ class _MobileHomeState extends State<MobileHome> {
       ),
     );
 
-    return NavigatorPopHandler<Object?>(
+    final home = NavigatorPopHandler<Object?>(
+      enabled: !preparing,
       onPopWithResult: (result) => _navigator.currentState?.maybePop(result),
       child: Navigator(
         key: _navigator,
@@ -73,6 +76,15 @@ class _MobileHomeState extends State<MobileHome> {
           if (mounted && page.key == ValueKey(widget.vm.currentTab)) widget.vm.changeTab(HomeTab.send);
         },
       ),
+    );
+    // A warm share can interrupt an existing draft. Keep its navigation and
+    // recipient selection alive while the Android window shows the source app.
+    return Stack(
+      fit: StackFit.expand,
+      children: [
+        Visibility(visible: !preparing, maintainState: true, child: home),
+        if (preparing) LoadingContent.overlay(semanticsLabel: t.sendTab.preparingShare),
+      ],
     );
   }
 }

@@ -8,7 +8,18 @@ const loadingDelay = Duration(milliseconds: 500);
 /// A null child means work is pending. Keep the old layout during quick
 /// refreshes, but never allow interaction with links that are being replaced.
 class LoadingContent extends StatefulWidget {
-  const LoadingContent({this.child, this.label, this.semanticsLabel, super.key});
+  const LoadingContent({this.child, this.label, this.semanticsLabel, super.key}) : _buttonChild = null, _contained = false;
+
+  const LoadingContent.action({required bool busy, required Widget content, required this.semanticsLabel, super.key})
+    : child = busy ? null : content,
+      _buttonChild = content,
+      label = null,
+      _contained = false;
+
+  const LoadingContent.overlay({required this.semanticsLabel, super.key}) : child = null, label = null, _buttonChild = null, _contained = true;
+
+  final Widget? _buttonChild;
+  final bool _contained;
 
   final Widget? child;
   final String? label;
@@ -62,6 +73,28 @@ class _LoadingContentState extends State<LoadingContent> {
     final pending = widget.child == null;
     final reduced = KazeMotion.reduced(context);
     final theme = Theme.of(context);
+    final button = widget._buttonChild;
+    final indicator = TickerMode(
+      enabled: !reduced,
+      child: widget._contained
+          ? LoadingIndicator.contained(semanticsLabel: widget.semanticsLabel)
+          : LoadingIndicator(semanticsLabel: widget.semanticsLabel),
+    );
+    if (button != null) {
+      // Keep the action's original dimensions during long connection attempts.
+      return Stack(
+        alignment: Alignment.center,
+        children: [
+          Visibility.maintain(visible: !_showIndicator, child: button),
+          if (_showIndicator)
+            Positioned.fill(
+              child: Center(
+                child: SizedBox.square(dimension: 24, child: FittedBox(child: indicator)),
+              ),
+            ),
+        ],
+      );
+    }
     return AnimatedSwitcher(
       duration: reduced ? Duration.zero : Durations.medium1,
       reverseDuration: reduced ? Duration.zero : Durations.short3,
@@ -72,10 +105,7 @@ class _LoadingContentState extends State<LoadingContent> {
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  TickerMode(
-                    enabled: !reduced,
-                    child: LoadingIndicator(semanticsLabel: widget.semanticsLabel),
-                  ),
+                  indicator,
                   if (widget.label != null) ...[
                     const SizedBox(height: 12),
                     Text(

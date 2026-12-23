@@ -11,6 +11,7 @@ import 'package:localsend_app/provider/last_devices.provider.dart';
 import 'package:localsend_app/provider/local_ip_provider.dart';
 import 'package:localsend_app/provider/settings_provider.dart';
 import 'package:localsend_app/widget/dialogs/error_dialog.dart';
+import 'package:localsend_app/widget/loading_content.dart';
 import 'package:localsend_isolates/model/device.dart';
 import 'package:localsend_isolates/rust/api/model.dart';
 import 'package:localsend_isolates/util/rust.dart';
@@ -60,6 +61,7 @@ class _AddressInputDialogState extends State<AddressInputDialog> with Refena {
     }
 
     setState(() {
+      _error = null;
       _fetching = true;
     });
 
@@ -85,8 +87,10 @@ class _AddressInputDialogState extends State<AddressInputDialog> with Refena {
                   payload: payload,
                 );
 
-            foundDevice = response.toDevice(ip, port, https);
-            deviceCompleter.complete();
+            if (!deviceCompleter.isCompleted) {
+              foundDevice = response.toDevice(ip, port, https);
+              deviceCompleter.complete();
+            }
           } catch (e) {
             error = e.toString();
             rethrow;
@@ -104,7 +108,7 @@ class _AddressInputDialogState extends State<AddressInputDialog> with Refena {
       ]);
     } catch (_) {}
 
-    if (!mounted) {
+    if (!mounted || ModalRoute.isCurrentOf(context) != true) {
       return;
     }
 
@@ -154,14 +158,16 @@ class _AddressInputDialogState extends State<AddressInputDialog> with Refena {
           else
             ToggleButtons(
               isSelected: [for (final option in _InputMode.values) option == _mode],
-              onPressed: (int index) {
-                if (_mode.index == index) return;
-                setState(() {
-                  _input = '';
-                  _error = null;
-                  _mode = _InputMode.values[index];
-                });
-              },
+              onPressed: _fetching
+                  ? null
+                  : (int index) {
+                      if (_mode.index == index) return;
+                      setState(() {
+                        _input = '';
+                        _error = null;
+                        _mode = _InputMode.values[index];
+                      });
+                    },
               borderRadius: BorderRadius.circular(10),
               tapTargetSize: MaterialTapTargetSize.shrinkWrap,
               constraints: const BoxConstraints(minWidth: 0, minHeight: 0),
@@ -254,7 +260,7 @@ class _AddressInputDialogState extends State<AddressInputDialog> with Refena {
         ),
         FilledButton(
           onPressed: _fetching || _input.trim().isEmpty ? null : () async => _submit(localIps, settings.port),
-          child: Text(t.general.confirm),
+          child: LoadingContent.action(busy: _fetching, semanticsLabel: t.sendTab.connecting, content: Text(t.general.confirm)),
         ),
       ],
     );

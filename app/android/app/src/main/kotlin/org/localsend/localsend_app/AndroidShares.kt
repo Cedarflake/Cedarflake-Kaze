@@ -61,6 +61,8 @@ internal class AndroidShares {
         if (reading || listener == null || pending.isEmpty()) return
         val intent = pending.first()
         reading = true
+        // Warm starts also need a signal before the provider resolves the first URI.
+        listener?.success("reading")
         worker.execute {
             val batch = runCatching { readShare(app, intent) }.getOrElse {
                 mapOf("files" to emptyList<Any>(), "skipped" to 1)
