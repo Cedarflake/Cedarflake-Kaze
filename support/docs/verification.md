@@ -172,10 +172,17 @@ Check the public files against the manifest and verify the download links.
   in an isolated job with a certificate checked against its pinned public fingerprint.
 - The Linux x64 tarball includes the Flutter bundle. Extract it and check the executable,
   native libraries and system dependencies on the Ubuntu runner.
-- The universal macOS ZIP preserves the app bundle and share extension. It has a local ad hoc
-  signature for integrity only, without Developer ID signing or notarization.
+- The universal macOS ZIP includes the share extension and login helper. Sign both before
+  signing the app, then verify the extracted archive across both architectures. The signatures
+  are ad hoc, without Developer ID signing or notarization.
 - The iOS device IPA includes the share extension. It requires signing and provisioning for the
   app and extension before installation. Keep the unsigned status visible in every download link.
+
+If only macOS failed before publication, set `retry_macos_from` to the failed release run ID.
+The workflow reruns checks and builds macOS. It reuses the other four platforms only after
+verifying their successful jobs on `main` and checking that changes are confined to the two
+Kaze workflows and this guide. Leave `package_tag` empty. For a new app revision, run the
+full release instead.
 
 To recover missing platform packages, set `package_tag` to the existing release tag and leave
 `publish` off. This builds only macOS, Linux and iOS from the tag. The run uploads CI artifacts

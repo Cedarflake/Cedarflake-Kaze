@@ -82,10 +82,16 @@ jobs:
           set -euo pipefail
           app=app/build/macos/Build/Products/Release/Kaze.app
           extension="$app/Contents/PlugIns/ShareExtension.appex"
+          helper="$app/Contents/Library/LoginItems/LaunchAtLoginHelper.app"
+          helper_entitlements="$(dirname "$app")/LaunchAtLogin_LaunchAtLogin.bundle/Contents/Resources/LaunchAtLogin.entitlements"
           # Local integrity signatures for Apple silicon. No Developer ID or notarization.
           while IFS= read -r -d '' item; do
             codesign --force --sign - --timestamp=none "$item"
           done < <(find "$app/Contents" -depth \( -name '*.framework' -o -name '*.dylib' \) -print0)
+          # LaunchAtLogin changes the helper's bundle identifier after unpacking it.
+          test "$(plutil -extract CFBundleIdentifier raw "$helper/Contents/Info.plist")" = com.cedarflake.kaze-LaunchAtLoginHelper
+          codesign --force --sign - --timestamp=none --options runtime --entitlements "$helper_entitlements" "$helper"
+          codesign --verify --strict --all-architectures "$helper"
           codesign --force --sign - --timestamp=none --entitlements app/macos/ShareExtension/ShareExtension.entitlements "$extension"
           codesign --force --sign - --timestamp=none --entitlements app/macos/Runner/Release.entitlements "$app"
           mkdir -p dist
