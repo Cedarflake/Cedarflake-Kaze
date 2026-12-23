@@ -359,7 +359,8 @@ void main() {
         expect(find.byType(FileSources), findsNothing);
         expect(find.byType(PendingFileList), findsNothing);
       }
-      expect(find.text(_sampleFile.fileName), findsOneWidget);
+      expect(find.text('report'), findsOneWidget);
+      expect(find.text('.pdf'), findsOneWidget);
       expect(find.byWidgetPredicate((w) => w is LinearProgressIndicator && (w.value! - .45).abs() < .001), findsOneWidget);
       await tester.tap(find.text(t.general.cancel));
       await tester.pumpAndSettle();

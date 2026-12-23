@@ -1,6 +1,43 @@
 import 'package:localsend_app/util/native/file_picker.dart';
 import 'package:material_symbols_icons/symbols.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:path/path.dart' as p;
+
+class TransferFileName extends StatelessWidget {
+  const TransferFileName(this.name, {super.key});
+
+  final String name;
+
+  @override
+  Widget build(BuildContext context) {
+    final extension = p.extension(name);
+    final stem = name.substring(0, name.length - extension.length);
+    return Tooltip(
+      message: name,
+      excludeFromSemantics: true,
+      child: Semantics(
+        label: name,
+        excludeSemantics: true,
+        child: extension.isEmpty || stem.isEmpty
+            ? Text(name, maxLines: 1, overflow: TextOverflow.ellipsis)
+            : LayoutBuilder(
+                builder: (context, constraints) => Row(
+                  children: [
+                    Flexible(
+                      child: Text(stem, maxLines: 1, overflow: TextOverflow.ellipsis, textWidthBasis: TextWidthBasis.longestLine),
+                    ),
+                    // A long suffix must leave room for the name, even at large text scales.
+                    ConstrainedBox(
+                      constraints: BoxConstraints(maxWidth: constraints.maxWidth * .5),
+                      child: Text(extension, textDirection: TextDirection.ltr, maxLines: 1, overflow: TextOverflow.ellipsis),
+                    ),
+                  ],
+                ),
+              ),
+      ),
+    );
+  }
+}
 
 /// Match the trailing slot of the adjacent section's IconButton.
 class TransferRowArrow extends StatelessWidget {

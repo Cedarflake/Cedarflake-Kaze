@@ -158,6 +158,25 @@ void main() {
   });
 
   for (final desktop in [true, false]) {
+    testWidgets('the receive ${desktop ? "dialog" : "sheet"} aligns sender, file and action columns', (tester) async {
+      await openRequest(tester, desktop: desktop);
+      final avatar = find.byType(CircleAvatar);
+      final fileIcon = find.descendant(of: find.byType(CheckboxListTile), matching: find.byType(Icon));
+      final summary = find.textContaining(t.sendTab.mobile.selected(n: 1));
+      final verify = find.byTooltip(t.verifyPage.title);
+      final options = find.byTooltip(t.receiveOptionsPage.title);
+      final checkbox = find.byType(Checkbox);
+      expect(tester.getCenter(fileIcon).dx, closeTo(tester.getCenter(avatar).dx, .5));
+      expect(tester.getTopLeft(find.text('hello')).dx, closeTo(tester.getTopLeft(find.text(_sender.alias)).dx, .5));
+      expect(tester.getTopLeft(summary).dx, closeTo(tester.getTopLeft(find.text(t.sendTab.mobile.receive)).dx, .5));
+      expect(tester.getCenter(options).dx, closeTo(tester.getCenter(verify).dx, .5));
+      expect(tester.getCenter(checkbox).dx, closeTo(tester.getCenter(verify).dx, .5));
+      final inset = tester.getCenter(avatar).dx - tester.getTopLeft(summary).dx;
+      expect(tester.getTopRight(find.byType(CheckboxListTile)).dx - tester.getCenter(checkbox).dx, closeTo(inset, .5));
+      await tester.tap(find.text(t.general.decline));
+      await tester.pumpAndSettle();
+    });
+
     testWidgets('clearing the session does not uncheck a closing receive ${desktop ? "dialog" : "sheet"}', (tester) async {
       await openRequest(tester, desktop: desktop);
       final checkbox = find.byType(CheckboxListTile);
@@ -192,6 +211,31 @@ void main() {
     });
   }
 
+  testWidgets('a renamed file keeps its row height and suffix and reveals the full name on long press', (tester) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(360, 740);
+    addTearDown(tester.view.reset);
+    await openRequest(tester);
+
+    final row = find.byType(CheckboxListTile);
+    final height = tester.getSize(row).height;
+    final selection = tester.element(row).ref.notifier(selectedReceivingFilesProvider);
+    const stem = 'Graduation project - architectural drawings and site survey';
+    const name = '$stem.PDF';
+    selection.rename(_file.id, name);
+    await tester.pumpAndSettle();
+
+    expect(tester.getSize(row).height, height);
+    expect(tester.getCenter(find.text('.PDF')).dy, closeTo(tester.getCenter(find.text(stem)).dy, .5));
+    expect(tester.getTopRight(find.text('.PDF')).dx, lessThan(tester.getTopLeft(find.byType(Checkbox)).dx));
+    await tester.longPress(find.text(stem));
+    await tester.pumpAndSettle();
+    expect(find.text(name, findRichText: true), findsOneWidget);
+    expect(selection.state[_file.id], name);
+    await tester.tap(find.text(t.general.decline));
+    await tester.pumpAndSettle();
+  });
+
   testWidgets('Escape dismisses only the desktop request and declines it once', (tester) async {
     await openRequest(tester, desktop: true);
     await tester.sendKeyEvent(LogicalKeyboardKey.escape);
@@ -204,11 +248,11 @@ void main() {
 
   testWidgets('Android file request requires a selection and accepts once', (tester) async {
     await openRequest(tester);
-    await tester.tap(find.text(_file.fileName));
+    await tester.tap(find.text('hello'));
     await tester.pumpAndSettle();
     await tester.tap(find.text(t.general.accept));
     expect(accepted, 0);
-    await tester.tap(find.text(_file.fileName));
+    await tester.tap(find.text('hello'));
     await tester.pumpAndSettle();
     final accept = tester.getCenter(find.text(t.general.accept));
     await tester.tapAt(accept);

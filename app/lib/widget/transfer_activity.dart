@@ -299,10 +299,7 @@ class _FileRow extends StatelessWidget {
     return ListTile(
       contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
       leading: SmartFileThumbnail(bytes: send?.thumbnail, asset: send?.asset, path: path ?? send?.path, fileType: file.fileType),
-      title: Tooltip(
-        message: name,
-        child: Text(name, maxLines: 2, overflow: TextOverflow.ellipsis),
-      ),
+      title: TransferFileName(name),
       subtitle: Text(
         [file.size.asReadableFileSize, ?label].join(' · '),
         style: failed ? TextStyle(color: Theme.of(context).colorScheme.error) : null,

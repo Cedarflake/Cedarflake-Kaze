@@ -122,7 +122,7 @@ class _ReceiveRequest extends StatelessWidget {
                 itemBuilder: (context, index) {
                   if (index == 0) {
                     return Padding(
-                      padding: const EdgeInsetsDirectional.fromSTEB(4, 0, 4, 12),
+                      padding: const EdgeInsets.only(bottom: 12),
                       child: Text(
                         canceled
                             ? t.receivePage.canceled
@@ -137,8 +137,12 @@ class _ReceiveRequest extends StatelessWidget {
                   }
                   if (index == 1) {
                     return ListTile(
-                      contentPadding: const EdgeInsetsDirectional.only(start: 4),
-                      leading: CircleAvatar(child: Icon(device.deviceType.icon)),
+                      contentPadding: EdgeInsets.zero,
+                      horizontalTitleGap: 12,
+                      leading: SizedBox.square(
+                        dimension: kMinInteractiveDimension,
+                        child: Center(child: DeviceAvatar(device: device)),
+                      ),
                       title: Text(favorite?.alias ?? device.alias, maxLines: 2, overflow: TextOverflow.ellipsis),
                       subtitle: device.deviceModel == null || !vm.showSenderInfo
                           ? null
@@ -153,7 +157,7 @@ class _ReceiveRequest extends StatelessWidget {
                     );
                   }
                   if (message != null) {
-                    return Padding(padding: const EdgeInsets.all(8), child: SelectableText(message));
+                    return Padding(padding: const EdgeInsets.symmetric(vertical: 8), child: SelectableText(message));
                   }
                   if (index == 2) {
                     return Row(
@@ -164,16 +168,22 @@ class _ReceiveRequest extends StatelessWidget {
                             style: theme.textTheme.labelLarge?.copyWith(color: theme.colorScheme.primary),
                           ),
                         ),
-                        TextButton(onPressed: () => context.push(() => ReceiveOptionsPage(vm)), child: Text(t.receiveOptionsPage.title)),
+                        IconButton(
+                          tooltip: t.receiveOptionsPage.title,
+                          icon: const Icon(Symbols.tune_rounded),
+                          onPressed: () => context.push(() => ReceiveOptionsPage(vm)),
+                        ),
                       ],
                     );
                   }
                   final file = vm.files[index - 3];
                   return CheckboxListTile(
-                    contentPadding: const EdgeInsets.symmetric(horizontal: 4),
-                    title: Text(selected[file.id] ?? file.fileName, maxLines: 2, overflow: TextOverflow.ellipsis),
+                    contentPadding: EdgeInsets.zero,
+                    horizontalTitleGap: 12,
+                    materialTapTargetSize: MaterialTapTargetSize.padded,
+                    title: TransferFileName(selected[file.id] ?? file.fileName),
                     subtitle: Text(file.size.asReadableFileSize),
-                    secondary: Icon(file.fileType.icon),
+                    secondary: SizedBox.square(dimension: kMinInteractiveDimension, child: Icon(file.fileType.icon)),
                     value: selected.containsKey(file.id),
                     onChanged: (checked) {
                       final selection = context.notifier(selectedReceivingFilesProvider);
