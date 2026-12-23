@@ -5,6 +5,15 @@ import re
 import sys
 from pathlib import Path
 
+PACKAGES = (
+    "windows-x64-setup.exe",
+    "windows-x64-portable.zip",
+    "android.apk",
+    "macos-universal.zip",
+    "linux-x64.tar.gz",
+    "ios-unsigned.ipa",
+)
+
 
 def update_downloads(version, manifest, readmes, release):
     tag = f"v{version}"
@@ -16,7 +25,7 @@ def update_downloads(version, manifest, readmes, release):
     checksums = {name: digest for digest, name in (line.split() for line in manifest.read_text().splitlines())}
     documents = {path: path.read_bytes().decode("utf-8") for path in readmes}
 
-    for suffix in ("windows-x64-setup.exe", "windows-x64-portable.zip", "android.apk"):
+    for suffix in PACKAGES:
         name = f"Cedarflake-Kaze-{version}-{suffix}"
         url = f"{root}/{tag}/{name}"
         asset = assets[name]
