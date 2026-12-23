@@ -1,3 +1,4 @@
+// Modified by Cedarflake for Kaze: avoid location-sensitive WLAN queries on Windows.
 import 'dart:async';
 
 import 'package:collection/collection.dart';
@@ -83,27 +84,35 @@ Future<List<String>> _getIp({
   required List<String>? whitelist,
   required List<String>? blacklist,
 }) async {
-  final info = plugin.NetworkInfo();
-  String? ip;
+  final interfaces = await getNetworkInterfaces(whitelist: whitelist, blacklist: blacklist);
+  final addresses = await rankInterfaceAddresses(
+    interfaces.expand((interface) => interface.addresses).map((a) => a.address).where((ip) => !ip.contains(':')).toList(),
+    platform: defaultTargetPlatform,
+    filtered: whitelist != null || blacklist?.isNotEmpty == true,
+    lookupWifi: () => plugin.NetworkInfo().getWifiIP(),
+  );
+  _logger.info('Network state: $addresses');
+  return addresses;
+}
+
+Future<List<String>> rankInterfaceAddresses(
+  List<String> addresses, {
+  required TargetPlatform platform,
+  required bool filtered,
+  required Future<String?> Function() lookupWifi,
+}) async {
+  // On Windows getWifiIP synchronously queries wlan_intf_opcode_current_connection,
+  // which can block the UI on a location prompt. The adapter addresses are sufficient.
+  if (platform == TargetPlatform.windows) return rankIpAddresses(addresses, null);
+
+  String? wifi;
   try {
-    ip = await info.getWifiIP();
+    wifi = await lookupWifi();
   } catch (e) {
     _logger.warning('Failed to get wifi IP', e);
   }
-
-  final nativeResult =
-      (await getNetworkInterfaces(
-            whitelist: whitelist,
-            blacklist: blacklist,
-          ))
-          .map((interface) => interface.addresses.map((a) => a.address).toList())
-          .expand((ip) => ip)
-          .where((ip) => !ip.contains(':')) // ignore IPv6 for now
-          .toList();
-
-  final addresses = rankIpAddresses(nativeResult, ip);
-  _logger.info('Network state: $addresses');
-  return addresses;
+  // Never reintroduce an interface excluded in Settings.
+  return rankIpAddresses(addresses, filtered && !addresses.contains(wifi) ? null : wifi);
 }
 
 List<String> rankIpAddresses(List<String> nativeResult, String? thirdPartyResult) {
