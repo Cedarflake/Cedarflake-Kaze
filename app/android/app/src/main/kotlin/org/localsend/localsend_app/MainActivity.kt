@@ -40,6 +40,7 @@ private const val REQUEST_CODE_PICK_DIRECTORY = 1
 private const val REQUEST_CODE_PICK_DIRECTORY_PATH = 2
 private const val REQUEST_CODE_PICK_FILE = 3
 private const val REQUEST_CODE_LOCAL_NETWORK = 4
+private const val SHARE_RETURN_TIMEOUT_MS = 1200L
 
 // Not available as a constant in compileSdk 36.
 private const val PERMISSION_ACCESS_LOCAL_NETWORK = "android.permission.ACCESS_LOCAL_NETWORK"
@@ -50,6 +51,7 @@ class MainActivity : FlutterActivity() {
     private val pickerLocations = mutableMapOf<Int, Uri>()
     private var pendingPermissionResult: MethodChannel.Result? = null
     private var pendingShareReturn: MethodChannel.Result? = null
+    private val shareReturnTimeout = Runnable { completeShareReturn() }
 
     private val shares = AndroidShares()
     private var shareOnlyTask = false
@@ -102,8 +104,10 @@ class MainActivity : FlutterActivity() {
 
     // moveTaskToBack can return while the translucent window is still on screen.
     private fun completeShareReturn() {
-        pendingShareReturn?.success(null)
+        val result = pendingShareReturn ?: return
+        window.decorView.removeCallbacks(shareReturnTimeout)
         pendingShareReturn = null
+        result.success(null)
     }
 
     override fun onStop() {
@@ -156,6 +160,9 @@ class MainActivity : FlutterActivity() {
                         lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED) && moveTaskToBack(true)
                     ) {
                         pendingShareReturn = result
+                        // A secondary display may keep the activity resumed after
+                        // the task moves back. Don't leave that window transparent.
+                        window.decorView.postDelayed(shareReturnTimeout, SHARE_RETURN_TIMEOUT_MS)
                     } else {
                         result.success(null)
                     }

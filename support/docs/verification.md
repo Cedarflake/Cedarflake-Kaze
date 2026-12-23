@@ -152,6 +152,8 @@ integration or default receive folder as a side effect of testing.
   Dismiss a cold gallery share and check that Recents contains no Kaze card.
   Repeat with an in-app draft, leave the share open and switch to Recents. Tap the
   launcher icon and verify that only the original draft remains.
+  On a secondary display, dismiss the share and switch back to the same Kaze window
+  without relaunching it. The home page must recover even if Android never stopped it.
   Open Kaze from the launcher and share again. Its single home card should remain, and
   a background send should continue when the sheet closes.
   On Android tablets and iPads, rotate and resize the window across the
