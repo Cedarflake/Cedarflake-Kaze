@@ -409,7 +409,7 @@ void main() {
     expect(find.byType(LoadingIndicator), findsNothing);
   }, variant: phones);
 
-  testWidgets('mobile links align QR, address and copy, with zoom on the address', (tester) async {
+  testWidgets('mobile links align the controls and open the QR code from the address', (tester) async {
     tester.view.devicePixelRatio = 1;
     tester.view.physicalSize = const Size(390, 844);
     addTearDown(tester.view.reset);
@@ -424,8 +424,15 @@ void main() {
     expect(tester.getCenter(find.byTooltip(t.dialogs.qr.title).first).dy, closeTo(y, 1));
     await tester.tap(address);
     await tester.pumpAndSettle();
-    expect(find.text(t.dialogs.zoom.title), findsOneWidget);
+    expect(find.text(t.dialogs.qr.title), findsOneWidget);
+    expect(find.byTooltip(t.dialogs.zoom.title), findsNothing);
+    tester.view.physicalSize = const Size(844, 390);
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
     await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(find.byTooltip(t.dialogs.zoom.title), findsNothing);
+    tester.view.physicalSize = const Size(390, 844);
     await tester.pumpAndSettle();
     await tester.tap(find.text(t.webSharePage.encryption));
     await tester.pump();

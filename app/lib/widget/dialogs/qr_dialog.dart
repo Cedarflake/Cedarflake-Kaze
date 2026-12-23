@@ -30,29 +30,28 @@ class QrDialog extends StatelessWidget {
     }
 
     return AlertDialog(
+      scrollable: true,
       title: Text(t.dialogs.qr.title),
       content: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Padding(
-            padding: const EdgeInsets.all(8.0),
-            child: SizedBox(
-              width: 200,
-              height: 200,
+          ClipRRect(
+            borderRadius: BorderRadius.circular(16),
+            child: SizedBox.square(
+              dimension: 232,
               child: PrettyQrView.data(
                 errorCorrectLevel: QrErrorCorrectLevel.Q,
                 data: data,
-                decoration: PrettyQrDecoration(
-                  shape: PrettyQrSmoothSymbol(
-                    roundFactor: 0,
-                    color: Theme.of(context).colorScheme.onSurface,
-                  ),
+                decoration: const PrettyQrDecoration(
+                  background: Colors.white,
+                  quietZone: PrettyQrQuietZone.standard,
+                  shape: PrettyQrSmoothSymbol(roundFactor: 0, color: Colors.black),
                 ),
               ),
             ),
           ),
           const SizedBox(height: 10),
-          Text(label ?? data, textAlign: TextAlign.center),
+          SelectableText(label ?? data, textDirection: TextDirection.ltr, textAlign: TextAlign.center),
           if (listenIncomingWebDownloadRequests && webDownloadState != null)
             Builder(
               builder: (context) {
@@ -79,7 +78,7 @@ class QrDialog extends StatelessWidget {
                 children: [
                   const Icon(Icons.vpn_key),
                   const SizedBox(width: 5),
-                  Text(pin!),
+                  Flexible(child: Text(pin!)),
                 ],
               ),
             ),

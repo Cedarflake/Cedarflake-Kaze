@@ -271,7 +271,7 @@ class _ShareLink extends StatelessWidget {
   Widget build(BuildContext context) {
     final urlWithPin = pin == null ? url : '$url/?pin=${Uri.encodeQueryComponent(pin!)}';
     final theme = Theme.of(context);
-    final compact = MediaQuery.sizeOf(context).width < 600;
+    final compact = theme.platform.isKazeMobile || MediaQuery.sizeOf(context).width < 600;
     void zoom() => showDialog<void>(
       context: context,
       animationStyle: KazeMotion.modal(context),
@@ -300,11 +300,8 @@ class _ShareLink extends StatelessWidget {
           icon: const Icon(Symbols.qr_code_rounded),
           onPressed: qr,
         ),
-        title: Tooltip(
-          message: t.dialogs.zoom.title,
-          child: SelectableText(url, textDirection: TextDirection.ltr, style: theme.textTheme.bodyMedium, onTap: zoom),
-        ),
-        onTap: zoom,
+        title: Text(url, textDirection: TextDirection.ltr, style: theme.textTheme.bodyMedium),
+        onTap: qr,
         trailing: copy,
       );
     }
