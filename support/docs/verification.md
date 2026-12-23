@@ -186,7 +186,10 @@ Run [Kaze macOS](../../.github/workflows/kaze-macos.yml) on its own to check the
 app and share extension without building other platforms. The release workflow calls the same
 job. It caches Flutter, pub packages and Cargo dependencies, and checks both arm64 and x86_64
 outputs. The CI-only Xcode setting points CargoKit at the cached workspace target directory.
-Local Apple builds keep their Xcode temporary directories.
+Local Apple builds keep their Xcode temporary directories. If GitHub cannot allocate an
+Apple silicon runner, run the macOS workflow with `intel` and the original release tag as
+`source`. Both runner pools produce the same universal archive and run both architecture
+checks. This recovery job only creates a CI artifact.
 
 Keep direct download links in each README. After publishing, CI verifies the uploaded
 assets against the build checksums and updates just those URLs in one commit. The push must

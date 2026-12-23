@@ -8,6 +8,15 @@ on:
         type: string
         required: true
   workflow_dispatch:
+    inputs:
+      source:
+        description: Existing release tag or commit to package (defaults to the selected branch)
+        type: string
+        required: false
+      intel:
+        description: Use the Intel runner pool if Apple silicon runners are unavailable
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -15,7 +24,7 @@ permissions:
 jobs:
   build:
     name: Verify macOS host
-    runs-on: macos-26
+    runs-on: ${{ inputs.intel && 'macos-26-intel' || 'macos-26' }}
     timeout-minutes: 75
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
