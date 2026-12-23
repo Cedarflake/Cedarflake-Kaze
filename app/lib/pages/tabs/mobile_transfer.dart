@@ -189,18 +189,16 @@ class _MobileDevicesPageState extends State<MobileDevicesPage> {
       WidgetsBinding.instance.addPostFrameCallback((_) => _showShare(incoming));
     }
     final receiving = workspaceReceiveSession(context);
-    final sessions = context.watch(sendProvider).values;
-    final sending = sessions.where((s) => !s.background);
-    final files = incoming == null && sending.isEmpty ? widget.vm.selectedFiles : const <CrossFile>[];
+    final sending = context.watch(sendProvider).values;
+    final idle = receiving == null && sending.isEmpty;
+    final files = incoming == null && idle ? widget.vm.selectedFiles : const <CrossFile>[];
     if (incoming != null && Theme.of(context).platform == TargetPlatform.android) return const SizedBox.expand();
     final compact = WorkspaceSurface.isCompact(context);
     final split = WorkspaceSurface.usesTwoPanes(context);
-    final idle = receiving == null && sending.isEmpty;
     final usableWidth = MediaQuery.sizeOf(context).width - MediaQuery.paddingOf(context).horizontal - 32;
     // Keep each summary attached to its file list if several sessions are visible.
     final paired = CompactTransferColumns.fits(context, usableWidth) && sending.length + (receiving == null ? 0 : 1) <= 1;
     final sideProgress = paired && !idle ? TransferSummary(receive: receiving, send: sending.firstOrNull) : null;
-    final background = _ActiveTransfers(sessions: sessions);
     final devices = _DeviceChoices(targets: _targets, vm: widget.vm, onPick: files.isEmpty ? _openPicker : null, inPane: split);
     final header = _DraftHeader(files: files, onAdd: _openPicker, onClear: _clearDraft);
     final draft = files.isNotEmpty;
@@ -224,10 +222,10 @@ class _MobileDevicesPageState extends State<MobileDevicesPage> {
                     hasScrollBody: false,
                     child: ReceiverStatusButton(compactBanner: true, onSettings: () => home.changeTab(HomeTab.settings)),
                   ),
-                if (!paired && !draft && sending.isEmpty)
+                if (!paired && !draft && idle)
                   SliverList.list(
                     children: [
-                      if (idle && compact) ...[
+                      if (compact) ...[
                         ReceiverStatusButton(onSettings: () => home.changeTab(HomeTab.settings)),
                         const SizedBox(height: 16),
                       ],
@@ -240,7 +238,6 @@ class _MobileDevicesPageState extends State<MobileDevicesPage> {
                       ],
                     ],
                   ),
-                if (!paired) SliverToBoxAdapter(child: background),
                 if (draft)
                   SliverList.builder(
                     itemCount: files.length,
@@ -269,7 +266,7 @@ class _MobileDevicesPageState extends State<MobileDevicesPage> {
         ? Padding(
             padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
             child: CompactTransferColumns(
-              start: draft || sending.isNotEmpty
+              start: draft || !idle
                   ? scroll
                   : Column(
                       children: [
@@ -279,7 +276,7 @@ class _MobileDevicesPageState extends State<MobileDevicesPage> {
                       ],
                     ),
               end: _RecipientColumn(
-                devices: Column(children: [?sideProgress, background, if (idle || draft) devices]),
+                devices: sideProgress ?? devices,
                 actions: draft ? actions : null,
                 onRefresh: () => _scan(context),
               ),
@@ -311,7 +308,7 @@ class _MobileDevicesPageState extends State<MobileDevicesPage> {
                       )
                     : scroll,
               ),
-              if (sending.isEmpty && (draft || compact))
+              if (idle && (draft || compact))
                 Padding(
                   padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
                   child: actions,

@@ -16,6 +16,7 @@ import 'package:localsend_app/widget/animations/kaze_motion.dart';
 import 'package:localsend_app/widget/dialogs/file_info_dialog.dart';
 import 'package:localsend_app/widget/dialogs/history_clear_dialog.dart';
 import 'package:localsend_app/widget/file_thumbnail.dart';
+import 'package:localsend_app/widget/transfer_controls.dart';
 import 'package:localsend_app/widget/tv_focus_ring.dart';
 import 'package:localsend_app/widget/workspace_surface.dart';
 import 'package:localsend_isolates/model/device.dart';
@@ -317,19 +318,19 @@ class _HistoryDetail extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     const SizedBox(height: 3),
+                    transferItemTitle(entry.fileName, style: Theme.of(context).textTheme.titleMedium, isMessage: entry.isMessage),
                     Text(
-                      entry.fileName,
-                      style: Theme.of(context).textTheme.titleMedium,
-                      maxLines: 1,
-                      overflow: TextOverflow.fade,
-                      softWrap: false,
-                    ),
-                    Text(
-                      [
-                        if (entry.batchId == null) entry.senderAlias,
-                        entry.fileSize.asReadableFileSize,
-                        if (entry.batchId == null) entry.timestampString(context),
-                      ].join(' · '),
+                      transferFileDetails(
+                        entry.fileName,
+                        [
+                          if (entry.batchId == null) entry.senderAlias,
+                          entry.fileSize.asReadableFileSize,
+                          if (entry.batchId == null) entry.timestampString(context),
+                        ].join(' · '),
+                        isMessage: entry.isMessage,
+                      ),
+                      maxLines: entry.batchId == null ? null : 1,
+                      overflow: TextOverflow.ellipsis,
                       style: caption,
                     ),
                   ],

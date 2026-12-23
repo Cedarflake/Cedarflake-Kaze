@@ -17,6 +17,7 @@ import 'package:localsend_app/model/send_mode.dart';
 import 'package:localsend_app/model/state/nearby_devices_state.dart';
 import 'package:localsend_app/model/state/network_state.dart';
 import 'package:localsend_app/model/state/send/send_session_state.dart';
+import 'package:localsend_app/model/state/send/sending_file.dart';
 import 'package:localsend_app/model/state/send/web/web_download_state.dart';
 import 'package:localsend_app/model/state/server/receive_session_state.dart';
 import 'package:localsend_app/model/state/server/receiving_file.dart';
@@ -256,8 +257,19 @@ class _PhoneSender extends SendNotifier {
         background: true,
         status: SessionStatus.waiting,
         target: target,
-        files: const {},
-        hashedFileCount: 0,
+        files: {
+          for (final (index, file) in files.indexed)
+            '$index': SendingFile(
+              file: FileDto(id: '$index', fileName: file.name, size: file.size, fileType: file.fileType, hash: null, preview: null, metadata: null),
+              token: null,
+              thumbnail: file.thumbnail,
+              asset: file.asset,
+              path: file.path,
+              bytes: file.bytes,
+              errorMessage: null,
+            ),
+        },
+        hashedFileCount: files.length,
         startTime: null,
         endTime: null,
         sendingTasks: null,
@@ -596,10 +608,15 @@ void main() {
     expect(calls, ['getDownloadsDirectory', 'openDownloads']);
   }, variant: const TargetPlatformVariant({TargetPlatform.android}));
 
-  for (final platform in [TargetPlatform.windows, TargetPlatform.android]) {
-    testWidgets('a received batch stays in the $platform workspace and restores the draft on Done', (tester) async {
+  for (final (platform, size) in [
+    (TargetPlatform.windows, const Size(1100, 700)),
+    (TargetPlatform.android, const Size(360, 740)),
+    (TargetPlatform.android, const Size(1100, 700)),
+    (TargetPlatform.iOS, const Size(812, 375)),
+  ]) {
+    testWidgets('a received batch stays in the $platform workspace at $size and restores the draft on Done', (tester) async {
       tester.view.devicePixelRatio = 1;
-      tester.view.physicalSize = platform == TargetPlatform.windows ? const Size(1100, 700) : const Size(360, 740);
+      tester.view.physicalSize = size;
       addTearDown(tester.view.reset);
       await tester.pumpWidget(workspaceFixture(platform, [], liveSelection: true));
       await tester.pumpAndSettle();
@@ -619,6 +636,9 @@ void main() {
       }
       expect(find.text('report'), findsOneWidget);
       expect(find.text('.pdf'), findsOneWidget);
+      expect(find.text('my draft'), findsNothing);
+      expect(find.text(t.sendTab.selection.pending), findsNothing);
+      expect(find.text(t.sendTab.mobile.chooseContent), findsNothing);
       expect(find.byWidgetPredicate((w) => w is LinearProgressIndicator && (w.value! - .45).abs() < .001), findsOneWidget);
       await tester.tap(find.text(t.general.cancel));
       await tester.pumpAndSettle();
@@ -630,6 +650,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text(t.progressPage.titleReceiving), findsNothing);
       expect(find.text(t.progressPage.received), findsOneWidget);
+      expect(find.text('my draft'), findsNothing);
       if (platform == TargetPlatform.windows) expect(find.byType(FileSources), findsNothing);
       expect(find.byType(LinearProgressIndicator), findsNothing);
       await tester.tap(find.text(t.general.done));
@@ -742,16 +763,89 @@ void main() {
       await tester.pump();
       expect(sender.batches.keys, unorderedEquals(['peer', 'tablet']));
       expect(sender.batches['peer'], same(sender.batches['tablet']));
-      expect(tester.widget<FilledButton>(send).onPressed, isNull);
+      expect(send, findsNothing);
+      expect(find.byType(PendingFileList), findsNothing);
+      expect(find.byType(TransferSummary), findsNWidgets(2));
+      expect(find.byType(TransferFileName), findsNWidgets(2));
+      sender.respond('peer', SessionStatus.sending);
+      ref.notifier(fileTransferProvider)
+        ..setStatus(sessionId: 'peer', fileId: '0', status: FileStatus.sending)
+        ..setProgress(sessionId: 'peer', fileId: '0', progress: .45);
+      await tester.pumpAndSettle();
+      expect(find.text(t.progressPage.titleSending), findsOneWidget);
+      expect(find.text(t.sendPage.waiting), findsOneWidget);
+      expect(find.textContaining('45%'), findsOneWidget);
+      expect(find.text(t.general.cancel), findsNWidgets(2));
+      expect(find.byType(PendingFileList), findsNothing);
       sender.respond('peer', SessionStatus.finished);
       await tester.pump();
       expect(ref.read(selectedSendingFilesProvider), isNotEmpty);
+      expect(find.byType(PendingFileList), findsNothing);
+      expect(find.byType(TransferFileName), findsOneWidget);
       sender.respond('tablet', result);
       await tester.pumpAndSettle();
       expect(ref.read(selectedSendingFilesProvider).isEmpty, result == SessionStatus.finished);
+      expect(find.byType(PendingFileList), findsNothing);
+      if (result == SessionStatus.declined) {
+        await tester.tap(find.text(t.general.done));
+        await tester.pumpAndSettle();
+        expect(find.text(result.name), findsOneWidget);
+        expect(send, findsOneWidget);
+      }
       sender.batches.clear();
     }
   });
+
+  testWidgets('mobile multi-send shows progress instead of a draft through rotation, then restores a declined batch', (tester) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(390, 844);
+    addTearDown(tester.view.reset);
+    final sender = _PhoneSender();
+    final second = _peer.copyWith(alias: 'Tablet', fingerprint: 'tablet', ip: '192.168.1.3');
+    await tester.pumpWidget(workspaceFixture(defaultTargetPlatform, [], liveSelection: true, peers: [_peer, second], sender: sender));
+    final ref = tester.element(find.byType(TransferWorkspace)).ref;
+    const name = 'Project/Part A/plan.pdf';
+    await ref
+        .redux(selectedSendingFilesProvider)
+        .dispatchAsync(
+          AddFilesAction<String>(
+            files: const [name],
+            converter: (name) => CrossFileConverters.convertFileInfo(FileInfo(name: name, size: 1024, uri: 'content://plan', lastModified: null)),
+          ),
+        );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(_peer.alias));
+    await tester.tap(find.text(second.alias));
+    await tester.pumpAndSettle();
+    final send = find.text(t.sendTab.mobile.several(n: 2));
+    await tester.tap(send);
+    await tester.pumpAndSettle();
+    expect(find.text(t.sendPage.waiting), findsNWidgets(2));
+    sender.respond('tablet', SessionStatus.finished);
+    sender.respond('peer', SessionStatus.sending);
+    ref.notifier(fileTransferProvider)
+      ..setStatus(sessionId: 'peer', fileId: '0', status: FileStatus.sending)
+      ..setProgress(sessionId: 'peer', fileId: '0', progress: .45);
+    for (final size in [const Size(390, 844), const Size(812, 375), const Size(1100, 700)]) {
+      tester.view.physicalSize = size;
+      await tester.pumpAndSettle();
+      expect(find.text(t.sendTab.selection.pending), findsNothing);
+      expect(find.textContaining(t.sendTab.mobile.selected(n: 1)), findsNothing);
+      expect(find.byType(CheckboxListTile), findsNothing);
+      expect(find.text('plan').hitTestable(), findsOneWidget);
+      expect(find.textContaining('45%').hitTestable(), findsOneWidget);
+      expect(find.text(t.general.cancel).hitTestable(), findsOneWidget);
+      expect(send, findsNothing);
+    }
+    sender.respond('peer', SessionStatus.canceledByReceiver);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(t.general.done));
+    await tester.pumpAndSettle();
+    expect(send.hitTestable(), findsOneWidget);
+    expect(find.text(t.sendTab.selection.pending), findsOneWidget);
+    expect(find.byType(CheckboxListTile), findsOneWidget);
+    expect(ref.read(selectedSendingFilesProvider).single.name, name);
+  }, variant: phones);
 
   test('a remembered desktop recipient follows its fingerprint across address changes', () {
     final choice = DesktopRecipients({_peer.fingerprint});
@@ -1126,7 +1220,7 @@ void main() {
 
   testWidgets('only the current batch appears in the workspace while the rail keeps earlier receipts', (tester) async {
     await prepareHistory(tester);
-    await tester.pumpWidget(SDTFScope(child: workspaceFixture(TargetPlatform.windows, [])));
+    await tester.pumpWidget(SDTFScope(child: workspaceFixture(TargetPlatform.windows, [], liveSelection: true)));
     final context = tester.element(find.byType(TransferWorkspace));
     Future<void> receive(String session, String name) async {
       await context
@@ -1150,8 +1244,20 @@ void main() {
 
     await receive('first', 'old.pdf');
     expect(find.text(t.sendTab.selection.empty), findsNothing);
+    final selection = context.redux(selectedSendingFilesProvider);
+    selection.dispatch(AddMessageAction(message: 'https://example.com/notes'));
+    await tester.pumpAndSettle();
+    expect(find.text('https://example.com/notes'), findsOneWidget);
+    expect(find.text(t.sendTab.currentBatch), findsNothing);
     await receive('next', 'one.pdf');
     await receive('next', 'two.pdf');
+    expect(find.text('https://example.com/notes'), findsOneWidget);
+    expect(find.text(t.sendTab.currentBatch), findsNothing);
+    expect(find.text('one.pdf'), findsNothing);
+    expect(find.text('two.pdf'), findsNothing);
+    selection.dispatch(ClearSelectionAction());
+    await tester.pumpAndSettle();
+    expect(find.text(t.sendTab.currentBatch), findsOneWidget);
     expect(find.text('old.pdf'), findsNothing);
     expect(find.text('one.pdf'), findsOneWidget);
     expect(find.text('two.pdf'), findsOneWidget);
@@ -2188,6 +2294,14 @@ void main() {
     final files = ref.read(selectedSendingFilesProvider);
     expect(files.map((file) => file.name), ['notes.txt', 'Project/Part A/test.pdf']);
     expect(files.last.path, '$tree/document/msf%3A908');
+    await tester.tap(find.text(t.general.done));
+    await tester.pumpAndSettle();
+    expect(find.text('test'), findsOneWidget);
+    expect(find.text('.pdf'), findsOneWidget);
+    expect(find.byWidgetPredicate((widget) => widget is Tooltip && widget.message == 'Project/Part A/test.pdf'), findsOneWidget);
+    final details = tester.widget<Text>(find.textContaining(' · Project/Part A'));
+    expect(details.maxLines, 1);
+    expect(ref.read(selectedSendingFilesProvider).last.name, 'Project/Part A/test.pdf');
   });
 
   testWidgets('short phone windows pair content with recipients and preserve the draft on rotation', (tester) async {
@@ -2490,12 +2604,24 @@ void main() {
       expect(files.single.lastModified, _timestamp);
     }
     expect(find.text(t.sendPage.waiting), findsNWidgets(2));
+    expect(find.byType(CheckboxListTile), findsNothing);
+    expect(find.text(t.sendTab.selection.pending), findsNothing);
+    expect(find.text('share'), findsNWidgets(2));
+    expect(find.text('caption'), findsNothing);
     sender.respond('peer', SessionStatus.declined);
     sender.respond('peer2', SessionStatus.recipientBusy);
     await tester.pumpAndSettle();
     expect(find.text(t.sendPage.rejected), findsOneWidget);
     expect(find.text(t.sendPage.busy), findsOneWidget);
     expect(ref.read(selectedSendingFilesProvider), hasLength(1));
+    expect(find.text(t.sendTab.selection.pending), findsNothing);
+    await tester.tap(find.text(t.general.done).first);
+    await tester.pumpAndSettle();
+    expect(find.text(t.sendTab.selection.pending), findsNothing);
+    await tester.tap(find.text(t.general.done));
+    await tester.pumpAndSettle();
+    expect(find.text(t.sendTab.selection.pending), findsOneWidget);
+    expect(tester.widgetList<CheckboxListTile>(find.byType(CheckboxListTile)).map((row) => row.value), [false, true]);
   });
 
   testWidgets('a share keeps its UI until a service is available or the requested files are delivered', (tester) async {

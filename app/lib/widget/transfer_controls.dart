@@ -5,15 +5,31 @@ import 'package:path/path.dart' as p;
 
 const transferTileShape = RoundedRectangleBorder(borderRadius: BorderRadius.all(Radius.circular(16)));
 
+// The protocol uses forward slashes even on Windows. Keep the distinguishing
+// filename on the first line and its directory beside the size.
+String transferFileDetails(String name, String details, {bool isMessage = false}) {
+  if (isMessage) return details;
+  final separator = name.lastIndexOf('/');
+  return separator <= 0 ? details : '$details · ${name.substring(0, separator)}';
+}
+
+Widget transferItemTitle(String name, {required TextStyle? style, bool isMessage = false, bool tooltip = false}) {
+  if (!isMessage && name.contains('/')) return TransferFileName(name, style: style);
+  final title = Text(name, maxLines: 1, overflow: TextOverflow.ellipsis, style: style);
+  return tooltip ? Tooltip(message: name, child: title) : title;
+}
+
 class TransferFileName extends StatelessWidget {
-  const TransferFileName(this.name, {super.key});
+  const TransferFileName(this.name, {this.style, super.key});
 
   final String name;
+  final TextStyle? style;
 
   @override
   Widget build(BuildContext context) {
-    final extension = p.extension(name);
-    final stem = name.substring(0, name.length - extension.length);
+    final filename = p.posix.basename(name);
+    final extension = p.posix.extension(filename);
+    final stem = filename.substring(0, filename.length - extension.length);
     return Tooltip(
       message: name,
       excludeFromSemantics: true,
@@ -21,17 +37,17 @@ class TransferFileName extends StatelessWidget {
         label: name,
         excludeSemantics: true,
         child: extension.isEmpty || stem.isEmpty
-            ? Text(name, maxLines: 1, overflow: TextOverflow.ellipsis)
+            ? Text(filename, style: style, maxLines: 1, overflow: TextOverflow.ellipsis)
             : LayoutBuilder(
                 builder: (context, constraints) => Row(
                   children: [
                     Flexible(
-                      child: Text(stem, maxLines: 1, overflow: TextOverflow.ellipsis, textWidthBasis: TextWidthBasis.longestLine),
+                      child: Text(stem, style: style, maxLines: 1, overflow: TextOverflow.ellipsis, textWidthBasis: TextWidthBasis.longestLine),
                     ),
                     // A long suffix must leave room for the name, even at large text scales.
                     ConstrainedBox(
                       constraints: BoxConstraints(maxWidth: constraints.maxWidth * .5),
-                      child: Text(extension, textDirection: TextDirection.ltr, maxLines: 1, overflow: TextOverflow.ellipsis),
+                      child: Text(extension, style: style, textDirection: TextDirection.ltr, maxLines: 1, overflow: TextOverflow.ellipsis),
                     ),
                   ],
                 ),

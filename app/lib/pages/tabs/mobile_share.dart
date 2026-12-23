@@ -59,27 +59,26 @@ class _SharePanelState extends State<_SharePanel> {
   Widget build(BuildContext context) {
     final vm = context.watch(sendTabVmProvider);
     final sessions = context.watch(sendProvider);
-    final previewHeight = MediaQuery.sizeOf(context).height * .30;
-    final selected = [
-      for (final (index, file) in widget.files.indexed)
-        if (!_excluded.contains(index)) file,
-    ];
     if (!_returning && _accepted(sessions)) {
       _returning = true;
       WidgetsBinding.instance.addPostFrameCallback((_) => _returnWhenReady());
     }
     // Fast transfers can be removed from the provider before the sheet has left the screen.
+    final transfers = [for (final id in _sessions) ?sessions[id]];
+    if (transfers.isNotEmpty) {
+      return _progress = _ShareTransfers(sessions: transfers, onCancel: () => _canceled = true);
+    }
     final progress = _progress;
-    if (_returning && _delivered.length == _targetCount && progress != null) return progress;
+    if ((_sending || _returning) && progress != null) return progress;
+    _progress = null;
+    final previewHeight = MediaQuery.sizeOf(context).height * .30;
+    final selected = [
+      for (final (index, file) in widget.files.indexed)
+        if (!_excluded.contains(index)) file,
+    ];
     final heading = TransferSectionHeader(title: t.sendTab.selection.pending, detail: _summary(selected), actions: const []);
-    final devices = Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        if (_sessions.isNotEmpty) _ActiveTransfers(sessions: sessions.values, ids: _sessions, onCancel: () => _canceled = true),
-        if (!_sending) _DeviceChoices(vm: vm, targets: _targets),
-      ],
-    );
-    final actions = _sending ? null : _SendActions(vm: vm, targets: _targets, files: selected, onSend: () => _send(selected));
+    final devices = _DeviceChoices(vm: vm, targets: _targets);
+    final actions = _SendActions(vm: vm, targets: _targets, files: selected, onSend: _sending ? null : () => _send(selected));
 
     Widget fileList({bool withHeading = false, bool shrinkWrap = false}) => ListView.builder(
       key: const PageStorageKey('shared-file-list'),
@@ -107,7 +106,7 @@ class _SharePanelState extends State<_SharePanel> {
       },
     );
 
-    final panel = Padding(
+    return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 16),
       child: LayoutBuilder(
         builder: (context, bounds) {
@@ -117,7 +116,7 @@ class _SharePanelState extends State<_SharePanel> {
             return ConstrainedBox(
               constraints: BoxConstraints(maxHeight: height * scale),
               child: CompactTransferColumns(
-                start: fileList(withHeading: !_sending),
+                start: fileList(withHeading: true),
                 end: _RecipientColumn(devices: devices, actions: actions),
               ),
             );
@@ -137,7 +136,7 @@ class _SharePanelState extends State<_SharePanel> {
                         mainAxisSize: MainAxisSize.min,
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
-                          if (!_sending) heading,
+                          heading,
                           const SizedBox(height: 8),
                           ConstrainedBox(
                             constraints: BoxConstraints(maxHeight: maxListHeight),
@@ -151,31 +150,46 @@ class _SharePanelState extends State<_SharePanel> {
                   },
                 ),
               ),
-              if (actions != null) ...[const SizedBox(height: 12), actions],
+              const SizedBox(height: 12),
+              actions,
             ],
           );
         },
       ),
     );
-    _progress = _sending ? panel : null;
-    return panel;
   }
 }
 
-class _ActiveTransfers extends StatelessWidget {
-  const _ActiveTransfers({required this.sessions, this.ids, this.onCancel});
-  final Iterable<SendSessionState> sessions;
-  final Set<String>? ids;
-  final VoidCallback? onCancel;
+class _ShareTransfers extends StatelessWidget {
+  const _ShareTransfers({required this.sessions, required this.onCancel});
+  final List<SendSessionState> sessions;
+  final VoidCallback onCancel;
 
   @override
   Widget build(BuildContext context) {
-    return Column(
-      children: [
-        for (final session in sessions)
-          if (session.background && (ids == null || ids!.contains(session.sessionId)))
-            TransferSummary(key: ValueKey(session.sessionId), send: session, onCancel: onCancel),
-      ],
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 16),
+      child: LayoutBuilder(
+        builder: (context, bounds) {
+          final paired = sessions.length == 1 && CompactTransferColumns.fits(context, bounds.maxWidth);
+          final list = CustomScrollView(
+            primary: false,
+            shrinkWrap: !paired,
+            scrollCacheExtent: const ScrollCacheExtent.pixels(80),
+            slivers: [
+              for (final session in sessions)
+                TransferSection(key: ValueKey(session.sessionId), send: session, showSummary: !paired, onCancel: onCancel),
+            ],
+          );
+          if (!paired) return list;
+          return CompactTransferColumns(
+            start: list,
+            end: SingleChildScrollView(
+              child: TransferSummary(send: sessions.single, onCancel: onCancel),
+            ),
+          );
+        },
+      ),
     );
   }
 }

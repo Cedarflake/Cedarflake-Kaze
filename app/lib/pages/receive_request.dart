@@ -148,13 +148,14 @@ class _ReceiveRequest extends StatelessWidget {
 
     Widget fileRow(BuildContext context, int index) {
       final file = vm.files[index];
+      final name = selected[file.id] ?? file.fileName;
       return CheckboxListTile(
         shape: transferTileShape,
         contentPadding: EdgeInsets.zero,
         horizontalTitleGap: 12,
         materialTapTargetSize: MaterialTapTargetSize.padded,
-        title: TransferFileName(selected[file.id] ?? file.fileName),
-        subtitle: Text(file.size.asReadableFileSize),
+        title: TransferFileName(name),
+        subtitle: Text(transferFileDetails(name, file.size.asReadableFileSize), maxLines: 1, overflow: TextOverflow.ellipsis),
         secondary: SizedBox.square(dimension: kMinInteractiveDimension, child: Icon(file.fileType.icon)),
         value: selected.containsKey(file.id),
         onChanged: (checked) {

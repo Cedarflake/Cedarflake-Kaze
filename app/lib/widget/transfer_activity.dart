@@ -1,7 +1,6 @@
 import 'dart:async';
 
 import 'package:localsend_app/gen/strings.g.dart';
-import 'package:localsend_app/model/send_mode.dart';
 import 'package:localsend_app/model/state/send/send_session_state.dart';
 import 'package:localsend_app/model/state/send/sending_file.dart';
 import 'package:localsend_app/model/state/server/receive_session_state.dart';
@@ -43,8 +42,9 @@ ReceiveSessionState? workspaceReceiveSession(BuildContext context) {
 
 /// One section per session, in the workspace's existing scroll view.
 class TransferSection extends StatelessWidget {
-  const TransferSection({this.send, this.receive, this.showSummary = true, super.key}) : assert((send == null) != (receive == null));
+  const TransferSection({this.send, this.receive, this.showSummary = true, this.onCancel, super.key}) : assert((send == null) != (receive == null));
   final bool showSummary;
+  final VoidCallback? onCancel;
   final SendSessionState? send;
   final ReceiveSessionState? receive;
 
@@ -61,7 +61,7 @@ class TransferSection extends StatelessWidget {
         slivers: [
           if (showSummary)
             SliverToBoxAdapter(
-              child: TransferSummary(send: outgoing, receive: incoming),
+              child: TransferSummary(send: outgoing, receive: incoming, onCancel: onCancel),
             ),
           SliverList.builder(
             itemCount: count,
@@ -172,8 +172,6 @@ class TransferSummary extends StatelessWidget {
           return !incoming.saveToGallery || (file.fileType != FileType.image && file.fileType != FileType.video);
         });
     final showProgress = status == SessionStatus.sending || hashing;
-    final background = outgoing?.background == true;
-    final multiple = outgoing != null && !background && context.watch(settingsProvider.select((s) => s.sendMode)) == SendMode.multiple;
     return Padding(
       padding: const EdgeInsets.only(bottom: 12),
       child: Column(
@@ -182,8 +180,6 @@ class TransferSummary extends StatelessWidget {
           TransferSectionHeader(
             title: title,
             actions: [
-              if (multiple && active)
-                TextButton(onPressed: () => context.notifier(sendProvider).setBackground(id, true), child: Text(t.general.hide)),
               if (active)
                 TextButton(onPressed: () => _stop(context), child: Text(t.general.cancel))
               else
@@ -311,7 +307,9 @@ class _FileRow extends StatelessWidget {
       leading: SmartFileThumbnail(bytes: send?.thumbnail, asset: send?.asset, path: path ?? send?.path, fileType: file.fileType),
       title: TransferFileName(name),
       subtitle: Text(
-        [file.size.asReadableFileSize, ?label].join(' · '),
+        transferFileDetails(name, [file.size.asReadableFileSize, ?label].join(' · ')),
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
         style: failed ? TextStyle(color: Theme.of(context).colorScheme.error) : null,
       ),
       onTap: path == null ? null : () => openFile(context, file.fileType, path),

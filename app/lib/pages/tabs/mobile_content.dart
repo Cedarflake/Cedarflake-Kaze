@@ -38,14 +38,15 @@ class _SelectionRow extends StatelessWidget {
     dense: WorkspaceSurface.hasCompactHeight(context),
     value: checked,
     secondary: SmartFileThumbnail.fromCrossFile(file),
-    title: Text(
+    title: transferItemTitle(
       _fileLabel(file),
       style: Theme.of(context).textTheme.bodyLarge?.copyWith(fontWeight: FontWeight.w500),
-      maxLines: 1,
-      overflow: TextOverflow.ellipsis,
+      isMessage: file.fileType == FileType.text && file.bytes != null,
     ),
     subtitle: Text(
-      file.size.asReadableFileSize,
+      transferFileDetails(file.name, file.size.asReadableFileSize),
+      maxLines: 1,
+      overflow: TextOverflow.ellipsis,
       style: Theme.of(context).textTheme.bodySmall?.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant),
     ),
     onChanged: onChanged,

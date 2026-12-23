@@ -61,6 +61,10 @@ target directory for Flutter builds.
   A successful desktop pick, drop or paste replaces the batch. Phones allow selections across
   categories. Back clears an idle phone draft and offers Undo until another draft replaces it.
   Keep Explorer receive-here requests out of the send selection.
+  While a transfer or its result is visible, show its file rows instead of the editable draft.
+  Keep the draft and recipients intact until the session closes. The idle desktop pane shows
+  either the selection or the latest receipt. Hiding a receipt does not delete history.
+  Show nested filenames above their relative folder, leaving wire paths and message text intact.
 - Opening a device row shows its details. Desktop checkboxes select one or more recipients.
   Reuse only previously selected HTTPS fingerprints found in live discovery. Resolve addresses
   at send time. Other selections are limited to the original discovered device instance.

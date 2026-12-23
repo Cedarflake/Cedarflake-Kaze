@@ -56,9 +56,7 @@ class SendTab extends StatelessWidget {
       builder: (context, vm) {
         final workspace = useTransferWorkspace(context) && Theme.of(context).platform.isKazeDesktop;
         final selection = workspace ? context.watch(desktopRecipientProvider) : null;
-        final busy =
-            workspace &&
-            (workspaceReceiveSession(context) != null || context.watch(sendProvider.select((s) => s.values.any((session) => !session.background))));
+        final busy = workspace && (workspaceReceiveSession(context) != null || context.watch(sendProvider.select((s) => s.isNotEmpty)));
         Widget deviceTile(Device device) {
           final favoriteEntry = vm.favoriteDevices.findDevice(device);
           return Hero(

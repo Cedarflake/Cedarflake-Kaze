@@ -25,7 +25,6 @@ import 'package:localsend_app/widget/transfer_controls.dart';
 import 'package:localsend_app/widget/workspace_surface.dart';
 import 'package:localsend_isolates/model/device.dart';
 import 'package:localsend_isolates/model/file_type.dart';
-import 'package:localsend_isolates/model/session_status.dart';
 import 'package:localsend_isolates/util/file_size_helper.dart';
 import 'package:material_symbols_icons/symbols.dart';
 import 'package:material_ui/material_ui.dart';
@@ -48,7 +47,8 @@ class TransferWorkspace extends StatelessWidget {
     }
     final selected = vm.selectedFiles.isNotEmpty;
     final receiving = workspaceReceiveSession(context);
-    final sending = context.watch(sendProvider).values.where((s) => !s.background);
+    final sending = context.watch(sendProvider).values;
+    final busy = receiving != null || sending.isNotEmpty;
     final picker = FileSources(
       showDropArea: !selected,
       onPick: (option) => context.global.dispatchAsync(PickFileAction(option: option, context: context)),
@@ -66,7 +66,11 @@ class TransferWorkspace extends StatelessWidget {
                 icon: const Icon(Symbols.link_rounded),
               ),
               const SizedBox(width: 8),
-              _DesktopSendButton(vm, recipients),
+              _DesktopSendButton(
+                vm,
+                recipients,
+                onSend: () => recipients.length == 1 ? vm.onTapDevice(context, recipients.single) : sendBatch(context, vm.selectedFiles, recipients),
+              ),
             ],
           ],
         ),
@@ -75,9 +79,7 @@ class TransferWorkspace extends StatelessWidget {
       ],
     );
     final content = CustomScrollView(
-      key: receiving == null && sending.isEmpty
-          ? const ValueKey('transfer-content')
-          : ValueKey((receiving?.sessionId, sending.firstOrNull?.sessionId)),
+      key: busy ? ValueKey((receiving?.sessionId, sending.firstOrNull?.sessionId)) : const ValueKey('transfer-content'),
       slivers: [
         SliverPadding(
           padding: const EdgeInsets.fromLTRB(20, 12, 20, 20),
@@ -85,10 +87,9 @@ class TransferWorkspace extends StatelessWidget {
             slivers: [
               if (receiving != null) TransferSection(key: ValueKey(receiving.sessionId), receive: receiving),
               for (final session in sending) TransferSection(key: ValueKey(session.sessionId), send: session),
-              if (receiving == null && sending.isEmpty) ...[
+              if (!busy) ...[
                 SliverToBoxAdapter(child: pickContent),
-                _DesktopActivity(hasSelection: selected),
-                if (selected) PendingFileList(files: vm.selectedFiles),
+                if (selected) PendingFileList(files: vm.selectedFiles) else const _DesktopActivity(),
               ],
             ],
           ),
@@ -103,13 +104,13 @@ class TransferWorkspace extends StatelessWidget {
             child: ListView(
               padding: const EdgeInsets.fromLTRB(8, 12, 8, 16),
               children: [
-                _devices(context, busy: sending.isNotEmpty || receiving != null),
+                _devices(context, busy: busy),
               ],
             ),
           ),
           Padding(
             padding: const EdgeInsets.fromLTRB(8, 0, 20, 12),
-            child: _deviceTools(context, busy: sending.isNotEmpty || receiving != null),
+            child: _deviceTools(context, busy: busy),
           ),
         ],
       ),
@@ -359,11 +360,13 @@ class PendingFileList extends StatelessWidget {
                       SmartFileThumbnail.fromCrossFile(file),
                     ],
                   ),
-                  title: Tooltip(
-                    message: name,
-                    child: Text(name, maxLines: 1, overflow: TextOverflow.ellipsis, style: theme.textTheme.titleMedium),
+                  title: transferItemTitle(name, style: theme.textTheme.titleMedium, isMessage: message, tooltip: true),
+                  subtitle: Text(
+                    transferFileDetails(file.name, file.size.asReadableFileSize),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: theme.textTheme.bodyMedium?.copyWith(color: colors.onSurfaceVariant),
                   ),
-                  subtitle: Text(file.size.asReadableFileSize, style: theme.textTheme.bodyMedium?.copyWith(color: colors.onSurfaceVariant)),
                   trailing: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
@@ -388,28 +391,20 @@ class PendingFileList extends StatelessWidget {
 }
 
 class _DesktopSendButton extends StatelessWidget {
-  const _DesktopSendButton(this.vm, this.targets);
+  const _DesktopSendButton(this.vm, this.targets, {required this.onSend});
   final SendTabVm vm;
   final List<Device> targets;
+  final VoidCallback onSend;
 
   @override
   Widget build(BuildContext context) {
-    final busy = context.watch(
-      sendProvider.select(
-        (sessions) => sessions.values.any(
-          (session) => session.status == SessionStatus.waiting || session.status == SessionStatus.sending,
-        ),
-      ),
-    );
     final label = targets.isEmpty ? t.sendTab.title : sendLabel(vm, targets);
     return Tooltip(
       message: targets.isEmpty ? t.sendTab.chooseDevice : targets.map(vm.displayName).join('\n'),
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 252),
         child: FilledButton.icon(
-          onPressed: targets.isEmpty || busy
-              ? null
-              : () => targets.length == 1 ? vm.onTapDevice(context, targets.single) : sendBatch(context, vm.selectedFiles, targets),
+          onPressed: targets.isEmpty ? null : onSend,
           icon: const Icon(Symbols.send_rounded, size: 18, fill: 1),
           label: Text(label, overflow: TextOverflow.ellipsis, maxLines: 1),
         ),
@@ -419,16 +414,13 @@ class _DesktopSendButton extends StatelessWidget {
 }
 
 class _DesktopActivity extends StatelessWidget {
-  const _DesktopActivity({required this.hasSelection});
-
-  final bool hasSelection;
+  const _DesktopActivity();
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final batch = context.watch(currentReceiveBatchProvider);
-    final sessions = context.watch(sendProvider).values.where((s) => s.background);
-    if (!hasSelection && batch.isEmpty && sessions.isEmpty) {
+    if (batch.isEmpty) {
       return SliverFillRemaining(
         hasScrollBody: false,
         child: Padding(
@@ -447,22 +439,19 @@ class _DesktopActivity extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          if (sessions.isNotEmpty) ...[
-            const SizedBox(height: 16),
-            Text(t.sendTab.transfers, style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w600)),
-            for (final session in sessions) TransferSummary(key: ValueKey(session.sessionId), send: session),
-          ],
-          if (batch.isNotEmpty) ...[
-            const SizedBox(height: 20),
-            Text(t.sendTab.currentBatch, style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w600)),
-          ],
+          const SizedBox(height: 20),
+          Text(t.sendTab.currentBatch, style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w600)),
           for (final entry in batch)
             ListTile(
               shape: transferTileShape,
               contentPadding: const EdgeInsetsDirectional.only(start: 12),
               leading: Icon(entry.fileType.icon, color: theme.colorScheme.primary),
-              title: Text(entry.fileName, maxLines: 1, overflow: TextOverflow.ellipsis, style: theme.textTheme.bodyLarge),
-              subtitle: Text('${entry.senderAlias} · ${entry.fileSize.asReadableFileSize}', maxLines: 1, overflow: TextOverflow.ellipsis),
+              title: transferItemTitle(entry.fileName, style: theme.textTheme.bodyLarge, isMessage: entry.isMessage),
+              subtitle: Text(
+                transferFileDetails(entry.fileName, '${entry.senderAlias} · ${entry.fileSize.asReadableFileSize}', isMessage: entry.isMessage),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
               onTap: () => context.read(homePageControllerProvider).changeTab(HomeTab.history),
               trailing: entry.path == null
                   ? null
