@@ -42,7 +42,8 @@ ReceiveSessionState? workspaceReceiveSession(BuildContext context) {
 
 /// One section per session, in the workspace's existing scroll view.
 class TransferSection extends StatelessWidget {
-  const TransferSection({this.send, this.receive, super.key}) : assert((send == null) != (receive == null));
+  const TransferSection({this.send, this.receive, this.showSummary = true, super.key}) : assert((send == null) != (receive == null));
+  final bool showSummary;
   final SendSessionState? send;
   final ReceiveSessionState? receive;
 
@@ -57,9 +58,10 @@ class TransferSection extends StatelessWidget {
       padding: const EdgeInsets.only(bottom: 16),
       sliver: SliverMainAxisGroup(
         slivers: [
-          SliverToBoxAdapter(
-            child: TransferSummary(send: outgoing, receive: incoming),
-          ),
+          if (showSummary)
+            SliverToBoxAdapter(
+              child: TransferSummary(send: outgoing, receive: incoming),
+            ),
           SliverList.builder(
             itemCount: count,
             itemBuilder: (context, i) => Padding(

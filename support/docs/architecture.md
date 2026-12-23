@@ -45,9 +45,13 @@ target directory for Flutter builds.
   into a resizable desktop workspace with a rail and two panes. The default and minimum
   window size is 1000 × 680 logical pixels. On Android and iOS, including iPadOS,
   [workspace sizing](../../app/lib/widget/workspace_surface.dart) uses the current app
-  window in logical pixels. Below 600 wide or 480 high, keep the phone toolbar and
-  one column. Otherwise, show the shared rail with a centered column. From 840 wide,
-  use the same device and transfer panes as desktop. TV retains its focus behavior.
+  window in logical pixels. Below 600 wide or 480 high, keep the phone toolbar.
+  In short windows (under 480 high), pair the file list with the device controls
+  when each side fits at least 232 after safe areas, padding and the 24-pixel gap.
+  Keep the send actions in reach while the file list scrolls. Fall back to a
+  single column in narrower spaces. At 600 × 480 and above, show the shared rail
+  with a centered column. From 840 wide with the same minimum height, use the
+  desktop device and transfer panes. TV retains its focus behavior.
   Keep the [mobile navigator](../../app/lib/pages/mobile_home.dart) and draft recipients
   mounted across resizes. A modal owns input until it closes. Keep mobile pickers,
   sharing and touch actions at every width.

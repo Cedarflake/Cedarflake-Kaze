@@ -89,7 +89,7 @@ class _MobileDevicesPageState extends State<MobileDevicesPage> {
     final navigator = Navigator.of(context);
     // Only dismiss pickers owned by the nested phone navigator.
     navigator.popUntil((route) => route.isFirst);
-    await showTransferSheet<void>(context, _SharePanel(files: files));
+    await showTransferSheet<void>(context, _SharePanel(files: files), minimumBottom: 12);
     if (!mounted || !_ownsShare(files)) return;
     if (Theme.of(context).platform == TargetPlatform.android && !Navigator.of(context, rootNavigator: true).canPop()) {
       await AndroidShare.returnToSource();
@@ -141,6 +141,11 @@ class _MobileDevicesPageState extends State<MobileDevicesPage> {
     final compact = WorkspaceSurface.isCompact(context);
     final split = WorkspaceSurface.usesTwoPanes(context);
     final idle = receiving == null && sending.isEmpty;
+    final usableWidth = MediaQuery.sizeOf(context).width - MediaQuery.paddingOf(context).horizontal - 32;
+    // Keep each summary attached to its file list if several sessions are visible.
+    final paired = CompactTransferColumns.fits(context, usableWidth) && sending.length + (receiving == null ? 0 : 1) <= 1;
+    final sideProgress = paired && !idle ? TransferSummary(receive: receiving, send: sending.firstOrNull) : null;
+    final background = _ActiveTransfers(sessions: sessions);
     final devices = _DeviceChoices(targets: _targets, vm: widget.vm, onPick: files.isEmpty ? _openPicker : null, inPane: split);
     final header = _DraftHeader(files: files, onAdd: _openPicker);
     final draft = files.isNotEmpty;
@@ -153,12 +158,18 @@ class _MobileDevicesPageState extends State<MobileDevicesPage> {
         physics: const AlwaysScrollableScrollPhysics(),
         slivers: [
           SliverPadding(
-            padding: EdgeInsets.fromLTRB(16, draft ? 0 : listTop, 16, 8),
+            padding: EdgeInsets.symmetric(horizontal: paired ? 0 : 16).copyWith(top: draft || paired ? 0 : listTop, bottom: 8),
             sliver: SliverMainAxisGroup(
               slivers: [
-                if (receiving != null) TransferSection(key: ValueKey(receiving.sessionId), receive: receiving),
-                for (final session in sending) TransferSection(key: ValueKey(session.sessionId), send: session),
-                if (!draft && sending.isEmpty)
+                if (receiving != null) TransferSection(key: ValueKey(receiving.sessionId), receive: receiving, showSummary: sideProgress == null),
+                for (final session in sending) TransferSection(key: ValueKey(session.sessionId), send: session, showSummary: sideProgress == null),
+                if (paired && draft) SliverToBoxAdapter(child: header),
+                if (idle && paired && !draft)
+                  SliverFillRemaining(
+                    hasScrollBody: false,
+                    child: ReceiverStatusButton(compactBanner: true, onSettings: () => home.changeTab(HomeTab.settings)),
+                  ),
+                if (!paired && !draft && sending.isEmpty)
                   SliverList.list(
                     children: [
                       if (idle && compact) ...[
@@ -174,7 +185,7 @@ class _MobileDevicesPageState extends State<MobileDevicesPage> {
                       ],
                     ],
                   ),
-                SliverToBoxAdapter(child: _ActiveTransfers(sessions: sessions)),
+                if (!paired) SliverToBoxAdapter(child: background),
                 if (draft)
                   SliverList.builder(
                     itemCount: files.length,
@@ -191,46 +202,67 @@ class _MobileDevicesPageState extends State<MobileDevicesPage> {
         ],
       ),
     );
-    final content = Column(
-      children: [
-        Expanded(
-          child: draft
-              ? LayoutBuilder(
-                  builder: (context, bounds) {
-                    final remaining = bounds.maxHeight - (split ? 0 : _recipientHeight(context));
-                    // Reserve room for a file and a wrapping header or empty-device hint.
-                    final scale = MediaQuery.textScalerOf(context).scale(16) / 16;
-                    final constrained = remaining < kMinInteractiveDimension + 2 * _fileRowHeight * scale;
-                    final draftBody = Column(
-                      children: [
-                        Padding(padding: const EdgeInsets.symmetric(horizontal: 16), child: header),
-                        if (constrained)
-                          SizedBox(height: math.max(remaining - kMinInteractiveDimension, _fileRowHeight), child: scroll)
-                        else
-                          Expanded(child: scroll),
-                        if (!split) Padding(padding: const EdgeInsets.symmetric(horizontal: 16), child: devices),
-                      ],
-                    );
-                    if (!constrained) return draftBody;
-                    return SingleChildScrollView(reverse: true, primary: false, child: draftBody);
-                  },
-                )
-              : scroll,
-        ),
-        if (sending.isEmpty && (draft || compact))
-          Padding(
+    final actions = draft
+        ? _SendActions(vm: widget.vm, targets: _targets, files: files, onSend: _busy ? null : _send)
+        : FilledButton.icon(
+            icon: const Icon(Symbols.attach_file_rounded),
+            style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(56)),
+            label: Text(t.sendTab.mobile.chooseContent),
+            onPressed: _openPicker,
+          );
+    final content = paired
+        ? Padding(
             padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
-            child: draft
-                ? _SendActions(vm: widget.vm, targets: _targets, files: files, onSend: _busy ? null : _send)
-                : FilledButton.icon(
-                    icon: const Icon(Symbols.attach_file_rounded),
-                    style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(56)),
-                    label: Text(t.sendTab.mobile.chooseContent),
-                    onPressed: _openPicker,
-                  ),
-          ),
-      ],
-    );
+            child: CompactTransferColumns(
+              start: draft || sending.isNotEmpty
+                  ? scroll
+                  : Column(
+                      children: [
+                        Expanded(child: scroll),
+                        const SizedBox(height: 12),
+                        actions,
+                      ],
+                    ),
+              end: _RecipientColumn(
+                devices: Column(children: [?sideProgress, background, if (idle || draft) devices]),
+                actions: draft ? actions : null,
+                onRefresh: () => _scan(context),
+              ),
+            ),
+          )
+        : Column(
+            children: [
+              Expanded(
+                child: draft
+                    ? LayoutBuilder(
+                        builder: (context, bounds) {
+                          final remaining = bounds.maxHeight - (split ? 0 : _recipientHeight(context));
+                          // Reserve room for a file and a wrapping header or empty-device hint.
+                          final scale = MediaQuery.textScalerOf(context).scale(16) / 16;
+                          final constrained = remaining < kMinInteractiveDimension + 2 * _fileRowHeight * scale;
+                          final draftBody = Column(
+                            children: [
+                              Padding(padding: const EdgeInsets.symmetric(horizontal: 16), child: header),
+                              if (constrained)
+                                SizedBox(height: math.max(remaining - kMinInteractiveDimension, _fileRowHeight), child: scroll)
+                              else
+                                Expanded(child: scroll),
+                              if (!split) Padding(padding: const EdgeInsets.symmetric(horizontal: 16), child: devices),
+                            ],
+                          );
+                          if (!constrained) return draftBody;
+                          return SingleChildScrollView(reverse: true, primary: false, child: draftBody);
+                        },
+                      )
+                    : scroll,
+              ),
+              if (sending.isEmpty && (draft || compact))
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
+                  child: actions,
+                ),
+            ],
+          );
     return Column(
       children: [
         TransferAppBar(home, compact: compact),
@@ -258,7 +290,10 @@ class _MobileDevicesPageState extends State<MobileDevicesPage> {
                     child: WorkspaceSurface(
                       name: 'transfer',
                       child: Center(
-                        child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 600), child: content),
+                        child: ConstrainedBox(
+                          constraints: BoxConstraints(maxWidth: paired ? 840 : 600),
+                          child: content,
+                        ),
                       ),
                     ),
                   ),

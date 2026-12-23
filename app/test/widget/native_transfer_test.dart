@@ -55,6 +55,7 @@ import 'package:localsend_app/widget/animations/kaze_motion.dart';
 import 'package:localsend_app/widget/file_thumbnail.dart';
 import 'package:localsend_app/widget/kaze_scroll_behavior.dart';
 import 'package:localsend_app/widget/settings_section.dart';
+import 'package:localsend_app/widget/transfer_activity.dart';
 import 'package:localsend_app/widget/transfer_controls.dart';
 import 'package:localsend_isolates/constants.dart';
 import 'package:localsend_isolates/isolate.dart';
@@ -1314,10 +1315,11 @@ void main() {
     final send = find.text(t.sendTab.sendTo(device: _peer.alias));
     await tester.tap(find.descendant(of: sheet, matching: find.text(_peer.alias)));
     await tester.pumpAndSettle();
-    for (final size in [const Size(820, 1180), const Size(460, 820), const Size(1024, 768)]) {
+    for (final size in [const Size(820, 1180), const Size(460, 820), const Size(568, 320), const Size(1024, 768)]) {
       tester.view.physicalSize = size;
       await tester.pumpAndSettle();
       expect(sheet, findsOneWidget);
+      expect(tester.getTopLeft(sheet).dy, greaterThanOrEqualTo(size.height * .1 - .5));
       expect(find.text('shared text').hitTestable(), findsOneWidget);
       expect(find.descendant(of: sheet, matching: send).hitTestable(), findsOneWidget);
       if (platform == TargetPlatform.android) expect(find.byType(nav.NavigationRail), findsNothing);
@@ -1551,6 +1553,98 @@ void main() {
     expect(ref.read(selectedSendingFilesProvider).map((file) => file.name), ['notes.txt', 'Project/test.pdf']);
   });
 
+  testWidgets('short phone windows pair content with recipients and preserve the draft on rotation', (tester) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(568, 320);
+    tester.view.padding = const FakeViewPadding(top: 24, bottom: 20);
+    addTearDown(tester.view.reset);
+    final sent = <Device>[];
+    await tester.pumpWidget(workspaceFixture(defaultTargetPlatform, [], liveSelection: true, onSend: (_, device) async => sent.add(device)));
+    await tester.pumpAndSettle();
+    final peer = find.text(_peer.alias);
+    final choose = find.text(t.sendTab.mobile.chooseContent);
+    expect(find.byType(nav.NavigationRail), findsNothing);
+    expect(peer.hitTestable(), findsOneWidget);
+    expect(tester.getCenter(choose).dx, lessThan(tester.getCenter(peer).dx));
+    await tester.tap(choose);
+    await tester.pumpAndSettle();
+    final folder = find.text(t.sendTab.mobile.folder);
+    final camera = find.text(t.sendTab.picker.camera);
+    expect(find.text(t.sendTab.mobile.browse).hitTestable(), findsOneWidget);
+    expect(camera.hitTestable(), findsOneWidget);
+    expect(tester.getCenter(folder).dx, lessThan(tester.getCenter(camera).dx));
+    await tester.ensureVisible(folder);
+    await tester.pumpAndSettle();
+    expect(folder.hitTestable(), findsOneWidget);
+    final sheet = find.byType(BottomSheet);
+    final gap = tester.getTopLeft(sheet).dy - tester.view.padding.top;
+    expect(gap, greaterThanOrEqualTo(28));
+    await tester.tapAt(Offset(284, tester.view.padding.top + gap / 2));
+    await tester.pumpAndSettle();
+    expect(sheet, findsNothing);
+    final ref = tester.element(find.byType(TransferWorkspace)).ref;
+    for (int i = 0; i < 20; i++) {
+      ref.redux(selectedSendingFilesProvider).dispatch(AddMessageAction(message: 'Note $i'));
+    }
+    await tester.pumpAndSettle();
+    final strip = find.byKey(const ValueKey('recipient-strip'));
+    final target = tester.getTopLeft(strip);
+    expect(find.text('Note 0').hitTestable(), findsOneWidget);
+    expect(tester.getCenter(find.text('Note 0')).dx, lessThan(target.dx));
+    await tester.tap(peer);
+    await tester.pumpAndSettle();
+    final send = find.text(t.sendTab.sendTo(device: _peer.alias));
+    final button = tester.getCenter(send);
+    await tester.drag(find.text('Note 0'), const Offset(0, -1800));
+    await tester.pumpAndSettle();
+    expect(find.text('Note 19').hitTestable(), findsOneWidget);
+    expect(tester.getTopLeft(strip), target);
+    expect(tester.getCenter(send), button);
+    tester.view.physicalSize = const Size(360, 780);
+    await tester.pumpAndSettle();
+    expect(tester.getCenter(strip).dx, closeTo(180, .5));
+    expect(send.hitTestable(), findsOneWidget);
+    tester.view.physicalSize = const Size(844, 390);
+    tester.view.padding = const FakeViewPadding(left: 47, right: 47, bottom: 21);
+    await tester.pumpAndSettle();
+    expect(tester.getTopLeft(strip).dx, greaterThan(422));
+    expect(tester.getTopRight(strip).dx, lessThanOrEqualTo(844 - 47));
+    expect(tester.getBottomLeft(send).dy, lessThan(390 - 21));
+    expect(ref.read(selectedSendingFilesProvider), hasLength(20));
+    await tester.tap(send);
+    await tester.pumpAndSettle();
+    expect(sent, [_peer]);
+  }, variant: phones);
+
+  testWidgets('a short phone shows the file and its active progress together', (tester) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(568, 320);
+    tester.view.padding = const FakeViewPadding(top: 24, bottom: 20);
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(workspaceFixture(TargetPlatform.android, []));
+    await tester.pumpAndSettle();
+    final ref = tester.element(find.byType(TransferWorkspace)).ref;
+    final server = ref.notifier(serverProvider) as _Server;
+    server.show(_incomingFile(SessionStatus.sending));
+    final progress = ref.notifier(fileTransferProvider);
+    progress.setStatus(sessionId: 'receive', fileId: _sampleFile.id, status: FileStatus.sending);
+    progress.setProgress(sessionId: 'receive', fileId: _sampleFile.id, progress: .45);
+    await tester.pumpAndSettle();
+    expect(find.byType(TransferSummary), findsOneWidget);
+    final file = find.byType(TransferFileName);
+    final cancel = find.text(t.general.cancel);
+    expect(file.hitTestable(), findsOneWidget);
+    expect(cancel.hitTestable(), findsOneWidget);
+    expect(tester.getTopRight(file).dx, lessThan(tester.getTopLeft(cancel).dx));
+    expect(tester.getBottomLeft(find.byType(LinearProgressIndicator)).dy, lessThan(300));
+    server.show(_incomingFile(SessionStatus.finished));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(t.general.done));
+    await tester.pumpAndSettle();
+    expect(find.byType(TransferSummary), findsNothing);
+    expect(find.text(t.sendTab.nearbyDevices).hitTestable(), findsOneWidget);
+  });
+
   testWidgets('a landscape phone keeps a language result above the keyboard and share actions above the system bar', (tester) async {
     tester.view.devicePixelRatio = 1;
     tester.view.physicalSize = const Size(812, 375);
@@ -1591,6 +1685,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byType(nav.NavigationRail), findsNothing);
     final heading = find.text(t.sendTab.mobile.to);
+    expect(tester.getTopLeft(find.byType(BottomSheet)).dy - tester.view.padding.top, greaterThanOrEqualTo(35));
     expect(tester.getBottomLeft(heading).dy, lessThan(tester.getTopLeft(find.byKey(const ValueKey('recipient-strip'))).dy));
     await tester.tap(find.text(_peer.alias));
     await tester.pumpAndSettle();
@@ -1600,10 +1695,42 @@ void main() {
     );
     expect(send.hitTestable(), findsOneWidget);
     expect(tester.getBottomLeft(send).dy, lessThanOrEqualTo(tester.view.physicalSize.height - tester.view.padding.bottom));
-    await tester.drag(heading, const Offset(0, 100));
-    await tester.pumpAndSettle();
     expect(find.text(t.sendTab.selection.pending).hitTestable(), findsOneWidget);
+    final first = find.byKey(const ValueKey('shared-file-0'));
+    expect(first.hitTestable(), findsOneWidget);
+    expect(tester.getTopRight(first).dx, lessThan(tester.getTopLeft(heading).dx));
+    final position = tester.getCenter(send);
+    final list = find.byKey(const PageStorageKey('shared-file-list'));
+    final last = find.byKey(const ValueKey('shared-file-11'));
+    await tester.scrollUntilVisible(
+      last,
+      140,
+      scrollable: find.descendant(of: list, matching: find.byType(Scrollable)).first,
+    );
+    await tester.pumpAndSettle();
+    expect(last.hitTestable(), findsOneWidget);
+    expect(tester.getCenter(send), position);
     expect(send.hitTestable(), findsOneWidget);
+  });
+
+  testWidgets('a short share keeps scaled device labels clear of the send actions', (tester) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(568, 320);
+    tester.view.padding = const FakeViewPadding(top: 24, bottom: 20);
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(workspaceFixture(TargetPlatform.android, [], liveSelection: true, scale: 2));
+    await tester.pumpAndSettle();
+    final ref = tester.element(find.byType(TransferWorkspace)).ref;
+    await ref.global.dispatchAsync(HandleAndroidShareAction(AndroidShare.fromMap({'text': 'shared', 'files': [], 'skipped': 0})));
+    await tester.pumpAndSettle();
+    final alias = find.text(_peer.alias);
+    expect(alias.hitTestable(), findsOneWidget);
+    await tester.tap(alias);
+    await tester.pumpAndSettle();
+    final link = find.byTooltip(t.sendTab.sendModes.link);
+    expect(tester.getBottomLeft(alias).dy, lessThan(tester.getTopLeft(link).dy));
+    expect(tester.getBottomLeft(link).dy, lessThanOrEqualTo(300));
+    expect(tester.getTopLeft(find.byType(BottomSheet)).dy, greaterThan(52));
   });
 
   testWidgets('a large Android share stays scrollable and selectable while thumbnails are pending', (tester) async {
@@ -1799,6 +1926,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text(t.sendTab.mobile.chooseContent));
     await tester.pumpAndSettle();
+    expect(tester.getTopLeft(find.byType(BottomSheet)).dy, greaterThanOrEqualTo(63.5));
     expect(find.text(t.sendTab.mobile.browse).hitTestable(), findsOneWidget);
     await tester.scrollUntilVisible(
       find.text(t.sendTab.mobile.folder),

@@ -12,9 +12,10 @@ class WorkspaceSurface extends StatelessWidget {
 
   static bool isCompact(BuildContext context) {
     if (Theme.of(context).platform.isKazeDesktop) return false;
-    final size = MediaQuery.sizeOf(context);
-    return size.width < 600 || size.height < 480;
+    return MediaQuery.sizeOf(context).width < 600 || hasCompactHeight(context);
   }
+
+  static bool hasCompactHeight(BuildContext context) => MediaQuery.sizeOf(context).height < 480;
 
   static bool usesTwoPanes(BuildContext context) =>
       Theme.of(context).platform.isKazeDesktop || (!isCompact(context) && MediaQuery.sizeOf(context).width >= 840);
@@ -44,6 +45,29 @@ class WorkspaceSurface extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Pair related controls on short windows without adding a navigation rail.
+class CompactTransferColumns extends StatelessWidget {
+  const CompactTransferColumns({required this.start, required this.end, super.key});
+
+  final Widget start;
+  final Widget end;
+
+  static const gap = 24.0;
+
+  // The caller supplies the usable width after safe areas and content padding.
+  static bool fits(BuildContext context, double width) => WorkspaceSurface.hasCompactHeight(context) && width >= 2 * 232 + gap;
+
+  @override
+  Widget build(BuildContext context) => Row(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    spacing: gap,
+    children: [
+      Expanded(child: start),
+      Expanded(child: end),
+    ],
+  );
 }
 
 class TransferPanes extends StatelessWidget {

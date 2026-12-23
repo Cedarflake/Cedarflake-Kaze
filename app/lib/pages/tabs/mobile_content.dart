@@ -6,17 +6,21 @@ class _DraftHeader extends StatelessWidget {
   final VoidCallback onAdd;
 
   @override
-  Widget build(BuildContext context) => TransferSectionHeader(
-    title: t.sendTab.selection.pending,
-    detail: _summary(files),
-    actions: [
-      TextButton(
-        onPressed: () => context.redux(selectedSendingFilesProvider).dispatch(ClearSelectionAction()),
-        child: Text(t.sendTab.mobile.clear),
-      ),
-      IconButton(tooltip: t.general.add, icon: const Icon(Symbols.add_rounded), onPressed: onAdd),
-    ],
-  );
+  Widget build(BuildContext context) {
+    final largeText = WorkspaceSurface.hasCompactHeight(context) && MediaQuery.textScalerOf(context).scale(14) > 21;
+    void clear() => context.redux(selectedSendingFilesProvider).dispatch(ClearSelectionAction());
+    return TransferSectionHeader(
+      title: largeText ? t.sendTab.title : t.sendTab.selection.pending,
+      detail: _summary(files),
+      actions: [
+        if (largeText)
+          IconButton(tooltip: t.sendTab.mobile.clear, onPressed: clear, icon: const Icon(Symbols.deselect_rounded))
+        else
+          TextButton(onPressed: clear, child: Text(t.sendTab.mobile.clear)),
+        IconButton(tooltip: t.general.add, icon: const Icon(Symbols.add_rounded), onPressed: onAdd),
+      ],
+    );
+  }
 }
 
 class _SelectionRow extends StatelessWidget {
@@ -28,6 +32,7 @@ class _SelectionRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) => CheckboxListTile(
     contentPadding: const EdgeInsets.symmetric(horizontal: 4),
+    dense: WorkspaceSurface.hasCompactHeight(context),
     value: checked,
     secondary: SmartFileThumbnail.fromCrossFile(file),
     title: Text(
@@ -65,32 +70,27 @@ class _ContentSheet extends StatelessWidget {
             Flexible(
               child: SingleChildScrollView(
                 padding: const EdgeInsets.symmetric(horizontal: 16),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    if (directed)
-                      Align(
-                        alignment: AlignmentDirectional.centerStart,
-                        child: TextButton.icon(
-                          style: TextButton.styleFrom(padding: const EdgeInsets.symmetric(horizontal: 8)),
-                          iconAlignment: IconAlignment.end,
-                          onPressed: () => showTransferSheet<void>(context, _ChooseRecipients(targets: targets)),
-                          label: Text(
-                            heading,
-                            style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w600),
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
+                child: _ContentSources(
+                  heading: directed
+                      ? Align(
+                          alignment: AlignmentDirectional.centerStart,
+                          child: TextButton.icon(
+                            style: TextButton.styleFrom(padding: const EdgeInsets.symmetric(horizontal: 8)),
+                            iconAlignment: IconAlignment.end,
+                            onPressed: () => showTransferSheet<void>(context, _ChooseRecipients(targets: targets)),
+                            label: Text(
+                              heading,
+                              style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w600),
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                            icon: const Icon(Symbols.expand_more_rounded),
                           ),
-                          icon: const Icon(Symbols.expand_more_rounded),
+                        )
+                      : Padding(
+                          padding: const EdgeInsets.fromLTRB(8, 4, 8, 12),
+                          child: Text(heading, style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w600)),
                         ),
-                      )
-                    else
-                      Padding(
-                        padding: const EdgeInsets.fromLTRB(8, 4, 8, 12),
-                        child: Text(heading, style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w600)),
-                      ),
-                    const _ContentSources(),
-                  ],
                 ),
               ),
             ),
@@ -121,15 +121,19 @@ class _ContentSheet extends StatelessWidget {
 }
 
 class _ContentSources extends StatelessWidget {
-  const _ContentSources();
+  const _ContentSources({this.heading});
+
+  final Widget? heading;
 
   @override
   Widget build(BuildContext context) {
     final labels = t.sendTab.mobile;
     final theme = Theme.of(context);
     final textScale = MediaQuery.textScalerOf(context).scale(14);
+    final short = WorkspaceSurface.hasCompactHeight(context);
     Widget browse(FilePickerOption option, String label, String hint) => ListTile(
       contentPadding: const EdgeInsetsDirectional.only(start: 8),
+      horizontalTitleGap: short ? 8 : null,
       shape: const RoundedRectangleBorder(borderRadius: BorderRadius.all(Radius.circular(16))),
       leading: Icon(option.icon),
       onTap: () => _pick(context, option),
@@ -138,15 +142,24 @@ class _ContentSources extends StatelessWidget {
       trailing: const TransferRowArrow(),
     );
 
-    return Column(
+    final storage = Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        ?heading,
         browse(FilePickerOption.otherFiles, labels.browse, labels.browseHint),
         browse(FilePickerOption.folder, labels.folder, labels.folderHint),
-        const SizedBox(height: 12),
+      ],
+    );
+    Widget sources({required bool paired}) => Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
         LayoutBuilder(
           builder: (context, constraints) {
-            final columns = textScale > 21 || constraints.maxWidth < 300 ? 2 : 3;
+            final columns = paired && textScale > 21
+                ? 1
+                : textScale > 21 || constraints.maxWidth < 300
+                ? 2
+                : 3;
             final width = (constraints.maxWidth - (columns - 1) * 8) / columns;
             return Wrap(
               spacing: 8,
@@ -176,6 +189,12 @@ class _ContentSources extends StatelessWidget {
         ),
         const SizedBox(height: 8),
       ],
+    );
+
+    return LayoutBuilder(
+      builder: (context, bounds) => CompactTransferColumns.fits(context, bounds.maxWidth)
+          ? CompactTransferColumns(start: storage, end: sources(paired: true))
+          : Column(children: [storage, const SizedBox(height: 12), sources(paired: false)]),
     );
   }
 }

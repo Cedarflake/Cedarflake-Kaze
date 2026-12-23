@@ -299,7 +299,7 @@ class TransferAppBar extends StatelessWidget {
       backgroundColor: compact ? theme.colorScheme.surface : theme.colorScheme.surfaceDim,
       surfaceTintColor: Colors.transparent,
       scrolledUnderElevation: 0,
-      toolbarHeight: 64,
+      toolbarHeight: phone && WorkspaceSurface.hasCompactHeight(context) ? kMinInteractiveDimension : 64,
       centerTitle: false,
       titleSpacing: 0,
       leadingWidth: phone ? 68 : 52,

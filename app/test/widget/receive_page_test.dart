@@ -246,6 +246,34 @@ void main() {
     expect(declined, 1);
   });
 
+  testWidgets('a short receive sheet pairs files with the sender and preserves the selection on rotation', (tester) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(568, 320);
+    tester.view.padding = const FakeViewPadding(top: 24, bottom: 20);
+    addTearDown(tester.view.reset);
+    await openRequest(tester);
+    final file = find.byType(CheckboxListTile);
+    final sender = find.text(_sender.alias);
+    expect(tester.getTopLeft(find.byType(BottomSheet)).dy - tester.view.padding.top, greaterThanOrEqualTo(28));
+    expect(file.hitTestable(), findsOneWidget);
+    expect(sender.hitTestable(), findsOneWidget);
+    expect(tester.getTopRight(file).dx, lessThan(tester.getTopLeft(sender).dx));
+    expect(tester.getCenter(find.byType(Checkbox)).dx, closeTo(tester.getCenter(find.byTooltip(t.receiveOptionsPage.title)).dx, .5));
+    expect(find.text(t.general.accept).hitTestable(), findsOneWidget);
+    await tester.tap(file);
+    await tester.pumpAndSettle();
+    tester.view.physicalSize = const Size(360, 740);
+    await tester.pumpAndSettle();
+    expect(tester.getTopLeft(file).dy, greaterThan(tester.getBottomLeft(sender).dy));
+    expect(tester.widget<CheckboxListTile>(file).value, isFalse);
+    await tester.tap(file);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(t.general.accept));
+    await tester.pumpAndSettle();
+    expect(accepted, 1);
+    expect(declined, 0);
+  });
+
   testWidgets('Android file request requires a selection and accepts once', (tester) async {
     await openRequest(tester);
     await tester.tap(find.text('hello'));

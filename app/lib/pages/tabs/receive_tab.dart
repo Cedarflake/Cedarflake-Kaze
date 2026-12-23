@@ -22,10 +22,11 @@ import 'package:refena_flutter/refena_flutter.dart';
 import 'package:routerino/routerino.dart';
 
 class ReceiverStatusButton extends StatelessWidget {
-  const ReceiverStatusButton({required this.onSettings, this.inAppBar = false});
+  const ReceiverStatusButton({required this.onSettings, this.inAppBar = false, this.compactBanner = false});
 
   final VoidCallback onSettings;
   final bool inAppBar;
+  final bool compactBanner;
 
   @override
   Widget build(BuildContext context) {
@@ -71,6 +72,7 @@ class ReceiverStatusButton extends StatelessWidget {
           button: true,
           label: t.sendTab.thisDevice,
           child: TransferBanner(
+            compact: compactBanner,
             offline: !online,
             title: status,
             subtitle: Row(

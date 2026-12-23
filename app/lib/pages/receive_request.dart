@@ -68,7 +68,7 @@ Future<void> showReceiveRequest(BuildContext context, ViewProvider<ReceivePageVm
         context: context,
         routeSettings: route,
         useSafeArea: true,
-        isScrollControlled: true,
+        scrollControlDisabledMaxHeightRatio: transferSheetMaxHeightRatio,
         showDragHandle: true,
         sheetAnimationStyle: KazeMotion.modal(context),
         builder: request,
@@ -102,6 +102,71 @@ class _ReceiveRequest extends StatelessWidget {
     final canceled = vm.status == SessionStatus.canceledBySender;
     final total = vm.files.where((file) => selected.containsKey(file.id)).fold<int>(0, (sum, file) => sum + file.size);
     final device = vm.sender;
+    final title = canceled
+        ? t.receivePage.canceled
+        : message == null
+        ? t.sendTab.mobile.receive
+        : vm.isLink
+        ? t.sendTab.mobile.link
+        : t.sendTab.picker.text;
+    final heading = Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: Text(title, style: theme.textTheme.titleLarge),
+    );
+    final sender = ListTile(
+      contentPadding: EdgeInsets.zero,
+      horizontalTitleGap: 12,
+      leading: SizedBox.square(
+        dimension: kMinInteractiveDimension,
+        child: Center(child: DeviceAvatar(device: device)),
+      ),
+      title: Text(favorite?.alias ?? device.alias, maxLines: 2, overflow: TextOverflow.ellipsis),
+      subtitle: device.deviceModel == null || !vm.showSenderInfo ? null : Text(device.deviceModel!, maxLines: 1, overflow: TextOverflow.ellipsis),
+      trailing: vm.showSenderInfo && device.https
+          ? IconButton(
+              tooltip: t.verifyPage.title,
+              icon: const Icon(Symbols.verified_user_rounded),
+              onPressed: () => context.push(() => VerifyPage(fingerprint: CombinedFingerprint.load(context, device.fingerprint))),
+            )
+          : null,
+    );
+    final options = Row(
+      children: [
+        Expanded(
+          child: Text(
+            '${t.sendTab.mobile.selected(n: selected.length)} · ${total.asReadableFileSize}',
+            style: theme.textTheme.labelLarge?.copyWith(color: theme.colorScheme.primary),
+          ),
+        ),
+        IconButton(
+          tooltip: t.receiveOptionsPage.title,
+          icon: const Icon(Symbols.tune_rounded),
+          onPressed: () => context.push(() => ReceiveOptionsPage(vm)),
+        ),
+      ],
+    );
+
+    Widget fileRow(BuildContext context, int index) {
+      final file = vm.files[index];
+      return CheckboxListTile(
+        contentPadding: EdgeInsets.zero,
+        horizontalTitleGap: 12,
+        materialTapTargetSize: MaterialTapTargetSize.padded,
+        title: TransferFileName(selected[file.id] ?? file.fileName),
+        subtitle: Text(file.size.asReadableFileSize),
+        secondary: SizedBox.square(dimension: kMinInteractiveDimension, child: Icon(file.fileType.icon)),
+        value: selected.containsKey(file.id),
+        onChanged: (checked) {
+          final selection = context.notifier(selectedReceivingFilesProvider);
+          if (checked == true) {
+            selection.select(file);
+          } else {
+            selection.unselect(file.id);
+          }
+        },
+      );
+    }
+
     return SafeArea(
       top: false,
       minimum: desktop ? const EdgeInsets.all(24) : const EdgeInsets.fromLTRB(16, 0, 16, 16),
@@ -112,87 +177,38 @@ class _ReceiveRequest extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Flexible(
-              child: ListView.builder(
-                shrinkWrap: true,
-                itemCount: canceled
-                    ? 2
-                    : message != null
-                    ? 3
-                    : vm.files.length + 3,
-                itemBuilder: (context, index) {
-                  if (index == 0) {
-                    return Padding(
-                      padding: const EdgeInsets.only(bottom: 12),
-                      child: Text(
-                        canceled
-                            ? t.receivePage.canceled
-                            : message == null
-                            ? t.sendTab.mobile.receive
-                            : vm.isLink
-                            ? t.sendTab.mobile.link
-                            : t.sendTab.picker.text,
-                        style: theme.textTheme.titleLarge,
+              child: LayoutBuilder(
+                builder: (context, bounds) {
+                  final paired = !desktop && !canceled && CompactTransferColumns.fits(context, bounds.maxWidth);
+                  final content = CustomScrollView(
+                    primary: false,
+                    shrinkWrap: true,
+                    slivers: [
+                      if (!paired) SliverList.list(children: [heading, sender]),
+                      if (!canceled)
+                        if (message != null)
+                          SliverToBoxAdapter(
+                            child: Padding(padding: const EdgeInsets.symmetric(vertical: 8), child: SelectableText(message)),
+                          )
+                        else ...[
+                          SliverToBoxAdapter(child: options),
+                          SliverList.builder(itemCount: vm.files.length, itemBuilder: fileRow),
+                        ],
+                    ],
+                  );
+                  if (!paired) return content;
+                  return CompactTransferColumns(
+                    start: content,
+                    end: SingleChildScrollView(
+                      primary: false,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          TransferSectionHeader(title: title, actions: const []),
+                          sender,
+                        ],
                       ),
-                    );
-                  }
-                  if (index == 1) {
-                    return ListTile(
-                      contentPadding: EdgeInsets.zero,
-                      horizontalTitleGap: 12,
-                      leading: SizedBox.square(
-                        dimension: kMinInteractiveDimension,
-                        child: Center(child: DeviceAvatar(device: device)),
-                      ),
-                      title: Text(favorite?.alias ?? device.alias, maxLines: 2, overflow: TextOverflow.ellipsis),
-                      subtitle: device.deviceModel == null || !vm.showSenderInfo
-                          ? null
-                          : Text(device.deviceModel!, maxLines: 1, overflow: TextOverflow.ellipsis),
-                      trailing: vm.showSenderInfo && device.https
-                          ? IconButton(
-                              tooltip: t.verifyPage.title,
-                              icon: const Icon(Symbols.verified_user_rounded),
-                              onPressed: () => context.push(() => VerifyPage(fingerprint: CombinedFingerprint.load(context, device.fingerprint))),
-                            )
-                          : null,
-                    );
-                  }
-                  if (message != null) {
-                    return Padding(padding: const EdgeInsets.symmetric(vertical: 8), child: SelectableText(message));
-                  }
-                  if (index == 2) {
-                    return Row(
-                      children: [
-                        Expanded(
-                          child: Text(
-                            '${t.sendTab.mobile.selected(n: selected.length)} · ${total.asReadableFileSize}',
-                            style: theme.textTheme.labelLarge?.copyWith(color: theme.colorScheme.primary),
-                          ),
-                        ),
-                        IconButton(
-                          tooltip: t.receiveOptionsPage.title,
-                          icon: const Icon(Symbols.tune_rounded),
-                          onPressed: () => context.push(() => ReceiveOptionsPage(vm)),
-                        ),
-                      ],
-                    );
-                  }
-                  final file = vm.files[index - 3];
-                  return CheckboxListTile(
-                    contentPadding: EdgeInsets.zero,
-                    horizontalTitleGap: 12,
-                    materialTapTargetSize: MaterialTapTargetSize.padded,
-                    title: TransferFileName(selected[file.id] ?? file.fileName),
-                    subtitle: Text(file.size.asReadableFileSize),
-                    secondary: SizedBox.square(dimension: kMinInteractiveDimension, child: Icon(file.fileType.icon)),
-                    value: selected.containsKey(file.id),
-                    onChanged: (checked) {
-                      final selection = context.notifier(selectedReceivingFilesProvider);
-                      if (checked == true) {
-                        selection.select(file);
-                      } else {
-                        selection.unselect(file.id);
-                      }
-                    },
+                    ),
                   );
                 },
               ),

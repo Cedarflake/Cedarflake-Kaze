@@ -153,7 +153,11 @@ class _DeviceChoices extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            TransferSectionHeader(title: composing ? t.sendTab.nearbyDevices : labels.to, actions: [add]),
+            TransferSectionHeader(
+              title: composing ? t.sendTab.nearbyDevices : labels.to,
+              titleMaxLines: !composing && WorkspaceSurface.hasCompactHeight(context) ? 1 : null,
+              actions: [add],
+            ),
             if (devices.isEmpty)
               Padding(padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 16), child: empty())
             else if (composing || inPane)
@@ -176,12 +180,41 @@ class _DeviceChoices extends StatelessWidget {
   }
 }
 
+class _RecipientColumn extends StatelessWidget {
+  const _RecipientColumn({required this.devices, this.actions, this.onRefresh});
+
+  final Widget devices;
+  final Widget? actions;
+  final RefreshCallback? onRefresh;
+
+  @override
+  Widget build(BuildContext context) {
+    final scroll = SingleChildScrollView(
+      primary: false,
+      physics: onRefresh == null ? null : const AlwaysScrollableScrollPhysics(),
+      child: devices,
+    );
+    return Column(
+      children: [
+        Expanded(
+          child: onRefresh == null ? scroll : RefreshIndicator(onRefresh: onRefresh!, child: scroll),
+        ),
+        if (actions != null) ...[const SizedBox(height: 8), actions!],
+      ],
+    );
+  }
+}
+
 double _recipientHeight(BuildContext context) => kMinInteractiveDimension + _RecipientStrip.height(context);
 
 class _RecipientStrip extends StatelessWidget {
   const _RecipientStrip({required this.vm, required this.devices, required this.targets});
 
-  static double height(BuildContext context) => 58 + MediaQuery.textScalerOf(context).scale(21);
+  static double height(BuildContext context) {
+    final scale = MediaQuery.textScalerOf(context);
+    // The avatar and gap use 52 pixels. The label scales independently.
+    return WorkspaceSurface.hasCompactHeight(context) ? 56 + scale.scale(16) : 58 + scale.scale(21);
+  }
 
   final SendTabVm vm;
   final List<Device> devices;
@@ -278,7 +311,9 @@ class _SendActions extends StatelessWidget {
           child: FilledButton.icon(
             style: FilledButton.styleFrom(minimumSize: const Size(0, 52)),
             icon: const Icon(Symbols.send_rounded, size: 20, fill: 1),
-            label: Text(_sendLabel(vm, selected), maxLines: 2, overflow: TextOverflow.ellipsis),
+            label: WorkspaceSurface.hasCompactHeight(context) && MediaQuery.textScalerOf(context).scale(14) > 21
+                ? Text(t.sendTab.title, semanticsLabel: _sendLabel(vm, selected))
+                : Text(_sendLabel(vm, selected), maxLines: 2, overflow: TextOverflow.ellipsis),
             onPressed: files.isEmpty || selected.isEmpty ? null : onSend,
           ),
         ),

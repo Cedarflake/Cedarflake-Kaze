@@ -54,13 +54,19 @@ class TransferSectionHeader extends StatelessWidget {
   final String title;
   final String? detail;
   final List<Widget> actions;
+  final int? titleMaxLines;
 
-  const TransferSectionHeader({required this.title, required this.actions, this.detail, super.key});
+  const TransferSectionHeader({required this.title, required this.actions, this.detail, this.titleMaxLines, super.key});
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final heading = Text(title, style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w600));
+    final heading = Text(
+      title,
+      style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w600),
+      maxLines: titleMaxLines,
+      overflow: titleMaxLines == null ? null : TextOverflow.ellipsis,
+    );
     return ConstrainedBox(
       constraints: const BoxConstraints(minHeight: 48),
       child: Row(
@@ -85,8 +91,9 @@ class TransferSectionHeader extends StatelessWidget {
 }
 
 class TransferBanner extends StatelessWidget {
-  const TransferBanner({required this.title, required this.onTap, this.subtitle, this.offline = false, super.key});
+  const TransferBanner({required this.title, required this.onTap, this.subtitle, this.offline = false, this.compact = false, super.key});
 
+  final bool compact;
   final bool offline;
   final String title;
   final Widget? subtitle;
@@ -105,14 +112,21 @@ class TransferBanner extends StatelessWidget {
         child: CustomPaint(
           painter: _Breeze(colors.primary),
           child: Padding(
-            padding: const EdgeInsets.fromLTRB(16, 28, 16, 24),
+            padding: compact ? const EdgeInsets.symmetric(horizontal: 16, vertical: 8) : const EdgeInsets.fromLTRB(16, 28, 16, 24),
             child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
               children: [
                 if (offline)
                   Icon(Symbols.wifi_off_rounded, color: colors.error, size: 48)
                 else
                   Transform.rotate(angle: -0.55, child: Icon(Symbols.send_rounded, fill: 1, color: colors.primary, size: 48)),
-                SizedBox(height: subtitle == null ? 16 : 12),
+                SizedBox(
+                  height: compact
+                      ? 6
+                      : subtitle == null
+                      ? 16
+                      : 12,
+                ),
                 Text(
                   title,
                   style: theme.textTheme.titleMedium?.copyWith(color: colors.onSurface, fontWeight: FontWeight.w600),
