@@ -20,6 +20,7 @@ import 'package:localsend_app/util/native/platform_check.dart';
 import 'package:localsend_app/widget/animations/kaze_motion.dart';
 import 'package:localsend_app/widget/dialogs/message_input_dialog.dart';
 import 'package:localsend_app/widget/file_thumbnail.dart';
+import 'package:localsend_app/widget/loading_content.dart';
 import 'package:localsend_app/widget/transfer_activity.dart';
 import 'package:localsend_app/widget/transfer_controls.dart';
 import 'package:localsend_app/widget/workspace_surface.dart';
@@ -175,7 +176,10 @@ class TransferWorkspace extends StatelessWidget {
         ...others.map(deviceTile),
         if (vm.nearbyDevices.isEmpty) ...[
           const SizedBox(height: 72),
-          _TransferPlaceholder(icon: Symbols.devices_rounded, title: t.sendTab.noDevices, hint: t.sendTab.help),
+          if (context.watch(transferStartupProvider) != TransferStartup.ready)
+            SizedBox(height: 80, child: LoadingContent(semanticsLabel: t.sendTab.scanning))
+          else
+            _TransferPlaceholder(icon: Symbols.devices_rounded, title: t.sendTab.noDevices, hint: t.sendTab.help),
           const SizedBox(height: 16),
         ],
       ],

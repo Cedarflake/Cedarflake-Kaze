@@ -146,6 +146,10 @@ requires restarting the server. Keep the internal `show` endpoint token-protecte
 
 ## Discovery
 
+On phones and desktops the initial scan starts after subscribing to discovery.
+Queue favorite probes until the listener binds. Only show the empty state once that
+scan has finished. Only a normal mobile launch defers the first frame.
+
 [Multicast](../../packages/core/src/multicast/mod.rs) announces over UDP using protocol v2.2.
 Replies register over HTTP. Preserve per-interface IPv4 sockets, loopback for same-host peers,
 self filtering and the optional IPv6 group (`DEFAULT_MULTICAST_GROUP_V6`). Carry the interface
@@ -164,6 +168,8 @@ observations of that fingerprint. A heard but unreachable device is not a transf
   Android 10+ uses a pending MediaStore row for system Downloads or the corresponding media
   collection. Publish only after verification. A user-picked folder uses its document tree.
   Use `prepareFileSaveTarget` for a new file and `reopenFileSaveTarget` for a retry.
+  Queue cleanup behind the last write when a session ends. Discard only its unfinished,
+  app-owned pending MediaStore rows. Never remove a verified copy if publication fails.
   Preserve the received copy if gallery import fails and report the actual fallback destination.
 - The [one-shot folder](../../app/lib/provider/next_receive_folder_provider.dart) belongs to the
   matching accepted file batch. A decline, message, anonymous request or stale acceptance must

@@ -1,4 +1,5 @@
 // Modified by Cedarflake for Kaze: exercise scoped Downloads and retry handling.
+import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/services.dart';
@@ -46,7 +47,7 @@ void main() {
       calls.clear();
       messenger.setMockMethodCallHandler(media, (call) async {
         calls.add(call);
-        if (call.method == 'publish') return null;
+        if (call.method == 'publish' || call.method == 'discardIncomplete') return null;
         if (call.arguments['gallery'] == true) throw PlatformException(code: 'STORAGE_ERROR');
         return {'uri': '$downloads/31', 'fd': 4, 'gallery': false};
       });
@@ -69,6 +70,58 @@ void main() {
       createdDirectories: {},
       androidSdkInt: 35,
     );
+
+    FileSaveQueue queue() => FileSaveQueue(onError: (error, stack) => fail('$error\n$stack'));
+
+    Future<void> drain(FileSaveQueue queue) {
+      final ready = Completer<void>();
+      queue.add(() async => ready.complete());
+      return ready.future.timeout(const Duration(seconds: 2));
+    }
+
+    test('cancelling during preparation waits for the writer and discards just its incomplete item', () async {
+      final file = queue();
+      final release = Completer<void>();
+      final started = Completer<void>();
+      file.add(() async {
+        await file.prepare(() => prepare('partial.txt'));
+        started.complete();
+        await release.future;
+      });
+      file.retire();
+      await started.future;
+      expect(calls.map((c) => c.method), ['create']);
+      release.complete();
+      await drain(file);
+      expect(calls.map((c) => c.method), ['create', 'discardIncomplete']);
+      expect(calls.last.arguments['uri'], '$downloads/31');
+    });
+
+    test('session end cannot discard a completed retry or a user-selected document', () async {
+      final transfer = queue();
+      await transfer.prepare(() => prepare('retry.txt'));
+      transfer.add(() async {
+        final target = await transfer.prepare(() => fail('Retry must reuse its pending item'));
+        transfer.markWritten();
+        await publishMediaFile(target.displayPath);
+      });
+      transfer.retire();
+      await drain(transfer);
+      final document = queue();
+      await document.prepare(() async => FileSaveTarget(path: null, fileDescriptor: 4, displayPath: 'content://documents/test'));
+      document.retire();
+      await drain(document);
+      expect(calls.map((c) => c.method), ['create', 'openFileForWriting', 'publish']);
+    });
+
+    test('a verified file survives session end even when publishing did not complete', () async {
+      final file = queue();
+      await file.prepare(() => prepare('complete.txt'));
+      file.markWritten();
+      file.retire();
+      await drain(file);
+      expect(calls.map((c) => c.method), ['create']);
+    });
 
     test('retries use the same pending item and keep its nested destination', () async {
       final first = await prepare('project/notes.txt');

@@ -17,6 +17,8 @@ Future<({String uri, int fd, bool gallery})> createPendingMediaFile(List<String>
 
 Future<void> publishMediaFile(String uri) => _mediaChannel.invokeMethod<void>('publish', {'uri': uri});
 
+Future<void> discardIncompleteMediaFile(String uri) => _mediaChannel.invokeMethod<void>('discardIncomplete', {'uri': uri});
+
 /// Scans a saved file at an absolute filesystem [path]
 Future<void> scanFileAndroid({required String path}) async {
   try {

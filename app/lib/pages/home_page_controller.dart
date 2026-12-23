@@ -3,9 +3,9 @@ import 'package:localsend_app/model/cross_file.dart';
 import 'package:localsend_app/pages/home_page.dart';
 import 'package:refena_flutter/refena_flutter.dart';
 
-enum MobileStartup { starting, discovering, ready }
+enum TransferStartup { starting, discovering, ready }
 
-final mobileStartupProvider = StateProvider<MobileStartup>((_) => MobileStartup.ready);
+final transferStartupProvider = StateProvider<TransferStartup>((_) => TransferStartup.ready);
 final openingShareProvider = StateProvider<bool>((_) => false);
 
 class HomePageVm {

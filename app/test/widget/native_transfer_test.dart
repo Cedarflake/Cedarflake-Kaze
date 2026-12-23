@@ -320,7 +320,7 @@ Widget workspaceFixture(
   double scale = 1,
   bool animations = true,
   bool liveSelection = false,
-  MobileStartup startup = MobileStartup.ready,
+  TransferStartup startup = TransferStartup.ready,
   bool openingShare = false,
   List<Device>? peers,
   SendNotifier? sender,
@@ -337,11 +337,11 @@ Widget workspaceFixture(
       parentIsolateProvider.overrideWithNotifier((_) => IsolateController(initialState: ParentIsolateState.initial(_SyncState()))),
       persistenceProvider.overrideWithValue(persistence),
       tvProvider.overrideWithValue(false),
-      mobileStartupProvider.overrideWithInitialState((_) => startup),
+      transferStartupProvider.overrideWithInitialState((_) => startup),
       openingShareProvider.overrideWithInitialState((_) => openingShare),
       deviceRawInfoProvider.overrideWithValue(DeviceInfoResult(deviceType: DeviceType.mobile, deviceModel: 'Android', androidSdkInt: 35)),
       if (sender != null) sendProvider.overrideWithNotifier((_) => sender),
-      serverProvider.overrideWithNotifier((_) => startup == MobileStartup.ready ? _Server() : ServerService()),
+      serverProvider.overrideWithNotifier((_) => startup == TransferStartup.ready ? _Server() : ServerService()),
       settingsProvider.overrideWithNotifier((_) => _SettingsService(persistence, destination)),
       localIpProvider.overrideWithNotifier((ref) => _Ips(ref.notifier(settingsProvider))),
       settingsTabControllerProvider.overrideWithNotifier((ref) => _SettingsController(ref)),
@@ -374,20 +374,20 @@ void main() {
   const phones = TargetPlatformVariant({TargetPlatform.android, TargetPlatform.iOS});
 
   testWidgets('a cold start presents the receiver result without waiting for network discovery', (tester) async {
-    final ref = RefenaContainer(overrides: [mobileStartupProvider.overrideWithInitialState((_) => MobileStartup.starting)]);
+    final ref = RefenaContainer(overrides: [transferStartupProvider.overrideWithInitialState((_) => TransferStartup.starting)]);
     addTearDown(ref.disposeContainer);
     tester.binding.resetFirstFrameSent();
     final first = prepareMobileFirstFrame(ref, tester.binding);
     expect(tester.binding.sendFramesToEngine, isFalse);
     await tester.pump(const Duration(milliseconds: 70));
-    ref.notifier(mobileStartupProvider).setState((_) => MobileStartup.discovering);
+    ref.notifier(transferStartupProvider).setState((_) => TransferStartup.discovering);
     await tester.pump();
     await first;
     expect(tester.binding.sendFramesToEngine, isTrue);
   });
 
   testWidgets('a slow receiver cannot block normal launch, and an external share is never deferred', (tester) async {
-    final ref = RefenaContainer(overrides: [mobileStartupProvider.overrideWithInitialState((_) => MobileStartup.starting)]);
+    final ref = RefenaContainer(overrides: [transferStartupProvider.overrideWithInitialState((_) => TransferStartup.starting)]);
     addTearDown(ref.disposeContainer);
     tester.binding.resetFirstFrameSent();
     final slow = prepareMobileFirstFrame(ref, tester.binding);
@@ -406,24 +406,44 @@ void main() {
     tester.view.devicePixelRatio = 1;
     tester.view.physicalSize = const Size(390, 844);
     addTearDown(tester.view.reset);
-    await tester.pumpWidget(workspaceFixture(defaultTargetPlatform, [], startup: MobileStartup.starting, peers: []));
+    await tester.pumpWidget(workspaceFixture(defaultTargetPlatform, [], startup: TransferStartup.starting, peers: []));
     final ref = tester.element(find.byType(TransferWorkspace)).ref;
     expect(find.text(t.general.offline), findsNothing);
     expect(find.text(t.sendTab.noDevices), findsNothing);
     expect(find.text(t.sendTab.ready), findsNothing);
     await tester.pump(const Duration(milliseconds: 499));
     expect(find.byType(LoadingIndicator), findsNothing);
-    ref.notifier(mobileStartupProvider).setState((_) => MobileStartup.discovering);
+    ref.notifier(transferStartupProvider).setState((_) => TransferStartup.discovering);
     await tester.pump(const Duration(milliseconds: 1));
     expect(find.byType(LoadingIndicator), findsOneWidget);
     expect(find.text(t.sendTab.scanning), findsNothing);
     expect(find.text(t.general.offline), findsOneWidget);
     expect(find.text(t.sendTab.noDevices), findsNothing);
-    ref.notifier(mobileStartupProvider).setState((_) => MobileStartup.ready);
+    ref.notifier(transferStartupProvider).setState((_) => TransferStartup.ready);
     await tester.pumpAndSettle();
     expect(find.byType(LoadingIndicator), findsNothing);
     expect(find.text(t.sendTab.noDevices), findsOneWidget);
   }, variant: phones);
+
+  testWidgets('desktop discovery keeps the picker available without declaring an empty result before the scan', (tester) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(1100, 700);
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(workspaceFixture(TargetPlatform.windows, [], startup: TransferStartup.starting, peers: []));
+    final ref = tester.element(find.byType(TransferWorkspace)).ref;
+    expect(find.byType(FileSources), findsOneWidget);
+    expect(find.text(t.sendTab.noDevices), findsNothing);
+    await tester.pump(const Duration(milliseconds: 499));
+    expect(find.byType(LoadingIndicator), findsNothing);
+    ref.notifier(transferStartupProvider).setState((_) => TransferStartup.discovering);
+    await tester.pump(const Duration(milliseconds: 1));
+    expect(find.byType(LoadingIndicator), findsOneWidget);
+    expect(find.text(t.sendTab.noDevices), findsNothing);
+    ref.notifier(transferStartupProvider).setState((_) => TransferStartup.ready);
+    await tester.pumpAndSettle();
+    expect(find.byType(LoadingIndicator), findsNothing);
+    expect(find.text(t.sendTab.noDevices), findsOneWidget);
+  });
 
   testWidgets('slow link preparation animates after the delay and restores the receiver when dismissed', (tester) async {
     tester.view.devicePixelRatio = 1;

@@ -302,7 +302,7 @@ class SendTabInitAction extends AsyncGlobalAction {
 
   @override
   Future<void> reduce() async {
-    if (ref.read(mobileStartupProvider) != MobileStartup.ready) return;
+    if (ref.read(transferStartupProvider) != TransferStartup.ready) return;
     final devices = ref.read(nearbyDevicesProvider).devices;
     if (devices.isEmpty) {
       await dispatchAsync(StartSmartScan());

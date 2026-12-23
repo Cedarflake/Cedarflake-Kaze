@@ -147,7 +147,7 @@ class MainActivity : FlutterActivity() {
         registerContentThumbnails(flutterEngine.dartExecutor.binaryMessenger, "$CHANNEL/thumbnails", applicationContext.contentResolver)
         registerDocumentReader(flutterEngine.dartExecutor.binaryMessenger, "$CHANNEL/documents", applicationContext)
         if (Build.VERSION.SDK_INT >= 29) {
-            registerMediaStore(flutterEngine.dartExecutor.binaryMessenger, "$CHANNEL/media", contentResolver)
+            registerMediaStore(flutterEngine.dartExecutor.binaryMessenger, "$CHANNEL/media", contentResolver, packageName)
         }
         MethodChannel(
             flutterEngine.dartExecutor.binaryMessenger,

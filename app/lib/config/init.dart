@@ -161,7 +161,7 @@ Future<RefenaContainer> preInit(List<String> args) async {
       deviceRawInfoProvider.overrideWithValue(await getDeviceInfo()),
       appArgumentsProvider.overrideWithValue(args),
       tvProvider.overrideWithValue(isTv),
-      if (mobile) mobileStartupProvider.overrideWithInitialState((_) => MobileStartup.starting),
+      if (mobile || defaultTargetPlatform.isKazeDesktop) transferStartupProvider.overrideWithInitialState((_) => TransferStartup.starting),
       if (openingShare) openingShareProvider.overrideWithInitialState((_) => true),
       if (isTv) homePageControllerProvider.overrideWithNotifier((_) => HomePageController(initialTab: HomeTab.receive)),
       dynamicColorsProvider.overrideWithValue(dynamicColors),
@@ -245,11 +245,11 @@ Future<void> postInit(BuildContext context, Ref ref, bool appStart) async {
     _logger.warning('Starting discovery listener failed', e);
   }
 
-  if (ref.read(mobileStartupProvider) == MobileStartup.starting) {
+  if (ref.read(transferStartupProvider) == TransferStartup.starting) {
     // Listen before announcing. A scan from the first widget build would race
     // both the local network permission dialog and the discovery subscription.
-    ref.notifier(mobileStartupProvider).setState((_) => MobileStartup.discovering);
-    unawaited(_firstMobileScan(ref));
+    ref.notifier(transferStartupProvider).setState((_) => TransferStartup.discovering);
+    unawaited(_firstTransferScan(ref));
   }
 
   // ignore: dead_code
@@ -357,13 +357,13 @@ Future<void> postInit(BuildContext context, Ref ref, bool appStart) async {
   await ref.read(persistenceProvider).setWhatsNew(version);
 }
 
-Future<void> _firstMobileScan(Ref ref) async {
+Future<void> _firstTransferScan(Ref ref) async {
   try {
     await ref.global.dispatchAsync(StartSmartScan());
   } catch (error) {
     _logger.warning('Initial discovery failed', error);
   } finally {
-    ref.notifier(mobileStartupProvider).setState((_) => MobileStartup.ready);
+    ref.notifier(transferStartupProvider).setState((_) => TransferStartup.ready);
   }
 }
 

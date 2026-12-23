@@ -51,7 +51,7 @@ Future<void> main(List<String> args) async {
     return;
   }
 
-  unawaited(prepareMobileFirstFrame(container, WidgetsBinding.instance));
+  if (defaultTargetPlatform.isKazeMobile) unawaited(prepareMobileFirstFrame(container, WidgetsBinding.instance));
   runApp(
     RefenaScope.withContainer(
       container: container,
@@ -68,10 +68,10 @@ Future<void> main(List<String> args) async {
 /// don't present a half-populated banner during a normal cold start. A permission
 /// prompt or slow bind should not block the rest of the app.
 Future<void> prepareMobileFirstFrame(Ref ref, RendererBinding binding) async {
-  if (ref.read(mobileStartupProvider) != MobileStartup.starting || ref.read(openingShareProvider)) return;
+  if (ref.read(transferStartupProvider) != TransferStartup.starting || ref.read(openingShareProvider)) return;
   binding.deferFirstFrame();
   try {
-    await ref.stream(mobileStartupProvider).timeout(loadingDelay, onTimeout: (sink) => sink.close()).take(1).drain<void>();
+    await ref.stream(transferStartupProvider).timeout(loadingDelay, onTimeout: (sink) => sink.close()).take(1).drain<void>();
   } finally {
     binding.allowFirstFrame();
   }

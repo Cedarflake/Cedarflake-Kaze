@@ -14,7 +14,7 @@ import 'package:localsend_isolates/src/isolate/dto/send_to_isolate_data.dart';
 import 'package:localsend_isolates/src/task/server/file_saver.dart';
 import 'package:localsend_isolates/src/task/server/http_server.dart';
 import 'package:localsend_isolates/util/android_channel.dart';
-import 'package:localsend_isolates/util/future_queue.dart';
+import 'package:localsend_isolates/util/content_uri_helper.dart';
 import 'package:localsend_isolates/util/rust.dart';
 import 'package:logging/logging.dart';
 import 'package:refena_flutter/refena_flutter.dart';
@@ -364,17 +364,8 @@ class _ReceiveSession {
   /// files of the session.
   final Set<String> createdDirectories = {};
 
-  /// One queue per file ID, so that uploads of the same file do not overlap.
-  ///
-  /// A sender may upload the same file again after it was rejected because of
-  /// a checksum mismatch. Both attempts write to the same [targets] entry.
-  final Map<String, FutureQueue> uploads = {};
-
-  /// The destination of each file of this session, by file ID.
-  ///
-  /// Remembered so that another attempt at the same file overwrites it instead
-  /// of being saved next to it under a numbered name.
-  final Map<String, FileSaveTarget> targets = {};
+  /// Each file has its own queue and reuses its destination for retries.
+  final Map<String, FileSaveQueue> uploads = {};
 
   _ReceiveSession(this.config);
 }
@@ -383,7 +374,19 @@ class _ReceiveSession {
 final _receiveSessionProvider = Provider((ref) => _ReceiveSessionHolder());
 
 class _ReceiveSessionHolder {
-  _ReceiveSession? session;
+  _ReceiveSession? _session;
+
+  _ReceiveSession? get session => _session;
+
+  set session(_ReceiveSession? next) {
+    final previous = _session;
+    _session = next;
+    if (previous != null && ContentUriHelper.isDownloadsCollection(previous.config.destinationDirectory)) {
+      for (final queue in previous.uploads.values) {
+        queue.retire();
+      }
+    }
+  }
 }
 
 Future<void> setupHttpServerIsolate(
@@ -490,7 +493,7 @@ Future<void> setupHttpServerIsolate(
                   // see [_ReceiveSession.uploads].
                   final queue = session.uploads.putIfAbsent(
                     fileId,
-                    () => FutureQueue(onError: (e, st) => _logger.severe('Unexpected error while receiving file $fileId', e, st)),
+                    () => FileSaveQueue(onError: (e, st) => _logger.severe('Unexpected error while receiving file $fileId', e, st)),
                   );
                   queue.add(() async {
                     emit(
@@ -653,22 +656,19 @@ Future<void> _handleFileUpload({
 
   _logger.info('Saving ${dartFile.fileName}');
 
+  final queue = session.uploads[fileId]!;
   final FileSaveTarget target;
   try {
-    // A previous attempt at this file already picked a destination, which this
-    // attempt overwrites instead of creating a numbered version.
-    final previous = session.targets[fileId];
-    target = previous != null
-        ? await reopenFileSaveTarget(previous)
-        : await prepareFileSaveTarget(
-            destinationDirectory: config.destinationDirectory,
-            cacheDirectory: config.cacheDirectory,
-            fileName: desiredName,
-            saveToGallery: shouldSaveToGallery,
-            createdDirectories: session.createdDirectories,
-            androidSdkInt: config.androidSdkInt,
-          );
-    session.targets[fileId] = target;
+    target = await queue.prepare(
+      () => prepareFileSaveTarget(
+        destinationDirectory: config.destinationDirectory,
+        cacheDirectory: config.cacheDirectory,
+        fileName: desiredName,
+        saveToGallery: shouldSaveToGallery,
+        createdDirectories: session.createdDirectories,
+        androidSdkInt: config.androidSdkInt,
+      ),
+    );
   } catch (e, st) {
     _logger.severe('Failed to prepare save target', e, st);
 
@@ -705,13 +705,13 @@ Future<void> _handleFileUpload({
       );
     }
   } catch (e, st) {
-    // The incomplete file is kept: a retry of this file overwrites it, and
-    // otherwise it stays behind as the partial file of a failed transfer.
+    // A retry can still reopen this target until the session is retired.
     _logger.severe('Failed to save file', e, st);
     emitFailed(e);
     return;
   }
 
+  queue.markWritten();
   try {
     String? filePath;
     bool savedToGallery = false;

@@ -2,6 +2,7 @@ package org.localsend.localsend_app
 
 import android.annotation.TargetApi
 import android.content.ContentResolver
+import android.content.ContentUris
 import android.content.ContentValues
 import android.net.Uri
 import android.os.Environment
@@ -14,7 +15,7 @@ import io.flutter.plugin.common.StandardMethodCodec
 import java.util.Locale
 
 @TargetApi(29)
-internal fun registerMediaStore(messenger: BinaryMessenger, channel: String, resolver: ContentResolver) {
+internal fun registerMediaStore(messenger: BinaryMessenger, channel: String, resolver: ContentResolver, owner: String) {
     MethodChannel(messenger, channel, StandardMethodCodec.INSTANCE, messenger.makeBackgroundTaskQueue())
         .setMethodCallHandler { call, result ->
             try {
@@ -29,6 +30,24 @@ internal fun registerMediaStore(messenger: BinaryMessenger, channel: String, res
                         require(uri.scheme == ContentResolver.SCHEME_CONTENT && uri.authority == MediaStore.AUTHORITY)
                         val values = ContentValues().apply { put(MediaColumns.IS_PENDING, 0) }
                         check(resolver.update(uri, values, null, null) == 1) { "Could not publish the received file" }
+                        result.success(null)
+                    }
+                    "discardIncomplete" -> {
+                        val uri = Uri.parse(requireNotNull(call.argument<String>("uri")))
+                        val id = ContentUris.parseId(uri)
+                        val volume = MediaStore.VOLUME_EXTERNAL_PRIMARY
+                        val collections = listOf(
+                            MediaStore.Downloads.getContentUri(volume),
+                            MediaStore.Images.Media.getContentUri(volume),
+                            MediaStore.Video.Media.getContentUri(volume)
+                        )
+                        require(id > 0 && collections.any { ContentUris.withAppendedId(it, id) == uri })
+                        // Check ownership and pending status in the same operation as deletion.
+                        resolver.delete(
+                            uri,
+                            "${MediaColumns.IS_PENDING} = 1 AND ${MediaColumns.OWNER_PACKAGE_NAME} = ?",
+                            arrayOf(owner)
+                        )
                         result.success(null)
                     }
                     else -> result.notImplemented()

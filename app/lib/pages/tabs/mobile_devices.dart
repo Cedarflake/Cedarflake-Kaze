@@ -104,7 +104,7 @@ class _DeviceChoices extends StatelessWidget {
     final theme = Theme.of(context);
     final labels = t.sendTab.mobile;
     final composing = onPick != null;
-    final initialScan = context.watch(mobileStartupProvider) != MobileStartup.ready;
+    final initialScan = context.watch(transferStartupProvider) != TransferStartup.ready;
     void select(Device device) {
       if (composing) {
         targets.value = [device];

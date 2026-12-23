@@ -32,7 +32,7 @@ class ReceiverStatusButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final online = context.watch(serverProvider.select((state) => state != null));
-    final starting = !online && context.watch(mobileStartupProvider) == MobileStartup.starting;
+    final starting = !online && context.watch(transferStartupProvider) == TransferStartup.starting;
     final status = starting
         ? ''
         : online

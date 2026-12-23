@@ -7,6 +7,7 @@ import 'package:localsend_isolates/rust/api/filename.dart' as rust_filename;
 import 'package:localsend_isolates/util/android_channel.dart' as android_channel;
 import 'package:localsend_isolates/util/content_uri_helper.dart';
 import 'package:localsend_isolates/util/file_path_helper.dart';
+import 'package:localsend_isolates/util/future_queue.dart';
 import 'package:logging/logging.dart';
 import 'package:path/path.dart' as p;
 
@@ -35,6 +36,34 @@ class FileSaveTarget {
     required this.displayPath,
     this.mediaStoreGallery,
   });
+}
+
+/// Serializes attempts at one file, and retires their destination only after
+/// the last writer has released it. A session can end during any of these steps.
+class FileSaveQueue extends FutureQueue {
+  FileSaveQueue({required super.onError});
+
+  FileSaveTarget? _target;
+
+  Future<FileSaveTarget> prepare(Future<FileSaveTarget> Function() create) async {
+    final previous = _target;
+    final target = previous == null ? await create() : await reopenFileSaveTarget(previous);
+    _target = target;
+    return target;
+  }
+
+  // The verified copy must survive even if publishing it subsequently fails.
+  void markWritten() => _target = null;
+
+  void retire() {
+    add(() async {
+      final target = _target;
+      _target = null;
+      if (target != null && target.mediaStoreGallery != null) {
+        await android_channel.discardIncompleteMediaFile(target.displayPath);
+      }
+    });
+  }
 }
 
 /// Prepares the destination for an incoming file with [fileName].
