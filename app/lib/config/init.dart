@@ -297,14 +297,9 @@ Future<void> postInit(BuildContext context, Ref ref, bool appStart) async {
     }
     await _sharedMediaSubscription?.cancel();
     _sharedMediaSubscription = AndroidShare.listen()
-        .asyncMap((share) async {
-          if (share == null) {
-            ref.notifier(openingShareProvider).setState((_) => true);
-            return;
-          }
-          await ref.global.dispatchAsync(HandleAndroidShareAction(share, asSheet: !ref.read(tvProvider)));
-          ref.notifier(openingShareProvider).setState((_) => false);
-          if (share.skipped > 0 && context.mounted) {
+        .asyncMap((event) async {
+          await handleAndroidShareEvent(ref, event);
+          if (event is AndroidShare && event.skipped > 0 && context.mounted) {
             context.showSnackBar(t.sendTab.shareFailed);
           }
         })
@@ -370,6 +365,20 @@ Future<void> _firstMobileScan(Ref ref) async {
   } finally {
     ref.notifier(mobileStartupProvider).setState((_) => MobileStartup.ready);
   }
+}
+
+Future<void> handleAndroidShareEvent(Ref ref, AndroidShareEvent event) async {
+  switch (event) {
+    case AndroidShareSignal.reading:
+      ref.notifier(openingShareProvider).setState((_) => true);
+      return;
+    case AndroidShareSignal.home:
+      final home = ref.read(homePageControllerProvider);
+      if (home.sharedFiles != null) home.changeTab(HomeTab.send);
+    case AndroidShare():
+      await ref.global.dispatchAsync(HandleAndroidShareAction(event, asSheet: !ref.read(tvProvider)));
+  }
+  ref.notifier(openingShareProvider).setState((_) => false);
 }
 
 class HandleAndroidShareAction extends AsyncGlobalAction {

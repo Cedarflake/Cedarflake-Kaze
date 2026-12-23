@@ -8,6 +8,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:localsend_app/config/init.dart';
 import 'package:localsend_app/config/theme.dart';
 import 'package:localsend_app/gen/strings.g.dart';
+import 'package:localsend_app/main.dart' show prepareMobileFirstFrame;
 import 'package:localsend_app/model/cross_file.dart';
 import 'package:localsend_app/model/persistence/color_mode.dart';
 import 'package:localsend_app/model/persistence/quick_save_mode.dart';
@@ -56,6 +57,7 @@ import 'package:localsend_app/util/native/cross_file_converters.dart';
 import 'package:localsend_app/util/native/directories.dart';
 import 'package:localsend_app/util/native/file_picker.dart';
 import 'package:localsend_app/util/native/open_folder.dart';
+import 'package:localsend_app/util/native/platform_check.dart';
 import 'package:localsend_app/util/ui/plugin_material.dart';
 import 'package:localsend_app/widget/animations/kaze_motion.dart';
 import 'package:localsend_app/widget/file_thumbnail.dart';
@@ -359,6 +361,35 @@ Widget workspaceFixture(
 void main() {
   const phones = TargetPlatformVariant({TargetPlatform.android, TargetPlatform.iOS});
 
+  testWidgets('a cold start presents the receiver result without waiting for network discovery', (tester) async {
+    final ref = RefenaContainer(overrides: [mobileStartupProvider.overrideWithInitialState((_) => MobileStartup.starting)]);
+    addTearDown(ref.disposeContainer);
+    tester.binding.resetFirstFrameSent();
+    final first = prepareMobileFirstFrame(ref, tester.binding);
+    expect(tester.binding.sendFramesToEngine, isFalse);
+    await tester.pump(const Duration(milliseconds: 70));
+    ref.notifier(mobileStartupProvider).setState((_) => MobileStartup.discovering);
+    await tester.pump();
+    await first;
+    expect(tester.binding.sendFramesToEngine, isTrue);
+  });
+
+  testWidgets('a slow receiver cannot block normal launch, and an external share is never deferred', (tester) async {
+    final ref = RefenaContainer(overrides: [mobileStartupProvider.overrideWithInitialState((_) => MobileStartup.starting)]);
+    addTearDown(ref.disposeContainer);
+    tester.binding.resetFirstFrameSent();
+    final slow = prepareMobileFirstFrame(ref, tester.binding);
+    await tester.pump(const Duration(milliseconds: 499));
+    expect(tester.binding.sendFramesToEngine, isFalse);
+    await tester.pump(const Duration(milliseconds: 1));
+    await slow;
+    expect(tester.binding.sendFramesToEngine, isTrue);
+    tester.binding.resetFirstFrameSent();
+    ref.notifier(openingShareProvider).setState((_) => true);
+    await prepareMobileFirstFrame(ref, tester.binding);
+    expect(tester.binding.sendFramesToEngine, isTrue);
+  });
+
   testWidgets('mobile startup does not report offline or no peers before the corresponding result', (tester) async {
     tester.view.devicePixelRatio = 1;
     tester.view.physicalSize = const Size(390, 844);
@@ -476,12 +507,54 @@ void main() {
           for (final text in ['A', 'B']) {
             events.success('reading');
             events.success({'text': text, 'files': [], 'skipped': 0});
+            if (text == 'A') events.success('home');
           }
         },
       ),
     );
-    final seen = await AndroidShare.listen().map((share) => share?.text).take(4).toList().timeout(const Duration(seconds: 5));
-    expect(seen, [null, 'A', null, 'B']);
+    final seen = await AndroidShare.listen()
+        .map((event) => event is AndroidShare ? event.text : event)
+        .take(5)
+        .toList()
+        .timeout(const Duration(seconds: 5));
+    expect(seen, [AndroidShareSignal.reading, 'A', AndroidShareSignal.home, AndroidShareSignal.reading, 'B']);
+  });
+
+  testWidgets('opening the launcher discards only the external share, including a pending read', (tester) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(390, 844);
+    addTearDown(tester.view.reset);
+    const channel = MethodChannel('org.localsend.localsend_app/localsend');
+    final calls = <String>[];
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(channel, (call) async {
+      calls.add(call.method);
+      return null;
+    });
+    await tester.pumpWidget(workspaceFixture(TargetPlatform.android, [], liveSelection: true));
+    await tester.pumpAndSettle();
+    final ref = tester.element(find.byType(TransferWorkspace)).ref;
+    ref.redux(selectedSendingFilesProvider).dispatch(AddMessageAction(message: 'My own draft'));
+    await tester.pumpAndSettle();
+    await handleAndroidShareEvent(ref, AndroidShareSignal.reading);
+    await tester.pump(const Duration(milliseconds: 50));
+    await handleAndroidShareEvent(ref, AndroidShareSignal.home);
+    await tester.pumpAndSettle();
+    expect(find.text('My own draft'), findsOneWidget);
+    for (final width in [390.0, 960.0]) {
+      tester.view.physicalSize = Size(width, 780);
+      await handleAndroidShareEvent(ref, AndroidShareSignal.reading);
+      await handleAndroidShareEvent(ref, AndroidShare.fromMap({'text': 'external photo', 'files': [], 'skipped': 0}));
+      await tester.pumpAndSettle();
+      expect(find.text('external photo'), findsOneWidget);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+      await handleAndroidShareEvent(ref, AndroidShareSignal.home);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      await tester.pumpAndSettle();
+      expect(find.byType(BottomSheet), findsNothing);
+      expect(find.text('My own draft'), findsOneWidget);
+      expect(ref.read(homePageControllerProvider).sharedFiles, isNull);
+      expect(calls, isEmpty);
+    }
   });
 
   testWidgets('short share preparation keeps a warm draft and restores its page without flashing', (tester) async {
@@ -950,7 +1023,7 @@ void main() {
       for (var i = 0; i < 19; i++)
         ReceiveHistoryEntry(
           id: 'file-$i',
-          batchId: i == 18 ? null : 'batch-$i',
+          batchId: 'batch-$i',
           fileName: 'receipt-$i.pdf',
           fileType: FileType.other,
           path: null,
@@ -978,11 +1051,78 @@ void main() {
     expect(tester.getCenter(last), location);
     await tester.tap(last);
     await tester.pumpAndSettle();
-    await tester.element(find.text('receipt-18.pdf')).redux(receiveHistoryProvider).dispatchAsync(RemoveHistoryEntryAction('file-18'));
+    await tester
+        .element(find.text('receipt-18.pdf'))
+        .redux(receiveHistoryProvider)
+        .dispatchAsync(RemoveHistoryEntryAction('file-18', batchId: 'batch-18'));
     await tester.pumpAndSettle();
     expect(find.text('receipt-18.pdf'), findsNothing);
     expect(find.text(t.receiveHistoryPage.batchCount(n: 18)), findsOneWidget);
   }, variant: phones);
+
+  testWidgets('earlier receipts open separately and a failed file dialog dismisses only itself', (tester) async {
+    await prepareHistory(tester);
+    final platform = defaultTargetPlatform;
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = platform.isKazeDesktop ? const Size(1050, 700) : const Size(390, 740);
+    addTearDown(tester.view.reset);
+    const channel = MethodChannel('open_file');
+    final attempts = <String>[];
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(channel, (call) async {
+      attempts.add(call.arguments['file_path'] as String);
+      return '{"type":-2,"message":"missing"}';
+    });
+    final history = [
+      for (var i = 0; i < 4; i++)
+        ReceiveHistoryEntry(
+          id: 'file-$i',
+          batchId: i < 2 ? 'batch' : null,
+          fileName: 'test-$i.pdf',
+          fileType: FileType.other,
+          path: 'test-$i.pdf',
+          savedToGallery: false,
+          isMessage: false,
+          fileSize: 140,
+          senderAlias: 'Sender',
+          timestamp: DateTime.utc(2026),
+        ),
+    ];
+    await tester.pumpWidget(SDTFScope(child: workspaceFixture(platform, [], history: history)));
+    await tester.pumpAndSettle();
+    final labels = t.receiveHistoryPage;
+    await tester.tap(platform.isKazeDesktop ? find.text(labels.title) : find.byTooltip(labels.title));
+    await tester.pumpAndSettle();
+    expect(find.text(labels.batchCount(n: 1)), findsOneWidget);
+    expect(find.textContaining(labels.itemCount(n: 2)), findsOneWidget);
+    await tester.tap(find.text(labels.earlier));
+    await tester.pumpAndSettle();
+    final ref = tester.element(find.text('test-2.pdf')).ref;
+    for (final i in [2, 3]) {
+      await tester.tap(find.text('test-$i.pdf'));
+      await tester.pumpAndSettle();
+      expect(find.text(t.dialogs.cannotOpenFile.title), findsOneWidget);
+      await tester.tap(find.text(t.general.close));
+      await tester.pumpAndSettle();
+      expect(find.text(t.dialogs.cannotOpenFile.title), findsNothing);
+      expect(find.text('test-2.pdf').hitTestable(), findsOneWidget);
+      expect(ref.read(receiveHistoryProvider), history);
+    }
+    expect(attempts, ['test-2.pdf', 'test-3.pdf']);
+    for (final i in [2, 3]) {
+      await tester.tap(find.text('test-$i.pdf'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(labels.entryActions.deleteFromHistory));
+      await tester.pumpAndSettle();
+      expect(find.text(t.dialogs.cannotOpenFile.title), findsNothing);
+      expect(find.text('test-$i.pdf'), findsNothing);
+    }
+    expect(find.text(labels.earlier), findsNothing);
+    expect(find.text(labels.batchCount(n: 1)), findsOneWidget);
+    await tester.tap(find.text('Sender'));
+    await tester.pumpAndSettle();
+    expect(find.text('test-0.pdf'), findsOneWidget);
+    expect(find.text('test-1.pdf'), findsOneWidget);
+  }, variant: TargetPlatformVariant.all(excluding: {TargetPlatform.fuchsia}));
 
   testWidgets('only the current batch appears in the workspace while the rail keeps earlier receipts', (tester) async {
     await prepareHistory(tester);
@@ -1334,10 +1474,16 @@ void main() {
     tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(channel, (call) async {
       expect(call.method, 'pickFiles');
       filters.add(call.arguments['mimeType'] as String);
+      return [_document['uri']];
+    });
+    const reader = MethodChannel('org.localsend.localsend_app/localsend/documents');
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(reader, (call) async {
+      expect(call.method, 'readFiles');
+      expect(call.arguments, [_document['uri']]);
       return [_document];
     });
-    final result = await pickFilesAndroid(mimeType: 'audio/*');
-    expect(result!.single.lastModified, _timestamp);
+    final result = await readFilesAndroid((await pickFilesAndroid(mimeType: 'audio/*'))!);
+    expect(result.single.lastModified, _timestamp);
     await pickFilesAndroid();
     expect(filters, ['audio/*', '*/*']);
   });
@@ -1997,22 +2143,30 @@ void main() {
     tester.view.physicalSize = const Size(390, 844);
     addTearDown(tester.view.reset);
     const channel = MethodChannel('org.localsend.localsend_app/localsend');
-    const tree = 'content://com.android.externalstorage.documents/tree/primary%3AProject';
+    const tree = 'content://com.android.providers.downloads.documents/tree/msd%3A905';
     var picks = 0;
     tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(channel, (call) async {
       if (call.method == 'pickFiles') {
         if (++picks == 2) throw PlatformException(code: 'CANCELED');
+        return [_document['uri']];
+      }
+      expect(call.method, 'pickDirectory');
+      return tree;
+    });
+    const reader = MethodChannel('org.localsend.localsend_app/localsend/documents');
+    var directories = 0;
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(reader, (call) async {
+      if (call.method == 'readFiles') {
         return [
           {..._document, 'name': 'notes.txt'},
         ];
       }
-      expect(call.method, 'pickDirectory');
-      return {
-        'directoryUri': tree,
-        'files': [
-          {..._document, 'name': 'test.pdf', 'uri': '$tree/document/primary%3AProject%2Ftest.pdf'},
-        ],
-      };
+      expect(call.method, 'readDirectory');
+      expect(call.arguments, tree);
+      if (++directories == 2) return [];
+      return [
+        {..._document, 'name': 'Project/Part A/test.pdf', 'uri': '$tree/document/msf%3A908'},
+      ];
     });
     await tester.pumpWidget(workspaceFixture(TargetPlatform.android, [], liveSelection: true));
     await tester.pumpAndSettle();
@@ -2025,7 +2179,15 @@ void main() {
       expect(find.byType(BottomSheet), findsOneWidget);
     }
     expect(picks, 2);
-    expect(ref.read(selectedSendingFilesProvider).map((file) => file.name), ['notes.txt', 'Project/test.pdf']);
+    await tester.tap(find.text(t.sendTab.mobile.folder));
+    await tester.pumpAndSettle();
+    expect(find.text(t.sendTab.mobile.emptyFolder), findsOneWidget);
+    await tester.tap(find.text(t.general.close));
+    await tester.pumpAndSettle();
+    expect(find.byType(BottomSheet), findsOneWidget);
+    final files = ref.read(selectedSendingFilesProvider);
+    expect(files.map((file) => file.name), ['notes.txt', 'Project/Part A/test.pdf']);
+    expect(files.last.path, '$tree/document/msf%3A908');
   });
 
   testWidgets('short phone windows pair content with recipients and preserve the draft on rotation', (tester) async {

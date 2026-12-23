@@ -146,7 +146,12 @@ integration or default receive folder as a side effect of testing.
   exercise both Explorer actions with Kaze closed and already running in an isolated environment.
 - On Android and iOS, choose the intended device with `flutter devices` and run `flutter run -d <device-id>`
   from `app/`. Check compact touch targets, system Back, the picker and incoming shares.
-  On Android, dismiss a cold gallery share and check that Recents contains no Kaze card.
+  On Android, cold-start with no process, service or recent task. With a reachable peer,
+  check the first frames for a missing receiver label or a premature empty device list.
+  Try an empty folder, cancel the picker, then select a folder with nested files.
+  Dismiss a cold gallery share and check that Recents contains no Kaze card.
+  Repeat with an in-app draft, leave the share open and switch to Recents. Tap the
+  launcher icon and verify that only the original draft remains.
   Open Kaze from the launcher and share again. Its single home card should remain, and
   a background send should continue when the sheet closes.
   On Android tablets and iPads, rotate and resize the window across the

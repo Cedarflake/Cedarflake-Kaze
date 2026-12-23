@@ -91,7 +91,37 @@ class _MobileDevicesPageState extends State<MobileDevicesPage> {
     final navigator = Navigator.of(context);
     // Only dismiss pickers owned by the nested phone navigator.
     navigator.popUntil((route) => route.isFirst);
-    await showTransferSheet<void>(context, _SharePanel(files: files), minimumBottom: 12);
+    ModalRoute<void>? sheet;
+    void dismissSupersededShare() {
+      final route = sheet;
+      if (route == null || !route.isActive || !navigator.mounted) return;
+      navigator.popUntil((candidate) => candidate == route || candidate.isFirst);
+      if (route.isActive) navigator.removeRoute(route);
+    }
+
+    // A launcher request can arrive while Android has stopped producing frames.
+    // Drop the external sheet before resuming, without popping the user's draft.
+    final subscription = context.ref.stream(homePageControllerProvider).listen((event) {
+      if (identical(event.prev.sharedFiles, files) && event.next.sharedFiles == null) dismissSupersededShare();
+    });
+    try {
+      await showTransferSheet<void>(
+        context,
+        Builder(
+          builder: (sheetContext) {
+            sheet = ModalRoute.of<void>(sheetContext);
+            if (!mounted || !_ownsShare(files)) {
+              WidgetsBinding.instance.addPostFrameCallback((_) => dismissSupersededShare());
+              return const SizedBox.shrink();
+            }
+            return _SharePanel(files: files);
+          },
+        ),
+        minimumBottom: 12,
+      );
+    } finally {
+      unawaited(subscription.cancel());
+    }
     if (!mounted || !_ownsShare(files)) return;
     if (Theme.of(context).platform == TargetPlatform.android && !Navigator.of(context, rootNavigator: true).canPop()) {
       await AndroidShare.returnToSource();
@@ -153,6 +183,7 @@ class _MobileDevicesPageState extends State<MobileDevicesPage> {
   Widget build(BuildContext context) {
     final home = context.watch(homePageControllerProvider);
     final incoming = home.sharedFiles;
+    if (incoming == null) _presented = null;
     if (incoming != null && !identical(incoming, _presented)) {
       _presented = incoming;
       WidgetsBinding.instance.addPostFrameCallback((_) => _showShare(incoming));

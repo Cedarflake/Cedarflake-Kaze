@@ -1,6 +1,7 @@
 // Modified by Cedarflake for Kaze: retain complete receive batches.
 import 'dart:async';
 
+import 'package:collection/collection.dart';
 import 'package:localsend_app/model/persistence/receive_history_entry.dart';
 import 'package:localsend_app/provider/persistence_provider.dart';
 import 'package:localsend_isolates/model/file_type.dart';
@@ -8,20 +9,13 @@ import 'package:refena_flutter/refena_flutter.dart';
 import 'package:uuid/uuid.dart';
 
 const _maxHistoryBatches = 30;
+const _maxUnbatchedEntries = 30;
 const _maxPreviewEntries = 30;
 
-/// Older receipts have no batch identifier, so each remains a separate transfer.
-Iterable<List<ReceiveHistoryEntry>> historyBatches(Iterable<ReceiveHistoryEntry> entries) sync* {
-  var batch = <ReceiveHistoryEntry>[];
-  for (final entry in entries) {
-    if (batch.isNotEmpty && (entry.batchId == null || entry.batchId != batch.first.batchId)) {
-      yield batch;
-      batch = [];
-    }
-    batch.add(entry);
-  }
-  if (batch.isNotEmpty) yield batch;
-}
+/// Only recorded session boundaries count as transfers. Older entries have
+/// neither a batch identifier nor enough information to reconstruct one.
+Iterable<List<ReceiveHistoryEntry>> historyBatches(Iterable<ReceiveHistoryEntry> entries) =>
+    entries.where((entry) => entry.batchId != null).groupListsBy((entry) => entry.batchId).values;
 
 /// The transfer page only shows the latest batch received during this run.
 /// Keep the session key out of the persisted, cross-session history.
@@ -140,8 +134,10 @@ class AddHistoryEntryAction extends _HistoryUpdate {
       ),
       if (sameBatch)
         ...state.where((e) => e.batchId != batchId || e.id != entryId)
-      else
-        ...historyBatches(state).take(_maxHistoryBatches - 1).expand((batch) => batch),
+      else ...[
+        ...historyBatches(state).take(batchId == null ? _maxHistoryBatches : _maxHistoryBatches - 1).expand((batch) => batch),
+        ...state.where((entry) => entry.batchId == null).take(batchId == null ? _maxUnbatchedEntries - 1 : _maxUnbatchedEntries),
+      ],
     ];
     await notifier._persistence.setReceiveHistory(updated);
     if (sessionId != null) notifier._batch?.record(sessionId!, updated.first);

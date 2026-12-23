@@ -1,3 +1,4 @@
+// Modified by Cedarflake for Kaze: dismiss only the notice inside nested navigation.
 import 'package:localsend_app/gen/strings.g.dart';
 import 'package:localsend_app/util/native/platform_check.dart';
 import 'package:localsend_app/widget/dialogs/custom_bottom_sheet.dart';
@@ -11,12 +12,12 @@ class QuickSaveFromFavoritesNotice extends StatelessWidget {
     if (checkPlatformIsDesktop()) {
       await showDialog(
         context: context,
-        builder: (_) => AlertDialog(
+        builder: (dialog) => AlertDialog(
           title: Text(t.dialogs.quickSaveFromFavoritesNotice.title),
           content: Text(t.dialogs.quickSaveFromFavoritesNotice.content.join('\n')),
           actions: [
             TextButton(
-              onPressed: () => context.pop(),
+              onPressed: () => Navigator.of(dialog).pop(),
               child: Text(t.general.close),
             ),
           ],
@@ -34,7 +35,7 @@ class QuickSaveFromFavoritesNotice extends StatelessWidget {
       description: t.dialogs.quickSaveFromFavoritesNotice.content.join('\n'),
       child: Center(
         child: ElevatedButton(
-          onPressed: () => context.popUntilRoot(),
+          onPressed: () => Navigator.of(context).pop(),
           child: Text(t.general.close),
         ),
       ),

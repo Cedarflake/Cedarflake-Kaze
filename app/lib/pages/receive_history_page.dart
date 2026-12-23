@@ -71,6 +71,8 @@ class _HistoryList extends StatelessWidget {
     Translations.of(context);
     final entries = context.watch(receiveHistoryProvider);
     final batches = historyBatches(entries).toList();
+    final earlier = entries.where((entry) => entry.batchId == null).toList();
+    final groups = [...batches, if (earlier.isNotEmpty) earlier];
     final canOpenFolder = !checkPlatform([TargetPlatform.iOS]);
     Future<void> openDestination() async {
       try {
@@ -107,13 +109,13 @@ class _HistoryList extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             spacing: 2,
             children: [
-              for (final (index, batch) in batches.indexed)
+              for (final (index, batch) in groups.indexed)
                 Material(
-                  key: PageStorageKey(batch.first.batchId ?? (batch.first.id, batch.first.timestamp, index)),
+                  key: PageStorageKey(batch.first.batchId ?? 'earlier'),
                   color: theme.colorScheme.surfaceContainerLow,
                   borderRadius: BorderRadius.vertical(
                     top: Radius.circular(index == 0 ? 16 : 4),
-                    bottom: Radius.circular(index == batches.length - 1 ? 16 : 4),
+                    bottom: Radius.circular(index == groups.length - 1 ? 16 : 4),
                   ),
                   clipBehavior: Clip.antiAlias,
                   child: _batch(context, batch),
@@ -139,10 +141,22 @@ class _HistoryList extends StatelessWidget {
 
   Widget _batch(BuildContext context, List<ReceiveHistoryEntry> batch) {
     final latest = batch.first;
+    final earlier = latest.batchId == null;
     final theme = Theme.of(context);
     return ListTile(
-      leading: Icon(latest.isMessage ? Symbols.chat_rounded : Symbols.south_west_rounded),
-      title: Text(latest.senderAlias, maxLines: 1, overflow: TextOverflow.ellipsis, style: theme.textTheme.titleMedium),
+      leading: Icon(
+        earlier
+            ? Symbols.history_rounded
+            : latest.isMessage
+            ? Symbols.chat_rounded
+            : Symbols.south_west_rounded,
+      ),
+      title: Text(
+        earlier ? t.receiveHistoryPage.earlier : latest.senderAlias,
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+        style: theme.textTheme.titleMedium,
+      ),
       subtitle: Text(
         _batchSummary(context, batch),
         style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant),
@@ -156,6 +170,7 @@ class _HistoryList extends StatelessWidget {
 String _batchSummary(BuildContext context, List<ReceiveHistoryEntry> batch) {
   final latest = batch.first;
   final total = batch.fold<int>(0, (sum, item) => sum + item.fileSize);
+  if (latest.batchId == null) return '${t.receiveHistoryPage.itemCount(n: batch.length)} · ${total.asReadableFileSize}';
   final kind = latest.isMessage ? t.sendTab.picker.text : t.progressPage.fileCount(n: batch.length);
   return [kind, total.asReadableFileSize, latest.timestampString(context)].join(' · ');
 }
@@ -168,7 +183,7 @@ class _HistoryDetail extends StatelessWidget {
   Widget build(BuildContext context) {
     Translations.of(context);
     final entries = context.watch(receiveHistoryProvider);
-    final batch = entries.where((item) => receipt.batchId == null ? item == receipt : item.batchId == receipt.batchId).toList();
+    final batch = entries.where((item) => item.batchId == receipt.batchId).toList();
     if (batch.isEmpty) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (context.mounted && ModalRoute.isCurrentOf(context) == true) Navigator.of(context).pop();
@@ -179,7 +194,7 @@ class _HistoryDetail extends StatelessWidget {
     return Scaffold(
       appBar: AppBar(
         leading: const BackButton(),
-        title: Text(receipt.senderAlias, maxLines: 1, overflow: TextOverflow.ellipsis),
+        title: Text(receipt.batchId == null ? t.receiveHistoryPage.earlier : receipt.senderAlias, maxLines: 1, overflow: TextOverflow.ellipsis),
       ),
       body: SafeArea(
         top: false,
@@ -309,7 +324,14 @@ class _HistoryDetail extends StatelessWidget {
                       overflow: TextOverflow.fade,
                       softWrap: false,
                     ),
-                    Text(entry.fileSize.asReadableFileSize, style: caption),
+                    Text(
+                      [
+                        if (entry.batchId == null) entry.senderAlias,
+                        entry.fileSize.asReadableFileSize,
+                        if (entry.batchId == null) entry.timestampString(context),
+                      ].join(' · '),
+                      style: caption,
+                    ),
                   ],
                 ),
               ),

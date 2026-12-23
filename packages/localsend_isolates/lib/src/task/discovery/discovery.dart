@@ -1,3 +1,4 @@
+// Modified by Cedarflake for Kaze: coordinate the first scan with listener startup.
 import 'dart:async';
 
 import 'package:localsend_isolates/constants.dart';
@@ -21,10 +22,13 @@ final discoveryProvider = Provider((ref) {
 /// of devices all live on the Rust side. This service configures it from the
 /// [syncProvider] state and maps every observation to a [DiscoveryEvent].
 class DiscoveryService {
-  DiscoveryService(this._ref);
+  DiscoveryService(this._ref, {this._open = _openDiscovery});
 
   final Ref _ref;
+  final Future<RsDiscovery> Function(SyncState) _open;
   RsDiscovery? _discovery;
+  Future<RsDiscovery>? _opening;
+  bool _scanQueued = false;
   Completer<void> _retryCompleter = Completer();
   bool _listening = false;
 
@@ -52,6 +56,40 @@ class DiscoveryService {
     return events.stream;
   }
 
+  static Future<RsDiscovery> _openDiscovery(SyncState state) => startDiscovery(
+    group: state.multicastGroup,
+    port: state.port,
+    networkWhitelist: state.networkWhitelist,
+    networkBlacklist: state.networkBlacklist,
+    alias: state.alias,
+    version: protocolVersion,
+    deviceModel: state.deviceInfo.deviceModel,
+    deviceType: state.deviceInfo.deviceType.toRust(),
+    fingerprint: state.securityContext.certificateHash,
+    protocol: state.protocol.toRust(),
+    download: state.download,
+    certPem: state.securityContext.certificate,
+    privateKeyPem: state.securityContext.privateKey,
+    timeoutMs: BigInt.from(state.discoveryTimeout),
+  );
+
+  Future<RsDiscovery> _bind(SyncState state) async {
+    final discovery = await _open(state);
+    try {
+      final multicastError = await discovery.multicastError();
+      if (multicastError != null) {
+        _logger.warning('Discovery runs without multicast (group: ${state.multicastGroup}, port: ${state.port}): $multicastError');
+      }
+      if (!_ref.read(syncProvider).serverRunning) {
+        await discovery.setAnswerAnnouncements(answer: false);
+      }
+      return discovery;
+    } catch (_) {
+      await discovery.stop();
+      rethrow;
+    }
+  }
+
   Future<void> _runListener(StreamController<DiscoveryEvent> events) async {
     // Announcements are only answered while the server runs: the answer would
     // advertise an HTTP port that nobody listens on otherwise.
@@ -64,25 +102,13 @@ class DiscoveryService {
     while (true) {
       final syncState = _ref.read(syncProvider);
 
+      _scanQueued = false;
       final RsDiscovery discovery;
+      final opening = _opening = _bind(syncState);
       try {
-        discovery = await startDiscovery(
-          group: syncState.multicastGroup,
-          port: syncState.port,
-          networkWhitelist: syncState.networkWhitelist,
-          networkBlacklist: syncState.networkBlacklist,
-          alias: syncState.alias,
-          version: protocolVersion,
-          deviceModel: syncState.deviceInfo.deviceModel,
-          deviceType: syncState.deviceInfo.deviceType.toRust(),
-          fingerprint: syncState.securityContext.certificateHash,
-          protocol: syncState.protocol.toRust(),
-          download: syncState.download,
-          certPem: syncState.securityContext.certificate,
-          privateKeyPem: syncState.securityContext.privateKey,
-          timeoutMs: BigInt.from(syncState.discoveryTimeout),
-        );
+        discovery = await opening;
       } catch (e) {
+        _opening = null;
         _logger.warning('Could not start discovery (group: ${syncState.multicastGroup}, port: ${syncState.port})', e);
         // Wait for the next restart request instead of hot-looping
         _retryCompleter = Completer();
@@ -90,19 +116,10 @@ class DiscoveryService {
         continue;
       }
 
-      final multicastError = await discovery.multicastError();
-      if (multicastError != null) {
-        _logger.warning('Discovery runs without multicast (group: ${syncState.multicastGroup}, port: ${syncState.port}): $multicastError');
-      }
-
-      if (!_ref.read(syncProvider).serverRunning) {
-        await discovery.setAnswerAnnouncements(answer: false);
-      }
-
       _discovery = discovery;
-
-      // Tell everyone in the network that I am online.
-      unawaited(discovery.announce());
+      _opening = null;
+      // A queued scan already includes the announcement burst.
+      if (!_scanQueued) unawaited(discovery.announce());
 
       await for (final event in discovery.listen()) {
         if (!events.isClosed) {
@@ -182,7 +199,11 @@ class DiscoveryService {
     required bool https,
     required Duration grace,
   }) async {
-    final discovery = _discovery;
+    // The isolate handles listener and scan messages concurrently. An unbound
+    // socket during startup is not a completed scan with zero peers.
+    final opening = _opening;
+    if (opening != null) _scanQueued = true;
+    final discovery = _discovery ?? await opening;
     if (discovery == null) {
       _logger.info('Discovery is not running, skipping staged discovery');
       return;

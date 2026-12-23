@@ -27,15 +27,29 @@ internal class AndroidShares {
     private var listener: EventChannel.EventSink? = null
     private var context: Context? = null
     private var reading = false
+    private var pendingHome = false
+    var canReturnToSource = false
+        private set
     val hasPending: Boolean get() = pending.isNotEmpty()
 
     fun accept(intent: Intent): Boolean {
         if (intent.action != Intent.ACTION_SEND && intent.action != Intent.ACTION_SEND_MULTIPLE) return false
         if (intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY == 0) {
+            canReturnToSource = true
             pending.addLast(intent)
             deliverNext()
         }
         return true
+    }
+
+    // A launcher tap supersedes external content, including an in-flight URI
+    // read. An ordinary resume (such as returning from a picker) does not.
+    fun openHome() {
+        if (!canReturnToSource) return
+        canReturnToSource = false
+        pending.clear()
+        pendingHome = true
+        deliverNext()
     }
 
     fun handler(app: Context) = object : EventChannel.StreamHandler {
@@ -58,22 +72,27 @@ internal class AndroidShares {
 
     private fun deliverNext() {
         val app = context ?: return
-        if (reading || listener == null || pending.isEmpty()) return
+        val sink = listener ?: return
+        if (pendingHome) {
+            pendingHome = false
+            sink.success("home")
+        }
+        if (reading || pending.isEmpty()) return
         val intent = pending.first()
         reading = true
         // Warm starts also need a signal before the provider resolves the first URI.
-        listener?.success("reading")
+        sink.success("reading")
         worker.execute {
             val batch = runCatching { readShare(app, intent) }.getOrElse {
                 mapOf("files" to emptyList<Any>(), "skipped" to 1)
             }
             main.post {
                 reading = false
-                listener?.let {
+                if (listener != null && pending.firstOrNull() === intent) {
                     pending.removeFirst()
-                    it.success(batch)
-                    deliverNext()
+                    listener?.success(batch)
                 }
+                deliverNext()
             }
         }
     }

@@ -1,3 +1,4 @@
+// Modified by Cedarflake for Kaze: close only the current picker.
 import 'package:localsend_app/gen/strings.g.dart';
 import 'package:localsend_app/util/native/file_picker.dart';
 import 'package:localsend_app/util/native/platform_check.dart';
@@ -17,7 +18,7 @@ class AddFileDialog extends StatelessWidget {
     if (checkPlatformIsDesktop()) {
       await showDialog(
         context: context,
-        builder: (_) => AlertDialog(
+        builder: (dialog) => AlertDialog(
           title: Text(t.dialogs.addFile.title),
           content: ConstrainedBox(
             constraints: const BoxConstraints(minWidth: 300),
@@ -33,9 +34,7 @@ class AddFileDialog extends StatelessWidget {
           ),
           actions: [
             TextButton(
-              onPressed: () {
-                context.pop();
-              },
+              onPressed: () => Navigator.of(dialog).pop(),
               child: Text(t.general.close),
             ),
           ],

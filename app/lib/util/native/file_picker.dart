@@ -193,19 +193,13 @@ Future<void> _pickFiles(BuildContext context, Ref ref, {String mimeType = '*/*'}
   final navigator = Navigator.of(context);
   try {
     if (defaultTargetPlatform == TargetPlatform.android) {
-      final result = await android_channel.pickFilesAndroid(mimeType: mimeType);
-      if (result != null) {
-        await LoadingDialog.during(
-          navigator,
-          ref
-              .redux(selectedSendingFilesProvider)
-              .dispatchAsync(
-                AddFilesAction(
-                  files: result,
-                  converter: CrossFileConverters.convertFileInfo,
-                ),
-              ),
-        );
+      final uris = await android_channel.pickFilesAndroid(mimeType: mimeType);
+      if (uris != null && context.mounted) {
+        await LoadingDialog.during(navigator, () async {
+          final files = await android_channel.readFilesAndroid(uris);
+          if (!context.mounted) return;
+          await ref.redux(selectedSendingFilesProvider).dispatchAsync(AddFilesAction(files: files, converter: CrossFileConverters.convertFileInfo));
+        }());
       }
     } else {
       final result = await openFiles(
@@ -259,9 +253,23 @@ Future<void> _pickFolder(BuildContext context, Ref ref) async {
   try {
     if (useTree) {
       // Android 8 and above have more predictable content URIs that we can parse.
-      final result = await android_channel.pickDirectoryAndroid();
-      if (result != null) {
-        await LoadingDialog.during(navigator, ref.redux(selectedSendingFilesProvider).dispatchAsync(AddAndroidDirectoryAction(result)));
+      final tree = await android_channel.pickDirectoryAndroid();
+      if (tree == null || !context.mounted) return;
+      final empty = await LoadingDialog.during(navigator, () async {
+        final files = await android_channel.readDirectoryAndroid(tree);
+        if (files.isEmpty || !context.mounted) return true;
+        await ref.redux(selectedSendingFilesProvider).dispatchAsync(AddFilesAction(files: files, converter: CrossFileConverters.convertFileInfo));
+        return false;
+      }());
+      if (empty && context.mounted) {
+        await showDialog<void>(
+          context: context,
+          animationStyle: KazeMotion.modal(context),
+          builder: (dialog) => AlertDialog(
+            content: Text(t.sendTab.mobile.emptyFolder),
+            actions: [TextButton(onPressed: () => Navigator.of(dialog).pop(), child: Text(t.general.close))],
+          ),
+        );
       }
     } else {
       final directoryPath = await pickDirectoryPath();

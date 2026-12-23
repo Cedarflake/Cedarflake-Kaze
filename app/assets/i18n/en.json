@@ -69,6 +69,7 @@
       "browseHint": "Select multiple files in the system file picker",
       "folder": "Choose a folder",
       "folderHint": "Include files in subfolders",
+      "emptyFolder": "This folder has no files to send.",
       "receive": "Receive files?"
     },
     "ready": "Ready to receive",
@@ -250,6 +251,11 @@
     "blacklist": "Blacklist"
   },
   "receiveHistoryPage": {
+    "earlier": "Earlier records",
+    "itemCount(plural, param=n)": {
+      "one": "1 item",
+      "other": "{n} items"
+    },
     "batchCount(plural, param=n)": {
       "one": "1 transfer",
       "other": "{n} transfers"

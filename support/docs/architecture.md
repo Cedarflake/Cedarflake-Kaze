@@ -32,6 +32,9 @@ target directory for Flutter builds.
 - [preInit](../../app/lib/config/init.dart) sets up logging, Rust, persistence, translations,
   host services and isolates. [main.dart](../../app/lib/main.dart) mounts the Refena container
   and handles lifecycle events. Preserve resume checks for the Android listener and cleanup on detach.
+  A regular mobile launch defers presentation of the first frame until the receiver has
+  started or the loading delay expires. Shares bypass this wait. The first discovery scan
+  waits for the listener to bind before it can report an empty result.
 - Keep layouts, focus and page state in `app/lib/pages` and reusable controls in `app/lib/widget`.
   Dispatch actions to the existing providers. Use `NotifierProvider` for notifier state and
   `ReduxProvider` for action-driven state, including the parent isolate. Keep send sessions in
@@ -77,6 +80,11 @@ target directory for Flutter builds.
   until the task stops, or the return is declined or interrupted. Check ownership again
   before showing the in-app draft. Exclude a task started solely for sharing from Recents
   until a normal launch. A share on an existing home task preserves its Recents entry.
+  An explicit launcher tap discards an outstanding external share, even if its URIs are
+  still loading. An ordinary resume must preserve it and the in-app draft.
+- Open the Android folder picker at the last selected location for that action, defaulting
+  to Documents on Android 11 and later. Read the selected tree on the platform background
+  queue. Only a saved receiving folder needs a persistent write grant.
 - Android content URI previews use the platform thumbnail queue, separate from the original
   file stream. Scroll only requests nearby previews. Failed previews fall back to an icon
   without changing the selected URI, file size or modification time.
@@ -158,8 +166,8 @@ observations of that fingerprint. A heard but unreachable device is not a transf
   leave the current choice intact. It does not change quick save or the default folder.
   Keep [the current batch and saved history](../../app/lib/provider/receive_history_provider.dart)
   separate. Store up to 30 receive batches, grouping completed items under a local identifier.
-  Legacy receipts without one stay separate. Removing a history entry does not grant
-  permission to delete the received file.
+  Keep up to 30 legacy receipts without an identifier in a separate list. Count these
+  by item only. Removing a history entry does not grant permission to delete the received file.
 - [Persistence](../../app/lib/provider/persistence_provider.dart) owns Kaze settings and migrations.
   Keep the Windows profile, portable settings, Explorer entries and Android app identity separate
   from LocalSend. Preserve preferences, identity, favorites and history across upgrades.

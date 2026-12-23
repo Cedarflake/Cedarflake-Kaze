@@ -1,3 +1,4 @@
+// Modified by Cedarflake for Kaze: propagate failed scans to the initiating action.
 import 'package:localsend_isolates/model/device.dart';
 import 'package:localsend_isolates/model/discovery_event.dart';
 import 'package:localsend_isolates/src/isolate/child/main.dart';
@@ -155,15 +156,20 @@ Future<void> setupDiscoveryIsolate(
               );
           break;
         case DiscoveryStagedScanTask data:
-          await ref
-              .read(discoveryProvider)
-              .discoverStaged(
-                favorites: data.favorites,
-                networkInterfaces: data.networkInterfaces,
-                port: data.port,
-                https: data.https,
-                grace: data.grace,
-              );
+          try {
+            await ref
+                .read(discoveryProvider)
+                .discoverStaged(
+                  favorites: data.favorites,
+                  networkInterfaces: data.networkInterfaces,
+                  port: data.port,
+                  https: data.https,
+                  grace: data.grace,
+                );
+          } catch (e) {
+            sendToMain(IsolateTaskStreamResult.error(id: task.id, error: e.toString()));
+            return;
+          }
           break;
         case DiscoveryObserveInboundTask data:
           await ref.read(discoveryProvider).observeInbound(data.device);

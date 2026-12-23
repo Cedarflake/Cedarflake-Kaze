@@ -405,6 +405,16 @@ class Translations$receiveHistoryPage$en {
 
   // Translations
 
+  /// en: 'Earlier records'
+  String get earlier => 'Earlier records';
+
+  /// en: '(one) {1 item} (other) {{n} items}'
+  String itemCount({required num n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(
+    n,
+    one: '1 item',
+    other: '${n} items',
+  );
+
   /// en: '(one) {1 transfer} (other) {{n} transfers}'
   String batchCount({required num n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(
     n,
@@ -1154,6 +1164,9 @@ class Translations$sendTab$mobile$en {
 
   /// en: 'Include files in subfolders'
   String get folderHint => 'Include files in subfolders';
+
+  /// en: 'This folder has no files to send.'
+  String get emptyFolder => 'This folder has no files to send.';
 
   /// en: 'Receive files?'
   String get receive => 'Receive files?';

@@ -69,6 +69,7 @@
       "browseHint": "在系统文件管理器中选择多个文件",
       "folder": "选择文件夹",
       "folderHint": "包含子文件夹中的文件",
+      "emptyFolder": "这个文件夹里没有可发送的文件。",
       "receive": "接收文件？"
     },
     "ready": "可接收文件",
@@ -250,6 +251,11 @@
     "blacklist": "黑名单"
   },
   "receiveHistoryPage": {
+    "earlier": "旧版记录",
+    "itemCount(plural, param=n)": {
+      "one": "1 项",
+      "other": "{n} 项"
+    },
     "batchCount(plural, param=n)": {
       "one": "1 次",
       "other": "{n} 次"

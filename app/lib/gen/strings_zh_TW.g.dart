@@ -352,6 +352,14 @@ class Translations$receiveHistoryPage$zh_TW extends Translations$receiveHistoryP
 
   // Translations
   @override
+  String get earlier => '舊版紀錄';
+  @override
+  String itemCount({required num n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('zh'))(
+    n,
+    one: '1 項',
+    other: '${n} 項',
+  );
+  @override
   String batchCount({required num n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('zh'))(
     n,
     one: '1 次',
@@ -911,6 +919,8 @@ class Translations$sendTab$mobile$zh_TW extends Translations$sendTab$mobile$en {
   String get folder => '選擇資料夾';
   @override
   String get folderHint => '包含子資料夾中的檔案';
+  @override
+  String get emptyFolder => '這個資料夾裡沒有可傳送的檔案。';
   @override
   String get receive => '接收檔案？';
 }

@@ -69,6 +69,7 @@
       "browseHint": "在系統檔案管理員選取多個檔案",
       "folder": "選擇資料夾",
       "folderHint": "包含子資料夾中的檔案",
+      "emptyFolder": "這個資料夾裡沒有可傳送的檔案。",
       "receive": "接收檔案？"
     },
     "ready": "可接收檔案",
@@ -250,6 +251,11 @@
     "blacklist": "禁止清單"
   },
   "receiveHistoryPage": {
+    "earlier": "舊版紀錄",
+    "itemCount(plural, param=n)": {
+      "one": "1 項",
+      "other": "{n} 項"
+    },
     "batchCount(plural, param=n)": {
       "one": "1 次",
       "other": "{n} 次"

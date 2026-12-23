@@ -1,3 +1,5 @@
+// Modified by Cedarflake for Kaze: handle missing content URIs like missing files.
+import 'package:flutter/services.dart';
 import 'package:localsend_app/util/native/channel/android_channel.dart' as android_channel;
 import 'package:localsend_app/util/native/platform_check.dart';
 import 'package:localsend_app/widget/dialogs/cannot_open_file_dialog.dart';
@@ -11,19 +13,24 @@ Future<void> openFile(
   BuildContext context,
   FileType fileType,
   String filePath, {
-  void Function()? onDeleteTap,
+  Future<void> Function()? onDeleteTap,
 }) async {
   if ((fileType == FileType.apk || filePath.toLowerCase().endsWith('.apk')) && checkPlatform([TargetPlatform.android])) {
     await Permission.requestInstallPackages.request();
   }
 
-  if (filePath.startsWith('content://')) {
-    await android_channel.openContentUri(uri: filePath);
-    return;
+  try {
+    if (filePath.startsWith('content://')) {
+      await android_channel.openContentUri(uri: filePath);
+      return;
+    }
+    final result = await OpenFile.open(filePath);
+    if (result.type == ResultType.done) return;
+  } on PlatformException {
+    // A document provider can revoke access after the receipt was saved.
   }
 
-  final fileOpenResult = await OpenFile.open(filePath);
-  if (fileOpenResult.type != ResultType.done && context.mounted) {
+  if (context.mounted) {
     await CannotOpenFileDialog.open(context, filePath, onDeleteTap);
   }
 }

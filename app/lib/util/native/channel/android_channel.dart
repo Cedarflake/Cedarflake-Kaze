@@ -6,6 +6,7 @@ import 'package:logging/logging.dart';
 part 'android_channel.mapper.dart';
 
 const _methodChannel = MethodChannel('org.localsend.localsend_app/localsend');
+const _documentsChannel = MethodChannel('org.localsend.localsend_app/localsend/documents');
 const _thumbnailChannel = MethodChannel('org.localsend.localsend_app/localsend/thumbnails');
 final _logger = Logger('AndroidSaf');
 
@@ -17,31 +18,20 @@ const contentUriMinSdk = 27;
 
 Future<Uint8List?> loadContentThumbnail(Uri uri) => _thumbnailChannel.invokeMethod<Uint8List>('loadThumbnail', uri.toString());
 
-Future<PickDirectoryResult?> pickDirectoryAndroid() async {
-  final result = await _methodChannel.invokeMethod<Map>('pickDirectory');
-  if (result == null) {
-    return null;
-  }
+Future<String?> pickDirectoryAndroid() => _methodChannel.invokeMethod<String>('pickDirectory');
 
-  return PickDirectoryResultMapper.fromJson({
-    'directoryUri': result['directoryUri'],
-    'files': (result['files'] as List).map((e) => FileInfoMapper.fromJson((e as Map).cast<String, dynamic>())).toList(),
-  });
-}
+Future<List<FileInfo>> readDirectoryAndroid(String tree) async =>
+    _readFiles((await _documentsChannel.invokeListMethod<Object?>('readDirectory', tree))!);
 
 Future<String?> pickDirectoryPathAndroid() async {
   final result = await _methodChannel.invokeMethod<String>('pickDirectoryPath');
   return result;
 }
 
-Future<List<FileInfo>?> pickFilesAndroid({String mimeType = '*/*'}) async {
-  final result = await _methodChannel.invokeMethod<List>('pickFiles', {'mimeType': mimeType});
-  if (result == null) {
-    return null;
-  }
+Future<List<String>?> pickFilesAndroid({String mimeType = '*/*'}) => _methodChannel.invokeListMethod<String>('pickFiles', {'mimeType': mimeType});
 
-  return _readFiles(result);
-}
+Future<List<FileInfo>> readFilesAndroid(List<String> uris) async =>
+    _readFiles((await _documentsChannel.invokeListMethod<Object?>('readFiles', uris))!);
 
 List<FileInfo> _readFiles(List<Object?> data) => data.map((e) => FileInfoMapper.fromJson((e as Map).cast<String, dynamic>())).toList();
 
@@ -81,7 +71,11 @@ Future<void> openContentUri({
   });
 }
 
-class AndroidShare {
+sealed class AndroidShareEvent {}
+
+enum AndroidShareSignal implements AndroidShareEvent { reading, home }
+
+class AndroidShare implements AndroidShareEvent {
   static Future<bool> hasPending() async => await _methodChannel.invokeMethod<bool>('hasPendingShare') ?? false;
 
   final String? text;
@@ -95,10 +89,14 @@ class AndroidShare {
 
   /// A read starts before Android resolves the URIs. Keep start and completion
   /// on the same stream so asyncMap processes successive shares in order.
-  static Stream<AndroidShare?> listen() {
-    return const EventChannel(
-      'org.localsend.localsend_app/localsend/shares',
-    ).receiveBroadcastStream().map((data) => data == 'reading' ? null : AndroidShare.fromMap(data as Map<Object?, Object?>));
+  static Stream<AndroidShareEvent> listen() {
+    return const EventChannel('org.localsend.localsend_app/localsend/shares').receiveBroadcastStream().map(
+      (data) => switch (data) {
+        'reading' => AndroidShareSignal.reading,
+        'home' => AndroidShareSignal.home,
+        _ => AndroidShare.fromMap(data as Map<Object?, Object?>),
+      },
+    );
   }
 
   /// Keep the outgoing window transparent until Android has hidden the task.
@@ -114,17 +112,6 @@ class AndroidShare {
 Future<void> openGallery() async {
   _logger.info('Opening gallery');
   await _methodChannel.invokeMethod('openGallery');
-}
-
-@MappableClass()
-class PickDirectoryResult with PickDirectoryResultMappable {
-  final String directoryUri;
-  final List<FileInfo> files;
-
-  PickDirectoryResult({
-    required this.directoryUri,
-    required this.files,
-  });
 }
 
 @MappableClass()

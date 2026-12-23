@@ -47,6 +47,7 @@ private const val API_LEVEL_ANDROID_17 = 37
 
 class MainActivity : FlutterActivity() {
     private var pendingResult: MethodChannel.Result? = null
+    private val pickerLocations = mutableMapOf<Int, Uri>()
     private var pendingPermissionResult: MethodChannel.Result? = null
     private var pendingShareReturn: MethodChannel.Result? = null
 
@@ -70,7 +71,13 @@ class MainActivity : FlutterActivity() {
     override fun onNewIntent(intent: Intent) {
         // A share delivered to an existing home task must not hide that task.
         if (shares.accept(intent)) return
-        shareOnlyTask = false
+        if (intent.action == Intent.ACTION_MAIN &&
+            intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY == 0 &&
+            (intent.hasCategory(Intent.CATEGORY_LAUNCHER) || intent.hasCategory(Intent.CATEGORY_LEANBACK_LAUNCHER))
+        ) {
+            shareOnlyTask = false
+            shares.openHome()
+        }
         super.onNewIntent(intent)
     }
 
@@ -134,6 +141,7 @@ class MainActivity : FlutterActivity() {
         EventChannel(flutterEngine.dartExecutor.binaryMessenger, "$CHANNEL/shares")
             .setStreamHandler(shares.handler(applicationContext))
         registerContentThumbnails(flutterEngine.dartExecutor.binaryMessenger, "$CHANNEL/thumbnails", applicationContext.contentResolver)
+        registerDocumentReader(flutterEngine.dartExecutor.binaryMessenger, "$CHANNEL/documents", applicationContext)
         if (Build.VERSION.SDK_INT >= 29) {
             registerMediaStore(flutterEngine.dartExecutor.binaryMessenger, "$CHANNEL/media", contentResolver)
         }
@@ -144,26 +152,30 @@ class MainActivity : FlutterActivity() {
             when (call.method) {
                 "hasPendingShare" -> result.success(shares.hasPending)
                 "returnFromShare" -> {
-                    if (pendingShareReturn == null && lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED) && moveTaskToBack(true)) {
+                    if (shares.canReturnToSource && pendingShareReturn == null &&
+                        lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED) && moveTaskToBack(true)
+                    ) {
                         pendingShareReturn = result
                     } else {
                         result.success(null)
                     }
                 }
 
-                "pickDirectory" -> {
+                "pickDirectory", "pickDirectoryPath", "pickFiles" -> {
+                    if (pendingResult != null) {
+                        result.error("BUSY", "Another picker is open", null)
+                        return@setMethodCallHandler
+                    }
                     pendingResult = result
-                    openDirectoryPicker(onlyPath = false)
-                }
-
-                "pickFiles" -> {
-                    pendingResult = result
-                    openFilePicker(call.argument<String>("mimeType") ?: "*/*")
-                }
-
-                "pickDirectoryPath" -> {
-                    pendingResult = result
-                    openDirectoryPicker(onlyPath = true)
+                    try {
+                        when (call.method) {
+                            "pickFiles" -> openFilePicker(call.argument<String>("mimeType") ?: "*/*")
+                            else -> openDirectoryPicker(onlyPath = call.method == "pickDirectoryPath")
+                        }
+                    } catch (e: RuntimeException) {
+                        pendingResult = null
+                        result.error("PICKER_FAILED", e.message, null)
+                    }
                 }
 
                 "createDirectory" -> handleCreateDirectory(call, result)
@@ -399,12 +411,19 @@ class MainActivity : FlutterActivity() {
     }
 
     private fun openDirectoryPicker(onlyPath: Boolean) {
+        val request = if (onlyPath) REQUEST_CODE_PICK_DIRECTORY_PATH else REQUEST_CODE_PICK_DIRECTORY
         val intent = Intent(Intent.ACTION_OPEN_DOCUMENT_TREE)
-        intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION)
-        startActivityForResult(
-            intent,
-            if (onlyPath) REQUEST_CODE_PICK_DIRECTORY_PATH else REQUEST_CODE_PICK_DIRECTORY
-        )
+        intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        if (onlyPath) intent.addFlags(Intent.FLAG_GRANT_WRITE_URI_PERMISSION or Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            // The storage and Downloads roots cannot be granted as trees on Android 11+.
+            // Keep the last successful send and receive locations independent.
+            val initial = pickerLocations[request] ?: DocumentsContract.buildDocumentUri(
+                "com.android.externalstorage.documents", "primary:${Environment.DIRECTORY_DOCUMENTS}"
+            )
+            intent.putExtra(DocumentsContract.EXTRA_INITIAL_URI, initial)
+        }
+        startActivityForResult(intent, request)
     }
 
     private fun openFilePicker(mimeType: String) {
@@ -413,7 +432,7 @@ class MainActivity : FlutterActivity() {
             putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true)
             putExtra("multi-pick", true)
             type = mimeType
-            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION)
+            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
         }
         startActivityForResult(intent, REQUEST_CODE_PICK_FILE)
     }
@@ -422,113 +441,39 @@ class MainActivity : FlutterActivity() {
     @Override
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode !in REQUEST_CODE_PICK_DIRECTORY..REQUEST_CODE_PICK_FILE) return
+        val result = pendingResult ?: return
+        pendingResult = null
         if (resultCode == Activity.RESULT_CANCELED) {
-            pendingResult?.error("CANCELED", "Canceled", null)
-            pendingResult = null
+            result.error("CANCELED", "Canceled", null)
             return
         }
 
         if (resultCode != Activity.RESULT_OK || data == null) {
-            pendingResult?.error("Error $resultCode", "Failed to access directory or file", null)
-            pendingResult = null
+            result.error("Error $resultCode", "Failed to access directory or file", null)
             return
         }
 
-        when (requestCode) {
-            REQUEST_CODE_PICK_DIRECTORY -> {
-                val uri: Uri? = data.data
-                val takeFlags: Int =
-                    data.flags and (Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION)
-                if (uri != null) {
-                    contentResolver.takePersistableUriPermission(uri, takeFlags)
-
-                    val files = mutableListOf<FileInfo>()
-                    listFiles(uri, files)
-                    val resultData = PickDirectoryResult(uri.toString(), files)
-                    pendingResult?.success(resultData.toMap())
-                    pendingResult = null
-                } else {
-                    pendingResult?.error("Error", "Failed to access directory", null)
-                    pendingResult = null
+        try {
+            if (requestCode != REQUEST_CODE_PICK_FILE) {
+                val uri = requireNotNull(data.data)
+                val document = DocumentsContract.buildDocumentUriUsingTree(uri, DocumentsContract.getTreeDocumentId(uri))
+                if (requestCode == REQUEST_CODE_PICK_DIRECTORY_PATH) {
+                    val flags = data.flags and (Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION)
+                    require(flags and Intent.FLAG_GRANT_WRITE_URI_PERMISSION != 0)
+                    contentResolver.takePersistableUriPermission(uri, flags)
                 }
+                pickerLocations[requestCode] = document
+                result.success(uri.toString())
+                return
             }
 
-            REQUEST_CODE_PICK_DIRECTORY_PATH -> {
-                val uri: Uri? = data.data
-                val takeFlags: Int =
-                    data.flags and (Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION)
-                if (uri != null) {
-                    contentResolver.takePersistableUriPermission(uri, takeFlags)
-                    pendingResult?.success(uri.toString())
-                    pendingResult = null
-                } else {
-                    pendingResult?.error("Error", "Failed to access directory", null)
-                    pendingResult = null
-                }
-            }
-
-            REQUEST_CODE_PICK_FILE -> {
-                val uriList: List<Uri> = when {
-                    data.clipData != null -> {
-                        val clipData = data.clipData
-                        val uris = mutableListOf<Uri>()
-                        for (i in 0 until clipData!!.itemCount) {
-                            uris.add(clipData.getItemAt(i).uri)
-                        }
-                        uris
-                    }
-
-                    data.data != null -> listOf(data.data!!)
-                    else -> {
-                        pendingResult?.error("Error", "Failed to access file", null)
-                        return
-                    }
-                }
-
-                val takeFlags: Int =
-                    data.flags and (Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION)
-
-                val resultList = mutableListOf<FileInfo>()
-                for (uri in uriList) {
-                    contentResolver.takePersistableUriPermission(uri, takeFlags)
-                    val documentFile = FastDocumentFile.fromDocumentUri(this, uri)
-                    if (documentFile == null) {
-                        pendingResult?.error("Error", "Failed to access file", null)
-                        return
-                    }
-                    resultList.add(
-                        FileInfo(
-                            name = documentFile.name,
-                            size = documentFile.size,
-                            uri = uri.toString(),
-                            lastModified = documentFile.lastModified?.toRfc3339(),
-                        )
-                    )
-                }
-
-                pendingResult?.success(resultList.map { it.toMap() })
-                pendingResult = null
-            }
-        }
-    }
-
-    private fun listFiles(uri: Uri, files: MutableList<FileInfo>) {
-        val pickedDir: FastDocumentFile = FastDocumentFile.fromTreeUri(this, uri)
-
-        for (file in pickedDir.listFiles()) {
-            if (file.isDirectory) {
-                // Recursive call
-                listFiles(file.uri, files)
-            } else if (file.isFile) {
-                files.add(
-                    FileInfo(
-                        name = file.name,
-                        size = file.size,
-                        uri = file.uri.toString(),
-                        lastModified = file.lastModified?.toRfc3339(),
-                    ),
-                )
-            }
+            val uris = data.clipData?.let { clips ->
+                (0 until clips.itemCount).map { requireNotNull(clips.getItemAt(it).uri) }
+            } ?: listOf(requireNotNull(data.data))
+            result.success(uris.map(Uri::toString))
+        } catch (e: RuntimeException) {
+            result.error("ACCESS_FAILED", e.message, null)
         }
     }
 
@@ -586,18 +531,6 @@ class MainActivity : FlutterActivity() {
         intent.action = Intent.ACTION_VIEW
         intent.type = "image/*"
         startActivity(intent)
-    }
-}
-
-data class PickDirectoryResult(
-    val directoryUri: String,
-    val files: List<FileInfo>,
-) {
-    fun toMap(): Map<String, Any> {
-        return mapOf(
-            "directoryUri" to directoryUri,
-            "files" to files.map { it.toMap() }
-        )
     }
 }
 

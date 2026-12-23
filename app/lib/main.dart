@@ -1,5 +1,8 @@
 // Modified by Cedarflake for the Kaze home screen and bundled LocalSend license.
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
+import 'package:flutter/rendering.dart' show RendererBinding;
 import 'package:flutter/services.dart';
 import 'package:localsend_app/config/init.dart';
 import 'package:localsend_app/config/init_error.dart';
@@ -7,6 +10,7 @@ import 'package:localsend_app/config/theme.dart';
 import 'package:localsend_app/gen/strings.g.dart';
 import 'package:localsend_app/model/persistence/color_mode.dart';
 import 'package:localsend_app/pages/home_page.dart';
+import 'package:localsend_app/pages/home_page_controller.dart';
 import 'package:localsend_app/provider/animation_provider.dart';
 import 'package:localsend_app/provider/local_ip_provider.dart';
 import 'package:localsend_app/provider/network/server/server_provider.dart';
@@ -17,6 +21,7 @@ import 'package:localsend_app/util/ui/dynamic_colors.dart';
 import 'package:localsend_app/util/ui/plugin_material.dart';
 import 'package:localsend_app/widget/animations/kaze_motion.dart';
 import 'package:localsend_app/widget/kaze_scroll_behavior.dart';
+import 'package:localsend_app/widget/loading_content.dart';
 import 'package:localsend_app/widget/tv_text_field_shortcuts.dart';
 import 'package:localsend_app/widget/watcher/life_cycle_watcher.dart';
 import 'package:localsend_app/widget/watcher/shortcut_watcher.dart';
@@ -46,6 +51,7 @@ Future<void> main(List<String> args) async {
     return;
   }
 
+  unawaited(prepareMobileFirstFrame(container, WidgetsBinding.instance));
   runApp(
     RefenaScope.withContainer(
       container: container,
@@ -56,6 +62,19 @@ Future<void> main(List<String> args) async {
       ),
     ),
   );
+}
+
+/// The receiver starts in a post-frame callback. Build the home page now, but
+/// don't present a half-populated banner during a normal cold start. A permission
+/// prompt or slow bind should not block the rest of the app.
+Future<void> prepareMobileFirstFrame(Ref ref, RendererBinding binding) async {
+  if (ref.read(mobileStartupProvider) != MobileStartup.starting || ref.read(openingShareProvider)) return;
+  binding.deferFirstFrame();
+  try {
+    await ref.stream(mobileStartupProvider).timeout(loadingDelay, onTimeout: (sink) => sink.close()).take(1).drain<void>();
+  } finally {
+    binding.allowFirstFrame();
+  }
 }
 
 class LocalSendApp extends StatelessWidget {

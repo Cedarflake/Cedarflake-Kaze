@@ -109,7 +109,10 @@ void main() {
     final legacy = _createEntry('old').toJson()..remove('batchId');
     final service = ReduxNotifier.test(
       redux: ReceiveHistoryService(persistenceService),
-      initialState: [ReceiveHistoryEntry.fromJson(legacy), ...List.generate(29, (i) => _createEntry('old-$i'))],
+      initialState: [
+        ...List.generate(30, (i) => _createEntry('old-$i').copyWith(batchId: 'batch-$i')),
+        ReceiveHistoryEntry.fromJson(legacy),
+      ],
     );
     Future<void> receive(String session, String name) async {
       await service.dispatchAsync(
@@ -136,10 +139,40 @@ void main() {
     expect(batches.first, hasLength(1));
     expect(batches[1], hasLength(39));
     expect(batches[1].first.batchId, isNot('session-a'));
-    expect(batches.last.single.id, 'old-26');
+    expect(batches.last.single.id, 'old-27');
+    expect(restored.last.id, 'old');
+    expect(restored.last.batchId, isNull);
     await service.dispatchAsync(RemoveHistoryEntryAction('0.png', batchId: batches[1].first.batchId));
     expect(historyBatches(service.state).first.single, batches.first.single);
     expect(historyBatches(service.state).elementAt(1), hasLength(38));
+  });
+
+  test('old individual receipts never inflate a known transfer count or disappear on the first new batch', () async {
+    final old = List.generate(30, (index) => _createEntry('file-$index'));
+    final service = ReduxNotifier.test(redux: ReceiveHistoryService(persistenceService), initialState: old);
+    expect(historyBatches(old), isEmpty);
+    for (final file in old.take(3)) {
+      await service.dispatchAsync(
+        AddHistoryEntryAction(
+          sessionId: 'new',
+          entryId: file.id,
+          fileName: file.fileName,
+          fileType: file.fileType,
+          path: file.path,
+          savedToGallery: false,
+          isMessage: false,
+          fileSize: file.fileSize,
+          senderAlias: file.senderAlias,
+          timestamp: file.timestamp,
+        ),
+      );
+    }
+    final entries = service.state;
+    expect(historyBatches(entries).single, hasLength(3));
+    expect(entries.where((entry) => entry.batchId == null), old);
+    await service.dispatchAsync(RemoveHistoryEntryAction(old.first.id));
+    expect(historyBatches(service.state).single, hasLength(3));
+    expect(service.state.where((entry) => entry.batchId == null), old.skip(1));
   });
 
   test('Should remove an entry', () async {
