@@ -4,6 +4,7 @@ import 'package:localsend_app/gen/assets.gen.dart';
 import 'package:localsend_app/gen/strings.g.dart';
 import 'package:localsend_app/util/changelog.dart';
 import 'package:localsend_app/widget/changelog_release.dart';
+import 'package:localsend_app/widget/loading_content.dart';
 import 'package:localsend_app/widget/responsive_list_view.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -19,9 +20,8 @@ class ChangelogPage extends StatelessWidget {
       body: FutureBuilder(
         future: rootBundle.loadString(Assets.changelog), // ignore: discarded_futures
         builder: (context, data) {
-          if (!data.hasData) {
-            return Container();
-          }
+          if (data.hasError) return Center(child: Text(t.general.error));
+          if (!data.hasData) return const LoadingContent();
           final releases = parseChangelog(data.data!);
           if (releases.isEmpty) {
             return ResponsiveListView(

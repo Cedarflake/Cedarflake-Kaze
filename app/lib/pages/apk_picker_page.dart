@@ -6,6 +6,7 @@ import 'package:localsend_app/provider/selection/selected_sending_files_provider
 import 'package:localsend_app/util/native/cross_file_converters.dart';
 import 'package:localsend_app/util/ui/nav_bar_padding.dart';
 import 'package:localsend_app/widget/file_thumbnail.dart';
+import 'package:localsend_app/widget/loading_content.dart';
 import 'package:localsend_app/widget/responsive_list_view.dart';
 import 'package:localsend_app/widget/sliver/sliver_pinned_header.dart';
 import 'package:localsend_isolates/model/file_type.dart';
@@ -264,13 +265,7 @@ class _ApkPickerPageState extends State<ApkPickerPage> with Refena {
               error: (e, st) {
                 return SliverToBoxAdapter(child: Text('Error: $e\n$st'));
               },
-              loading: () {
-                return const SliverToBoxAdapter(
-                  child: Center(
-                    child: CircularProgressIndicator(),
-                  ),
-                );
-              },
+              loading: () => const SliverToBoxAdapter(child: SizedBox(height: 144, child: LoadingContent())),
             ),
             SliverToBoxAdapter(
               child: SizedBox(height: getNavBarPadding(context) + 50),

@@ -192,6 +192,8 @@ ReceiveSessionState _incomingFile(SessionStatus status, {String id = 'receive'})
 );
 
 class _Server extends ServerService {
+  Duration prepareTime = const Duration(milliseconds: 100);
+
   void show(ReceiveSessionState session) => state = state!.copyWith(session: session);
 
   @override
@@ -205,7 +207,7 @@ class _Server extends ServerService {
     required List<CrossFile> files,
     String? pin,
   }) async {
-    await Future<void>.delayed(const Duration(milliseconds: 100));
+    await Future<void>.delayed(prepareTime);
     state = ServerState(
       alias: alias,
       port: port,
@@ -366,13 +368,74 @@ void main() {
     expect(find.text(t.general.offline), findsNothing);
     expect(find.text(t.sendTab.noDevices), findsNothing);
     expect(find.text(t.sendTab.ready), findsNothing);
+    await tester.pump(const Duration(milliseconds: 499));
+    expect(find.byType(LoadingIndicator), findsNothing);
     ref.notifier(mobileStartupProvider).setState((_) => MobileStartup.discovering);
-    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 1));
+    expect(find.byType(LoadingIndicator), findsOneWidget);
+    expect(find.text(t.sendTab.scanning), findsNothing);
     expect(find.text(t.general.offline), findsOneWidget);
     expect(find.text(t.sendTab.noDevices), findsNothing);
     ref.notifier(mobileStartupProvider).setState((_) => MobileStartup.ready);
     await tester.pumpAndSettle();
+    expect(find.byType(LoadingIndicator), findsNothing);
     expect(find.text(t.sendTab.noDevices), findsOneWidget);
+  }, variant: phones);
+
+  testWidgets('slow link preparation animates after the delay and restores the receiver when dismissed', (tester) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(390, 844);
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(workspaceFixture(defaultTargetPlatform, []));
+    await tester.pumpAndSettle();
+    final context = tester.element(find.byType(TransferWorkspace));
+    final server = context.ref.notifier(serverProvider) as _Server;
+    server.prepareTime = const Duration(seconds: 2);
+    final open = WebSharePage.open(context, []);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 490));
+    expect(find.byType(LoadingIndicator), findsNothing);
+    await tester.pump(const Duration(milliseconds: 10));
+    await tester.pump(const Duration(milliseconds: 250));
+    expect(find.byType(LoadingIndicator), findsOneWidget);
+    expect(find.text(t.webSharePage.loading), findsOneWidget);
+    await tester.binding.handlePopRoute();
+    await tester.pump();
+    expect(find.text(t.webSharePage.stopping), findsOneWidget);
+    await tester.pump(const Duration(seconds: 2));
+    await tester.pumpAndSettle();
+    await open;
+    expect(context.read(serverProvider)?.web, isNull);
+    expect(find.byType(LoadingIndicator), findsNothing);
+  }, variant: phones);
+
+  testWidgets('mobile links align QR, address and copy, with zoom on the address', (tester) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(390, 844);
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(workspaceFixture(defaultTargetPlatform, []));
+    await tester.pumpAndSettle();
+    final context = tester.element(find.byType(TransferWorkspace));
+    final open = WebSharePage.open(context, []);
+    await tester.pumpAndSettle();
+    final address = find.text('http://${_ips.first}:$defaultPort');
+    final y = tester.getCenter(address).dy;
+    expect(tester.getCenter(find.byTooltip(t.general.copy).first).dy, closeTo(y, 1));
+    expect(tester.getCenter(find.byTooltip(t.dialogs.qr.title).first).dy, closeTo(y, 1));
+    await tester.tap(address);
+    await tester.pumpAndSettle();
+    expect(find.text(t.dialogs.zoom.title), findsOneWidget);
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(t.webSharePage.encryption));
+    await tester.pump();
+    expect(address, findsOneWidget);
+    expect(find.byType(LoadingIndicator), findsNothing);
+    await tester.pumpAndSettle();
+    expect(find.text('https://${_ips.first}:$defaultPort'), findsOneWidget);
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    await open;
   }, variant: phones);
 
   testWidgets('Android share launch skips the home page until the initial selection is available', (tester) async {
@@ -811,7 +874,7 @@ void main() {
     expect(tester.widget<Material>(settings).borderRadius, history.borderRadius);
   }, variant: TargetPlatformVariant.desktop());
 
-  testWidgets('only the current batch appears in the workspace while the rail keeps earlier receipts', (tester) async {
+  Future<void> prepareHistory(WidgetTester tester) async {
     const channel = MethodChannel('system_date_time_format');
     tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(channel, (call) async {
       return switch (call.method) {
@@ -822,6 +885,53 @@ void main() {
     });
     addTearDown(() => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(channel, null));
     await tester.runAsync(() => GlobalMaterialLocalizations.delegate.load(const Locale('en')));
+  }
+
+  testWidgets('mobile history opens one batch, retains the scroll offset and returns when the last entry is removed', (tester) async {
+    await prepareHistory(tester);
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(390, 740);
+    addTearDown(tester.view.reset);
+    final history = [
+      for (var i = 0; i < 19; i++)
+        ReceiveHistoryEntry(
+          id: 'file-$i',
+          batchId: i == 18 ? null : 'batch-$i',
+          fileName: 'receipt-$i.pdf',
+          fileType: FileType.other,
+          path: null,
+          savedToGallery: false,
+          isMessage: false,
+          fileSize: 140,
+          senderAlias: 'Source $i',
+          timestamp: DateTime.utc(2026),
+        ),
+    ];
+    await tester.pumpWidget(SDTFScope(child: workspaceFixture(defaultTargetPlatform, [], history: history)));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip(t.receiveHistoryPage.title));
+    await tester.pumpAndSettle();
+    final last = find.text('Source 18');
+    await tester.ensureVisible(last);
+    await tester.pumpAndSettle();
+    final location = tester.getCenter(last);
+    await tester.tap(last);
+    await tester.pumpAndSettle();
+    expect(find.text('receipt-18.pdf'), findsOneWidget);
+    expect(find.text('Source 17'), findsNothing);
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(tester.getCenter(last), location);
+    await tester.tap(last);
+    await tester.pumpAndSettle();
+    await tester.element(find.text('receipt-18.pdf')).redux(receiveHistoryProvider).dispatchAsync(RemoveHistoryEntryAction('file-18'));
+    await tester.pumpAndSettle();
+    expect(find.text('receipt-18.pdf'), findsNothing);
+    expect(find.text(t.receiveHistoryPage.batchCount(n: 18)), findsOneWidget);
+  }, variant: phones);
+
+  testWidgets('only the current batch appears in the workspace while the rail keeps earlier receipts', (tester) async {
+    await prepareHistory(tester);
     await tester.pumpWidget(SDTFScope(child: workspaceFixture(TargetPlatform.windows, [])));
     final context = tester.element(find.byType(TransferWorkspace));
     Future<void> receive(String session, String name) async {
@@ -856,7 +966,8 @@ void main() {
     expect(find.text('one.pdf'), findsNothing);
     await tester.tap(find.text(t.receiveHistoryPage.title));
     await tester.pumpAndSettle();
-    expect(find.byType(ExpansionTile), findsNWidgets(2));
+    expect(find.text(t.receiveHistoryPage.batchCount(n: 2)), findsOneWidget);
+    expect(find.byTooltip(t.receiveHistoryPage.deleteHistory), findsOneWidget);
     expect(find.text('old.pdf'), findsNothing);
     expect(find.text('one.pdf'), findsNothing);
     expect(find.text('two.pdf'), findsNothing);
@@ -865,9 +976,16 @@ void main() {
     expect(find.text('old.pdf'), findsNothing);
     expect(find.text('one.pdf'), findsOneWidget);
     expect(find.text('two.pdf'), findsOneWidget);
+    expect(find.byType(WorkspaceRail), findsOneWidget);
+    expect(find.byTooltip(t.receiveHistoryPage.deleteHistory), findsNothing);
+    await tester.tap(find.byType(BackButton));
+    await tester.pumpAndSettle();
     await tester.tap(find.textContaining(t.progressPage.fileCount(n: 1)));
     await tester.pumpAndSettle();
     expect(find.text('old.pdf'), findsOneWidget);
+    expect(find.text('one.pdf'), findsNothing);
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
     expect(find.byTooltip(t.receiveHistoryPage.deleteHistory), findsOneWidget);
   });
 
@@ -1102,7 +1220,8 @@ void main() {
         final open = WebSharePage.open(context, []);
         await tester.pump();
         await tester.pump();
-        expect(find.byType(LinearProgressIndicator), findsOneWidget);
+        expect(find.byType(LoadingIndicator), findsNothing);
+        expect(find.text(t.webSharePage.loading), findsNothing);
         await tester.pumpAndSettle();
         expect(find.byType(Dialog), desktop ? findsOneWidget : findsNothing);
         expect(find.byTooltip(t.general.copy), findsNWidgets(2));
@@ -1111,7 +1230,7 @@ void main() {
         await tester.tap(find.text(t.webSharePage.encryption));
         await tester.pumpAndSettle();
         expect(find.text('https://${_ips.first}:$defaultPort'), findsOneWidget);
-        await tester.tap(find.byTooltip(t.general.close));
+        await tester.tap(desktop ? find.byTooltip(t.general.close) : find.byType(BackButton));
         await tester.pumpAndSettle();
         await open;
         expect(find.byType(TransferWorkspace), findsOneWidget);
@@ -2000,6 +2119,8 @@ void main() {
     expect(find.text(t.sendTab.selection.pending).hitTestable(), findsOneWidget);
     final first = find.byKey(const ValueKey('shared-file-0'));
     expect(first.hitTestable(), findsOneWidget);
+    final row = tester.widget<CheckboxListTile>(find.descendant(of: first, matching: find.byType(CheckboxListTile)));
+    expect(row.shape, isA<RoundedRectangleBorder>());
     expect(tester.getTopRight(first).dx, lessThan(tester.getTopLeft(heading).dx));
     final position = tester.getCenter(send);
     final list = find.byKey(const PageStorageKey('shared-file-list'));
@@ -2134,6 +2255,12 @@ void main() {
     );
     expect(find.text(t.sendTab.selection.pending), findsOneWidget);
     expect(tester.getCenter(find.byType(Checkbox).first).dx, closeTo(tester.getCenter(find.byTooltip(t.sendTab.mobile.newDevice)).dx, .5));
+    final fileRow = find.byKey(const ValueKey('shared-file-0'));
+    final rowBounds = tester.getRect(fileRow);
+    final thumbnail = find.descendant(of: fileRow, matching: find.byType(SmartFileThumbnail));
+    final leadingSpace = tester.getTopLeft(thumbnail).dx - rowBounds.left;
+    final trailingSpace = rowBounds.right - tester.getCenter(find.byType(Checkbox).first).dx - 9;
+    expect(leadingSpace, closeTo(trailingSpace, 1));
     await tester.tap(find.byKey(const ValueKey('shared-file-0')));
     await tester.tap(find.text(_peer.alias));
     await tester.tap(find.text(peer2.alias));

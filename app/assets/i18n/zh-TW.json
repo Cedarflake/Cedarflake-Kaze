@@ -248,6 +248,10 @@
     "blacklist": "禁止清單"
   },
   "receiveHistoryPage": {
+    "batchCount(plural, param=n)": {
+      "one": "1 次",
+      "other": "{n} 次"
+    },
     "title": "歷史記錄",
     "openFolder": "開啟資料夾",
     "deleteHistory": "刪除歷史記錄",

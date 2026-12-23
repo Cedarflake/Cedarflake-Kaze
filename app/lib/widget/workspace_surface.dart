@@ -97,14 +97,73 @@ class TransferPanes extends StatelessWidget {
   );
 }
 
+/// Keep secondary routes inside the desktop panel so the rail stays accessible.
+class WorkspaceNavigator extends StatefulWidget {
+  const WorkspaceNavigator({required this.name, required this.child, this.onExit, super.key});
+
+  final String name;
+  final Widget child;
+  final VoidCallback? onExit;
+
+  @override
+  State<WorkspaceNavigator> createState() => _WorkspaceNavigatorState();
+}
+
+class _WorkspaceNavigatorState extends State<WorkspaceNavigator> {
+  final _navigator = GlobalKey<NavigatorState>();
+
+  @override
+  Widget build(BuildContext context) {
+    return PopScope(
+      canPop: widget.onExit == null,
+      onPopInvokedWithResult: (didPop, _) async {
+        if (didPop) return;
+        final handled = await _navigator.currentState?.maybePop() ?? false;
+        if (!handled && mounted) widget.onExit?.call();
+      },
+      child: WorkspaceSurface(
+        name: widget.name,
+        child: Navigator(
+          key: _navigator,
+          onGenerateRoute: (settings) => MaterialPageRoute<void>(
+            settings: settings,
+            builder: (_) => widget.child,
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 class WorkspaceBody extends StatelessWidget {
-  const WorkspaceBody({required this.icon, required this.title, required this.child, this.actions = const [], this.fill = false, super.key});
+  const WorkspaceBody({
+    required this.icon,
+    required this.title,
+    required this.child,
+    this.summary,
+    this.actions = const [],
+    this.fill = false,
+    super.key,
+  });
 
   final IconData icon;
   final String title;
+  final String? summary;
   final List<Widget> actions;
   final Widget child;
   final bool fill;
+
+  Widget _heading(ThemeData theme, [TextStyle? style]) {
+    final heading = Text(title, style: style, maxLines: 1, overflow: TextOverflow.ellipsis);
+    if (summary == null) return heading;
+    return Row(
+      spacing: 12,
+      children: [
+        Flexible(child: heading),
+        Text(summary!, style: theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
+      ],
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -114,7 +173,7 @@ class WorkspaceBody extends StatelessWidget {
         slivers: [
           SliverAppBar(
             centerTitle: false,
-            title: Text(title),
+            title: _heading(theme),
             actions: actions,
             pinned: true,
           ),
@@ -147,9 +206,9 @@ class WorkspaceBody extends StatelessWidget {
                       Icon(icon, size: compact ? 24 : 30, color: theme.colorScheme.onSurface),
                       const SizedBox(width: 12),
                       Expanded(
-                        child: Text(
-                          title,
-                          style: (compact ? theme.textTheme.titleLarge : theme.textTheme.headlineMedium)?.copyWith(fontWeight: FontWeight.w600),
+                        child: _heading(
+                          theme,
+                          (compact ? theme.textTheme.titleLarge : theme.textTheme.headlineMedium)?.copyWith(fontWeight: FontWeight.w600),
                         ),
                       ),
                       ...actions,

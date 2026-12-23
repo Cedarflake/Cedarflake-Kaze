@@ -1,10 +1,7 @@
 part of 'mobile_transfer.dart';
 
 Future<void> _scan(BuildContext context) async {
-  final current = context.read(nearbyDevicesProvider);
-  if (current.runningFavoriteScan || current.runningIps.isNotEmpty) return;
-  context.redux(nearbyDevicesProvider).dispatch(ClearFoundDevicesAction());
-  await context.global.dispatchAsync(StartSmartScan());
+  await context.redux(nearbyDevicesProvider).dispatchAsync(RefreshDevicesAction(StartSmartScan()));
 }
 
 class _Recipients extends ValueNotifier<List<Device>> {
@@ -33,6 +30,7 @@ Future<Device?> _newDevice(BuildContext context) async {
   final choice = await showTransferSheet<_DeviceAction>(
     context,
     SingleChildScrollView(
+      padding: const EdgeInsets.symmetric(horizontal: 16),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
@@ -42,7 +40,7 @@ Future<Device?> _newDevice(BuildContext context) async {
             (_DeviceAction.refresh, Symbols.refresh_rounded, t.sendTab.scan),
             (_DeviceAction.help, Symbols.help_rounded, t.troubleshootPage.title),
           ])
-            ListTile(leading: Icon(icon), title: Text(text), onTap: () => Navigator.pop(context, action)),
+            ListTile(shape: transferTileShape, leading: Icon(icon), title: Text(text), onTap: () => Navigator.pop(context, action)),
           const SizedBox(height: 12),
         ],
       ),
@@ -80,7 +78,7 @@ class _ChooseRecipients extends StatelessWidget {
   Widget build(BuildContext context) {
     final vm = context.watch(sendTabVmProvider);
     return SingleChildScrollView(
-      padding: const EdgeInsets.fromLTRB(20, 0, 16, 16),
+      padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         mainAxisSize: MainAxisSize.min,
@@ -107,7 +105,6 @@ class _DeviceChoices extends StatelessWidget {
     final labels = t.sendTab.mobile;
     final composing = onPick != null;
     final initialScan = context.watch(mobileStartupProvider) != MobileStartup.ready;
-    final scanning = context.watch(nearbyDevicesProvider.select((s) => s.runningFavoriteScan || s.runningIps.isNotEmpty));
     void select(Device device) {
       if (composing) {
         targets.value = [device];
@@ -133,7 +130,7 @@ class _DeviceChoices extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Text(scanning ? t.sendTab.scanning : t.sendTab.noDevices, style: theme.textTheme.titleMedium, textAlign: TextAlign.center),
+            Text(t.sendTab.noDevices, style: theme.textTheme.titleMedium, textAlign: TextAlign.center),
             const SizedBox(height: 6),
             Text(
               t.sendTab.help,
@@ -152,7 +149,7 @@ class _DeviceChoices extends StatelessWidget {
               actions: [add],
             ),
             if (devices.isEmpty && initialScan)
-              const SizedBox(height: 80)
+              SizedBox(height: 80, child: LoadingContent(semanticsLabel: t.sendTab.scanning))
             else if (devices.isEmpty)
               Padding(padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 16), child: empty())
             else if (composing || inPane)
@@ -240,7 +237,7 @@ class _RecipientStrip extends StatelessWidget {
               onLongPress: () => _deviceDetails(context, device),
               style: TextButton.styleFrom(
                 padding: const EdgeInsets.symmetric(horizontal: 4),
-                shape: const RoundedRectangleBorder(borderRadius: BorderRadius.all(Radius.circular(16))),
+                shape: transferTileShape,
                 foregroundColor: active ? colors.primary : colors.onSurface,
               ),
               child: Column(

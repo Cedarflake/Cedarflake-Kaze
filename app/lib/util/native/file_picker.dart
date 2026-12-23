@@ -1,5 +1,4 @@
 // Modified by Cedarflake for Kaze: mobile camera, albums and filtered media sources.
-import 'dart:async';
 
 import 'package:file_selector/file_selector.dart';
 import 'package:flutter/foundation.dart';
@@ -190,26 +189,23 @@ Future<bool> restoreCameraSelection(Ref ref) async {
   }
 }
 
-DialogRoute<void> _showPickerProgress(BuildContext context) {
-  final route = DialogRoute<void>(context: context, barrierDismissible: false, builder: (_) => const LoadingDialog());
-  unawaited(Navigator.of(context).push(route));
-  return route;
-}
-
 Future<void> _pickFiles(BuildContext context, Ref ref, {String mimeType = '*/*'}) async {
-  final loading = checkPlatform([TargetPlatform.android]) ? _showPickerProgress(context) : null;
+  final navigator = Navigator.of(context);
   try {
     if (defaultTargetPlatform == TargetPlatform.android) {
       final result = await android_channel.pickFilesAndroid(mimeType: mimeType);
       if (result != null) {
-        await ref
-            .redux(selectedSendingFilesProvider)
-            .dispatchAsync(
-              AddFilesAction(
-                files: result,
-                converter: CrossFileConverters.convertFileInfo,
+        await LoadingDialog.during(
+          navigator,
+          ref
+              .redux(selectedSendingFilesProvider)
+              .dispatchAsync(
+                AddFilesAction(
+                  files: result,
+                  converter: CrossFileConverters.convertFileInfo,
+                ),
               ),
-            );
+        );
       }
     } else {
       final result = await openFiles(
@@ -219,15 +215,18 @@ Future<void> _pickFiles(BuildContext context, Ref ref, {String mimeType = '*/*'}
               ]
             : const [],
       );
-      await ref
-          .redux(selectedSendingFilesProvider)
-          .dispatchAsync(
-            AddFilesAction(
-              files: result,
-              replace: _replaceSelection,
-              converter: CrossFileConverters.convertXFile,
+      await LoadingDialog.during(
+        navigator,
+        ref
+            .redux(selectedSendingFilesProvider)
+            .dispatchAsync(
+              AddFilesAction(
+                files: result,
+                replace: _replaceSelection,
+                converter: CrossFileConverters.convertXFile,
+              ),
             ),
-          );
+      );
     }
   } catch (e) {
     if (e is PlatformException && e.code == 'CANCELED') {
@@ -238,8 +237,6 @@ Future<void> _pickFiles(BuildContext context, Ref ref, {String mimeType = '*/*'}
 
     if (context.mounted) await showDialog(context: context, animationStyle: KazeMotion.modal(context), builder: (_) => const NoPermissionDialog());
     _logger.warning('Failed to pick files', e);
-  } finally {
-    if (loading != null && loading.isActive) loading.navigator?.removeRoute(loading);
   }
 }
 
@@ -258,18 +255,21 @@ Future<void> _pickFolder(BuildContext context, Ref ref) async {
     return;
   }
 
-  final loading = _showPickerProgress(context);
+  final navigator = Navigator.of(context);
   try {
     if (useTree) {
       // Android 8 and above have more predictable content URIs that we can parse.
       final result = await android_channel.pickDirectoryAndroid();
       if (result != null) {
-        await ref.redux(selectedSendingFilesProvider).dispatchAsync(AddAndroidDirectoryAction(result));
+        await LoadingDialog.during(navigator, ref.redux(selectedSendingFilesProvider).dispatchAsync(AddAndroidDirectoryAction(result)));
       }
     } else {
       final directoryPath = await pickDirectoryPath();
       if (directoryPath != null) {
-        await ref.redux(selectedSendingFilesProvider).dispatchAsync(AddDirectoryAction(directoryPath, replace: _replaceSelection));
+        await LoadingDialog.during(
+          navigator,
+          ref.redux(selectedSendingFilesProvider).dispatchAsync(AddDirectoryAction(directoryPath, replace: _replaceSelection)),
+        );
       }
     }
   } catch (e) {
@@ -281,8 +281,6 @@ Future<void> _pickFolder(BuildContext context, Ref ref) async {
 
     _logger.warning('Failed to pick directory', e);
     if (context.mounted) await showDialog(context: context, animationStyle: KazeMotion.modal(context), builder: (_) => const NoPermissionDialog());
-  } finally {
-    if (loading.isActive) loading.navigator?.removeRoute(loading);
   }
 }
 

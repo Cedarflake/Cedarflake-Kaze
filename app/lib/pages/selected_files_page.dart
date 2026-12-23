@@ -73,6 +73,7 @@ class SelectedFilesPage extends StatelessWidget {
                   return Padding(
                     padding: const EdgeInsets.only(bottom: 10),
                     child: InkWell(
+                      borderRadius: BorderRadius.circular(16),
                       splashColor: Colors.transparent,
                       splashFactory: NoSplash.splashFactory,
                       highlightColor: Colors.transparent,

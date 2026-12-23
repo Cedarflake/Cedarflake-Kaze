@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:localsend_app/provider/logging/discovery_logs_provider.dart';
 import 'package:localsend_app/provider/network/nearby_devices_provider.dart';
@@ -10,6 +12,14 @@ import 'package:refena_flutter/refena_flutter.dart';
 import '../../mocks.mocks.dart';
 
 class _SyncState extends Fake implements SyncState {}
+
+class _TestScan extends AsyncGlobalAction {
+  _TestScan(this.result);
+  final Future<void> Function() result;
+
+  @override
+  Future<void> reduce() => result();
+}
 
 void main() {
   /// A container whose discovery emits the given [events] and then ends.
@@ -26,6 +36,38 @@ void main() {
       ],
     );
   }
+
+  test('refresh keeps peers until completion, prunes only absent peers and preserves new arrivals', () async {
+    final first = _createDevice(fingerprint: '111');
+    final missing = _createDevice(fingerprint: '222');
+    final added = _createDevice(fingerprint: '333');
+    final ref = createContainer([]);
+    final devices = ref.redux(nearbyDevicesProvider);
+    await devices.dispatchAsync(RegisterDeviceAction(first));
+    await devices.dispatchAsync(RegisterDeviceAction(missing));
+    final gate = Completer<void>();
+    final scan = devices.dispatchAsync(RefreshDevicesAction(_TestScan(() => gate.future)));
+    await Future<void>.delayed(Duration.zero);
+    expect(ref.read(nearbyDevicesProvider).devices.values, [first, missing]);
+    await devices.dispatchAsync(RegisterDeviceAction(first));
+    await devices.dispatchAsync(RegisterDeviceAction(added));
+    await devices.dispatchAsync(RefreshDevicesAction(_TestScan(() => Future.value())));
+    expect(ref.read(nearbyDevicesProvider).devices.values, [first, missing, added]);
+    gate.complete();
+    await scan;
+    expect(ref.read(nearbyDevicesProvider).devices.values, [first, added]);
+  });
+
+  test('failed refresh leaves the previous result intact and permits retry', () async {
+    final ref = createContainer([]);
+    final devices = ref.redux(nearbyDevicesProvider);
+    final first = _createDevice(fingerprint: '111');
+    await devices.dispatchAsync(RegisterDeviceAction(first));
+    await expectLater(devices.dispatchAsync(RefreshDevicesAction(_TestScan(() => Future.error(StateError('offline'))))), throwsStateError);
+    expect(ref.read(nearbyDevicesProvider).devices.values, [first]);
+    await devices.dispatchAsync(RefreshDevicesAction(_TestScan(() => Future.value())));
+    expect(ref.read(nearbyDevicesProvider).devices, isEmpty);
+  });
 
   test('Should register a confirmed device', () async {
     final device = _createDevice(fingerprint: '111', alias: 'Nice Banana');

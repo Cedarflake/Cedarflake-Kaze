@@ -28,6 +28,7 @@ class NearbyDevicesService extends ReduxNotifier<NearbyDevicesState> {
   final IsolateController _isolateController;
   final FavoritesService _favoriteService;
   final DiscoveryLogger _discoveryLogger;
+  Set<String>? _unconfirmed;
 
   NearbyDevicesService({
     required this._isolateController,
@@ -70,13 +71,24 @@ class StartDiscoveryListener extends AsyncReduxAction<NearbyDevicesService, Near
   }
 }
 
-/// Removes all found devices from the state.
-class ClearFoundDevicesAction extends ReduxAction<NearbyDevicesService, NearbyDevicesState> {
+/// Keep the last result visible until discovery finishes. Confirmations arrive
+/// independently on the listener, including peers whose details did not change.
+class RefreshDevicesAction extends AsyncReduxAction<NearbyDevicesService, NearbyDevicesState> {
+  RefreshDevicesAction(this.scan);
+
+  final AsyncGlobalAction scan;
+
   @override
-  NearbyDevicesState reduce() {
-    return state.copyWith(
-      devices: {},
-    );
+  Future<NearbyDevicesState> reduce() async {
+    if (notifier._unconfirmed != null || state.runningFavoriteScan || state.runningIps.isNotEmpty) return state;
+    final pending = notifier._unconfirmed = state.devices.keys.toSet();
+    try {
+      await notifier.global.dispatchAsync(scan);
+      if (pending.isEmpty) return state;
+      return state.copyWith(devices: {...state.devices}..removeWhere((id, _) => pending.contains(id)));
+    } finally {
+      notifier._unconfirmed = null;
+    }
   }
 }
 
@@ -95,6 +107,7 @@ class RegisterDeviceAction extends AsyncReduxAction<NearbyDevicesService, Nearby
   @override
   Future<NearbyDevicesState> reduce() async {
     assert(device.ip?.isNotEmpty ?? false, 'IP must not be empty');
+    notifier._unconfirmed?.remove(device.fingerprint);
 
     final favoriteDevice = notifier._favoriteService.state.firstWhereOrNull((e) => e.fingerprint == device.fingerprint);
     if (favoriteDevice != null && (favoriteDevice.customAlias || favoriteDevice.alias != device.alias)) {
@@ -183,19 +196,20 @@ class StartLegacyScan extends AsyncReduxAction<NearbyDevicesService, NearbyDevic
 
     // The found devices arrive on the [StartDiscoveryListener] stream;
     // this stream only signals when the scan is finished.
-    await external(notifier._isolateController)
-        .dispatchTakeResult(
-          IsolateDiscoverySubnetScanAction(
-            networkInterface: localIp,
-            port: port,
-            https: https,
-          ),
-        )
-        .drain<void>();
-
-    return state.copyWith(
-      runningIps: state.runningIps.where((ip) => ip != localIp).toSet(),
-    );
+    try {
+      await external(notifier._isolateController)
+          .dispatchTakeResult(
+            IsolateDiscoverySubnetScanAction(
+              networkInterface: localIp,
+              port: port,
+              https: https,
+            ),
+          )
+          .drain<void>();
+    } finally {
+      dispatch(_SetRunningIpsAction({...state.runningIps}..remove(localIp)));
+    }
+    return state;
   }
 }
 

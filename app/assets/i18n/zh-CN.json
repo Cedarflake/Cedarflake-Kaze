@@ -248,6 +248,10 @@
     "blacklist": "黑名单"
   },
   "receiveHistoryPage": {
+    "batchCount(plural, param=n)": {
+      "one": "1 次",
+      "other": "{n} 次"
+    },
     "title": "历史",
     "openFolder": "打开目录",
     "deleteHistory": "删除历史记录",

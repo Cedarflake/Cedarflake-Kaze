@@ -348,6 +348,12 @@ class Translations$receiveHistoryPage$zh_HK extends Translations$receiveHistoryP
 
   // Translations
   @override
+  String batchCount({required num n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('zh'))(
+    n,
+    one: '1 次',
+    other: '${n} 次',
+  );
+  @override
   String get title => '歷史記錄';
   @override
   String get openFolder => '開啟資料夾';

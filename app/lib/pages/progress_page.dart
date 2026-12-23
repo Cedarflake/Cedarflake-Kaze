@@ -369,6 +369,7 @@ class _ProgressPageState extends State<ProgressPage> with Refena {
                 return Padding(
                   padding: const EdgeInsets.symmetric(vertical: 5),
                   child: InkWell(
+                    borderRadius: BorderRadius.circular(16),
                     splashColor: Colors.transparent,
                     splashFactory: NoSplash.splashFactory,
                     highlightColor: Colors.transparent,
@@ -419,21 +420,7 @@ class _ProgressPageState extends State<ProgressPage> with Refena {
                                         style: TextStyle(color: fileStatus.getColor(context), height: 1),
                                       ),
                                     ),
-                                    if (errorMessage != null) ...[
-                                      const SizedBox(width: 5),
-                                      InkWell(
-                                        onTap: () async {
-                                          await showDialog(
-                                            context: context,
-                                            builder: (_) => ErrorDialog(error: errorMessage!),
-                                          );
-                                        },
-                                        child: Padding(
-                                          padding: const EdgeInsets.symmetric(horizontal: 5),
-                                          child: Icon(Symbols.info_rounded, color: Theme.of(context).colorScheme.warning, size: 20),
-                                        ),
-                                      ),
-                                    ],
+                                    if (errorMessage != null) ErrorInfoButton(error: errorMessage),
                                   ],
                                 ),
                             ],

@@ -4,6 +4,7 @@ import 'package:localsend_app/pages/donation/donation_page_vm.dart';
 // [FOSS_REMOVE_START]
 import 'package:localsend_app/provider/purchase_provider.dart';
 // [FOSS_REMOVE_END]
+import 'package:localsend_app/widget/loading_content.dart';
 import 'package:localsend_app/widget/responsive_list_view.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:refena_flutter/refena_flutter.dart';
@@ -51,13 +52,7 @@ class DonationPage extends StatelessWidget {
                   if (vm.platformSupportPayment) _StoreDonation(vm) else const _LinkDonation(),
                 ],
               ),
-              if (vm.pending)
-                Container(
-                  color: Colors.black.withValues(alpha: 0.1),
-                  child: const Center(
-                    child: CircularProgressIndicator(),
-                  ),
-                ),
+              if (vm.pending) const Positioned.fill(child: AbsorbPointer(child: LoadingContent())),
             ],
           ),
         );

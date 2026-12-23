@@ -79,6 +79,7 @@ class ReceiverStatusButton extends StatelessWidget {
           label: t.sendTab.thisDevice,
           child: TransferBanner(
             compact: compactBanner,
+            tonal: true,
             offline: !online && !starting,
             title: status,
             subtitle: Row(
@@ -90,10 +91,10 @@ class ReceiverStatusButton extends StatelessWidget {
                     alias,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: colors.onSurfaceVariant),
+                    style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: colors.onSecondaryContainer),
                   ),
                 ),
-                Icon(Symbols.info_rounded, size: 18, color: colors.onSurfaceVariant),
+                Icon(Symbols.info_rounded, size: 18, color: colors.onSecondaryContainer),
               ],
             ),
             onTap: showDetails,

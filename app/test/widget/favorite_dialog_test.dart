@@ -243,10 +243,11 @@ void main() {
     expect(find.text(t.general.error), findsOneWidget);
     expect(tester.takeException(), isNull);
 
-    await tester.ensureVisible(find.byIcon(Icons.info));
+    final details = find.byTooltip(t.dialogs.errorDialog.title);
+    await tester.ensureVisible(details);
     await tester.pumpAndSettle();
-    expect(find.byIcon(Icons.info).hitTestable(), findsOneWidget);
-    await tester.tap(find.byIcon(Icons.info));
+    expect(details.hitTestable(), findsOneWidget);
+    await tester.tap(details);
     await tester.pumpAndSettle();
     expect(find.textContaining('device unavailable'), findsOneWidget);
   });

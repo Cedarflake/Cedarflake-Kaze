@@ -149,6 +149,7 @@ class _ReceiveRequest extends StatelessWidget {
     Widget fileRow(BuildContext context, int index) {
       final file = vm.files[index];
       return CheckboxListTile(
+        shape: transferTileShape,
         contentPadding: EdgeInsets.zero,
         horizontalTitleGap: 12,
         materialTapTargetSize: MaterialTapTargetSize.padded,

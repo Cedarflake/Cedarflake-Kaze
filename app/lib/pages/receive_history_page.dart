@@ -50,25 +50,25 @@ final _optionsWithoutOpen = [_EntryOption.info, _EntryOption.delete];
 class ReceiveHistoryPage extends StatelessWidget {
   final bool embedded;
 
-  const ReceiveHistoryPage({this.embedded = false, super.key});
-
-  Future<void> _openFile(
-    BuildContext context,
-    ReceiveHistoryEntry entry,
-    Dispatcher<ReceiveHistoryService, List<ReceiveHistoryEntry>> dispatcher,
-  ) async {
-    if (entry.path != null) {
-      await openFile(
-        context,
-        entry.fileType,
-        entry.path!,
-        onDeleteTap: () => dispatcher.dispatchAsync(RemoveHistoryEntryAction(entry.id, batchId: entry.batchId)),
-      );
-    }
-  }
+  final VoidCallback? onExit;
+  const ReceiveHistoryPage({this.embedded = false, this.onExit, super.key});
 
   @override
   Widget build(BuildContext context) {
+    final list = _HistoryList(embedded: embedded);
+    if (!embedded) return list;
+    if (Theme.of(context).platform.isKazeMobile) return WorkspaceSurface(name: 'history', child: list);
+    return WorkspaceNavigator(name: 'history', onExit: onExit, child: list);
+  }
+}
+
+class _HistoryList extends StatelessWidget {
+  const _HistoryList({required this.embedded});
+  final bool embedded;
+
+  @override
+  Widget build(BuildContext context) {
+    Translations.of(context);
     final entries = context.watch(receiveHistoryProvider);
     final batches = historyBatches(entries).toList();
     final canOpenFolder = !checkPlatform([TargetPlatform.iOS]);
@@ -121,16 +121,14 @@ class ReceiveHistoryPage extends StatelessWidget {
             ],
           );
     if (embedded) {
-      return WorkspaceSurface(
-        name: 'history',
-        child: WorkspaceBody(
-          key: const PageStorageKey('history'),
-          icon: Symbols.history_rounded,
-          title: t.receiveHistoryPage.title,
-          actions: actions,
-          fill: entries.isEmpty,
-          child: content,
-        ),
+      return WorkspaceBody(
+        key: const PageStorageKey('history'),
+        icon: Symbols.history_rounded,
+        title: t.receiveHistoryPage.title,
+        summary: batches.isEmpty ? null : t.receiveHistoryPage.batchCount(n: batches.length),
+        actions: actions,
+        fill: entries.isEmpty,
+        child: content,
       );
     }
     return Scaffold(
@@ -141,35 +139,97 @@ class ReceiveHistoryPage extends StatelessWidget {
 
   Widget _batch(BuildContext context, List<ReceiveHistoryEntry> batch) {
     final latest = batch.first;
-    final total = batch.fold<int>(0, (sum, item) => sum + item.fileSize);
-    final kind = latest.isMessage ? t.sendTab.picker.text : t.progressPage.fileCount(n: batch.length);
     final theme = Theme.of(context);
-    return ExpansionTile(
-      shape: const Border(),
-      collapsedShape: const Border(),
-      expansionAnimationStyle: KazeMotion.reveal(context),
+    return ListTile(
       leading: Icon(latest.isMessage ? Symbols.chat_rounded : Symbols.south_west_rounded),
       title: Text(latest.senderAlias, maxLines: 1, overflow: TextOverflow.ellipsis, style: theme.textTheme.titleMedium),
       subtitle: Text(
-        [kind, total.asReadableFileSize, latest.timestampString(context)].join(' · '),
+        _batchSummary(context, batch),
         style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant),
       ),
-      children: [
-        Builder(
-          builder: (context) => ConstrainedBox(
-            constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(context).height * .55),
+      trailing: const Icon(Symbols.chevron_right_rounded),
+      onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => _HistoryDetail(receipt: latest))),
+    );
+  }
+}
+
+String _batchSummary(BuildContext context, List<ReceiveHistoryEntry> batch) {
+  final latest = batch.first;
+  final total = batch.fold<int>(0, (sum, item) => sum + item.fileSize);
+  final kind = latest.isMessage ? t.sendTab.picker.text : t.progressPage.fileCount(n: batch.length);
+  return [kind, total.asReadableFileSize, latest.timestampString(context)].join(' · ');
+}
+
+class _HistoryDetail extends StatelessWidget {
+  const _HistoryDetail({required this.receipt});
+  final ReceiveHistoryEntry receipt;
+
+  @override
+  Widget build(BuildContext context) {
+    Translations.of(context);
+    final entries = context.watch(receiveHistoryProvider);
+    final batch = entries.where((item) => receipt.batchId == null ? item == receipt : item.batchId == receipt.batchId).toList();
+    if (batch.isEmpty) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (context.mounted && ModalRoute.isCurrentOf(context) == true) Navigator.of(context).pop();
+      });
+    }
+    final theme = Theme.of(context);
+    final compact = WorkspaceSurface.isCompact(context);
+    return Scaffold(
+      appBar: AppBar(
+        leading: const BackButton(),
+        title: Text(receipt.senderAlias, maxLines: 1, overflow: TextOverflow.ellipsis),
+      ),
+      body: SafeArea(
+        top: false,
+        child: Align(
+          alignment: Alignment.topCenter,
+          child: ConstrainedBox(
+            constraints: BoxConstraints(maxWidth: WorkspaceSurface.usesTwoPanes(context) ? 1044 : 600),
             child: ListView.builder(
-              key: const PageStorageKey('items'),
-              primary: false,
-              shrinkWrap: true,
-              padding: EdgeInsets.zero,
-              itemCount: batch.length,
-              itemBuilder: (context, index) => _entry(context, batch[index]),
+              padding: EdgeInsets.fromLTRB(compact ? 16 : 32, 8, compact ? 16 : 32, 24),
+              itemCount: batch.isEmpty ? 0 : batch.length + 1,
+              itemBuilder: (context, index) {
+                if (index == 0) {
+                  return Padding(
+                    padding: const EdgeInsetsDirectional.only(start: 4, bottom: 16),
+                    child: Text(
+                      _batchSummary(context, batch),
+                      style: theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+                    ),
+                  );
+                }
+                return Material(
+                  color: theme.colorScheme.surfaceContainerLow,
+                  borderRadius: BorderRadius.vertical(
+                    top: Radius.circular(index == 1 ? 16 : 0),
+                    bottom: Radius.circular(index == batch.length ? 16 : 0),
+                  ),
+                  clipBehavior: Clip.antiAlias,
+                  child: _entry(context, batch[index - 1]),
+                );
+              },
             ),
           ),
         ),
-      ],
+      ),
     );
+  }
+
+  Future<void> _openFile(
+    BuildContext context,
+    ReceiveHistoryEntry entry,
+    Dispatcher<ReceiveHistoryService, List<ReceiveHistoryEntry>> dispatcher,
+  ) async {
+    if (entry.path != null) {
+      await openFile(
+        context,
+        entry.fileType,
+        entry.path!,
+        onDeleteTap: () => dispatcher.dispatchAsync(RemoveHistoryEntryAction(entry.id, batchId: entry.batchId)),
+      );
+    }
   }
 
   Widget _entry(BuildContext context, ReceiveHistoryEntry entry) {
@@ -185,53 +245,50 @@ class ReceiveHistoryPage extends StatelessWidget {
         !checkPlatform([TargetPlatform.iOS]) &&
         (!filePath.startsWith('content://') || ContentUriHelper.isDownloadsCollection(parent));
     final caption = Theme.of(context).textTheme.bodySmall?.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant);
-    // The same corners as the thumbnail, which the focus highlight and ring hug.
-    const borderRadius = BorderRadius.all(Radius.circular(10));
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-      child: InkWell(
-        borderRadius: borderRadius,
-        onTap: entry.path != null || entry.isMessage
-            ? () async {
-                if (entry.isMessage) {
-                  final vm = ViewProvider((ref) {
-                    return ReceivePageVm(
-                      status: SessionStatus.waiting,
-                      sender: Device(
-                        signalingId: null,
-                        ip: '0.0.0.0',
-                        version: '1.0.0',
-                        port: 8080,
-                        https: false,
-                        fingerprint: 'fingerprint',
-                        alias: entry.senderAlias,
-                        deviceModel: 'deviceModel',
-                        deviceType: DeviceType.web,
-                        download: true,
-                        channels: const [],
-                      ),
-                      showSenderInfo: false,
-                      files: [],
-                      message: entry.fileName,
-                      onAccept: () {},
-                      onDecline: () {},
-                      onClose: () {},
-                    );
-                  });
+    return InkWell(
+      onTap: entry.path != null || entry.isMessage
+          ? () async {
+              if (entry.isMessage) {
+                final vm = ViewProvider((ref) {
+                  return ReceivePageVm(
+                    status: SessionStatus.waiting,
+                    sender: Device(
+                      signalingId: null,
+                      ip: '0.0.0.0',
+                      version: '1.0.0',
+                      port: 8080,
+                      https: false,
+                      fingerprint: 'fingerprint',
+                      alias: entry.senderAlias,
+                      deviceModel: 'deviceModel',
+                      deviceType: DeviceType.web,
+                      download: true,
+                      channels: const [],
+                    ),
+                    showSenderInfo: false,
+                    files: [],
+                    message: entry.fileName,
+                    onAccept: () {},
+                    onDecline: () {},
+                    onClose: () {},
+                  );
+                });
 
-                  if (useTransferWorkspace(context)) {
-                    await showReceiveRequest(context, vm, desktop: Theme.of(context).platform.isKazeDesktop);
-                  } else {
-                    await context.push(() => ReceivePage(vm));
-                  }
-                  return;
+                if (useTransferWorkspace(context)) {
+                  await showReceiveRequest(context, vm, desktop: Theme.of(context).platform.isKazeDesktop);
+                } else {
+                  await context.push(() => ReceivePage(vm));
                 }
-
-                await _openFile(context, entry, context.redux(receiveHistoryProvider));
+                return;
               }
-            : null,
+
+              await _openFile(context, entry, context.redux(receiveHistoryProvider));
+            }
+          : null,
+      child: Padding(
+        padding: const EdgeInsetsDirectional.fromSTEB(16, 12, 4, 12),
         child: TvFocusRing(
-          shape: const RoundedRectangleBorder(borderRadius: borderRadius),
+          shape: const RoundedRectangleBorder(borderRadius: BorderRadius.all(Radius.circular(10))),
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.center,
             children: [

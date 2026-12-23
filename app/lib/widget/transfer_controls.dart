@@ -3,6 +3,8 @@ import 'package:material_symbols_icons/symbols.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as p;
 
+const transferTileShape = RoundedRectangleBorder(borderRadius: BorderRadius.all(Radius.circular(16)));
+
 class TransferFileName extends StatelessWidget {
   const TransferFileName(this.name, {super.key});
 
@@ -91,10 +93,19 @@ class TransferSectionHeader extends StatelessWidget {
 }
 
 class TransferBanner extends StatelessWidget {
-  const TransferBanner({required this.title, required this.onTap, this.subtitle, this.offline = false, this.compact = false, super.key});
+  const TransferBanner({
+    required this.title,
+    required this.onTap,
+    this.subtitle,
+    this.offline = false,
+    this.compact = false,
+    this.tonal = false,
+    super.key,
+  });
 
   final bool compact;
   final bool offline;
+  final bool tonal;
   final String title;
   final Widget? subtitle;
   final VoidCallback onTap;
@@ -104,7 +115,7 @@ class TransferBanner extends StatelessWidget {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
     return Material(
-      color: colors.surfaceContainerLow,
+      color: tonal ? colors.secondaryContainer : colors.surfaceContainerLow,
       borderRadius: BorderRadius.circular(16),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
@@ -129,7 +140,10 @@ class TransferBanner extends StatelessWidget {
                 ),
                 Text(
                   title,
-                  style: theme.textTheme.titleMedium?.copyWith(color: colors.onSurface, fontWeight: FontWeight.w600),
+                  style: theme.textTheme.titleMedium?.copyWith(
+                    color: tonal ? colors.onSecondaryContainer : colors.onSurface,
+                    fontWeight: FontWeight.w600,
+                  ),
                   textAlign: TextAlign.center,
                 ),
                 if (subtitle != null) ...[const SizedBox(height: 4), subtitle!],

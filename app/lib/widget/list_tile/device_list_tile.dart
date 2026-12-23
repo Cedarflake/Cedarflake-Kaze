@@ -4,6 +4,7 @@ import 'package:localsend_app/util/device_type_ext.dart';
 import 'package:localsend_app/widget/custom_progress_bar.dart';
 import 'package:localsend_app/widget/device_bage.dart';
 import 'package:localsend_app/widget/list_tile/custom_list_tile.dart';
+import 'package:localsend_app/widget/transfer_controls.dart';
 import 'package:localsend_isolates/model/device.dart';
 import 'package:material_symbols_icons/symbols.dart';
 import 'package:material_ui/material_ui.dart';
@@ -76,8 +77,8 @@ class DeviceListTile extends StatelessWidget {
         child: ListTile(
           selected: checked ?? false,
           onTap: onDetailsTap,
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-          contentPadding: compact ? const EdgeInsetsDirectional.only(start: 8) : const EdgeInsets.symmetric(horizontal: 12),
+          shape: transferTileShape,
+          contentPadding: compact ? const EdgeInsetsDirectional.only(start: 12) : const EdgeInsets.symmetric(horizontal: 12),
           horizontalTitleGap: 12,
           leading: avatar,
           title: title,

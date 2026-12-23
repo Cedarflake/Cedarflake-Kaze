@@ -31,7 +31,10 @@ class _SelectionRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => CheckboxListTile(
-    contentPadding: const EdgeInsets.symmetric(horizontal: 4),
+    shape: transferTileShape,
+    // The trailing checkbox already insets its 18 dp mark within a 40 dp target.
+    contentPadding: const EdgeInsetsDirectional.only(start: 16, end: 4),
+    horizontalTitleGap: 12,
     dense: WorkspaceSurface.hasCompactHeight(context),
     value: checked,
     secondary: SmartFileThumbnail.fromCrossFile(file),
@@ -132,9 +135,9 @@ class _ContentSources extends StatelessWidget {
     final textScale = MediaQuery.textScalerOf(context).scale(14);
     final short = WorkspaceSurface.hasCompactHeight(context);
     Widget browse(FilePickerOption option, String label, String hint) => ListTile(
-      contentPadding: const EdgeInsetsDirectional.only(start: 8),
+      contentPadding: const EdgeInsetsDirectional.only(start: 12),
       horizontalTitleGap: short ? 8 : null,
-      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.all(Radius.circular(16))),
+      shape: transferTileShape,
       leading: Icon(option.icon),
       onTap: () => _pick(context, option),
       title: Text(label, style: theme.textTheme.bodyLarge?.copyWith(fontWeight: FontWeight.w500)),

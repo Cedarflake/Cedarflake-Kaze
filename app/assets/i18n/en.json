@@ -248,6 +248,10 @@
     "blacklist": "Blacklist"
   },
   "receiveHistoryPage": {
+    "batchCount(plural, param=n)": {
+      "one": "1 transfer",
+      "other": "{n} transfers"
+    },
     "title": "History",
     "openFolder": "Open folder",
     "deleteHistory": "Delete history",

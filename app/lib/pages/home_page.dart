@@ -171,7 +171,7 @@ class HomeShell extends StatelessWidget {
                     HomeTab.settings || HomeTab.history => Padding(
                       padding: compact ? EdgeInsets.zero : const EdgeInsetsDirectional.only(top: 16, end: 16, bottom: 16),
                       child: vm.currentTab == HomeTab.history
-                          ? const ReceiveHistoryPage(embedded: true)
+                          ? ReceiveHistoryPage(embedded: true, onExit: workspace ? () => vm.changeTab(HomeTab.send) : null)
                           : SettingsTab(onExit: workspace ? () => vm.changeTab(HomeTab.send) : null),
                     ),
                   },
@@ -195,57 +195,51 @@ class HomeShell extends StatelessWidget {
             ),
           ],
         );
-        return PopScope(
-          canPop: !workspace || vm.currentTab != HomeTab.history,
-          onPopInvokedWithResult: (didPop, _) {
-            if (!didPop && workspace && vm.currentTab == HomeTab.history) vm.changeTab(HomeTab.send);
-          },
-          child: Scaffold(
-            backgroundColor: workspace ? background : null,
-            body: TvSideMenuFocus(
-              selectedIndex: selectedIndex,
-              menu: compact
-                  ? null
-                  : workspace
-                  ? WorkspaceRail(vm: vm)
-                  : NavigationRail(
-                      selectedIndex: selectedIndex,
-                      onDestinationSelected: select,
-                      extended: sizingInformation.isDesktop,
-                      backgroundColor: Theme.of(context).cardColorWithElevation,
-                      leading: sizingInformation.isDesktop
-                          ? const Column(
-                              children: [
-                                SizedBox(height: 20),
-                                Text(
-                                  'Kaze',
-                                  style: TextStyle(fontSize: 32, fontWeight: FontWeight.bold),
-                                  textAlign: TextAlign.center,
-                                ),
-                                SizedBox(height: 20),
-                              ],
-                            )
-                          : null,
-                      destinations: tabs.map((tab) {
-                        return NavigationRailDestination(
-                          icon: _RailIcon(icon: tab.icon, autofocus: tab == initialTab),
-                          label: Text(tab.label),
-                        );
-                      }).toList(),
-                    ),
-              page: SafeArea(
-                left: compact,
-                child: workspace ? DestinationTransition(destination: vm.currentTab, child: content) : content,
-              ),
-            ),
-            bottomNavigationBar: !compact
+        return Scaffold(
+          backgroundColor: workspace ? background : null,
+          body: TvSideMenuFocus(
+            selectedIndex: selectedIndex,
+            menu: compact
                 ? null
-                : NavigationBar(
+                : workspace
+                ? WorkspaceRail(vm: vm)
+                : NavigationRail(
                     selectedIndex: selectedIndex,
                     onDestinationSelected: select,
-                    destinations: [for (final tab in tabs) NavigationDestination(icon: Icon(tab.icon), label: tab.label)],
+                    extended: sizingInformation.isDesktop,
+                    backgroundColor: Theme.of(context).cardColorWithElevation,
+                    leading: sizingInformation.isDesktop
+                        ? const Column(
+                            children: [
+                              SizedBox(height: 20),
+                              Text(
+                                'Kaze',
+                                style: TextStyle(fontSize: 32, fontWeight: FontWeight.bold),
+                                textAlign: TextAlign.center,
+                              ),
+                              SizedBox(height: 20),
+                            ],
+                          )
+                        : null,
+                    destinations: tabs.map((tab) {
+                      return NavigationRailDestination(
+                        icon: _RailIcon(icon: tab.icon, autofocus: tab == initialTab),
+                        label: Text(tab.label),
+                      );
+                    }).toList(),
                   ),
+            page: SafeArea(
+              left: compact,
+              child: workspace ? DestinationTransition(destination: vm.currentTab, child: content) : content,
+            ),
           ),
+          bottomNavigationBar: !compact
+              ? null
+              : NavigationBar(
+                  selectedIndex: selectedIndex,
+                  onDestinationSelected: select,
+                  destinations: [for (final tab in tabs) NavigationDestination(icon: Icon(tab.icon), label: tab.label)],
+                ),
         );
       },
     );

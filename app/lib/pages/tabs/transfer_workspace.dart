@@ -344,6 +344,7 @@ class PendingFileList extends StatelessWidget {
                   top: Radius.circular(index == 0 ? 16 : 4),
                   bottom: Radius.circular(index == files.length - 1 ? 16 : 4),
                 ),
+                clipBehavior: Clip.antiAlias,
                 child: ListTile(
                   contentPadding: const EdgeInsetsDirectional.fromSTEB(16, 4, 8, 4),
                   titleAlignment: ListTileTitleAlignment.center,
@@ -457,7 +458,8 @@ class _DesktopActivity extends StatelessWidget {
           ],
           for (final entry in batch)
             ListTile(
-              contentPadding: EdgeInsets.zero,
+              shape: transferTileShape,
+              contentPadding: const EdgeInsetsDirectional.only(start: 12),
               leading: Icon(entry.fileType.icon, color: theme.colorScheme.primary),
               title: Text(entry.fileName, maxLines: 1, overflow: TextOverflow.ellipsis, style: theme.textTheme.bodyLarge),
               subtitle: Text('${entry.senderAlias} · ${entry.fileSize.asReadableFileSize}', maxLines: 1, overflow: TextOverflow.ellipsis),

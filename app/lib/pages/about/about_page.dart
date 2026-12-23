@@ -63,12 +63,16 @@ class AboutPage extends StatelessWidget {
           const Text('LocalSend © 2022–2026 Tien Nam Do · Apache-2.0', textAlign: TextAlign.center),
           const SizedBox(height: 12),
           ExpansionTile(
+            shape: const RoundedRectangleBorder(borderRadius: BorderRadius.all(Radius.circular(16))),
+            collapsedShape: const RoundedRectangleBorder(borderRadius: BorderRadius.all(Radius.circular(16))),
+            clipBehavior: Clip.antiAlias,
             title: Text(t.aboutPage.credits),
             expandedCrossAxisAlignment: CrossAxisAlignment.stretch,
             childrenPadding: const EdgeInsets.all(16),
             children: const [_Credits()],
           ),
           ListTile(
+            shape: const RoundedRectangleBorder(borderRadius: BorderRadius.all(Radius.circular(16))),
             title: Text(t.aboutPage.diagnostics),
             trailing: const Icon(Symbols.chevron_right_rounded),
             onTap: () => context.push(() => const DebugPage()),

@@ -399,6 +399,13 @@ class Translations$receiveHistoryPage$en {
 
   // Translations
 
+  /// en: '(one) {1 transfer} (other) {{n} transfers}'
+  String batchCount({required num n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(
+    n,
+    one: '1 transfer',
+    other: '${n} transfers',
+  );
+
   /// en: 'History'
   String get title => 'History';
 

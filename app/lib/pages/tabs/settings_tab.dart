@@ -32,42 +32,16 @@ import 'package:material_ui/material_ui.dart';
 import 'package:refena_flutter/refena_flutter.dart';
 import 'package:routerino/routerino.dart';
 
-class SettingsTab extends StatefulWidget {
+class SettingsTab extends StatelessWidget {
   const SettingsTab({this.onExit, this.mobile = false});
 
   final VoidCallback? onExit;
   final bool mobile;
 
   @override
-  State<SettingsTab> createState() => _SettingsTabState();
-}
-
-class _SettingsTabState extends State<SettingsTab> {
-  final _navigator = GlobalKey<NavigatorState>();
-
-  @override
   Widget build(BuildContext context) {
-    if (widget.mobile) {
-      return const WorkspaceSurface(name: 'settings', child: _SettingsList());
-    }
-    return PopScope(
-      canPop: widget.onExit == null,
-      onPopInvokedWithResult: (didPop, _) async {
-        if (didPop) return;
-        final handled = await _navigator.currentState?.maybePop() ?? false;
-        if (!handled && mounted) widget.onExit?.call();
-      },
-      child: WorkspaceSurface(
-        name: 'settings',
-        child: Navigator(
-          key: _navigator,
-          onGenerateRoute: (settings) => MaterialPageRoute<void>(
-            settings: settings,
-            builder: (_) => const _SettingsList(),
-          ),
-        ),
-      ),
-    );
+    if (mobile) return const WorkspaceSurface(name: 'settings', child: _SettingsList());
+    return WorkspaceNavigator(name: 'settings', onExit: onExit, child: const _SettingsList());
   }
 }
 

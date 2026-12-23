@@ -1,6 +1,4 @@
 // Modified by Cedarflake for Kaze: separate Explorer receive actions from outgoing files.
-import 'dart:async';
-
 import 'package:localsend_app/gen/strings.g.dart';
 import 'package:localsend_app/pages/home_page.dart';
 import 'package:localsend_app/pages/home_page_controller.dart';
@@ -55,28 +53,12 @@ class HandleAppStartArgumentsAction extends AsyncGlobalAction {
       return;
     }
 
-    DialogRoute<void>? progress;
-    final timer = Timer(const Duration(milliseconds: 300), () {
-      final navigator = ref.read(navigationProvider).key.currentState;
-      if (navigator != null) {
-        final route = DialogRoute<void>(context: navigator.context, builder: (_) => const LoadingDialog(), barrierDismissible: false);
-        progress = route;
-        unawaited(navigator.push(route));
-      }
-    });
-    try {
-      final filesAdded = await ref
-          .redux(selectedSendingFilesProvider)
-          .dispatchAsyncTakeResult(LoadSelectionFromArgsAction(args, replace: checkPlatformIsDesktop()));
-      if (filesAdded) {
-        ref.redux(homePageControllerProvider).dispatch(ChangeTabAction(HomeTab.send));
-      }
-    } finally {
-      timer.cancel();
-      final route = progress;
-      if (route != null && route.isActive) {
-        route.navigator!.removeRoute(route);
-      }
+    final filesAdded = await LoadingDialog.during(
+      ref.read(navigationProvider).key.currentState,
+      ref.redux(selectedSendingFilesProvider).dispatchAsyncTakeResult(LoadSelectionFromArgsAction(args, replace: checkPlatformIsDesktop())),
+    );
+    if (filesAdded) {
+      ref.redux(homePageControllerProvider).dispatch(ChangeTabAction(HomeTab.send));
     }
   }
 }
