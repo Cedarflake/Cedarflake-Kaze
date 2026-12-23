@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:localsend_app/util/native/platform_check.dart';
+import 'package:localsend_app/widget/animations/kaze_motion.dart';
 import 'package:material_ui/material_ui.dart';
 
 class WorkspaceSurface extends StatelessWidget {
@@ -36,7 +37,7 @@ class WorkspaceSurface extends StatelessWidget {
             centerTitle: false,
           ),
         ),
-        child: child,
+        child: DestinationTransition.content(context, child),
       ),
     );
   }

@@ -3,18 +3,32 @@ part of 'receive_page.dart';
 /// Use the same route name on both hosts so cancellation can close verification and file options.
 Future<void> showReceiveRequest(BuildContext context, ViewProvider<ReceivePageVm> provider, {required bool desktop}) async {
   final ref = context.ref;
-  var accepted = false;
+  var resolved = false;
+  Future<void>? dismissed;
+  Widget? lastRequest;
   Widget request(BuildContext context) {
+    dismissed ??= ModalRoute.of<void>(context)?.completed;
     void accept() {
-      if (accepted || ModalRoute.isCurrentOf(context) != true) return;
+      if (resolved || ModalRoute.isCurrentOf(context) != true) return;
       final vm = ref.read(provider);
       if (vm.status != SessionStatus.waiting || (vm.message == null && ref.read(selectedReceivingFilesProvider).isEmpty)) return;
-      accepted = true;
+      resolved = true;
       Navigator.pop(context);
       vm.onAccept();
     }
 
-    final content = _ReceiveRequest(provider: provider, onAccept: accept, desktop: desktop);
+    final content = Consumer(
+      builder: (context, ref) {
+        // Respond immediately, but don't paint a cleared or replacement session on the way out.
+        if (resolved && lastRequest != null) return lastRequest!;
+        return lastRequest = _ReceiveRequest(
+          vm: ref.watch(provider),
+          selected: ref.watch(selectedReceivingFilesProvider),
+          onAccept: accept,
+          desktop: desktop,
+        );
+      },
+    );
     if (!desktop) return content;
     return Dialog(
       constraints: const BoxConstraints(maxWidth: 520),
@@ -42,7 +56,13 @@ Future<void> showReceiveRequest(BuildContext context, ViewProvider<ReceivePageVm
   final route = RouteSettings(name: '$ReceivePage');
   try {
     if (desktop) {
-      await showDialog<void>(context: context, routeSettings: route, barrierDismissible: false, builder: request);
+      await showDialog<void>(
+        context: context,
+        routeSettings: route,
+        barrierDismissible: false,
+        animationStyle: KazeMotion.modal(context),
+        builder: request,
+      );
     } else {
       await showModalBottomSheet<void>(
         context: context,
@@ -50,31 +70,32 @@ Future<void> showReceiveRequest(BuildContext context, ViewProvider<ReceivePageVm
         useSafeArea: true,
         isScrollControlled: true,
         showDragHandle: true,
-        sheetAnimationStyle: KazeMotion.reduced(context) ? AnimationStyle.noAnimation : null,
+        sheetAnimationStyle: KazeMotion.modal(context),
         builder: request,
       );
     }
-    if (!accepted) {
+    if (!resolved) {
+      resolved = true;
       final vm = ref.read(provider);
       if (vm.status == SessionStatus.waiting) vm.onDecline();
       if (vm.status == SessionStatus.canceledBySender) vm.onClose();
     }
   } finally {
+    await dismissed;
     ref.dispose(provider);
   }
 }
 
 class _ReceiveRequest extends StatelessWidget {
-  const _ReceiveRequest({required this.provider, required this.onAccept, required this.desktop});
+  const _ReceiveRequest({required this.vm, required this.selected, required this.onAccept, required this.desktop});
   final bool desktop;
 
-  final ViewProvider<ReceivePageVm> provider;
+  final ReceivePageVm vm;
+  final Map<String, String> selected;
   final VoidCallback onAccept;
 
   @override
   Widget build(BuildContext context) {
-    final vm = context.watch(provider);
-    final selected = context.watch(selectedReceivingFilesProvider);
     final favorite = vm.showSenderInfo ? context.watch(favoritesProvider.select((state) => state.findDevice(vm.sender))) : null;
     final message = vm.message;
     final theme = Theme.of(context);

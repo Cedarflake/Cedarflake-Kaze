@@ -19,6 +19,7 @@ import 'package:localsend_app/util/native/pick_directory_path.dart';
 import 'package:localsend_app/util/native/platform_check.dart';
 import 'package:localsend_app/util/ui/asset_picker_translated_text_delegate.dart';
 import 'package:localsend_app/util/ui/snackbar.dart';
+import 'package:localsend_app/widget/animations/kaze_motion.dart';
 import 'package:localsend_app/widget/dialogs/loading_dialog.dart';
 import 'package:localsend_app/widget/dialogs/message_input_dialog.dart';
 import 'package:localsend_app/widget/dialogs/no_permission_dialog.dart';
@@ -235,7 +236,7 @@ Future<void> _pickFiles(BuildContext context, Ref ref, {String mimeType = '*/*'}
       return;
     }
 
-    if (context.mounted) await showDialog(context: context, builder: (_) => const NoPermissionDialog());
+    if (context.mounted) await showDialog(context: context, animationStyle: KazeMotion.modal(context), builder: (_) => const NoPermissionDialog());
     _logger.warning('Failed to pick files', e);
   } finally {
     if (loading != null && loading.isActive) loading.navigator?.removeRoute(loading);
@@ -279,7 +280,7 @@ Future<void> _pickFolder(BuildContext context, Ref ref) async {
     }
 
     _logger.warning('Failed to pick directory', e);
-    if (context.mounted) await showDialog(context: context, builder: (_) => const NoPermissionDialog());
+    if (context.mounted) await showDialog(context: context, animationStyle: KazeMotion.modal(context), builder: (_) => const NoPermissionDialog());
   } finally {
     if (loading.isActive) loading.navigator?.removeRoute(loading);
   }
@@ -296,7 +297,7 @@ Future<void> _pickMedia(BuildContext context, Ref ref, RequestType requestType) 
       ),
     );
     if (!permission.hasAccess) {
-      if (context.mounted) await showDialog(context: context, builder: (_) => const NoPermissionDialog());
+      if (context.mounted) await showDialog(context: context, animationStyle: KazeMotion.modal(context), builder: (_) => const NoPermissionDialog());
       return;
     }
   }
@@ -330,7 +331,7 @@ Future<void> _pickMedia(BuildContext context, Ref ref, RequestType requestType) 
 }
 
 Future<void> _pickText(BuildContext context, Ref ref) async {
-  final result = await showDialog<String>(context: context, builder: (_) => const MessageInputDialog());
+  final result = await showDialog<String>(context: context, animationStyle: KazeMotion.modal(context), builder: (_) => const MessageInputDialog());
   if (result != null) {
     ref.redux(selectedSendingFilesProvider).dispatch(AddMessageAction(message: result, replace: _replaceSelection));
   }

@@ -14,6 +14,8 @@ abstract final class KazeMotion {
 
   static bool reduced(BuildContext context) => MediaQuery.disableAnimationsOf(context) || MediaQuery.reduceMotionOf(context);
 
+  static AnimationStyle? modal(BuildContext context) => reduced(context) ? AnimationStyle.noAnimation : null;
+
   static AnimationStyle reveal(BuildContext context) => KazeMotion.reduced(context)
       ? AnimationStyle.noAnimation
       : AnimationStyle(duration: Durations.medium1, reverseDuration: Durations.short4, curve: effects, reverseCurve: quickEffects.flipped);
@@ -105,14 +107,36 @@ class KazeMotionScope extends StatelessWidget {
   Widget build(BuildContext context) {
     final media = MediaQuery.of(context);
     final reduced = !enabled || media.disableAnimations || media.reduceMotion;
+    final theme = Theme.of(context);
     return MediaQuery(
       data: media.copyWith(disableAnimations: reduced, reduceMotion: reduced),
-      child: child,
+      child: Theme(
+        data: reduced
+            ? theme.copyWith(pageTransitionsTheme: PageTransitionsTheme(builders: {theme.platform: const _InstantPageTransition()}))
+            : theme,
+        child: child,
+      ),
     );
   }
 }
 
-/// Fade through a single mounted destination so shortcuts and nested navigation
+class _InstantPageTransition extends PageTransitionsBuilder {
+  const _InstantPageTransition();
+
+  @override
+  Duration get transitionDuration => Duration.zero;
+
+  @override
+  Widget buildTransitions<T>(
+    PageRoute<T> route,
+    BuildContext context,
+    Animation<double> animation,
+    Animation<double> secondaryAnimation,
+    Widget child,
+  ) => child;
+}
+
+/// Keep a single mounted destination so shortcuts and nested navigation
 /// always belong to the visible page, including during rapid changes.
 class DestinationTransition extends StatefulWidget {
   const DestinationTransition({required this.destination, required this.child, super.key});
@@ -120,8 +144,23 @@ class DestinationTransition extends StatefulWidget {
   final Object destination;
   final Widget child;
 
+  /// Keep the workspace surfaces opaque while the controls fade through.
+  static Widget content(BuildContext context, Widget child) {
+    final fade = context.dependOnInheritedWidgetOfExactType<_DestinationFade>();
+    return fade == null ? child : FadeTransition(opacity: fade.opacity, child: child);
+  }
+
   @override
   State<DestinationTransition> createState() => _DestinationTransitionState();
+}
+
+class _DestinationFade extends InheritedWidget {
+  const _DestinationFade({required this.opacity, required super.child});
+
+  final Animation<double> opacity;
+
+  @override
+  bool updateShouldNotify(_DestinationFade oldWidget) => opacity != oldWidget.opacity;
 }
 
 class _DestinationTransitionState extends State<DestinationTransition> with SingleTickerProviderStateMixin {
@@ -133,7 +172,9 @@ class _DestinationTransitionState extends State<DestinationTransition> with Sing
     duration: Durations.short4,
     reverseDuration: Durations.short2,
   )..addStatusListener(_swap);
-  late final _opacity = CurvedAnimation(parent: _controller, curve: Easing.standardDecelerate, reverseCurve: Easing.standardAccelerate.flipped);
+  late final _curve = CurvedAnimation(parent: _controller, curve: Easing.standardDecelerate, reverseCurve: Easing.standardAccelerate.flipped);
+  // The first frame of the incoming page can take an extra tick. Never blank the content.
+  late final _opacity = Tween<double>(begin: .80, end: 1).animate(_curve);
   bool _reduced = false;
 
   void _swap(AnimationStatus status) {
@@ -170,7 +211,7 @@ class _DestinationTransitionState extends State<DestinationTransition> with Sing
 
   @override
   void dispose() {
-    _opacity.dispose();
+    _curve.dispose();
     _controller.dispose();
     super.dispose();
   }
@@ -182,7 +223,7 @@ class _DestinationTransitionState extends State<DestinationTransition> with Sing
       ignoring: leaving,
       child: ExcludeFocus(
         excluding: leaving,
-        child: FadeTransition(opacity: _opacity, child: _page),
+        child: _DestinationFade(opacity: _opacity, child: _page),
       ),
     );
   }

@@ -347,7 +347,8 @@ class SettingsValueButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final maxWidth = (MediaQuery.sizeOf(context).width * .4).clamp(112.0, 280.0);
+    final largeType = MediaQuery.textScalerOf(context).scale(14) > 20;
+    final maxWidth = (MediaQuery.sizeOf(context).width * (largeType ? .5 : .4)).clamp(112.0, 280.0);
     return Semantics(
       label: label,
       child: TextButton.icon(
@@ -360,7 +361,7 @@ class SettingsValueButton extends StatelessWidget {
         iconAlignment: IconAlignment.end,
         icon: icon,
         label: DefaultTextStyle.merge(
-          maxLines: 1,
+          maxLines: largeType ? 2 : 1,
           overflow: TextOverflow.ellipsis,
           child: value,
         ),

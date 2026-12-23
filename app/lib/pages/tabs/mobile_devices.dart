@@ -38,7 +38,7 @@ class _Recipients extends ValueNotifier<List<Device>> {
 enum _DeviceAction { favorite, address, refresh, help }
 
 Future<Device?> _newDevice(BuildContext context) async {
-  final choice = await _sheet<_DeviceAction>(
+  final choice = await showTransferSheet<_DeviceAction>(
     context,
     SingleChildScrollView(
       child: Column(
@@ -59,9 +59,13 @@ Future<Device?> _newDevice(BuildContext context) async {
   if (!context.mounted) return null;
   switch (choice) {
     case _DeviceAction.favorite:
-      return showDialog<Device?>(context: context, builder: (_) => const FavoritesDialog());
+      return showDialog<Device?>(context: context, animationStyle: KazeMotion.modal(context), builder: (_) => const FavoritesDialog());
     case _DeviceAction.address:
-      return showDialog<Device?>(context: context, builder: (_) => const AddressInputDialog(preferIp: true));
+      return showDialog<Device?>(
+        context: context,
+        animationStyle: KazeMotion.modal(context),
+        builder: (_) => const AddressInputDialog(preferIp: true),
+      );
     case _DeviceAction.refresh:
       await _scan(context);
     case _DeviceAction.help:
@@ -123,39 +127,55 @@ class _DeviceChoices extends StatelessWidget {
       valueListenable: targets,
       builder: (context, selected, _) {
         final devices = targets.available(vm);
+        final add = IconButton(
+          tooltip: labels.newDevice,
+          onPressed: () async {
+            final result = await _newDevice(context);
+            if (context.mounted && result != null) select(result);
+          },
+          icon: const Icon(Symbols.add_rounded),
+        );
+        final short = !composing && _shortLandscape(context);
+        Widget empty() => Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(scanning ? t.sendTab.scanning : t.sendTab.noDevices, style: theme.textTheme.titleMedium, textAlign: TextAlign.center),
+            const SizedBox(height: 6),
+            Text(
+              t.sendTab.help,
+              style: theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+              textAlign: TextAlign.center,
+            ),
+          ],
+        );
+        if (short) {
+          return Row(
+            children: [
+              if (devices.isNotEmpty)
+                ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 128),
+                  child: Text(
+                    labels.to,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w600),
+                  ),
+                ),
+              Expanded(
+                child: devices.isEmpty ? empty() : _RecipientStrip(vm: vm, devices: devices, targets: targets),
+              ),
+              add,
+            ],
+          );
+        }
         return Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            TransferSectionHeader(
-              title: composing ? t.sendTab.nearbyDevices : labels.to,
-              actions: [
-                IconButton(
-                  tooltip: labels.newDevice,
-                  onPressed: () async {
-                    final result = await _newDevice(context);
-                    if (context.mounted && result != null) select(result);
-                  },
-                  icon: const Icon(Symbols.add_rounded),
-                ),
-              ],
-            ),
+            TransferSectionHeader(title: composing ? t.sendTab.nearbyDevices : labels.to, actions: [add]),
             if (devices.isEmpty)
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 16),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Text(scanning ? t.sendTab.scanning : t.sendTab.noDevices, style: theme.textTheme.titleMedium, textAlign: TextAlign.center),
-                    const SizedBox(height: 6),
-                    Text(
-                      t.sendTab.help,
-                      style: theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant),
-                      textAlign: TextAlign.center,
-                    ),
-                  ],
-                ),
-              )
+              Padding(padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 16), child: empty())
             else if (composing)
               for (final device in devices)
                 DeviceListTile(

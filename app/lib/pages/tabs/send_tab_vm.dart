@@ -15,6 +15,7 @@ import 'package:localsend_app/provider/network/scan_facade.dart';
 import 'package:localsend_app/provider/network/send_provider.dart';
 import 'package:localsend_app/provider/selection/selected_sending_files_provider.dart';
 import 'package:localsend_app/provider/settings_provider.dart';
+import 'package:localsend_app/widget/animations/kaze_motion.dart';
 import 'package:localsend_app/widget/dialogs/add_file_dialog.dart';
 import 'package:localsend_app/widget/dialogs/address_input_dialog.dart';
 import 'package:localsend_app/widget/dialogs/favorite_dialog.dart';
@@ -79,6 +80,7 @@ final sendTabVmProvider = ViewProvider((ref) {
       }
       final device = await showDialog<Device?>(
         context: context,
+        animationStyle: KazeMotion.modal(context),
         builder: (_) => const AddressInputDialog(),
       );
       if (device != null && context.mounted) {
@@ -94,6 +96,7 @@ final sendTabVmProvider = ViewProvider((ref) {
     onTapFavorite: (context) async {
       final device = await showDialog<Device?>(
         context: context,
+        animationStyle: KazeMotion.modal(context),
         builder: (_) => const FavoritesDialog(),
       );
       if (device != null && context.mounted) {

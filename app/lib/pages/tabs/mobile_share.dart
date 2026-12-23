@@ -54,6 +54,7 @@ class _SharePanelState extends State<_SharePanel> {
   bool _sending = false;
   bool _returning = false;
   bool _canceled = false;
+  Widget? _progress;
 
   @override
   void dispose() {
@@ -95,7 +96,8 @@ class _SharePanelState extends State<_SharePanel> {
   Widget build(BuildContext context) {
     final vm = context.watch(sendTabVmProvider);
     final sessions = context.watch(sendProvider);
-    final maxListHeight = MediaQuery.sizeOf(context).height * .30;
+    final short = _shortLandscape(context);
+    final maxListHeight = short ? 72.0 : MediaQuery.sizeOf(context).height * .30;
     final selected = [
       for (final (index, file) in widget.files.indexed)
         if (!_excluded.contains(index)) file,
@@ -104,14 +106,17 @@ class _SharePanelState extends State<_SharePanel> {
       _returning = true;
       WidgetsBinding.instance.addPostFrameCallback((_) => _returnWhenReady());
     }
-    return SingleChildScrollView(
-      padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+    // Fast transfers can be removed from the provider before the sheet has left the screen.
+    final progress = _progress;
+    if (_returning && _delivered.length == _targetCount && progress != null) return progress;
+    final panel = SingleChildScrollView(
+      padding: EdgeInsets.fromLTRB(16, 0, 16, short ? 8 : 16),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           if (!_sending) TransferSectionHeader(title: t.sendTab.selection.pending, detail: _summary(selected), actions: const []),
-          const SizedBox(height: 8),
+          if (!short) const SizedBox(height: 8),
           ConstrainedBox(
             constraints: BoxConstraints(maxHeight: maxListHeight),
             child: ListView.builder(
@@ -138,27 +143,29 @@ class _SharePanelState extends State<_SharePanel> {
               },
             ),
           ),
-          const SizedBox(height: 12),
-          if (_sessions.isNotEmpty) _ActiveTransfers(ids: _sessions, onCancel: () => _canceled = true),
+          SizedBox(height: short ? 4 : 12),
+          if (_sessions.isNotEmpty) _ActiveTransfers(sessions: sessions.values, ids: _sessions, onCancel: () => _canceled = true),
           if (!_sending) ...[
             _DeviceChoices(vm: vm, targets: _targets),
-            const SizedBox(height: 12),
+            SizedBox(height: short ? 4 : 12),
             _SendActions(vm: vm, targets: _targets, files: selected, onSend: () => _send(selected)),
           ],
         ],
       ),
     );
+    _progress = _sending ? panel : null;
+    return panel;
   }
 }
 
 class _ActiveTransfers extends StatelessWidget {
-  const _ActiveTransfers({this.ids, this.onCancel});
+  const _ActiveTransfers({required this.sessions, this.ids, this.onCancel});
+  final Iterable<SendSessionState> sessions;
   final Set<String>? ids;
   final VoidCallback? onCancel;
 
   @override
   Widget build(BuildContext context) {
-    final sessions = context.watch(sendProvider).values;
     return Column(
       children: [
         for (final session in sessions)

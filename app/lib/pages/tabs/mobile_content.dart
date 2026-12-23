@@ -85,7 +85,7 @@ class _ContentSheet extends StatelessWidget {
                         child: TextButton.icon(
                           style: TextButton.styleFrom(padding: const EdgeInsets.symmetric(horizontal: 8)),
                           iconAlignment: IconAlignment.end,
-                          onPressed: () => _sheet<void>(context, _ChooseRecipients(targets: targets)),
+                          onPressed: () => showTransferSheet<void>(context, _ChooseRecipients(targets: targets)),
                           label: Text(
                             heading,
                             style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w600),

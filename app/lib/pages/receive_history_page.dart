@@ -11,6 +11,7 @@ import 'package:localsend_app/util/native/directories.dart';
 import 'package:localsend_app/util/native/open_file.dart';
 import 'package:localsend_app/util/native/open_folder.dart';
 import 'package:localsend_app/util/native/platform_check.dart';
+import 'package:localsend_app/widget/animations/kaze_motion.dart';
 import 'package:localsend_app/widget/dialogs/file_info_dialog.dart';
 import 'package:localsend_app/widget/dialogs/history_clear_dialog.dart';
 import 'package:localsend_app/widget/file_thumbnail.dart';
@@ -82,7 +83,11 @@ class ReceiveHistoryPage extends StatelessWidget {
           tooltip: t.receiveHistoryPage.deleteHistory,
           icon: const Icon(Symbols.delete_rounded),
           onPressed: () async {
-            final clear = await showDialog<bool>(context: context, builder: (_) => const HistoryClearDialog());
+            final clear = await showDialog<bool>(
+              context: context,
+              animationStyle: KazeMotion.modal(context),
+              builder: (_) => const HistoryClearDialog(),
+            );
             if (clear == true && context.mounted) {
               await context.redux(receiveHistoryProvider).dispatchAsync(RemoveAllHistoryEntriesAction());
             }
@@ -229,6 +234,7 @@ class ReceiveHistoryPage extends StatelessWidget {
                       // ignore: use_build_context_synchronously
                       await showDialog(
                         context: context,
+                        animationStyle: KazeMotion.modal(context),
                         builder: (_) => FileInfoDialog(entry: entry),
                       );
                       break;

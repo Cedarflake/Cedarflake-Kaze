@@ -22,6 +22,7 @@ import 'package:localsend_app/util/native/file_picker.dart';
 import 'package:localsend_app/widget/animations/kaze_motion.dart';
 import 'package:localsend_app/widget/dialogs/address_input_dialog.dart';
 import 'package:localsend_app/widget/dialogs/favorite_dialog.dart';
+import 'package:localsend_app/widget/dialogs/transfer_sheet.dart';
 import 'package:localsend_app/widget/file_thumbnail.dart';
 import 'package:localsend_app/widget/list_tile/device_list_tile.dart';
 import 'package:localsend_app/widget/transfer_activity.dart';
@@ -47,22 +48,9 @@ String _summary(List<CrossFile> files) {
 
 String _fileLabel(CrossFile file) => file.fileType == FileType.text && file.bytes != null ? createMessageLabel(file.bytes!) : file.name;
 
-Future<T?> _sheet<T>(BuildContext context, Widget child) async {
-  // A pop resolves before the exit animation. Keep the sheet's inputs until its overlay is gone.
-  Future<T?>? dismissed;
-  final result = await showModalBottomSheet<T>(
-    context: context,
-    useSafeArea: true,
-    isScrollControlled: true,
-    showDragHandle: true,
-    sheetAnimationStyle: KazeMotion.reduced(context) ? AnimationStyle.noAnimation : null,
-    builder: (context) {
-      dismissed ??= ModalRoute.of<T>(context)?.completed;
-      return SafeArea(top: false, child: child);
-    },
-  );
-  await dismissed;
-  return result;
+bool _shortLandscape(BuildContext context) {
+  final size = MediaQuery.sizeOf(context);
+  return size.height < 480 && size.width >= 480;
 }
 
 Future<void> _pick(BuildContext context, FilePickerOption option) => context.global.dispatchAsync(PickFileAction(option: option, context: context));
@@ -104,7 +92,7 @@ class _MobileDevicesPageState extends State<MobileDevicesPage> {
     final navigator = Navigator.of(context);
     // Only dismiss pickers owned by the nested phone navigator.
     navigator.popUntil((route) => route.isFirst);
-    await _sheet<void>(context, _SharePanel(files: files));
+    await showTransferSheet<void>(context, _SharePanel(files: files));
     if (!mounted || !_ownsShare(files)) return;
     if (Theme.of(context).platform == TargetPlatform.android && !Navigator.of(context, rootNavigator: true).canPop()) {
       await AndroidShare.returnToSource();
@@ -115,7 +103,7 @@ class _MobileDevicesPageState extends State<MobileDevicesPage> {
   }
 
   Future<void> _openPicker() async {
-    final confirmed = await _sheet<bool>(context, _ContentSheet(targets: _targets));
+    final confirmed = await showTransferSheet<bool>(context, _ContentSheet(targets: _targets));
     if (!mounted) return;
     if (confirmed == true) {
       await _send();
@@ -149,7 +137,8 @@ class _MobileDevicesPageState extends State<MobileDevicesPage> {
       WidgetsBinding.instance.addPostFrameCallback((_) => _showShare(incoming));
     }
     final receiving = workspaceReceiveSession(context);
-    final sending = context.watch(sendProvider).values.where((s) => !s.background);
+    final sessions = context.watch(sendProvider).values;
+    final sending = sessions.where((s) => !s.background);
     final files = incoming == null && sending.isEmpty ? widget.vm.selectedFiles : const <CrossFile>[];
     if (incoming != null && Theme.of(context).platform == TargetPlatform.android) return const SizedBox.expand();
     return Column(
@@ -195,7 +184,7 @@ class _MobileDevicesPageState extends State<MobileDevicesPage> {
                                           _DeviceChoices(targets: _targets, vm: widget.vm, onPick: _openPicker),
                                         ],
                                       ),
-                                    const SliverToBoxAdapter(child: _ActiveTransfers()),
+                                    SliverToBoxAdapter(child: _ActiveTransfers(sessions: sessions)),
                                     if (files.isNotEmpty)
                                       SliverList.builder(
                                         itemCount: files.length,

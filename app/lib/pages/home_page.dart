@@ -161,7 +161,11 @@ class HomeShell extends StatelessWidget {
         final destinations = [for (final tab in tabs) nav.NavigationDestination(icon: Icon(icon(tab)), label: label(tab))];
         final content = Column(
           children: [
-            if (workspace && !panel) SizedBox(height: 64, child: TransferAppBar(vm, compact: compact)),
+            if (workspace && !panel)
+              SizedBox(
+                height: 64,
+                child: Builder(builder: (context) => DestinationTransition.content(context, TransferAppBar(vm, compact: compact))),
+              ),
             Expanded(
               child: Stack(
                 fit: StackFit.expand,

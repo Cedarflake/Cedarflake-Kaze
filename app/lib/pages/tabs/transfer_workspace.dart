@@ -231,19 +231,26 @@ class FileSources extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        AnimatedSize(
-          alignment: Alignment.topCenter,
-          duration: KazeMotion.reduced(context) ? Duration.zero : Durations.medium1,
-          curve: KazeMotion.effects,
-          child: !showDropArea
-              ? const SizedBox(width: double.infinity)
-              : Padding(
-                  padding: const EdgeInsets.only(bottom: 12),
-                  child: TransferBanner(
-                    title: t.sendTab.dropHere,
-                    onTap: () => onPick(FilePickerOption.file),
-                  ),
-                ),
+        SpringProgress(
+          active: showDropArea,
+          builder: (context, value, child) {
+            if (value <= 0) return const SizedBox.shrink();
+            return SizeTransition(
+              alignment: Alignment.topCenter,
+              sizeFactor: AlwaysStoppedAnimation(value.clamp(0, 1)),
+              child: ExcludeFocus(
+                excluding: !showDropArea,
+                child: IgnorePointer(ignoring: !showDropArea, child: child),
+              ),
+            );
+          },
+          child: Padding(
+            padding: const EdgeInsets.only(bottom: 12),
+            child: SizedBox(
+              width: double.infinity,
+              child: TransferBanner(title: t.sendTab.dropHere, onTap: () => onPick(FilePickerOption.file)),
+            ),
+          ),
         ),
         Wrap(
           spacing: 8,
@@ -279,6 +286,7 @@ class PendingFileList extends StatelessWidget {
   Future<void> _edit(BuildContext context, CrossFile file) async {
     final text = await showDialog<String>(
       context: context,
+      animationStyle: KazeMotion.modal(context),
       builder: (_) => MessageInputDialog(initialText: utf8.decode(file.bytes!, allowMalformed: true)),
     );
     if (text == null || !context.mounted) return;

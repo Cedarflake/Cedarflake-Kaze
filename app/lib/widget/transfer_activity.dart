@@ -18,6 +18,7 @@ import 'package:localsend_app/util/native/open_folder.dart';
 import 'package:localsend_app/util/native/platform_check.dart';
 import 'package:localsend_app/util/native/taskbar_helper.dart';
 import 'package:localsend_app/util/notification_strings.dart';
+import 'package:localsend_app/widget/animations/kaze_motion.dart';
 import 'package:localsend_app/widget/dialogs/error_dialog.dart';
 import 'package:localsend_app/widget/file_thumbnail.dart';
 import 'package:localsend_app/widget/transfer_controls.dart';
@@ -97,6 +98,7 @@ class TransferSummary extends StatelessWidget {
     if (status == SessionStatus.sending) {
       final cancel = await showDialog<bool>(
         context: context,
+        animationStyle: KazeMotion.modal(context),
         builder: (context) => AlertDialog(
           title: Text(t.dialogs.cancelSession.title),
           content: Text(t.dialogs.cancelSession.content),
@@ -315,6 +317,7 @@ class _FileRow extends StatelessWidget {
                     tooltip: t.general.error,
                     onPressed: () => showDialog<void>(
                       context: context,
+                      animationStyle: KazeMotion.modal(context),
                       builder: (_) => ErrorDialog(error: error),
                     ),
                     icon: const Icon(Symbols.info_rounded),

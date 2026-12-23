@@ -438,12 +438,37 @@ void main() {
     expect(find.byType(TransferWorkspace), findsOneWidget);
     expect(opacity(), inExclusiveRange(0, 1));
     await tester.tap(find.text(t.settingsTab.title));
+    for (var frame = 0; frame < 16; frame++) {
+      await tester.pump(const Duration(milliseconds: 16));
+      expect(opacity(), greaterThan(0), reason: 'blank workspace at frame $frame');
+    }
     await tester.pumpAndSettle();
     expect(tester.widget<nav.NavigationRail>(rail).selectedIndex, 2);
     expect(find.byType(TransferWorkspace), findsNothing);
     expect(find.byType(SettingsDisclosure), findsOneWidget);
     expect(opacity(), 1);
   }, variant: TargetPlatformVariant.desktop());
+
+  testWidgets('the drop area stays visible and full width while retracting, including on reversal', (tester) async {
+    await tester.pumpWidget(workspaceFixture(TargetPlatform.windows, [], liveSelection: true));
+    await tester.pumpAndSettle();
+    final files = tester.element(find.byType(TransferWorkspace)).ref.redux(selectedSendingFilesProvider);
+    final banner = find.byType(TransferBanner);
+    final width = tester.getSize(banner).width;
+    final start = tester.getSize(find.byType(FileSources)).height;
+    files.dispatch(AddMessageAction(message: 'draft'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 16));
+    await tester.pump(const Duration(milliseconds: 48));
+    expect(tester.getSize(banner).width, width);
+    final middle = tester.getSize(find.byType(FileSources)).height;
+    expect(middle, lessThan(start));
+    files.dispatch(ClearSelectionAction());
+    await tester.pump();
+    expect(tester.getSize(find.byType(FileSources)).height, closeTo(middle, .01));
+    await tester.pumpAndSettle();
+    expect(tester.getSize(find.byType(FileSources)).height, start);
+  });
 
   testWidgets('disabled animations switch the content on the next frame', (tester) async {
     await tester.pumpWidget(workspaceFixture(TargetPlatform.windows, [], animations: false));
@@ -778,6 +803,9 @@ void main() {
     await tester.enterText(search, 'English');
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('locale-en')));
+    await tester.pump();
+    expect(sheet, findsOneWidget);
+    expect(tester.element(row).read(settingsProvider).locale, isNull);
     await tester.pumpAndSettle();
     expect(sheet, findsNothing);
     expect(tester.element(row).read(settingsProvider).locale, AppLocale.en);
@@ -1112,6 +1140,34 @@ void main() {
     expect(find.text(_peer.alias), findsOneWidget);
   });
 
+  for (final animations in [true, false]) {
+    testWidgets('device details finish closing before settings opens with animations=$animations', (tester) async {
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = const Size(390, 844);
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(workspaceFixture(defaultTargetPlatform, [], animations: animations, brightness: Brightness.dark));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(_name));
+      await tester.pump();
+      final sheet = find.byType(BottomSheet);
+      if (!animations) expect(ModalRoute.of(tester.element(sheet))!.transitionDuration, Duration.zero);
+      await tester.pumpAndSettle();
+      await tester.tap(find.descendant(of: sheet, matching: find.byTooltip(t.general.settings)));
+      await tester.pump();
+      for (var frame = 0; frame < 30 && sheet.evaluate().isNotEmpty; frame++) {
+        expect(find.byType(SettingsSection), findsNothing);
+        await tester.pump(const Duration(milliseconds: 16));
+      }
+      await tester.pumpAndSettle();
+      expect(sheet, findsNothing);
+      final settings = ModalRoute.of(tester.element(find.byType(SettingsSection).first))!;
+      if (!animations) expect(settings.transitionDuration, Duration.zero);
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+      expect(find.text(_name), findsOneWidget);
+    }, variant: phones);
+  }
+
   testWidgets('history and settings are secondary phone pages with system Back, even after resizing', (tester) async {
     final platform = defaultTargetPlatform;
     tester.view.devicePixelRatio = 1;
@@ -1360,6 +1416,54 @@ void main() {
     expect(ref.read(selectedSendingFilesProvider).map((file) => file.name), ['notes.txt', 'Project/test.pdf']);
   });
 
+  testWidgets('a landscape phone keeps a language result above the keyboard and share actions above the system bar', (tester) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(812, 375);
+    tester.view.padding = const FakeViewPadding(top: 24);
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(workspaceFixture(TargetPlatform.android, [], liveSelection: true));
+    await tester.pumpAndSettle();
+    final ref = tester.element(find.byType(TransferWorkspace)).ref;
+    await tester.tap(find.byTooltip(t.settingsTab.title));
+    await tester.pumpAndSettle();
+    final language = find.descendant(of: find.byType(LanguageSetting), matching: find.byType(SettingsValueButton));
+    await tester.ensureVisible(language);
+    await tester.pumpAndSettle();
+    await tester.tap(language);
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const ValueKey('language-search')), 'English');
+    tester.view.viewInsets = const FakeViewPadding(bottom: 194);
+    await tester.pumpAndSettle();
+    final result = find.byKey(const ValueKey('locale-en'));
+    expect(result.hitTestable(), findsOneWidget);
+    expect(tester.getBottomLeft(result).dy, lessThanOrEqualTo(tester.view.physicalSize.height - tester.view.viewInsets.bottom));
+    tester.view.resetViewInsets();
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    tester.view.padding = const FakeViewPadding(top: 24, bottom: 20);
+    await ref.global.dispatchAsync(
+      HandleAndroidShareAction(
+        AndroidShare.fromMap({
+          'skipped': 0,
+          'files': [
+            for (var i = 0; i < 12; i++) {..._document, 'name': 'file-$i.pdf', 'uri': 'content://docs/$i'},
+          ],
+        }),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(_peer.alias));
+    await tester.pumpAndSettle();
+    final send = find.ancestor(
+      of: find.text(t.sendTab.sendTo(device: _peer.alias)),
+      matching: find.bySubtype<FilledButton>(),
+    );
+    expect(send.hitTestable(), findsOneWidget);
+    expect(tester.getBottomLeft(send).dy, lessThanOrEqualTo(tester.view.physicalSize.height - tester.view.padding.bottom));
+  });
+
   testWidgets('a large Android share stays scrollable and selectable while thumbnails are pending', (tester) async {
     tester.view.devicePixelRatio = 1;
     tester.view.physicalSize = const Size(390, 844);
@@ -1500,6 +1604,11 @@ void main() {
     expect(calls, isEmpty);
     expect(find.byType(BottomSheet), findsOneWidget);
     sender.respond('peer', SessionStatus.finished);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 32));
+    expect(find.byType(BottomSheet), findsOneWidget);
+    expect(find.text(t.sendTab.selection.pending), findsNothing);
+    expect(find.text(t.sendTab.sendTo(device: _peer.alias)), findsNothing);
     await tester.pumpAndSettle();
     expect(calls, ['returnFromShare']);
     expect(find.byType(BottomSheet), findsNothing);

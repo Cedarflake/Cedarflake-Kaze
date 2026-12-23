@@ -11,6 +11,7 @@ import 'package:localsend_app/util/native/context_menu_helper.dart';
 import 'package:localsend_app/util/native/software_rendering_helper.dart';
 import 'package:localsend_app/util/ui/dynamic_colors.dart';
 import 'package:localsend_app/util/ui/snackbar.dart';
+import 'package:localsend_app/widget/animations/kaze_motion.dart';
 import 'package:localsend_app/widget/dialogs/custom_color_dialog.dart';
 import 'package:localsend_isolates/isolate.dart';
 import 'package:localsend_isolates/model/device_info_result.dart';
@@ -82,6 +83,7 @@ class SettingsTabController extends ReduxNotifier<SettingsTabVm> {
         if (colorMode == ColorMode.custom) {
           final color = await showDialog<Color>(
             context: context,
+            animationStyle: KazeMotion.modal(context),
             builder: (_) => CustomColorDialog(initialColor: _settingsService.state.customColor),
           );
           if (color == null) {

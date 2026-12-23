@@ -119,9 +119,12 @@ class _LanguageListState extends State<_LanguageList> {
   }
 
   Future<void> _select(AppLocale? locale) async {
+    final route = ModalRoute.of(context);
+    if (route == null || !route.isCurrent) return;
     final settings = context.ref.notifier(settingsProvider);
     widget.close();
     if (settings.state.locale == locale) return;
+    await route.completed;
     await settings.setLocale(locale);
     if (locale == null) {
       await LocaleSettings.useDeviceLocale();
@@ -146,6 +149,7 @@ class _LanguageListState extends State<_LanguageList> {
   Widget build(BuildContext context) {
     final active = context.watch(settingsProvider.select((s) => s.locale));
     final theme = Theme.of(context);
+    final compact = !widget.desktop && MediaQuery.sizeOf(context).height < 480;
     final labels = t.settingsTab.general.languageOptions;
     final filter = _query.text.trim().toLowerCase().replaceAll('_', '-');
     final choices = <AppLocale?>[
@@ -179,15 +183,16 @@ class _LanguageListState extends State<_LanguageList> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         if (!widget.tv) ...[
-          Padding(
-            padding: const EdgeInsets.fromLTRB(24, 0, 24, 16),
-            child: Semantics(
-              header: true,
-              child: Text(t.settingsTab.general.language, style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w600)),
+          if (!compact)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(24, 0, 24, 16),
+              child: Semantics(
+                header: true,
+                child: Text(t.settingsTab.general.language, style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w600)),
+              ),
             ),
-          ),
           Padding(
-            padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+            padding: EdgeInsets.fromLTRB(16, 0, 16, compact ? 0 : 8),
             child: CallbackShortcuts(
               bindings: {
                 const SingleActivator(LogicalKeyboardKey.arrowDown): _focusFirst,
@@ -195,6 +200,7 @@ class _LanguageListState extends State<_LanguageList> {
               },
               child: SearchBar(
                 key: const ValueKey('language-search'),
+                constraints: compact ? const BoxConstraints(minHeight: kMinInteractiveDimension) : null,
                 focusNode: _search,
                 controller: _query,
                 autoFocus: widget.desktop,

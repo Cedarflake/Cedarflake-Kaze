@@ -158,6 +158,20 @@ void main() {
   });
 
   for (final desktop in [true, false]) {
+    testWidgets('clearing the session does not uncheck a closing receive ${desktop ? "dialog" : "sheet"}', (tester) async {
+      await openRequest(tester, desktop: desktop);
+      final checkbox = find.byType(CheckboxListTile);
+      final selection = tester.element(checkbox).ref.notifier(selectedReceivingFilesProvider);
+      await tester.tap(find.text(t.general.decline));
+      await tester.pump();
+      expect(declined, 1);
+      selection.setFiles([]);
+      await tester.pump(const Duration(milliseconds: 32));
+      expect(tester.widget<CheckboxListTile>(checkbox).value, isTrue);
+      await tester.pumpAndSettle();
+      expect(checkbox, findsNothing);
+    });
+
     testWidgets('a link opens only on request and can be copied from the ${desktop ? 'dialog' : 'sheet'}', (tester) async {
       const url = 'https://example.org/item';
       String? copied;

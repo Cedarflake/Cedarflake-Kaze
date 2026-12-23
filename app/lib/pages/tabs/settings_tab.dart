@@ -16,6 +16,7 @@ import 'package:localsend_app/util/native/device_info_helper.dart';
 import 'package:localsend_app/util/native/macos_channel.dart';
 import 'package:localsend_app/util/native/pick_directory_path.dart';
 import 'package:localsend_app/util/native/platform_check.dart';
+import 'package:localsend_app/widget/animations/kaze_motion.dart';
 import 'package:localsend_app/widget/dialogs/encryption_disabled_notice.dart';
 import 'package:localsend_app/widget/dialogs/pin_dialog.dart';
 import 'package:localsend_app/widget/dialogs/quick_save_from_favorites_notice.dart';
@@ -288,6 +289,7 @@ class _SettingsSections extends StatelessWidget {
                     } else {
                       final String? newPin = await showDialog<String>(
                         context: context,
+                        animationStyle: KazeMotion.modal(context),
                         builder: (_) => const PinDialog(
                           obscureText: false,
                           generateRandom: false,

@@ -11,6 +11,7 @@ import 'package:localsend_app/provider/whats_new_provider.dart';
 import 'package:localsend_app/util/native/platform_check.dart';
 import 'package:localsend_app/util/ui/snackbar.dart';
 import 'package:localsend_app/widget/animations/kaze_motion.dart';
+import 'package:localsend_app/widget/dialogs/transfer_sheet.dart';
 import 'package:localsend_app/widget/dialogs/whats_new_dialog.dart';
 import 'package:localsend_app/widget/responsive_list_view.dart';
 import 'package:localsend_app/widget/transfer_controls.dart';
@@ -55,17 +56,11 @@ class ReceiverStatusButton extends StatelessWidget {
 
     if (Theme.of(context).platform.isKazeMobile || width < 600) {
       Future<void> showDetails() async {
-        final settings = await showModalBottomSheet<bool>(
-          context: context,
-          showDragHandle: true,
-          useSafeArea: true,
-          isScrollControlled: true,
-          builder: (context) => SafeArea(
-            top: false,
-            child: SingleChildScrollView(child: _DeviceInfo(onSettings: () => Navigator.pop(context, true))),
-          ),
+        final settings = await showTransferSheet<bool>(
+          context,
+          SingleChildScrollView(child: _DeviceInfo(onSettings: () => Navigator.pop(context, true))),
         );
-        if (settings == true && context.mounted) onSettings();
+        if (settings == true && context.mounted && ModalRoute.isCurrentOf(context) == true) onSettings();
       }
 
       if (Theme.of(context).platform.isKazeMobile) {
