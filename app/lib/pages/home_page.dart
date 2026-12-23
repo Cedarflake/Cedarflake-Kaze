@@ -17,6 +17,7 @@ import 'package:localsend_app/util/native/cross_file_converters.dart';
 import 'package:localsend_app/util/native/platform_check.dart';
 import 'package:localsend_app/widget/animations/kaze_motion.dart';
 import 'package:localsend_app/widget/responsive_builder.dart';
+import 'package:localsend_app/widget/transfer_activity.dart';
 import 'package:localsend_app/widget/tv_focus_ring.dart';
 import 'package:localsend_app/widget/tv_side_menu_focus.dart';
 import 'package:localsend_app/widget/workspace_surface.dart';
@@ -142,8 +143,8 @@ class HomeShell extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final workspace = useTransferWorkspace(context);
-    if (workspace && Theme.of(context).platform.isKazeMobile) return MobileHome(vm: vm);
-    return ResponsiveBuilder(
+    if (workspace && Theme.of(context).platform.isKazeMobile) return TransferMonitor(child: MobileHome(vm: vm));
+    final layout = ResponsiveBuilder(
       builder: (sizingInformation) {
         final compact = workspace ? WorkspaceSurface.isCompact(context) : sizingInformation.isMobile;
         final tabs = workspace ? const [HomeTab.send, HomeTab.history, HomeTab.settings] : const [HomeTab.receive, HomeTab.send, HomeTab.settings];
@@ -268,6 +269,7 @@ class HomeShell extends StatelessWidget {
         );
       },
     );
+    return workspace ? TransferMonitor(child: layout) : layout;
   }
 }
 

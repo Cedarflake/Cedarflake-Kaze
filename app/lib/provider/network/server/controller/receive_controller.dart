@@ -3,9 +3,11 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:collection/collection.dart';
+import 'package:localsend_app/gen/strings.g.dart';
 import 'package:localsend_app/model/state/server/receive_session_state.dart';
 import 'package:localsend_app/model/state/server/receiving_file.dart';
 import 'package:localsend_app/pages/home_page.dart';
+import 'package:localsend_app/pages/home_page_controller.dart';
 import 'package:localsend_app/pages/progress_page.dart';
 import 'package:localsend_app/pages/receive_page.dart';
 import 'package:localsend_app/provider/app_arguments_provider.dart';
@@ -23,7 +25,10 @@ import 'package:localsend_app/provider/security_provider.dart';
 import 'package:localsend_app/provider/selection/selected_receiving_files_provider.dart';
 import 'package:localsend_app/provider/settings_provider.dart';
 import 'package:localsend_app/provider/tv_provider.dart';
+import 'package:localsend_app/util/native/channel/android_channel.dart' as android;
 import 'package:localsend_app/util/native/directories.dart';
+import 'package:localsend_app/util/native/open_file.dart';
+import 'package:localsend_app/util/native/open_folder.dart';
 import 'package:localsend_app/util/native/platform_check.dart';
 import 'package:localsend_app/util/native/tray_helper.dart';
 import 'package:localsend_app/widget/dialogs/open_file_dialog.dart';
@@ -52,6 +57,10 @@ class ReceiveController {
   final ServerUtils server;
 
   ReceiveController(this.server);
+
+  bool get _inWorkspace =>
+      !server.getState().webUpload &&
+      (checkPlatformIsDesktop() || (checkPlatform([TargetPlatform.android, TargetPlatform.iOS]) && !server.ref.read(tvProvider)));
 
   /// A device registered itself on this server.
   Future<void> onRegister(HttpServerRegisterEvent event) async {
@@ -150,15 +159,10 @@ class ReceiveController {
     }
 
     if (quickSave) {
-      // Push before accepting: the permission request in [acceptFileRequest] may block for a while.
-      // ignore: use_build_context_synchronously, unawaited_futures
-      Routerino.context.pushImmediately(
-        () => ProgressPage(
-          showAppBar: false,
-          closeSessionOnClose: true,
-          sessionId: sessionId,
-        ),
-      );
+      if (!_inWorkspace) {
+        // ignore: use_build_context_synchronously, unawaited_futures
+        Routerino.context.pushImmediately(() => ProgressPage(showAppBar: false, closeSessionOnClose: true, sessionId: sessionId));
+      }
 
       // accept all files
       await acceptFileRequest({
@@ -205,38 +209,33 @@ class ReceiveController {
         files: session?.files.values.map((f) => f.file).toList() ?? [],
         message: message,
         onAccept: () async {
+          if (ref.read(serverProvider)?.session?.sessionId != sessionId) return;
           if (message != null) {
             // accept nothing
             await ref.notifier(serverProvider).acceptFileRequest({});
             return;
           }
 
-          final sessionId = ref.read(serverProvider)?.session?.sessionId;
-          if (sessionId == null) {
-            return;
-          }
-
           final selectedFiles = ref.read(selectedReceivingFilesProvider);
 
-          // Push before accepting: the permission request in [acceptFileRequest] may block for a while.
-          unawaited(
-            Routerino.context.pushAndRemoveUntilImmediately(
-              removeUntil: ReceivePage,
-              builder: () => ProgressPage(
-                showAppBar: false,
-                closeSessionOnClose: true,
-                sessionId: sessionId,
+          if (_inWorkspace) {
+            ref.read(homePageControllerProvider).changeTab(HomeTab.send);
+          } else {
+            unawaited(
+              Routerino.context.pushAndRemoveUntilImmediately(
+                removeUntil: ReceivePage,
+                builder: () => ProgressPage(showAppBar: false, closeSessionOnClose: true, sessionId: sessionId),
               ),
-            ),
-          );
+            );
+          }
 
           await ref.notifier(serverProvider).acceptFileRequest(selectedFiles);
         },
         onDecline: () {
-          ref.notifier(serverProvider).declineFileRequest();
+          if (ref.read(serverProvider)?.session?.sessionId == sessionId) ref.notifier(serverProvider).declineFileRequest();
         },
         onClose: () {
-          ref.notifier(serverProvider).closeSession();
+          if (ref.read(serverProvider)?.session?.sessionId == sessionId) ref.notifier(serverProvider).closeSession();
         },
       );
     });
@@ -248,8 +247,8 @@ class ReceiveController {
       declineFileRequest();
       return;
     }
-    if (message == null && Theme.of(context).platform.isKazeMobile && !server.ref.read(tvProvider)) {
-      unawaited(showMobileReceiveSheet(context, receiveProvider));
+    if (_inWorkspace) {
+      unawaited(showReceiveRequest(context, receiveProvider, desktop: Theme.of(context).platform.isKazeDesktop));
     } else {
       unawaited(context.push(() => ReceivePage(receiveProvider)));
     }
@@ -446,7 +445,35 @@ class ReceiveController {
       if (quickSave) {
         // close the session **after** the response has been sent
         Future.delayed(Duration.zero, () {
+          if (server.getStateOrNull()?.session?.sessionId != session.sessionId) return;
+          final inline = _inWorkspace;
           closeSession();
+          if (inline) {
+            final context = Routerino.context;
+            if (!context.mounted) return;
+            final savedInGallery = event.savedToGallery && checkPlatform([TargetPlatform.android]);
+            final folder = session.files.length > 1 && !event.savedToGallery && checkPlatformIsDesktop();
+            ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(
+                content: Text('${t.progressPage.received} · ${session.senderAlias}'),
+                action: filePath == null || filePath.isEmpty
+                    ? null
+                    : SnackBarAction(
+                        label: folder ? t.receiveHistoryPage.openFolder : t.general.open,
+                        onPressed: () async {
+                          if (savedInGallery) {
+                            await android.openGallery();
+                          } else if (folder) {
+                            await openFolder(folderPath: session.destinationDirectory);
+                          } else if (context.mounted) {
+                            await openFile(context, fileType, filePath);
+                          }
+                        },
+                      ),
+              ),
+            );
+            return;
+          }
           _logger.info('Closing session');
 
           // ignore: use_build_context_synchronously, discarded_futures

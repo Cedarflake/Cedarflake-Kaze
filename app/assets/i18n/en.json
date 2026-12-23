@@ -159,6 +159,7 @@
       "launchAtStartup": "Autostart after login",
       "launchMinimized": "Autostart: Start hidden",
       "showInContextMenu": "Show Kaze in File Explorer menus",
+      "contextMenuHint": "Right-click files and choose Send to → Kaze. Right-click empty space in a folder to receive there.",
       "softwareRendering": "Software rendering",
       "softwareRenderingDescription": "Use if the window stays blank, glitches or closes on start. Takes effect after a restart.",
       "animations": "Animations"
@@ -319,12 +320,19 @@
   },
   "sendPage": {
     "calculatingChecksum": "Calculating checksum ({curr} / {n})",
-    "waiting": "Waiting for response…",
+    "waiting": "Waiting for the recipient",
     "rejected": "The recipient has rejected the request.",
     "tooManyAttempts": "@:web.tooManyAttempts",
     "busy": "The recipient is busy with another request."
   },
   "progressPage": {
+    "received": "Files received",
+    "sent": "Files sent",
+    "fileCount(plural, param=n)": {
+      "one": "1 file",
+      "other": "{n} files"
+    },
+    "retry": "Retry",
     "titleSending": "Sending files",
     "titleReceiving": "Receiving files",
     "savedToGallery": "Saved in Photos",

@@ -52,7 +52,14 @@ target directory for Flutter builds.
   behind explicit source actions. Android intents and iOS shares carry a separate selection on `HomePageVm`.
   Only the share that opened the current sheet may dismiss it. Background completion must preserve
   any in-app draft. Android can return to the source once the foreground service starts.
-  iOS keeps the sheet in Kaze while the transfer is in progress.
+  iOS keeps the sheet in Kaze while the transfer is in progress. On Android the shared
+  activity supports transparency on first launch and on subsequent intents. Only the share
+  sheet clears its backing surface. Never display an in-app draft behind an external share.
+- Use the [transfer section](../../app/lib/widget/transfer_activity.dart) for native sends
+  and accepted files. Desktop confirmations use a dialog and phone confirmations use a
+  bottom sheet. Keep progress, destination and results inside the transfer workspace.
+  Auto-finish must close only the completed session, even after switching tabs. Changing
+  the send mode must leave incoming progress intact.
 
 ## Isolates and lifetimes
 

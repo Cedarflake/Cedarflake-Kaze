@@ -103,7 +103,7 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  Future<void> openPhoneRequest(WidgetTester tester, {SessionStatus status = SessionStatus.waiting}) async {
+  Future<void> openRequest(WidgetTester tester, {bool desktop = false, String? message, SessionStatus status = SessionStatus.waiting}) async {
     final persistence = MockPersistenceService();
     when(persistence.getFavorites()).thenReturn([]);
     await tester.pumpWidget(
@@ -116,15 +116,16 @@ void main() {
           home: Scaffold(
             body: Builder(
               builder: (context) => FilledButton(
-                onPressed: () => showMobileReceiveSheet(
+                onPressed: () => showReceiveRequest(
                   context,
+                  desktop: desktop,
                   ViewProvider(
                     (_) => ReceivePageVm(
                       status: status,
                       sender: _sender,
                       showSenderInfo: true,
                       files: const [_file],
-                      message: null,
+                      message: message,
                       onAccept: () => accepted++,
                       onDecline: () => declined++,
                       onClose: () {},
@@ -140,22 +141,64 @@ void main() {
     );
     await tester.tap(find.text('open'));
     await tester.pumpAndSettle();
-    expect(find.byType(BottomSheet), findsOneWidget);
-    expect(ModalRoute.of(tester.element(find.byType(BottomSheet)))?.settings.name, '$ReceivePage');
+    final request = find.byType(desktop ? Dialog : BottomSheet);
+    expect(request, findsOneWidget);
+    expect(ModalRoute.of(tester.element(request))?.settings.name, '$ReceivePage');
     expect(find.text(_sender.alias), findsOneWidget);
   }
 
+  testWidgets('desktop receives over the current workspace and Enter accepts exactly once', (tester) async {
+    await openRequest(tester, desktop: true);
+    expect(find.text('open'), findsOneWidget);
+    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+    await tester.pumpAndSettle();
+    expect(accepted, 1);
+    expect(declined, 0);
+    expect(find.byType(Dialog), findsNothing);
+  });
+
+  for (final desktop in [true, false]) {
+    testWidgets('a link opens only on request and can be copied from the ${desktop ? 'dialog' : 'sheet'}', (tester) async {
+      const url = 'https://example.org/item';
+      String? copied;
+      tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(SystemChannels.platform, (call) async {
+        if (call.method == 'Clipboard.setData') copied = (call.arguments as Map)['text'] as String;
+        return null;
+      });
+      await openRequest(tester, desktop: desktop, message: url);
+      expect(find.byType(SelectableText), findsOneWidget);
+      expect(find.byType(CheckboxListTile), findsNothing);
+      expect(find.text(t.general.open), findsOneWidget);
+      expect(accepted, 0);
+      await tester.tap(find.text(t.general.copy));
+      await tester.pumpAndSettle();
+      expect(copied, url);
+      expect(accepted, 1);
+      expect(declined, 0);
+    });
+  }
+
+  testWidgets('Escape dismisses only the desktop request and declines it once', (tester) async {
+    await openRequest(tester, desktop: true);
+    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+    await tester.pumpAndSettle();
+    expect(find.byType(Dialog), findsNothing);
+    expect(find.text('open'), findsOneWidget);
+    expect(accepted, 0);
+    expect(declined, 1);
+  });
+
   testWidgets('Android file request requires a selection and accepts once', (tester) async {
-    await openPhoneRequest(tester);
+    await openRequest(tester);
     await tester.tap(find.text(_file.fileName));
     await tester.pumpAndSettle();
     await tester.tap(find.text(t.general.accept));
     expect(accepted, 0);
     await tester.tap(find.text(_file.fileName));
     await tester.pumpAndSettle();
-    await tester.tap(find.text(t.general.accept));
-    await tester.tap(find.text(t.general.accept));
-    await tester.binding.handlePopRoute();
+    final accept = tester.getCenter(find.text(t.general.accept));
+    await tester.tapAt(accept);
+    await tester.tapAt(accept);
     await tester.pumpAndSettle();
     expect(accepted, 1);
     expect(declined, 0);
@@ -163,7 +206,7 @@ void main() {
 
   for (final back in [true, false]) {
     testWidgets('Android declines exactly once via ${back ? "Back" : "the decline button"}', (tester) async {
-      await openPhoneRequest(tester);
+      await openRequest(tester);
       if (back) {
         await tester.binding.handlePopRoute();
       } else {
@@ -177,7 +220,7 @@ void main() {
   }
 
   testWidgets('a canceled phone request cannot be accepted', (tester) async {
-    await openPhoneRequest(tester, status: SessionStatus.canceledBySender);
+    await openRequest(tester, status: SessionStatus.canceledBySender);
     expect(find.text(t.general.accept), findsNothing);
     expect(find.text(t.receivePage.canceled), findsOneWidget);
     await tester.tap(find.text(t.general.close));

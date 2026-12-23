@@ -556,8 +556,8 @@ class Translations$sendPage$en {
   /// en: 'Calculating checksum ({curr} / {n})'
   String calculatingChecksum({required Object curr, required Object n}) => 'Calculating checksum (${curr} / ${n})';
 
-  /// en: 'Waiting for response…'
-  String get waiting => 'Waiting for response…';
+  /// en: 'Waiting for the recipient'
+  String get waiting => 'Waiting for the recipient';
 
   /// en: 'The recipient has rejected the request.'
   String get rejected => 'The recipient has rejected the request.';
@@ -576,6 +576,22 @@ class Translations$progressPage$en {
   final Translations _root; // ignore: unused_field
 
   // Translations
+
+  /// en: 'Files received'
+  String get received => 'Files received';
+
+  /// en: 'Files sent'
+  String get sent => 'Files sent';
+
+  /// en: '(one) {1 file} (other) {{n} files}'
+  String fileCount({required num n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(
+    n,
+    one: '1 file',
+    other: '${n} files',
+  );
+
+  /// en: 'Retry'
+  String get retry => 'Retry';
 
   /// en: 'Sending files'
   String get titleSending => 'Sending files';
@@ -915,7 +931,7 @@ class Translations$web$en {
 
   // Translations
 
-  /// en: 'Waiting for response…'
+  /// en: 'Waiting for the recipient'
   String get waiting => _root.sendPage.waiting;
 
   /// en: 'Enter PIN'
@@ -1264,6 +1280,9 @@ class Translations$settingsTab$general$en {
 
   /// en: 'Show Kaze in File Explorer menus'
   String get showInContextMenu => 'Show Kaze in File Explorer menus';
+
+  /// en: 'Right-click files and choose Send to → Kaze. Right-click empty space in a folder to receive there.'
+  String get contextMenuHint => 'Right-click files and choose Send to → Kaze. Right-click empty space in a folder to receive there.';
 
   /// en: 'Software rendering'
   String get softwareRendering => 'Software rendering';

@@ -17,6 +17,7 @@ import android.provider.DocumentsContract
 import android.provider.Settings
 import android.webkit.MimeTypeMap
 import io.flutter.embedding.android.FlutterActivity
+import io.flutter.embedding.android.FlutterActivityLaunchConfigs.BackgroundMode
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.EventChannel
 import io.flutter.plugin.common.MethodCall
@@ -43,6 +44,10 @@ class MainActivity : FlutterActivity() {
     private var pendingPermissionResult: MethodChannel.Result? = null
 
     private val shares = AndroidShares()
+
+    // A share can arrive on the existing singleTask activity via onNewIntent.
+    // Flutter chooses its rendering surface only once, before the first frame.
+    override fun getBackgroundMode(): BackgroundMode = BackgroundMode.transparent
 
     override fun onCreate(savedInstanceState: Bundle?) {
         // Consume before Flutter attaches share_handler, which otherwise copies the

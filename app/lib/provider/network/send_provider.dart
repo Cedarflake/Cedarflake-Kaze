@@ -14,7 +14,9 @@ import 'package:localsend_app/provider/file_transfer_provider.dart';
 import 'package:localsend_app/provider/http_provider.dart';
 import 'package:localsend_app/provider/selection/selected_sending_files_provider.dart';
 import 'package:localsend_app/provider/settings_provider.dart';
+import 'package:localsend_app/provider/tv_provider.dart';
 import 'package:localsend_app/util/message_preview.dart';
+import 'package:localsend_app/util/native/platform_check.dart';
 import 'package:localsend_app/widget/dialogs/pin_dialog.dart';
 import 'package:localsend_isolates/isolate.dart';
 import 'package:localsend_isolates/model/device.dart';
@@ -51,6 +53,9 @@ final sendProvider = NotifierProvider<SendNotifier, Map<String, SendSessionState
 class SendNotifier extends Notifier<Map<String, SendSessionState>> {
   SendNotifier();
 
+  // Explorer and paste can replace the draft while its previous batch is still in flight.
+  final _drafts = <String, List<CrossFile>>{};
+
   /// Cancel tokens of the running checksum calculations.
   /// Session ID -> Cancel token
   final _hashCancelTokens = <String, rust_cancel.RsCancellationToken>{};
@@ -84,9 +89,10 @@ class SendNotifier extends Notifier<Map<String, SendSessionState>> {
     }).toString();
   }
 
-  /// Starts a session.
+  bool get _inWorkspace => checkPlatformIsDesktop() || (checkPlatform([TargetPlatform.android, TargetPlatform.iOS]) && !ref.read(tvProvider));
+
   /// If [background] is true, then the session closes itself on success and no pages will be open
-  /// If [background] is false, then this method will open pages by itself and waits for user input to close the session.
+  /// If [background] is false, the workspace or a standalone page keeps the result visible until dismissed.
   Future<void> startSession({
     required Device target,
     required List<CrossFile> files,
@@ -99,6 +105,7 @@ class SendNotifier extends Notifier<Map<String, SendSessionState>> {
     final client = ref.read(httpProvider).pinnedTo(target.fingerprint);
     final sessionId = _uuid.v4();
     final createChecksums = ref.read(settingsProvider).createChecksums;
+    if (!background) _drafts[sessionId] = files;
 
     // The ids are assigned upfront, so the checksums calculated below
     // can be mapped back to the corresponding file.
@@ -156,7 +163,7 @@ class SendNotifier extends Notifier<Map<String, SendSessionState>> {
         );
 
     onSessionCreated?.call(sessionId);
-    if (!background) {
+    if (!background && !_inWorkspace) {
       // ignore: use_build_context_synchronously, unawaited_futures
       Routerino.context.push(
         () => SendPage(showAppBar: false, closeSessionOnClose: true, sessionId: sessionId),
@@ -422,7 +429,7 @@ class SendNotifier extends Notifier<Map<String, SendSessionState>> {
         ),
       );
 
-      if (state[sessionId]?.background == false) {
+      if (state[sessionId]?.background == false && !_inWorkspace) {
         // Pop back to the existing HomePage instead of pushing a new one:
         // a second HomePage attaches a second PageView to the shared PageController,
         // and removing routes without animation orphans a hero in flight.
@@ -449,7 +456,7 @@ class SendNotifier extends Notifier<Map<String, SendSessionState>> {
       statuses: {for (final file in sendingFiles.values) file.file.id: file.token != null ? FileStatus.queue : FileStatus.skipped},
     );
 
-    if (state[sessionId]?.background == false) {
+    if (state[sessionId]?.background == false && !_inWorkspace) {
       final background = ref.read(settingsProvider).sendMode == SendMode.multiple;
 
       unawaited(
@@ -853,8 +860,11 @@ class SendNotifier extends Notifier<Map<String, SendSessionState>> {
     _hashCancelTokens.remove(sessionId)?.cancel();
     _prepareUploadCancelTokens.remove(sessionId)?.cancel();
     state = state.removeSession(ref, sessionId);
-    if (!sessionState.background && sessionState.status == SessionStatus.finished && ref.read(settingsProvider).sendMode == SendMode.single) {
-      // clear selected files
+    final draft = _drafts.remove(sessionId);
+    if (!sessionState.background &&
+        sessionState.status == SessionStatus.finished &&
+        ref.read(settingsProvider).sendMode == SendMode.single &&
+        identical(ref.read(selectedSendingFilesProvider), draft)) {
       ref.redux(selectedSendingFilesProvider).dispatch(ClearSelectionAction());
     }
   }
@@ -871,8 +881,13 @@ class SendNotifier extends Notifier<Map<String, SendSessionState>> {
       cancelToken.cancel();
     }
     _prepareUploadCancelTokens.clear();
+    _drafts.clear();
+    final ids = state.keys.toList();
     state = {};
-    ref.notifier(fileTransferProvider).removeAllSessions();
+    final progress = ref.notifier(fileTransferProvider);
+    for (final id in ids) {
+      progress.removeSession(id);
+    }
   }
 
   void setBackground(String sessionId, bool background) {

@@ -481,7 +481,7 @@ class Translations$sendPage$zh_CN extends Translations$sendPage$en {
   @override
   String calculatingChecksum({required Object curr, required Object n}) => '正在计算校验和（${curr} / ${n}）';
   @override
-  String get waiting => '等待响应中……';
+  String get waiting => '等待对方接收';
   @override
   String get rejected => '对方拒绝了请求。';
   @override
@@ -497,6 +497,17 @@ class Translations$progressPage$zh_CN extends Translations$progressPage$en {
   final TranslationsZhCn _root; // ignore: unused_field
 
   // Translations
+  @override
+  String get received => '已接收';
+  @override
+  String get sent => '已发送';
+  @override
+  String fileCount({required num n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('zh'))(
+    n,
+    other: '${n} 个文件',
+  );
+  @override
+  String get retry => '重试';
   @override
   String get titleSending => '正在发送文件';
   @override
@@ -1080,6 +1091,8 @@ class Translations$settingsTab$general$zh_CN extends Translations$settingsTab$ge
   String get launchMinimized => '自动启动时隐藏窗口';
   @override
   String get showInContextMenu => '在资源管理器右键菜单中显示 Kaze';
+  @override
+  String get contextMenuHint => '右键文件或文件夹，选择「发送到 → Kaze」。在文件夹空白处右键可指定接收位置。';
   @override
   String get softwareRendering => '软件渲染';
   @override

@@ -3,15 +3,19 @@ import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:localsend_app/model/cross_file.dart';
+import 'package:localsend_app/model/send_mode.dart';
 import 'package:localsend_app/model/state/settings_state.dart';
 import 'package:localsend_app/provider/device_info_provider.dart';
 import 'package:localsend_app/provider/file_transfer_provider.dart';
 import 'package:localsend_app/provider/http_provider.dart';
 import 'package:localsend_app/provider/network/send_provider.dart';
 import 'package:localsend_app/provider/persistence_provider.dart';
+import 'package:localsend_app/provider/selection/selected_sending_files_provider.dart';
 import 'package:localsend_app/provider/settings_provider.dart';
+import 'package:localsend_app/provider/tv_provider.dart';
 import 'package:localsend_isolates/isolate.dart';
 import 'package:localsend_isolates/model/device.dart';
+import 'package:localsend_isolates/model/file_status.dart';
 import 'package:localsend_isolates/model/file_type.dart';
 import 'package:localsend_isolates/rust/api/cancel.dart';
 import 'package:localsend_isolates/rust/api/http.dart';
@@ -26,6 +30,9 @@ class _SyncState extends Fake implements SyncState {}
 class _Settings extends Fake implements SettingsState {
   @override
   bool get createChecksums => false;
+
+  @override
+  SendMode get sendMode => SendMode.single;
 }
 
 class _TestSettingsService extends SettingsService {
@@ -140,6 +147,40 @@ void main() {
     expect(ref.read(sendProvider), isEmpty);
     expect(ref.read(fileTransferProvider).getData(), isEmpty);
     expect(client.canceledSessions, ['remote-session']);
+  });
+
+  test('a foreground send can finish in place without clearing a replacement draft or incoming progress', () async {
+    final client = _HttpClient();
+    final ref = RefenaContainer(
+      overrides: [
+        tvProvider.overrideWithValue(false),
+        settingsProvider.overrideWithNotifier((ref) => _TestSettingsService(MockPersistenceService())),
+        httpProvider.overrideWithBuilder((_) => _HttpClientCollection(client)),
+        deviceFullInfoProvider.overrideWithBuilder((_) => _createDevice(fingerprint: 'self')),
+        parentIsolateProvider.overrideWithReducer(
+          notifier: (_) => IsolateController(initialState: ParentIsolateState.initial(_SyncState())),
+          reducer: {IsolateDiscoveryReportOutboundAction: null},
+        ),
+      ],
+    );
+    addTearDown(ref.disposeContainer);
+    final sender = ref.notifier(sendProvider);
+    ref.redux(selectedSendingFilesProvider).dispatch(AddMessageAction(message: 'first'));
+    final request = sender.startSession(
+      target: _createDevice(fingerprint: 'target'),
+      files: ref.read(selectedSendingFilesProvider),
+      background: false,
+    );
+    await client.prepareUploadCalled.future;
+    ref.redux(selectedSendingFilesProvider).dispatch(AddMessageAction(message: 'next', replace: true));
+    client.prepareUploadResponse.complete(const PrepareUploadResult(statusCode: 204, response: null));
+    await request;
+    expect(ref.read(sendProvider), isEmpty);
+    expect(utf8.decode(ref.read(selectedSendingFilesProvider).single.bytes!), 'next');
+    final transfer = ref.notifier(fileTransferProvider);
+    transfer.setStatus(sessionId: 'receive', fileId: 'photo', status: FileStatus.sending);
+    sender.clearAllSessions();
+    expect(transfer.getStatus(sessionId: 'receive', fileId: 'photo'), FileStatus.sending);
   });
 
   for (final text in ['Hello, 你好 👋', 'a' * 16384, 'a' * 105000, '中' * 6000]) {

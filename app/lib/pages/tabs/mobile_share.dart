@@ -88,8 +88,7 @@ class _SharePanelState extends State<_SharePanel> {
       _returning = false;
       return;
     }
-    ForegroundService.returnToSource();
-    Navigator.pop(context);
+    Navigator.pop(context, true);
   }
 
   @override
@@ -110,7 +109,7 @@ class _SharePanelState extends State<_SharePanel> {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          TransferSectionHeader(title: t.sendTab.selection.pending, detail: _summary(selected), actions: const []),
+          if (!_sending) TransferSectionHeader(title: t.sendTab.selection.pending, detail: _summary(selected), actions: const []),
           const SizedBox(height: 8),
           ConstrainedBox(
             constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(context).height * .30),
@@ -161,50 +160,9 @@ class _ActiveTransfers extends StatelessWidget {
     return Column(
       children: [
         for (final session in sessions)
-          if (session.background && (ids == null || ids!.contains(session.sessionId))) _row(context, session),
+          if (session.background && (ids == null || ids!.contains(session.sessionId)))
+            TransferSummary(key: ValueKey(session.sessionId), send: session, onCancel: onCancel),
       ],
-    );
-  }
-
-  Widget _row(BuildContext context, SendSessionState session) {
-    final id = session.sessionId;
-    final active = session.status == SessionStatus.waiting || session.status == SessionStatus.sending;
-    final title = t.progressPage.total.title;
-    return ListTile(
-      contentPadding: EdgeInsets.zero,
-      leading: Icon(session.target.deviceType.icon),
-      title: Text(session.target.alias, maxLines: 1, overflow: TextOverflow.ellipsis),
-      subtitle: session.status == SessionStatus.sending
-          ? Consumer(
-              builder: (context, ref) {
-                final progress = ref.watch(fileTransferProvider);
-                final files = session.files.values.where((f) => f.token != null);
-                final total = files.fold<int>(0, (sum, f) => sum + f.file.size);
-                final bytes = files.fold<double>(0, (sum, f) => sum + f.file.size * progress.getProgress(sessionId: id, fileId: f.file.id));
-                return LinearProgressIndicator(value: total == 0 ? null : (bytes / total).clamp(0, 1));
-              },
-            )
-          : Text(switch (session.status) {
-              SessionStatus.waiting => t.sendPage.waiting,
-              SessionStatus.recipientBusy => t.sendPage.busy,
-              SessionStatus.declined => t.sendPage.rejected,
-              SessionStatus.tooManyAttempts => t.sendPage.tooManyAttempts,
-              SessionStatus.canceledByReceiver => title.canceledReceiver,
-              SessionStatus.canceledBySender => title.canceledSender,
-              SessionStatus.finished => t.general.finished,
-              _ => title.finishedError,
-            }),
-      trailing: TextButton(
-        onPressed: () {
-          onCancel?.call();
-          if (active) {
-            context.notifier(sendProvider).cancelSession(id);
-          } else {
-            context.notifier(sendProvider).closeSession(id);
-          }
-        },
-        child: Text(active ? t.general.cancel : t.general.done),
-      ),
     );
   }
 }

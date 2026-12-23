@@ -219,6 +219,7 @@ class _SettingsSections extends StatelessWidget {
                     SettingsSwitch(
                       icon: Symbols.folder_copy_rounded,
                       label: t.settingsTab.general.showInContextMenu,
+                      description: t.settingsTab.general.contextMenuHint,
                       value: vm.showInContextMenu,
                       onChanged: (_) => vm.onToggleShowInContextMenu(context),
                     ),

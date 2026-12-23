@@ -24,9 +24,12 @@ class _MobileHomeState extends State<MobileHome> {
       child: Navigator(
         key: _navigator,
         pages: [
-          const MaterialPage<void>(
-            key: ValueKey(HomeTab.send),
-            child: Scaffold(body: SendTab()),
+          MaterialPage<void>(
+            key: const ValueKey(HomeTab.send),
+            child: Scaffold(
+              backgroundColor: vm.sharedFiles != null && Theme.of(context).platform == TargetPlatform.android ? Colors.transparent : null,
+              body: const SendTab(),
+            ),
           ),
           if (vm.currentTab == HomeTab.settings) const MaterialPage<void>(key: ValueKey(HomeTab.settings), child: SettingsTab(mobile: true)),
           if (vm.currentTab == HomeTab.history) const MaterialPage<void>(key: ValueKey(HomeTab.history), child: ReceiveHistoryPage(embedded: true)),

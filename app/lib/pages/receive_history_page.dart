@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:localsend_app/gen/strings.g.dart';
 import 'package:localsend_app/model/persistence/receive_history_entry.dart';
+import 'package:localsend_app/pages/home_page.dart';
 import 'package:localsend_app/pages/receive_page.dart';
 import 'package:localsend_app/provider/receive_history_provider.dart';
 import 'package:localsend_app/provider/settings_provider.dart';
@@ -162,8 +163,11 @@ class ReceiveHistoryPage extends StatelessWidget {
                     );
                   });
 
-                  // ignore: unawaited_futures
-                  context.push(() => ReceivePage(vm));
+                  if (useTransferWorkspace(context)) {
+                    await showReceiveRequest(context, vm, desktop: Theme.of(context).platform.isKazeDesktop);
+                  } else {
+                    await context.push(() => ReceivePage(vm));
+                  }
                   return;
                 }
 

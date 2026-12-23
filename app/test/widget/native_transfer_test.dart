@@ -17,6 +17,8 @@ import 'package:localsend_app/model/state/nearby_devices_state.dart';
 import 'package:localsend_app/model/state/network_state.dart';
 import 'package:localsend_app/model/state/send/send_session_state.dart';
 import 'package:localsend_app/model/state/send/web/web_download_state.dart';
+import 'package:localsend_app/model/state/server/receive_session_state.dart';
+import 'package:localsend_app/model/state/server/receiving_file.dart';
 import 'package:localsend_app/model/state/server/server_state.dart';
 import 'package:localsend_app/model/state/server/web_share_state.dart';
 import 'package:localsend_app/model/state/settings_state.dart';
@@ -31,6 +33,7 @@ import 'package:localsend_app/pages/web_share_page.dart';
 import 'package:localsend_app/provider/app_arguments_provider.dart';
 import 'package:localsend_app/provider/device_info_provider.dart';
 import 'package:localsend_app/provider/favorites_provider.dart';
+import 'package:localsend_app/provider/file_transfer_provider.dart';
 import 'package:localsend_app/provider/local_ip_provider.dart';
 import 'package:localsend_app/provider/logging/discovery_logs_provider.dart';
 import 'package:localsend_app/provider/network/nearby_devices_provider.dart';
@@ -58,6 +61,7 @@ import 'package:localsend_isolates/isolate.dart';
 import 'package:localsend_isolates/model/device.dart';
 import 'package:localsend_isolates/model/device_info_result.dart';
 import 'package:localsend_isolates/model/dto/file_dto.dart';
+import 'package:localsend_isolates/model/file_status.dart';
 import 'package:localsend_isolates/model/file_type.dart';
 import 'package:localsend_isolates/model/session_status.dart';
 import 'package:material_navigation/material_navigation.dart' as nav;
@@ -154,7 +158,34 @@ class _SettingsController extends SettingsTabController {
   get initialAction => null;
 }
 
+const _sampleFile = FileDto(id: 'sample', fileName: 'report.pdf', size: 2097152, fileType: FileType.other, hash: null, preview: null, metadata: null);
+
+ReceiveSessionState _incomingFile(SessionStatus status, {String id = 'receive'}) => ReceiveSessionState(
+  sessionId: id,
+  status: status,
+  sender: _peer,
+  senderAlias: _peer.alias,
+  files: {
+    _sampleFile.id: ReceivingFile(
+      file: _sampleFile,
+      token: null,
+      desiredName: _sampleFile.fileName,
+      path: status == SessionStatus.finished ? 'Downloads/report.pdf' : null,
+      savedToGallery: false,
+      errorMessage: null,
+    ),
+  },
+  startTime: null,
+  endTime: null,
+  destinationDirectory: 'Downloads',
+  cacheDirectory: 'cache',
+  saveToGallery: false,
+  createdDirectories: {},
+);
+
 class _Server extends ServerService {
+  void show(ReceiveSessionState session) => state = state!.copyWith(session: session);
+
   @override
   ServerState init() => const ServerState(alias: _name, port: defaultPort, https: true, session: null, web: null);
 
@@ -306,6 +337,65 @@ Widget workspaceFixture(
 
 void main() {
   const phones = TargetPlatformVariant({TargetPlatform.android, TargetPlatform.iOS});
+
+  for (final platform in [TargetPlatform.windows, TargetPlatform.android]) {
+    testWidgets('a received batch stays in the $platform workspace and restores the draft on Done', (tester) async {
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = platform == TargetPlatform.windows ? const Size(1100, 700) : const Size(360, 740);
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(workspaceFixture(platform, [], liveSelection: true));
+      await tester.pumpAndSettle();
+      final ref = tester.element(find.byType(TransferWorkspace)).ref;
+      final server = ref.notifier(serverProvider) as _Server;
+      ref.redux(selectedSendingFilesProvider).dispatch(AddMessageAction(message: 'my draft'));
+      final progress = ref.notifier(fileTransferProvider);
+      server.show(_incomingFile(SessionStatus.sending));
+      progress.setStatus(sessionId: 'receive', fileId: _sampleFile.id, status: FileStatus.sending);
+      progress.setProgress(sessionId: 'receive', fileId: _sampleFile.id, progress: .45);
+      await tester.pumpAndSettle();
+      expect(find.byType(TransferAppBar), findsOneWidget);
+      if (platform == TargetPlatform.windows) {
+        expect(find.byType(nav.NavigationRail), findsOneWidget);
+        expect(find.byType(FileSources), findsNothing);
+        expect(find.byType(PendingFileList), findsNothing);
+      }
+      expect(find.text(_sampleFile.fileName), findsOneWidget);
+      expect(find.byWidgetPredicate((w) => w is LinearProgressIndicator && (w.value! - .45).abs() < .001), findsOneWidget);
+      await tester.tap(find.text(t.general.cancel));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(t.general.continueStr));
+      await tester.pumpAndSettle();
+      expect(ref.read(serverProvider)?.session?.status, SessionStatus.sending);
+      progress.setStatus(sessionId: 'receive', fileId: _sampleFile.id, status: FileStatus.finished);
+      server.show(_incomingFile(SessionStatus.finished));
+      await tester.pumpAndSettle();
+      expect(find.text(t.progressPage.titleReceiving), findsNothing);
+      expect(find.text(t.progressPage.received), findsOneWidget);
+      if (platform == TargetPlatform.windows) expect(find.byType(FileSources), findsNothing);
+      expect(find.byType(LinearProgressIndicator), findsNothing);
+      await tester.tap(find.text(t.general.done));
+      await tester.pumpAndSettle();
+      expect(ref.read(serverProvider)?.session, isNull);
+      if (platform == TargetPlatform.windows) expect(find.byType(FileSources), findsOneWidget);
+      expect(find.text('my draft'), findsOneWidget);
+    });
+  }
+
+  testWidgets('an old cancel confirmation cannot stop the next receive session', (tester) async {
+    await tester.pumpWidget(workspaceFixture(TargetPlatform.windows, []));
+    final ref = tester.element(find.byType(TransferWorkspace)).ref;
+    final server = ref.notifier(serverProvider) as _Server;
+    server.show(_incomingFile(SessionStatus.sending));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(t.general.cancel));
+    await tester.pumpAndSettle();
+    server.show(_incomingFile(SessionStatus.sending, id: 'next'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.descendant(of: find.byType(AlertDialog), matching: find.text(t.general.cancel)));
+    await tester.pumpAndSettle();
+    expect(ref.read(serverProvider)?.session?.sessionId, 'next');
+    expect(find.text(t.progressPage.titleReceiving), findsOneWidget);
+  });
 
   testWidgets('the first frame is the transfer workspace and local details never replace the rail', (tester) async {
     await tester.pumpWidget(workspaceFixture(defaultTargetPlatform, []));
@@ -1195,6 +1285,10 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Kaze'), findsNothing);
     expect(find.byType(TransferAppBar), findsNothing);
+    expect(
+      tester.widget<Scaffold>(find.ancestor(of: find.byType(TransferWorkspace), matching: find.byType(Scaffold)).first).backgroundColor,
+      Colors.transparent,
+    );
     expect(find.text(t.sendTab.selection.pending), findsOneWidget);
     expect(tester.getCenter(find.byType(Checkbox).first).dx, closeTo(tester.getCenter(find.byTooltip(t.sendTab.mobile.newDevice)).dx, .5));
     await tester.tap(find.byKey(const ValueKey('shared-file-0')));

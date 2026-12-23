@@ -7,7 +7,6 @@ import 'package:localsend_app/pages/home_page_controller.dart';
 import 'package:localsend_app/pages/tabs/mobile_transfer.dart';
 import 'package:localsend_app/pages/tabs/send_tab_vm.dart';
 import 'package:localsend_app/pages/troubleshoot_page.dart';
-import 'package:localsend_app/provider/file_transfer_provider.dart';
 import 'package:localsend_app/provider/network/send_provider.dart';
 import 'package:localsend_app/provider/receive_history_provider.dart';
 import 'package:localsend_app/provider/selection/selected_sending_files_provider.dart';
@@ -20,11 +19,11 @@ import 'package:localsend_app/util/native/platform_check.dart';
 import 'package:localsend_app/widget/animations/kaze_motion.dart';
 import 'package:localsend_app/widget/dialogs/message_input_dialog.dart';
 import 'package:localsend_app/widget/file_thumbnail.dart';
+import 'package:localsend_app/widget/transfer_activity.dart';
 import 'package:localsend_app/widget/transfer_controls.dart';
 import 'package:localsend_app/widget/workspace_surface.dart';
 import 'package:localsend_isolates/model/device.dart';
 import 'package:localsend_isolates/model/file_type.dart';
-import 'package:localsend_isolates/model/session_status.dart';
 import 'package:localsend_isolates/util/file_size_helper.dart';
 import 'package:material_symbols_icons/symbols.dart';
 import 'package:material_ui/material_ui.dart';
@@ -46,6 +45,8 @@ class TransferWorkspace extends StatelessWidget {
       return MobileDevicesPage(vm: vm);
     }
     final selected = vm.selectedFiles.isNotEmpty;
+    final receiving = workspaceReceiveSession(context);
+    final sending = context.watch(sendProvider).values.where((s) => !s.background);
     final picker = FileSources(
       showDropArea: !selected,
       onPick: (option) => context.global.dispatchAsync(PickFileAction(option: option, context: context)),
@@ -62,15 +63,21 @@ class TransferWorkspace extends StatelessWidget {
       ],
     );
     final content = CustomScrollView(
-      key: const ValueKey('transfer-content'),
+      key: receiving == null && sending.isEmpty
+          ? const ValueKey('transfer-content')
+          : ValueKey((receiving?.sessionId, sending.firstOrNull?.sessionId)),
       slivers: [
         SliverPadding(
           padding: const EdgeInsets.fromLTRB(20, 12, 20, 20),
           sliver: SliverMainAxisGroup(
             slivers: [
-              SliverToBoxAdapter(child: pickContent),
-              if (selected) PendingFileList(files: vm.selectedFiles),
-              _DesktopActivity(hasSelection: selected),
+              if (receiving != null) TransferSection(key: ValueKey(receiving.sessionId), receive: receiving),
+              for (final session in sending) TransferSection(key: ValueKey(session.sessionId), send: session),
+              if (receiving == null && sending.isEmpty) ...[
+                SliverToBoxAdapter(child: pickContent),
+                if (selected) PendingFileList(files: vm.selectedFiles),
+                _DesktopActivity(hasSelection: selected),
+              ],
             ],
           ),
         ),
@@ -91,16 +98,25 @@ class TransferWorkspace extends StatelessWidget {
                   child: Column(
                     children: [
                       Expanded(
-                        child: ListView(padding: const EdgeInsets.fromLTRB(20, 12, 20, 16), children: [_devices(context)]),
+                        child: ListView(
+                          padding: const EdgeInsets.fromLTRB(20, 12, 20, 16),
+                          children: [_devices(context, busy: sending.isNotEmpty || receiving != null)],
+                        ),
                       ),
-                      Padding(padding: const EdgeInsets.fromLTRB(8, 0, 20, 12), child: _deviceTools(context)),
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(8, 0, 20, 12),
+                        child: _deviceTools(context, busy: sending.isNotEmpty || receiving != null),
+                      ),
                     ],
                   ),
                 ),
               ),
               const SizedBox(width: 16),
               Expanded(
-                child: WorkspaceSurface(name: 'transfer', child: content),
+                child: WorkspaceSurface(
+                  name: 'transfer',
+                  child: content,
+                ),
               ),
             ],
           ),
@@ -109,14 +125,14 @@ class TransferWorkspace extends StatelessWidget {
     );
   }
 
-  Widget _deviceTools(BuildContext context) {
+  Widget _deviceTools(BuildContext context, {required bool busy}) {
     return Row(
       children: [
         Expanded(
           child: Align(
             alignment: AlignmentDirectional.centerStart,
             child: TextButton.icon(
-              onPressed: () => vm.onTapAddress(context),
+              onPressed: busy ? null : () => vm.onTapAddress(context),
               icon: const Icon(Symbols.add_rounded),
               label: Text(t.sendTab.manualSending, overflow: TextOverflow.ellipsis),
             ),
@@ -131,7 +147,7 @@ class TransferWorkspace extends StatelessWidget {
     );
   }
 
-  Widget _devices(BuildContext context) {
+  Widget _devices(BuildContext context, {required bool busy}) {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
     final favorites = vm.nearbyDevices.where(vm.favoriteDevices.containsDevice).toList();
@@ -144,12 +160,12 @@ class TransferWorkspace extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         TransferSectionHeader(
-          title: vm.selectedFiles.isEmpty ? t.sendTab.nearbyDevices : t.sendTab.chooseDevice,
+          title: busy || vm.selectedFiles.isEmpty ? t.sendTab.nearbyDevices : t.sendTab.chooseDevice,
           actions: [
             IconButton(
               tooltip: t.dialogs.favoriteDialog.title,
               icon: const Icon(Symbols.star_rounded),
-              onPressed: () => vm.onTapFavorite(context),
+              onPressed: busy ? null : () => vm.onTapFavorite(context),
             ),
             scanButton,
           ],
@@ -376,10 +392,7 @@ class _DesktopActivity extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final batch = context.watch(currentReceiveBatchProvider);
-    final sessions = context
-        .watch(sendProvider)
-        .values
-        .where((s) => s.background && (s.status == SessionStatus.waiting || s.status == SessionStatus.sending));
+    final sessions = context.watch(sendProvider).values.where((s) => s.background);
     if (!hasSelection && batch.isEmpty && sessions.isEmpty) {
       return SliverFillRemaining(
         hasScrollBody: false,
@@ -402,26 +415,7 @@ class _DesktopActivity extends StatelessWidget {
           if (sessions.isNotEmpty) ...[
             const SizedBox(height: 16),
             Text(t.sendTab.transfers, style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w600)),
-            for (final session in sessions)
-              ListTile(
-                contentPadding: EdgeInsets.zero,
-                leading: const Icon(Symbols.north_east_rounded),
-                title: Text(session.target.alias, overflow: TextOverflow.ellipsis),
-                subtitle: session.status == SessionStatus.waiting
-                    ? Text(t.sendPage.waiting)
-                    : Consumer(
-                        builder: (context, ref) {
-                          final progress = ref.watch(fileTransferProvider);
-                          final files = session.files.values.where((f) => f.token != null);
-                          final total = files.fold<int>(0, (sum, f) => sum + f.file.size);
-                          final sent = files.fold<double>(
-                            0,
-                            (sum, f) => sum + f.file.size * progress.getProgress(sessionId: session.sessionId, fileId: f.file.id),
-                          );
-                          return LinearProgressIndicator(value: total == 0 ? null : (sent / total).clamp(0, 1));
-                        },
-                      ),
-              ),
+            for (final session in sessions) TransferSummary(key: ValueKey(session.sessionId), send: session),
           ],
           if (batch.isNotEmpty) ...[
             const SizedBox(height: 20),

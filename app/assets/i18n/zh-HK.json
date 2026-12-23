@@ -159,6 +159,7 @@
       "launchAtStartup": "開機自動啟動",
       "launchMinimized": "自動啟動成通知圖示",
       "showInContextMenu": "喺檔案總管右鍵選單顯示 Kaze",
+      "contextMenuHint": "右擊檔案或資料夾，選擇「傳送到 → Kaze」。右擊資料夾空白處可指定接收位置。",
       "softwareRendering": "軟件渲染",
       "softwareRenderingDescription": "如果視窗一直空白、顯示唔正常或者一開就閂咗，就開呢個選項。重新啟動之後先生效。",
       "animations": "動畫"
@@ -320,12 +321,18 @@
   },
   "sendPage": {
     "calculatingChecksum": "正在計算校驗碼（{curr} / {n}）",
-    "waiting": "等緊回應……",
+    "waiting": "等候對方接收",
     "rejected": "對方拒絕咗個請求。",
     "tooManyAttempts": "@:web.tooManyAttempts",
     "busy": "對方忙緊另一個請求。"
   },
   "progressPage": {
+    "received": "已接收",
+    "sent": "已傳送",
+    "fileCount(plural, param=n)": {
+      "other": "{n} 個檔案"
+    },
+    "retry": "重試",
     "titleSending": "正在傳送檔案",
     "titleReceiving": "正在接收檔案",
     "savedToGallery": "已儲存到相簿",

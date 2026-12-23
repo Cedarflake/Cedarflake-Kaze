@@ -3,6 +3,7 @@ import 'package:collection/collection.dart';
 import 'package:localsend_app/model/cross_file.dart';
 import 'package:localsend_app/model/persistence/favorite_device.dart';
 import 'package:localsend_app/model/send_mode.dart';
+import 'package:localsend_app/pages/home_page.dart';
 import 'package:localsend_app/pages/progress_page.dart';
 import 'package:localsend_app/pages/send_page.dart';
 import 'package:localsend_app/pages/tabs/send_tab.dart';
@@ -169,6 +170,13 @@ final sendTabVmProvider = ViewProvider((ref) {
     onTapDeviceMultiSend: (context, device) async {
       final session = ref.read(sendProvider).values.firstWhereOrNull((s) => s.target.ip == device.ip);
       if (session != null) {
+        if (useTransferWorkspace(context) &&
+            (session.status == SessionStatus.waiting ||
+                session.status == SessionStatus.sending ||
+                session.status == SessionStatus.finishedWithErrors)) {
+          ref.notifier(sendProvider).setBackground(session.sessionId, false);
+          return;
+        }
         if (session.status == SessionStatus.waiting) {
           ref.notifier(sendProvider).setBackground(session.sessionId, false);
           await context.push(

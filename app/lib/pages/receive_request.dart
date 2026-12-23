@@ -1,0 +1,247 @@
+part of 'receive_page.dart';
+
+/// Use the same route name on both hosts so cancellation can close verification and file options.
+Future<void> showReceiveRequest(BuildContext context, ViewProvider<ReceivePageVm> provider, {required bool desktop}) async {
+  final ref = context.ref;
+  var accepted = false;
+  Widget request(BuildContext context) {
+    void accept() {
+      if (accepted || ModalRoute.isCurrentOf(context) != true) return;
+      final vm = ref.read(provider);
+      if (vm.status != SessionStatus.waiting || (vm.message == null && ref.read(selectedReceivingFilesProvider).isEmpty)) return;
+      accepted = true;
+      Navigator.pop(context);
+      vm.onAccept();
+    }
+
+    final content = _ReceiveRequest(provider: provider, onAccept: accept, desktop: desktop);
+    if (!desktop) return content;
+    return Dialog(
+      constraints: const BoxConstraints(maxWidth: 520),
+      child: Focus(
+        autofocus: true,
+        onKeyEvent: (node, event) {
+          if (event is KeyDownEvent && event.logicalKey == LogicalKeyboardKey.escape) {
+            Navigator.pop(context);
+            return KeyEventResult.handled;
+          }
+          if (node.hasPrimaryFocus &&
+              event is KeyDownEvent &&
+              (event.logicalKey == LogicalKeyboardKey.enter || event.logicalKey == LogicalKeyboardKey.numpadEnter) &&
+              HardwareKeyboard.instance.logicalKeysPressed.length == 1) {
+            accept();
+            return KeyEventResult.handled;
+          }
+          return KeyEventResult.ignored;
+        },
+        child: content,
+      ),
+    );
+  }
+
+  final route = RouteSettings(name: '$ReceivePage');
+  try {
+    if (desktop) {
+      await showDialog<void>(context: context, routeSettings: route, barrierDismissible: false, builder: request);
+    } else {
+      await showModalBottomSheet<void>(
+        context: context,
+        routeSettings: route,
+        useSafeArea: true,
+        isScrollControlled: true,
+        showDragHandle: true,
+        sheetAnimationStyle: KazeMotion.reduced(context) ? AnimationStyle.noAnimation : null,
+        builder: request,
+      );
+    }
+    if (!accepted) {
+      final vm = ref.read(provider);
+      if (vm.status == SessionStatus.waiting) vm.onDecline();
+      if (vm.status == SessionStatus.canceledBySender) vm.onClose();
+    }
+  } finally {
+    ref.dispose(provider);
+  }
+}
+
+class _ReceiveRequest extends StatelessWidget {
+  const _ReceiveRequest({required this.provider, required this.onAccept, required this.desktop});
+  final bool desktop;
+
+  final ViewProvider<ReceivePageVm> provider;
+  final VoidCallback onAccept;
+
+  @override
+  Widget build(BuildContext context) {
+    final vm = context.watch(provider);
+    final selected = context.watch(selectedReceivingFilesProvider);
+    final favorite = vm.showSenderInfo ? context.watch(favoritesProvider.select((state) => state.findDevice(vm.sender))) : null;
+    final message = vm.message;
+    final theme = Theme.of(context);
+    final canceled = vm.status == SessionStatus.canceledBySender;
+    final total = vm.files.where((file) => selected.containsKey(file.id)).fold<int>(0, (sum, file) => sum + file.size);
+    final device = vm.sender;
+    return SafeArea(
+      top: false,
+      minimum: desktop ? const EdgeInsets.all(24) : const EdgeInsets.fromLTRB(16, 0, 16, 16),
+      child: ConstrainedBox(
+        constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(context).height * .78),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Flexible(
+              child: ListView.builder(
+                shrinkWrap: true,
+                itemCount: canceled
+                    ? 2
+                    : message != null
+                    ? 3
+                    : vm.files.length + 3,
+                itemBuilder: (context, index) {
+                  if (index == 0) {
+                    return Padding(
+                      padding: const EdgeInsetsDirectional.fromSTEB(4, 0, 4, 12),
+                      child: Text(
+                        canceled
+                            ? t.receivePage.canceled
+                            : message == null
+                            ? t.sendTab.mobile.receive
+                            : vm.isLink
+                            ? t.sendTab.mobile.link
+                            : t.sendTab.picker.text,
+                        style: theme.textTheme.titleLarge,
+                      ),
+                    );
+                  }
+                  if (index == 1) {
+                    return ListTile(
+                      contentPadding: const EdgeInsetsDirectional.only(start: 4),
+                      leading: CircleAvatar(child: Icon(device.deviceType.icon)),
+                      title: Text(favorite?.alias ?? device.alias, maxLines: 2, overflow: TextOverflow.ellipsis),
+                      subtitle: device.deviceModel == null || !vm.showSenderInfo
+                          ? null
+                          : Text(device.deviceModel!, maxLines: 1, overflow: TextOverflow.ellipsis),
+                      trailing: vm.showSenderInfo && device.https
+                          ? IconButton(
+                              tooltip: t.verifyPage.title,
+                              icon: const Icon(Symbols.verified_user_rounded),
+                              onPressed: () => context.push(() => VerifyPage(fingerprint: CombinedFingerprint.load(context, device.fingerprint))),
+                            )
+                          : null,
+                    );
+                  }
+                  if (message != null) {
+                    return Padding(padding: const EdgeInsets.all(8), child: SelectableText(message));
+                  }
+                  if (index == 2) {
+                    return Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            '${t.sendTab.mobile.selected(n: selected.length)} · ${total.asReadableFileSize}',
+                            style: theme.textTheme.labelLarge?.copyWith(color: theme.colorScheme.primary),
+                          ),
+                        ),
+                        TextButton(onPressed: () => context.push(() => ReceiveOptionsPage(vm)), child: Text(t.receiveOptionsPage.title)),
+                      ],
+                    );
+                  }
+                  final file = vm.files[index - 3];
+                  return CheckboxListTile(
+                    contentPadding: const EdgeInsets.symmetric(horizontal: 4),
+                    title: Text(selected[file.id] ?? file.fileName, maxLines: 2, overflow: TextOverflow.ellipsis),
+                    subtitle: Text(file.size.asReadableFileSize),
+                    secondary: Icon(file.fileType.icon),
+                    value: selected.containsKey(file.id),
+                    onChanged: (checked) {
+                      final selection = context.notifier(selectedReceivingFilesProvider);
+                      if (checked == true) {
+                        selection.select(file);
+                      } else {
+                        selection.unselect(file.id);
+                      }
+                    },
+                  );
+                },
+              ),
+            ),
+            const SizedBox(height: 12),
+            if (canceled)
+              FilledButton.tonal(onPressed: () => Navigator.pop(context), child: Text(t.general.close))
+            else if (message != null)
+              OverflowBar(
+                alignment: MainAxisAlignment.end,
+                spacing: 8,
+                children: [
+                  TextButton(onPressed: onAccept, child: Text(t.general.close)),
+                  FilledButton.tonalIcon(
+                    onPressed: () async {
+                      try {
+                        await Clipboard.setData(ClipboardData(text: message));
+                      } on PlatformException {
+                        if (context.mounted) context.showSnackBar(t.general.error);
+                        return;
+                      }
+                      if (!context.mounted) return;
+                      if (desktop) context.showSnackBar(t.general.copiedToClipboard);
+                      onAccept();
+                    },
+                    icon: const Icon(Symbols.content_copy_rounded),
+                    label: Text(t.general.copy),
+                  ),
+                  if (vm.isLink)
+                    FilledButton.icon(
+                      onPressed: () async {
+                        try {
+                          final opened = await launchUrl(Uri.parse(message), mode: LaunchMode.externalApplication);
+                          if (!context.mounted) return;
+                          if (opened) {
+                            onAccept();
+                          } else {
+                            context.showSnackBar(t.general.error);
+                          }
+                        } on PlatformException {
+                          if (context.mounted) context.showSnackBar(t.general.error);
+                        }
+                      },
+                      icon: const Icon(Symbols.open_in_new_rounded),
+                      label: Text(t.general.open),
+                    ),
+                ],
+              )
+            else if (desktop)
+              OverflowBar(
+                alignment: MainAxisAlignment.end,
+                spacing: 12,
+                children: [
+                  TextButton(onPressed: () => Navigator.pop(context), child: Text(t.general.decline)),
+                  FilledButton.icon(
+                    onPressed: selected.isEmpty || vm.status != SessionStatus.waiting ? null : onAccept,
+                    icon: const Icon(Symbols.download_rounded),
+                    label: Text(t.general.accept),
+                  ),
+                ],
+              )
+            else
+              Row(
+                children: [
+                  Expanded(
+                    child: FilledButton.tonal(onPressed: () => Navigator.pop(context), child: Text(t.general.decline)),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: FilledButton.icon(
+                      onPressed: selected.isEmpty || vm.status != SessionStatus.waiting ? null : onAccept,
+                      icon: const Icon(Symbols.download_rounded),
+                      label: Text(t.general.accept),
+                    ),
+                  ),
+                ],
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+}

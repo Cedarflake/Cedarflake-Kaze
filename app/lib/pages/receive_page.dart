@@ -1,4 +1,4 @@
-// Modified by Cedarflake for Kaze: present Android file requests as a modal sheet.
+// Modified by Cedarflake for Kaze: share receive prompts across desktop and phone workspaces.
 import 'dart:async';
 
 import 'package:flutter/services.dart';
@@ -31,7 +31,7 @@ import 'package:refena_flutter/refena_flutter.dart';
 import 'package:routerino/routerino.dart';
 import 'package:url_launcher/url_launcher.dart';
 
-part 'mobile_receive_sheet.dart';
+part 'receive_request.dart';
 
 class ReceivePageVm {
   final SessionStatus? status;

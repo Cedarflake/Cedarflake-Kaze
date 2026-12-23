@@ -31,6 +31,7 @@ import 'package:localsend_app/widget/responsive_builder.dart';
 import 'package:localsend_app/widget/responsive_list_view.dart';
 import 'package:localsend_app/widget/responsive_wrap_view.dart';
 import 'package:localsend_app/widget/rotating_widget.dart';
+import 'package:localsend_app/widget/transfer_activity.dart';
 import 'package:localsend_app/widget/tv_focus_ring.dart';
 import 'package:localsend_isolates/model/device.dart';
 import 'package:localsend_isolates/model/session_status.dart';
@@ -52,11 +53,15 @@ class SendTab extends StatelessWidget {
       provider: (ref) => sendTabVmProvider,
       init: (context) async => context.global.dispatchAsync(SendTabInitAction(context)), // ignore: discarded_futures
       builder: (context, vm) {
+        final workspace = useTransferWorkspace(context) && Theme.of(context).platform.isKazeDesktop;
+        final busy =
+            workspace &&
+            (workspaceReceiveSession(context) != null || context.watch(sendProvider.select((s) => s.values.any((session) => !session.background))));
         Widget deviceTile(Device device) {
           final favoriteEntry = vm.favoriteDevices.findDevice(device);
           return Hero(
             tag: 'device-${device.ip}',
-            child: vm.sendMode == SendMode.multiple
+            child: !busy && vm.sendMode == SendMode.multiple
                 ? _MultiSendDeviceListTile(device: device, isFavorite: favoriteEntry != null, nameOverride: favoriteEntry?.alias, vm: vm)
                 : DeviceListTile(
                     device: device,
@@ -64,7 +69,7 @@ class SendTab extends StatelessWidget {
                     isFavorite: favoriteEntry != null,
                     nameOverride: favoriteEntry?.alias,
                     onDetailsTap: () async => await context.push(() => DeviceDetailsPage(device: device)),
-                    onTap: () async => await vm.onTapDevice(context, device),
+                    onTap: busy ? null : () async => await vm.onTapDevice(context, device),
                   ),
           );
         }

@@ -159,6 +159,7 @@
       "launchAtStartup": "登录系统后自动启动程序",
       "launchMinimized": "自动启动时隐藏窗口",
       "showInContextMenu": "在资源管理器右键菜单中显示 Kaze",
+      "contextMenuHint": "右键文件或文件夹，选择「发送到 → Kaze」。在文件夹空白处右键可指定接收位置。",
       "softwareRendering": "软件渲染",
       "softwareRenderingDescription": "如果窗口一直空白、显示异常或启动时闪退，请启用此项。重启后生效。",
       "animations": "动画效果"
@@ -319,12 +320,18 @@
   },
   "sendPage": {
     "calculatingChecksum": "正在计算校验和（{curr} / {n}）",
-    "waiting": "等待响应中……",
+    "waiting": "等待对方接收",
     "rejected": "对方拒绝了请求。",
     "tooManyAttempts": "@:web.tooManyAttempts",
     "busy": "对方正在处理另一个请求。"
   },
   "progressPage": {
+    "received": "已接收",
+    "sent": "已发送",
+    "fileCount(plural, param=n)": {
+      "other": "{n} 个文件"
+    },
+    "retry": "重试",
     "titleSending": "正在发送文件",
     "titleReceiving": "正在接收文件",
     "savedToGallery": "已保存到相册",

@@ -479,7 +479,7 @@ class Translations$sendPage$zh_TW extends Translations$sendPage$en {
   @override
   String calculatingChecksum({required Object curr, required Object n}) => '正在計算核對和（${curr} / ${n}）';
   @override
-  String get waiting => '正在等候回應…';
+  String get waiting => '等待對方接收';
   @override
   String get rejected => '接收者拒絕了要求。';
   @override
@@ -495,6 +495,17 @@ class Translations$progressPage$zh_TW extends Translations$progressPage$en {
   final TranslationsZhTw _root; // ignore: unused_field
 
   // Translations
+  @override
+  String get received => '已接收';
+  @override
+  String get sent => '已傳送';
+  @override
+  String fileCount({required num n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('zh'))(
+    n,
+    other: '${n} 個檔案',
+  );
+  @override
+  String get retry => '重試';
   @override
   String get titleSending => '正在傳送檔案';
   @override
@@ -997,6 +1008,8 @@ class Translations$settingsTab$general$zh_TW extends Translations$settingsTab$ge
   String get launchMinimized => '自動啟動至系統匣';
   @override
   String get showInContextMenu => '在檔案總管右鍵選單顯示 Kaze';
+  @override
+  String get contextMenuHint => '在檔案或資料夾上按右鍵，選擇「傳送到 → Kaze」。在資料夾空白處按右鍵可指定接收位置。';
   @override
   String get softwareRendering => '軟體渲染';
   @override
