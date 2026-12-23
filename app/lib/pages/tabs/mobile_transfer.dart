@@ -41,17 +41,14 @@ part 'mobile_content.dart';
 part 'mobile_devices.dart';
 part 'mobile_share.dart';
 
+const _fileRowHeight = 72.0;
+
 String _summary(List<CrossFile> files) {
   final size = files.fold<int>(0, (total, f) => total + f.size);
   return '${t.sendTab.mobile.selected(n: files.length)} · ${size.asReadableFileSize}';
 }
 
 String _fileLabel(CrossFile file) => file.fileType == FileType.text && file.bytes != null ? createMessageLabel(file.bytes!) : file.name;
-
-bool _shortLandscape(BuildContext context) {
-  final size = MediaQuery.sizeOf(context);
-  return size.height < 480 && size.width >= 480;
-}
 
 Future<void> _pick(BuildContext context, FilePickerOption option) => context.global.dispatchAsync(PickFileAction(option: option, context: context));
 
@@ -141,89 +138,130 @@ class _MobileDevicesPageState extends State<MobileDevicesPage> {
     final sending = sessions.where((s) => !s.background);
     final files = incoming == null && sending.isEmpty ? widget.vm.selectedFiles : const <CrossFile>[];
     if (incoming != null && Theme.of(context).platform == TargetPlatform.android) return const SizedBox.expand();
+    final compact = WorkspaceSurface.isCompact(context);
+    final split = WorkspaceSurface.usesTwoPanes(context);
+    final idle = receiving == null && sending.isEmpty;
+    final devices = _DeviceChoices(targets: _targets, vm: widget.vm, onPick: files.isEmpty ? _openPicker : null, inPane: split);
+    final header = _DraftHeader(files: files, onAdd: _openPicker);
+    final draft = files.isNotEmpty;
+    final showSources = !compact && idle && !draft;
+    final listTop = compact ? 8.0 : 12.0;
+    final scroll = RefreshIndicator(
+      onRefresh: () => _scan(context),
+      child: CustomScrollView(
+        key: idle ? PageStorageKey(('transfer-content', draft)) : ValueKey((receiving?.sessionId, sending.firstOrNull?.sessionId)),
+        physics: const AlwaysScrollableScrollPhysics(),
+        slivers: [
+          SliverPadding(
+            padding: EdgeInsets.fromLTRB(16, draft ? 0 : listTop, 16, 8),
+            sliver: SliverMainAxisGroup(
+              slivers: [
+                if (receiving != null) TransferSection(key: ValueKey(receiving.sessionId), receive: receiving),
+                for (final session in sending) TransferSection(key: ValueKey(session.sessionId), send: session),
+                if (!draft && sending.isEmpty)
+                  SliverList.list(
+                    children: [
+                      if (idle && compact) ...[
+                        ReceiverStatusButton(onSettings: () => home.changeTab(HomeTab.settings)),
+                        const SizedBox(height: 16),
+                      ],
+                      if (!split) devices,
+                      if (showSources) ...[
+                        if (!split) const SizedBox(height: 24),
+                        TransferSectionHeader(title: t.sendTab.chooseContent, actions: const []),
+                        const SizedBox(height: 12),
+                        const _ContentSources(),
+                      ],
+                    ],
+                  ),
+                SliverToBoxAdapter(child: _ActiveTransfers(sessions: sessions)),
+                if (draft)
+                  SliverList.builder(
+                    itemCount: files.length,
+                    itemBuilder: (context, index) => _SelectionRow(
+                      key: ObjectKey(files[index]),
+                      file: files[index],
+                      checked: true,
+                      onChanged: (_) => context.redux(selectedSendingFilesProvider).dispatch(RemoveSelectedFileAction(index)),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+    final content = Column(
+      children: [
+        Expanded(
+          child: draft
+              ? LayoutBuilder(
+                  builder: (context, bounds) {
+                    final remaining = bounds.maxHeight - (split ? 0 : _recipientHeight(context));
+                    // Reserve room for a file and a wrapping header or empty-device hint.
+                    final scale = MediaQuery.textScalerOf(context).scale(16) / 16;
+                    final constrained = remaining < kMinInteractiveDimension + 2 * _fileRowHeight * scale;
+                    final draftBody = Column(
+                      children: [
+                        Padding(padding: const EdgeInsets.symmetric(horizontal: 16), child: header),
+                        if (constrained)
+                          SizedBox(height: math.max(remaining - kMinInteractiveDimension, _fileRowHeight), child: scroll)
+                        else
+                          Expanded(child: scroll),
+                        if (!split) Padding(padding: const EdgeInsets.symmetric(horizontal: 16), child: devices),
+                      ],
+                    );
+                    if (!constrained) return draftBody;
+                    return SingleChildScrollView(reverse: true, primary: false, child: draftBody);
+                  },
+                )
+              : scroll,
+        ),
+        if (sending.isEmpty && (draft || compact))
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
+            child: draft
+                ? _SendActions(vm: widget.vm, targets: _targets, files: files, onSend: _busy ? null : _send)
+                : FilledButton.icon(
+                    icon: const Icon(Symbols.attach_file_rounded),
+                    style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(56)),
+                    label: Text(t.sendTab.mobile.chooseContent),
+                    onPressed: _openPicker,
+                  ),
+          ),
+      ],
+    );
     return Column(
       children: [
-        TransferAppBar(home, compact: true),
+        TransferAppBar(home, compact: compact),
         Expanded(
           child: SafeArea(
             top: false,
-            child: Center(
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 600),
-                child: WorkspaceSurface(
-                  name: 'transfer',
-                  child: Column(
-                    children: [
-                      if (files.isNotEmpty)
-                        Padding(
-                          padding: const EdgeInsets.symmetric(horizontal: 16),
-                          child: _DraftHeader(files: files, onAdd: _openPicker),
-                        ),
-                      Expanded(
-                        child: RefreshIndicator(
-                          onRefresh: () => _scan(context),
-                          child: CustomScrollView(
-                            key: receiving == null && sending.isEmpty
-                                ? const PageStorageKey('transfer-content')
-                                : ValueKey((receiving?.sessionId, sending.firstOrNull?.sessionId)),
-                            physics: const AlwaysScrollableScrollPhysics(),
-                            slivers: [
-                              SliverPadding(
-                                padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
-                                sliver: SliverMainAxisGroup(
-                                  slivers: [
-                                    if (receiving != null) TransferSection(key: ValueKey(receiving.sessionId), receive: receiving),
-                                    for (final session in sending) TransferSection(key: ValueKey(session.sessionId), send: session),
-                                    if (files.isEmpty && sending.isEmpty)
-                                      SliverList.list(
-                                        children: [
-                                          if (receiving == null) ...[
-                                            ReceiverStatusButton(onSettings: () => home.changeTab(HomeTab.settings)),
-                                            const SizedBox(height: 16),
-                                          ],
-                                          _DeviceChoices(targets: _targets, vm: widget.vm, onPick: _openPicker),
-                                        ],
-                                      ),
-                                    SliverToBoxAdapter(child: _ActiveTransfers(sessions: sessions)),
-                                    if (files.isNotEmpty)
-                                      SliverList.builder(
-                                        itemCount: files.length,
-                                        itemBuilder: (context, index) => _SelectionRow(
-                                          key: ObjectKey(files[index]),
-                                          file: files[index],
-                                          checked: true,
-                                          onChanged: (_) => context.redux(selectedSendingFilesProvider).dispatch(RemoveSelectedFileAction(index)),
-                                        ),
-                                      ),
-                                  ],
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
+            child: split
+                ? TransferPanes(
+                    devices: RefreshIndicator(
+                      onRefresh: () => _scan(context),
+                      child: ListView(
+                        primary: false,
+                        physics: const AlwaysScrollableScrollPhysics(),
+                        padding: const EdgeInsets.fromLTRB(20, 12, 20, 16),
+                        children: [devices],
                       ),
-                      if (files.isNotEmpty)
-                        Padding(
-                          padding: const EdgeInsets.symmetric(horizontal: 16),
-                          child: _DeviceChoices(targets: _targets, vm: widget.vm),
-                        ),
-                      if (sending.isEmpty)
-                        Padding(
-                          padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
-                          child: files.isEmpty
-                              ? FilledButton.icon(
-                                  icon: const Icon(Symbols.attach_file_rounded),
-                                  style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(56)),
-                                  label: Text(t.sendTab.mobile.chooseContent),
-                                  onPressed: _openPicker,
-                                )
-                              : _SendActions(vm: widget.vm, targets: _targets, files: files, onSend: _busy ? null : _send),
-                        ),
-                    ],
+                    ),
+                    content: Padding(
+                      padding: EdgeInsets.only(top: draft ? 12 : 0),
+                      child: content,
+                    ),
+                  )
+                : Padding(
+                    padding: compact ? EdgeInsets.zero : const EdgeInsetsDirectional.only(end: 16, bottom: 16),
+                    child: WorkspaceSurface(
+                      name: 'transfer',
+                      child: Center(
+                        child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 600), child: content),
+                      ),
+                    ),
                   ),
-                ),
-              ),
-            ),
           ),
         ),
       ],

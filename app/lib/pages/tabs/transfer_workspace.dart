@@ -84,44 +84,22 @@ class TransferWorkspace extends StatelessWidget {
       ],
     );
 
-    return LayoutBuilder(
-      builder: (context, bounds) {
-        return Padding(
-          padding: const EdgeInsetsDirectional.only(end: 16, bottom: 16),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              SizedBox(
-                width: (bounds.maxWidth * .35).clamp(288.0, 372.0),
-                child: WorkspaceSurface(
-                  name: 'devices',
-                  child: Column(
-                    children: [
-                      Expanded(
-                        child: ListView(
-                          padding: const EdgeInsets.fromLTRB(20, 12, 20, 16),
-                          children: [_devices(context, busy: sending.isNotEmpty || receiving != null)],
-                        ),
-                      ),
-                      Padding(
-                        padding: const EdgeInsets.fromLTRB(8, 0, 20, 12),
-                        child: _deviceTools(context, busy: sending.isNotEmpty || receiving != null),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-              const SizedBox(width: 16),
-              Expanded(
-                child: WorkspaceSurface(
-                  name: 'transfer',
-                  child: content,
-                ),
-              ),
-            ],
+    return TransferPanes(
+      devices: Column(
+        children: [
+          Expanded(
+            child: ListView(
+              padding: const EdgeInsets.fromLTRB(20, 12, 20, 16),
+              children: [_devices(context, busy: sending.isNotEmpty || receiving != null)],
+            ),
           ),
-        );
-      },
+          Padding(
+            padding: const EdgeInsets.fromLTRB(8, 0, 20, 12),
+            child: _deviceTools(context, busy: sending.isNotEmpty || receiving != null),
+          ),
+        ],
+      ),
+      content: content,
     );
   }
 

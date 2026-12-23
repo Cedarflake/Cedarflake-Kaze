@@ -29,6 +29,7 @@ class DeviceListTile extends StatelessWidget {
   final bool isFavorite;
   final bool flat;
   final bool compact;
+  final bool? checked;
 
   /// If not null, this name is used instead of [Device.alias].
   /// This is the case when the device is marked as favorite.
@@ -44,6 +45,7 @@ class DeviceListTile extends StatelessWidget {
     this.isFavorite = false,
     this.flat = false,
     this.compact = false,
+    this.checked,
     this.nameOverride,
     this.info,
     this.progress,
@@ -84,7 +86,9 @@ class DeviceListTile extends StatelessWidget {
                   maxLines: 2,
                 )
               : LinearProgressIndicator(value: progress),
-          trailing: compact
+          trailing: checked != null
+              ? Checkbox(value: checked, onChanged: onTap == null ? null : (_) => onTap!())
+              : compact
               ? const TransferRowArrow()
               : IconButton(
                   tooltip: t.deviceDetailsPage.title,

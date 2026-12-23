@@ -43,8 +43,14 @@ target directory for Flutter builds.
   Material interop for palettes and pickers in [plugin_material.dart](../../app/lib/util/ui/plugin_material.dart).
 - [KazePlatform](../../app/lib/util/native/platform_check.dart) groups Windows, macOS and Linux
   into a resizable desktop workspace with a rail and two panes. The default and minimum
-  window size is 1000 × 680 logical pixels. Android and iOS use the phone
-  navigator and sheets, including on wide screens. TV navigation retains its focus behavior.
+  window size is 1000 × 680 logical pixels. On Android and iOS, including iPadOS,
+  [workspace sizing](../../app/lib/widget/workspace_surface.dart) uses the current app
+  window in logical pixels. Below 600 wide or 480 high, keep the phone toolbar and
+  one column. Otherwise, show the shared rail with a centered column. From 840 wide,
+  use the same device and transfer panes as desktop. TV retains its focus behavior.
+  Keep the [mobile navigator](../../app/lib/pages/mobile_home.dart) and draft recipients
+  mounted across resizes. A modal owns input until it closes. Keep mobile pickers,
+  sharing and touch actions at every width.
   A successful desktop pick, drop or paste replaces the batch. Phones allow selections across
   categories. Keep Explorer receive-here requests out of the send selection.
 - The phone and desktop use the same [transfer controls](../../app/lib/widget/transfer_controls.dart)

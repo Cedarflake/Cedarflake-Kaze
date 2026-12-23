@@ -22,9 +22,10 @@ import 'package:refena_flutter/refena_flutter.dart';
 import 'package:routerino/routerino.dart';
 
 class ReceiverStatusButton extends StatelessWidget {
-  const ReceiverStatusButton({required this.onSettings});
+  const ReceiverStatusButton({required this.onSettings, this.inAppBar = false});
 
   final VoidCallback onSettings;
+  final bool inAppBar;
 
   @override
   Widget build(BuildContext context) {
@@ -63,7 +64,7 @@ class ReceiverStatusButton extends StatelessWidget {
         if (settings == true && context.mounted && ModalRoute.isCurrentOf(context) == true) onSettings();
       }
 
-      if (Theme.of(context).platform.isKazeMobile) {
+      if (!inAppBar) {
         final name = context.watch(settingsProvider.select((s) => s.alias));
         final alias = context.watch(serverProvider.select((server) => server?.alias)) ?? name;
         return Semantics(

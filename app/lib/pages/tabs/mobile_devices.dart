@@ -103,7 +103,8 @@ class _ChooseRecipients extends StatelessWidget {
 }
 
 class _DeviceChoices extends StatelessWidget {
-  const _DeviceChoices({required this.vm, required this.targets, this.onPick});
+  const _DeviceChoices({required this.vm, required this.targets, this.onPick, this.inPane = false});
+  final bool inPane;
   final SendTabVm vm;
   final _Recipients targets;
   final VoidCallback? onPick;
@@ -135,7 +136,6 @@ class _DeviceChoices extends StatelessWidget {
           },
           icon: const Icon(Symbols.add_rounded),
         );
-        final short = !composing && _shortLandscape(context);
         Widget empty() => Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -149,26 +149,6 @@ class _DeviceChoices extends StatelessWidget {
             ),
           ],
         );
-        if (short) {
-          return Row(
-            children: [
-              if (devices.isNotEmpty)
-                ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 128),
-                  child: Text(
-                    labels.to,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w600),
-                  ),
-                ),
-              Expanded(
-                child: devices.isEmpty ? empty() : _RecipientStrip(vm: vm, devices: devices, targets: targets),
-              ),
-              add,
-            ],
-          );
-        }
         return Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -176,13 +156,14 @@ class _DeviceChoices extends StatelessWidget {
             TransferSectionHeader(title: composing ? t.sendTab.nearbyDevices : labels.to, actions: [add]),
             if (devices.isEmpty)
               Padding(padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 16), child: empty())
-            else if (composing)
+            else if (composing || inPane)
               for (final device in devices)
                 DeviceListTile(
                   device: device,
                   nameOverride: _alias(vm, device),
                   flat: true,
                   compact: true,
+                  checked: composing ? null : targets.contains(device),
                   onTap: () => select(device),
                   onDetailsTap: () => _deviceDetails(context, device),
                 )
@@ -195,8 +176,12 @@ class _DeviceChoices extends StatelessWidget {
   }
 }
 
+double _recipientHeight(BuildContext context) => kMinInteractiveDimension + _RecipientStrip.height(context);
+
 class _RecipientStrip extends StatelessWidget {
   const _RecipientStrip({required this.vm, required this.devices, required this.targets});
+
+  static double height(BuildContext context) => 58 + MediaQuery.textScalerOf(context).scale(21);
 
   final SendTabVm vm;
   final List<Device> devices;
@@ -209,7 +194,7 @@ class _RecipientStrip extends StatelessWidget {
     final scale = MediaQuery.textScalerOf(context);
     return SizedBox(
       key: const ValueKey('recipient-strip'),
-      height: 58 + scale.scale(21),
+      height: height(context),
       child: ListView.builder(
         primary: false,
         scrollDirection: Axis.horizontal,

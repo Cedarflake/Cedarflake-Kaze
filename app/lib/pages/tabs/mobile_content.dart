@@ -54,17 +54,6 @@ class _ContentSheet extends StatelessWidget {
     final files = vm.selectedFiles;
     final labels = t.sendTab.mobile;
     final theme = Theme.of(context);
-    final textScale = MediaQuery.textScalerOf(context).scale(14);
-    Widget browse(FilePickerOption option, String label, String hint) => ListTile(
-      contentPadding: const EdgeInsetsDirectional.only(start: 8),
-      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.all(Radius.circular(16))),
-      leading: Icon(option.icon),
-      onTap: () => _pick(context, option),
-      title: Text(label, style: theme.textTheme.bodyLarge?.copyWith(fontWeight: FontWeight.w500)),
-      subtitle: Text(hint, style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
-      trailing: const TransferRowArrow(),
-    );
-
     return ValueListenableBuilder(
       valueListenable: targets,
       builder: (context, selected, _) {
@@ -100,40 +89,7 @@ class _ContentSheet extends StatelessWidget {
                         padding: const EdgeInsets.fromLTRB(8, 4, 8, 12),
                         child: Text(heading, style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w600)),
                       ),
-                    browse(FilePickerOption.otherFiles, labels.browse, labels.browseHint),
-                    browse(FilePickerOption.folder, labels.folder, labels.folderHint),
-                    const SizedBox(height: 12),
-                    LayoutBuilder(
-                      builder: (context, constraints) {
-                        final columns = textScale > 21 || constraints.maxWidth < 300 ? 2 : 3;
-                        final width = (constraints.maxWidth - (columns - 1) * 8) / columns;
-                        return Wrap(
-                          spacing: 8,
-                          runSpacing: 4,
-                          children: [
-                            for (final option in FilePickerOption.mediaSources(theme.platform))
-                              SizedBox(
-                                width: width,
-                                child: TransferSourceButton(option: option, compact: true, onPick: (source) => _pick(context, source)),
-                              ),
-                          ],
-                        );
-                      },
-                    ),
-                    const SizedBox(height: 6),
-                    Row(
-                      children: [
-                        for (final option in [FilePickerOption.text, FilePickerOption.clipboard])
-                          Expanded(
-                            child: TextButton.icon(
-                              onPressed: () => _pick(context, option),
-                              icon: Icon(option.icon, size: 20),
-                              label: Text(option.label),
-                            ),
-                          ),
-                      ],
-                    ),
-                    const SizedBox(height: 8),
+                    const _ContentSources(),
                   ],
                 ),
               ),
@@ -160,6 +116,66 @@ class _ContentSheet extends StatelessWidget {
           ],
         );
       },
+    );
+  }
+}
+
+class _ContentSources extends StatelessWidget {
+  const _ContentSources();
+
+  @override
+  Widget build(BuildContext context) {
+    final labels = t.sendTab.mobile;
+    final theme = Theme.of(context);
+    final textScale = MediaQuery.textScalerOf(context).scale(14);
+    Widget browse(FilePickerOption option, String label, String hint) => ListTile(
+      contentPadding: const EdgeInsetsDirectional.only(start: 8),
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.all(Radius.circular(16))),
+      leading: Icon(option.icon),
+      onTap: () => _pick(context, option),
+      title: Text(label, style: theme.textTheme.bodyLarge?.copyWith(fontWeight: FontWeight.w500)),
+      subtitle: Text(hint, style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
+      trailing: const TransferRowArrow(),
+    );
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        browse(FilePickerOption.otherFiles, labels.browse, labels.browseHint),
+        browse(FilePickerOption.folder, labels.folder, labels.folderHint),
+        const SizedBox(height: 12),
+        LayoutBuilder(
+          builder: (context, constraints) {
+            final columns = textScale > 21 || constraints.maxWidth < 300 ? 2 : 3;
+            final width = (constraints.maxWidth - (columns - 1) * 8) / columns;
+            return Wrap(
+              spacing: 8,
+              runSpacing: 4,
+              children: [
+                for (final option in FilePickerOption.mediaSources(theme.platform))
+                  SizedBox(
+                    width: width,
+                    child: TransferSourceButton(option: option, compact: true, onPick: (source) => _pick(context, source)),
+                  ),
+              ],
+            );
+          },
+        ),
+        const SizedBox(height: 6),
+        Row(
+          children: [
+            for (final option in [FilePickerOption.text, FilePickerOption.clipboard])
+              Expanded(
+                child: TextButton.icon(
+                  onPressed: () => _pick(context, option),
+                  icon: Icon(option.icon, size: 20),
+                  label: Text(option.label),
+                ),
+              ),
+          ],
+        ),
+        const SizedBox(height: 8),
+      ],
     );
   }
 }

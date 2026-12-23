@@ -138,6 +138,11 @@ integration or default receive folder as a side effect of testing.
   exercise both Explorer actions with Kaze closed and already running in an isolated environment.
 - On Android and iOS, choose the intended device with `flutter devices` and run `flutter run -d <device-id>`
   from `app/`. Check compact touch targets, system Back, the picker and incoming shares.
+  On Android tablets and iPads, rotate and resize the window across the
+  [workspace sizes](architecture.md#app-and-host). Check the active page, draft,
+  selected recipients and an open share. Exercise the language search with the
+  keyboard visible. On a landscape phone, scroll the file list and verify the
+  recipient heading stays above the avatars and the send button is reachable.
   For URI changes, try multiple items, missing metadata, permission loss, background/resume
   and gallery fallback. Confirm original modification times when available.
 - Verify progress, cancellation, focus and reduced motion in the running build. Stop test

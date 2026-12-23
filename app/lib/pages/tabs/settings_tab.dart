@@ -365,6 +365,7 @@ class _SettingsSections extends StatelessWidget {
                   ),
                 ),
                 SettingsDisclosure(
+                  key: const PageStorageKey('advanced-settings'),
                   title: t.settingsTab.advancedSettings,
                   summary: [t.settingsTab.network.port, t.networkInterfacesPage.title, t.settingsTab.network.encryption].join(' · '),
                   expanded: vm.advanced,

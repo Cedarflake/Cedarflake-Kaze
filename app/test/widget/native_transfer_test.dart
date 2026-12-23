@@ -1169,7 +1169,7 @@ void main() {
     }, variant: phones);
   }
 
-  testWidgets('history and settings are secondary phone pages with system Back, even after resizing', (tester) async {
+  testWidgets('history and settings keep the active page across phone and tablet widths', (tester) async {
     final platform = defaultTargetPlatform;
     tester.view.devicePixelRatio = 1;
     tester.view.physicalSize = const Size(390, 844);
@@ -1184,17 +1184,151 @@ void main() {
     expect(find.text(t.receiveHistoryPage.empty), findsOneWidget);
     tester.view.physicalSize = const Size(720, 900);
     await tester.pumpAndSettle();
-    expect(find.byType(nav.NavigationRail), findsNothing);
+    final rail = find.byType(nav.NavigationRail);
+    expect(tester.widget<nav.NavigationRail>(rail).selectedIndex, 1);
     expect(find.byType(nav.NavigationBar), findsNothing);
-    expect(find.byType(BackButton), findsOneWidget);
+    expect(find.byType(BackButton), findsNothing);
+    expect(find.text(t.receiveHistoryPage.empty), findsOneWidget);
     await tester.binding.handlePopRoute();
     await tester.pumpAndSettle();
-    await tester.tap(find.byTooltip(t.settingsTab.title));
+    expect(tester.widget<nav.NavigationRail>(rail).selectedIndex, 0);
+    await tester.tap(find.descendant(of: rail, matching: find.text(t.settingsTab.title)));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(rail, findsOneWidget);
     await tester.pumpAndSettle();
+    expect(tester.widget<nav.NavigationRail>(rail).selectedIndex, 2);
+    final heading = find.text(t.settingsTab.advancedSettings);
+    await tester.ensureVisible(heading);
+    await tester.pumpAndSettle();
+    await tester.tap(heading);
+    await tester.pumpAndSettle();
+    tester.view.physicalSize = const Size(390, 844);
+    await tester.pumpAndSettle();
+    expect(rail, findsNothing);
+    expect(find.byType(BackButton), findsOneWidget);
     expect(find.byType(SettingsSection), findsWidgets);
+    expect(find.descendant(of: find.byType(SettingsDisclosure), matching: find.text(t.settingsTab.network.port)), findsOneWidget);
     await tester.pageBack();
     await tester.pumpAndSettle();
     expect(find.textContaining(t.sendTab.mobile.selected(n: 1)), findsOneWidget);
+  }, variant: phones);
+
+  testWidgets('a tablet keeps the selection and recipient through rotation and split view', (tester) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(820, 1180);
+    addTearDown(tester.view.reset);
+    final sent = <Device>[];
+    await tester.pumpWidget(workspaceFixture(defaultTargetPlatform, [], liveSelection: true, onSend: (_, device) async => sent.add(device)));
+    await tester.pumpAndSettle();
+    final rail = find.byType(nav.NavigationRail);
+    final devices = find.byKey(const ValueKey('devices-surface'));
+    final transfer = find.byKey(const ValueKey('transfer-surface'));
+    expect(rail, findsOneWidget);
+    expect(devices, findsNothing);
+    expect(find.byTooltip(t.settingsTab.title), findsNothing);
+    await tester.tap(find.text(t.sendTab.picker.text));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextFormField), 'tablet draft');
+    await tester.pump();
+    await tester.tap(find.text(t.general.confirm));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(_peer.alias));
+    await tester.pumpAndSettle();
+    final send = find.text(t.sendTab.sendTo(device: _peer.alias));
+    for (final size in [const Size(1180, 820), const Size(840, 680), const Size(600, 900), const Size(430, 820), const Size(1024, 1366)]) {
+      tester.view.physicalSize = size;
+      await tester.pumpAndSettle();
+      expect(rail, size.width >= 600 ? findsOneWidget : findsNothing);
+      expect(send.hitTestable(), findsOneWidget);
+      expect(find.textContaining('tablet draft').hitTestable(), findsOneWidget);
+      if (size.width >= 840) {
+        expect(tester.getTopRight(devices).dx, lessThan(tester.getTopLeft(transfer).dx));
+        final left = find.descendant(of: devices, matching: find.byType(TransferSectionHeader));
+        final right = find.descendant(of: transfer, matching: find.byType(TransferSectionHeader));
+        expect(tester.getTopLeft(left).dy, closeTo(tester.getTopLeft(right).dy, .5));
+        expect(find.descendant(of: devices, matching: find.text(_peer.alias)).hitTestable(), findsOneWidget);
+        expect(find.byType(FileSources), findsNothing);
+      } else {
+        expect(devices, findsNothing);
+        expect(find.byKey(const ValueKey('recipient-strip')), findsOneWidget);
+      }
+    }
+    expect(sent, isEmpty);
+    await tester.tap(send);
+    await tester.pumpAndSettle();
+    expect(sent, [_peer]);
+  }, variant: phones);
+
+  testWidgets('tablet sources stay native and a picker survives narrowing the window', (tester) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(1180, 820);
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(workspaceFixture(defaultTargetPlatform, [], liveSelection: true));
+    await tester.pumpAndSettle();
+    expect(find.text(t.sendTab.mobile.browse).hitTestable(), findsOneWidget);
+    expect(find.text(t.sendTab.mobile.folder).hitTestable(), findsOneWidget);
+    expect(find.text(t.sendTab.picker.camera).hitTestable(), findsOneWidget);
+    expect(find.text(t.sendTab.dropHere), findsNothing);
+    if (defaultTargetPlatform == TargetPlatform.iOS) expect(find.text(FilePickerOption.app.label), findsNothing);
+    await tester.tap(find.text(_peer.alias));
+    await tester.pumpAndSettle();
+    final settings = find.descendant(of: find.byType(nav.NavigationRail), matching: find.text(t.settingsTab.title));
+    expect(tester.getCenter(find.byType(BottomSheet)).dx, closeTo(tester.view.physicalSize.width / 2, .5));
+    expect(settings.hitTestable(), findsNothing);
+    tester.view.physicalSize = const Size(390, 844);
+    await tester.pumpAndSettle();
+    expect(find.byType(BottomSheet), findsOneWidget);
+    expect(find.text(t.sendTab.sendTo(device: _peer.alias)), findsOneWidget);
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(find.byType(BottomSheet), findsNothing);
+    expect(find.byType(nav.NavigationRail), findsNothing);
+  }, variant: phones);
+
+  testWidgets('resizing a tablet during a system share preserves both selections independently', (tester) async {
+    final platform = defaultTargetPlatform;
+    const channel = MethodChannel('org.localsend.localsend_app/localsend');
+    final calls = <String>[];
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(channel, (call) async {
+      calls.add(call.method);
+      return null;
+    });
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(1180, 820);
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(workspaceFixture(platform, [], liveSelection: true));
+    await tester.pumpAndSettle();
+    final ref = tester.element(find.byType(TransferWorkspace)).ref;
+    ref.redux(selectedSendingFilesProvider).dispatch(AddMessageAction(message: 'private draft'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(_peer.alias));
+    await tester.pumpAndSettle();
+    if (platform == TargetPlatform.iOS) {
+      await ref.global.dispatchAsync(HandleIosShareAction(SharedMedia(content: 'shared text')));
+    } else {
+      await ref.global.dispatchAsync(HandleAndroidShareAction(AndroidShare.fromMap({'text': 'shared text', 'files': [], 'skipped': 0})));
+    }
+    await tester.pumpAndSettle();
+    final sheet = find.byType(BottomSheet);
+    final send = find.text(t.sendTab.sendTo(device: _peer.alias));
+    await tester.tap(find.descendant(of: sheet, matching: find.text(_peer.alias)));
+    await tester.pumpAndSettle();
+    for (final size in [const Size(820, 1180), const Size(460, 820), const Size(1024, 768)]) {
+      tester.view.physicalSize = size;
+      await tester.pumpAndSettle();
+      expect(sheet, findsOneWidget);
+      expect(find.text('shared text').hitTestable(), findsOneWidget);
+      expect(find.descendant(of: sheet, matching: send).hitTestable(), findsOneWidget);
+      if (platform == TargetPlatform.android) expect(find.byType(nav.NavigationRail), findsNothing);
+    }
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(calls, [if (platform == TargetPlatform.android) 'returnFromShare']);
+    expect(sheet, findsNothing);
+    expect(find.byType(nav.NavigationRail), findsOneWidget);
+    expect(find.text('private draft').hitTestable(), findsOneWidget);
+    expect(send.hitTestable(), findsOneWidget);
   }, variant: phones);
 
   testWidgets('device first opens a picker, Back keeps the draft and sending is explicit', (tester) async {
@@ -1455,6 +1589,9 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
+    expect(find.byType(nav.NavigationRail), findsNothing);
+    final heading = find.text(t.sendTab.mobile.to);
+    expect(tester.getBottomLeft(heading).dy, lessThan(tester.getTopLeft(find.byKey(const ValueKey('recipient-strip'))).dy));
     await tester.tap(find.text(_peer.alias));
     await tester.pumpAndSettle();
     final send = find.ancestor(
@@ -1463,6 +1600,10 @@ void main() {
     );
     expect(send.hitTestable(), findsOneWidget);
     expect(tester.getBottomLeft(send).dy, lessThanOrEqualTo(tester.view.physicalSize.height - tester.view.padding.bottom));
+    await tester.drag(heading, const Offset(0, 100));
+    await tester.pumpAndSettle();
+    expect(find.text(t.sendTab.selection.pending).hitTestable(), findsOneWidget);
+    expect(send.hitTestable(), findsOneWidget);
   });
 
   testWidgets('a large Android share stays scrollable and selectable while thumbnails are pending', (tester) async {

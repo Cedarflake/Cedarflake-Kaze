@@ -3,6 +3,7 @@ import 'package:localsend_app/pages/home_page_controller.dart';
 import 'package:localsend_app/pages/receive_history_page.dart';
 import 'package:localsend_app/pages/tabs/send_tab.dart';
 import 'package:localsend_app/pages/tabs/settings_tab.dart';
+import 'package:localsend_app/widget/workspace_surface.dart';
 import 'package:material_ui/material_ui.dart';
 
 class MobileHome extends StatefulWidget {
@@ -15,24 +16,56 @@ class MobileHome extends StatefulWidget {
 
 class _MobileHomeState extends State<MobileHome> {
   final _navigator = GlobalKey<NavigatorState>();
+  final _heroController = HeroController();
 
   @override
   Widget build(BuildContext context) {
     final vm = widget.vm;
+    final transparent = vm.sharedFiles != null && Theme.of(context).platform == TargetPlatform.android;
+    final rail = !transparent && !WorkspaceSurface.isCompact(context);
+    final colors = Theme.of(context).colorScheme;
+    final background = transparent ? Colors.transparent : (rail ? colors.surfaceDim : colors.surface);
+
+    MaterialPage<void> destination(HomeTab tab, Widget child) => MaterialPage<void>(
+      key: ValueKey(tab),
+      child: Scaffold(
+        backgroundColor: background,
+        body: SafeArea(
+          top: rail,
+          bottom: rail,
+          left: rail,
+          right: rail,
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              // Share one rail during page transitions while sheets cover the full window.
+              if (rail)
+                Hero(
+                  tag: WorkspaceRail,
+                  transitionOnUserGestures: true,
+                  child: WorkspaceRail(vm: vm),
+                ),
+              Expanded(
+                child: Padding(
+                  padding: rail && tab != HomeTab.send ? const EdgeInsetsDirectional.only(top: 16, end: 16, bottom: 16) : EdgeInsets.zero,
+                  child: child,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+
     return NavigatorPopHandler<Object?>(
       onPopWithResult: (result) => _navigator.currentState?.maybePop(result),
       child: Navigator(
         key: _navigator,
+        observers: [_heroController],
         pages: [
-          MaterialPage<void>(
-            key: const ValueKey(HomeTab.send),
-            child: Scaffold(
-              backgroundColor: vm.sharedFiles != null && Theme.of(context).platform == TargetPlatform.android ? Colors.transparent : null,
-              body: const SendTab(),
-            ),
-          ),
-          if (vm.currentTab == HomeTab.settings) const MaterialPage<void>(key: ValueKey(HomeTab.settings), child: SettingsTab(mobile: true)),
-          if (vm.currentTab == HomeTab.history) const MaterialPage<void>(key: ValueKey(HomeTab.history), child: ReceiveHistoryPage(embedded: true)),
+          destination(HomeTab.send, const SendTab()),
+          if (vm.currentTab == HomeTab.settings) destination(HomeTab.settings, const SettingsTab(mobile: true)),
+          if (vm.currentTab == HomeTab.history) destination(HomeTab.history, const ReceiveHistoryPage(embedded: true)),
         ],
         onDidRemovePage: (page) {
           if (mounted && page.key == ValueKey(widget.vm.currentTab)) widget.vm.changeTab(HomeTab.send);

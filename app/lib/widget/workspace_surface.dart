@@ -16,10 +16,13 @@ class WorkspaceSurface extends StatelessWidget {
     return size.width < 600 || size.height < 480;
   }
 
+  static bool usesTwoPanes(BuildContext context) =>
+      Theme.of(context).platform.isKazeDesktop || (!isCompact(context) && MediaQuery.sizeOf(context).width >= 840);
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final compact = theme.platform.isKazeMobile || isCompact(context);
+    final compact = isCompact(context);
     final canvas = compact ? theme.colorScheme.surface : theme.colorScheme.surfaceBright;
     return Material(
       key: ValueKey('$name-surface'),
@@ -43,6 +46,33 @@ class WorkspaceSurface extends StatelessWidget {
   }
 }
 
+class TransferPanes extends StatelessWidget {
+  const TransferPanes({required this.devices, required this.content, super.key});
+
+  final Widget devices;
+  final Widget content;
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, bounds) => Padding(
+      padding: const EdgeInsetsDirectional.only(end: 16, bottom: 16),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          SizedBox(
+            width: (bounds.maxWidth * .35).clamp(288.0, 372.0),
+            child: WorkspaceSurface(name: 'devices', child: devices),
+          ),
+          const SizedBox(width: 16),
+          Expanded(
+            child: WorkspaceSurface(name: 'transfer', child: content),
+          ),
+        ],
+      ),
+    ),
+  );
+}
+
 class WorkspaceBody extends StatelessWidget {
   const WorkspaceBody({required this.icon, required this.title, required this.child, this.actions = const [], this.fill = false, super.key});
 
@@ -55,11 +85,10 @@ class WorkspaceBody extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    if (theme.platform.isKazeMobile) {
+    if (theme.platform.isKazeMobile && WorkspaceSurface.isCompact(context)) {
       return CustomScrollView(
         slivers: [
           SliverAppBar.medium(
-            automaticallyImplyLeading: WorkspaceSurface.isCompact(context) || Scaffold.maybeOf(context)?.hasDrawer != true,
             title: Text(title),
             actions: actions,
             pinned: true,
@@ -79,7 +108,8 @@ class WorkspaceBody extends StatelessWidget {
     final compact = WorkspaceSurface.isCompact(context);
     return LayoutBuilder(
       builder: (context, constraints) {
-        final inset = math.max(compact ? 16.0 : 32.0, (constraints.maxWidth - 980) / 2);
+        final maxWidth = WorkspaceSurface.usesTwoPanes(context) ? 980.0 : 568.0;
+        final inset = math.max(compact ? 16.0 : 32.0, (constraints.maxWidth - maxWidth) / 2);
         return CustomScrollView(
           slivers: [
             SliverPadding(

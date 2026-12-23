@@ -147,18 +147,12 @@ class HomeShell extends StatelessWidget {
     final layout = ResponsiveBuilder(
       builder: (sizingInformation) {
         final compact = workspace ? WorkspaceSurface.isCompact(context) : sizingInformation.isMobile;
-        final tabs = workspace ? const [HomeTab.send, HomeTab.history, HomeTab.settings] : const [HomeTab.receive, HomeTab.send, HomeTab.settings];
+        final tabs = workspace ? WorkspaceRail.tabs : const [HomeTab.receive, HomeTab.send, HomeTab.settings];
         final colors = Theme.of(context).colorScheme;
         final panel = vm.currentTab == HomeTab.settings || vm.currentTab == HomeTab.history;
         final background = compact ? colors.surface : colors.surfaceDim;
         final selectedIndex = vm.currentTab == HomeTab.receive ? 0 : tabs.indexOf(vm.currentTab);
         void select(int index) => vm.changeTab(tabs[index]);
-        String label(HomeTab tab) => workspace && tab == HomeTab.send ? t.sendTab.transfer : tab.label;
-        IconData icon(HomeTab tab) => workspace && tab == HomeTab.send ? Symbols.swap_horiz_rounded : tab.icon;
-        final motion = KazeMotion.reduced(context)
-            ? const nav.NavigationMotion.standard(duration: Duration.zero)
-            : const nav.NavigationMotion.expressive();
-        final destinations = [for (final tab in tabs) nav.NavigationDestination(icon: Icon(icon(tab)), label: label(tab))];
         final content = Column(
           children: [
             if (workspace && !panel)
@@ -212,19 +206,7 @@ class HomeShell extends StatelessWidget {
               menu: compact
                   ? null
                   : workspace
-                  ? nav.NavigationRail(
-                      selectedIndex: selectedIndex,
-                      onDestinationSelected: select,
-                      motion: motion,
-                      minWidth: 80,
-                      backgroundColor: background,
-                      style: const nav.NavigationRailStyle(topSpace: 0, fabSpace: 0, headerSpace: 8),
-                      leading: SizedBox(
-                        height: 64,
-                        child: Center(child: Icon(Symbols.air_rounded, size: 32, color: colors.primary)),
-                      ),
-                      destinations: destinations,
-                    )
+                  ? WorkspaceRail(vm: vm)
                   : NavigationRail(
                       selectedIndex: selectedIndex,
                       onDestinationSelected: select,
@@ -245,8 +227,8 @@ class HomeShell extends StatelessWidget {
                           : null,
                       destinations: tabs.map((tab) {
                         return NavigationRailDestination(
-                          icon: _RailIcon(icon: icon(tab), autofocus: tab == initialTab),
-                          label: Text(label(tab)),
+                          icon: _RailIcon(icon: tab.icon, autofocus: tab == initialTab),
+                          label: Text(tab.label),
                         );
                       }).toList(),
                     ),
@@ -257,23 +239,47 @@ class HomeShell extends StatelessWidget {
             ),
             bottomNavigationBar: !compact
                 ? null
-                : workspace
-                ? nav.NavigationBar(
-                    selectedIndex: selectedIndex,
-                    onDestinationSelected: select,
-                    motion: motion,
-                    destinations: destinations,
-                  )
                 : NavigationBar(
                     selectedIndex: selectedIndex,
                     onDestinationSelected: select,
-                    destinations: [for (final tab in tabs) NavigationDestination(icon: Icon(icon(tab)), label: label(tab))],
+                    destinations: [for (final tab in tabs) NavigationDestination(icon: Icon(tab.icon), label: tab.label)],
                   ),
           ),
         );
       },
     );
     return workspace ? TransferMonitor(child: layout) : layout;
+  }
+}
+
+class WorkspaceRail extends StatelessWidget {
+  const WorkspaceRail({required this.vm, super.key});
+
+  static const tabs = [HomeTab.send, HomeTab.history, HomeTab.settings];
+  final HomePageVm vm;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    return nav.NavigationRail(
+      selectedIndex: vm.currentTab == HomeTab.receive ? 0 : tabs.indexOf(vm.currentTab),
+      onDestinationSelected: (index) => vm.changeTab(tabs[index]),
+      motion: KazeMotion.reduced(context) ? const nav.NavigationMotion.standard(duration: Duration.zero) : const nav.NavigationMotion.expressive(),
+      minWidth: 80,
+      backgroundColor: colors.surfaceDim,
+      style: const nav.NavigationRailStyle(topSpace: 0, fabSpace: 0, headerSpace: 8),
+      leading: SizedBox(
+        height: 64,
+        child: Center(child: Icon(Symbols.air_rounded, size: 32, color: colors.primary)),
+      ),
+      destinations: [
+        for (final tab in tabs)
+          nav.NavigationDestination(
+            icon: Icon(tab == HomeTab.send ? Symbols.swap_horiz_rounded : tab.icon),
+            label: tab == HomeTab.send ? t.sendTab.transfer : tab.label,
+          ),
+      ],
+    );
   }
 }
 
@@ -286,7 +292,7 @@ class TransferAppBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final phone = theme.platform.isKazeMobile;
+    final phone = compact && theme.platform.isKazeMobile;
     return AppBar(
       automaticallyImplyLeading: false,
       primary: phone,
@@ -308,7 +314,7 @@ class TransferAppBar extends StatelessWidget {
           IconButton(tooltip: t.receiveHistoryPage.title, onPressed: () => vm.changeTab(HomeTab.history), icon: const Icon(Symbols.history_rounded)),
           IconButton(tooltip: t.settingsTab.title, onPressed: () => vm.changeTab(HomeTab.settings), icon: const Icon(Symbols.settings_rounded)),
         ] else
-          ReceiverStatusButton(onSettings: () => vm.changeTab(HomeTab.settings)),
+          ReceiverStatusButton(inAppBar: true, onSettings: () => vm.changeTab(HomeTab.settings)),
         SizedBox(width: compact && !phone ? 8 : 16),
       ],
     );

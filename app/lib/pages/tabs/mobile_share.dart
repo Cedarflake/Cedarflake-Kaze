@@ -96,8 +96,7 @@ class _SharePanelState extends State<_SharePanel> {
   Widget build(BuildContext context) {
     final vm = context.watch(sendTabVmProvider);
     final sessions = context.watch(sendProvider);
-    final short = _shortLandscape(context);
-    final maxListHeight = short ? 72.0 : MediaQuery.sizeOf(context).height * .30;
+    final previewHeight = MediaQuery.sizeOf(context).height * .30;
     final selected = [
       for (final (index, file) in widget.files.indexed)
         if (!_excluded.contains(index)) file,
@@ -109,45 +108,63 @@ class _SharePanelState extends State<_SharePanel> {
     // Fast transfers can be removed from the provider before the sheet has left the screen.
     final progress = _progress;
     if (_returning && _delivered.length == _targetCount && progress != null) return progress;
-    final panel = SingleChildScrollView(
-      padding: EdgeInsets.fromLTRB(16, 0, 16, short ? 8 : 16),
+    final panel = Padding(
+      padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
       child: Column(
         mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          if (!_sending) TransferSectionHeader(title: t.sendTab.selection.pending, detail: _summary(selected), actions: const []),
-          if (!short) const SizedBox(height: 8),
-          ConstrainedBox(
-            constraints: BoxConstraints(maxHeight: maxListHeight),
-            child: ListView.builder(
-              shrinkWrap: widget.files.length * defaultThumbnailSize < maxListHeight,
-              scrollCacheExtent: const ScrollCacheExtent.pixels(80),
-              primary: false,
-              itemCount: widget.files.length,
-              itemBuilder: (context, i) {
-                final file = widget.files[i];
-                return _SelectionRow(
-                  key: ValueKey('shared-file-$i'),
-                  file: file,
-                  checked: !_excluded.contains(i),
-                  onChanged: _sending
-                      ? null
-                      : (checked) => setState(() {
-                          if (checked == true) {
-                            _excluded.remove(i);
-                          } else {
-                            _excluded.add(i);
-                          }
-                        }),
+          Flexible(
+            child: LayoutBuilder(
+              builder: (context, bounds) {
+                // Leave space for the recipient strip. The summary can scroll away on a short window.
+                final available = bounds.maxHeight - _recipientHeight(context) - kMinInteractiveDimension - 16;
+                final maxListHeight = math.min(previewHeight, math.max(_fileRowHeight, available));
+                return SingleChildScrollView(
+                  reverse: true,
+                  primary: false,
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      if (!_sending) TransferSectionHeader(title: t.sendTab.selection.pending, detail: _summary(selected), actions: const []),
+                      const SizedBox(height: 8),
+                      ConstrainedBox(
+                        constraints: BoxConstraints(maxHeight: maxListHeight),
+                        child: ListView.builder(
+                          shrinkWrap: widget.files.length * defaultThumbnailSize < maxListHeight,
+                          scrollCacheExtent: const ScrollCacheExtent.pixels(80),
+                          primary: false,
+                          itemCount: widget.files.length,
+                          itemBuilder: (context, i) {
+                            final file = widget.files[i];
+                            return _SelectionRow(
+                              key: ValueKey('shared-file-$i'),
+                              file: file,
+                              checked: !_excluded.contains(i),
+                              onChanged: _sending
+                                  ? null
+                                  : (checked) => setState(() {
+                                      if (checked == true) {
+                                        _excluded.remove(i);
+                                      } else {
+                                        _excluded.add(i);
+                                      }
+                                    }),
+                            );
+                          },
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                      if (_sessions.isNotEmpty) _ActiveTransfers(sessions: sessions.values, ids: _sessions, onCancel: () => _canceled = true),
+                      if (!_sending) _DeviceChoices(vm: vm, targets: _targets),
+                    ],
+                  ),
                 );
               },
             ),
           ),
-          SizedBox(height: short ? 4 : 12),
-          if (_sessions.isNotEmpty) _ActiveTransfers(sessions: sessions.values, ids: _sessions, onCancel: () => _canceled = true),
           if (!_sending) ...[
-            _DeviceChoices(vm: vm, targets: _targets),
-            SizedBox(height: short ? 4 : 12),
+            const SizedBox(height: 12),
             _SendActions(vm: vm, targets: _targets, files: selected, onSend: () => _send(selected)),
           ],
         ],
