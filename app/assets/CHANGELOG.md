@@ -1,3 +1,8 @@
+# Cedarflake Kaze 0.1.0-alpha.2
+
+- Resize, maximize and restore the desktop window while keeping nearby devices and selected files side by side.
+- Turn on **Remember window size and position** in Settings to reopen Kaze at its last normal size.
+
 # Cedarflake Kaze 0.1.0-alpha.1
 
 - Send files from your computer or choose a folder for the next incoming batch.
