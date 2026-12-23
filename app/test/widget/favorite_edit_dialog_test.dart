@@ -152,7 +152,7 @@ void main() {
     }
   });
 
-  testWidgets('saving a favorite closes the editor', (tester) async {
+  testWidgets('editing a nickname leaves the reported device name and address intact', (tester) async {
     await pumpEditor(tester);
     await openEditor(tester);
 
@@ -160,7 +160,8 @@ void main() {
     await tester.tap(find.text(t.general.confirm));
     await tester.pumpAndSettle();
 
-    verify(persistence.setFavorites(argThat(predicate<List<FavoriteDevice>>((devices) => devices.single.alias == 'Changed')))).called(1);
+    verify(persistence.setDeviceNicknames({_favorite.fingerprint: 'Changed'})).called(1);
+    verifyNever(persistence.setFavorites(any));
     expect(find.byType(FavoriteEditDialog), findsNothing);
     expect(find.text('Edit favorite'), findsOneWidget);
   });

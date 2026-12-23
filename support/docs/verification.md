@@ -109,7 +109,7 @@ flutter test test/util/rust_test.dart
 Use `--plain-name` to select a single case, or `flutter test` in each affected Flutter package
 for a package-wide pass. Check native prerequisites.
 For example, [the cancellation reproduction](../../packages/localsend_isolates/test/task/server/cancel_session_repro_test.dart)
-skips without its macOS dynamic library. Verify cancel followed by a successful new session
+skips without the host debug library. Verify cancel followed by a successful new session
 on the affected target.
 
 From the repository root, always enable `full` when checking the core crate directly.
@@ -146,6 +146,9 @@ integration or default receive folder as a side effect of testing.
   exercise both Explorer actions with Kaze closed and already running in an isolated environment.
 - On Android and iOS, choose the intended device with `flutter devices` and run `flutter run -d <device-id>`
   from `app/`. Check compact touch targets, system Back, the picker and incoming shares.
+  On Android, dismiss a cold gallery share and check that Recents contains no Kaze card.
+  Open Kaze from the launcher and share again. Its single home card should remain, and
+  a background send should continue when the sheet closes.
   On Android tablets and iPads, rotate and resize the window across the
   [workspace sizes](architecture.md#app-and-host). Check the active page, draft,
   selected recipients and an open share. Exercise the language search with the
@@ -156,7 +159,10 @@ integration or default receive folder as a side effect of testing.
   heading above the avatars. Rotate during a selection and check that the same
   files and devices are still selected. Check a narrow split view as well.
   For URI changes, try multiple items, missing metadata, permission loss, background/resume
-  and gallery fallback. Confirm original modification times when available.
+  and gallery fallback. Share a mix of JPG and PNG files with different modification dates
+  from the system gallery. Compare bytes and modification dates on disk, separately from
+  creation and capture dates. On Android 10+ check that received documents appear in system
+  Downloads, media in the gallery when enabled, and that a custom folder stays selected.
 - Verify progress, cancellation, focus and reduced motion in the running build. Stop test
   listeners, close handles and await cleanup before removing fixtures. Record which checks
   used mocks, local sockets, real devices or a compatible LocalSend peer.
@@ -181,12 +187,18 @@ integration or default receive folder as a side effect of testing.
 ## Packaging checks
 
 The [Kaze release workflow](../../.github/workflows/kaze-release.yml) runs manually on `main`.
-The default run builds and verifies archives for all five platforms. For an authorized release,
-`publish=true` publishes six packages and their SHA-256 sums after all required jobs pass.
+The default run (`target=all`) builds and verifies archives for all five platforms. For an authorized release,
+`publish=true` publishes eight packages and their SHA-256 sums after all required jobs pass.
 Check the public files against the manifest and verify the download links.
 
-- Windows x64 gets an unsigned installer and portable ZIP. Android gets a universal APK signed
-  in an isolated job with a certificate checked against its pinned public fingerprint.
+- Windows x64 gets an unsigned installer and portable ZIP.
+- Android gets three standalone APKs. For a single-device build, leave publication off and
+  select `arm64-v8a`, `armeabi-v7a` or `x86_64` as the target. Match the preferred ABI in
+  `adb shell getprop ro.product.cpu.abilist`. A single target skips the other platforms.
+  Each APK contains only its requested ABI, uses the same build number from the app manifest
+  and is signed in an isolated job. Verify its certificate against the pinned fingerprint.
+  Increment the build number for every public release, including the first upgrade from
+  the universal APK. Recovery runs require `target=all`.
 - The Linux x64 tarball includes the Flutter bundle. Extract it and check the executable,
   native libraries and system dependencies on the Ubuntu runner.
 - The universal macOS ZIP includes the share extension and login helper. Sign both before
@@ -216,7 +228,8 @@ Apple silicon runner, run the macOS workflow with `intel` and the original relea
 checks. This recovery job only creates a CI artifact.
 
 Keep direct download links in each README. After publishing, CI verifies the uploaded
-assets against the build checksums and updates just those URLs in one commit. The push must
+assets against the build checksums before updating the links in one commit. The first split
+release replaces the single Android link with three architecture links. The push must
 fast-forward `main`. If the branch has advanced, review the newer changes before retrying.
 
 Keep copyright and license years consistent and preserve the LocalSend attribution bundled in Kaze. Retain

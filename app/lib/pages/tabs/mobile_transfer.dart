@@ -19,6 +19,7 @@ import 'package:localsend_app/util/favorites.dart';
 import 'package:localsend_app/util/message_preview.dart';
 import 'package:localsend_app/util/native/channel/android_channel.dart' show AndroidShare;
 import 'package:localsend_app/util/native/file_picker.dart';
+import 'package:localsend_app/util/ui/snackbar.dart';
 import 'package:localsend_app/widget/animations/kaze_motion.dart';
 import 'package:localsend_app/widget/dialogs/address_input_dialog.dart';
 import 'package:localsend_app/widget/dialogs/favorite_dialog.dart';
@@ -109,6 +110,28 @@ class _MobileDevicesPageState extends State<MobileDevicesPage> {
     }
   }
 
+  void _clearDraft() {
+    final files = context.read(selectedSendingFilesProvider);
+    if (files.isEmpty || _busy || context.read(homePageControllerProvider).sharedFiles != null) return;
+    final targets = _targets.value;
+    final selection = context.redux(selectedSendingFilesProvider);
+    selection.dispatch(ClearSelectionAction(allowUndo: true));
+    final cleared = context.read(selectedSendingFilesProvider);
+    final labels = t.sendTab.mobile;
+    context.showSnackBar(
+      labels.cleared,
+      margin: EdgeInsets.fromLTRB(16, 0, 16, WorkspaceSurface.isCompact(context) ? 80 : 16),
+      action: SnackBarAction(
+        label: labels.undo,
+        onPressed: () {
+          if (!mounted || !identical(context.read(selectedSendingFilesProvider), cleared)) return;
+          selection.dispatch(RestoreSelectionAction(files));
+          _targets.value = targets;
+        },
+      ),
+    );
+  }
+
   Future<void> _send() async {
     final files = context.read(sendTabVmProvider).selectedFiles;
     final targets = _targets.value;
@@ -118,7 +141,7 @@ class _MobileDevicesPageState extends State<MobileDevicesPage> {
       if (targets.length == 1) {
         await widget.vm.onTapDevice(context, targets.single);
       } else {
-        await _sendBatch(context, files, targets);
+        await sendBatch(context, files, targets);
       }
     } finally {
       if (mounted) setState(() => _busy = false);
@@ -147,7 +170,7 @@ class _MobileDevicesPageState extends State<MobileDevicesPage> {
     final sideProgress = paired && !idle ? TransferSummary(receive: receiving, send: sending.firstOrNull) : null;
     final background = _ActiveTransfers(sessions: sessions);
     final devices = _DeviceChoices(targets: _targets, vm: widget.vm, onPick: files.isEmpty ? _openPicker : null, inPane: split);
-    final header = _DraftHeader(files: files, onAdd: _openPicker);
+    final header = _DraftHeader(files: files, onAdd: _openPicker, onClear: _clearDraft);
     final draft = files.isNotEmpty;
     final showSources = !compact && idle && !draft;
     final listTop = compact ? 8.0 : 12.0;
@@ -263,43 +286,50 @@ class _MobileDevicesPageState extends State<MobileDevicesPage> {
                 ),
             ],
           );
-    return Column(
-      children: [
-        TransferAppBar(home, compact: compact),
-        Expanded(
-          child: SafeArea(
-            top: false,
-            child: split
-                ? TransferPanes(
-                    devices: RefreshIndicator(
-                      onRefresh: () => _scan(context),
-                      child: ListView(
-                        primary: false,
-                        physics: const AlwaysScrollableScrollPhysics(),
-                        padding: const EdgeInsets.fromLTRB(20, 12, 20, 16),
-                        children: [devices],
+    final dismissDraft = idle && draft && !_busy && incoming == null && home.currentTab == HomeTab.send;
+    return PopScope<Object?>(
+      canPop: !dismissDraft,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop && dismissDraft && mounted) _clearDraft();
+      },
+      child: Column(
+        children: [
+          TransferAppBar(home, compact: compact),
+          Expanded(
+            child: SafeArea(
+              top: false,
+              child: split
+                  ? TransferPanes(
+                      devices: RefreshIndicator(
+                        onRefresh: () => _scan(context),
+                        child: ListView(
+                          primary: false,
+                          physics: const AlwaysScrollableScrollPhysics(),
+                          padding: const EdgeInsets.fromLTRB(20, 12, 20, 16),
+                          children: [devices],
+                        ),
                       ),
-                    ),
-                    content: Padding(
-                      padding: EdgeInsets.only(top: draft ? 12 : 0),
-                      child: content,
-                    ),
-                  )
-                : Padding(
-                    padding: compact ? EdgeInsets.zero : const EdgeInsetsDirectional.only(end: 16, bottom: 16),
-                    child: WorkspaceSurface(
-                      name: 'transfer',
-                      child: Center(
-                        child: ConstrainedBox(
-                          constraints: BoxConstraints(maxWidth: paired ? 840 : 600),
-                          child: content,
+                      content: Padding(
+                        padding: EdgeInsets.only(top: draft ? 12 : 0),
+                        child: content,
+                      ),
+                    )
+                  : Padding(
+                      padding: compact ? EdgeInsets.zero : const EdgeInsetsDirectional.only(end: 16, bottom: 16),
+                      child: WorkspaceSurface(
+                        name: 'transfer',
+                        child: Center(
+                          child: ConstrainedBox(
+                            constraints: BoxConstraints(maxWidth: paired ? 840 : 600),
+                            child: content,
+                          ),
                         ),
                       ),
                     ),
-                  ),
+            ),
           ),
-        ),
-      ],
+        ],
+      ),
     );
   }
 }

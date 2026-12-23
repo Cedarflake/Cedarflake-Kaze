@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:localsend_app/gen/strings.g.dart';
 import 'package:localsend_app/model/cross_file.dart';
+import 'package:localsend_app/model/send_mode.dart';
 import 'package:localsend_app/pages/home_page.dart';
 import 'package:localsend_app/pages/home_page_controller.dart';
 import 'package:localsend_app/pages/tabs/mobile_transfer.dart';
@@ -24,6 +25,7 @@ import 'package:localsend_app/widget/transfer_controls.dart';
 import 'package:localsend_app/widget/workspace_surface.dart';
 import 'package:localsend_isolates/model/device.dart';
 import 'package:localsend_isolates/model/file_type.dart';
+import 'package:localsend_isolates/model/session_status.dart';
 import 'package:localsend_isolates/util/file_size_helper.dart';
 import 'package:material_symbols_icons/symbols.dart';
 import 'package:material_ui/material_ui.dart';
@@ -33,11 +35,11 @@ import 'package:routerino/routerino.dart';
 
 class TransferWorkspace extends StatelessWidget {
   final SendTabVm vm;
+  final List<Device> recipients;
   final Widget Function(Device) deviceTile;
   final Widget scanButton;
-  final Widget modeButton;
 
-  const TransferWorkspace({required this.vm, required this.deviceTile, required this.scanButton, required this.modeButton});
+  const TransferWorkspace({required this.vm, required this.recipients, required this.deviceTile, required this.scanButton});
 
   @override
   Widget build(BuildContext context) {
@@ -56,7 +58,17 @@ class TransferWorkspace extends StatelessWidget {
       children: [
         TransferSectionHeader(
           title: selected ? t.sendTab.selection.pending : t.sendTab.chooseContent,
-          actions: [modeButton],
+          actions: [
+            if (selected) ...[
+              IconButton(
+                tooltip: t.sendTab.sendModes.link,
+                onPressed: () => vm.onTapSendMode(context, SendMode.link),
+                icon: const Icon(Symbols.link_rounded),
+              ),
+              const SizedBox(width: 8),
+              _DesktopSendButton(vm, recipients),
+            ],
+          ],
         ),
         const SizedBox(height: 12),
         picker,
@@ -75,8 +87,8 @@ class TransferWorkspace extends StatelessWidget {
               for (final session in sending) TransferSection(key: ValueKey(session.sessionId), send: session),
               if (receiving == null && sending.isEmpty) ...[
                 SliverToBoxAdapter(child: pickContent),
-                if (selected) PendingFileList(files: vm.selectedFiles),
                 _DesktopActivity(hasSelection: selected),
+                if (selected) PendingFileList(files: vm.selectedFiles),
               ],
             ],
           ),
@@ -89,8 +101,10 @@ class TransferWorkspace extends StatelessWidget {
         children: [
           Expanded(
             child: ListView(
-              padding: const EdgeInsets.fromLTRB(20, 12, 20, 16),
-              children: [_devices(context, busy: sending.isNotEmpty || receiving != null)],
+              padding: const EdgeInsets.fromLTRB(8, 12, 8, 16),
+              children: [
+                _devices(context, busy: sending.isNotEmpty || receiving != null),
+              ],
             ),
           ),
           Padding(
@@ -112,7 +126,7 @@ class TransferWorkspace extends StatelessWidget {
             child: TextButton.icon(
               onPressed: busy ? null : () => vm.onTapAddress(context),
               icon: const Icon(Symbols.add_rounded),
-              label: Text(t.sendTab.manualSending, overflow: TextOverflow.ellipsis),
+              label: Text(t.sendTab.connectByIp, overflow: TextOverflow.ellipsis),
             ),
           ),
         ),
@@ -131,22 +145,25 @@ class TransferWorkspace extends StatelessWidget {
     final favorites = vm.nearbyDevices.where(vm.favoriteDevices.containsDevice).toList();
     final others = vm.nearbyDevices.where((device) => !vm.favoriteDevices.containsDevice(device)).toList();
     Widget heading(String label) => Padding(
-      padding: const EdgeInsets.only(top: 8),
+      padding: const EdgeInsets.fromLTRB(12, 8, 12, 6),
       child: Text(label, style: theme.textTheme.labelLarge?.copyWith(color: colors.primary)),
     );
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        TransferSectionHeader(
-          title: busy || vm.selectedFiles.isEmpty ? t.sendTab.nearbyDevices : t.sendTab.chooseDevice,
-          actions: [
-            IconButton(
-              tooltip: t.dialogs.favoriteDialog.title,
-              icon: const Icon(Symbols.star_rounded),
-              onPressed: busy ? null : () => vm.onTapFavorite(context),
-            ),
-            scanButton,
-          ],
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 12),
+          child: TransferSectionHeader(
+            title: busy || vm.selectedFiles.isEmpty ? t.sendTab.nearbyDevices : t.sendTab.chooseDevice,
+            actions: [
+              IconButton(
+                tooltip: t.dialogs.favoriteDialog.title,
+                icon: const Icon(Symbols.star_rounded),
+                onPressed: busy ? null : () => vm.onTapFavorite(context),
+              ),
+              scanButton,
+            ],
+          ),
         ),
         const SizedBox(height: 12),
         if (favorites.isNotEmpty) ...[
@@ -236,7 +253,7 @@ class FileSources extends StatelessWidget {
           children: [
             TransferSourceButton(
               option: FilePickerOption.file,
-              primary: true,
+              primary: showDropArea,
               icon: Symbols.file_open_rounded,
               label: t.sendTab.selectFiles,
               onPick: onPick,
@@ -365,6 +382,37 @@ class PendingFileList extends StatelessWidget {
           },
         ),
       ],
+    );
+  }
+}
+
+class _DesktopSendButton extends StatelessWidget {
+  const _DesktopSendButton(this.vm, this.targets);
+  final SendTabVm vm;
+  final List<Device> targets;
+
+  @override
+  Widget build(BuildContext context) {
+    final busy = context.watch(
+      sendProvider.select(
+        (sessions) => sessions.values.any(
+          (session) => session.status == SessionStatus.waiting || session.status == SessionStatus.sending,
+        ),
+      ),
+    );
+    final label = targets.isEmpty ? t.sendTab.title : sendLabel(vm, targets);
+    return Tooltip(
+      message: targets.isEmpty ? t.sendTab.chooseDevice : targets.map(vm.displayName).join('\n'),
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 252),
+        child: FilledButton.icon(
+          onPressed: targets.isEmpty || busy
+              ? null
+              : () => targets.length == 1 ? vm.onTapDevice(context, targets.single) : sendBatch(context, vm.selectedFiles, targets),
+          icon: const Icon(Symbols.send_rounded, size: 18, fill: 1),
+          label: Text(label, overflow: TextOverflow.ellipsis, maxLines: 1),
+        ),
+      ),
     );
   }
 }

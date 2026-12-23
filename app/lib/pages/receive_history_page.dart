@@ -11,6 +11,7 @@ import 'package:localsend_app/util/native/directories.dart';
 import 'package:localsend_app/util/native/open_file.dart';
 import 'package:localsend_app/util/native/open_folder.dart';
 import 'package:localsend_app/util/native/platform_check.dart';
+import 'package:localsend_app/util/ui/snackbar.dart';
 import 'package:localsend_app/widget/animations/kaze_motion.dart';
 import 'package:localsend_app/widget/dialogs/file_info_dialog.dart';
 import 'package:localsend_app/widget/dialogs/history_clear_dialog.dart';
@@ -19,6 +20,7 @@ import 'package:localsend_app/widget/tv_focus_ring.dart';
 import 'package:localsend_app/widget/workspace_surface.dart';
 import 'package:localsend_isolates/model/device.dart';
 import 'package:localsend_isolates/model/session_status.dart';
+import 'package:localsend_isolates/util/content_uri_helper.dart';
 import 'package:localsend_isolates/util/file_size_helper.dart';
 import 'package:material_symbols_icons/symbols.dart';
 import 'package:material_ui/material_ui.dart';
@@ -60,7 +62,7 @@ class ReceiveHistoryPage extends StatelessWidget {
         context,
         entry.fileType,
         entry.path!,
-        onDeleteTap: () => dispatcher.dispatchAsync(RemoveHistoryEntryAction(entry.id)),
+        onDeleteTap: () => dispatcher.dispatchAsync(RemoveHistoryEntryAction(entry.id, batchId: entry.batchId)),
       );
     }
   }
@@ -68,10 +70,15 @@ class ReceiveHistoryPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final entries = context.watch(receiveHistoryProvider);
+    final batches = historyBatches(entries).toList();
     final canOpenFolder = !checkPlatform([TargetPlatform.iOS]);
     Future<void> openDestination() async {
-      final destination = context.read(settingsProvider).destination ?? await getDefaultDestinationDirectory();
-      await openFolder(folderPath: destination);
+      try {
+        final destination = context.read(settingsProvider).destination ?? await getDefaultDestinationDirectory();
+        await openFolder(folderPath: destination);
+      } on Exception {
+        if (context.mounted) context.showSnackBar('${t.receiveHistoryPage.openFolder} · ${t.general.error}');
+      }
     }
 
     final theme = Theme.of(context);
@@ -100,15 +107,16 @@ class ReceiveHistoryPage extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             spacing: 2,
             children: [
-              for (final (index, entry) in entries.indexed)
+              for (final (index, batch) in batches.indexed)
                 Material(
+                  key: PageStorageKey(batch.first.batchId ?? (batch.first.id, batch.first.timestamp, index)),
                   color: theme.colorScheme.surfaceContainerLow,
                   borderRadius: BorderRadius.vertical(
                     top: Radius.circular(index == 0 ? 16 : 4),
-                    bottom: Radius.circular(index == entries.length - 1 ? 16 : 4),
+                    bottom: Radius.circular(index == batches.length - 1 ? 16 : 4),
                   ),
                   clipBehavior: Clip.antiAlias,
-                  child: _entry(context, entry),
+                  child: _batch(context, batch),
                 ),
             ],
           );
@@ -131,8 +139,51 @@ class ReceiveHistoryPage extends StatelessWidget {
     );
   }
 
+  Widget _batch(BuildContext context, List<ReceiveHistoryEntry> batch) {
+    final latest = batch.first;
+    final total = batch.fold<int>(0, (sum, item) => sum + item.fileSize);
+    final kind = latest.isMessage ? t.sendTab.picker.text : t.progressPage.fileCount(n: batch.length);
+    final theme = Theme.of(context);
+    return ExpansionTile(
+      shape: const Border(),
+      collapsedShape: const Border(),
+      expansionAnimationStyle: KazeMotion.reveal(context),
+      leading: Icon(latest.isMessage ? Symbols.chat_rounded : Symbols.south_west_rounded),
+      title: Text(latest.senderAlias, maxLines: 1, overflow: TextOverflow.ellipsis, style: theme.textTheme.titleMedium),
+      subtitle: Text(
+        [kind, total.asReadableFileSize, latest.timestampString(context)].join(' · '),
+        style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+      ),
+      children: [
+        Builder(
+          builder: (context) => ConstrainedBox(
+            constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(context).height * .55),
+            child: ListView.builder(
+              key: const PageStorageKey('items'),
+              primary: false,
+              shrinkWrap: true,
+              padding: EdgeInsets.zero,
+              itemCount: batch.length,
+              itemBuilder: (context, index) => _entry(context, batch[index]),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
   Widget _entry(BuildContext context, ReceiveHistoryEntry entry) {
-    final mobile = Theme.of(context).platform.isKazeMobile;
+    final filePath = entry.path;
+    final parent = filePath == null
+        ? null
+        : filePath.startsWith('content://')
+        ? path.posix.dirname(filePath)
+        : File(filePath).parent.path;
+    final canReveal =
+        filePath != null &&
+        parent != null &&
+        !checkPlatform([TargetPlatform.iOS]) &&
+        (!filePath.startsWith('content://') || ContentUriHelper.isDownloadsCollection(parent));
     final caption = Theme.of(context).textTheme.bodySmall?.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant);
     // The same corners as the thumbnail, which the focus highlight and ring hug.
     const borderRadius = BorderRadius.all(Radius.circular(10));
@@ -182,7 +233,7 @@ class ReceiveHistoryPage extends StatelessWidget {
         child: TvFocusRing(
           shape: const RoundedRectangleBorder(borderRadius: borderRadius),
           child: Row(
-            crossAxisAlignment: mobile ? CrossAxisAlignment.center : CrossAxisAlignment.start,
+            crossAxisAlignment: CrossAxisAlignment.center,
             children: [
               FilePathThumbnail(
                 path: entry.path,
@@ -201,17 +252,7 @@ class ReceiveHistoryPage extends StatelessWidget {
                       overflow: TextOverflow.fade,
                       softWrap: false,
                     ),
-                    if (mobile) ...[
-                      Text(entry.senderAlias, maxLines: 1, overflow: TextOverflow.ellipsis, style: caption),
-                      Text('${entry.timestampString(context)} · ${entry.fileSize.asReadableFileSize}', style: caption),
-                    ] else
-                      Text(
-                        '${entry.timestampString(context)} - ${entry.fileSize.asReadableFileSize} - ${entry.senderAlias}',
-                        maxLines: 1,
-                        overflow: TextOverflow.fade,
-                        softWrap: false,
-                        style: caption,
-                      ),
+                    Text(entry.fileSize.asReadableFileSize, style: caption),
                   ],
                 ),
               ),
@@ -223,11 +264,8 @@ class ReceiveHistoryPage extends StatelessWidget {
                       await _openFile(context, entry, context.redux(receiveHistoryProvider));
                       break;
                     case _EntryOption.showInFolder:
-                      if (entry.path != null) {
-                        await openFolder(
-                          folderPath: File(entry.path!).parent.path,
-                          fileName: path.basename(entry.path!),
-                        );
+                      if (canReveal) {
+                        await openFolder(folderPath: parent, fileName: path.basename(filePath));
                       }
                       break;
                     case _EntryOption.info:
@@ -240,12 +278,12 @@ class ReceiveHistoryPage extends StatelessWidget {
                       break;
                     case _EntryOption.delete:
                       // ignore: use_build_context_synchronously
-                      await context.redux(receiveHistoryProvider).dispatchAsync(RemoveHistoryEntryAction(entry.id));
+                      await context.redux(receiveHistoryProvider).dispatchAsync(RemoveHistoryEntryAction(entry.id, batchId: entry.batchId));
                       break;
                   }
                 },
                 itemBuilder: (BuildContext context) {
-                  return (entry.path != null ? _optionsAll : _optionsWithoutOpen).map((e) {
+                  return (entry.path != null ? _optionsAll : _optionsWithoutOpen).where((e) => e != _EntryOption.showInFolder || canReveal).map((e) {
                     return PopupMenuItem<_EntryOption>(
                       value: e,
                       child: Text(e.label),

@@ -12,7 +12,7 @@ import 'package:localsend_app/provider/file_transfer_provider.dart';
 import 'package:localsend_app/provider/network/send_provider.dart';
 import 'package:localsend_app/provider/network/server/server_provider.dart';
 import 'package:localsend_app/provider/settings_provider.dart';
-import 'package:localsend_app/util/favorites.dart';
+import 'package:localsend_app/util/native/directories.dart';
 import 'package:localsend_app/util/native/open_file.dart';
 import 'package:localsend_app/util/native/open_folder.dart';
 import 'package:localsend_app/util/native/platform_check.dart';
@@ -23,6 +23,7 @@ import 'package:localsend_app/widget/dialogs/error_dialog.dart';
 import 'package:localsend_app/widget/file_thumbnail.dart';
 import 'package:localsend_app/widget/transfer_controls.dart';
 import 'package:localsend_isolates/model/file_status.dart';
+import 'package:localsend_isolates/model/file_type.dart';
 import 'package:localsend_isolates/model/session_status.dart';
 import 'package:localsend_isolates/util/file_size_helper.dart';
 import 'package:localsend_isolates/util/file_speed_helper.dart';
@@ -142,7 +143,7 @@ class TransferSummary extends StatelessWidget {
     final SessionState session = incoming ?? outgoing!;
     final id = incoming?.sessionId ?? outgoing!.sessionId;
     final device = incoming?.sender ?? outgoing!.target;
-    final name = incoming?.senderAlias ?? context.watch(favoritesProvider).findDevice(device)?.alias ?? device.alias;
+    final name = incoming?.senderAlias ?? context.watch(deviceNicknamesProvider)[device.fingerprint] ?? device.alias;
     final status = session.status;
     final active = status == SessionStatus.sending || status == SessionStatus.waiting;
     final hashing = status == SessionStatus.waiting && outgoing != null && outgoing.hashedFileCount < outgoing.files.length;
@@ -162,7 +163,14 @@ class TransferSummary extends StatelessWidget {
     final transfer = context.read(fileTransferProvider);
     final selected = files.where((f) => transfer.getStatus(sessionId: id, fileId: f.id) != FileStatus.skipped).toList(growable: false);
     final size = selected.fold<int>(0, (total, f) => total + f.size);
-    final showFolder = incoming != null && checkPlatformWithFileSystem() && selected.any((file) => !incoming.files[file.id]!.savedToGallery);
+    final showFolder =
+        incoming != null &&
+        checkPlatformWithFileSystem() &&
+        selected.any((file) {
+          final entry = incoming.files[file.id]!;
+          if (entry.path != null || entry.savedToGallery) return !entry.savedToGallery;
+          return !incoming.saveToGallery || (file.fileType != FileType.image && file.fileType != FileType.video);
+        });
     final showProgress = status == SessionStatus.sending || hashing;
     final background = outgoing?.background == true;
     final multiple = outgoing != null && !background && context.watch(settingsProvider.select((s) => s.sendMode)) == SendMode.multiple;
@@ -204,11 +212,11 @@ class TransferSummary extends StatelessWidget {
                   Flexible(
                     flex: 3,
                     child: Tooltip(
-                      message: incoming.destinationDirectory,
+                      message: destinationLabel(incoming.destinationDirectory),
                       child: Text(
                         theme.platform.isKazeMobile && !incoming.destinationDirectory.startsWith('content://')
                             ? p.posix.basename(incoming.destinationDirectory)
-                            : incoming.destinationDirectory,
+                            : destinationLabel(incoming.destinationDirectory),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(color: theme.colorScheme.primary),
@@ -286,7 +294,7 @@ class _FileRow extends StatelessWidget {
     final state = notifier.getStatus(sessionId: id, fileId: file.id);
     final name = receive?.desiredName ?? file.fileName;
     final gallery = receive?.savedToGallery == true;
-    final path = state == FileStatus.finished && !gallery ? receive?.path : null;
+    final path = state == FileStatus.finished ? receive?.path : null;
     final error = receive?.errorMessage ?? send?.errorMessage;
     final failed = state == FileStatus.failed;
     final running = status == SessionStatus.sending;

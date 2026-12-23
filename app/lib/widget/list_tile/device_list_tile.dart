@@ -4,7 +4,6 @@ import 'package:localsend_app/util/device_type_ext.dart';
 import 'package:localsend_app/widget/custom_progress_bar.dart';
 import 'package:localsend_app/widget/device_bage.dart';
 import 'package:localsend_app/widget/list_tile/custom_list_tile.dart';
-import 'package:localsend_app/widget/transfer_controls.dart';
 import 'package:localsend_isolates/model/device.dart';
 import 'package:material_symbols_icons/symbols.dart';
 import 'package:material_ui/material_ui.dart';
@@ -29,6 +28,7 @@ class DeviceListTile extends StatelessWidget {
   final bool isFavorite;
   final bool flat;
   final bool compact;
+  final VoidCallback? onFavoriteTap;
   final bool? checked;
 
   /// If not null, this name is used instead of [Device.alias].
@@ -45,6 +45,7 @@ class DeviceListTile extends StatelessWidget {
     this.isFavorite = false,
     this.flat = false,
     this.compact = false,
+    this.onFavoriteTap,
     this.checked,
     this.nameOverride,
     this.info,
@@ -57,22 +58,26 @@ class DeviceListTile extends StatelessWidget {
   Widget build(BuildContext context) {
     if (flat) {
       final colors = Theme.of(context).colorScheme;
-      final details = [device.deviceModel, device.ip, device.https ? 'HTTPS' : (device.ip == null ? 'WebRTC' : 'HTTP')].nonNulls.join(' · ');
+      final details = device.ip ?? device.deviceModel ?? 'WebRTC';
       final avatar = DeviceAvatar(device: device);
       final title = Text(
         nameOverride ?? device.alias,
         style: Theme.of(context).textTheme.bodyLarge?.copyWith(fontWeight: FontWeight.w500),
-        maxLines: 1,
+        maxLines: compact ? 1 : 2,
         overflow: TextOverflow.ellipsis,
       );
-      final shape = RoundedRectangleBorder(borderRadius: BorderRadius.circular(16));
+      final detailsButton = IconButton(
+        tooltip: t.deviceDetailsPage.title,
+        onPressed: onDetailsTap,
+        icon: const Icon(Symbols.info_rounded, size: 20),
+      );
       return Material(
         color: Colors.transparent,
         child: ListTile(
-          onTap: onTap,
-          onLongPress: compact ? onDetailsTap : null,
-          shape: shape,
-          contentPadding: EdgeInsets.zero,
+          selected: checked ?? false,
+          onTap: onDetailsTap,
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+          contentPadding: compact ? const EdgeInsetsDirectional.only(start: 8) : const EdgeInsets.symmetric(horizontal: 12),
           horizontalTitleGap: 12,
           leading: avatar,
           title: title,
@@ -86,15 +91,29 @@ class DeviceListTile extends StatelessWidget {
                   maxLines: 2,
                 )
               : LinearProgressIndicator(value: progress),
-          trailing: checked != null
-              ? Checkbox(value: checked, onChanged: onTap == null ? null : (_) => onTap!())
-              : compact
-              ? const TransferRowArrow()
-              : IconButton(
-                  tooltip: t.deviceDetailsPage.title,
-                  onPressed: onDetailsTap,
-                  icon: const Icon(Symbols.info_rounded, size: 20),
+          trailing: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (onFavoriteTap != null) ...[
+                IconButton(
+                  tooltip: t.deviceDetailsPage.favorite,
+                  isSelected: isFavorite,
+                  icon: const Icon(Symbols.star_rounded, size: 20),
+                  selectedIcon: const Icon(Symbols.star_rounded, size: 20, fill: 1),
+                  onPressed: device.fingerprint.isEmpty || device.ip == null ? null : onFavoriteTap,
                 ),
+              ] else
+                detailsButton,
+              if (checked != null)
+                Checkbox(
+                  shape: const CircleBorder(),
+                  markInsets: const EdgeInsets.all(2),
+                  value: checked,
+                  semanticLabel: nameOverride ?? device.alias,
+                  onChanged: onTap == null ? null : (_) => onTap!(),
+                ),
+            ],
+          ),
         ),
       );
     }

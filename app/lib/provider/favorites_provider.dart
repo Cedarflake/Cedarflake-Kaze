@@ -1,6 +1,29 @@
+// Modified by Cedarflake for Kaze: keep local names independent of favorite status.
 import 'package:localsend_app/model/persistence/favorite_device.dart';
 import 'package:localsend_app/provider/persistence_provider.dart';
 import 'package:refena_flutter/refena_flutter.dart';
+
+/// Names are display-only. They must never enroll a device in automatic reception.
+final deviceNicknamesProvider = NotifierProvider<DeviceNicknames, Map<String, String>>((ref) => DeviceNicknames());
+
+class DeviceNicknames extends Notifier<Map<String, String>> {
+  @override
+  Map<String, String> init() => ref.read(persistenceProvider).getDeviceNicknames();
+
+  Future<void> rename(String fingerprint, String value) async {
+    if (fingerprint.isEmpty) return;
+    final name = value.trim();
+    if ((state[fingerprint] ?? '') == name) return;
+    final names = {...state};
+    if (name.isEmpty) {
+      names.remove(fingerprint);
+    } else {
+      names[fingerprint] = name;
+    }
+    await ref.read(persistenceProvider).setDeviceNicknames(names);
+    state = Map.unmodifiable(names);
+  }
+}
 
 /// This provider stores the list of favorite devices.
 /// It automatically saves the list to the device's storage.

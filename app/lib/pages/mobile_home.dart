@@ -5,6 +5,7 @@ import 'package:localsend_app/pages/tabs/send_tab.dart';
 import 'package:localsend_app/pages/tabs/settings_tab.dart';
 import 'package:localsend_app/widget/workspace_surface.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:refena_flutter/refena_flutter.dart';
 
 class MobileHome extends StatefulWidget {
   const MobileHome({required this.vm, super.key});
@@ -21,6 +22,7 @@ class _MobileHomeState extends State<MobileHome> {
   @override
   Widget build(BuildContext context) {
     final vm = widget.vm;
+    if (context.watch(openingShareProvider) && vm.sharedFiles == null) return const SizedBox.expand();
     final transparent = vm.sharedFiles != null && Theme.of(context).platform == TargetPlatform.android;
     final rail = !transparent && !WorkspaceSurface.isCompact(context);
     final colors = Theme.of(context).colorScheme;

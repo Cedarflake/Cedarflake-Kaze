@@ -23,7 +23,7 @@ The folder applies to the next batch of files you accept. Receiving a message or
 
 ## Send from your phone
 
-Tap a nearby device to choose what to send, or start with **Choose content**. You can take a photo, browse files, select an entire folder or paste text. To send the same files to a PC and a tablet, tap both device icons, then tap **Send to 2 devices**.
+Tap **Choose content** to take a photo, browse files, select a folder or paste text. To send the same files to a PC and a tablet, select both devices and tap **Send to 2 devices**. Tap a device on the home screen to view its details or set a nickname that only you see.
 
 <p align="center">
   <img src="support/readme/images/en/picker.png" width="32%" alt="Choosing files or a folder on a phone">
@@ -33,14 +33,16 @@ Tap a nearby device to choose what to send, or start with **Choose content**. Yo
 
 ## Send from your computer
 
-Drag files or folders into Kaze, then click the receiving device. You can also paste an image, text or a link with **Ctrl + V**. With the File Explorer menus enabled, right-click your selection and choose **Send to → Kaze**, then pick a device.
+Check one or more devices, drag files or folders into Kaze, then click **Send**. Kaze keeps your selection for the next batch. Click a device name for details or the star to manage favorites.
+
+You can also paste an image, text or a link with **Ctrl + V**. With the File Explorer menus enabled, right-click your selection and choose **Send to → Kaze**.
 
 On your phone, turn on **Settings → Receive → Save media to gallery** to see incoming photos and videos in your gallery. Media sent inside a folder stays with the folder.
 
 ## Find a transfer
 
-- **Can’t see the other device?** Tap the receiving status in Kaze to see its IP address. On the sending phone, tap **+ → Connect by IP**. On your computer, select the files, then choose **Send manually → IP Address**.
-- **Looking for a file?** On your computer, click the folder icon beside a file under **Last received**. If **Save to history** is on, find earlier items in **History** and choose **Show in folder** from the file’s menu.
+- **Can’t see the other device?** Tap the receiving status in Kaze to see its IP address. Choose **Connect by IP** on your computer or **+ → Connect by IP** on your phone.
+- **Looking for a file?** On your computer, click the folder icon beside a file under **Last received**. With **Save to history** enabled, open **History** and select one of the last 30 transfers to see its files.
 - **Which date is kept?** Kaze preserves the original modification time when both devices can read and write it. The creation time may change.
 
 <sub>Screenshots show Kaze with sample files and devices. Cedarflake maintains Kaze independently, based on [LocalSend](https://github.com/localsend/localsend) © 2022–2026 Tien Nam Do. [Apache License 2.0](LICENSE)</sub>

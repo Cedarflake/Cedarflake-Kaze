@@ -22,6 +22,7 @@ import 'package:localsend_app/model/state/server/receiving_file.dart';
 import 'package:localsend_app/model/state/server/server_state.dart';
 import 'package:localsend_app/model/state/server/web_share_state.dart';
 import 'package:localsend_app/model/state/settings_state.dart';
+import 'package:localsend_app/pages/device_details_page.dart';
 import 'package:localsend_app/pages/home_page.dart';
 import 'package:localsend_app/pages/home_page_controller.dart';
 import 'package:localsend_app/pages/language_page.dart';
@@ -38,10 +39,13 @@ import 'package:localsend_app/provider/local_ip_provider.dart';
 import 'package:localsend_app/provider/logging/discovery_logs_provider.dart';
 import 'package:localsend_app/provider/network/nearby_devices_provider.dart';
 import 'package:localsend_app/provider/network/send_provider.dart';
+import 'package:localsend_app/provider/network/server/controller/receive_controller.dart';
 import 'package:localsend_app/provider/network/server/server_provider.dart';
+import 'package:localsend_app/provider/network/server/server_utils.dart';
 import 'package:localsend_app/provider/next_receive_folder_provider.dart';
 import 'package:localsend_app/provider/persistence_provider.dart';
 import 'package:localsend_app/provider/receive_history_provider.dart';
+import 'package:localsend_app/provider/selection/desktop_recipient_provider.dart';
 import 'package:localsend_app/provider/selection/selected_sending_files_provider.dart';
 import 'package:localsend_app/provider/settings_provider.dart';
 import 'package:localsend_app/provider/tv_provider.dart';
@@ -49,7 +53,9 @@ import 'package:localsend_app/util/i18n.dart';
 import 'package:localsend_app/util/native/cache_helper.dart';
 import 'package:localsend_app/util/native/channel/android_channel.dart';
 import 'package:localsend_app/util/native/cross_file_converters.dart';
+import 'package:localsend_app/util/native/directories.dart';
 import 'package:localsend_app/util/native/file_picker.dart';
+import 'package:localsend_app/util/native/open_folder.dart';
 import 'package:localsend_app/util/ui/plugin_material.dart';
 import 'package:localsend_app/widget/animations/kaze_motion.dart';
 import 'package:localsend_app/widget/file_thumbnail.dart';
@@ -71,6 +77,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:mockito/mockito.dart';
 import 'package:refena_flutter/addons.dart';
 import 'package:refena_flutter/refena_flutter.dart';
+import 'package:routerino/routerino.dart';
 import 'package:share_handler/share_handler.dart';
 import 'package:system_date_time_format/system_date_time_format.dart';
 
@@ -217,6 +224,8 @@ class _Server extends ServerService {
 
 class _Isolates extends Fake implements IsolateController {}
 
+class _SyncState extends Fake implements SyncState {}
+
 final _peer = Device.empty.copyWith(alias: 'Blue Mountain', ip: '192.168.1.2', fingerprint: 'peer', https: true);
 
 class _PhoneSender extends SendNotifier {
@@ -273,18 +282,20 @@ class _Nearby extends NearbyDevicesService {
   NearbyDevicesState init() => super.init().copyWith(devices: {'peer': _peer});
 }
 
-SendTabVm _viewModel(List<CrossFile> files, Future<void> Function(BuildContext, Device)? onSend, List<Device>? peers) => SendTabVm(
-  sendMode: SendMode.single,
-  selectedFiles: files,
-  localIps: [],
-  nearbyDevices: peers ?? [_peer],
-  favoriteDevices: [],
-  onTapAddress: (_) async {},
-  onTapFavorite: (_) async {},
-  onTapSendMode: (_, _) async {},
-  onTapDevice: onSend ?? (_, _) async {},
-  onTapDeviceMultiSend: (_, _) async {},
-);
+SendTabVm _viewModel(List<CrossFile> files, Future<void> Function(BuildContext, Device)? onSend, List<Device>? peers, Map<String, String> names) =>
+    SendTabVm(
+      sendMode: SendMode.single,
+      selectedFiles: files,
+      localIps: [],
+      nearbyDevices: peers ?? [_peer],
+      favoriteDevices: [],
+      nicknames: names,
+      onTapAddress: (_) async {},
+      onTapFavorite: (_) async {},
+      onTapSendMode: (_, _) async {},
+      onTapDevice: onSend ?? (_, _) async {},
+      onTapDeviceMultiSend: (_, _) async {},
+    );
 
 Widget workspaceFixture(
   TargetPlatform platform,
@@ -293,6 +304,8 @@ Widget workspaceFixture(
   double scale = 1,
   bool animations = true,
   bool liveSelection = false,
+  MobileStartup startup = MobileStartup.ready,
+  bool openingShare = false,
   List<Device>? peers,
   SendNotifier? sender,
   Future<void> Function(BuildContext, Device)? onSend,
@@ -305,16 +318,21 @@ Widget workspaceFixture(
   return RefenaScope(
     overrides: [
       globalReduxProvider.overrideWithGlobalReducer(reducer: {ClearCacheAction: null}),
+      parentIsolateProvider.overrideWithNotifier((_) => IsolateController(initialState: ParentIsolateState.initial(_SyncState()))),
       persistenceProvider.overrideWithValue(persistence),
       tvProvider.overrideWithValue(false),
+      mobileStartupProvider.overrideWithInitialState((_) => startup),
+      openingShareProvider.overrideWithInitialState((_) => openingShare),
       deviceRawInfoProvider.overrideWithValue(DeviceInfoResult(deviceType: DeviceType.mobile, deviceModel: 'Android', androidSdkInt: 35)),
       if (sender != null) sendProvider.overrideWithNotifier((_) => sender),
-      serverProvider.overrideWithNotifier((_) => _Server()),
+      serverProvider.overrideWithNotifier((_) => startup == MobileStartup.ready ? _Server() : ServerService()),
       settingsProvider.overrideWithNotifier((_) => _SettingsService(persistence, destination)),
       localIpProvider.overrideWithNotifier((ref) => _Ips(ref.notifier(settingsProvider))),
       settingsTabControllerProvider.overrideWithNotifier((ref) => _SettingsController(ref)),
       nearbyDevicesProvider.overrideWithNotifier((_) => _Nearby(persistence)),
-      sendTabVmProvider.overrideWithBuilder((ref) => _viewModel(liveSelection ? ref.watch(selectedSendingFilesProvider) : files, onSend, peers)),
+      sendTabVmProvider.overrideWithBuilder(
+        (ref) => _viewModel(liveSelection ? ref.watch(selectedSendingFilesProvider) : files, onSend, peers, ref.watch(deviceNicknamesProvider)),
+      ),
     ],
     child: TranslationProvider(
       child: MaterialApp(
@@ -338,6 +356,55 @@ Widget workspaceFixture(
 
 void main() {
   const phones = TargetPlatformVariant({TargetPlatform.android, TargetPlatform.iOS});
+
+  testWidgets('mobile startup does not report offline or no peers before the corresponding result', (tester) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(390, 844);
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(workspaceFixture(defaultTargetPlatform, [], startup: MobileStartup.starting, peers: []));
+    final ref = tester.element(find.byType(TransferWorkspace)).ref;
+    expect(find.text(t.general.offline), findsNothing);
+    expect(find.text(t.sendTab.noDevices), findsNothing);
+    expect(find.text(t.sendTab.ready), findsNothing);
+    ref.notifier(mobileStartupProvider).setState((_) => MobileStartup.discovering);
+    await tester.pump();
+    expect(find.text(t.general.offline), findsOneWidget);
+    expect(find.text(t.sendTab.noDevices), findsNothing);
+    ref.notifier(mobileStartupProvider).setState((_) => MobileStartup.ready);
+    await tester.pumpAndSettle();
+    expect(find.text(t.sendTab.noDevices), findsOneWidget);
+  }, variant: phones);
+
+  testWidgets('Android share launch skips the home page until the initial selection is available', (tester) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(390, 844);
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(workspaceFixture(TargetPlatform.android, [], openingShare: true));
+    final ref = tester.element(find.byType(HomeShell)).ref;
+    expect(find.text(t.sendTab.ready), findsNothing);
+    expect(find.text(t.sendTab.nearbyDevices), findsNothing);
+    await ref.global.dispatchAsync(HandleAndroidShareAction(AndroidShare.fromMap({'text': 'share', 'files': [], 'skipped': 0})));
+    ref.notifier(openingShareProvider).setState((_) => false);
+    await tester.pumpAndSettle();
+    expect(find.text(t.sendTab.selection.pending), findsOneWidget);
+    expect(find.text(t.sendTab.ready), findsNothing);
+  });
+
+  testWidgets('system Downloads uses the native Android destination and opens the downloads app', (tester) async {
+    const channel = MethodChannel('org.localsend.localsend_app/localsend');
+    final messenger = tester.binding.defaultBinaryMessenger;
+    final calls = <String>[];
+    messenger.setMockMethodCallHandler(channel, (call) async {
+      calls.add(call.method);
+      if (call.method == 'getDownloadsDirectory') return 'content://media/external_primary/downloads';
+      return null;
+    });
+    addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
+    final destination = await getDefaultDestinationDirectory();
+    expect(destinationLabel(destination), t.settingsTab.receive.downloads);
+    await openFolder(folderPath: destination);
+    expect(calls, ['getDownloadsDirectory', 'openDownloads']);
+  }, variant: const TargetPlatformVariant({TargetPlatform.android}));
 
   for (final platform in [TargetPlatform.windows, TargetPlatform.android]) {
     testWidgets('a received batch stays in the $platform workspace and restores the draft on Done', (tester) async {
@@ -382,6 +449,128 @@ void main() {
       expect(find.text('my draft'), findsOneWidget);
     });
   }
+
+  testWidgets('quick save replaces the old receipt and leaves history accessible after timeout', (tester) async {
+    final originalKey = Routerino.navigatorKey;
+    addTearDown(() => Routerino.navigatorKey = originalKey);
+    final persistence = MockPersistenceService();
+    when(persistence.getReceiveHistory()).thenReturn([]);
+    when(persistence.isSaveToHistory()).thenReturn(true);
+    final ref = RefenaContainer(
+      overrides: [
+        persistenceProvider.overrideWithValue(persistence),
+        settingsProvider.overrideWithNotifier((_) => _SettingsService(persistence, null)),
+        tvProvider.overrideWithValue(false),
+      ],
+    );
+    Routerino.navigatorKey = ref.read(navigationProvider).key;
+    await tester.pumpWidget(MaterialApp(navigatorKey: Routerino.navigatorKey, home: const Scaffold()));
+    await ref.notifier(settingsProvider).setQuickSaveMode(QuickSaveMode.on);
+    ServerState? state;
+    final receiver = ReceiveController(
+      ServerUtils(
+        refFunc: () => ref,
+        getState: () => state!,
+        getStateOrNull: () => state,
+        setState: (change) => state = change(state),
+      ),
+    );
+    for (final id in ['one', 'two']) {
+      state = _Server().init().copyWith(
+        session: _incomingFile(SessionStatus.sending, id: id).copyWith(senderAlias: id),
+      );
+      await receiver.onFileUploadResult(
+        HttpServerFileUploadResultEvent(sessionId: id, fileId: _sampleFile.id, path: 'Downloads/$id.pdf', savedToGallery: false, error: null),
+      );
+      await tester.pumpAndSettle();
+      expect(state?.session, isNull);
+      expect(find.text('${t.progressPage.received} · $id'), findsOneWidget);
+      expect(find.text(t.general.open), findsOneWidget);
+      await tester.pump(const Duration(seconds: 1));
+    }
+    await tester.pump(const Duration(seconds: 4));
+    await tester.pumpAndSettle();
+    expect(find.byType(SnackBar), findsNothing);
+    expect(ref.read(receiveHistoryProvider).map((e) => e.senderAlias), ['two', 'one']);
+  });
+
+  testWidgets('desktop send keeps checked devices across batches and never sends on selection', (tester) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(1000, 680);
+    addTearDown(tester.view.reset);
+    final second = _peer.copyWith(alias: 'Tablet', fingerprint: 'tablet', ip: '192.168.1.3');
+    final sent = <Device>[];
+    await tester.pumpWidget(
+      workspaceFixture(TargetPlatform.windows, [], liveSelection: true, peers: [_peer, second], onSend: (_, device) async => sent.add(device)),
+    );
+    await tester.pumpAndSettle();
+    final ref = tester.element(find.byType(TransferWorkspace)).ref;
+    final selection = ref.redux(selectedSendingFilesProvider);
+    await tester.tap(find.byType(Checkbox).last);
+    selection.dispatch(AddMessageAction(message: 'first'));
+    await tester.pumpAndSettle();
+    expect(sent, isEmpty);
+    final send = find.widgetWithText(FilledButton, t.sendTab.sendTo(device: second.alias));
+    await tester.tap(send);
+    selection.dispatch(ClearSelectionAction());
+    await tester.pumpAndSettle();
+    selection.dispatch(AddMessageAction(message: 'second'));
+    await tester.pumpAndSettle();
+    await tester.tap(send);
+    await tester.pumpAndSettle();
+    await tester.tap(find.byType(Checkbox).first);
+    await tester.pumpAndSettle();
+    expect(find.text(t.sendTab.mobile.several(n: 2)), findsOneWidget);
+    await tester.tap(find.byType(Checkbox).last);
+    await tester.pumpAndSettle();
+    expect(sent, [second, second]);
+    await tester.tap(find.widgetWithText(FilledButton, t.sendTab.sendTo(device: _peer.alias)));
+    expect(sent, [second, second, _peer]);
+  });
+
+  testWidgets('one desktop action sends each batch to all checked peers and keeps a failed draft', (tester) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(1000, 680);
+    addTearDown(tester.view.reset);
+    final second = _peer.copyWith(alias: 'Tablet', fingerprint: 'tablet', ip: '192.168.1.3');
+    final sender = _PhoneSender();
+    await tester.pumpWidget(workspaceFixture(TargetPlatform.windows, [], liveSelection: true, peers: [_peer, second], sender: sender));
+    await tester.pumpAndSettle();
+    final ref = tester.element(find.byType(TransferWorkspace)).ref;
+    for (final box in find.byType(Checkbox).evaluate().toList()) {
+      await tester.tap(find.byWidget(box.widget));
+    }
+    await tester.pumpAndSettle();
+    final send = find.widgetWithText(FilledButton, t.sendTab.mobile.several(n: 2));
+    for (final result in [SessionStatus.finished, SessionStatus.declined]) {
+      ref.redux(selectedSendingFilesProvider).dispatch(AddMessageAction(message: result.name));
+      await tester.pumpAndSettle();
+      expect(find.byType(Checkbox), findsNWidgets(2));
+      expect(tester.widgetList<Checkbox>(find.byType(Checkbox)).every((item) => item.value == true), isTrue);
+      expect(sender.batches, isEmpty);
+      await tester.tap(send);
+      await tester.pump();
+      expect(sender.batches.keys, unorderedEquals(['peer', 'tablet']));
+      expect(sender.batches['peer'], same(sender.batches['tablet']));
+      expect(tester.widget<FilledButton>(send).onPressed, isNull);
+      sender.respond('peer', SessionStatus.finished);
+      await tester.pump();
+      expect(ref.read(selectedSendingFilesProvider), isNotEmpty);
+      sender.respond('tablet', result);
+      await tester.pumpAndSettle();
+      expect(ref.read(selectedSendingFilesProvider).isEmpty, result == SessionStatus.finished);
+      sender.batches.clear();
+    }
+  });
+
+  test('a remembered desktop recipient follows its fingerprint across address changes', () {
+    final choice = DesktopRecipients({_peer.fingerprint});
+    final moved = _peer.copyWith(ip: '192.168.1.12');
+    final other = _peer.copyWith(fingerprint: 'other');
+    expect(choice.resolve([other, _peer.copyWith(https: false)]), isEmpty);
+    expect(choice.resolve([other, moved]), [moved]);
+    expect(choice.resolve([]), isEmpty);
+  });
 
   testWidgets('an old cancel confirmation cannot stop the next receive session', (tester) async {
     await tester.pumpWidget(workspaceFixture(TargetPlatform.windows, []));
@@ -667,9 +856,18 @@ void main() {
     expect(find.text('one.pdf'), findsNothing);
     await tester.tap(find.text(t.receiveHistoryPage.title));
     await tester.pumpAndSettle();
-    expect(find.text('old.pdf'), findsOneWidget);
+    expect(find.byType(ExpansionTile), findsNWidgets(2));
+    expect(find.text('old.pdf'), findsNothing);
+    expect(find.text('one.pdf'), findsNothing);
+    expect(find.text('two.pdf'), findsNothing);
+    await tester.tap(find.textContaining(t.progressPage.fileCount(n: 2)));
+    await tester.pumpAndSettle();
+    expect(find.text('old.pdf'), findsNothing);
     expect(find.text('one.pdf'), findsOneWidget);
     expect(find.text('two.pdf'), findsOneWidget);
+    await tester.tap(find.textContaining(t.progressPage.fileCount(n: 1)));
+    await tester.pumpAndSettle();
+    expect(find.text('old.pdf'), findsOneWidget);
     expect(find.byTooltip(t.receiveHistoryPage.deleteHistory), findsOneWidget);
   });
 
@@ -1000,7 +1198,7 @@ void main() {
     expect(find.text(t.sendTab.picker.camera), findsNothing);
     final axis = tester.getCenter(find.byTooltip(t.sendTab.mobile.newDevice)).dx;
     expect(tester.getCenter(find.byTooltip(t.settingsTab.title)).dx, closeTo(axis, .5));
-    expect(tester.getCenter(find.byType(TransferRowArrow)).dx, closeTo(axis, .5));
+    expect(tester.getCenter(find.byTooltip(t.deviceDetailsPage.title)).dx, closeTo(axis, .5));
     await tester.tap(find.text(t.sendTab.mobile.chooseContent));
     await tester.pumpAndSettle();
     expect(find.byType(BottomSheet), findsOneWidget);
@@ -1046,7 +1244,8 @@ void main() {
       final file = await CrossFileConverters.convertFileInfo(
         FileInfo(name: 'notes.txt', size: 2048, uri: 'content://notes', lastModified: _timestamp),
       );
-      await tester.pumpWidget(workspaceFixture(platform, [file]));
+      final recipients = <Device>[];
+      await tester.pumpWidget(workspaceFixture(platform, [file], onSend: (_, device) async => recipients.add(device)));
       await tester.pumpAndSettle();
       expect(find.text(_peer.alias), findsOneWidget);
       final desktop = [TargetPlatform.windows, TargetPlatform.linux, TargetPlatform.macOS].contains(platform);
@@ -1073,6 +1272,14 @@ void main() {
           expect(find.text(_peer.alias).hitTestable(), findsOneWidget);
           expect(tester.getCenter(find.text(t.sendTab.chooseDevice)).dx, lessThan(tester.getCenter(find.text(t.sendTab.selection.pending)).dx));
         }
+        expect(find.byTooltip(t.deviceDetailsPage.favorite).hitTestable(), findsOneWidget);
+        expect(tester.widget<FilledButton>(find.widgetWithText(FilledButton, t.sendTab.title)).onPressed, isNull);
+        await tester.tap(find.byType(Checkbox));
+        await tester.pumpAndSettle();
+        expect(recipients, isEmpty);
+        await tester.tap(find.widgetWithText(FilledButton, t.sendTab.sendTo(device: _peer.alias)));
+        await tester.pumpAndSettle();
+        expect(recipients, [_peer]);
       } else {
         await tester.ensureVisible(find.text(_peer.alias));
         await tester.pumpAndSettle();
@@ -1272,7 +1479,12 @@ void main() {
     expect(find.text(t.sendTab.picker.camera).hitTestable(), findsOneWidget);
     expect(find.text(t.sendTab.dropHere), findsNothing);
     if (defaultTargetPlatform == TargetPlatform.iOS) expect(find.text(FilePickerOption.app.label), findsNothing);
-    await tester.tap(find.text(_peer.alias));
+    final ref = tester.element(find.byType(TransferWorkspace)).ref;
+    ref.redux(selectedSendingFilesProvider).dispatch(AddMessageAction(message: 'keep draft'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.descendant(of: find.byKey(const ValueKey('devices-surface')), matching: find.byType(Checkbox)));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip(t.general.add));
     await tester.pumpAndSettle();
     final settings = find.descendant(of: find.byType(nav.NavigationRail), matching: find.text(t.settingsTab.title));
     expect(tester.getCenter(find.byType(BottomSheet)).dx, closeTo(tester.view.physicalSize.width / 2, .5));
@@ -1280,7 +1492,13 @@ void main() {
     tester.view.physicalSize = const Size(390, 844);
     await tester.pumpAndSettle();
     expect(find.byType(BottomSheet), findsOneWidget);
-    expect(find.text(t.sendTab.sendTo(device: _peer.alias)), findsOneWidget);
+    expect(
+      find.descendant(
+        of: find.byType(BottomSheet),
+        matching: find.text(t.sendTab.sendTo(device: _peer.alias)),
+      ),
+      findsOneWidget,
+    );
     await tester.binding.handlePopRoute();
     await tester.pumpAndSettle();
     expect(find.byType(BottomSheet), findsNothing);
@@ -1303,7 +1521,7 @@ void main() {
     final ref = tester.element(find.byType(TransferWorkspace)).ref;
     ref.redux(selectedSendingFilesProvider).dispatch(AddMessageAction(message: 'private draft'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text(_peer.alias));
+    await tester.tap(find.descendant(of: find.byKey(const ValueKey('devices-surface')), matching: find.byType(Checkbox)));
     await tester.pumpAndSettle();
     if (platform == TargetPlatform.iOS) {
       await ref.global.dispatchAsync(HandleIosShareAction(SharedMedia(content: 'shared text')));
@@ -1333,7 +1551,47 @@ void main() {
     expect(send.hitTestable(), findsOneWidget);
   }, variant: phones);
 
-  testWidgets('device first opens a picker, Back keeps the draft and sending is explicit', (tester) async {
+  testWidgets('device details rename a peer locally without changing favorites or send targets', (tester) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(390, 844);
+    addTearDown(tester.view.reset);
+    final other = _peer.copyWith(ip: '192.168.1.4', fingerprint: 'other');
+    await tester.pumpWidget(workspaceFixture(TargetPlatform.android, [], peers: [_peer, other]));
+    await tester.pumpAndSettle();
+    final ref = tester.element(find.byType(TransferWorkspace)).ref;
+    Future<void> rename(String from, String to, {bool cancel = false}) async {
+      await tester.tap(find.text(from).first);
+      await tester.pumpAndSettle();
+      expect(find.byType(DeviceDetailsPage), findsOneWidget);
+      await tester.tap(find.text(t.deviceDetailsPage.nickname));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextFormField), to);
+      await tester.pump();
+      await tester.tap(find.text(cancel ? t.general.cancel : t.general.confirm));
+      await tester.pumpAndSettle();
+      final expected = cancel ? from : to.trim();
+      expect(
+        find.text(expected.isEmpty ? _peer.alias : t.deviceDetailsPage.nameWithNickname(nickname: expected, name: _peer.alias)),
+        findsOneWidget,
+      );
+      await tester.tap(find.byType(BackButton));
+      await tester.pumpAndSettle();
+    }
+
+    await rename(_peer.alias, '  Library  ');
+    expect(find.text('Library'), findsOneWidget);
+    expect(find.text(other.alias), findsOneWidget);
+    expect(ref.read(favoritesProvider), isEmpty);
+    expect(ref.read(deviceNicknamesProvider), {'peer': 'Library'});
+    expect(ref.read(sendTabVmProvider).nearbyDevices.first.alias, _peer.alias);
+    await rename('Library', 'Other', cancel: true);
+    expect(find.text('Library'), findsOneWidget);
+    await rename('Library', ' ');
+    expect(find.text(_peer.alias), findsNWidgets(2));
+    expect(ref.read(deviceNicknamesProvider), isEmpty);
+  });
+
+  testWidgets('device details leave the draft alone and only Send starts a transfer', (tester) async {
     tester.view.devicePixelRatio = 1;
     tester.view.physicalSize = const Size(390, 844);
     addTearDown(tester.view.reset);
@@ -1343,8 +1601,15 @@ void main() {
     final ref = tester.element(find.byType(TransferWorkspace)).ref;
     await tester.tap(find.text(_peer.alias));
     await tester.pumpAndSettle();
+    expect(find.byType(DeviceDetailsPage), findsOneWidget);
+    expect(find.byType(BottomSheet), findsNothing);
+    expect(sent, isEmpty);
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(t.sendTab.mobile.chooseContent));
+    await tester.pumpAndSettle();
     expect(find.byType(BottomSheet), findsOneWidget);
-    expect(find.text(t.sendTab.sendTo(device: _peer.alias)), findsOneWidget);
+    expect(find.text(t.sendTab.sendTo(device: _peer.alias)), findsNothing);
     Future<void> addText(String message) async {
       await tester.tap(find.text(t.sendTab.picker.text).hitTestable().last);
       await tester.pumpAndSettle();
@@ -1364,6 +1629,8 @@ void main() {
     await tester.tap(find.byType(CheckboxListTile).first);
     await tester.pumpAndSettle();
     expect(ref.read(selectedSendingFilesProvider), hasLength(1));
+    await tester.tap(find.text(_peer.alias));
+    await tester.pumpAndSettle();
     expect(sent, isEmpty);
     await tester.tap(find.text(t.sendTab.sendTo(device: _peer.alias)));
     await tester.pumpAndSettle();
@@ -1374,18 +1641,51 @@ void main() {
     expect(ref.read(selectedSendingFilesProvider), isEmpty);
   });
 
+  testWidgets('mobile Back clears only the active draft and Undo restores the message and recipient', (tester) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(390, 844);
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(workspaceFixture(defaultTargetPlatform, [], liveSelection: true));
+    final ref = tester.element(find.byType(TransferWorkspace)).ref;
+    ref.redux(selectedSendingFilesProvider).dispatch(AddMessageAction(message: 'unsent message'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(_peer.alias));
+    await tester.pumpAndSettle();
+    expect(await tester.binding.handlePopRoute(), isTrue);
+    await tester.pumpAndSettle();
+    expect(ref.read(selectedSendingFilesProvider), isEmpty);
+    expect(find.text(t.sendTab.mobile.chooseContent), findsOneWidget);
+    await tester.tap(find.text(t.sendTab.mobile.undo));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('unsent message'), findsOneWidget);
+    expect(find.text(t.sendTab.sendTo(device: _peer.alias)), findsOneWidget);
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    ref.redux(selectedSendingFilesProvider).dispatch(AddMessageAction(message: 'new draft'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(t.sendTab.mobile.undo));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('new draft'), findsOneWidget);
+    expect(find.textContaining('unsent message'), findsNothing);
+  }, variant: phones);
+
   testWidgets('the device picker keeps its recipient until the last dismissal frame', (tester) async {
     tester.view.devicePixelRatio = 1;
     tester.view.physicalSize = const Size(390, 844);
     addTearDown(tester.view.reset);
-    await tester.pumpWidget(workspaceFixture(defaultTargetPlatform, []));
+    await tester.pumpWidget(workspaceFixture(defaultTargetPlatform, [], liveSelection: true));
     await tester.pumpAndSettle();
     final sheet = find.byType(BottomSheet);
     final heading = find.descendant(
       of: sheet,
       matching: find.text(t.sendTab.sendTo(device: _peer.alias)),
     );
+    final ref = tester.element(find.byType(TransferWorkspace)).ref;
+    ref.redux(selectedSendingFilesProvider).dispatch(AddMessageAction(message: 'draft'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text(_peer.alias));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip(t.general.add));
     await tester.pumpAndSettle();
     expect(heading, findsOneWidget);
     await tester.tapAt(const Offset(12, 12));
@@ -1395,6 +1695,8 @@ void main() {
       await tester.pump(const Duration(milliseconds: 16));
     }
     expect(sheet, findsNothing);
+    await tester.tap(find.text(t.sendTab.mobile.clear));
+    await tester.pumpAndSettle();
     await tester.tap(find.text(t.sendTab.mobile.chooseContent));
     await tester.pumpAndSettle();
     expect(heading, findsNothing);
@@ -1754,7 +2056,14 @@ void main() {
     final batch = AndroidShare.fromMap({
       'skipped': 0,
       'files': [
-        for (var i = 0; i < 100; i++) {..._document, 'uri': 'content://media/photos/$i', 'name': 'photo-$i.jpg', 'size': 8000000},
+        for (var i = 0; i < 100; i++)
+          {
+            ..._document,
+            'uri': 'content://media/photos/$i',
+            'name': 'photo-$i.jpg',
+            'size': 8000000,
+            'lastModified': DateTime.utc(2021, 1, 1, 0, i).toIso8601String(),
+          },
       ],
     });
     await ref.global.dispatchAsync(HandleAndroidShareAction(batch));
@@ -1790,7 +2099,7 @@ void main() {
     expect(sent, hasLength(99));
     expect(sent.first.path, 'content://media/photos/1');
     expect(sent.first.size, 8000000);
-    expect(sent.first.lastModified, _timestamp);
+    expect(sent.map((file) => file.lastModified), [for (var i = 1; i < 100; i++) DateTime.utc(2021, 1, 1, 0, i).toIso8601String()]);
     sender.respond('peer', SessionStatus.declined);
     await tester.pumpAndSettle();
   });

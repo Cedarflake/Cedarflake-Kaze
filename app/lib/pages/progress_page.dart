@@ -1,3 +1,4 @@
+// Modified by Cedarflake for Kaze: show the system destination label.
 import 'dart:async';
 import 'dart:typed_data';
 
@@ -10,6 +11,7 @@ import 'package:localsend_app/provider/file_transfer_provider.dart';
 import 'package:localsend_app/provider/network/send_provider.dart';
 import 'package:localsend_app/provider/network/server/server_provider.dart';
 import 'package:localsend_app/provider/settings_provider.dart';
+import 'package:localsend_app/util/native/directories.dart';
 import 'package:localsend_app/util/native/open_file.dart';
 import 'package:localsend_app/util/native/open_folder.dart';
 import 'package:localsend_app/util/native/platform_check.dart';
@@ -300,7 +302,7 @@ class _ProgressPageState extends State<ProgressPage> with Refena {
                                     style: const TextStyle(color: Colors.grey),
                                   ),
                                   TextSpan(
-                                    text: receiveSession.destinationDirectory,
+                                    text: destinationLabel(receiveSession.destinationDirectory),
                                     style: TextStyle(
                                       color: checkPlatform([TargetPlatform.iOS]) ? Colors.grey : Theme.of(context).colorScheme.primary,
                                     ),

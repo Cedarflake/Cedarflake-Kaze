@@ -1,3 +1,4 @@
+// Modified by Cedarflake for Kaze: remember the desktop recipient independently of file selection.
 import 'dart:convert';
 import 'dart:io';
 
@@ -12,6 +13,7 @@ import 'package:localsend_app/model/send_mode.dart';
 import 'package:localsend_app/provider/window_dimensions_provider.dart';
 import 'package:localsend_app/util/alias_generator.dart';
 import 'package:localsend_app/util/native/autostart_helper.dart';
+import 'package:localsend_app/util/native/device_info_helper.dart';
 import 'package:localsend_app/util/native/platform_check.dart';
 import 'package:localsend_app/util/security_helper.dart';
 import 'package:localsend_app/util/shared_preferences/shared_preferences_file.dart';
@@ -52,6 +54,7 @@ const _receiveHistory = 'ls_receive_history';
 
 // Favorites
 const _favorites = 'ls_favorites';
+const _nicknames = 'kaze_device_nicknames';
 
 // App Window Offset and Size info
 const _windowOffsetX = 'ls_window_offset_x';
@@ -64,6 +67,7 @@ const _alwaysOnTop = 'ls_always_on_top';
 // Settings
 const _showToken = 'ls_show_token';
 const _aliasKey = 'ls_alias';
+const _useDeviceNameKey = 'kaze_use_device_name';
 const _themeKey = 'ls_theme'; // now called brightness
 const _colorKey = 'ls_color';
 const _customColorKey = 'ls_custom_color'; // RRGGBB hex, used by ColorMode.custom
@@ -74,6 +78,7 @@ const _networkBlacklistKey = 'ls_network_blacklist';
 const _timeoutKey = 'ls_timeout';
 const _multicastGroupKey = 'ls_multicast_group';
 const _destinationKey = 'ls_destination';
+const _desktopRecipientsKey = 'kaze_desktop_recipients';
 const _saveToGallery = 'ls_save_to_gallery';
 const _saveToHistory = 'ls_save_to_history';
 const _quickSave = 'ls_quick_save'; // a QuickSaveMode; was a bool until storage version 2 ('ls_quick_save_from_favorites' is merged into this key)
@@ -155,8 +160,13 @@ class PersistenceService {
       await prefs.setString(_showToken, const Uuid().v4());
     }
 
-    if (prefs.getString(_aliasKey) == null) {
-      await prefs.setString(_aliasKey, generateRandomAlias());
+    final savedName = prefs.getString(_aliasKey);
+    final followsSystem = prefs.getBool(_useDeviceNameKey);
+    if (savedName == null || savedName.trim().isEmpty || (followsSystem ?? isGeneratedAlias(savedName))) {
+      final deviceName = await getDeviceName();
+      final name = deviceName ?? (savedName != null && savedName.trim().isNotEmpty ? savedName : generateRandomAlias());
+      if (followsSystem != true) await prefs.setBool(_useDeviceNameKey, true);
+      if (name != savedName) await prefs.setString(_aliasKey, name);
     }
 
     if (prefs.getString(_securityContext) == null) {
@@ -187,7 +197,14 @@ class PersistenceService {
       await prefs.remove(launchMinimizedLegacyKey);
     }
 
-    return PersistenceService._(prefs, isFirstAppStart);
+    final service = PersistenceService._(prefs, isFirstAppStart);
+    if (!prefs.containsKey(_nicknames) && prefs.containsKey(_favorites)) {
+      await service.setDeviceNicknames({
+        for (final favorite in service.getFavorites())
+          if (favorite.customAlias && favorite.fingerprint.isNotEmpty) favorite.fingerprint: favorite.alias,
+      });
+    }
+    return service;
   }
 
   bool isPortableMode() {
@@ -239,6 +256,15 @@ class PersistenceService {
     await _prefs.setStringList(_receiveHistory, historyRaw);
   }
 
+  Map<String, String> getDeviceNicknames() {
+    final saved = _prefs.getString(_nicknames);
+    return saved == null ? const {} : Map<String, String>.from(jsonDecode(saved) as Map);
+  }
+
+  Future<void> setDeviceNicknames(Map<String, String> names) async {
+    await _prefs.setString(_nicknames, jsonEncode(names));
+  }
+
   List<FavoriteDevice> getFavorites() {
     final favoritesRaw = _prefs.getStringList(_favorites) ?? [];
     return favoritesRaw.map((entry) => FavoriteDevice.fromJson(jsonDecode(entry))).toList();
@@ -258,6 +284,8 @@ class PersistenceService {
   }
 
   Future<void> setAlias(String alias) async {
+    if (alias == getAlias()) return;
+    await _prefs.setBool(_useDeviceNameKey, alias == await getDeviceName());
     await _prefs.setString(_aliasKey, alias);
   }
 
@@ -392,6 +420,12 @@ class PersistenceService {
 
   String? getDestination() {
     return _prefs.getString(_destinationKey);
+  }
+
+  List<String> getDesktopRecipients() => _prefs.getStringList(_desktopRecipientsKey) ?? const [];
+
+  Future<void> setDesktopRecipients(List<String> fingerprints) async {
+    await _prefs.setStringList(_desktopRecipientsKey, fingerprints);
   }
 
   Future<void> setDestination(String? destination) async {

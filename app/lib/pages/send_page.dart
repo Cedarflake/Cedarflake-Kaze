@@ -8,7 +8,6 @@ import 'package:localsend_app/provider/device_info_provider.dart';
 import 'package:localsend_app/provider/favorites_provider.dart';
 import 'package:localsend_app/provider/file_transfer_provider.dart';
 import 'package:localsend_app/provider/network/send_provider.dart';
-import 'package:localsend_app/util/favorites.dart';
 import 'package:localsend_app/util/native/taskbar_helper.dart';
 import 'package:localsend_app/widget/animations/initial_fade_transition.dart';
 import 'package:localsend_app/widget/animations/initial_slide_transition.dart';
@@ -96,7 +95,7 @@ class _SendPageState extends State<SendPage> with Refena {
     }
     final myDevice = ref.watch(deviceFullInfoProvider);
     final targetDevice = sendState?.target ?? _targetDevice!;
-    final targetFavoriteEntry = ref.watch(favoritesProvider.select((state) => state.findDevice(targetDevice)));
+    final nickname = ref.watch(deviceNicknamesProvider.select((names) => names[targetDevice.fingerprint]));
     final waiting = sendState?.status == SessionStatus.waiting;
 
     return PopScope(
@@ -137,7 +136,7 @@ class _SendPageState extends State<SendPage> with Refena {
                             tag: 'device-${targetDevice.ip}',
                             child: DeviceListTile(
                               device: targetDevice,
-                              nameOverride: targetFavoriteEntry?.alias,
+                              nameOverride: nickname,
                             ),
                           ),
                           InitialFadeTransition(

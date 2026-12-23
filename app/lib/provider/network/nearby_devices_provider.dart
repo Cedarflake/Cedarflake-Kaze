@@ -1,3 +1,4 @@
+// Modified by Cedarflake for Kaze: end the scanning state on errors too.
 import 'dart:async';
 
 import 'package:collection/collection.dart';
@@ -96,9 +97,9 @@ class RegisterDeviceAction extends AsyncReduxAction<NearbyDevicesService, Nearby
     assert(device.ip?.isNotEmpty ?? false, 'IP must not be empty');
 
     final favoriteDevice = notifier._favoriteService.state.firstWhereOrNull((e) => e.fingerprint == device.fingerprint);
-    if (favoriteDevice != null && !favoriteDevice.customAlias) {
-      // Update existing favorite with new alias
-      await external(notifier._favoriteService).dispatchAsync(UpdateFavoriteAction(favoriteDevice.copyWith(alias: device.alias)));
+    if (favoriteDevice != null && (favoriteDevice.customAlias || favoriteDevice.alias != device.alias)) {
+      // Cache the last reported name for offline favorites. Nicknames are kept separately.
+      await external(notifier._favoriteService).dispatchAsync(UpdateFavoriteAction(favoriteDevice.copyWith(alias: device.alias, customAlias: false)));
     } else {
       await Future.microtask(() {});
     }
@@ -223,21 +224,22 @@ class StartStagedScan extends AsyncReduxAction<NearbyDevicesService, NearbyDevic
 
     // The found devices arrive on the [StartDiscoveryListener] stream;
     // this stream only signals when every stage has finished.
-    await external(notifier._isolateController)
-        .dispatchTakeResult(
-          IsolateDiscoveryStagedScanAction(
-            favorites: favorites.map((e) => (e.ip, e.port)).toList(),
-            networkInterfaces: interfaces,
-            port: port,
-            https: https,
-            grace: grace,
-          ),
-        )
-        .drain<void>();
-
-    return state.copyWith(
-      runningFavoriteScan: false,
-    );
+    try {
+      await external(notifier._isolateController)
+          .dispatchTakeResult(
+            IsolateDiscoveryStagedScanAction(
+              favorites: favorites.map((e) => (e.ip, e.port)).toList(),
+              networkInterfaces: interfaces,
+              port: port,
+              https: https,
+              grace: grace,
+            ),
+          )
+          .drain<void>();
+    } finally {
+      dispatch(_SetRunningFavoriteScanAction(false));
+    }
+    return state;
   }
 }
 

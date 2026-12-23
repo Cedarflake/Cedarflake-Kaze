@@ -105,6 +105,43 @@ void main() {
     expect(service.state.last, _createEntry('28'));
   });
 
+  test('keeps all 39 simultaneous completions and evicts only the oldest batch', () async {
+    final legacy = _createEntry('old').toJson()..remove('batchId');
+    final service = ReduxNotifier.test(
+      redux: ReceiveHistoryService(persistenceService),
+      initialState: [ReceiveHistoryEntry.fromJson(legacy), ...List.generate(29, (i) => _createEntry('old-$i'))],
+    );
+    Future<void> receive(String session, String name) async {
+      await service.dispatchAsync(
+        AddHistoryEntryAction(
+          sessionId: session,
+          entryId: name,
+          fileName: name,
+          fileType: FileType.image,
+          path: name,
+          savedToGallery: false,
+          isMessage: false,
+          fileSize: 42,
+          senderAlias: 'Phone',
+          timestamp: DateTime.utc(2026),
+        ),
+      );
+    }
+
+    await Future.wait([for (var i = 0; i < 39; i++) receive('session-a', '$i.png')]);
+    await receive('session-b', '0.png');
+    final restored = service.state.map((entry) => ReceiveHistoryEntry.fromJson(entry.toJson()));
+    final batches = historyBatches(restored).toList();
+    expect(batches, hasLength(30));
+    expect(batches.first, hasLength(1));
+    expect(batches[1], hasLength(39));
+    expect(batches[1].first.batchId, isNot('session-a'));
+    expect(batches.last.single.id, 'old-26');
+    await service.dispatchAsync(RemoveHistoryEntryAction('0.png', batchId: batches[1].first.batchId));
+    expect(historyBatches(service.state).first.single, batches.first.single);
+    expect(historyBatches(service.state).elementAt(1), hasLength(38));
+  });
+
   test('Should remove an entry', () async {
     final service = ReduxNotifier.test(
       redux: ReceiveHistoryService(persistenceService),

@@ -85,6 +85,7 @@ class _FavoritesDialogState extends State<FavoritesDialog> with Refena {
   @override
   Widget build(BuildContext context) {
     final favorites = ref.watch(favoritesProvider);
+    final names = ref.watch(deviceNicknamesProvider);
 
     return AlertDialog(
       title: Text(t.dialogs.favoriteDialog.title),
@@ -113,7 +114,7 @@ class _FavoritesDialogState extends State<FavoritesDialog> with Refena {
                             onPressed: _fetching ? null : () async => await _checkConnectionToDevice(favorite),
                             child: Align(
                               alignment: Alignment.centerLeft,
-                              child: Text('${favorite.alias}\n(${favorite.ip})'),
+                              child: Text('${names[favorite.fingerprint] ?? favorite.alias}\n(${favorite.ip})'),
                             ),
                           ),
                         ),

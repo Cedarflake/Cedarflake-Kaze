@@ -67,7 +67,7 @@ class SettingsService extends PureNotifier<SettingsState> {
     autoFinish: _persistence.isAutoFinish(),
     minimizeToTray: _persistence.isMinimizeToTray(),
     https: _persistence.isHttps(),
-    sendMode: _persistence.getSendMode(),
+    sendMode: checkPlatformIsDesktop() ? SendMode.single : _persistence.getSendMode(),
     saveWindowPlacement: _persistence.getSaveWindowPlacement(),
     alwaysOnTop: _persistence.getAlwaysOnTop(),
     enableAnimations: _persistence.getEnableAnimations(),

@@ -1,3 +1,4 @@
+// Modified by Cedarflake for Kaze: retain the local batch identity for history.
 import 'package:dart_mappable/dart_mappable.dart';
 import 'package:flutter/widgets.dart';
 import 'package:localsend_app/util/system_date_time_formatter.dart';
@@ -8,6 +9,7 @@ part 'receive_history_entry.mapper.dart';
 @MappableClass()
 class ReceiveHistoryEntry with ReceiveHistoryEntryMappable {
   final String id;
+  final String? batchId;
 
   /// The name of the file.
   /// If [isMessage] is true, this is the message content.
@@ -26,6 +28,7 @@ class ReceiveHistoryEntry with ReceiveHistoryEntryMappable {
 
   const ReceiveHistoryEntry({
     required this.id,
+    this.batchId,
     required this.fileName,
     required this.fileType,
     required this.path,

@@ -59,6 +59,8 @@
       "chooseContent": "Choose content",
       "selected": "{n} selected",
       "clear": "Clear",
+      "cleared": "Selection cleared",
+      "undo": "Undo",
       "newDevice": "Add a device",
       "to": "Send to",
       "several": "Send to {n} devices",
@@ -270,6 +272,9 @@
   },
   "deviceDetailsPage": {
     "title": "Device Details",
+    "nickname": "Nickname",
+    "nameWithNickname": "{nickname} ({name})",
+    "nicknameHint": "Only visible on this device. Leave blank to use the device name.",
     "favorite": "Favorite",
     "verify": "Verify",
     "info": {

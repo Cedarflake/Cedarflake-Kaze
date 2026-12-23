@@ -59,6 +59,8 @@
       "chooseContent": "選擇內容",
       "selected": "已選 {n} 項",
       "clear": "清除",
+      "cleared": "已清除待傳送清單",
+      "undo": "復原",
       "newDevice": "新增裝置",
       "to": "傳送至",
       "several": "傳送至 {n} 部裝置",
@@ -270,6 +272,9 @@
   },
   "deviceDetailsPage": {
     "title": "裝置詳情",
+    "nickname": "備註名稱",
+    "nameWithNickname": "{nickname}（{name}）",
+    "nicknameHint": "只在本機顯示，留空則使用對方的裝置名稱。",
     "favorite": "最愛",
     "verify": "驗證",
     "info": {

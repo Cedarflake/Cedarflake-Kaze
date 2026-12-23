@@ -376,13 +376,28 @@ class LoadSelectionFromArgsAction extends AsyncReduxActionWithResult<SelectedSen
 
 /// Removes all files from the list.
 class ClearSelectionAction extends ReduxAction<SelectedSendingFilesNotifier, List<CrossFile>> with GlobalActions {
+  ClearSelectionAction({this.allowUndo = false});
+
+  final bool allowUndo;
+
   @override
   List<CrossFile> reduce() {
-    return const [];
+    return allowUndo ? List<CrossFile>.unmodifiable([]) : const [];
   }
 
   @override
   void after() {
+    // A dismissed draft can contain a camera or picker cache file. Leave it
+    // for normal cache cleanup so Undo cannot restore a deleted selection.
+    if (allowUndo) return;
     global.dispatchAsync(ClearCacheAction()); // ignore: discarded_futures
   }
+}
+
+class RestoreSelectionAction extends ReduxAction<SelectedSendingFilesNotifier, List<CrossFile>> {
+  RestoreSelectionAction(this.files);
+  final List<CrossFile> files;
+
+  @override
+  List<CrossFile> reduce() => state.isEmpty ? files : state;
 }

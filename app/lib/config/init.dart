@@ -17,6 +17,7 @@ import 'package:localsend_app/provider/animation_provider.dart';
 import 'package:localsend_app/provider/app_arguments_provider.dart';
 import 'package:localsend_app/provider/device_info_provider.dart';
 import 'package:localsend_app/provider/network/nearby_devices_provider.dart';
+import 'package:localsend_app/provider/network/scan_facade.dart';
 import 'package:localsend_app/provider/network/server/server_provider.dart';
 import 'package:localsend_app/provider/network/webrtc/signaling_provider.dart';
 import 'package:localsend_app/provider/persistence_provider.dart';
@@ -151,6 +152,8 @@ Future<RefenaContainer> preInit(List<String> args) async {
   setDefaultRouteTransition();
 
   final isTv = await checkIfTv();
+  final mobile = !isTv && defaultTargetPlatform.isKazeMobile;
+  final openingShare = mobile && defaultTargetPlatform == TargetPlatform.android && await AndroidShare.hasPending();
   final container = RefenaContainer(
     observers: kDebugMode ? [CustomRefenaObserver()] : [],
     overrides: [
@@ -158,6 +161,8 @@ Future<RefenaContainer> preInit(List<String> args) async {
       deviceRawInfoProvider.overrideWithValue(await getDeviceInfo()),
       appArgumentsProvider.overrideWithValue(args),
       tvProvider.overrideWithValue(isTv),
+      if (mobile) mobileStartupProvider.overrideWithInitialState((_) => MobileStartup.starting),
+      if (openingShare) openingShareProvider.overrideWithInitialState((_) => true),
       if (isTv) homePageControllerProvider.overrideWithNotifier((_) => HomePageController(initialTab: HomeTab.receive)),
       dynamicColorsProvider.overrideWithValue(dynamicColors),
       sleepProvider.overrideWithInitialState((ref) => startHidden),
@@ -240,6 +245,13 @@ Future<void> postInit(BuildContext context, Ref ref, bool appStart) async {
     _logger.warning('Starting discovery listener failed', e);
   }
 
+  if (ref.read(mobileStartupProvider) == MobileStartup.starting) {
+    // Listen before announcing. A scan from the first widget build would race
+    // both the local network permission dialog and the discovery subscription.
+    ref.notifier(mobileStartupProvider).setState((_) => MobileStartup.discovering);
+    unawaited(_firstMobileScan(ref));
+  }
+
   // ignore: dead_code
   if (webRTCEnabled) {
     ref.redux(signalingProvider).dispatch(SetupSignalingConnection());
@@ -287,6 +299,7 @@ Future<void> postInit(BuildContext context, Ref ref, bool appStart) async {
     _sharedMediaSubscription = AndroidShare.listen()
         .asyncMap((share) async {
           await ref.global.dispatchAsync(HandleAndroidShareAction(share, asSheet: !ref.read(tvProvider)));
+          ref.notifier(openingShareProvider).setState((_) => false);
           if (share.skipped > 0 && context.mounted) {
             context.showSnackBar(t.sendTab.shareFailed);
           }
@@ -294,6 +307,7 @@ Future<void> postInit(BuildContext context, Ref ref, bool appStart) async {
         .listen(
           null,
           onError: (Object error, StackTrace stack) {
+            ref.notifier(openingShareProvider).setState((_) => false);
             _logger.warning('Could not read shared items', error, stack);
             if (context.mounted) context.showSnackBar(t.sendTab.shareFailed);
           },
@@ -333,6 +347,16 @@ Future<void> postInit(BuildContext context, Ref ref, bool appStart) async {
   }
 
   await ref.read(persistenceProvider).setWhatsNew(version);
+}
+
+Future<void> _firstMobileScan(Ref ref) async {
+  try {
+    await ref.global.dispatchAsync(StartSmartScan());
+  } catch (error) {
+    _logger.warning('Initial discovery failed', error);
+  } finally {
+    ref.notifier(mobileStartupProvider).setState((_) => MobileStartup.ready);
+  }
 }
 
 class HandleAndroidShareAction extends AsyncGlobalAction {

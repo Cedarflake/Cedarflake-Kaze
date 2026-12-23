@@ -127,6 +127,21 @@ class MockPersistenceService extends _i1.Mock implements _i4.PersistenceService 
           as _i5.Future<void>);
 
   @override
+  Map<String, String> getDeviceNicknames() => (super.noSuchMethod(
+    Invocation.method(#getDeviceNicknames, []),
+    returnValue: <String, String>{},
+    returnValueForMissingStub: <String, String>{},
+  ) as Map<String, String>);
+
+  @override
+  _i5.Future<void> setDeviceNicknames(Map<String, String>? names) =>
+      (super.noSuchMethod(
+        Invocation.method(#setDeviceNicknames, [names]),
+        returnValue: _i5.Future<void>.value(),
+        returnValueForMissingStub: _i5.Future<void>.value(),
+      ) as _i5.Future<void>);
+
+  @override
   List<_i7.FavoriteDevice> getFavorites() =>
       (super.noSuchMethod(
             Invocation.method(#getFavorites, []),
@@ -407,6 +422,21 @@ class MockPersistenceService extends _i1.Mock implements _i4.PersistenceService 
             returnValueForMissingStub: _i5.Future<void>.value(),
           )
           as _i5.Future<void>);
+
+  @override
+  List<String> getDesktopRecipients() => (super.noSuchMethod(
+    Invocation.method(#getDesktopRecipients, []),
+    returnValue: <String>[],
+    returnValueForMissingStub: <String>[],
+  ) as List<String>);
+
+  @override
+  _i5.Future<void> setDesktopRecipients(List<String>? fingerprints) =>
+      (super.noSuchMethod(
+        Invocation.method(#setDesktopRecipients, [fingerprints]),
+        returnValue: _i5.Future<void>.value(),
+        returnValueForMissingStub: _i5.Future<void>.value(),
+      ) as _i5.Future<void>);
 
   @override
   _i5.Future<void> setDestination(String? destination) =>

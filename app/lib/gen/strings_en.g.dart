@@ -464,6 +464,15 @@ class Translations$deviceDetailsPage$en {
   /// en: 'Device Details'
   String get title => 'Device Details';
 
+  /// en: 'Nickname'
+  String get nickname => 'Nickname';
+
+  /// en: '{nickname} ({name})'
+  String nameWithNickname({required Object nickname, required Object name}) => '${nickname} (${name})';
+
+  /// en: 'Only visible on this device. Leave blank to use the device name.'
+  String get nicknameHint => 'Only visible on this device. Leave blank to use the device name.';
+
   /// en: 'Favorite'
   String get favorite => 'Favorite';
 
@@ -1102,6 +1111,12 @@ class Translations$sendTab$mobile$en {
 
   /// en: 'Clear'
   String get clear => 'Clear';
+
+  /// en: 'Selection cleared'
+  String get cleared => 'Selection cleared';
+
+  /// en: 'Undo'
+  String get undo => 'Undo';
 
   /// en: 'Add a device'
   String get newDevice => 'Add a device';

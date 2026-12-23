@@ -290,6 +290,7 @@ class _SettingsChoiceState<T> extends State<SettingsChoice<T>> {
       label: widget.label,
       icon: widget.icon,
       trailing: MenuAnchor(
+        consumeOutsideTap: true,
         animated: !KazeMotion.reduced(context),
         semanticLabel: widget.label,
         childFocusNode: _buttonFocus,

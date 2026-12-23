@@ -1,6 +1,7 @@
 // Modified by Cedarflake for Kaze: allow a single accepted batch to use a different folder.
 import 'dart:async';
 import 'dart:convert';
+import 'dart:io' show FileSystemException;
 
 import 'package:collection/collection.dart';
 import 'package:localsend_app/gen/strings.g.dart';
@@ -31,6 +32,7 @@ import 'package:localsend_app/util/native/open_file.dart';
 import 'package:localsend_app/util/native/open_folder.dart';
 import 'package:localsend_app/util/native/platform_check.dart';
 import 'package:localsend_app/util/native/tray_helper.dart';
+import 'package:localsend_app/util/ui/snackbar.dart';
 import 'package:localsend_app/widget/dialogs/open_file_dialog.dart';
 import 'package:localsend_isolates/isolate.dart';
 import 'package:localsend_isolates/model/device.dart';
@@ -105,7 +107,15 @@ class ReceiveController {
           files: files.values,
           senderFingerprint: senderFingerprint,
         );
-    final destinationDir = nextFolder ?? settings.destination ?? await getDefaultDestinationDirectory();
+    final String destinationDir;
+    try {
+      destinationDir = nextFolder ?? settings.destination ?? await getDefaultDestinationDirectory();
+    } on FileSystemException catch (error) {
+      _logger.warning('Cannot resolve the default receive folder', error);
+      server.ref.redux(parentIsolateProvider).dispatch(IsolateHttpServerPrepareUploadDecisionAction(config: null));
+      Routerino.navigatorKey.currentContext?.showSnackBar('${t.settingsTab.receive.destination} · ${t.general.error}');
+      return;
+    }
     final senderFavorite = senderFingerprint == null
         ? null
         : server.ref.read(favoritesProvider).firstWhereOrNull((e) => e.fingerprint == senderFingerprint);
@@ -119,7 +129,7 @@ class ReceiveController {
           sessionId: sessionId,
           status: SessionStatus.waiting,
           sender: event.info.toDevice(event.ip, withChannel: false).copyWith(fingerprint: senderFingerprint ?? ''),
-          senderAlias: senderFavorite?.alias ?? event.info.alias,
+          senderAlias: server.ref.read(deviceNicknamesProvider)[senderFingerprint] ?? event.info.alias,
           files: {
             for (final file in files.values)
               file.id: ReceivingFile(
@@ -451,26 +461,24 @@ class ReceiveController {
           if (inline) {
             final context = Routerino.context;
             if (!context.mounted) return;
-            final savedInGallery = event.savedToGallery && checkPlatform([TargetPlatform.android]);
+            final openGallery = event.savedToGallery && filePath == null && checkPlatform([TargetPlatform.android]);
             final folder = session.files.length > 1 && !event.savedToGallery && checkPlatformIsDesktop();
-            ScaffoldMessenger.of(context).showSnackBar(
-              SnackBar(
-                content: Text('${t.progressPage.received} · ${session.senderAlias}'),
-                action: filePath == null || filePath.isEmpty
-                    ? null
-                    : SnackBarAction(
-                        label: folder ? t.receiveHistoryPage.openFolder : t.general.open,
-                        onPressed: () async {
-                          if (savedInGallery) {
-                            await android.openGallery();
-                          } else if (folder) {
-                            await openFolder(folderPath: session.destinationDirectory);
-                          } else if (context.mounted) {
-                            await openFile(context, fileType, filePath);
-                          }
-                        },
-                      ),
-              ),
+            context.showSnackBar(
+              '${t.progressPage.received} · ${session.senderAlias}',
+              action: !openGallery && (filePath == null || filePath.isEmpty)
+                  ? null
+                  : SnackBarAction(
+                      label: folder ? t.receiveHistoryPage.openFolder : t.general.open,
+                      onPressed: () async {
+                        if (openGallery) {
+                          await android.openGallery();
+                        } else if (folder) {
+                          await openFolder(folderPath: session.destinationDirectory);
+                        } else if (context.mounted && filePath != null) {
+                          await openFile(context, fileType, filePath);
+                        }
+                      },
+                    ),
             );
             return;
           }
@@ -617,11 +625,10 @@ class ReceiveController {
           },
         );
 
-    // The storage permission only exists below Android 13 (scoped storage): newer versions
-    // auto-deny the request, but the round trip through the system permission activity
-    // still blocks the UI noticeably.
+    // Only legacy shared paths require the storage permission. MediaStore owns
+    // new rows and document trees already carry the user's write grant.
     final androidSdkInt = server.ref.read(deviceInfoProvider).androidSdkInt;
-    if (checkPlatform([TargetPlatform.android]) && androidSdkInt != null && androidSdkInt < 33) {
+    if (checkPlatform([TargetPlatform.android]) && androidSdkInt != null && androidSdkInt < 29) {
       try {
         final result = await Permission.storage.request();
         _logger.info('storage permission: $result');

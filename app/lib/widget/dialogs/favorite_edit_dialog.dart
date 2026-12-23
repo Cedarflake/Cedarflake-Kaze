@@ -41,9 +41,9 @@ class _FavoriteEditDialogState extends State<FavoriteEditDialog> with Refena {
     super.initState();
 
     _ipController.text = widget.prefilledDevice?.ip ?? widget.favorite?.ip ?? '';
-    _aliasController.text = widget.prefilledDevice?.alias ?? widget.favorite?.alias ?? '';
-
     ensureRef((ref) {
+      final fingerprint = widget.prefilledDevice?.fingerprint ?? widget.favorite?.fingerprint;
+      _aliasController.text = ref.read(deviceNicknamesProvider)[fingerprint] ?? '';
       _portController.text =
           widget.prefilledDevice?.port.toString() ?? widget.favorite?.port.toString() ?? ref.read(settingsProvider).port.toString();
     });
@@ -67,12 +67,12 @@ class _FavoriteEditDialogState extends State<FavoriteEditDialog> with Refena {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(t.dialogs.favoriteEditDialog.name),
+            Text(t.deviceDetailsPage.nickname),
             const SizedBox(height: 5),
             TextFormField(
               controller: _aliasController,
               decoration: InputDecoration(
-                hintText: t.dialogs.favoriteEditDialog.auto,
+                hintText: widget.prefilledDevice?.alias ?? widget.favorite?.alias ?? t.dialogs.favoriteEditDialog.auto,
               ),
               enabled: !_fetching,
             ),
@@ -166,23 +166,11 @@ class _FavoriteEditDialogState extends State<FavoriteEditDialog> with Refena {
                   if (widget.favorite != null) {
                     // Update existing favorite
                     final existingFavorite = widget.favorite!;
-                    final trimmedNewAlias = _aliasController.text.trim();
-                    if (trimmedNewAlias.isEmpty) {
-                      return;
+                    final ip = _ipController.text;
+                    await ref.notifier(deviceNicknamesProvider).rename(existingFavorite.fingerprint, _aliasController.text);
+                    if (existingFavorite.ip != ip || existingFavorite.port != port) {
+                      await ref.redux(favoritesProvider).dispatchAsync(UpdateFavoriteAction(existingFavorite.copyWith(ip: ip, port: port)));
                     }
-
-                    await ref
-                        .redux(favoritesProvider)
-                        .dispatchAsync(
-                          UpdateFavoriteAction(
-                            existingFavorite.copyWith(
-                              ip: _ipController.text,
-                              port: port,
-                              alias: trimmedNewAlias,
-                              customAlias: existingFavorite.customAlias || trimmedNewAlias != existingFavorite.alias,
-                            ),
-                          ),
-                        );
                     if (context.mounted) {
                       context.pop();
                     }
@@ -214,6 +202,9 @@ class _FavoriteEditDialogState extends State<FavoriteEditDialog> with Refena {
                       }
 
                       final name = _aliasController.text.trim();
+                      if (name.isNotEmpty || widget.prefilledDevice != null) {
+                        await ref.notifier(deviceNicknamesProvider).rename(response.fingerprint, name);
+                      }
 
                       await ref
                           .redux(favoritesProvider)
@@ -223,7 +214,7 @@ class _FavoriteEditDialogState extends State<FavoriteEditDialog> with Refena {
                                 fingerprint: response.fingerprint,
                                 ip: _ipController.text,
                                 port: port,
-                                alias: name.isEmpty ? response.body.alias : name,
+                                alias: response.body.alias,
                               ),
                             ),
                           );

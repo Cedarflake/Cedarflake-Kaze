@@ -403,6 +403,12 @@ class Translations$deviceDetailsPage$zh_CN extends Translations$deviceDetailsPag
   @override
   String get title => '设备详情';
   @override
+  String get nickname => '备注名';
+  @override
+  String nameWithNickname({required Object nickname, required Object name}) => '${nickname}（${name}）';
+  @override
+  String get nicknameHint => '仅在本机显示，留空使用对方的设备名称。';
+  @override
   String get favorite => '收藏';
   @override
   String get verify => '验证';
@@ -958,6 +964,10 @@ class Translations$sendTab$mobile$zh_CN extends Translations$sendTab$mobile$en {
   String selected({required Object n}) => '已选 ${n} 项';
   @override
   String get clear => '清空';
+  @override
+  String get cleared => '已清空待发送列表';
+  @override
+  String get undo => '撤销';
   @override
   String get newDevice => '添加设备';
   @override

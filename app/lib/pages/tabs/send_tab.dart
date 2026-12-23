@@ -14,6 +14,7 @@ import 'package:localsend_app/provider/file_transfer_provider.dart';
 import 'package:localsend_app/provider/network/nearby_devices_provider.dart';
 import 'package:localsend_app/provider/network/scan_facade.dart';
 import 'package:localsend_app/provider/network/send_provider.dart';
+import 'package:localsend_app/provider/selection/desktop_recipient_provider.dart';
 import 'package:localsend_app/provider/selection/selected_sending_files_provider.dart';
 import 'package:localsend_app/provider/settings_provider.dart';
 import 'package:localsend_app/util/favorites.dart';
@@ -54,6 +55,7 @@ class SendTab extends StatelessWidget {
       init: (context) async => context.global.dispatchAsync(SendTabInitAction(context)), // ignore: discarded_futures
       builder: (context, vm) {
         final workspace = useTransferWorkspace(context) && Theme.of(context).platform.isKazeDesktop;
+        final selection = workspace ? context.watch(desktopRecipientProvider) : null;
         final busy =
             workspace &&
             (workspaceReceiveSession(context) != null || context.watch(sendProvider.select((s) => s.values.any((session) => !session.background))));
@@ -61,15 +63,26 @@ class SendTab extends StatelessWidget {
           final favoriteEntry = vm.favoriteDevices.findDevice(device);
           return Hero(
             tag: 'device-${device.ip}',
-            child: !busy && vm.sendMode == SendMode.multiple
-                ? _MultiSendDeviceListTile(device: device, isFavorite: favoriteEntry != null, nameOverride: favoriteEntry?.alias, vm: vm)
+            child: !workspace && vm.sendMode == SendMode.multiple
+                ? _MultiSendDeviceListTile(
+                    device: device,
+                    isFavorite: favoriteEntry != null,
+                    nameOverride: vm.displayName(device),
+                    vm: vm,
+                  )
                 : DeviceListTile(
                     device: device,
+                    checked: selection?.contains(device),
                     flat: useTransferWorkspace(context),
                     isFavorite: favoriteEntry != null,
-                    nameOverride: favoriteEntry?.alias,
+                    nameOverride: vm.displayName(device),
                     onDetailsTap: () async => await context.push(() => DeviceDetailsPage(device: device)),
-                    onTap: busy ? null : () async => await vm.onTapDevice(context, device),
+                    onFavoriteTap: workspace ? () => toggleDeviceFavorite(context, device) : null,
+                    onTap: selection == null
+                        ? () => vm.onTapDevice(context, device)
+                        : busy
+                        ? null
+                        : () => context.notifier(desktopRecipientProvider).select(device, selected: !selection.contains(device)),
                   ),
           );
         }
@@ -77,9 +90,9 @@ class SendTab extends StatelessWidget {
         if (useTransferWorkspace(context)) {
           return TransferWorkspace(
             vm: vm,
+            recipients: selection?.resolve(vm.nearbyDevices) ?? const [],
             deviceTile: deviceTile,
             scanButton: _ScanButton(ips: vm.localIps),
-            modeButton: _SendModeButton(onSelect: (mode) async => vm.onTapSendMode(context, mode)),
           );
         }
         final sizingInformation = SizingInformation(MediaQuery.sizeOf(context).width);
@@ -578,7 +591,7 @@ class _MultiSendDeviceListTile extends StatelessWidget {
       isFavorite: isFavorite,
       nameOverride: nameOverride,
       onDetailsTap: () async => await context.push(() => DeviceDetailsPage(device: device)),
-      onTap: () async => await vm.onTapDeviceMultiSend(context, device),
+      onTap: () => vm.onTapDeviceMultiSend(context, device),
     );
   }
 }

@@ -1,3 +1,4 @@
+// Modified by Cedarflake for Kaze: use the system device name when available.
 import 'dart:io';
 
 import 'package:device_info_plus/device_info_plus.dart';
@@ -69,27 +70,30 @@ Future<DeviceInfoResult> getDeviceInfo() async {
 }
 
 Future<String?> getDeviceName() async {
-  if (defaultTargetPlatform == TargetPlatform.android) {
-    try {
-      final info = await DeviceInfoPlugin().androidInfo;
-      final name = info.name.trim();
-      if (name.isNotEmpty) {
-        return name;
-      }
-      final model = info.model.trim();
-      return model.isEmpty ? null : model;
-    } catch (e, stackTrace) {
-      _logger.warning('Could not get Android device name', e, stackTrace);
-      return null;
+  if (kIsWeb) return null;
+  try {
+    final plugin = DeviceInfoPlugin();
+    final String name;
+    switch (defaultTargetPlatform) {
+      case TargetPlatform.android:
+        final info = await plugin.androidInfo;
+        name = info.name.trim().isEmpty ? info.model : info.name;
+      case TargetPlatform.iOS:
+        final info = await plugin.iosInfo;
+        name = info.name.trim().isEmpty ? info.model : info.name;
+      case TargetPlatform.macOS:
+        name = (await plugin.macOsInfo).computerName;
+      case TargetPlatform.windows:
+      case TargetPlatform.linux:
+      case TargetPlatform.fuchsia:
+        name = Platform.localHostname;
     }
+    final trimmed = name.trim();
+    return trimmed.isEmpty ? null : trimmed;
+  } catch (error, stackTrace) {
+    _logger.warning('Could not read the system device name', error, stackTrace);
+    return null;
   }
-
-  if (defaultTargetPlatform == TargetPlatform.macOS) {
-    final result = await Process.run('scutil', ['--get', 'ComputerName']);
-    return result.stdout.toString().trim();
-  }
-
-  return Platform.localHostname;
 }
 
 extension on BrowserName {

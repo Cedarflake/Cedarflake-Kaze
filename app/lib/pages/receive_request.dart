@@ -96,7 +96,7 @@ class _ReceiveRequest extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final favorite = vm.showSenderInfo ? context.watch(favoritesProvider.select((state) => state.findDevice(vm.sender))) : null;
+    final nickname = vm.showSenderInfo ? context.watch(deviceNicknamesProvider.select((names) => names[vm.sender.fingerprint])) : null;
     final message = vm.message;
     final theme = Theme.of(context);
     final canceled = vm.status == SessionStatus.canceledBySender;
@@ -120,7 +120,7 @@ class _ReceiveRequest extends StatelessWidget {
         dimension: kMinInteractiveDimension,
         child: Center(child: DeviceAvatar(device: device)),
       ),
-      title: Text(favorite?.alias ?? device.alias, maxLines: 2, overflow: TextOverflow.ellipsis),
+      title: Text(nickname ?? device.alias, maxLines: 2, overflow: TextOverflow.ellipsis),
       subtitle: device.deviceModel == null || !vm.showSenderInfo ? null : Text(device.deviceModel!, maxLines: 1, overflow: TextOverflow.ellipsis),
       trailing: vm.showSenderInfo && device.https
           ? IconButton(

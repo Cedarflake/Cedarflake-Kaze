@@ -1,42 +1,5 @@
 part of 'mobile_transfer.dart';
 
-Future<void> _sendBatch(
-  BuildContext context,
-  List<CrossFile> files,
-  List<Device> targets, {
-  ValueChanged<String>? onCreated,
-  ValueChanged<String>? onDelivered,
-}) async {
-  final sender = context.notifier(sendProvider);
-  final snapshot = List<CrossFile>.unmodifiable(files);
-  final delivered = <String>{};
-  final pending = targets.iterator;
-  Future<void> sendNext() async {
-    while (pending.moveNext()) {
-      final target = pending.current;
-      await sender.startSession(
-        target: target,
-        files: snapshot,
-        background: true,
-        onSessionCreated: onCreated,
-        onDelivered: (id) {
-          delivered.add(id);
-          onDelivered?.call(id);
-        },
-      );
-    }
-  }
-
-  try {
-    await Future.wait(List.generate(math.min(targets.length, 4), (_) => sendNext()));
-    if (context.mounted && onCreated == null && delivered.length == targets.length && identical(context.read(selectedSendingFilesProvider), files)) {
-      context.redux(selectedSendingFilesProvider).dispatch(ClearSelectionAction());
-    }
-  } on Exception {
-    if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(t.general.error)));
-  }
-}
-
 class _SharePanel extends StatefulWidget {
   const _SharePanel({required this.files});
   final List<CrossFile> files;
@@ -71,7 +34,7 @@ class _SharePanelState extends State<_SharePanel> {
       _delivered.clear();
       _targetCount = _targets.value.length;
     });
-    await _sendBatch(context, files, _targets.value, onCreated: _sessions.add, onDelivered: _delivered.add);
+    await sendBatch(context, files, _targets.value, onCreated: _sessions.add, onDelivered: _delivered.add);
     if (mounted) setState(() => _sending = false);
   }
 

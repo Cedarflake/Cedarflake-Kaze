@@ -59,6 +59,8 @@
       "chooseContent": "选择内容",
       "selected": "已选 {n} 项",
       "clear": "清空",
+      "cleared": "已清空待发送列表",
+      "undo": "撤销",
       "newDevice": "添加设备",
       "to": "发送到",
       "several": "发送给 {n} 台设备",
@@ -270,6 +272,9 @@
   },
   "deviceDetailsPage": {
     "title": "设备详情",
+    "nickname": "备注名",
+    "nameWithNickname": "{nickname}（{name}）",
+    "nicknameHint": "仅在本机显示，留空使用对方的设备名称。",
     "favorite": "收藏",
     "verify": "验证",
     "info": {

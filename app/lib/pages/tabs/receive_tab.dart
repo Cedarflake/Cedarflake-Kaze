@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:localsend_app/config/theme.dart';
 import 'package:localsend_app/gen/strings.g.dart';
 import 'package:localsend_app/pages/changelog_page.dart';
+import 'package:localsend_app/pages/home_page_controller.dart';
 import 'package:localsend_app/pages/receive_history_page.dart';
 import 'package:localsend_app/provider/local_ip_provider.dart';
 import 'package:localsend_app/provider/network/server/server_provider.dart';
@@ -31,7 +32,12 @@ class ReceiverStatusButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final online = context.watch(serverProvider.select((state) => state != null));
-    final status = online ? t.sendTab.ready : t.general.offline;
+    final starting = !online && context.watch(mobileStartupProvider) == MobileStartup.starting;
+    final status = starting
+        ? ''
+        : online
+        ? t.sendTab.ready
+        : t.general.offline;
     final colors = Theme.of(context).colorScheme;
     final icon = Icon(online ? Symbols.wifi_rounded : Symbols.wifi_off_rounded, size: 20, color: online ? colors.primary : colors.error);
     final width = MediaQuery.sizeOf(context).width;
@@ -73,7 +79,7 @@ class ReceiverStatusButton extends StatelessWidget {
           label: t.sendTab.thisDevice,
           child: TransferBanner(
             compact: compactBanner,
-            offline: !online,
+            offline: !online && !starting,
             title: status,
             subtitle: Row(
               mainAxisAlignment: MainAxisAlignment.center,

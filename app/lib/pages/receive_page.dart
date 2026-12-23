@@ -12,7 +12,6 @@ import 'package:localsend_app/provider/favorites_provider.dart';
 import 'package:localsend_app/provider/selection/selected_receiving_files_provider.dart';
 import 'package:localsend_app/provider/settings_provider.dart';
 import 'package:localsend_app/util/device_type_ext.dart';
-import 'package:localsend_app/util/favorites.dart';
 import 'package:localsend_app/util/file_type_ext.dart';
 import 'package:localsend_app/util/native/platform_check.dart';
 import 'package:localsend_app/util/native/taskbar_helper.dart';
@@ -90,7 +89,7 @@ class _ReceivePageState extends State<ReceivePage> with Refena {
       );
     }
 
-    final senderFavoriteEntry = ref.watch(favoritesProvider.select((state) => state.findDevice(vm.sender)));
+    final nickname = ref.watch(deviceNicknamesProvider.select((names) => names[vm.sender.fingerprint]));
 
     return ViewModelBuilder(
       provider: (ref) => widget.vm,
@@ -136,7 +135,7 @@ class _ReceivePageState extends State<ReceivePage> with Refena {
                                           ),
                                         Builder(
                                           builder: (context) {
-                                            final alias = senderFavoriteEntry?.alias ?? vm.sender.alias;
+                                            final alias = nickname ?? vm.sender.alias;
                                             if (alias.isEmpty) {
                                               return Text('', style: TextStyle(fontSize: smallUi ? 32 : 48));
                                             }

@@ -1,9 +1,13 @@
 // Modified by Cedarflake for Kaze: keep link sharing within the transfer workspace.
+import 'dart:math' as math;
+
 import 'package:collection/collection.dart';
+import 'package:localsend_app/gen/strings.g.dart';
 import 'package:localsend_app/model/cross_file.dart';
 import 'package:localsend_app/model/persistence/favorite_device.dart';
 import 'package:localsend_app/model/send_mode.dart';
 import 'package:localsend_app/pages/home_page.dart';
+import 'package:localsend_app/pages/home_page_controller.dart';
 import 'package:localsend_app/pages/progress_page.dart';
 import 'package:localsend_app/pages/send_page.dart';
 import 'package:localsend_app/pages/tabs/send_tab.dart';
@@ -13,8 +17,10 @@ import 'package:localsend_app/provider/local_ip_provider.dart';
 import 'package:localsend_app/provider/network/nearby_devices_provider.dart';
 import 'package:localsend_app/provider/network/scan_facade.dart';
 import 'package:localsend_app/provider/network/send_provider.dart';
+import 'package:localsend_app/provider/selection/desktop_recipient_provider.dart';
 import 'package:localsend_app/provider/selection/selected_sending_files_provider.dart';
 import 'package:localsend_app/provider/settings_provider.dart';
+import 'package:localsend_app/util/native/platform_check.dart';
 import 'package:localsend_app/widget/animations/kaze_motion.dart';
 import 'package:localsend_app/widget/dialogs/add_file_dialog.dart';
 import 'package:localsend_app/widget/dialogs/address_input_dialog.dart';
@@ -25,12 +31,58 @@ import 'package:material_ui/material_ui.dart';
 import 'package:refena_flutter/refena_flutter.dart';
 import 'package:routerino/routerino.dart';
 
+String sendLabel(SendTabVm vm, List<Device> devices) => switch (devices.length) {
+  0 => t.sendTab.chooseDevice,
+  1 => t.sendTab.sendTo(device: vm.displayName(devices.first)),
+  _ => t.sendTab.mobile.several(n: devices.length),
+};
+
+Future<void> sendBatch(
+  BuildContext context,
+  List<CrossFile> files,
+  List<Device> targets, {
+  ValueChanged<String>? onCreated,
+  ValueChanged<String>? onDelivered,
+}) async {
+  final sender = context.notifier(sendProvider);
+  final snapshot = List<CrossFile>.unmodifiable(files);
+  final delivered = <String>{};
+  final pending = targets.iterator;
+  Future<void> sendNext() async {
+    while (pending.moveNext()) {
+      final target = pending.current;
+      await sender.startSession(
+        target: target,
+        files: snapshot,
+        background: true,
+        onSessionCreated: onCreated,
+        onDelivered: (id) {
+          delivered.add(id);
+          onDelivered?.call(id);
+        },
+      );
+    }
+  }
+
+  try {
+    await Future.wait(List.generate(math.min(targets.length, 4), (_) => sendNext()));
+    if (context.mounted && onCreated == null && delivered.length == targets.length && identical(context.read(selectedSendingFilesProvider), files)) {
+      context.redux(selectedSendingFilesProvider).dispatch(ClearSelectionAction());
+    }
+  } on Exception {
+    if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(t.general.error)));
+  }
+}
+
 class SendTabVm {
   final SendMode sendMode;
   final List<CrossFile> selectedFiles;
   final List<String> localIps;
   final Iterable<Device> nearbyDevices;
   final List<FavoriteDevice> favoriteDevices;
+  final Map<String, String> nicknames;
+
+  String displayName(Device device) => nicknames[device.fingerprint] ?? device.alias;
   final Future<void> Function(BuildContext context) onTapAddress;
   final Future<void> Function(BuildContext context) onTapFavorite;
   final Future<void> Function(BuildContext context, SendMode mode) onTapSendMode;
@@ -43,6 +95,7 @@ class SendTabVm {
     required this.localIps,
     required this.nearbyDevices,
     required this.favoriteDevices,
+    this.nicknames = const {},
     required this.onTapAddress,
     required this.onTapFavorite,
     required this.onTapSendMode,
@@ -58,15 +111,23 @@ final sendTabVmProvider = ViewProvider((ref) {
   final nearbyDevices = ref.watch(nearbyDevicesProvider).allDevices.values;
   final favoriteDevices = ref.watch(favoritesProvider);
 
+  bool desktop(BuildContext context) => useTransferWorkspace(context) && Theme.of(context).platform.isKazeDesktop;
+  Future<void> selectRecipient(Device device) async {
+    await ref.redux(nearbyDevicesProvider).dispatchAsync(RegisterDeviceAction(device));
+    await ref.notifier(desktopRecipientProvider).select(device);
+  }
+
   return SendTabVm(
     sendMode: sendMode,
     selectedFiles: selectedFiles,
     localIps: localIps,
     nearbyDevices: nearbyDevices,
     favoriteDevices: favoriteDevices,
+    nicknames: ref.watch(deviceNicknamesProvider),
     onTapAddress: (context) async {
       var files = ref.read(selectedSendingFilesProvider);
-      if (files.isEmpty) {
+      final selecting = desktop(context);
+      if (!selecting && files.isEmpty) {
         await AddFileDialog.open(
           context: context,
           options: pickerOptions,
@@ -75,15 +136,16 @@ final sendTabVmProvider = ViewProvider((ref) {
 
       files = ref.read(selectedSendingFilesProvider);
 
-      if (files.isEmpty || !context.mounted) {
+      if ((!selecting && files.isEmpty) || !context.mounted) {
         return;
       }
       final device = await showDialog<Device?>(
         context: context,
         animationStyle: KazeMotion.modal(context),
-        builder: (_) => const AddressInputDialog(),
+        builder: (_) => AddressInputDialog(preferIp: selecting),
       );
       if (device != null && context.mounted) {
+        if (selecting) return selectRecipient(device);
         await ref
             .notifier(sendProvider)
             .startSession(
@@ -100,6 +162,7 @@ final sendTabVmProvider = ViewProvider((ref) {
         builder: (_) => const FavoritesDialog(),
       );
       if (device != null && context.mounted) {
+        if (desktop(context)) return selectRecipient(device);
         var files = ref.read(selectedSendingFilesProvider);
         if (files.isEmpty) {
           await AddFileDialog.open(
@@ -239,6 +302,7 @@ class SendTabInitAction extends AsyncGlobalAction {
 
   @override
   Future<void> reduce() async {
+    if (ref.read(mobileStartupProvider) != MobileStartup.ready) return;
     final devices = ref.read(nearbyDevicesProvider).devices;
     if (devices.isEmpty) {
       await dispatchAsync(StartSmartScan());

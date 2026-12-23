@@ -1,13 +1,5 @@
 part of 'mobile_transfer.dart';
 
-String _alias(SendTabVm vm, Device device) => vm.favoriteDevices.findDevice(device)?.alias ?? device.alias;
-
-String _sendLabel(SendTabVm vm, List<Device> devices) => switch (devices.length) {
-  0 => t.sendTab.chooseDevice,
-  1 => t.sendTab.sendTo(device: _alias(vm, devices.first)),
-  _ => t.sendTab.mobile.several(n: devices.length),
-};
-
 Future<void> _scan(BuildContext context) async {
   final current = context.read(nearbyDevicesProvider);
   if (current.runningFavoriteScan || current.runningIps.isNotEmpty) return;
@@ -114,6 +106,7 @@ class _DeviceChoices extends StatelessWidget {
     final theme = Theme.of(context);
     final labels = t.sendTab.mobile;
     final composing = onPick != null;
+    final initialScan = context.watch(mobileStartupProvider) != MobileStartup.ready;
     final scanning = context.watch(nearbyDevicesProvider.select((s) => s.runningFavoriteScan || s.runningIps.isNotEmpty));
     void select(Device device) {
       if (composing) {
@@ -158,17 +151,19 @@ class _DeviceChoices extends StatelessWidget {
               titleMaxLines: !composing && WorkspaceSurface.hasCompactHeight(context) ? 1 : null,
               actions: [add],
             ),
-            if (devices.isEmpty)
+            if (devices.isEmpty && initialScan)
+              const SizedBox(height: 80)
+            else if (devices.isEmpty)
               Padding(padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 16), child: empty())
             else if (composing || inPane)
               for (final device in devices)
                 DeviceListTile(
                   device: device,
-                  nameOverride: _alias(vm, device),
+                  nameOverride: vm.displayName(device),
                   flat: true,
                   compact: true,
                   checked: composing ? null : targets.contains(device),
-                  onTap: () => select(device),
+                  onTap: composing ? null : () => targets.toggle(device),
                   onDetailsTap: () => _deviceDetails(context, device),
                 )
             else
@@ -236,7 +231,7 @@ class _RecipientStrip extends StatelessWidget {
         itemBuilder: (context, index) {
           final device = devices[index];
           final active = targets.contains(device);
-          final alias = _alias(vm, device);
+          final alias = vm.displayName(device);
           return Semantics(
             key: ValueKey(device.fingerprint),
             selected: active,
@@ -312,8 +307,8 @@ class _SendActions extends StatelessWidget {
             style: FilledButton.styleFrom(minimumSize: const Size(0, 52)),
             icon: const Icon(Symbols.send_rounded, size: 20, fill: 1),
             label: WorkspaceSurface.hasCompactHeight(context) && MediaQuery.textScalerOf(context).scale(14) > 21
-                ? Text(t.sendTab.title, semanticsLabel: _sendLabel(vm, selected))
-                : Text(_sendLabel(vm, selected), maxLines: 2, overflow: TextOverflow.ellipsis),
+                ? Text(t.sendTab.title, semanticsLabel: sendLabel(vm, selected))
+                : Text(sendLabel(vm, selected), maxLines: 2, overflow: TextOverflow.ellipsis),
             onPressed: files.isEmpty || selected.isEmpty ? null : onSend,
           ),
         ),

@@ -401,6 +401,12 @@ class Translations$deviceDetailsPage$zh_TW extends Translations$deviceDetailsPag
   @override
   String get title => '裝置詳情';
   @override
+  String get nickname => '備註名稱';
+  @override
+  String nameWithNickname({required Object nickname, required Object name}) => '${nickname}（${name}）';
+  @override
+  String get nicknameHint => '只在本機顯示，留空則使用對方的裝置名稱。';
+  @override
   String get favorite => '最愛';
   @override
   String get verify => '驗證';
@@ -875,6 +881,10 @@ class Translations$sendTab$mobile$zh_TW extends Translations$sendTab$mobile$en {
   String selected({required Object n}) => '已選 ${n} 項';
   @override
   String get clear => '清除';
+  @override
+  String get cleared => '已清除待傳送清單';
+  @override
+  String get undo => '復原';
   @override
   String get newDevice => '新增裝置';
   @override

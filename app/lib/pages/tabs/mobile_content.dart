@@ -1,22 +1,22 @@
 part of 'mobile_transfer.dart';
 
 class _DraftHeader extends StatelessWidget {
-  const _DraftHeader({required this.files, required this.onAdd});
+  const _DraftHeader({required this.files, required this.onAdd, required this.onClear});
   final List<CrossFile> files;
   final VoidCallback onAdd;
+  final VoidCallback onClear;
 
   @override
   Widget build(BuildContext context) {
     final largeText = WorkspaceSurface.hasCompactHeight(context) && MediaQuery.textScalerOf(context).scale(14) > 21;
-    void clear() => context.redux(selectedSendingFilesProvider).dispatch(ClearSelectionAction());
     return TransferSectionHeader(
       title: largeText ? t.sendTab.title : t.sendTab.selection.pending,
       detail: _summary(files),
       actions: [
         if (largeText)
-          IconButton(tooltip: t.sendTab.mobile.clear, onPressed: clear, icon: const Icon(Symbols.deselect_rounded))
+          IconButton(tooltip: t.sendTab.mobile.clear, onPressed: onClear, icon: const Icon(Symbols.deselect_rounded))
         else
-          TextButton(onPressed: clear, child: Text(t.sendTab.mobile.clear)),
+          TextButton(onPressed: onClear, child: Text(t.sendTab.mobile.clear)),
         IconButton(tooltip: t.general.add, icon: const Icon(Symbols.add_rounded), onPressed: onAdd),
       ],
     );
@@ -63,7 +63,7 @@ class _ContentSheet extends StatelessWidget {
       valueListenable: targets,
       builder: (context, selected, _) {
         final directed = selected.isNotEmpty;
-        final heading = directed ? _sendLabel(vm, selected) : labels.chooseContent;
+        final heading = directed ? sendLabel(vm, selected) : labels.chooseContent;
         return Column(
           mainAxisSize: MainAxisSize.min,
           children: [

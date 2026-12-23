@@ -13,6 +13,7 @@ import 'package:localsend_app/provider/settings_provider.dart';
 import 'package:localsend_app/provider/version_provider.dart';
 import 'package:localsend_app/util/alias_generator.dart';
 import 'package:localsend_app/util/native/device_info_helper.dart';
+import 'package:localsend_app/util/native/directories.dart';
 import 'package:localsend_app/util/native/macos_channel.dart';
 import 'package:localsend_app/util/native/pick_directory_path.dart';
 import 'package:localsend_app/util/native/platform_check.dart';
@@ -235,7 +236,7 @@ class _SettingsSections extends StatelessWidget {
                   SettingsRow(
                     icon: Symbols.folder_rounded,
                     label: t.settingsTab.receive.destination,
-                    description: vm.settings.destination ?? t.settingsTab.receive.downloads,
+                    description: vm.settings.destination == null ? t.settingsTab.receive.downloads : destinationLabel(vm.settings.destination!),
                     trailing: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [

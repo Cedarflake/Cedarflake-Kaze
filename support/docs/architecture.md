@@ -56,7 +56,16 @@ target directory for Flutter builds.
   mounted across resizes. A modal owns input until it closes. Keep mobile pickers,
   sharing and touch actions at every width.
   A successful desktop pick, drop or paste replaces the batch. Phones allow selections across
-  categories. Keep Explorer receive-here requests out of the send selection.
+  categories. Back clears an idle phone draft and offers Undo until another draft replaces it.
+  Keep Explorer receive-here requests out of the send selection.
+- Opening a device row shows its details. Desktop checkboxes select one or more recipients.
+  Reuse only previously selected HTTPS fingerprints found in live discovery. Resolve addresses
+  at send time. Other selections are limited to the original discovered device instance.
+  A batch uses the same file snapshot for each recipient. Clear the matching draft only after
+  all recipients succeed.
+- Advertise the system device name by default and preserve explicit user names. Peer nicknames
+  belong to this profile and are keyed by fingerprint. They do not alter discovery payloads,
+  favorites or automatic acceptance. History retains the displayed name at receipt time.
 - The phone and desktop use the same [transfer controls](../../app/lib/widget/transfer_controls.dart)
   and [device rows](../../app/lib/widget/list_tile/device_list_tile.dart). The phone keeps media access
   behind explicit source actions. Android intents and iOS shares carry a separate selection on `HomePageVm`.
@@ -66,7 +75,8 @@ target directory for Flutter builds.
   activity supports transparency on first launch and on subsequent intents. Keep selection
   state through the sheet route's exit animation. On Android keep the surface transparent
   until the task stops, or the return is declined or interrupted. Check ownership again
-  before showing the in-app draft.
+  before showing the in-app draft. Exclude a task started solely for sharing from Recents
+  until a normal launch. A share on an existing home task preserves its Recents entry.
 - Android content URI previews use the platform thumbnail queue, separate from the original
   file stream. Scroll only requests nearby previews. Failed previews fall back to an icon
   without changing the selected URI, file size or modification time.
@@ -134,14 +144,18 @@ observations of that fingerprint. A heard but unreachable device is not a transf
   link containment and collision handling together in the
   [file saver](../../packages/localsend_isolates/lib/src/task/server/file_saver.dart).
   A fresh transfer must not overwrite an unrelated file. Only retry the same file against
-  its own validated target. Rust writes to the selected path or Android Storage Access Framework
-  descriptor. Use `prepareFileSaveTarget` for a new file and `reopenFileSaveTarget` for a retry.
+  its own validated target. Rust writes to the selected path or Android file descriptor.
+  Android 10+ uses a pending MediaStore row for system Downloads or the corresponding media
+  collection. Publish only after verification. A user-picked folder uses its document tree.
+  Use `prepareFileSaveTarget` for a new file and `reopenFileSaveTarget` for a retry.
   Preserve the received copy if gallery import fails and report the actual fallback destination.
 - The [one-shot folder](../../app/lib/provider/next_receive_folder_provider.dart) belongs to the
   matching accepted file batch. A decline, message, anonymous request or stale acceptance must
   leave the current choice intact. It does not change quick save or the default folder.
   Keep [the current batch and saved history](../../app/lib/provider/receive_history_provider.dart)
-  separate. Removing a history entry does not grant permission to delete the received file.
+  separate. Store up to 30 receive batches, grouping completed items under a local identifier.
+  Legacy receipts without one stay separate. Removing a history entry does not grant
+  permission to delete the received file.
 - [Persistence](../../app/lib/provider/persistence_provider.dart) owns Kaze settings and migrations.
   Keep the Windows profile, portable settings, Explorer entries and Android app identity separate
   from LocalSend. Preserve preferences, identity, favorites and history across upgrades.

@@ -112,7 +112,8 @@ class WorkspaceBody extends StatelessWidget {
     if (theme.platform.isKazeMobile && WorkspaceSurface.isCompact(context)) {
       return CustomScrollView(
         slivers: [
-          SliverAppBar.medium(
+          SliverAppBar(
+            centerTitle: false,
             title: Text(title),
             actions: actions,
             pinned: true,

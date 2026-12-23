@@ -1,7 +1,7 @@
+// Modified by Cedarflake for Kaze: share favorite actions with the desktop device list.
 import 'package:flutter/services.dart';
 import 'package:localsend_app/config/theme.dart';
 import 'package:localsend_app/gen/strings.g.dart';
-import 'package:localsend_app/model/persistence/favorite_device.dart';
 import 'package:localsend_app/pages/verify_page.dart';
 import 'package:localsend_app/provider/favorites_provider.dart';
 import 'package:localsend_app/util/favorites.dart';
@@ -14,9 +14,29 @@ import 'package:localsend_app/widget/dialogs/favorite_edit_dialog.dart';
 import 'package:localsend_app/widget/responsive_list_view.dart';
 import 'package:localsend_isolates/isolate.dart';
 import 'package:localsend_isolates/model/device.dart';
+import 'package:material_symbols_icons/symbols.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:refena_flutter/refena_flutter.dart';
 import 'package:routerino/routerino.dart';
+
+Future<void> toggleDeviceFavorite(BuildContext context, Device device) async {
+  final ref = context.ref;
+  final favoriteEntry = ref.read(favoritesProvider).findDevice(device);
+  if (favoriteEntry != null) {
+    final result = await showDialog<bool>(
+      context: context,
+      builder: (_) => FavoriteDeleteDialog(favoriteEntry),
+    );
+    if (result == true && context.mounted) {
+      await ref.redux(favoritesProvider).dispatchAsync(RemoveFavoriteAction(deviceFingerprint: device.fingerprint));
+    }
+  } else {
+    await showDialog(
+      context: context,
+      builder: (_) => FavoriteEditDialog(prefilledDevice: device),
+    );
+  }
+}
 
 /// Shows the general information of a discovered device, what is known about
 /// each direction of its channels, and the log of its retained observations.
@@ -37,6 +57,7 @@ class _DeviceDetailsPageState extends State<DeviceDetailsPage> with Refena {
     super.initState();
 
     ensureRef((ref) async {
+      if (ref.read(parentIsolateProvider).discovery == null) return;
       final logs = await ref
           .redux(parentIsolateProvider)
           .dispatchAsyncTakeResult(IsolateDiscoveryDeviceLogsAction(fingerprint: widget.device.fingerprint));
@@ -46,26 +67,38 @@ class _DeviceDetailsPageState extends State<DeviceDetailsPage> with Refena {
     });
   }
 
-  Future<void> _toggleFavorite(FavoriteDevice? favoriteEntry) async {
-    if (favoriteEntry != null) {
-      final result = await showDialog<bool>(
-        context: context,
-        builder: (_) => FavoriteDeleteDialog(favoriteEntry),
-      );
-      if (result == true) {
-        await ref.redux(favoritesProvider).dispatchAsync(RemoveFavoriteAction(deviceFingerprint: widget.device.fingerprint));
-      }
-    } else {
-      await showDialog(
-        context: context,
-        builder: (_) => FavoriteEditDialog(prefilledDevice: widget.device),
-      );
+  Future<void> _editNickname(String? nickname) async {
+    var name = nickname ?? '';
+    final result = await showDialog<String>(
+      context: context,
+      builder: (dialog) => AlertDialog(
+        title: Text(t.deviceDetailsPage.nickname),
+        scrollable: true,
+        content: TextFormField(
+          initialValue: name,
+          autofocus: true,
+          decoration: InputDecoration(hintText: widget.device.alias, helperText: t.deviceDetailsPage.nicknameHint, helperMaxLines: 4),
+          onChanged: (value) => name = value,
+          onFieldSubmitted: (value) => Navigator.pop(dialog, value),
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(dialog), child: Text(t.general.cancel)),
+          FilledButton(onPressed: () => Navigator.pop(dialog, name), child: Text(t.general.confirm)),
+        ],
+      ),
+    );
+    if (result != null && mounted) {
+      await ref.notifier(deviceNicknamesProvider).rename(widget.device.fingerprint, result);
     }
   }
 
   @override
   Widget build(BuildContext context) {
     final device = widget.device;
+    final nickname = ref.watch(deviceNicknamesProvider.select((names) => names[device.fingerprint]));
+    final name = nickname == null || nickname == device.alias
+        ? device.alias
+        : t.deviceDetailsPage.nameWithNickname(nickname: nickname, name: device.alias);
     final favoriteEntry = ref.watch(favoritesProvider).findDevice(device);
     final httpChannels = device.channels.whereType<HttpChannel>().toList();
     return Scaffold(
@@ -77,29 +110,43 @@ class _DeviceDetailsPageState extends State<DeviceDetailsPage> with Refena {
         children: [
           Row(
             mainAxisAlignment: MainAxisAlignment.center,
+            spacing: 12,
             children: [
-              BigButton(
-                icon: favoriteEntry != null ? Icons.favorite : Icons.favorite_border,
-                label: t.deviceDetailsPage.favorite,
-                filled: favoriteEntry != null,
-                width: 120,
-                onTap: () async => await _toggleFavorite(favoriteEntry),
+              Flexible(
+                child: BigButton(
+                  icon: Symbols.star_rounded,
+                  label: t.deviceDetailsPage.favorite,
+                  filled: favoriteEntry != null,
+                  width: 120,
+                  onTap: () => toggleDeviceFavorite(context, device),
+                ),
               ),
-              const SizedBox(width: 20),
-              BigButton(
-                icon: Icons.verified_user,
-                label: t.deviceDetailsPage.verify,
-                filled: false,
-                width: 120,
-                onTap: () async => await context.push(
-                  () => VerifyPage(
-                    fingerprint: CombinedFingerprint.load(context, device.fingerprint),
+              if (device.fingerprint.isNotEmpty)
+                Flexible(
+                  child: BigButton(
+                    icon: Symbols.edit_rounded,
+                    label: t.deviceDetailsPage.nickname,
+                    filled: false,
+                    width: 120,
+                    onTap: () => _editNickname(nickname),
+                  ),
+                ),
+              Flexible(
+                child: BigButton(
+                  icon: Symbols.verified_user_rounded,
+                  label: t.deviceDetailsPage.verify,
+                  filled: false,
+                  width: 120,
+                  onTap: () async => await context.push(
+                    () => VerifyPage(
+                      fingerprint: CombinedFingerprint.load(context, device.fingerprint),
+                    ),
                   ),
                 ),
               ),
             ],
           ),
-          const SizedBox(height: 30),
+          const SizedBox(height: 20),
           Table(
             columnWidths: const {
               0: IntrinsicColumnWidth(),
@@ -107,8 +154,8 @@ class _DeviceDetailsPageState extends State<DeviceDetailsPage> with Refena {
             },
             children: [
               for (final entry in {
-                t.deviceDetailsPage.info.name: device.alias,
-                t.deviceDetailsPage.info.version: t.deviceDetailsPage.info.protocol(version: device.version),
+                t.deviceDetailsPage.info.name: name,
+                if (device.version.isNotEmpty) t.deviceDetailsPage.info.version: t.deviceDetailsPage.info.protocol(version: device.version),
               }.entries)
                 TableRow(
                   children: [

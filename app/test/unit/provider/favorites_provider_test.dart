@@ -1,16 +1,47 @@
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:localsend_app/model/persistence/favorite_device.dart';
 import 'package:localsend_app/provider/favorites_provider.dart';
+import 'package:localsend_app/provider/persistence_provider.dart';
 import 'package:mockito/mockito.dart';
 import 'package:refena_flutter/refena_flutter.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../mocks.mocks.dart';
 
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
   late MockPersistenceService persistenceService;
 
   setUp(() {
     persistenceService = MockPersistenceService();
+  });
+
+  test('keeps local nicknames after unfavoriting and follows the system name until edited', () async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.linux;
+    addTearDown(() => debugDefaultTargetPlatformOverride = null);
+    final old = _createDevice('one', alias: 'Study').copyWith(customAlias: true);
+    SharedPreferences.setMockInitialValues({
+      'ls_security_context': '{}',
+      'ls_locale': 'en',
+      'ls_alias': 'Kaze Linux · B8C0',
+      'ls_favorites': [jsonEncode(old.toJson()), jsonEncode(_createDevice('two', fingerprint: 'two').toJson())],
+    });
+    Future<PersistenceService> load() => PersistenceService.initialize(supportsDynamicColors: false);
+    final service = await load();
+    expect(service.getAlias(), Platform.localHostname);
+    expect(service.getDeviceNicknames(), {'123': 'Study'});
+    await service.setFavorites([]);
+    await service.setAlias('Kaze Linux · 1234');
+    final restored = await load();
+    expect(restored.getAlias(), 'Kaze Linux · 1234');
+    expect(restored.getFavorites(), isEmpty);
+    expect(restored.getDeviceNicknames(), {'123': 'Study'});
+    await restored.setDeviceNicknames({});
+    expect((await load()).getDeviceNicknames(), isEmpty);
   });
 
   test('Should add a favorite device', () async {
