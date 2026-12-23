@@ -44,10 +44,6 @@ class ForegroundService {
     return result.future;
   }
 
-  static void returnToSource() {
-    if (_isSupported) FlutterForegroundTask.minimizeApp();
-  }
-
   /// Whether [updateNotification] would actually forward an update right now.
   /// Lets callers skip building a text that gets throttled away anyway.
   static bool get shouldUpdateNotification {

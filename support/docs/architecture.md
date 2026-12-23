@@ -53,8 +53,13 @@ target directory for Flutter builds.
   Only the share that opened the current sheet may dismiss it. Background completion must preserve
   any in-app draft. Android can return to the source once the foreground service starts.
   iOS keeps the sheet in Kaze while the transfer is in progress. On Android the shared
-  activity supports transparency on first launch and on subsequent intents. Only the share
-  sheet clears its backing surface. Never display an in-app draft behind an external share.
+  activity supports transparency on first launch and on subsequent intents. Keep selection
+  state through the sheet route's exit animation. On Android keep the surface transparent
+  until the task stops, or the return is declined or interrupted. Check ownership again
+  before showing the in-app draft.
+- Android content URI previews use the platform thumbnail queue, separate from the original
+  file stream. Scroll only requests nearby previews. Failed previews fall back to an icon
+  without changing the selected URI, file size or modification time.
 - Use the [transfer section](../../app/lib/widget/transfer_activity.dart) for native sends
   and accepted files. Desktop confirmations use a dialog and phone confirmations use a
   bottom sheet. Keep progress, destination and results inside the transfer workspace.

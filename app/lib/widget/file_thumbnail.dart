@@ -5,9 +5,9 @@ import 'dart:ui';
 import 'package:flutter/foundation.dart';
 import 'package:localsend_app/model/cross_file.dart';
 import 'package:localsend_app/util/file_type_ext.dart';
+import 'package:localsend_app/util/native/channel/android_channel.dart' show loadContentThumbnail;
 import 'package:localsend_isolates/model/file_type.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:uri_content/uri_content.dart';
 import 'package:wechat_assets_picker/wechat_assets_picker.dart';
 
 const double defaultThumbnailSize = 50;
@@ -93,11 +93,7 @@ class FilePathThumbnail extends StatelessWidget {
     if (path != null && fileType == FileType.image) {
       if (path!.startsWith('content://')) {
         thumbnail = Image(
-          image: ResizeImage.resizeIfNeeded(
-            64,
-            null,
-            _ContentUriImage(Uri.parse(path!)),
-          ),
+          image: _ContentUriImage(Uri.parse(path!)),
           errorBuilder: (_, _, _) => Padding(
             padding: const EdgeInsets.all(10),
             child: Icon(fileType.icon, size: 32),
@@ -217,7 +213,11 @@ class _ContentUriImage extends ImageProvider<Uri> {
   }
 
   Future<Codec> _loadAsync(Uri key, ImageDecoderCallback decode) async {
-    final bytes = await UriContent().from(key);
+    final bytes = await loadContentThumbnail(key);
+    if (bytes == null || bytes.isEmpty) {
+      PaintingBinding.instance.imageCache.evict(key);
+      throw StateError('Thumbnail unavailable');
+    }
     return decode(await ImmutableBuffer.fromUint8List(bytes));
   }
 }

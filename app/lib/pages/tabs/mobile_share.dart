@@ -88,13 +88,14 @@ class _SharePanelState extends State<_SharePanel> {
       _returning = false;
       return;
     }
-    Navigator.pop(context, true);
+    Navigator.pop(context);
   }
 
   @override
   Widget build(BuildContext context) {
     final vm = context.watch(sendTabVmProvider);
     final sessions = context.watch(sendProvider);
+    final maxListHeight = MediaQuery.sizeOf(context).height * .30;
     final selected = [
       for (final (index, file) in widget.files.indexed)
         if (!_excluded.contains(index)) file,
@@ -112,9 +113,10 @@ class _SharePanelState extends State<_SharePanel> {
           if (!_sending) TransferSectionHeader(title: t.sendTab.selection.pending, detail: _summary(selected), actions: const []),
           const SizedBox(height: 8),
           ConstrainedBox(
-            constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(context).height * .30),
+            constraints: BoxConstraints(maxHeight: maxListHeight),
             child: ListView.builder(
-              shrinkWrap: true,
+              shrinkWrap: widget.files.length * defaultThumbnailSize < maxListHeight,
+              scrollCacheExtent: const ScrollCacheExtent.pixels(80),
               primary: false,
               itemCount: widget.files.length,
               itemBuilder: (context, i) {

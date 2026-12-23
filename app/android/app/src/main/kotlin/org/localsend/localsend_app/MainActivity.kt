@@ -16,6 +16,7 @@ import android.os.Environment
 import android.provider.DocumentsContract
 import android.provider.Settings
 import android.webkit.MimeTypeMap
+import androidx.lifecycle.Lifecycle
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.android.FlutterActivityLaunchConfigs.BackgroundMode
 import io.flutter.embedding.engine.FlutterEngine
@@ -42,6 +43,7 @@ private const val API_LEVEL_ANDROID_17 = 37
 class MainActivity : FlutterActivity() {
     private var pendingResult: MethodChannel.Result? = null
     private var pendingPermissionResult: MethodChannel.Result? = null
+    private var pendingShareReturn: MethodChannel.Result? = null
 
     private val shares = AndroidShares()
 
@@ -62,7 +64,25 @@ class MainActivity : FlutterActivity() {
         if (!shares.accept(intent)) super.onNewIntent(intent)
     }
 
+    // moveTaskToBack can return while the translucent window is still on screen.
+    private fun completeShareReturn() {
+        pendingShareReturn?.success(null)
+        pendingShareReturn = null
+    }
+
+    override fun onStop() {
+        super.onStop()
+        completeShareReturn()
+    }
+
+    override fun onResume() {
+        super.onResume()
+        // The task can be brought back before it reaches onStop.
+        completeShareReturn()
+    }
+
     override fun onDestroy() {
+        completeShareReturn()
         shares.close()
         super.onDestroy()
     }
@@ -83,11 +103,20 @@ class MainActivity : FlutterActivity() {
         super.configureFlutterEngine(flutterEngine)
         EventChannel(flutterEngine.dartExecutor.binaryMessenger, "$CHANNEL/shares")
             .setStreamHandler(shares.handler(applicationContext))
+        registerContentThumbnails(flutterEngine.dartExecutor.binaryMessenger, "$CHANNEL/thumbnails", applicationContext.contentResolver)
         MethodChannel(
             flutterEngine.dartExecutor.binaryMessenger,
             CHANNEL
         ).setMethodCallHandler { call, result ->
             when (call.method) {
+                "returnFromShare" -> {
+                    if (pendingShareReturn == null && lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED) && moveTaskToBack(true)) {
+                        pendingShareReturn = result
+                    } else {
+                        result.success(null)
+                    }
+                }
+
                 "pickDirectory" -> {
                     pendingResult = result
                     openDirectoryPicker(onlyPath = false)

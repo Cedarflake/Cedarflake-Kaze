@@ -6,6 +6,7 @@ import 'package:logging/logging.dart';
 part 'android_channel.mapper.dart';
 
 const _methodChannel = MethodChannel('org.localsend.localsend_app/localsend');
+const _thumbnailChannel = MethodChannel('org.localsend.localsend_app/localsend/thumbnails');
 final _logger = Logger('AndroidSaf');
 
 /// From Android 10 and above, we need to use the Storage Access Framework (SAF) to access files due to the scoped storage.
@@ -13,6 +14,8 @@ final _logger = Logger('AndroidSaf');
 /// We implemented our own algorithm to build encode and decode content URIs.
 /// Older versions might also work but the encoded content URI is not guaranteed to work with our algorithm.
 const contentUriMinSdk = 27;
+
+Future<Uint8List?> loadContentThumbnail(Uri uri) => _thumbnailChannel.invokeMethod<Uint8List>('loadThumbnail', uri.toString());
 
 Future<PickDirectoryResult?> pickDirectoryAndroid() async {
   final result = await _methodChannel.invokeMethod<Map>('pickDirectory');
@@ -90,6 +93,15 @@ class AndroidShare {
     return const EventChannel(
       'org.localsend.localsend_app/localsend/shares',
     ).receiveBroadcastStream().map((data) => AndroidShare.fromMap(data as Map<Object?, Object?>));
+  }
+
+  /// Keep the outgoing window transparent until Android has hidden the task.
+  static Future<void> returnToSource() async {
+    try {
+      await _methodChannel.invokeMethod<void>('returnFromShare');
+    } on PlatformException catch (e) {
+      _logger.warning('Could not return to the sharing app', e);
+    }
   }
 }
 

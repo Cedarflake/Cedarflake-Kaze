@@ -1181,8 +1181,106 @@ void main() {
     expect(ref.read(selectedSendingFilesProvider), isEmpty);
   });
 
+  testWidgets('the device picker keeps its recipient until the last dismissal frame', (tester) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(390, 844);
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(workspaceFixture(defaultTargetPlatform, []));
+    await tester.pumpAndSettle();
+    final sheet = find.byType(BottomSheet);
+    final heading = find.descendant(
+      of: sheet,
+      matching: find.text(t.sendTab.sendTo(device: _peer.alias)),
+    );
+    await tester.tap(find.text(_peer.alias));
+    await tester.pumpAndSettle();
+    expect(heading, findsOneWidget);
+    await tester.tapAt(const Offset(12, 12));
+    await tester.pump();
+    for (var frame = 0; frame < 30 && sheet.evaluate().isNotEmpty; frame++) {
+      expect(heading, findsOneWidget, reason: 'dismissal frame $frame');
+      await tester.pump(const Duration(milliseconds: 16));
+    }
+    expect(sheet, findsNothing);
+    await tester.tap(find.text(t.sendTab.mobile.chooseContent));
+    await tester.pumpAndSettle();
+    expect(heading, findsNothing);
+    expect(find.descendant(of: sheet, matching: find.text(t.sendTab.mobile.chooseContent)), findsOneWidget);
+  }, variant: phones);
+
+  testWidgets('dismissing an Android share never reveals the draft while returning to the source', (tester) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(390, 844);
+    addTearDown(tester.view.reset);
+    const channel = MethodChannel('org.localsend.localsend_app/localsend');
+    final hidden = Completer<void>();
+    final calls = <String>[];
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(channel, (call) async {
+      calls.add(call.method);
+      await hidden.future;
+      return null;
+    });
+    await tester.pumpWidget(workspaceFixture(TargetPlatform.android, [], liveSelection: true));
+    await tester.pumpAndSettle();
+    final ref = tester.element(find.byType(TransferWorkspace)).ref;
+    ref.redux(selectedSendingFilesProvider).dispatch(AddMessageAction(message: 'private draft'));
+    await ref.global.dispatchAsync(HandleAndroidShareAction(AndroidShare.fromMap({'text': 'photo', 'files': [], 'skipped': 0})));
+    await tester.pumpAndSettle();
+    await tester.binding.handlePopRoute();
+    await tester.pump();
+    for (var frame = 0; frame < 30; frame++) {
+      expect(find.byType(TransferAppBar), findsNothing, reason: 'dismissal frame $frame');
+      expect(find.text('private draft'), findsNothing);
+      if (find.byType(BottomSheet).evaluate().isNotEmpty) expect(calls, isEmpty);
+      await tester.pump(const Duration(milliseconds: 16));
+    }
+    expect(find.byType(BottomSheet), findsNothing);
+    expect(calls, ['returnFromShare']);
+    hidden.complete();
+    await tester.pumpAndSettle();
+    expect(find.text('private draft'), findsOneWidget);
+    expect(ref.read(homePageControllerProvider).sharedFiles, isNull);
+  });
+
+  testWidgets('a late Android window callback cannot close a new share with motion disabled', (tester) async {
+    const channel = MethodChannel('org.localsend.localsend_app/localsend');
+    final returning = Completer<void>();
+    var returns = 0;
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(channel, (call) async {
+      if (returns++ == 0) await returning.future;
+      return null;
+    });
+    await tester.pumpWidget(workspaceFixture(TargetPlatform.android, [], animations: false));
+    await tester.pumpAndSettle();
+    final ref = tester.element(find.byType(TransferWorkspace)).ref;
+    Future<void> share(String text) async {
+      await ref.global.dispatchAsync(HandleAndroidShareAction(AndroidShare.fromMap({'text': text, 'files': [], 'skipped': 0})));
+      await tester.pumpAndSettle();
+    }
+
+    await share('first');
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(returns, 1);
+    await share('replacement');
+    returning.complete();
+    await tester.pumpAndSettle();
+    expect(find.text('replacement'), findsOneWidget);
+    expect(find.byType(TransferAppBar), findsNothing);
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(returns, 2);
+    expect(ref.read(homePageControllerProvider).sharedFiles, isNull);
+  });
+
   testWidgets('a new share replaces only the external batch and Back keeps the in-app draft', (tester) async {
     final platform = defaultTargetPlatform;
+    const channel = MethodChannel('org.localsend.localsend_app/localsend');
+    final calls = <String>[];
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(channel, (call) async {
+      calls.add(call.method);
+      return null;
+    });
     tester.view.devicePixelRatio = 1;
     tester.view.physicalSize = const Size(390, 844);
     addTearDown(tester.view.reset);
@@ -1204,6 +1302,7 @@ void main() {
     }
     await tester.binding.handlePopRoute();
     await tester.pumpAndSettle();
+    expect(calls, [if (platform == TargetPlatform.android) 'returnFromShare']);
     expect(ref.read(homePageControllerProvider).sharedFiles, isNull);
     expect(find.byType(BottomSheet), findsNothing);
     expect(String.fromCharCodes(ref.read(selectedSendingFilesProvider).single.bytes!), 'private draft');
@@ -1261,6 +1360,68 @@ void main() {
     expect(ref.read(selectedSendingFilesProvider).map((file) => file.name), ['notes.txt', 'Project/test.pdf']);
   });
 
+  testWidgets('a large Android share stays scrollable and selectable while thumbnails are pending', (tester) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(390, 844);
+    addTearDown(tester.view.reset);
+    const channel = MethodChannel('org.localsend.localsend_app/localsend/thumbnails');
+    final preview = File('assets/img/logo-128.png').readAsBytesSync();
+    final requests = <String>[];
+    final thumbnails = Completer<void>();
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(channel, (call) async {
+      expect(call.method, 'loadThumbnail');
+      requests.add(call.arguments as String);
+      await thumbnails.future;
+      return call.arguments == 'content://media/photos/0' ? null : preview;
+    });
+    final sender = _PhoneSender();
+    await tester.pumpWidget(workspaceFixture(TargetPlatform.android, [], liveSelection: true, sender: sender));
+    await tester.pumpAndSettle();
+    final ref = tester.element(find.byType(TransferWorkspace)).ref;
+    final batch = AndroidShare.fromMap({
+      'skipped': 0,
+      'files': [
+        for (var i = 0; i < 100; i++) {..._document, 'uri': 'content://media/photos/$i', 'name': 'photo-$i.jpg', 'size': 8000000},
+      ],
+    });
+    await ref.global.dispatchAsync(HandleAndroidShareAction(batch));
+    await tester.pumpAndSettle();
+    expect(requests.first, 'content://media/photos/0');
+    final initialRequests = requests.length;
+    expect(initialRequests, lessThan(10));
+    await tester.tap(find.byKey(const ValueKey('shared-file-0')));
+    await tester.pumpAndSettle();
+    expect(requests.where((uri) => uri == 'content://media/photos/0'), hasLength(1));
+    final list = find.ancestor(of: find.byType(CheckboxListTile).first, matching: find.byType(ListView)).first;
+    await tester.drag(list, const Offset(0, -640));
+    await tester.pumpAndSettle();
+    expect(find.text('photo-0.jpg'), findsNothing);
+    expect(requests.length, greaterThan(initialRequests));
+    expect(requests, isNot(contains('content://media/photos/99')));
+    thumbnails.complete();
+    await tester.pumpAndSettle();
+    final visiblePreview = find.descendant(
+      of: find.byType(CheckboxListTile).hitTestable(),
+      matching: find.byWidgetPredicate((widget) => widget is RawImage && widget.image != null),
+    );
+    for (var i = 0; i < 20 && visiblePreview.evaluate().isEmpty; i++) {
+      await tester.runAsync(() => Future<void>.delayed(Duration.zero));
+      await tester.pump();
+    }
+    expect(visiblePreview, findsWidgets);
+    await tester.tap(find.text(_peer.alias));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(t.sendTab.sendTo(device: _peer.alias)));
+    await tester.pumpAndSettle();
+    final sent = sender.batches['peer']!;
+    expect(sent, hasLength(99));
+    expect(sent.first.path, 'content://media/photos/1');
+    expect(sent.first.size, 8000000);
+    expect(sent.first.lastModified, _timestamp);
+    sender.respond('peer', SessionStatus.declined);
+    await tester.pumpAndSettle();
+  });
+
   testWidgets('sharing sends only checked items to both targets and stays visible on refusal', (tester) async {
     tester.view.devicePixelRatio = 1;
     tester.view.physicalSize = const Size(390, 844);
@@ -1316,9 +1477,9 @@ void main() {
     tester.view.devicePixelRatio = 1;
     tester.view.physicalSize = const Size(390, 844);
     addTearDown(tester.view.reset);
-    const service = MethodChannel('flutter_foreground_task/methods');
+    const channel = MethodChannel('org.localsend.localsend_app/localsend');
     final calls = <String>[];
-    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(service, (call) async {
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(channel, (call) async {
       calls.add(call.method);
       return null;
     });
@@ -1340,7 +1501,7 @@ void main() {
     expect(find.byType(BottomSheet), findsOneWidget);
     sender.respond('peer', SessionStatus.finished);
     await tester.pumpAndSettle();
-    expect(calls, ['minimizeApp']);
+    expect(calls, ['returnFromShare']);
     expect(find.byType(BottomSheet), findsNothing);
     expect(ref.read(homePageControllerProvider).sharedFiles, isNull);
   });

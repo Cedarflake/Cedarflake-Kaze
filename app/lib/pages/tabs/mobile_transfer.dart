@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:io' show Platform;
 import 'dart:math' as math;
 
 import 'package:localsend_app/gen/strings.g.dart';
@@ -18,6 +17,7 @@ import 'package:localsend_app/provider/network/send_provider.dart';
 import 'package:localsend_app/provider/selection/selected_sending_files_provider.dart';
 import 'package:localsend_app/util/favorites.dart';
 import 'package:localsend_app/util/message_preview.dart';
+import 'package:localsend_app/util/native/channel/android_channel.dart' show AndroidShare;
 import 'package:localsend_app/util/native/file_picker.dart';
 import 'package:localsend_app/widget/animations/kaze_motion.dart';
 import 'package:localsend_app/widget/dialogs/address_input_dialog.dart';
@@ -47,14 +47,23 @@ String _summary(List<CrossFile> files) {
 
 String _fileLabel(CrossFile file) => file.fileType == FileType.text && file.bytes != null ? createMessageLabel(file.bytes!) : file.name;
 
-Future<T?> _sheet<T>(BuildContext context, Widget child) => showModalBottomSheet<T>(
-  context: context,
-  useSafeArea: true,
-  isScrollControlled: true,
-  showDragHandle: true,
-  sheetAnimationStyle: KazeMotion.reduced(context) ? AnimationStyle.noAnimation : null,
-  builder: (_) => SafeArea(top: false, child: child),
-);
+Future<T?> _sheet<T>(BuildContext context, Widget child) async {
+  // A pop resolves before the exit animation. Keep the sheet's inputs until its overlay is gone.
+  Future<T?>? dismissed;
+  final result = await showModalBottomSheet<T>(
+    context: context,
+    useSafeArea: true,
+    isScrollControlled: true,
+    showDragHandle: true,
+    sheetAnimationStyle: KazeMotion.reduced(context) ? AnimationStyle.noAnimation : null,
+    builder: (context) {
+      dismissed ??= ModalRoute.of<T>(context)?.completed;
+      return SafeArea(top: false, child: child);
+    },
+  );
+  await dismissed;
+  return result;
+}
 
 Future<void> _pick(BuildContext context, FilePickerOption option) => context.global.dispatchAsync(PickFileAction(option: option, context: context));
 
@@ -88,15 +97,20 @@ class _MobileDevicesPageState extends State<MobileDevicesPage> {
     }
   }
 
+  bool _ownsShare(List<CrossFile> files) => identical(context.read(homePageControllerProvider).sharedFiles, files);
+
   Future<void> _showShare(List<CrossFile> files) async {
-    if (!mounted || !identical(context.read(homePageControllerProvider).sharedFiles, files)) return;
+    if (!mounted || !_ownsShare(files)) return;
     final navigator = Navigator.of(context);
     // Only dismiss pickers owned by the nested phone navigator.
     navigator.popUntil((route) => route.isFirst);
-    final sent = await _sheet<bool>(context, _SharePanel(files: files));
-    if (!mounted || !identical(context.read(homePageControllerProvider).sharedFiles, files)) return;
+    await _sheet<void>(context, _SharePanel(files: files));
+    if (!mounted || !_ownsShare(files)) return;
+    if (Theme.of(context).platform == TargetPlatform.android && !Navigator.of(context, rootNavigator: true).canPop()) {
+      await AndroidShare.returnToSource();
+      if (!mounted || !_ownsShare(files)) return;
+    }
     _presented = null;
-    if ((sent == true || Platform.isAndroid) && !Navigator.of(context, rootNavigator: true).canPop()) ForegroundService.returnToSource();
     context.read(homePageControllerProvider).changeTab(HomeTab.send);
   }
 
