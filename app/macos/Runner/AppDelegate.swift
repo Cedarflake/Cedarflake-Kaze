@@ -67,7 +67,7 @@ class AppDelegate: FlutterAppDelegate {
         sendPendingItemsToFlutter()
     }
     
-    private func setDockIcon(icon: DockIcon) {
+    @MainActor private func setDockIcon(icon: DockIcon) {
         DockProgress.resetProgress()
         switch icon {
         case .regular:
