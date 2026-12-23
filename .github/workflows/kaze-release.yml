@@ -289,6 +289,18 @@ jobs:
             lipo "$bundle/$executable" -verify_arch arm64
             test ! -f "$bundle/embedded.mobileprovision"
           done
+      - name: Verify the iOS app and share extension versions in the IPA
+        if: matrix.platform == 'ios' && !inputs.package_tag
+        run: |
+          set -euo pipefail
+          expected=$(sed -n 's/^version: //p' app/pubspec.yaml)
+          app="$RUNNER_TEMP/check-ios/Payload/Runner.app"
+          for bundle in "$app" "$app/PlugIns/ShareExtension.appex"; do
+            version=$(plutil -extract CFBundleShortVersionString raw "$bundle/Info.plist")
+            build=$(plutil -extract CFBundleVersion raw "$bundle/Info.plist")
+            echo "$(basename "$bundle") $version+$build"
+            test "$version+$build" = "$expected"
+          done
       - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
         with:
           name: kaze-host-${{ matrix.platform }}
