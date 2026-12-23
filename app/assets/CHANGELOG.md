@@ -1,3 +1,10 @@
+# Cedarflake Kaze 0.1.0-alpha.3
+
+- Follow progress in the transfer workspace and open the destination folder from the device row.
+- Review incoming files, messages and links without leaving the workspace. Return to your previous selection when finished.
+- Share from another Android app with the original app visible behind the Kaze sheet.
+- Find Kaze in File Explorer under **Send to**.
+
 # Cedarflake Kaze 0.1.0-alpha.2
 
 - Resize, maximize and restore the desktop window while keeping nearby devices and selected files side by side.

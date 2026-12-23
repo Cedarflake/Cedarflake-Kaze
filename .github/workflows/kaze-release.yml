@@ -8,6 +8,10 @@ on:
         type: boolean
         required: true
         default: false
+      macos_intel:
+        description: Use the Intel runner pool for the universal macOS build
+        type: boolean
+        default: false
       package_tag:
         description: Rebuild just the Mac, Linux and iOS archives for an existing tag (artifacts only)
         type: string
@@ -22,7 +26,7 @@ concurrency:
   cancel-in-progress: false
 
 env:
-  VERSION: '0.1.0-alpha.2'
+  VERSION: '0.1.0-alpha.3'
   FLUTTER_SUPPRESS_ANALYTICS: 'true'
 
 jobs:
@@ -173,6 +177,7 @@ jobs:
     if: github.repository == 'Cedarflake/Cedarflake-Kaze' && github.ref == 'refs/heads/main'
     uses: ./.github/workflows/kaze-macos.yml
     with:
+      intel: ${{ inputs.macos_intel }}
       source: ${{ inputs.package_tag && format('refs/tags/{0}', inputs.package_tag) || github.sha }}
 
   host-check:

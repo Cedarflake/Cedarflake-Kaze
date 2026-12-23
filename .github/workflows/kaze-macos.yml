@@ -3,6 +3,10 @@ name: Kaze macOS
 on:
   workflow_call:
     inputs:
+      intel:
+        description: Use the Intel runner pool for the universal build
+        type: boolean
+        default: false
       source:
         description: Release commit or existing tag to package
         type: string
