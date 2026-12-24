@@ -4,12 +4,6 @@ Future<void> _scan(BuildContext context) async {
   await context.redux(nearbyDevicesProvider).dispatchAsync(RefreshDevicesAction(StartSmartScan()));
 }
 
-Widget _scanButton(BuildContext context) => IconButton(
-  tooltip: t.sendTab.scan,
-  onPressed: () => _scan(context),
-  icon: const Icon(Symbols.sync_rounded),
-);
-
 class _Recipients extends ValueNotifier<List<Device>> {
   _Recipients() : super(const []);
 
@@ -17,6 +11,13 @@ class _Recipients extends ValueNotifier<List<Device>> {
 
   void toggle(Device device) {
     value = contains(device) ? value.where((d) => d.fingerprint != device.fingerprint).toList() : [...value, device];
+  }
+
+  void select(Device device) {
+    value = [
+      for (final current in value) current.fingerprint == device.fingerprint ? device : current,
+      if (!contains(device)) device,
+    ];
   }
 
   List<Device> available(SendTabVm vm) {
@@ -53,6 +54,10 @@ Future<Device?> _newDevice(BuildContext context) async {
     ),
   );
   if (!context.mounted) return null;
+  return _deviceAction(context, choice);
+}
+
+Future<Device?> _deviceAction(BuildContext context, _DeviceAction? choice) async {
   switch (choice) {
     case _DeviceAction.favorite:
       return showDialog<Device?>(context: context, animationStyle: KazeMotion.modal(context), builder: (_) => const FavoritesDialog());
@@ -74,6 +79,41 @@ Future<Device?> _newDevice(BuildContext context) async {
 
 void _deviceDetails(BuildContext context, Device device) {
   unawaited(Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => DeviceDetailsPage(device: device))));
+}
+
+class _TabletDevices extends StatelessWidget {
+  const _TabletDevices({required this.vm, required this.targets, required this.busy, required this.scanButton, required this.onConnect});
+
+  final SendTabVm vm;
+  final _Recipients targets;
+  final bool busy;
+  final Widget scanButton;
+  final ValueChanged<_DeviceAction> onConnect;
+
+  @override
+  Widget build(BuildContext context) => ValueListenableBuilder(
+    valueListenable: targets,
+    builder: (context, _, _) => TransferDevicePane(
+      vm: vm,
+      devices: targets.available(vm),
+      busy: busy,
+      scanButton: scanButton,
+      onRefresh: () => _scan(context),
+      onFavorites: () => onConnect(_DeviceAction.favorite),
+      onAddress: () => onConnect(_DeviceAction.address),
+      deviceTile: (device) => DeviceListTile(
+        device: device,
+        nameOverride: deviceLabel(device, vm.nicknames[device.fingerprint]),
+        flat: true,
+        selectOnTap: true,
+        isFavorite: vm.favoriteDevices.containsDevice(device),
+        onFavoriteTap: () => toggleDeviceFavorite(context, device),
+        checked: targets.contains(device),
+        onTap: busy ? null : () => targets.toggle(device),
+        onDetailsTap: () => _deviceDetails(context, device),
+      ),
+    ),
+  );
 }
 
 class _ChooseRecipients extends StatelessWidget {
@@ -99,8 +139,7 @@ class _ChooseRecipients extends StatelessWidget {
 }
 
 class _DeviceChoices extends StatelessWidget {
-  const _DeviceChoices({required this.vm, required this.targets, this.onPick, this.inPane = false, this.enabled = true});
-  final bool inPane;
+  const _DeviceChoices({required this.vm, required this.targets, this.onPick, this.enabled = true});
   final bool enabled;
   final SendTabVm vm;
   final _Recipients targets;
@@ -152,30 +191,23 @@ class _DeviceChoices extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Padding(
-              padding: inPane ? const EdgeInsets.symmetric(horizontal: 12) : EdgeInsets.zero,
-              child: TransferSectionHeader(
-                title: composing || (inPane && vm.selectedFiles.isEmpty) ? t.sendTab.nearbyDevices : labels.to,
-                titleMaxLines: !composing && WorkspaceSurface.hasCompactHeight(context) ? 1 : null,
-                actions: [add],
-              ),
+            TransferSectionHeader(
+              title: composing ? t.sendTab.nearbyDevices : labels.to,
+              titleMaxLines: !composing && WorkspaceSurface.hasCompactHeight(context) ? 1 : null,
+              actions: [add],
             ),
             if (devices.isEmpty && initialScan)
               SizedBox(height: 80, child: LoadingContent(semanticsLabel: t.sendTab.scanning))
             else if (devices.isEmpty)
               Padding(padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 16), child: empty())
-            else if (composing || inPane)
+            else if (composing)
               for (final device in devices)
                 DeviceListTile(
                   device: device,
-                  nameOverride: inPane ? deviceLabel(device, vm.nicknames[device.fingerprint]) : vm.displayName(device),
+                  nameOverride: vm.displayName(device),
                   flat: true,
-                  compact: !inPane,
-                  selectOnTap: inPane,
+                  compact: true,
                   isFavorite: vm.favoriteDevices.containsDevice(device),
-                  onFavoriteTap: inPane ? () => toggleDeviceFavorite(context, device) : null,
-                  checked: inPane ? targets.contains(device) : null,
-                  onTap: inPane && enabled ? () => targets.toggle(device) : null,
                   onDetailsTap: () => _deviceDetails(context, device),
                 )
             else

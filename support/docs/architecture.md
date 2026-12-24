@@ -69,8 +69,10 @@ target directory for Flutter builds.
   Show nested filenames above their relative folder, leaving wire paths and message text intact.
 - On the single-pane mobile home screen a device row opens details. Single-pane drafts and
   system shares already show recipient avatars inline. Keep Send disabled there until a recipient is selected.
-  In two-pane layouts the row and the checkbox toggle selection. The star and the info button
-  act independently and never select a recipient. Show the IP below the label when available.
+  Desktop and two-pane tablet layouts share [the device pane](../../app/lib/pages/tabs/transfer_device_pane.dart).
+  Group online favorites first. The header star opens all favorites. Picking a favorite adds
+  it to the current selection and never sends or deselects it. The row and checkbox toggle
+  selection. The row star and info button never select a recipient. Show the IP below the label when available.
   Center a lone label at the same row height. With no recipient selected, Send opens the horizontal
   avatar picker in a bottom sheet on tablets and a dialog on desktop.
   Keep edits local until confirmation. Dismiss the picker if the draft changes or a transfer starts.

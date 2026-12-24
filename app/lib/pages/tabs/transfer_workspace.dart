@@ -8,12 +8,11 @@ import 'package:localsend_app/pages/home_page.dart';
 import 'package:localsend_app/pages/home_page_controller.dart';
 import 'package:localsend_app/pages/tabs/mobile_transfer.dart';
 import 'package:localsend_app/pages/tabs/send_tab_vm.dart';
-import 'package:localsend_app/pages/troubleshoot_page.dart';
+import 'package:localsend_app/pages/tabs/transfer_device_pane.dart';
 import 'package:localsend_app/provider/network/send_provider.dart';
 import 'package:localsend_app/provider/receive_history_provider.dart';
 import 'package:localsend_app/provider/selection/desktop_recipient_provider.dart';
 import 'package:localsend_app/provider/selection/selected_sending_files_provider.dart';
-import 'package:localsend_app/util/favorites.dart';
 import 'package:localsend_app/util/file_type_ext.dart';
 import 'package:localsend_app/util/message_preview.dart';
 import 'package:localsend_app/util/native/file_picker.dart';
@@ -23,7 +22,6 @@ import 'package:localsend_app/widget/animations/kaze_motion.dart';
 import 'package:localsend_app/widget/dialogs/message_input_dialog.dart';
 import 'package:localsend_app/widget/dialogs/recipient_picker.dart';
 import 'package:localsend_app/widget/file_thumbnail.dart';
-import 'package:localsend_app/widget/loading_content.dart';
 import 'package:localsend_app/widget/transfer_activity.dart';
 import 'package:localsend_app/widget/transfer_controls.dart';
 import 'package:localsend_app/widget/workspace_surface.dart';
@@ -34,7 +32,6 @@ import 'package:material_symbols_icons/symbols.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as p;
 import 'package:refena_flutter/refena_flutter.dart';
-import 'package:routerino/routerino.dart';
 
 class TransferWorkspace extends StatelessWidget {
   final SendTabVm vm;
@@ -56,7 +53,7 @@ class TransferWorkspace extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (Theme.of(context).platform.isKazeMobile) {
-      return MobileDevicesPage(vm: vm);
+      return MobileDevicesPage(vm: vm, scanButton: scanButton);
     }
     final selected = vm.selectedFiles.isNotEmpty;
     final receiving = workspaceReceiveSession(context);
@@ -107,123 +104,15 @@ class TransferWorkspace extends StatelessWidget {
     );
 
     return TransferPanes(
-      devices: Column(
-        children: [
-          Expanded(
-            child: ListView(
-              padding: const EdgeInsets.fromLTRB(8, 12, 8, 16),
-              children: [
-                _devices(context, busy: busy),
-              ],
-            ),
-          ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(8, 0, 20, 12),
-            child: _deviceTools(context, busy: busy),
-          ),
-        ],
+      devices: TransferDevicePane(
+        vm: vm,
+        busy: busy,
+        deviceTile: deviceTile,
+        scanButton: scanButton,
+        onFavorites: () => vm.onTapFavorite(context),
+        onAddress: () => vm.onTapAddress(context),
       ),
       content: content,
-    );
-  }
-
-  Widget _deviceTools(BuildContext context, {required bool busy}) {
-    return Row(
-      children: [
-        Expanded(
-          child: Align(
-            alignment: AlignmentDirectional.centerStart,
-            child: TextButton.icon(
-              onPressed: busy ? null : () => vm.onTapAddress(context),
-              icon: const Icon(Symbols.add_rounded),
-              label: Text(t.sendTab.connectByIp, overflow: TextOverflow.ellipsis),
-            ),
-          ),
-        ),
-        IconButton(
-          tooltip: t.troubleshootPage.title,
-          onPressed: () => context.push(() => const TroubleshootPage()),
-          icon: const Icon(Symbols.help_rounded, size: 22),
-        ),
-      ],
-    );
-  }
-
-  Widget _devices(BuildContext context, {required bool busy}) {
-    final theme = Theme.of(context);
-    final colors = theme.colorScheme;
-    final favorites = vm.nearbyDevices.where(vm.favoriteDevices.containsDevice).toList();
-    final others = vm.nearbyDevices.where((device) => !vm.favoriteDevices.containsDevice(device)).toList();
-    Widget heading(String label) => Padding(
-      padding: const EdgeInsets.fromLTRB(12, 8, 12, 6),
-      child: Text(label, style: theme.textTheme.labelLarge?.copyWith(color: colors.primary)),
-    );
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 12),
-          child: TransferSectionHeader(
-            title: busy || vm.selectedFiles.isEmpty ? t.sendTab.nearbyDevices : t.sendTab.chooseDevice,
-            actions: [
-              IconButton(
-                tooltip: t.dialogs.favoriteDialog.title,
-                icon: const Icon(Symbols.star_rounded),
-                onPressed: busy ? null : () => vm.onTapFavorite(context),
-              ),
-              scanButton,
-            ],
-          ),
-        ),
-        const SizedBox(height: 12),
-        if (favorites.isNotEmpty) ...[
-          heading(t.dialogs.favoriteDialog.title),
-          ...favorites.map(deviceTile),
-          if (others.isNotEmpty) heading(t.sendTab.nearbyDevices),
-        ],
-        ...others.map(deviceTile),
-        if (vm.nearbyDevices.isEmpty) ...[
-          const SizedBox(height: 72),
-          if (context.watch(transferStartupProvider) != TransferStartup.ready)
-            SizedBox(height: 80, child: LoadingContent(semanticsLabel: t.sendTab.scanning))
-          else
-            _TransferPlaceholder(icon: Symbols.devices_rounded, title: t.sendTab.noDevices, hint: t.sendTab.help),
-          const SizedBox(height: 16),
-        ],
-      ],
-    );
-  }
-}
-
-class _TransferPlaceholder extends StatelessWidget {
-  const _TransferPlaceholder({required this.icon, required this.title, required this.hint});
-
-  final IconData icon;
-  final String title;
-  final String hint;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final colors = theme.colorScheme;
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        CircleAvatar(
-          radius: 32,
-          backgroundColor: colors.surfaceContainerHigh,
-          foregroundColor: colors.onSurfaceVariant,
-          child: Icon(icon, size: 30),
-        ),
-        const SizedBox(height: 16),
-        Text(title, textAlign: TextAlign.center, style: theme.textTheme.titleMedium),
-        const SizedBox(height: 8),
-        Text(
-          hint,
-          textAlign: TextAlign.center,
-          style: theme.textTheme.bodyMedium?.copyWith(color: colors.onSurfaceVariant),
-        ),
-      ],
     );
   }
 }
@@ -438,7 +327,7 @@ class _DesktopActivity extends StatelessWidget {
         child: Padding(
           padding: const EdgeInsets.symmetric(vertical: 24),
           child: Center(
-            child: _TransferPlaceholder(
+            child: TransferPlaceholder(
               icon: Symbols.outbox_rounded,
               title: t.sendTab.selection.empty,
               hint: t.sendTab.selection.pasteHint,

@@ -9,6 +9,7 @@ import 'package:localsend_app/pages/home_page.dart';
 import 'package:localsend_app/pages/home_page_controller.dart';
 import 'package:localsend_app/pages/tabs/receive_tab.dart';
 import 'package:localsend_app/pages/tabs/send_tab_vm.dart';
+import 'package:localsend_app/pages/tabs/transfer_device_pane.dart';
 import 'package:localsend_app/pages/troubleshoot_page.dart';
 import 'package:localsend_app/pages/web_share_page.dart';
 import 'package:localsend_app/provider/network/nearby_devices_provider.dart';
@@ -57,9 +58,10 @@ String _fileLabel(CrossFile file) => file.fileType == FileType.text && file.byte
 Future<void> _pick(BuildContext context, FilePickerOption option) => context.global.dispatchAsync(PickFileAction(option: option, context: context));
 
 class MobileDevicesPage extends StatefulWidget {
-  const MobileDevicesPage({required this.vm, super.key});
+  const MobileDevicesPage({required this.vm, required this.scanButton, super.key});
 
   final SendTabVm vm;
+  final Widget scanButton;
 
   @override
   State<MobileDevicesPage> createState() => _MobileDevicesPageState();
@@ -133,6 +135,14 @@ class _MobileDevicesPageState extends State<MobileDevicesPage> {
     context.read(homePageControllerProvider).changeTab(HomeTab.send);
   }
 
+  // A dialog can outlive the tablet pane when the window switches to one column.
+  Future<void> _connect(_DeviceAction action) async {
+    final device = await _deviceAction(context, action);
+    if (!mounted || device == null || _busy || context.read(homePageControllerProvider).sharedFiles != null) return;
+    await context.redux(nearbyDevicesProvider).dispatchAsync(RegisterDeviceAction(device));
+    if (mounted && !_busy && context.read(homePageControllerProvider).sharedFiles == null) _targets.select(device);
+  }
+
   Future<void> _openPicker() async {
     final confirmed = await showTransferSheet<bool>(context, _ContentSheet(targets: _targets));
     if (!mounted) return;
@@ -170,7 +180,7 @@ class _MobileDevicesPageState extends State<MobileDevicesPage> {
     if (_busy || files.isEmpty) return;
     if (_targets.value.isEmpty) {
       if (!WorkspaceSurface.usesTwoPanes(context)) return;
-      final picked = await chooseRecipients(context, files: files, scanButton: _scanButton(context));
+      final picked = await chooseRecipients(context, files: files, scanButton: widget.scanButton);
       if (!mounted || picked == null || _busy || !identical(context.read(sendTabVmProvider).selectedFiles, files)) return;
       _targets.value = picked;
     }
@@ -210,8 +220,7 @@ class _MobileDevicesPageState extends State<MobileDevicesPage> {
     final devices = _DeviceChoices(
       targets: _targets,
       vm: widget.vm,
-      onPick: !split && files.isEmpty ? _openPicker : null,
-      inPane: split,
+      onPick: files.isEmpty ? _openPicker : null,
       enabled: idle && !_busy,
     );
     final header = _DraftHeader(files: files, onAdd: _openPicker, onClear: _clearDraft);
@@ -343,14 +352,12 @@ class _MobileDevicesPageState extends State<MobileDevicesPage> {
               top: false,
               child: split
                   ? TransferPanes(
-                      devices: RefreshIndicator(
-                        onRefresh: () => _scan(context),
-                        child: ListView(
-                          primary: false,
-                          physics: const AlwaysScrollableScrollPhysics(),
-                          padding: const EdgeInsets.fromLTRB(8, 12, 8, 16),
-                          children: [devices],
-                        ),
+                      devices: _TabletDevices(
+                        vm: widget.vm,
+                        targets: _targets,
+                        busy: !idle || _busy,
+                        scanButton: widget.scanButton,
+                        onConnect: _connect,
                       ),
                       content: Padding(
                         padding: EdgeInsets.only(top: draft ? 12 : 0),

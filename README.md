@@ -26,7 +26,7 @@ The folder applies to the next batch of files you accept. Receiving a message or
 
 Tap **Choose content** to take a photo, browse files, select a folder or paste text. To send the same files to a PC and a tablet, select both devices and tap **Send to 2 devices**. Tap a device on the home screen to view its details or set a nickname that only you see.
 
-If your tablet shows two panes, tap a device on the left to select it or tap its info button for details. You can also choose your files first, then tap **Send** to pick recipients from the bottom sheet.
+If your tablet shows two panes, tap a device on the left to select it. The star beside a device saves it to **Favorites**. The star above the list opens all your favorites. You can also choose your files first, then tap **Send** to pick recipients from the bottom sheet.
 
 <p align="center">
   <img src="support/readme/images/en/picker.png" width="32%" alt="Choosing files or a folder on a phone">

@@ -11,6 +11,7 @@ import 'package:localsend_app/gen/strings.g.dart';
 import 'package:localsend_app/main.dart' show prepareMobileFirstFrame;
 import 'package:localsend_app/model/cross_file.dart';
 import 'package:localsend_app/model/persistence/color_mode.dart';
+import 'package:localsend_app/model/persistence/favorite_device.dart';
 import 'package:localsend_app/model/persistence/quick_save_mode.dart';
 import 'package:localsend_app/model/persistence/receive_history_entry.dart';
 import 'package:localsend_app/model/recipient_selection.dart';
@@ -64,6 +65,7 @@ import 'package:localsend_app/util/native/platform_check.dart';
 import 'package:localsend_app/util/ui/plugin_material.dart';
 import 'package:localsend_app/widget/animations/kaze_motion.dart';
 import 'package:localsend_app/widget/dialogs/address_input_dialog.dart';
+import 'package:localsend_app/widget/dialogs/favorite_dialog.dart';
 import 'package:localsend_app/widget/dialogs/favorite_edit_dialog.dart';
 import 'package:localsend_app/widget/dialogs/open_file_dialog.dart';
 import 'package:localsend_app/widget/dialogs/recipient_picker.dart';
@@ -298,27 +300,31 @@ class _PhoneSender extends SendNotifier {
 }
 
 class _Nearby extends NearbyDevicesService {
-  _Nearby(PersistenceService persistence)
-    : super(isolateController: _Isolates(), favoriteService: FavoritesService(persistence), discoveryLogs: DiscoveryLogger());
+  _Nearby(FavoritesService favorites) : super(isolateController: _Isolates(), favoriteService: favorites, discoveryLogs: DiscoveryLogger());
 
   @override
   NearbyDevicesState init() => super.init().copyWith(devices: {'peer': _peer});
 }
 
-SendTabVm _viewModel(List<CrossFile> files, Future<void> Function(BuildContext, Device)? onSend, List<Device>? peers, Map<String, String> names) =>
-    SendTabVm(
-      sendMode: SendMode.single,
-      selectedFiles: files,
-      localIps: [],
-      nearbyDevices: peers ?? [_peer],
-      favoriteDevices: [],
-      nicknames: names,
-      onTapAddress: (_) async {},
-      onTapFavorite: (_) async {},
-      onTapSendMode: (_, _) async {},
-      onTapDevice: onSend ?? (_, _) async {},
-      onTapDeviceMultiSend: (_, _) async {},
-    );
+SendTabVm _viewModel(
+  List<CrossFile> files,
+  Future<void> Function(BuildContext, Device)? onSend,
+  List<Device>? peers,
+  Map<String, String> names,
+  List<FavoriteDevice> favorites,
+) => SendTabVm(
+  sendMode: SendMode.single,
+  selectedFiles: files,
+  localIps: [],
+  nearbyDevices: peers ?? [_peer],
+  favoriteDevices: favorites,
+  nicknames: names,
+  onTapAddress: (_) async {},
+  onTapFavorite: (_) async {},
+  onTapSendMode: (_, _) async {},
+  onTapDevice: onSend ?? (_, _) async {},
+  onTapDeviceMultiSend: (_, _) async {},
+);
 
 Widget workspaceFixture(
   TargetPlatform platform,
@@ -353,13 +359,14 @@ Widget workspaceFixture(
       settingsProvider.overrideWithNotifier((_) => _SettingsService(persistence, destination)),
       localIpProvider.overrideWithNotifier((ref) => _Ips(ref.notifier(settingsProvider))),
       settingsTabControllerProvider.overrideWithNotifier((ref) => _SettingsController(ref)),
-      nearbyDevicesProvider.overrideWithNotifier((_) => _Nearby(persistence)),
+      nearbyDevicesProvider.overrideWithNotifier((ref) => _Nearby(ref.notifier(favoritesProvider))),
       sendTabVmProvider.overrideWithBuilder(
         (ref) => _viewModel(
           liveSelection ? ref.watch(selectedSendingFilesProvider) : files,
           onSend,
           changingPeers == null ? peers : ref.watch(changingPeers),
           ref.watch(deviceNicknamesProvider),
+          ref.watch(favoritesProvider),
         ),
       ),
     ],
@@ -2186,6 +2193,66 @@ void main() {
     await tester.pageBack();
     await tester.pumpAndSettle();
     expect(find.textContaining(t.sendTab.mobile.selected(n: 1)), findsOneWidget);
+  }, variant: phones);
+
+  testWidgets('tablet favorites group live devices and choosing a favorite never sends or deselects it', (tester) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(840, 680);
+    addTearDown(tester.view.reset);
+    final other = _peer.copyWith(alias: 'Study', fingerprint: 'second', ip: '192.168.1.3');
+    final sent = <Device>[];
+    await tester.pumpWidget(
+      workspaceFixture(defaultTargetPlatform, [], peers: [other, _peer], liveSelection: true, onSend: (_, device) async => sent.add(device)),
+    );
+    await tester.pumpAndSettle();
+    final ref = tester.element(find.byType(TransferWorkspace)).ref;
+    ref.redux(selectedSendingFilesProvider).dispatch(AddMessageAction(message: 'draft'));
+    await tester.pumpAndSettle();
+    final pane = find.byKey(const ValueKey('devices-surface'));
+    final star = find.descendant(of: pane, matching: find.byTooltip(t.deviceDetailsPage.favorite));
+    final checks = find.descendant(of: pane, matching: find.byType(Checkbox));
+    final favorites = find.descendant(of: pane, matching: find.byTooltip(t.dialogs.favoriteDialog.title));
+    expect(favorites.hitTestable(), findsOneWidget);
+    expect(find.descendant(of: pane, matching: find.byTooltip(t.sendTab.scan)).hitTestable(), findsOneWidget);
+    await tester.tap(star.last);
+    await tester.pumpAndSettle();
+    expect(find.byType(FavoriteEditDialog), findsOneWidget);
+    await tester.tap(find.text(t.general.cancel));
+    await tester.pumpAndSettle();
+    expect(tester.widget<Checkbox>(checks.last).value, isFalse);
+    final saved = FavoriteDevice.fromValues(fingerprint: _peer.fingerprint, ip: _peer.ip!, port: _peer.port, alias: _peer.alias);
+    await ref.redux(favoritesProvider).dispatchAsync(AddFavoriteAction(saved));
+    await tester.pumpAndSettle();
+    expect(tester.getTopLeft(find.text(t.dialogs.favoriteDialog.title)).dy, lessThan(tester.getTopLeft(find.text(_peer.alias)).dy));
+    expect(tester.getTopLeft(find.text(_peer.alias)).dy, lessThan(tester.getTopLeft(find.text(other.alias)).dy));
+    for (var i = 0; i < 2; i++) {
+      await tester.tap(favorites);
+      await tester.pumpAndSettle();
+      final dialog = find.byType(FavoritesDialog);
+      expect(dialog, findsOneWidget);
+      if (i == 0) {
+        tester.view.physicalSize = const Size(680, 840);
+        await tester.pumpAndSettle();
+      }
+      Navigator.of(tester.element(dialog)).pop(_peer);
+      await tester.pumpAndSettle();
+      if (i == 0) {
+        expect(find.text(t.sendTab.sendTo(device: _peer.alias)), findsOneWidget);
+        tester.view.physicalSize = const Size(840, 680);
+        await tester.pumpAndSettle();
+      }
+      expect(tester.widget<Checkbox>(checks.first).value, isTrue);
+      expect(tester.widget<Checkbox>(checks.last).value, isFalse);
+      expect(find.text(t.sendTab.sendTo(device: _peer.alias)), findsOneWidget);
+      expect(sent, isEmpty);
+    }
+    await tester.tap(star.first);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(t.general.delete));
+    await tester.pumpAndSettle();
+    expect(ref.read(favoritesProvider), isEmpty);
+    expect(tester.widget<Checkbox>(checks.last).value, isTrue);
+    expect(sent, isEmpty);
   }, variant: phones);
 
   testWidgets('tablet Send opens a bottom sheet, preserves the draft on back and confirms after rotation', (tester) async {

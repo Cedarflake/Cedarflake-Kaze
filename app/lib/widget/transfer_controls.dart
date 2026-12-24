@@ -5,6 +5,39 @@ import 'package:path/path.dart' as p;
 
 const transferTileShape = RoundedRectangleBorder(borderRadius: BorderRadius.all(Radius.circular(16)));
 
+class TransferPlaceholder extends StatelessWidget {
+  const TransferPlaceholder({required this.icon, required this.title, required this.hint});
+
+  final IconData icon;
+  final String title;
+  final String hint;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        CircleAvatar(
+          radius: 32,
+          backgroundColor: colors.surfaceContainerHigh,
+          foregroundColor: colors.onSurfaceVariant,
+          child: Icon(icon, size: 30),
+        ),
+        const SizedBox(height: 16),
+        Text(title, textAlign: TextAlign.center, style: theme.textTheme.titleMedium),
+        const SizedBox(height: 8),
+        Text(
+          hint,
+          textAlign: TextAlign.center,
+          style: theme.textTheme.bodyMedium?.copyWith(color: colors.onSurfaceVariant),
+        ),
+      ],
+    );
+  }
+}
+
 // The protocol uses forward slashes even on Windows. Keep the distinguishing
 // filename on the first line and its directory beside the size.
 String transferFileDetails(String name, String details, {bool isMessage = false}) {
