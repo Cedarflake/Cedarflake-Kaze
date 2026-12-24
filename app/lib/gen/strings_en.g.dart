@@ -276,6 +276,12 @@ class Translations$sendTab$en {
   /// en: 'Some shared files could not be opened. Select them again in Kaze.'
   String get shareFailed => 'Some shared files could not be opened. Select them again in Kaze.';
 
+  /// en: 'Couldn't open the system picker. Try sharing the files to Kaze from your file manager.'
+  String get pickerFailed => 'Couldn\'t open the system picker. Try sharing the files to Kaze from your file manager.';
+
+  /// en: 'Some selected files couldn't be read. Select them again.'
+  String get unreadableSelection => 'Some selected files couldn\'t be read. Select them again.';
+
   /// en: 'Could not take a photo. Try again or choose one from Albums.'
   String get cameraFailed => 'Could not take a photo. Try again or choose one from Albums.';
 
@@ -459,6 +465,15 @@ class Translations$apkPickerPage$en {
 
   /// en: 'Exclude non-launchable apps'
   String get excludeAppsWithoutLaunchIntent => 'Exclude non-launchable apps';
+
+  /// en: 'Filter apps'
+  String get filters => 'Filter apps';
+
+  /// en: 'No matching apps'
+  String get noResults => 'No matching apps';
+
+  /// en: 'Couldn't load apps'
+  String get loadFailed => 'Couldn\'t load apps';
 
   /// en: '{n} Apps'
   String apps({required Object n}) => '${n} Apps';

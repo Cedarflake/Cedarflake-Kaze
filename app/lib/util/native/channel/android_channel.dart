@@ -30,6 +30,10 @@ Future<String?> pickDirectoryPathAndroid() async {
 
 Future<List<String>?> pickFilesAndroid({String mimeType = '*/*'}) => _methodChannel.invokeListMethod<String>('pickFiles', {'mimeType': mimeType});
 
+enum VisualMedia { albums, images, videos }
+
+Future<List<String>?> pickVisualMediaAndroid(VisualMedia source) => _methodChannel.invokeListMethod<String>('pickVisualMedia', source.name);
+
 Future<List<FileInfo>> readFilesAndroid(List<String> uris) async =>
     _readFiles((await _documentsChannel.invokeListMethod<Object?>('readFiles', uris))!);
 

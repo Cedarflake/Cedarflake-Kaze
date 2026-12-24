@@ -89,6 +89,8 @@
     "nextBatch": "下一批檔案將儲存至",
     "invalidFolder": "請選擇一個現有資料夾來接收下一批檔案。",
     "shareFailed": "部分分享的檔案無法開啟，請在 Kaze 中重新選擇。",
+    "pickerFailed": "無法開啟系統選擇器，請從檔案管理員分享給 Kaze。",
+    "unreadableSelection": "無法讀取部分所選檔案，請重新選取。",
     "cameraFailed": "拍照失敗，請重試或從相簿選擇。",
     "transfers": "傳輸工作",
     "chooseContent": "選擇要傳送的內容",
@@ -277,6 +279,9 @@
     "title": "應用程式 (APK)",
     "excludeSystemApps": "排除系統應用程式",
     "excludeAppsWithoutLaunchIntent": "排除不可啟動的應用程式",
+    "filters": "篩選應用程式",
+    "noResults": "沒有符合條件的應用程式",
+    "loadFailed": "無法載入應用程式清單",
     "apps": "{n} 個應用程式"
   },
   "selectedFilesPage": {

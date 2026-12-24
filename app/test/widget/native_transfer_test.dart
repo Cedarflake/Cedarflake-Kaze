@@ -1955,6 +1955,131 @@ void main() {
     expect(ref.read(selectedSendingFilesProvider), isEmpty);
   });
 
+  Future<void> openAndroidSources(WidgetTester tester) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(390, 844);
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(workspaceFixture(defaultTargetPlatform, [], liveSelection: true));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(t.sendTab.mobile.chooseContent));
+    await tester.pumpAndSettle();
+  }
+
+  testWidgets('Android media sources use picker grants and keep the draft on cancellation and partial reads', (tester) async {
+    final messenger = tester.binding.defaultBinaryMessenger;
+    final permissions = <String>[];
+    for (final channel in ['com.fluttercandies/photo_manager', 'flutter.baseflow.com/permissions/methods']) {
+      messenger.setMockMethodCallHandler(MethodChannel(channel), (call) async {
+        permissions.add(call.method);
+        return null;
+      });
+    }
+    const first = 'content://media/picker/photo';
+    const second = 'content://media/picker/video';
+    final requests = <String>[];
+    messenger.setMockMethodCallHandler(const MethodChannel('org.localsend.localsend_app/localsend'), (call) async {
+      if (call.method != 'pickVisualMedia') return null;
+      requests.add(call.arguments as String);
+      return switch (requests.length) {
+        1 => [first, second],
+        2 => throw PlatformException(code: 'CANCELED'),
+        3 => throw PlatformException(code: 'PICKER_FAILED'),
+        _ => ['content://media/picker/unreadable', 'content://media/picker/other'],
+      };
+    });
+    final read = <List<Object?>>[];
+    messenger.setMockMethodCallHandler(const MethodChannel('org.localsend.localsend_app/localsend/documents'), (call) async {
+      if (call.method != 'readFiles') return null;
+      read.add(call.arguments as List<Object?>);
+      return [
+        if (read.length == 1) ...[
+          {..._document, 'uri': first},
+          {..._document, 'uri': second, 'name': 'movie.mp4'},
+        ] else
+          {..._document, 'uri': 'content://media/picker/other', 'name': 'other.mp4'},
+      ];
+    });
+    await openAndroidSources(tester);
+    final ref = tester.element(find.byType(TransferWorkspace)).ref;
+    Future<void> pick(FilePickerOption option) async {
+      await tester.tap(find.text(option.label).hitTestable());
+      await tester.pumpAndSettle();
+    }
+
+    await pick(FilePickerOption.albums);
+    expect(read.single, [first, second]);
+    final draft = ref.read(selectedSendingFilesProvider);
+    expect(draft.map((f) => f.path), [first, second]);
+    expect(draft.map((f) => f.lastModified), [_timestamp, _timestamp]);
+    await pick(FilePickerOption.images);
+    expect(find.byType(AlertDialog), findsNothing);
+    expect(ref.read(selectedSendingFilesProvider), draft);
+    await pick(FilePickerOption.videos);
+    expect(find.text(t.sendTab.pickerFailed), findsOneWidget);
+    await tester.tap(find.text(t.general.close));
+    await tester.pumpAndSettle();
+    await pick(FilePickerOption.videos);
+    expect(find.text(t.sendTab.unreadableSelection), findsOneWidget);
+    expect(ref.read(selectedSendingFilesProvider).map((file) => file.name), ['photo.jpg', 'movie.mp4', 'other.mp4']);
+    expect(requests, ['albums', 'images', 'videos', 'videos']);
+    expect(read, hasLength(2));
+    expect(permissions, isEmpty);
+  }, variant: const TargetPlatformVariant({TargetPlatform.android}));
+
+  testWidgets('Android app picker keeps checks across searches, can clear them and returns to the same sheet', (tester) async {
+    final queries = <Object?>[];
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(const MethodChannel('g123k/device_apps'), (call) async {
+      queries.add(call.arguments);
+      return [
+        for (final name in ['Mail', 'Clock'])
+          {
+            'app_name': name,
+            'package_name': 'test.$name',
+            'apk_file_path': '/sample/$name.apk',
+            'version_name': '1.0',
+            'version_code': 1,
+            'data_dir': '/sample',
+            'system_app': false,
+            'install_time': 1,
+            'update_time': 1,
+            'is_enabled': true,
+          },
+      ];
+    });
+    await openAndroidSources(tester);
+    await tester.tap(find.text(FilePickerOption.app.label));
+    await tester.pumpAndSettle();
+    expect(find.text(t.apkPickerPage.title), findsOneWidget);
+    expect(find.byType(Checkbox), findsNWidgets(2));
+    await tester.tap(find.byType(Checkbox).first);
+    await tester.pumpAndSettle();
+    expect(find.text(t.sendTab.mobile.selected(n: 1)), findsOneWidget);
+    final search = find.descendant(of: find.byType(SearchBar), matching: find.byType(EditableText));
+    await tester.enterText(search, 'no such app');
+    await tester.pumpAndSettle();
+    expect(find.text(t.apkPickerPage.noResults), findsOneWidget);
+    await tester.enterText(search, 'TEST.MAIL');
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Mail'));
+    await tester.pumpAndSettle();
+    expect(find.text(t.sendTab.mobile.selected(n: 2)), findsOneWidget);
+    expect(queries, hasLength(1));
+    await tester.tap(find.text(t.sendTab.mobile.clear));
+    await tester.pumpAndSettle();
+    expect(find.text(t.general.add), findsNothing);
+    await tester.tap(find.byTooltip(t.apkPickerPage.filters));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(t.apkPickerPage.excludeSystemApps));
+    await tester.pumpAndSettle();
+    expect(queries.last, containsPair('system_apps', true));
+    await tester.tapAt(const Offset(20, 500));
+    await tester.pumpAndSettle();
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    expect(find.byType(BottomSheet), findsOneWidget);
+    expect(find.text(FilePickerOption.app.label), findsOneWidget);
+  }, variant: const TargetPlatformVariant({TargetPlatform.android}));
+
   testWidgets('phone opens its shared chooser without reading the library or requesting photo access', (tester) async {
     final platform = defaultTargetPlatform;
     const channel = MethodChannel('com.fluttercandies/photo_manager');

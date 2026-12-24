@@ -51,3 +51,8 @@ kotlin {
 flutter {
     source '../..'
 }
+
+dependencies {
+    // Same Activity contracts as the bundled image_picker_android plugin.
+    implementation "androidx.activity:activity:1.12.4"
+}

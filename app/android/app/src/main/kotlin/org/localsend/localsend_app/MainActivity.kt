@@ -21,6 +21,10 @@ import android.provider.MediaStore
 import android.provider.Settings
 import android.util.Log
 import android.webkit.MimeTypeMap
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.result.contract.ActivityResultContracts.OpenMultipleDocuments
+import androidx.activity.result.contract.ActivityResultContracts.PickMultipleVisualMedia
+import androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia
 import androidx.lifecycle.Lifecycle
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.android.FlutterActivityLaunchConfigs.BackgroundMode
@@ -40,6 +44,7 @@ private const val REQUEST_CODE_PICK_DIRECTORY = 1
 private const val REQUEST_CODE_PICK_DIRECTORY_PATH = 2
 private const val REQUEST_CODE_PICK_FILE = 3
 private const val REQUEST_CODE_LOCAL_NETWORK = 4
+private const val REQUEST_CODE_PICK_MEDIA = 5
 private const val SHARE_RETURN_TIMEOUT_MS = 1200L
 
 // Not available as a constant in compileSdk 36.
@@ -168,7 +173,7 @@ class MainActivity : FlutterActivity() {
                     }
                 }
 
-                "pickDirectory", "pickDirectoryPath", "pickFiles" -> {
+                "pickDirectory", "pickDirectoryPath", "pickFiles", "pickVisualMedia" -> {
                     if (pendingResult != null) {
                         result.error("BUSY", "Another picker is open", null)
                         return@setMethodCallHandler
@@ -177,6 +182,7 @@ class MainActivity : FlutterActivity() {
                     try {
                         when (call.method) {
                             "pickFiles" -> openFilePicker(call.argument<String>("mimeType") ?: "*/*")
+                            "pickVisualMedia" -> openVisualPicker(call.arguments as String)
                             else -> openDirectoryPicker(onlyPath = call.method == "pickDirectoryPath")
                         }
                     } catch (e: RuntimeException) {
@@ -433,11 +439,38 @@ class MainActivity : FlutterActivity() {
         startActivityForResult(intent, request)
     }
 
-    private fun openFilePicker(mimeType: String) {
+    private fun openVisualPicker(source: String) {
+        val type = when (source) {
+            "albums" -> PickVisualMedia.ImageAndVideo
+            "images" -> PickVisualMedia.ImageOnly
+            "videos" -> PickVisualMedia.VideoOnly
+            else -> error("Unknown media source")
+        }
+        val request = PickVisualMediaRequest.Builder().setMediaType(type).apply {
+            if (source == "albums") setDefaultTab(PickVisualMedia.DefaultTab.AlbumsTab)
+        }.build()
+
+        // FlutterActivity exposes onActivityResult, not an ActivityResultRegistry.
+        // Let AndroidX select the system picker, its backport or the document picker.
+        try {
+            val intent = PickMultipleVisualMedia().createIntent(this, request)
+            startActivityForResult(intent, REQUEST_CODE_PICK_MEDIA)
+        } catch (e: RuntimeException) {
+            // Some vendor ROMs advertise a picker that cannot actually be launched.
+            if (e !is ActivityNotFoundException && e !is SecurityException) throw e
+            when (source) {
+                "images" -> openFilePicker("image/*")
+                "videos" -> openFilePicker("video/*")
+                else -> openFilePicker("*/*", arrayOf("image/*", "video/*"))
+            }
+        }
+    }
+
+    private fun openFilePicker(mimeType: String, allowedTypes: Array<String>? = null) {
         val intent = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
             addCategory(Intent.CATEGORY_OPENABLE)
             putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true)
-            putExtra("multi-pick", true)
+            if (allowedTypes != null) putExtra(Intent.EXTRA_MIME_TYPES, allowedTypes)
             type = mimeType
             addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
         }
@@ -448,7 +481,7 @@ class MainActivity : FlutterActivity() {
     @Override
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         super.onActivityResult(requestCode, resultCode, data)
-        if (requestCode !in REQUEST_CODE_PICK_DIRECTORY..REQUEST_CODE_PICK_FILE) return
+        if (requestCode !in REQUEST_CODE_PICK_DIRECTORY..REQUEST_CODE_PICK_FILE && requestCode != REQUEST_CODE_PICK_MEDIA) return
         val result = pendingResult ?: return
         pendingResult = null
         if (resultCode == Activity.RESULT_CANCELED) {
@@ -462,7 +495,7 @@ class MainActivity : FlutterActivity() {
         }
 
         try {
-            if (requestCode != REQUEST_CODE_PICK_FILE) {
+            if (requestCode == REQUEST_CODE_PICK_DIRECTORY || requestCode == REQUEST_CODE_PICK_DIRECTORY_PATH) {
                 val uri = requireNotNull(data.data)
                 val document = DocumentsContract.buildDocumentUriUsingTree(uri, DocumentsContract.getTreeDocumentId(uri))
                 if (requestCode == REQUEST_CODE_PICK_DIRECTORY_PATH) {
@@ -475,9 +508,12 @@ class MainActivity : FlutterActivity() {
                 return
             }
 
-            val uris = data.clipData?.let { clips ->
-                (0 until clips.itemCount).map { requireNotNull(clips.getItemAt(it).uri) }
-            } ?: listOf(requireNotNull(data.data))
+            val uris = if (requestCode == REQUEST_CODE_PICK_MEDIA) {
+                PickMultipleVisualMedia().parseResult(resultCode, data)
+            } else {
+                OpenMultipleDocuments().parseResult(resultCode, data)
+            }
+            require(uris.isNotEmpty())
             result.success(uris.map(Uri::toString))
         } catch (e: RuntimeException) {
             result.error("ACCESS_FAILED", e.message, null)

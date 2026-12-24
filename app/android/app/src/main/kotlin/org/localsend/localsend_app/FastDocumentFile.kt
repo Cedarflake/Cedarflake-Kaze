@@ -24,12 +24,8 @@ internal fun registerDocumentReader(messenger: BinaryMessenger, channel: String,
                         result.success(readDirectory(app, tree))
                     }
                     "readFiles" -> {
-                        val files = (call.arguments as List<*>).map {
-                            val uri = Uri.parse(it as String)
-                            require(uri.scheme == ContentResolver.SCHEME_CONTENT)
-                            requireNotNull(FastDocumentFile.fromDocumentUri(app, uri)).toFileMap()
-                        }
-                        result.success(files)
+                        val uris = (call.arguments as List<*>).map { Uri.parse(it as String) }
+                        result.success(readSelectedFiles(app, uris))
                     }
                     else -> result.notImplemented()
                 }

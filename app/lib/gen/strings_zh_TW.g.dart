@@ -242,6 +242,10 @@ class Translations$sendTab$zh_TW extends Translations$sendTab$en {
   @override
   String get shareFailed => '部分分享的檔案無法開啟，請在 Kaze 中重新選擇。';
   @override
+  String get pickerFailed => '無法開啟系統選擇器，請從檔案管理員分享給 Kaze。';
+  @override
+  String get unreadableSelection => '無法讀取部分所選檔案，請重新選取。';
+  @override
   String get cameraFailed => '拍照失敗，請重試或從相簿選擇。';
   @override
   String get transfers => '傳輸工作';
@@ -394,6 +398,12 @@ class Translations$apkPickerPage$zh_TW extends Translations$apkPickerPage$en {
   String get excludeSystemApps => '排除系統應用程式';
   @override
   String get excludeAppsWithoutLaunchIntent => '排除不可啟動的應用程式';
+  @override
+  String get filters => '篩選應用程式';
+  @override
+  String get noResults => '沒有符合條件的應用程式';
+  @override
+  String get loadFailed => '無法載入應用程式清單';
   @override
   String apps({required Object n}) => '${n} 個應用程式';
 }

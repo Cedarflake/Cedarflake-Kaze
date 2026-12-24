@@ -108,18 +108,22 @@ private fun readShare(context: Context, intent: Intent): Map<String, Any?> {
     val uris = streams.ifEmpty {
         intent.clipData?.let { clip -> (0 until clip.itemCount).mapNotNull { clip.getItemAt(it).uri } }.orEmpty()
     }.distinct()
-    val files = uris.mapIndexedNotNull { index, uri ->
+    val files = readSelectedFiles(context, uris)
+    val text = intent.getCharSequenceExtra(Intent.EXTRA_TEXT)?.toString()
+    return mapOf("text" to text, "files" to files, "skipped" to uris.size - files.size)
+}
+
+// The photo picker and share panel return content URIs, not necessarily SAF documents.
+internal fun readSelectedFiles(context: Context, uris: List<Uri>) =
+    uris.mapIndexedNotNull { index, uri ->
         try {
             require(uri.scheme == ContentResolver.SCHEME_CONTENT)
             readSharedFile(context, uri, index).toMap()
         } catch (_: Exception) {
-            // A revoked URI must not discard the other items in a multi-file share.
+            // One inaccessible item must not discard the rest of a batch.
             null
         }
     }
-    val text = intent.getCharSequenceExtra(Intent.EXTRA_TEXT)?.toString()
-    return mapOf("text" to text, "files" to files, "skipped" to uris.size - files.size)
-}
 
 private fun readSharedFile(context: Context, uri: Uri, index: Int): FileInfo {
     val resolver = context.contentResolver

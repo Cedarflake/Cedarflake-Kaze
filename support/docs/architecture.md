@@ -97,6 +97,11 @@ target directory for Flutter builds.
   until a normal launch. A share on an existing home task preserves its Recents entry.
   An explicit launcher tap discards an outstanding external share, even if its URIs are
   still loading. An ordinary resume must preserve it and the in-app draft.
+- On Android use the [system photo picker](https://developer.android.com/training/data-storage/shared/photo-picker/standard)
+  for images, videos and mixed albums. Request the albums tab where supported. Let AndroidX
+  fall back to the document picker with the same media types. Do not require library or
+  location permissions. Resolve only selected URIs on the document queue, using the same
+  metadata reader as external shares. Keep readable items if one grant fails.
 - Open the Android folder picker at the last selected location for that action, defaulting
   to Documents on Android 11 and later. Read the selected tree on the platform background
   queue. Only a saved receiving folder needs a persistent write grant.

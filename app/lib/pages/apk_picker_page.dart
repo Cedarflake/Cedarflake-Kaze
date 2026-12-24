@@ -1,19 +1,19 @@
-// Modified by Cedarflake for Kaze: use the Material search bar.
+// Modified by Cedarflake for Kaze: searchable Android app selection with per-app checkboxes.
 import 'package:device_apps/device_apps.dart';
 import 'package:localsend_app/gen/strings.g.dart';
 import 'package:localsend_app/provider/apk_provider.dart';
 import 'package:localsend_app/provider/selection/selected_sending_files_provider.dart';
 import 'package:localsend_app/util/native/cross_file_converters.dart';
-import 'package:localsend_app/util/ui/nav_bar_padding.dart';
+import 'package:localsend_app/util/ui/snackbar.dart';
+import 'package:localsend_app/widget/animations/kaze_motion.dart';
 import 'package:localsend_app/widget/file_thumbnail.dart';
 import 'package:localsend_app/widget/loading_content.dart';
-import 'package:localsend_app/widget/responsive_list_view.dart';
-import 'package:localsend_app/widget/sliver/sliver_pinned_header.dart';
+import 'package:localsend_app/widget/transfer_controls.dart';
 import 'package:localsend_isolates/model/file_type.dart';
 import 'package:localsend_isolates/util/file_size_helper.dart';
+import 'package:material_symbols_icons/symbols.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:refena_flutter/refena_flutter.dart';
-import 'package:routerino/routerino.dart';
 
 class ApkPickerPage extends StatefulWidget {
   const ApkPickerPage({super.key});
@@ -23,256 +23,189 @@ class ApkPickerPage extends StatefulWidget {
 }
 
 class _ApkPickerPageState extends State<ApkPickerPage> with Refena {
-  final _textController = TextEditingController();
-  final List<Application> _selectedApps = [];
-
-  Future<void> _pickApp(Application app) async {
-    await ref
-        .redux(selectedSendingFilesProvider)
-        .dispatchAsync(
-          AddFilesAction(
-            files: [app],
-            converter: CrossFileConverters.convertApplication,
-          ),
-        );
-
-    if (mounted) {
-      context.pop();
-    }
-  }
-
-  Future<void> _pickApps(List<Application> apps) async {
-    // ignore: discarded_futures
-
-    for (Application app in apps) {
-      await ref
-          .redux(selectedSendingFilesProvider)
-          .dispatchAsync(
-            AddFilesAction(
-              files: [app],
-              converter: CrossFileConverters.convertApplication,
-            ),
-          );
-    }
-
-    if (mounted) {
-      context.pop();
-    }
-  }
+  final _search = TextEditingController();
+  final _selected = <String, Application>{};
+  bool _includeSystem = false;
+  bool _launchableOnly = true;
+  bool _adding = false;
 
   @override
   void dispose() {
-    _textController.dispose();
-    ref.dispose(apkSearchParamProvider);
+    _search.dispose();
+    // Release the installed application icons when the picker closes.
+    ref.dispose(apkProvider);
+    ref.dispose(apkSizeProvider);
     super.dispose();
   }
 
-  void _appSelection(Application app) {
+  void _toggle(Application app) {
     setState(() {
-      if (_selectedApps.contains(app)) {
-        _selectedApps.remove(app);
-      } else {
-        _selectedApps.add(app);
-      }
+      if (_selected.remove(app.packageName) == null) _selected[app.packageName] = app;
     });
+  }
+
+  Future<void> _add(Iterable<Application> apps) async {
+    if (_adding) return;
+    setState(() => _adding = true);
+    try {
+      await ref
+          .redux(selectedSendingFilesProvider)
+          .dispatchAsync(
+            AddFilesAction(files: apps.toList(), converter: CrossFileConverters.convertApplication),
+          );
+    } catch (_) {
+      if (mounted) {
+        setState(() => _adding = false);
+        context.showSnackBar(t.sendTab.unreadableSelection);
+      }
+      return;
+    }
+    if (mounted) Navigator.of(context).pop();
   }
 
   @override
   Widget build(BuildContext context) {
-    final apkParams = ref.watch(apkSearchParamProvider);
-    final apkAsync = ref.watch(apkProvider);
-
+    final labels = t.apkPickerPage;
+    final apps = ref.watch(apkProvider((includeSystemApps: _includeSystem, onlyAppsWithLaunchIntent: _launchableOnly)));
     return Scaffold(
       appBar: AppBar(
-        title: Text(t.apkPickerPage.title),
+        title: Text(labels.title),
         actions: [
-          PopupMenuButton(
-            itemBuilder: (context) {
-              return [
-                CheckedPopupMenuItem<int>(
-                  value: 0,
-                  checked: !apkParams.includeSystemApps,
-                  child: Text(t.apkPickerPage.excludeSystemApps),
-                ),
-                CheckedPopupMenuItem<int>(
-                  value: 1,
-                  checked: apkParams.onlyAppsWithLaunchIntent,
-                  child: Text(t.apkPickerPage.excludeAppsWithoutLaunchIntent),
-                ),
-              ];
-            },
-            onSelected: (value) {
-              switch (value) {
-                case 0:
-                  ref.notifier(apkSearchParamProvider).setState((old) => old.copyWith(includeSystemApps: !old.includeSystemApps));
-                  break;
-                case 1:
-                  ref.notifier(apkSearchParamProvider).setState((old) => old.copyWith(onlyAppsWithLaunchIntent: !old.onlyAppsWithLaunchIntent));
-                  break;
-              }
-            },
+          MenuAnchor(
+            consumeOutsideTap: true,
+            animated: !KazeMotion.reduced(context),
+            menuChildren: [
+              CheckboxMenuButton(
+                value: !_includeSystem,
+                closeOnActivate: false,
+                onChanged: (_) => setState(() => _includeSystem = !_includeSystem),
+                child: Text(labels.excludeSystemApps),
+              ),
+              CheckboxMenuButton(
+                value: _launchableOnly,
+                closeOnActivate: false,
+                onChanged: (_) => setState(() => _launchableOnly = !_launchableOnly),
+                child: Text(labels.excludeAppsWithoutLaunchIntent),
+              ),
+            ],
+            builder: (context, controller, _) => IconButton(
+              tooltip: labels.filters,
+              icon: const Icon(Symbols.filter_list_rounded),
+              onPressed: () => controller.isOpen ? controller.close() : controller.open(),
+            ),
           ),
         ],
       ),
-      floatingActionButton: (_selectedApps.isEmpty)
-          ? Container()
-          : FloatingActionButton.extended(
-              onPressed: () async => await _pickApps(_selectedApps),
-              label: Row(
-                children: [
-                  const Icon(Icons.add),
-                  const SizedBox(width: 5),
-                  Text('Add ${_selectedApps.length} ${(_selectedApps.length == 1) ? "App" : "Apps"}'),
-                ],
-              ),
-            ),
-      body: ResponsiveListView.single(
-        padding: const EdgeInsets.symmetric(horizontal: 15),
-        tabletPadding: const EdgeInsets.symmetric(horizontal: 15),
-        child: CustomScrollView(
-          slivers: [
-            const SliverToBoxAdapter(
-              child: SizedBox(height: 10),
-            ),
-            SliverPinnedHeader(
-              height: 80,
-              child: Padding(
-                padding: const EdgeInsets.only(top: 10),
-                child: SearchBar(
-                  controller: _textController,
-                  autoFocus: true,
-                  hintText: MaterialLocalizations.of(context).searchFieldLabel,
-                  leading: const Icon(Icons.search),
-                  onChanged: (s) {
-                    ref.notifier(apkSearchParamProvider).setState((old) => old.copyWith(query: s));
-                    setState(() {});
-                  },
-                  trailing: [
-                    if (apkParams.query.isNotEmpty)
-                      IconButton(
-                        tooltip: MaterialLocalizations.of(context).clearButtonTooltip,
-                        onPressed: () {
-                          ref.notifier(apkSearchParamProvider).setState((old) => old.copyWith(query: ''));
-                          _textController.clear();
-                        },
-                        icon: const Icon(Icons.clear),
-                      ),
-                  ],
-                ),
-              ),
-            ),
-            SliverToBoxAdapter(
-              child: Row(
-                children: [
-                  Text(t.apkPickerPage.apps(n: apkAsync.data?.length ?? 0)),
-                  const Spacer(),
-                  Row(
-                    children: [
-                      const Text('Select Multiple Apps'),
-                      const SizedBox(width: 5),
-                      Switch(
-                        value: apkParams.selectMultipleApps,
-                        onChanged: (bool newValue) {
-                          setState(() {
-                            apkParams.selectMultipleApps = !apkParams.selectMultipleApps;
-                          });
-                        },
-                        activeTrackColor: Theme.of(context).colorScheme.primary,
-                        activeThumbColor: Theme.of(context).colorScheme.onPrimary,
-                        inactiveThumbColor: Theme.of(context).colorScheme.outline,
-                        inactiveTrackColor: Theme.of(context).colorScheme.surface,
-                      ),
+      body: SafeArea(
+        top: false,
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 640),
+            child: Column(
+              children: [
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                  child: SearchBar(
+                    controller: _search,
+                    hintText: MaterialLocalizations.of(context).searchFieldLabel,
+                    leading: const Icon(Symbols.search_rounded),
+                    onChanged: (_) => setState(() {}),
+                    trailing: [
+                      if (_search.text.isNotEmpty)
+                        IconButton(
+                          tooltip: MaterialLocalizations.of(context).deleteButtonTooltip,
+                          onPressed: () => setState(_search.clear),
+                          icon: const Icon(Symbols.clear_rounded),
+                        ),
                     ],
                   ),
-                ],
-              ),
-            ),
-            const SliverToBoxAdapter(
-              child: SizedBox(height: 10),
-            ),
-            apkAsync.when(
-              data: (appList) {
-                return SliverList(
-                  delegate: SliverChildBuilderDelegate(
-                    childCount: appList.length,
-                    (context, index) {
-                      final app = appList[index];
-                      final thumbnail = (app as ApplicationWithIcon).icon;
-
-                      return Padding(
-                        padding: const EdgeInsets.only(bottom: 10),
-                        child: InkWell(
-                          onTap: () async => (apkParams.selectMultipleApps) ? _appSelection(app) : _pickApp(app),
-                          customBorder: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(10),
+                ),
+                Expanded(
+                  child: apps.when(
+                    data: _list,
+                    loading: () => const LoadingContent(),
+                    error: (_, _) => Center(
+                      child: ListView(
+                        shrinkWrap: true,
+                        children: [
+                          Text(labels.loadFailed, textAlign: TextAlign.center),
+                          Center(
+                            child: TextButton(onPressed: () => ref.rebuild(apkProvider), child: Text(t.progressPage.retry)),
                           ),
-                          child: Row(
-                            children: [
-                              MemoryThumbnail(
-                                bytes: thumbnail,
-                                size: 60,
-                                fileType: FileType.apk,
-                              ),
-                              const SizedBox(width: 10),
-                              Expanded(
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Text(
-                                      app.appName,
-                                      maxLines: 1,
-                                      overflow: TextOverflow.fade,
-                                      softWrap: false,
-                                    ),
-                                    Consumer(
-                                      builder: (context, ref) {
-                                        final appSize = ref.watch(apkSizeProvider(app.apkFilePath));
-                                        final appSizeString = appSize.maybeWhen(
-                                          data: (size) => '${size.asReadableFileSize} • ',
-                                          orElse: () => '',
-                                        );
-                                        return Column(
-                                          crossAxisAlignment: CrossAxisAlignment.start,
-                                          children: [
-                                            Text(
-                                              '$appSizeString${app.versionName != null ? 'v${app.versionName}' : ''}',
-                                              style: Theme.of(context).textTheme.bodySmall,
-                                            ),
-                                            Text(
-                                              app.packageName,
-                                              style: Theme.of(context).textTheme.bodySmall,
-                                            ),
-                                          ],
-                                        );
-                                      },
-                                    ),
-                                  ],
-                                ),
-                              ),
-                              if (apkParams.selectMultipleApps)
-                                Icon(
-                                  _selectedApps.contains(app) ? Icons.check_circle : Icons.radio_button_unchecked,
-                                  color: _selectedApps.contains(app) ? Theme.of(context).iconTheme.color : Colors.grey,
-                                ),
-                            ],
-                          ),
-                        ),
-                      );
-                    },
+                        ],
+                      ),
+                    ),
                   ),
-                );
-              },
-              error: (e, st) {
-                return SliverToBoxAdapter(child: Text('Error: $e\n$st'));
-              },
-              loading: () => const SliverToBoxAdapter(child: SizedBox(height: 144, child: LoadingContent())),
+                ),
+                if (_selected.isNotEmpty)
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
+                    child: Row(
+                      children: [
+                        Expanded(child: Text(t.sendTab.mobile.selected(n: _selected.length))),
+                        TextButton(onPressed: _adding ? null : () => setState(_selected.clear), child: Text(t.sendTab.mobile.clear)),
+                        const SizedBox(width: 8),
+                        FilledButton.icon(
+                          onPressed: _adding ? null : () => _add(_selected.values),
+                          icon: const Icon(Symbols.add_rounded),
+                          label: Text(t.general.add),
+                        ),
+                      ],
+                    ),
+                  ),
+              ],
             ),
-            SliverToBoxAdapter(
-              child: SizedBox(height: getNavBarPadding(context) + 50),
-            ),
-          ],
+          ),
         ),
       ),
+    );
+  }
+
+  Widget _list(List<Application> apps) {
+    final query = _search.text.trim().toLowerCase();
+    final results = query.isEmpty
+        ? apps
+        : apps.where((app) => app.appName.toLowerCase().contains(query) || app.packageName.toLowerCase().contains(query)).toList();
+    if (results.isEmpty) return Center(child: Text(t.apkPickerPage.noResults));
+    return ListView.builder(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+      keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+      itemCount: results.length,
+      itemBuilder: (context, index) {
+        final app = results[index];
+        return ListTile(
+          key: ValueKey(app.packageName),
+          shape: transferTileShape,
+          enabled: !_adding,
+          leading: app is ApplicationWithIcon
+              ? MemoryThumbnail(bytes: app.icon, size: 40, fileType: FileType.apk)
+              : const Icon(Symbols.android_rounded, size: 40),
+          title: Text(app.appName, maxLines: 1, overflow: TextOverflow.ellipsis),
+          subtitle: Consumer(
+            builder: (context, ref) {
+              final size = ref.watch(apkSizeProvider(app.apkFilePath)).data;
+              return Text(
+                [
+                  if (app.versionName != null) 'v${app.versionName}',
+                  if (size != null) size.asReadableFileSize,
+                  app.packageName,
+                ].join(' · '),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              );
+            },
+          ),
+          trailing: Checkbox(
+            shape: const CircleBorder(),
+            markInsets: const EdgeInsets.all(2),
+            semanticLabel: app.appName,
+            value: _selected.containsKey(app.packageName),
+            onChanged: _adding ? null : (_) => _toggle(app),
+          ),
+          onLongPress: () => _toggle(app),
+          onTap: () => _selected.isEmpty ? _add([app]) : _toggle(app),
+        );
+      },
     );
   }
 }

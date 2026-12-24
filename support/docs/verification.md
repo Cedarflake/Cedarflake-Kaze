@@ -167,6 +167,9 @@ integration or default receive folder as a side effect of testing.
   last file without moving the recipient strip or the send button. Keep the
   heading above the avatars. Rotate during a selection and check that the same
   files and devices are still selected. Check a narrow split view as well.
+  With photo and video library permissions denied, open Albums, Images and Videos. Check
+  the system picker or document fallback, media filters, multi-select, cancellation and
+  preservation of earlier selections. Check audio independently in the document picker.
   For URI changes, try multiple items, missing metadata, permission loss, background/resume
   and gallery fallback. Share a mix of JPG and PNG files with different modification dates
   from the system gallery. Compare bytes and modification dates on disk, separately from

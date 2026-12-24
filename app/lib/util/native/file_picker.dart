@@ -1,10 +1,9 @@
-// Modified by Cedarflake for Kaze: mobile camera, albums and filtered media sources.
+// Modified by Cedarflake for Kaze: launch Android media pickers with per-item access.
 
 import 'package:file_selector/file_selector.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:image_picker/image_picker.dart' show ImagePicker, ImageSource;
-import 'package:localsend_app/config/theme.dart';
 import 'package:localsend_app/gen/strings.g.dart';
 import 'package:localsend_app/model/cross_file.dart';
 import 'package:localsend_app/pages/apk_picker_page.dart';
@@ -19,19 +18,18 @@ import 'package:localsend_app/util/native/platform_check.dart';
 import 'package:localsend_app/util/ui/asset_picker_translated_text_delegate.dart';
 import 'package:localsend_app/util/ui/snackbar.dart';
 import 'package:localsend_app/widget/animations/kaze_motion.dart';
+import 'package:localsend_app/widget/dialogs/error_dialog.dart';
 import 'package:localsend_app/widget/dialogs/loading_dialog.dart';
 import 'package:localsend_app/widget/dialogs/message_input_dialog.dart';
 import 'package:localsend_app/widget/dialogs/no_permission_dialog.dart';
 import 'package:localsend_isolates/model/file_type.dart';
 import 'package:localsend_isolates/util/file_path_helper.dart';
-import 'package:localsend_isolates/util/sleep.dart';
 import 'package:logging/logging.dart';
 import 'package:material_symbols_icons/symbols.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pasteboard/pasteboard.dart';
 import 'package:permission_handler/permission_handler.dart';
 import 'package:refena_flutter/refena_flutter.dart';
-import 'package:routerino/routerino.dart';
 import 'package:uri_content/uri_content.dart';
 import 'package:wechat_assets_picker/wechat_assets_picker.dart';
 
@@ -135,6 +133,15 @@ class PickFileAction extends AsyncGlobalAction {
       case FilePickerOption.images:
       case FilePickerOption.videos:
       case FilePickerOption.media:
+        if (defaultTargetPlatform == TargetPlatform.android) {
+          final source = switch (option) {
+            FilePickerOption.images => android_channel.VisualMedia.images,
+            FilePickerOption.videos => android_channel.VisualMedia.videos,
+            _ => android_channel.VisualMedia.albums,
+          };
+          await _pickFiles(context, ref, visualMedia: source);
+          break;
+        }
         final requestType = switch (option) {
           FilePickerOption.images => RequestType.image,
           FilePickerOption.videos => RequestType.video,
@@ -189,18 +196,20 @@ Future<bool> restoreCameraSelection(Ref ref) async {
   }
 }
 
-Future<void> _pickFiles(BuildContext context, Ref ref, {String mimeType = '*/*'}) async {
+Future<void> _pickFiles(BuildContext context, Ref ref, {String mimeType = '*/*', android_channel.VisualMedia? visualMedia}) async {
   final navigator = Navigator.of(context);
   try {
     if (defaultTargetPlatform == TargetPlatform.android) {
-      final uris = await android_channel.pickFilesAndroid(mimeType: mimeType);
-      if (uris != null && context.mounted) {
-        await LoadingDialog.during(navigator, () async {
-          final files = await android_channel.readFilesAndroid(uris);
-          if (!context.mounted) return;
-          await ref.redux(selectedSendingFilesProvider).dispatchAsync(AddFilesAction(files: files, converter: CrossFileConverters.convertFileInfo));
-        }());
+      final uris = visualMedia == null
+          ? await android_channel.pickFilesAndroid(mimeType: mimeType)
+          : await android_channel.pickVisualMediaAndroid(visualMedia);
+      if (uris == null || uris.isEmpty || !context.mounted) return;
+      final files = await LoadingDialog.during(navigator, android_channel.readFilesAndroid(uris));
+      if (!context.mounted) return;
+      if (files.isNotEmpty) {
+        await ref.redux(selectedSendingFilesProvider).dispatchAsync(AddFilesAction(files: files, converter: CrossFileConverters.convertFileInfo));
       }
+      if (context.mounted && files.length < uris.length) await _showPickerError(context, t.sendTab.unreadableSelection);
     } else {
       final result = await openFiles(
         acceptedTypeGroups: mimeType == 'audio/*' && defaultTargetPlatform == TargetPlatform.iOS
@@ -223,16 +232,23 @@ Future<void> _pickFiles(BuildContext context, Ref ref, {String mimeType = '*/*'}
       );
     }
   } catch (e) {
-    if (e is PlatformException && e.code == 'CANCELED') {
-      // User canceled the file picker
-      _logger.info('User canceled file picker');
-      return;
-    }
-
-    if (context.mounted) await showDialog(context: context, animationStyle: KazeMotion.modal(context), builder: (_) => const NoPermissionDialog());
+    if (e is PlatformException && (e.code == 'CANCELED' || e.code == 'BUSY')) return;
     _logger.warning('Failed to pick files', e);
+    if (!context.mounted) return;
+    if (defaultTargetPlatform == TargetPlatform.android) {
+      await _showPickerError(context, e is PlatformException && e.code == 'PICKER_FAILED' ? t.sendTab.pickerFailed : t.sendTab.unreadableSelection);
+    } else {
+      await showDialog(context: context, animationStyle: KazeMotion.modal(context), builder: (_) => const NoPermissionDialog());
+    }
   }
 }
+
+// The source sheet covers the home scaffold's snack bars.
+Future<void> _showPickerError(BuildContext context, String message) => showDialog<void>(
+  context: context,
+  animationStyle: KazeMotion.modal(context),
+  builder: (_) => ErrorDialog(error: message),
+);
 
 Future<void> _pickFolder(BuildContext context, Ref ref) async {
   final android = defaultTargetPlatform == TargetPlatform.android;
@@ -293,38 +309,12 @@ Future<void> _pickFolder(BuildContext context, Ref ref) async {
 }
 
 Future<void> _pickMedia(BuildContext context, Ref ref, RequestType requestType) async {
-  if (checkPlatform([TargetPlatform.android])) {
-    final permission = await PhotoManager.requestPermissionExtend(
-      requestOption: PermissionRequestOption(
-        androidPermission: AndroidPermission(
-          type: requestType,
-          mediaLocation: true,
-        ),
-      ),
-    );
-    if (!permission.hasAccess) {
-      if (context.mounted) await showDialog(context: context, animationStyle: KazeMotion.modal(context), builder: (_) => const NoPermissionDialog());
-      return;
-    }
-  }
-
-  if (!context.mounted) return;
-
-  final oldBrightness = Theme.of(context).brightness;
   final List<AssetEntity>? result = await AssetPicker.pickAssets(
     context,
     pickerConfig: AssetPickerConfig(requestType: requestType, maxAssets: 999, textDelegate: const TranslatedAssetPickerTextDelegate()),
   );
 
-  WidgetsBinding.instance.addPostFrameCallback((_) async {
-    // restore brightness for Android
-    await sleepAsync(500);
-    if (context.mounted) {
-      await updateSystemOverlayStyleWithBrightness(oldBrightness);
-    }
-  });
-
-  if (result != null) {
+  if (result != null && context.mounted) {
     await ref
         .redux(selectedSendingFilesProvider)
         .dispatchAsync(
@@ -425,8 +415,7 @@ Future<void> _pickClipboard(BuildContext context, Ref ref) async {
 }
 
 Future<void> _pickApp(BuildContext context) async {
-  // Currently, only Android APK
-  await context.push(() => const ApkPickerPage());
+  await Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const ApkPickerPage()));
 }
 
 extension on int {

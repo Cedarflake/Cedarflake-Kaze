@@ -89,6 +89,8 @@
     "nextBatch": "下一批文件将保存到",
     "invalidFolder": "请选择一个现有文件夹来接收下一批文件。",
     "shareFailed": "有些分享的文件打不开，请在 Kaze 中重新选择。",
+    "pickerFailed": "无法打开系统选择器，请从文件管理器分享给 Kaze。",
+    "unreadableSelection": "部分所选文件无法读取，请重新选择。",
     "cameraFailed": "拍照失败，请重试或从相册选择。",
     "transfers": "传输任务",
     "chooseContent": "选择要发送的内容",
@@ -277,6 +279,9 @@
     "title": "应用（APK）",
     "excludeSystemApps": "排除系统应用",
     "excludeAppsWithoutLaunchIntent": "排除无法启动的应用",
+    "filters": "筛选应用",
+    "noResults": "没有符合条件的应用",
+    "loadFailed": "无法加载应用列表",
     "apps": "{n} 个应用"
   },
   "selectedFilesPage": {

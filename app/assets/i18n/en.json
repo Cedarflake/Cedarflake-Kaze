@@ -89,6 +89,8 @@
     "nextBatch": "The next batch will be saved to",
     "invalidFolder": "Choose one existing folder for the next transfer.",
     "shareFailed": "Some shared files could not be opened. Select them again in Kaze.",
+    "pickerFailed": "Couldn't open the system picker. Try sharing the files to Kaze from your file manager.",
+    "unreadableSelection": "Some selected files couldn't be read. Select them again.",
     "cameraFailed": "Could not take a photo. Try again or choose one from Albums.",
     "transfers": "Transfers",
     "chooseContent": "Choose what to send",
@@ -277,6 +279,9 @@
     "title": "Apps (APK)",
     "excludeSystemApps": "Exclude system apps",
     "excludeAppsWithoutLaunchIntent": "Exclude non-launchable apps",
+    "filters": "Filter apps",
+    "noResults": "No matching apps",
+    "loadFailed": "Couldn't load apps",
     "apps": "{n} Apps"
   },
   "selectedFilesPage": {
