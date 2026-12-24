@@ -72,8 +72,9 @@ class SendTab extends StatelessWidget {
                     device: device,
                     checked: selection?.contains(device),
                     flat: useTransferWorkspace(context),
+                    selectOnTap: workspace,
                     isFavorite: favoriteEntry != null,
-                    nameOverride: vm.displayName(device),
+                    nameOverride: workspace ? deviceLabel(device, vm.nicknames[device.fingerprint]) : vm.displayName(device),
                     onDetailsTap: () async => await context.push(() => DeviceDetailsPage(device: device)),
                     onFavoriteTap: workspace ? () => toggleDeviceFavorite(context, device) : null,
                     onTap: selection == null

@@ -29,11 +29,11 @@ class DeviceListTile extends StatelessWidget {
   final bool isFavorite;
   final bool flat;
   final bool compact;
+  final bool selectOnTap;
   final VoidCallback? onFavoriteTap;
   final bool? checked;
 
   /// If not null, this name is used instead of [Device.alias].
-  /// This is the case when the device is marked as favorite.
   final String? nameOverride;
 
   final String? info;
@@ -46,6 +46,7 @@ class DeviceListTile extends StatelessWidget {
     this.isFavorite = false,
     this.flat = false,
     this.compact = false,
+    this.selectOnTap = false,
     this.onFavoriteTap,
     this.checked,
     this.nameOverride,
@@ -59,55 +60,75 @@ class DeviceListTile extends StatelessWidget {
   Widget build(BuildContext context) {
     if (flat) {
       final colors = Theme.of(context).colorScheme;
-      final details = device.ip ?? device.deviceModel ?? 'WebRTC';
+      final details = selectOnTap ? device.ip : info ?? device.ip ?? device.deviceModel ?? 'WebRTC';
       final avatar = DeviceAvatar(device: device);
+      final label = nameOverride ?? device.alias;
       final title = Text(
-        nameOverride ?? device.alias,
+        label,
         style: Theme.of(context).textTheme.bodyLarge?.copyWith(fontWeight: FontWeight.w500),
-        maxLines: compact ? 1 : 2,
+        maxLines: compact || selectOnTap ? 1 : 2,
         overflow: TextOverflow.ellipsis,
       );
+      final actionStyle = selectOnTap
+          ? IconButton.styleFrom(
+              fixedSize: const Size.square(40),
+              padding: EdgeInsets.zero,
+              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+            )
+          : null;
       final detailsButton = IconButton(
         tooltip: t.deviceDetailsPage.title,
+        style: actionStyle,
         onPressed: onDetailsTap,
-        icon: const Icon(Symbols.info_rounded, size: 20),
+        icon: Icon(Symbols.info_rounded, size: selectOnTap ? 24 : 20),
       );
       return Material(
         color: Colors.transparent,
         child: ListTile(
           selected: checked ?? false,
-          onTap: onDetailsTap,
+          onTap: selectOnTap ? onTap : onDetailsTap,
           shape: transferTileShape,
-          contentPadding: compact ? const EdgeInsetsDirectional.only(start: 12) : const EdgeInsets.symmetric(horizontal: 12),
-          horizontalTitleGap: 12,
+          minTileHeight: selectOnTap ? 72 : null,
+          titleAlignment: selectOnTap ? ListTileTitleAlignment.center : null,
+          contentPadding: EdgeInsetsDirectional.only(
+            start: 12,
+            end: compact
+                ? 0
+                : selectOnTap
+                ? 8
+                : 12,
+          ),
+          horizontalTitleGap: selectOnTap ? 8 : 12,
           leading: avatar,
-          title: title,
-          subtitle: compact
+          title: selectOnTap ? Tooltip(message: [label, ?details].join('\n'), excludeFromSemantics: true, child: title) : title,
+          subtitle: compact || details == null || details.isEmpty
               ? null
               : progress == null
               ? Text(
-                  info ?? details,
+                  details,
                   style: Theme.of(context).textTheme.bodySmall?.copyWith(color: colors.onSurfaceVariant),
                   overflow: TextOverflow.ellipsis,
-                  maxLines: 2,
+                  maxLines: selectOnTap ? 1 : 2,
                 )
               : LinearProgressIndicator(value: progress),
           trailing: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              if (onFavoriteTap != null) ...[
+              if (onFavoriteTap != null)
                 IconButton(
                   tooltip: t.deviceDetailsPage.favorite,
+                  style: actionStyle,
                   isSelected: isFavorite,
                   iconSize: 28,
                   icon: const Icon(Symbols.star_rounded),
                   selectedIcon: const Icon(Symbols.star_rounded, fill: 1),
                   onPressed: device.fingerprint.isEmpty || device.ip == null ? null : onFavoriteTap,
                 ),
-              ] else
-                detailsButton,
+              detailsButton,
               if (checked != null)
                 Checkbox(
+                  materialTapTargetSize: selectOnTap ? MaterialTapTargetSize.shrinkWrap : null,
+                  visualDensity: selectOnTap ? VisualDensity.standard : null,
                   shape: const CircleBorder(),
                   markInsets: const EdgeInsets.all(2),
                   value: checked,

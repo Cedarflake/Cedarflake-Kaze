@@ -63,9 +63,11 @@ import 'package:localsend_app/util/native/platform_check.dart';
 import 'package:localsend_app/util/ui/plugin_material.dart';
 import 'package:localsend_app/widget/animations/kaze_motion.dart';
 import 'package:localsend_app/widget/dialogs/address_input_dialog.dart';
+import 'package:localsend_app/widget/dialogs/favorite_edit_dialog.dart';
 import 'package:localsend_app/widget/dialogs/open_file_dialog.dart';
 import 'package:localsend_app/widget/file_thumbnail.dart';
 import 'package:localsend_app/widget/kaze_scroll_behavior.dart';
+import 'package:localsend_app/widget/list_tile/device_list_tile.dart';
 import 'package:localsend_app/widget/settings_section.dart';
 import 'package:localsend_app/widget/transfer_activity.dart';
 import 'package:localsend_app/widget/transfer_controls.dart';
@@ -734,6 +736,65 @@ void main() {
     expect(ref.read(receiveHistoryProvider).map((e) => e.senderAlias), ['two', 'one']);
   });
 
+  testWidgets('desktop rows select independently from favorites and details, with or without an IP', (tester) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(1000, 680);
+    addTearDown(tester.view.reset);
+    final other = _peer.copyWith(alias: 'Tablet', fingerprint: 'second', ip: null);
+    final sent = <Device>[];
+    await tester.pumpWidget(
+      workspaceFixture(defaultTargetPlatform, [], peers: [_peer, other], liveSelection: true, onSend: (_, device) async => sent.add(device)),
+    );
+    await tester.pumpAndSettle();
+    final ref = tester.element(find.byType(TransferWorkspace)).ref;
+    ref.redux(selectedSendingFilesProvider).dispatch(AddMessageAction(message: 'draft'));
+    await tester.pumpAndSettle();
+    final rows = find.byType(DeviceListTile);
+    final star = find.byTooltip(t.deviceDetailsPage.favorite).first;
+    final info = find.byTooltip(t.deviceDetailsPage.title).first;
+    final check = find.byType(Checkbox).first;
+    expect(find.text(_peer.ip!), findsOneWidget);
+    expect(tester.getSize(rows.first).height, tester.getSize(rows.last).height);
+    expect(tester.getCenter(find.text(other.alias)).dy, closeTo(tester.getCenter(rows.last).dy, .5));
+    for (final action in [star, info, check]) {
+      expect(tester.getCenter(action).dy, closeTo(tester.getCenter(rows.first).dy, .5));
+      expect(tester.getSize(action), const Size.square(40));
+    }
+    expect(tester.getCenter(info).dx - tester.getCenter(star).dx, closeTo(40, .5));
+    expect(tester.getCenter(check).dx - tester.getCenter(info).dx, closeTo(40, .5));
+    await tester.tap(find.text(_peer.alias));
+    await tester.pumpAndSettle();
+    expect(tester.widget<Checkbox>(check).value, isTrue);
+    await tester.tap(star);
+    await tester.pumpAndSettle();
+    expect(find.byType(FavoriteEditDialog), findsOneWidget);
+    await tester.tap(find.text(t.general.cancel));
+    await tester.pumpAndSettle();
+    expect(tester.widget<Checkbox>(check).value, isTrue);
+    await tester.tap(info);
+    await tester.pumpAndSettle();
+    expect(find.byType(DeviceDetailsPage), findsOneWidget);
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    expect(tester.widget<Checkbox>(check).value, isTrue);
+    await tester.tap(find.byType(DeviceAvatar).first);
+    await tester.pumpAndSettle();
+    expect(tester.widget<Checkbox>(check).value, isFalse);
+    await tester.tap(find.text(_peer.ip!));
+    await tester.pumpAndSettle();
+    expect(tester.widget<Checkbox>(check).value, isTrue);
+    await tester.tap(check);
+    await tester.pumpAndSettle();
+    expect(tester.widget<Checkbox>(check).value, isFalse);
+    await ref.notifier(deviceNicknamesProvider).rename(_peer.fingerprint, 'Phone');
+    await tester.pumpAndSettle();
+    final label = t.deviceDetailsPage.nameWithNickname(nickname: 'Phone', name: _peer.alias);
+    expect(find.text(label), findsOneWidget);
+    expect(find.text(_peer.ip!), findsOneWidget);
+    expect(sent, isEmpty);
+    expect(ref.read(selectedSendingFilesProvider), hasLength(1));
+  }, variant: TargetPlatformVariant.desktop());
+
   testWidgets('desktop send keeps checked devices across batches and never sends on selection', (tester) async {
     tester.view.devicePixelRatio = 1;
     tester.view.physicalSize = const Size(1000, 680);
@@ -1312,7 +1373,7 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      await tester.tap(find.text(_peer.alias));
+      await tester.tap(find.byTooltip(t.deviceDetailsPage.title));
       await tester.pumpAndSettle();
       final device = ModalRoute.of(tester.element(find.byType(DeviceDetailsPage)))!;
       expect(device, isA<MaterialPageRoute>());

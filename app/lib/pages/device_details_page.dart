@@ -1,4 +1,4 @@
-// Modified by Cedarflake for Kaze: share favorite actions with the desktop device list.
+// Modified by Cedarflake for Kaze: share device names and favorite actions with the desktop list.
 import 'package:flutter/services.dart';
 import 'package:localsend_app/config/theme.dart';
 import 'package:localsend_app/gen/strings.g.dart';
@@ -18,6 +18,9 @@ import 'package:material_symbols_icons/symbols.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:refena_flutter/refena_flutter.dart';
 import 'package:routerino/routerino.dart';
+
+String deviceLabel(Device device, String? nickname) =>
+    nickname == null || nickname == device.alias ? device.alias : t.deviceDetailsPage.nameWithNickname(nickname: nickname, name: device.alias);
 
 Future<void> toggleDeviceFavorite(BuildContext context, Device device) async {
   final ref = context.ref;
@@ -96,9 +99,7 @@ class _DeviceDetailsPageState extends State<DeviceDetailsPage> with Refena {
   Widget build(BuildContext context) {
     final device = widget.device;
     final nickname = ref.watch(deviceNicknamesProvider.select((names) => names[device.fingerprint]));
-    final name = nickname == null || nickname == device.alias
-        ? device.alias
-        : t.deviceDetailsPage.nameWithNickname(nickname: nickname, name: device.alias);
+    final name = deviceLabel(device, nickname);
     final favoriteEntry = ref.watch(favoritesProvider).findDevice(device);
     final httpChannels = device.channels.whereType<HttpChannel>().toList();
     return Scaffold(
