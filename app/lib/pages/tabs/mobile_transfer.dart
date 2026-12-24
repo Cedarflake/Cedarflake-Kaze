@@ -252,13 +252,13 @@ class _MobileDevicesPageState extends State<MobileDevicesPage> {
                         ReceiverStatusButton(onSettings: () => home.changeTab(HomeTab.settings)),
                         const SizedBox(height: 16),
                       ],
-                      if (!split) devices,
                       if (showSources) ...[
-                        if (!split) const SizedBox(height: 24),
                         TransferSectionHeader(title: t.sendTab.chooseContent, actions: const []),
                         const SizedBox(height: 12),
                         const _ContentSources(),
+                        if (!split) const SizedBox(height: 24),
                       ],
+                      if (!split) devices,
                     ],
                   ),
                 if (draft)

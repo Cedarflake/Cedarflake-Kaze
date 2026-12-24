@@ -2367,6 +2367,42 @@ void main() {
     expect(sent, isEmpty);
   }, variant: phones);
 
+  testWidgets('a single-pane tablet shows all sources before nearby devices even when discovery fills the page', (tester) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(640, 1138);
+    addTearDown(tester.view.reset);
+    final devices = [for (var i = 1; i <= 24; i++) _peer.copyWith(alias: 'Device $i', fingerprint: 'peer$i', ip: '192.168.1.$i')];
+    final peers = StateProvider<List<Device>>((_) => []);
+    await tester.pumpWidget(workspaceFixture(defaultTargetPlatform, [], liveSelection: true, changingPeers: peers));
+    await tester.pumpAndSettle();
+    final ref = tester.element(find.byType(TransferWorkspace)).ref;
+    final sources = [
+      t.sendTab.mobile.browse,
+      t.sendTab.mobile.folder,
+      for (final option in FilePickerOption.mediaSources(defaultTargetPlatform)) option.label,
+      t.sendTab.picker.text,
+      FilePickerOption.clipboard.label,
+    ];
+    final initial = [for (final source in sources) tester.getRect(find.text(source).hitTestable())];
+    ref.notifier(peers).setState((_) => devices);
+    await tester.pumpAndSettle();
+    final heading = tester.getTopLeft(find.text(t.sendTab.nearbyDevices)).dy;
+    for (final (i, source) in sources.indexed) {
+      final rect = tester.getRect(find.text(source).hitTestable());
+      expect(rect, initial[i]);
+      expect(rect.bottom, lessThan(heading));
+    }
+    await tester.tap(find.text(t.sendTab.picker.text));
+    await tester.pumpAndSettle();
+    expect(find.byType(TextFormField), findsOneWidget);
+    expect(find.byType(BottomSheet), findsNothing);
+    await tester.tap(find.text(t.general.cancel));
+    await tester.pumpAndSettle();
+    await tester.drag(find.text(devices.first.alias), const Offset(0, -1200));
+    await tester.pumpAndSettle();
+    expect(find.text(devices.last.alias).hitTestable(), findsOneWidget);
+  }, variant: phones);
+
   testWidgets('a tablet keeps the selection and recipient through rotation and split view', (tester) async {
     tester.view.devicePixelRatio = 1;
     tester.view.physicalSize = const Size(820, 1180);

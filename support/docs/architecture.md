@@ -57,7 +57,8 @@ target directory for Flutter builds.
   desktop device and transfer panes. TV retains its focus behavior.
   Keep the [mobile navigator](../../app/lib/pages/mobile_home.dart) and draft recipients
   mounted across resizes. A modal owns input until it closes. Keep mobile pickers,
-  sharing and touch actions at every width.
+  sharing and touch actions at every width. On a single-pane tablet, show all content sources
+  above nearby devices so discovery never pushes file selection below the fold.
   Use the app's `material_ui` page theme for detail routes, including Routerino pushes.
   The motion scope handles reduced motion for both navigation directions.
   A successful desktop pick, drop or paste replaces the batch. Phones allow selections across
