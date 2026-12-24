@@ -13,6 +13,7 @@ import 'package:localsend_app/model/cross_file.dart';
 import 'package:localsend_app/model/persistence/color_mode.dart';
 import 'package:localsend_app/model/persistence/quick_save_mode.dart';
 import 'package:localsend_app/model/persistence/receive_history_entry.dart';
+import 'package:localsend_app/model/recipient_selection.dart';
 import 'package:localsend_app/model/send_mode.dart';
 import 'package:localsend_app/model/state/nearby_devices_state.dart';
 import 'package:localsend_app/model/state/network_state.dart';
@@ -65,6 +66,7 @@ import 'package:localsend_app/widget/animations/kaze_motion.dart';
 import 'package:localsend_app/widget/dialogs/address_input_dialog.dart';
 import 'package:localsend_app/widget/dialogs/favorite_edit_dialog.dart';
 import 'package:localsend_app/widget/dialogs/open_file_dialog.dart';
+import 'package:localsend_app/widget/dialogs/recipient_picker.dart';
 import 'package:localsend_app/widget/file_thumbnail.dart';
 import 'package:localsend_app/widget/kaze_scroll_behavior.dart';
 import 'package:localsend_app/widget/list_tile/device_list_tile.dart';
@@ -1083,7 +1085,7 @@ void main() {
   }, variant: phones);
 
   test('a remembered desktop recipient follows its fingerprint across address changes', () {
-    final choice = DesktopRecipients({_peer.fingerprint});
+    final choice = RecipientSelection({_peer.fingerprint});
     final moved = _peer.copyWith(ip: '192.168.1.12');
     final other = _peer.copyWith(fingerprint: 'other');
     expect(choice.resolve([other, _peer.copyWith(https: false)]), isEmpty);
@@ -2186,6 +2188,118 @@ void main() {
     expect(find.textContaining(t.sendTab.mobile.selected(n: 1)), findsOneWidget);
   }, variant: phones);
 
+  testWidgets('tablet Send opens a bottom sheet, preserves the draft on back and confirms after rotation', (tester) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(1180, 820);
+    addTearDown(tester.view.reset);
+    final sent = <Device>[];
+    await tester.pumpWidget(workspaceFixture(defaultTargetPlatform, [], liveSelection: true, onSend: (_, device) async => sent.add(device)));
+    await tester.pumpAndSettle();
+    final ref = tester.element(find.byType(TransferWorkspace)).ref;
+    final files = ref.redux(selectedSendingFilesProvider);
+    final pane = find.byKey(const ValueKey('devices-surface'));
+    final check = find.descendant(of: pane, matching: find.byType(Checkbox));
+    expect(find.descendant(of: pane, matching: find.byTooltip(t.deviceDetailsPage.favorite)), findsOneWidget);
+    await tester.tap(find.text(_peer.ip!));
+    await tester.pumpAndSettle();
+    expect(tester.widget<Checkbox>(check).value, isTrue);
+    await tester.tap(find.byTooltip(t.deviceDetailsPage.title));
+    await tester.pumpAndSettle();
+    expect(find.byType(DeviceDetailsPage), findsOneWidget);
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    expect(tester.widget<Checkbox>(check).value, isTrue);
+    await tester.tap(find.text(_peer.alias));
+    await tester.pumpAndSettle();
+    expect(tester.widget<Checkbox>(check).value, isFalse);
+    files.dispatch(AddMessageAction(message: 'tablet draft'));
+    await tester.pumpAndSettle();
+    final picker = find.byType(RecipientPicker);
+    final send = find.widgetWithText(FilledButton, t.sendTab.title);
+    for (final back in [true, false]) {
+      await tester.tap(send);
+      await tester.pumpAndSettle();
+      expect(find.byType(AlertDialog), findsNothing);
+      final sheet = find.byType(BottomSheet);
+      expect(find.descendant(of: sheet, matching: picker), findsOneWidget);
+      expect(tester.getBottomLeft(sheet).dy, closeTo(tester.view.physicalSize.height, .5));
+      expect(tester.getTopLeft(sheet).dy, greaterThan(0));
+      await tester.tap(find.descendant(of: picker, matching: find.text(_peer.alias)));
+      await tester.pumpAndSettle();
+      expect(sent, isEmpty);
+      if (back) {
+        await tester.binding.handlePopRoute();
+        await tester.pumpAndSettle();
+        expect(picker, findsNothing);
+        expect(tester.widget<Checkbox>(check).value, isFalse);
+        expect(find.text('tablet draft'), findsOneWidget);
+      } else {
+        tester.view.physicalSize = const Size(390, 844);
+        await tester.pumpAndSettle();
+        await tester.tap(
+          find.descendant(
+            of: picker,
+            matching: find.text(t.sendTab.sendTo(device: _peer.alias)),
+          ),
+        );
+        await tester.pumpAndSettle();
+        expect(picker, findsNothing);
+        expect(sent, [_peer]);
+      }
+    }
+  }, variant: phones);
+
+  testWidgets('tablet recipient sheet sends one batch to both devices only after confirmation', (tester) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(840, 680);
+    addTearDown(tester.view.reset);
+    final second = _peer.copyWith(alias: 'Study', fingerprint: 'second', ip: '192.168.1.3');
+    final sender = _PhoneSender();
+    await tester.pumpWidget(workspaceFixture(defaultTargetPlatform, [], liveSelection: true, peers: [_peer, second], sender: sender));
+    await tester.pumpAndSettle();
+    final ref = tester.element(find.byType(TransferWorkspace)).ref;
+    ref.redux(selectedSendingFilesProvider).dispatch(AddMessageAction(message: 'tablet batch'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(FilledButton, t.sendTab.title));
+    await tester.pumpAndSettle();
+    final picker = find.byType(RecipientPicker);
+    for (final device in [_peer, second]) {
+      await tester.tap(find.descendant(of: picker, matching: find.text(device.alias)));
+      await tester.pumpAndSettle();
+    }
+    expect(sender.batches, isEmpty);
+    await tester.tap(find.descendant(of: picker, matching: find.text(t.sendTab.mobile.several(n: 2))));
+    await tester.pumpAndSettle();
+    expect(picker, findsNothing);
+    expect(sender.batches.keys, unorderedEquals(['peer', 'second']));
+    sender.respond('peer', SessionStatus.finished);
+    sender.respond('second', SessionStatus.declined);
+    await tester.pumpAndSettle();
+    expect(ref.read(selectedSendingFilesProvider), isNotEmpty);
+  }, variant: phones);
+
+  testWidgets('tablet recipient sheet dismisses on replacement and never sends the new draft', (tester) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(840, 680);
+    addTearDown(tester.view.reset);
+    final sent = <Device>[];
+    await tester.pumpWidget(workspaceFixture(defaultTargetPlatform, [], liveSelection: true, onSend: (_, device) async => sent.add(device)));
+    await tester.pumpAndSettle();
+    final ref = tester.element(find.byType(TransferWorkspace)).ref;
+    final files = ref.redux(selectedSendingFilesProvider);
+    files.dispatch(AddMessageAction(message: 'one'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(FilledButton, t.sendTab.title));
+    await tester.pumpAndSettle();
+    await tester.tap(find.descendant(of: find.byType(RecipientPicker), matching: find.text(_peer.alias)));
+    await tester.pumpAndSettle();
+    files.dispatch(AddMessageAction(message: 'two', replace: true));
+    await tester.pumpAndSettle();
+    expect(find.byType(BottomSheet), findsNothing);
+    expect(find.text('two'), findsOneWidget);
+    expect(sent, isEmpty);
+  }, variant: phones);
+
   testWidgets('a tablet keeps the selection and recipient through rotation and split view', (tester) async {
     tester.view.devicePixelRatio = 1;
     tester.view.physicalSize = const Size(820, 1180);
@@ -2205,6 +2319,8 @@ void main() {
     await tester.pump();
     await tester.tap(find.text(t.general.confirm));
     await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('recipient-strip')), findsOneWidget);
+    expect(tester.widget<FilledButton>(find.widgetWithText(FilledButton, t.sendTab.chooseDevice)).onPressed, isNull);
     await tester.tap(find.text(_peer.alias));
     await tester.pumpAndSettle();
     final send = find.text(t.sendTab.sendTo(device: _peer.alias));
@@ -2295,6 +2411,10 @@ void main() {
     await tester.pumpAndSettle();
     final sheet = find.byType(BottomSheet);
     final send = find.text(t.sendTab.sendTo(device: _peer.alias));
+    expect(sheet, findsOneWidget);
+    expect(find.descendant(of: sheet, matching: find.byKey(const ValueKey('recipient-strip'))), findsOneWidget);
+    final choose = find.descendant(of: sheet, matching: find.widgetWithText(FilledButton, t.sendTab.chooseDevice));
+    expect(tester.widget<FilledButton>(choose).onPressed, isNull);
     await tester.tap(find.descendant(of: sheet, matching: find.text(_peer.alias)));
     await tester.pumpAndSettle();
     for (final size in [const Size(820, 1180), const Size(460, 820), const Size(568, 320), const Size(1024, 768)]) {

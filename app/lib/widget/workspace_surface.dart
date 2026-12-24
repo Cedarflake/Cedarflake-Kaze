@@ -84,7 +84,7 @@ class TransferPanes extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           SizedBox(
-            width: (bounds.maxWidth * .35).clamp(288.0, 372.0),
+            width: (bounds.maxWidth * .35).clamp(Theme.of(context).platform.isKazeMobile ? 352.0 : 288.0, 372.0),
             child: WorkspaceSurface(name: 'devices', child: devices),
           ),
           const SizedBox(width: 16),

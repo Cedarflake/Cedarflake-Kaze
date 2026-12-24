@@ -23,6 +23,7 @@ import 'package:localsend_app/util/ui/snackbar.dart';
 import 'package:localsend_app/widget/animations/kaze_motion.dart';
 import 'package:localsend_app/widget/dialogs/address_input_dialog.dart';
 import 'package:localsend_app/widget/dialogs/favorite_dialog.dart';
+import 'package:localsend_app/widget/dialogs/recipient_picker.dart';
 import 'package:localsend_app/widget/dialogs/transfer_sheet.dart';
 import 'package:localsend_app/widget/file_thumbnail.dart';
 import 'package:localsend_app/widget/list_tile/device_list_tile.dart';
@@ -166,8 +167,14 @@ class _MobileDevicesPageState extends State<MobileDevicesPage> {
 
   Future<void> _send() async {
     final files = context.read(sendTabVmProvider).selectedFiles;
+    if (_busy || files.isEmpty) return;
+    if (_targets.value.isEmpty) {
+      if (!WorkspaceSurface.usesTwoPanes(context)) return;
+      final picked = await chooseRecipients(context, files: files, scanButton: _scanButton(context));
+      if (!mounted || picked == null || _busy || !identical(context.read(sendTabVmProvider).selectedFiles, files)) return;
+      _targets.value = picked;
+    }
     final targets = _targets.value;
-    if (_busy || files.isEmpty || targets.isEmpty) return;
     setState(() => _busy = true);
     try {
       if (targets.length == 1) {
@@ -200,7 +207,13 @@ class _MobileDevicesPageState extends State<MobileDevicesPage> {
     // Keep each summary attached to its file list if several sessions are visible.
     final paired = CompactTransferColumns.fits(context, usableWidth) && sending.length + (receiving == null ? 0 : 1) <= 1;
     final sideProgress = paired && !idle ? TransferSummary(receive: receiving, send: sending.firstOrNull) : null;
-    final devices = _DeviceChoices(targets: _targets, vm: widget.vm, onPick: files.isEmpty ? _openPicker : null, inPane: split);
+    final devices = _DeviceChoices(
+      targets: _targets,
+      vm: widget.vm,
+      onPick: !split && files.isEmpty ? _openPicker : null,
+      inPane: split,
+      enabled: idle && !_busy,
+    );
     final header = _DraftHeader(files: files, onAdd: _openPicker, onClear: _clearDraft);
     final draft = files.isNotEmpty;
     final showSources = !compact && idle && !draft;
@@ -256,7 +269,7 @@ class _MobileDevicesPageState extends State<MobileDevicesPage> {
       ),
     );
     final actions = draft
-        ? _SendActions(vm: widget.vm, targets: _targets, files: files, onSend: _busy ? null : _send)
+        ? _SendActions(vm: widget.vm, targets: _targets, files: files, pickOnSend: split, onSend: _busy ? null : _send)
         : FilledButton.icon(
             icon: const Icon(Symbols.attach_file_rounded),
             style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(56)),
@@ -335,7 +348,7 @@ class _MobileDevicesPageState extends State<MobileDevicesPage> {
                         child: ListView(
                           primary: false,
                           physics: const AlwaysScrollableScrollPhysics(),
-                          padding: const EdgeInsets.fromLTRB(20, 12, 20, 16),
+                          padding: const EdgeInsets.fromLTRB(8, 12, 8, 16),
                           children: [devices],
                         ),
                       ),

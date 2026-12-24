@@ -1,6 +1,7 @@
 // Modified by Cedarflake for Kaze: device details, favorites and recipient selection.
 import 'package:localsend_app/gen/strings.g.dart';
 import 'package:localsend_app/util/device_type_ext.dart';
+import 'package:localsend_app/util/native/platform_check.dart';
 import 'package:localsend_app/widget/custom_progress_bar.dart';
 import 'package:localsend_app/widget/device_bage.dart';
 import 'package:localsend_app/widget/list_tile/custom_list_tile.dart';
@@ -63,13 +64,14 @@ class DeviceListTile extends StatelessWidget {
       final details = selectOnTap ? device.ip : info ?? device.ip ?? device.deviceModel ?? 'WebRTC';
       final avatar = DeviceAvatar(device: device);
       final label = nameOverride ?? device.alias;
+      final desktop = selectOnTap && Theme.of(context).platform.isKazeDesktop;
       final title = Text(
         label,
         style: Theme.of(context).textTheme.bodyLarge?.copyWith(fontWeight: FontWeight.w500),
         maxLines: compact || selectOnTap ? 1 : 2,
         overflow: TextOverflow.ellipsis,
       );
-      final actionStyle = selectOnTap
+      final actionStyle = desktop
           ? IconButton.styleFrom(
               fixedSize: const Size.square(40),
               padding: EdgeInsets.zero,
@@ -127,7 +129,7 @@ class DeviceListTile extends StatelessWidget {
               detailsButton,
               if (checked != null)
                 Checkbox(
-                  materialTapTargetSize: selectOnTap ? MaterialTapTargetSize.shrinkWrap : null,
+                  materialTapTargetSize: selectOnTap ? (desktop ? MaterialTapTargetSize.shrinkWrap : MaterialTapTargetSize.padded) : null,
                   visualDensity: selectOnTap ? VisualDensity.standard : null,
                   shape: const CircleBorder(),
                   markInsets: const EdgeInsets.all(2),

@@ -4,6 +4,12 @@ Future<void> _scan(BuildContext context) async {
   await context.redux(nearbyDevicesProvider).dispatchAsync(RefreshDevicesAction(StartSmartScan()));
 }
 
+Widget _scanButton(BuildContext context) => IconButton(
+  tooltip: t.sendTab.scan,
+  onPressed: () => _scan(context),
+  icon: const Icon(Symbols.sync_rounded),
+);
+
 class _Recipients extends ValueNotifier<List<Device>> {
   _Recipients() : super(const []);
 
@@ -93,8 +99,9 @@ class _ChooseRecipients extends StatelessWidget {
 }
 
 class _DeviceChoices extends StatelessWidget {
-  const _DeviceChoices({required this.vm, required this.targets, this.onPick, this.inPane = false});
+  const _DeviceChoices({required this.vm, required this.targets, this.onPick, this.inPane = false, this.enabled = true});
   final bool inPane;
+  final bool enabled;
   final SendTabVm vm;
   final _Recipients targets;
   final VoidCallback? onPick;
@@ -120,10 +127,12 @@ class _DeviceChoices extends StatelessWidget {
         final devices = targets.available(vm);
         final add = IconButton(
           tooltip: labels.newDevice,
-          onPressed: () async {
-            final result = await _newDevice(context);
-            if (context.mounted && result != null) select(result);
-          },
+          onPressed: !enabled
+              ? null
+              : () async {
+                  final result = await _newDevice(context);
+                  if (context.mounted && result != null) select(result);
+                },
           icon: const Icon(Symbols.add_rounded),
         );
         Widget empty() => Column(
@@ -143,10 +152,13 @@ class _DeviceChoices extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            TransferSectionHeader(
-              title: composing ? t.sendTab.nearbyDevices : labels.to,
-              titleMaxLines: !composing && WorkspaceSurface.hasCompactHeight(context) ? 1 : null,
-              actions: [add],
+            Padding(
+              padding: inPane ? const EdgeInsets.symmetric(horizontal: 12) : EdgeInsets.zero,
+              child: TransferSectionHeader(
+                title: composing || (inPane && vm.selectedFiles.isEmpty) ? t.sendTab.nearbyDevices : labels.to,
+                titleMaxLines: !composing && WorkspaceSurface.hasCompactHeight(context) ? 1 : null,
+                actions: [add],
+              ),
             ),
             if (devices.isEmpty && initialScan)
               SizedBox(height: 80, child: LoadingContent(semanticsLabel: t.sendTab.scanning))
@@ -156,11 +168,14 @@ class _DeviceChoices extends StatelessWidget {
               for (final device in devices)
                 DeviceListTile(
                   device: device,
-                  nameOverride: vm.displayName(device),
+                  nameOverride: inPane ? deviceLabel(device, vm.nicknames[device.fingerprint]) : vm.displayName(device),
                   flat: true,
-                  compact: true,
-                  checked: composing ? null : targets.contains(device),
-                  onTap: composing ? null : () => targets.toggle(device),
+                  compact: !inPane,
+                  selectOnTap: inPane,
+                  isFavorite: vm.favoriteDevices.containsDevice(device),
+                  onFavoriteTap: inPane ? () => toggleDeviceFavorite(context, device) : null,
+                  checked: inPane ? targets.contains(device) : null,
+                  onTap: inPane && enabled ? () => targets.toggle(device) : null,
                   onDetailsTap: () => _deviceDetails(context, device),
                 )
             else
@@ -206,35 +221,45 @@ class _RecipientColumn extends StatelessWidget {
 double _recipientHeight(BuildContext context) => kMinInteractiveDimension + RecipientStrip.height(context);
 
 class _SendActions extends StatelessWidget {
-  const _SendActions({required this.vm, required this.targets, required this.files, required this.onSend});
+  const _SendActions({required this.vm, required this.targets, required this.files, required this.onSend, this.pickOnSend = false});
   final SendTabVm vm;
   final _Recipients targets;
   final List<CrossFile> files;
   final VoidCallback? onSend;
+  final bool pickOnSend;
 
   @override
   Widget build(BuildContext context) => ValueListenableBuilder(
     valueListenable: targets,
-    builder: (context, selected, _) => Row(
-      children: [
-        IconButton.filledTonal(
-          tooltip: t.sendTab.sendModes.link,
-          style: IconButton.styleFrom(fixedSize: const Size.square(52)),
-          icon: const Icon(Symbols.link_rounded),
-          onPressed: files.isEmpty || onSend == null ? null : () => WebSharePage.open(context, files),
-        ),
-        const SizedBox(width: 10),
-        Expanded(
-          child: FilledButton.icon(
-            style: FilledButton.styleFrom(minimumSize: const Size(0, 52)),
-            icon: const Icon(Symbols.send_rounded, size: 20, fill: 1),
-            label: WorkspaceSurface.hasCompactHeight(context) && MediaQuery.textScalerOf(context).scale(14) > 21
-                ? Text(t.sendTab.title, semanticsLabel: sendLabel(vm, selected))
-                : Text(sendLabel(vm, selected), maxLines: 2, overflow: TextOverflow.ellipsis),
-            onPressed: files.isEmpty || selected.isEmpty ? null : onSend,
+    builder: (context, selected, _) {
+      final compact = WorkspaceSurface.isCompact(context);
+      final label = pickOnSend && selected.isEmpty ? t.sendTab.title : sendLabel(vm, selected);
+      final send = FilledButton.icon(
+        style: FilledButton.styleFrom(minimumSize: Size(compact ? 0 : 112, 52)),
+        icon: const Icon(Symbols.send_rounded, size: 20, fill: 1),
+        label: WorkspaceSurface.hasCompactHeight(context) && MediaQuery.textScalerOf(context).scale(14) > 21
+            ? Text(t.sendTab.title, semanticsLabel: label)
+            : Text(label, maxLines: compact ? 2 : 1, overflow: TextOverflow.ellipsis),
+        onPressed: files.isEmpty || (!pickOnSend && selected.isEmpty) ? null : onSend,
+      );
+      return Row(
+        mainAxisAlignment: MainAxisAlignment.end,
+        children: [
+          IconButton.filledTonal(
+            tooltip: t.sendTab.sendModes.link,
+            style: IconButton.styleFrom(fixedSize: const Size.square(52)),
+            icon: const Icon(Symbols.link_rounded),
+            onPressed: files.isEmpty || onSend == null ? null : () => WebSharePage.open(context, files),
           ),
-        ),
-      ],
-    ),
+          const SizedBox(width: 10),
+          if (compact)
+            Expanded(child: send)
+          else
+            Flexible(
+              child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 280), child: send),
+            ),
+        ],
+      );
+    },
   );
 }

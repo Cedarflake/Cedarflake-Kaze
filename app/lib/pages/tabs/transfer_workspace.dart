@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:localsend_app/gen/strings.g.dart';
 import 'package:localsend_app/model/cross_file.dart';
+import 'package:localsend_app/model/recipient_selection.dart';
 import 'package:localsend_app/model/send_mode.dart';
 import 'package:localsend_app/pages/home_page.dart';
 import 'package:localsend_app/pages/home_page_controller.dart';
@@ -19,8 +20,8 @@ import 'package:localsend_app/util/native/file_picker.dart';
 import 'package:localsend_app/util/native/open_folder.dart';
 import 'package:localsend_app/util/native/platform_check.dart';
 import 'package:localsend_app/widget/animations/kaze_motion.dart';
-import 'package:localsend_app/widget/dialogs/desktop_recipient_dialog.dart';
 import 'package:localsend_app/widget/dialogs/message_input_dialog.dart';
+import 'package:localsend_app/widget/dialogs/recipient_picker.dart';
 import 'package:localsend_app/widget/file_thumbnail.dart';
 import 'package:localsend_app/widget/loading_content.dart';
 import 'package:localsend_app/widget/transfer_activity.dart';
@@ -47,18 +48,9 @@ class TransferWorkspace extends StatelessWidget {
     Future<void> sendTo(List<Device> targets) =>
         targets.length == 1 ? vm.onTapDevice(context, targets.single) : sendBatch(context, vm.selectedFiles, targets);
     if (recipients.isNotEmpty) return sendTo(recipients);
-    final picked = await showDialog<List<Device>>(
-      context: context,
-      animationStyle: KazeMotion.modal(context),
-      builder: (_) => DesktopRecipientDialog(files: vm.selectedFiles, scanButton: scanButton),
-    );
-    if (!context.mounted || picked == null || picked.isEmpty) return;
-    final selection = DesktopRecipients.fromDevices(picked);
-    final current = context.read(sendTabVmProvider);
-    if (!identical(current.selectedFiles, vm.selectedFiles) || context.read(sendProvider).isNotEmpty) return;
-    final targets = selection.resolve(current.nearbyDevices);
-    if (targets.length != picked.length) return;
-    await Future.wait([context.notifier(desktopRecipientProvider).replace(selection), sendTo(targets)]);
+    final targets = await chooseRecipients(context, files: vm.selectedFiles, scanButton: scanButton);
+    if (!context.mounted || targets == null) return;
+    await Future.wait([context.notifier(desktopRecipientProvider).replace(RecipientSelection.fromDevices(targets)), sendTo(targets)]);
   }
 
   @override

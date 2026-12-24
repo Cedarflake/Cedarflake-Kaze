@@ -22,9 +22,11 @@ Open Kaze on both devices and connect them to the same network. Your PC can use 
 
 The folder applies to the next batch of files you accept. Receiving a message or declining a request keeps that choice in place. Your default save folder stays the same.
 
-## Send from your phone
+## Send from your phone or tablet
 
 Tap **Choose content** to take a photo, browse files, select a folder or paste text. To send the same files to a PC and a tablet, select both devices and tap **Send to 2 devices**. Tap a device on the home screen to view its details or set a nickname that only you see.
+
+If your tablet shows two panes, tap a device on the left to select it or tap its info button for details. You can also choose your files first, then tap **Send** to pick recipients from the bottom sheet.
 
 <p align="center">
   <img src="support/readme/images/en/picker.png" width="32%" alt="Choosing files or a folder on a phone">

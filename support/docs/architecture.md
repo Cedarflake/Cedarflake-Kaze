@@ -67,10 +67,12 @@ target directory for Flutter builds.
   Keep the draft and recipients intact until the session closes. The idle desktop pane shows
   either the selection or the latest receipt. Hiding a receipt does not delete history.
   Show nested filenames above their relative folder, leaving wire paths and message text intact.
-- On the phone home screen a device row opens details. On desktop the row and the checkbox
-  toggle selection. The star and the info button act independently and never select a recipient.
-  Show the IP below the desktop label when available. Center a lone label at the same row height.
-  If no selected device is available, Send opens the same horizontal avatar picker used on phones.
+- On the single-pane mobile home screen a device row opens details. Single-pane drafts and
+  system shares already show recipient avatars inline. Keep Send disabled there until a recipient is selected.
+  In two-pane layouts the row and the checkbox toggle selection. The star and the info button
+  act independently and never select a recipient. Show the IP below the label when available.
+  Center a lone label at the same row height. With no recipient selected, Send opens the horizontal
+  avatar picker in a bottom sheet on tablets and a dialog on desktop.
   Keep edits local until confirmation. Dismiss the picker if the draft changes or a transfer starts.
   Reuse only previously selected HTTPS fingerprints found in live discovery. Resolve addresses
   at send time. Other selections are limited to the original discovered device instance.
