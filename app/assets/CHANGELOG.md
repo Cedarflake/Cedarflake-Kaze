@@ -1,3 +1,12 @@
+# Cedarflake Kaze 0.1.0-alpha.6
+
+- Select one or more recipients on your computer and reuse the selection for the next batch.
+- Follow each file as it transfers. When you close the results, any unsent selection is still there.
+- Open a transfer in History to see its files. Older receipts without a batch number appear separately.
+- Save incoming files to the system Downloads folder on Android. Photos shared from the gallery keep their modification times when available.
+- Download selected files or the entire batch as a ZIP from a shared link.
+- Choose the Android APK for your device to download a smaller update.
+
 # Cedarflake Kaze 0.1.0-alpha.5
 
 - Look for the chipmunk icon on your computer and phone.
