@@ -1,3 +1,10 @@
+# Cedarflake Kaze 0.1.0-alpha.7
+
+- On single-pane tablets, choose files and media above the device list. Nearby devices appear below the controls as they come online.
+- In two-pane layouts, tap a device row to select it. Use the star to manage favorites and the info button to view details.
+- On a tablet with two panes, tap Send before selecting a device to open the recipient sheet. Pick one or more devices, or dismiss the sheet to keep your draft.
+- Keep your files and recipients when you rotate the tablet, even with Favorites open.
+
 # Cedarflake Kaze 0.1.0-alpha.6
 
 - Click Send on your computer to choose one or more devices. If devices are already selected, the transfer starts right away. Kaze remembers your choice for the next batch.
