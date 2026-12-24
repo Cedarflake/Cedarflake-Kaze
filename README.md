@@ -33,7 +33,7 @@ Tap **Choose content** to take a photo, browse files, select a folder or paste t
 
 ## Send from your computer
 
-Check one or more devices, drag files or folders into Kaze, then click **Send**. Kaze keeps your selection for the next batch. Click a device name for details or the star to manage favorites.
+Drag files or folders into Kaze and click **Send**. Choose one or more devices by clicking their icons, then confirm. If devices are already checked on the left, **Send** starts the transfer right away. Kaze remembers your choice for the next batch. Click a device name for details or the star to manage favorites.
 
 You can also paste an image, text or a link with **Ctrl + V**. With the File Explorer menus enabled, right-click your selection and choose **Send to → Kaze**.
 

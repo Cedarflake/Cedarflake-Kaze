@@ -58,6 +58,8 @@ target directory for Flutter builds.
   Keep the [mobile navigator](../../app/lib/pages/mobile_home.dart) and draft recipients
   mounted across resizes. A modal owns input until it closes. Keep mobile pickers,
   sharing and touch actions at every width.
+  Use the app's `material_ui` page theme for detail routes, including Routerino pushes.
+  The motion scope handles reduced motion for both navigation directions.
   A successful desktop pick, drop or paste replaces the batch. Phones allow selections across
   categories. Back clears an idle phone draft and offers Undo until another draft replaces it.
   Keep Explorer receive-here requests out of the send selection.
@@ -66,6 +68,8 @@ target directory for Flutter builds.
   either the selection or the latest receipt. Hiding a receipt does not delete history.
   Show nested filenames above their relative folder, leaving wire paths and message text intact.
 - Opening a device row shows its details. Desktop checkboxes select one or more recipients.
+  If no selected device is available, Send opens the same horizontal avatar picker used on phones.
+  Keep edits local until confirmation. Dismiss the picker if the draft changes or a transfer starts.
   Reuse only previously selected HTTPS fingerprints found in live discovery. Resolve addresses
   at send time. Other selections are limited to the original discovered device instance.
   A batch uses the same file snapshot for each recipient. Clear the matching draft only after

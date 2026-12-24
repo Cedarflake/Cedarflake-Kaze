@@ -1,6 +1,7 @@
 # Cedarflake Kaze 0.1.0-alpha.6
 
-- Select one or more recipients on your computer and reuse the selection for the next batch.
+- Click Send on your computer to choose one or more devices. If devices are already selected, the transfer starts right away. Kaze remembers your choice for the next batch.
+- Device details, history and settings now use the same page transitions and respect reduced motion.
 - Follow each file as it transfers. When you close the results, any unsent selection is still there.
 - Open a transfer in History to see its files. Older receipts without a batch number appear separately.
 - Save incoming files to the system Downloads folder on Android. Photos shared from the gallery keep their modification times when available.

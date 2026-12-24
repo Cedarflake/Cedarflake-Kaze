@@ -164,7 +164,13 @@ class _DeviceChoices extends StatelessWidget {
                   onDetailsTap: () => _deviceDetails(context, device),
                 )
             else
-              _RecipientStrip(vm: vm, devices: devices, targets: targets),
+              RecipientStrip(
+                devices: devices,
+                displayName: vm.displayName,
+                isSelected: targets.contains,
+                onToggle: targets.toggle,
+                onDetails: (device) => _deviceDetails(context, device),
+              ),
           ],
         );
       },
@@ -197,88 +203,7 @@ class _RecipientColumn extends StatelessWidget {
   }
 }
 
-double _recipientHeight(BuildContext context) => kMinInteractiveDimension + _RecipientStrip.height(context);
-
-class _RecipientStrip extends StatelessWidget {
-  const _RecipientStrip({required this.vm, required this.devices, required this.targets});
-
-  static double height(BuildContext context) {
-    final scale = MediaQuery.textScalerOf(context);
-    // The avatar and gap use 52 pixels. The label scales independently.
-    return WorkspaceSurface.hasCompactHeight(context) ? 56 + scale.scale(16) : 58 + scale.scale(21);
-  }
-
-  final SendTabVm vm;
-  final List<Device> devices;
-  final _Recipients targets;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final colors = theme.colorScheme;
-    final scale = MediaQuery.textScalerOf(context);
-    return SizedBox(
-      key: const ValueKey('recipient-strip'),
-      height: height(context),
-      child: ListView.builder(
-        primary: false,
-        scrollDirection: Axis.horizontal,
-        itemCount: devices.length,
-        itemExtent: scale.scale(86).clamp(88, 144),
-        itemBuilder: (context, index) {
-          final device = devices[index];
-          final active = targets.contains(device);
-          final alias = vm.displayName(device);
-          return Semantics(
-            key: ValueKey(device.fingerprint),
-            selected: active,
-            child: TextButton(
-              onPressed: () => targets.toggle(device),
-              onLongPress: () => _deviceDetails(context, device),
-              style: TextButton.styleFrom(
-                padding: const EdgeInsets.symmetric(horizontal: 4),
-                shape: transferTileShape,
-                foregroundColor: active ? colors.primary : colors.onSurface,
-              ),
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Badge(
-                    isLabelVisible: active,
-                    alignment: AlignmentDirectional.bottomEnd,
-                    offset: const Offset(0, -16),
-                    largeSize: 18,
-                    padding: EdgeInsets.zero,
-                    backgroundColor: colors.primary,
-                    label: Icon(Symbols.check_rounded, size: 14, weight: 500, color: colors.onPrimary),
-                    child: Material(
-                      color: Colors.transparent,
-                      shape: CircleBorder(side: BorderSide(width: 2, color: active ? colors.primary : Colors.transparent)),
-                      child: Padding(
-                        padding: const EdgeInsets.all(4),
-                        child: DeviceAvatar(device: device),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    alias,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: theme.textTheme.labelMedium?.copyWith(
-                      color: active ? colors.primary : colors.onSurface,
-                      fontWeight: active ? FontWeight.w600 : FontWeight.w500,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          );
-        },
-      ),
-    );
-  }
-}
+double _recipientHeight(BuildContext context) => kMinInteractiveDimension + RecipientStrip.height(context);
 
 class _SendActions extends StatelessWidget {
   const _SendActions({required this.vm, required this.targets, required this.files, required this.onSend});

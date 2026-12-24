@@ -5,17 +5,28 @@ import 'package:localsend_app/widget/animations/kaze_motion.dart';
 import 'package:material_ui/material_ui.dart';
 
 class KazeScrollBehavior extends MaterialScrollBehavior {
-  const KazeScrollBehavior();
+  const KazeScrollBehavior({this.horizontalWheel = false});
+
+  final bool horizontalWheel;
 
   @override
   Widget buildScrollbar(BuildContext context, Widget child, ScrollableDetails details) {
-    final decorated = super.buildScrollbar(context, child, details);
     final controller = details.controller;
+    if (horizontalWheel && controller != null && axisDirectionToAxis(details.direction) == Axis.horizontal) {
+      return _WheelScroll(
+        controller: controller,
+        child: Scrollbar(controller: controller, thumbVisibility: false, child: child),
+      );
+    }
+    final decorated = super.buildScrollbar(context, child, details);
     if (!getPlatform(context).isKazeDesktop || controller == null || details.direction != AxisDirection.down) {
       return decorated;
     }
     return _WheelScroll(controller: controller, child: decorated);
   }
+
+  @override
+  bool shouldNotify(KazeScrollBehavior oldDelegate) => horizontalWheel != oldDelegate.horizontalWheel || super.shouldNotify(oldDelegate);
 }
 
 class _WheelScroll extends StatefulWidget {
@@ -48,13 +59,15 @@ class _WheelScrollState extends State<_WheelScroll> {
   void _stop() => _activity?.delegate.goIdle();
 
   void _onSignal(PointerSignalEvent event) {
-    if (!_enabled || event is! PointerScrollEvent || event.kind != PointerDeviceKind.mouse || event.scrollDelta.dy == 0) return;
+    if (event is! PointerScrollEvent || event.kind != PointerDeviceKind.mouse || event.scrollDelta.dy == 0) return;
     final modifiers = ScrollConfiguration.of(context).pointerAxisModifiers;
     if (HardwareKeyboard.instance.logicalKeysPressed.any(modifiers.contains)) return;
     final controller = widget.controller;
     if (controller.positions.length != 1) return;
     final position = controller.position;
     if (position is! ScrollPositionWithSingleContext || !position.hasContentDimensions || !position.physics.shouldAcceptUserOffset(position)) return;
+    final horizontal = axisDirectionToAxis(position.axisDirection) == Axis.horizontal;
+    if ((!_enabled && !horizontal) || (horizontal && event.scrollDelta.dx != 0)) return;
 
     final activity = identical(position, _activity?.delegate) ? _activity : null;
     final delta = event.scrollDelta.dy;
@@ -68,7 +81,9 @@ class _WheelScrollState extends State<_WheelScroll> {
 
     GestureBinding.instance.pointerSignalResolver.register(event, (_) {
       if (!mounted || !controller.positions.contains(position)) return;
-      if (activity != null) {
+      if (!_enabled) {
+        position.pointerScroll(delta);
+      } else if (activity != null) {
         if (target != activity.motion.target) {
           activity.motion.redirect(position.pixels, target, continuing ? activity.velocity : 0);
         }

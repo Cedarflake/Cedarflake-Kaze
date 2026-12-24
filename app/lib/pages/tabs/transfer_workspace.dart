@@ -10,6 +10,7 @@ import 'package:localsend_app/pages/tabs/send_tab_vm.dart';
 import 'package:localsend_app/pages/troubleshoot_page.dart';
 import 'package:localsend_app/provider/network/send_provider.dart';
 import 'package:localsend_app/provider/receive_history_provider.dart';
+import 'package:localsend_app/provider/selection/desktop_recipient_provider.dart';
 import 'package:localsend_app/provider/selection/selected_sending_files_provider.dart';
 import 'package:localsend_app/util/favorites.dart';
 import 'package:localsend_app/util/file_type_ext.dart';
@@ -18,6 +19,7 @@ import 'package:localsend_app/util/native/file_picker.dart';
 import 'package:localsend_app/util/native/open_folder.dart';
 import 'package:localsend_app/util/native/platform_check.dart';
 import 'package:localsend_app/widget/animations/kaze_motion.dart';
+import 'package:localsend_app/widget/dialogs/desktop_recipient_dialog.dart';
 import 'package:localsend_app/widget/dialogs/message_input_dialog.dart';
 import 'package:localsend_app/widget/file_thumbnail.dart';
 import 'package:localsend_app/widget/loading_content.dart';
@@ -40,6 +42,24 @@ class TransferWorkspace extends StatelessWidget {
   final Widget scanButton;
 
   const TransferWorkspace({required this.vm, required this.recipients, required this.deviceTile, required this.scanButton});
+
+  Future<void> _send(BuildContext context) async {
+    Future<void> sendTo(List<Device> targets) =>
+        targets.length == 1 ? vm.onTapDevice(context, targets.single) : sendBatch(context, vm.selectedFiles, targets);
+    if (recipients.isNotEmpty) return sendTo(recipients);
+    final picked = await showDialog<List<Device>>(
+      context: context,
+      animationStyle: KazeMotion.modal(context),
+      builder: (_) => DesktopRecipientDialog(files: vm.selectedFiles, scanButton: scanButton),
+    );
+    if (!context.mounted || picked == null || picked.isEmpty) return;
+    final selection = DesktopRecipients.fromDevices(picked);
+    final current = context.read(sendTabVmProvider);
+    if (!identical(current.selectedFiles, vm.selectedFiles) || context.read(sendProvider).isNotEmpty) return;
+    final targets = selection.resolve(current.nearbyDevices);
+    if (targets.length != picked.length) return;
+    await Future.wait([context.notifier(desktopRecipientProvider).replace(selection), sendTo(targets)]);
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -67,11 +87,7 @@ class TransferWorkspace extends StatelessWidget {
                 icon: const Icon(Symbols.link_rounded),
               ),
               const SizedBox(width: 8),
-              _DesktopSendButton(
-                vm,
-                recipients,
-                onSend: () => recipients.length == 1 ? vm.onTapDevice(context, recipients.single) : sendBatch(context, vm.selectedFiles, recipients),
-              ),
+              _DesktopSendButton(vm, recipients, onSend: () => _send(context)),
             ],
           ],
         ),
@@ -408,7 +424,7 @@ class _DesktopSendButton extends StatelessWidget {
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 252),
         child: FilledButton.icon(
-          onPressed: targets.isEmpty ? null : onSend,
+          onPressed: onSend,
           icon: const Icon(Symbols.send_rounded, size: 18, fill: 1),
           label: Text(label, overflow: TextOverflow.ellipsis, maxLines: 1),
         ),

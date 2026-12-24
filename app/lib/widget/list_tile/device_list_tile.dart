@@ -1,4 +1,4 @@
-// Modified by Cedarflake for Kaze: announce the device details action.
+// Modified by Cedarflake for Kaze: device details, favorites and recipient selection.
 import 'package:localsend_app/gen/strings.g.dart';
 import 'package:localsend_app/util/device_type_ext.dart';
 import 'package:localsend_app/widget/custom_progress_bar.dart';
@@ -99,8 +99,9 @@ class DeviceListTile extends StatelessWidget {
                 IconButton(
                   tooltip: t.deviceDetailsPage.favorite,
                   isSelected: isFavorite,
-                  icon: const Icon(Symbols.star_rounded, size: 20),
-                  selectedIcon: const Icon(Symbols.star_rounded, size: 20, fill: 1),
+                  iconSize: 28,
+                  icon: const Icon(Symbols.star_rounded),
+                  selectedIcon: const Icon(Symbols.star_rounded, fill: 1),
                   onPressed: device.fingerprint.isEmpty || device.ip == null ? null : onFavoriteTap,
                 ),
               ] else
