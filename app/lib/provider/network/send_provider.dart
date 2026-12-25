@@ -2,6 +2,7 @@
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
+import 'package:localsend_app/feature/transfer/prepare_upload_outcome.dart';
 import 'package:localsend_app/feature/transfer/transfer_presentation.dart';
 import 'package:localsend_app/model/cross_file.dart';
 import 'package:localsend_app/model/send_mode.dart';
@@ -340,51 +341,59 @@ class SendNotifier extends Notifier<Map<String, SendSessionState>> {
       // A late response cannot revive a terminal session. For a local cancel,
       // retire a remote session that arrived after our local result.
       final remoteSessionId = response.response?.sessionId;
-      if (remoteSessionId != null && (currentAfterPrepare == null || currentAfterPrepare.status == SessionStatus.canceledBySender)) {
+      if (remoteSessionId != null &&
+          remoteSessionId.trim().isNotEmpty &&
+          (currentAfterPrepare == null || currentAfterPrepare.status == SessionStatus.canceledBySender)) {
         unawaited(_notifyReceiverCancel(target, remoteSessionId));
       }
       return;
     }
 
-    final Map<String, String> fileMap;
-    if (response.statusCode == 204) {
-      // Nothing selected
-      // Interpret this as "Read and close"
-      fileMap = {};
-    } else {
-      try {
-        fileMap = response.response!.files;
-        final remoteSessionId = response.response!.sessionId;
-        _pruneEarlyReceiverCancels();
-        if (_earlyReceiverCancels.remove((target.ip!, remoteSessionId)) != null) {
-          cancelSessionByReceiver(sessionId);
-          return;
-        }
-        state = state.updateSession(
-          sessionId: sessionId,
-          state: (s) => s?.copyWith(
-            remoteSessionId: remoteSessionId,
-          ),
-        );
-      } catch (e) {
-        _commitTerminal(sessionId, SessionStatus.finishedWithErrors, unfinished: FileStatus.failed, errorMessage: peerErrorMessage(e));
+    final outcome = classifyPrepareOutcome(requestDto, response);
+    final remoteSessionId = switch (outcome) {
+      PreparedUpload(:final upload) => upload.sessionId,
+      InvalidPrepareResponse(:final remoteSessionId) => remoteSessionId,
+      _ => null,
+    };
+    if (remoteSessionId != null) {
+      _pruneEarlyReceiverCancels();
+      if (_earlyReceiverCancels.remove((target.ip!, remoteSessionId)) != null) {
+        cancelSessionByReceiver(sessionId);
         return;
       }
+      state = state.updateSession(
+        sessionId: sessionId,
+        state: (s) => s?.copyWith(remoteSessionId: remoteSessionId),
+      );
     }
 
-    if (fileMap.isEmpty) {
-      // receiver has nothing selected
-      _commitTerminal(sessionId, SessionStatus.finished);
-
-      if (state[sessionId]?.background == false && !_inWorkspace) {
-        _presentation.returnToSendHome(sessionId);
-      }
-
-      onDelivered?.call(sessionId);
-      closeSession(sessionId);
-      return;
+    final Map<String, String> fileMap;
+    switch (outcome) {
+      case DeliveredInlineMessage(:final fileId):
+        // The complete inline bytes arrived in the validated prepare offer.
+        // 204 confirms only that message, not an ordinary file transfer.
+        final progress = ref.notifier(fileTransferProvider);
+        progress.setStatus(sessionId: sessionId, fileId: fileId, status: FileStatus.finished);
+        progress.setProgress(sessionId: sessionId, fileId: fileId, progress: 1);
+        final terminal = _commitTerminal(sessionId, SessionStatus.finished);
+        if (terminal == null) return;
+        if (checkPlatform([TargetPlatform.android, TargetPlatform.iOS]) && !ref.read(tvProvider)) {
+          unawaited(_rememberMobileDelivery(terminal.target));
+        }
+        if (!terminal.background && !_inWorkspace) _presentation.returnToSendHome(sessionId);
+        onDelivered?.call(sessionId);
+        closeSession(sessionId);
+        return;
+      case NoAcceptedUpload():
+        _commitTerminal(sessionId, SessionStatus.declined, unfinished: FileStatus.skipped);
+        return;
+      case InvalidPrepareResponse(:final reason, :final remoteSessionId):
+        _commitTerminal(sessionId, SessionStatus.finishedWithErrors, unfinished: FileStatus.failed, errorMessage: reason);
+        if (remoteSessionId != null) unawaited(_notifyReceiverCancel(target, remoteSessionId));
+        return;
+      case PreparedUpload(:final upload):
+        fileMap = upload.files;
     }
-
     final sendingFiles = {
       for (final file in requestState.files.values)
         file.file.id: fileMap.containsKey(file.file.id) ? file.copyWith(token: fileMap[file.file.id]) : file,

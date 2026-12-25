@@ -36,6 +36,15 @@ import 'package:refena_flutter/refena_flutter.dart';
 
 import '../../mocks.mocks.dart';
 
+class _PrepareDecisions extends Fake implements ServerTransport {
+  final rejected = <String>[];
+  @override
+  void decideUpload(String sessionId, HttpServerReceiveConfig? config) {
+    expect(config, isNull);
+    rejected.add(sessionId);
+  }
+}
+
 class _ClosedServerTransport extends Fake implements ServerTransport {
   final canceled = <String>[];
   @override
@@ -325,5 +334,68 @@ void main() {
     expect(transport.canceled, ['a']);
     expect(peer.targets, ['a']);
     expect(peer.pinned.canceled, ['a']);
+  });
+  test('malformed prepare file key/ID or duplicate logical ID cannot replace another live receive or resolve its destination', () async {
+    final transport = _PrepareDecisions();
+    final notices = _Notifications();
+    final ref = RefenaContainer(
+      overrides: [
+        serverTransportProvider.overrideWithValue(transport),
+        transferNotificationsProvider.overrideWithValue(notices),
+      ],
+    );
+    addTearDown(ref.disposeContainer);
+    final original = request('valid');
+    final valid = ReceiveSessionState(
+      sessionId: original.sessionId,
+      status: SessionStatus.sending,
+      sender: original.info,
+      senderAlias: 'valid',
+      files: {
+        for (final entry in original.files.entries)
+          entry.key: ReceivingFile(
+            file: entry.value,
+            token: 'fixture',
+            desiredName: entry.value.fileName,
+            path: null,
+            savedToGallery: false,
+            errorMessage: null,
+          ),
+      },
+      startTime: null,
+      endTime: null,
+      destinationDirectory: 'fixture',
+      cacheDirectory: 'fixture-cache',
+      saveToGallery: false,
+      createdDirectories: {},
+    );
+    ServerState? state = ServerState(alias: 'fixture', port: 53317, https: true, session: valid, web: null);
+    final workflow = bindIncomingReceiveWorkflow(
+      ref,
+      owner: ServerSessionStateOwner(readState: () => state, writeState: (next) => state = next),
+      resolveCacheDirectory: () async => throw StateError('invalid prepare must not read cache/destination'),
+      resolveDestinationDirectory: () async => throw StateError('invalid prepare must not read cache/destination'),
+    );
+    final progress = ref.notifier(fileTransferProvider);
+    progress.setStatus(sessionId: 'valid', fileId: 'same-file-id', status: FileStatus.sending);
+    final dto = original.files.values.single;
+    for (final (id, files) in [
+      ('mismatch', {'wrong-key': dto}),
+      ('duplicate', {dto.id: dto, 'other-key': dto}),
+      ('empty', <String, FileDto>{}),
+    ]) {
+      final event = HttpServerPrepareUploadEvent(
+        sessionId: id,
+        ip: original.ip,
+        info: original.info,
+        senderFingerprint: original.senderFingerprint,
+        files: files,
+      );
+      await workflow.onPrepareUpload(event);
+    }
+    expect(transport.rejected, ['mismatch', 'duplicate', 'empty']);
+    expect(state?.session, same(valid));
+    expect(progress.getData().keys, ['valid']);
+    expect(notices.stopped, isEmpty);
   });
 }

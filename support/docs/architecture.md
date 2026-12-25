@@ -683,3 +683,19 @@ restart and explicit history-clear recovery policy remain the separate
 durability audit. The unrelated prepare-response (204/accepted map) and
 native attempt/receipt protocol validation remain separate functional
 boundaries.
+
+
+Prepare response truth is an application outcome, not a status guess.
+Only a 204 for one full, UTF-8 byte-length-matching inline text offer is
+delivery; ordinary 204 is a neutral decline/skipped result, never a
+delivered callback, remembered recipient or consumed draft. A 200 contains
+a nonempty valid session ID and accepted map with nonempty tokens, each
+exactly among offered IDs. Valid partial acceptance records only actual
+uploaded files as finished and each unaccepted file as skipped. Malformed
+status/body/IDs/tokens produce failure without creating an upload worker;
+only a usable exact remote ID from the selected peer may be canceled.
+The application also rejects inconsistent incoming file map key/DTO IDs
+or empty maps before replacing a valid receive or resolving destinations.
+No preview smaller or larger than its declared UTF-8 bytes becomes a
+whole inline receipt. Native client ingress/response and bounded cancel
+validation are independent additional protections.

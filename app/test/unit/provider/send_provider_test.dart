@@ -522,6 +522,197 @@ void main() {
       expect(ref.read(selectedSendingFilesProvider), same(draft));
     });
   }
+  for (final scenario in ['ordinary204', 'inline204', 'empty-map', 'unknown-id', 'empty-token', 'empty-session', 'non200', '204-body']) {
+    test('prepare outcome proves delivery only for a valid full inline or valid accepted subset: $scenario', () async {
+      debugDefaultTargetPlatformOverride = scenario == 'inline204' ? TargetPlatform.android : TargetPlatform.windows;
+      addTearDown(() => debugDefaultTargetPlatformOverride = null);
+      final client = _HttpClient();
+      final persistence = MockPersistenceService();
+      when(persistence.isSaveToHistory()).thenReturn(true);
+      when(persistence.getDesktopRecipients()).thenReturn(['previous']);
+      final notices = _ModeNotices();
+      final delivered = <String>[];
+      var queued = 0;
+      late String fileId;
+      final ref = RefenaContainer(
+        overrides: [
+          persistenceProvider.overrideWithValue(persistence),
+          settingsProvider.overrideWithNotifier((_) => _TestSettingsService(persistence)),
+          transferNotificationsProvider.overrideWithValue(notices),
+          tvProvider.overrideWithValue(false),
+          httpProvider.overrideWithBuilder((_) => NativePeerTransport(_HttpClientCollection(client))),
+          deviceFullInfoProvider.overrideWithBuilder((_) => _createDevice(fingerprint: 'self')),
+          parentIsolateProvider.overrideWithReducer(
+            notifier: (_) => IsolateController(initialState: ParentIsolateState.initial(_SyncState())),
+            reducer: {
+              IsolateDiscoveryReportOutboundAction: null,
+              IsolateHttpUploadCancelAction: null,
+              IsolateHttpUploadFilesAction: (state) {
+                queued++;
+                return (
+                  state,
+                  IsolateHttpUploadActionResult(
+                    taskId: 66,
+                    events: Stream<HttpUploadEvent>.fromIterable([
+                      HttpUploadFileStartedEvent(fileId: fileId),
+                      HttpUploadFileFinishedEvent(fileId: fileId),
+                    ]),
+                  ),
+                );
+              },
+            },
+          ),
+        ],
+      );
+      addTearDown(ref.disposeContainer);
+      if (scenario == 'inline204') {
+        ref.redux(selectedSendingFilesProvider).dispatch(AddMessageAction(message: 'fully embedded text'));
+      } else {
+        ref
+            .redux(selectedSendingFilesProvider)
+            .dispatch(AddBinaryAction(bytes: Uint8List.fromList([1, 2]), fileType: FileType.other, fileName: 'fixture.bin'));
+      }
+      final draft = ref.read(selectedSendingFilesProvider);
+      final sender = ref.notifier(sendProvider);
+      final request = sender.startSession(
+        target: _createDevice(fingerprint: 'verified-peer'),
+        files: draft,
+        background: true,
+        onDelivered: delivered.add,
+      );
+      await client.prepareUploadCalled.future;
+      final id = ref.read(sendProvider).keys.single;
+      fileId = client.payload!.files.keys.single;
+      final result = switch (scenario) {
+        'ordinary204' || 'inline204' => const PrepareUploadResult(statusCode: 204, response: null),
+        'empty-map' => const PrepareUploadResult(
+          statusCode: 200,
+          response: PrepareUploadResponseDto(sessionId: 'remote', files: {}),
+        ),
+        'unknown-id' => const PrepareUploadResult(
+          statusCode: 200,
+          response: PrepareUploadResponseDto(sessionId: 'remote', files: {'unoffered': 'token'}),
+        ),
+        'empty-token' => PrepareUploadResult(
+          statusCode: 200,
+          response: PrepareUploadResponseDto(sessionId: 'remote', files: {fileId: ''}),
+        ),
+        'empty-session' => PrepareUploadResult(
+          statusCode: 200,
+          response: PrepareUploadResponseDto(sessionId: '  ', files: {fileId: 'token'}),
+        ),
+        'non200' => PrepareUploadResult(
+          statusCode: 201,
+          response: PrepareUploadResponseDto(sessionId: 'remote', files: {fileId: 'token'}),
+        ),
+        '204-body' => PrepareUploadResult(
+          statusCode: 204,
+          response: PrepareUploadResponseDto(sessionId: 'remote', files: {fileId: 'token'}),
+        ),
+        _ => throw StateError('unexpected test scenario'),
+      };
+      client.prepareUploadResponse.complete(result);
+      await request;
+      await Future<void>.delayed(Duration.zero);
+      final entry = ref.read(receiveHistoryProvider).single;
+      expect(entry.batchId, id);
+      expect(entry.id, fileId);
+      expect(queued, 0);
+      expect(ref.read(selectedSendingFilesProvider), same(draft));
+      if (scenario == 'inline204') {
+        expect(delivered, [id]);
+        expect(ref.read(sendProvider), isEmpty);
+        expect(entry.outgoingStatus, 'finished');
+        expect(entry.outgoingFileStatus, 'finished');
+        expect(ref.read(desktopRecipientProvider).fingerprints, {'verified-peer'});
+        expect(client.canceledSessions, isEmpty);
+      } else if (scenario == 'ordinary204') {
+        expect(delivered, isEmpty);
+        expect(entry.outgoingStatus, 'declined');
+        expect(entry.outgoingFileStatus, 'skipped');
+        expect(ref.read(sendProvider)[id]?.status, SessionStatus.declined);
+        expect(client.canceledSessions, isEmpty);
+      } else {
+        expect(delivered, isEmpty);
+        expect(ref.read(sendProvider)[id]?.status, SessionStatus.finishedWithErrors);
+        expect(entry.outgoingStatus, 'finishedWithErrors');
+        expect(entry.outgoingFileStatus, 'failed');
+        expect(client.canceledSessions, scenario == 'empty-session' ? isEmpty : ['remote']);
+      }
+    });
+  }
+  test('valid partial acceptance transfers the accepted file only and records the other offered file as skipped', () async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.windows;
+    addTearDown(() => debugDefaultTargetPlatformOverride = null);
+    final client = _HttpClient();
+    final persistence = MockPersistenceService();
+    when(persistence.isSaveToHistory()).thenReturn(true);
+    final notices = _ModeNotices();
+    late String accepted;
+    var queued = 0;
+    final ref = RefenaContainer(
+      overrides: [
+        persistenceProvider.overrideWithValue(persistence),
+        settingsProvider.overrideWithNotifier((_) => _TestSettingsService(persistence)),
+        transferNotificationsProvider.overrideWithValue(notices),
+        tvProvider.overrideWithValue(false),
+        httpProvider.overrideWithBuilder((_) => NativePeerTransport(_HttpClientCollection(client))),
+        deviceFullInfoProvider.overrideWithBuilder((_) => _createDevice(fingerprint: 'self')),
+        parentIsolateProvider.overrideWithReducer(
+          notifier: (_) => IsolateController(initialState: ParentIsolateState.initial(_SyncState())),
+          reducer: {
+            IsolateDiscoveryReportOutboundAction: null,
+            IsolateHttpUploadCancelAction: null,
+            IsolateHttpUploadFilesAction: (state) {
+              queued++;
+              return (
+                state,
+                IsolateHttpUploadActionResult(
+                  taskId: 71,
+                  events: Stream<HttpUploadEvent>.fromIterable([
+                    HttpUploadFileStartedEvent(fileId: accepted),
+                    HttpUploadFileFinishedEvent(fileId: accepted),
+                  ]),
+                ),
+              );
+            },
+          },
+        ),
+      ],
+    );
+    addTearDown(ref.disposeContainer);
+    ref.redux(selectedSendingFilesProvider).dispatch(AddBinaryAction(bytes: Uint8List.fromList([1]), fileType: FileType.other, fileName: 'a.bin'));
+    ref.redux(selectedSendingFilesProvider).dispatch(AddBinaryAction(bytes: Uint8List.fromList([2]), fileType: FileType.other, fileName: 'b.bin'));
+    final delivered = <String>[];
+    final sending = ref
+        .notifier(sendProvider)
+        .startSession(
+          target: _createDevice(fingerprint: 'peer'),
+          files: ref.read(selectedSendingFilesProvider),
+          background: true,
+          onDelivered: delivered.add,
+        );
+    await client.prepareUploadCalled.future;
+    final id = ref.read(sendProvider).keys.single;
+    final ids = client.payload!.files.keys.toList();
+    expect(ids, hasLength(2));
+    accepted = ids.first;
+    client.prepareUploadResponse.complete(
+      PrepareUploadResult(
+        statusCode: 200,
+        response: PrepareUploadResponseDto(sessionId: 'remote', files: {accepted: 'token'}),
+      ),
+    );
+    await sending;
+    await Future<void>.delayed(Duration.zero);
+    final history = ref.read(receiveHistoryProvider);
+    expect(history.map((entry) => entry.batchId).toSet(), {id});
+    expect(history.singleWhere((entry) => entry.id == accepted).outgoingFileStatus, 'finished');
+    expect(history.singleWhere((entry) => entry.id == ids.last).outgoingFileStatus, 'skipped');
+    expect(queued, 1);
+    expect(delivered, [id]); // accepted transfer delivered, not the skipped file.
+    expect(client.canceledSessions, isEmpty);
+  });
   test('a foreground send can finish in place without clearing a replacement draft or incoming progress', () async {
     final client = _HttpClient();
     final ref = RefenaContainer(

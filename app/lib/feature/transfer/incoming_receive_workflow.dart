@@ -104,6 +104,18 @@ class IncomingReceiveWorkflow {
   /// The Rust server already checked the PIN and enforces that only one
   /// session can be active at a time.
   Future<void> onPrepareUpload(HttpServerPrepareUploadEvent event) async {
+    // Native ingress must preserve the same canonical file identity. Defend
+    // the application boundary too: malformed events cannot replace a valid
+    // existing UI session or consume its one-shot destination.
+    if (event.files.isEmpty || event.files.entries.any((entry) => entry.key.trim().isEmpty || entry.key != entry.value.id)) {
+      _logger.warning('Rejecting prepare event with inconsistent file identity');
+      try {
+        _deps.serverTransport().decideUpload(event.sessionId, null);
+      } catch (e) {
+        _logger.warning('Could not reject invalid prepare event', e);
+      }
+      return;
+    }
     final previous = _owner.receiveSession;
     if (previous != null) {
       // The Rust server is the authority on the single-session invariant:

@@ -68,5 +68,8 @@ String? extractMessagePreview(Iterable<FileDto> files) {
   }
   final file = files.first;
   final preview = file.preview!;
-  return file.size <= maxMessagePreviewBytes && isMessagePreviewWithinLimit(preview) ? preview : null;
+  if (file.size < 0 || file.size > maxMessagePreviewBytes || !isMessagePreviewWithinLimit(preview)) return null;
+  // The preview must be the entire file, including its UTF-8 byte length.
+  // A truncated preview is only a label, not an inline receipt.
+  return utf8.encode(preview).length == file.size ? preview : null;
 }
