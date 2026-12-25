@@ -403,6 +403,22 @@ work and stream file contents instead of buffering a whole batch.
 
 ## HTTP and peer identity
 
+The [shared server events and receive config](../../packages/localsend_isolates/lib/server_events.dart)
+contain semantic device/file values, exact session/file/batch IDs, publication
+receipts, and a distinct verified sender fingerprint. The
+[child projection](../../packages/localsend_isolates/lib/src/isolate/child/server/server_event_projection.dart)
+exhaustively converts native FRB events. Exact attempt IDs, writer grants,
+acknowledgements and queue retirement stay with the existing native receive
+coordinator, and the publication and progress events still originate there.
+No app controller receives a Rust-generated DTO. The
+[server transport port](../../app/lib/model/transport/server_transport.dart)
+accepts semantic start/stop and session decisions plus web labels/mode/source.
+Its adapter converts browser payloads and resolves Android file descriptors
+only for the requested source; missing sources fail the exact web request.
+The previous isolate export continues to export these event/config values for
+internal compatibility, with their native representations intentionally no
+longer needed by the app.
+
 [HTTP server](../../packages/core/src/http/server/mod.rs) uses `start_with_port` with separate
 v2, web and internal configurations. Kaze uses v2, with no v1 routes. `ServerConfigV2` carries
 `pin`, `verify_checksums` and `event_tx`. Web sharing selects disabled, download or upload

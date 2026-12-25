@@ -1,7 +1,9 @@
 import 'package:localsend_app/model/transport/discovery_transport.dart';
+import 'package:localsend_app/model/transport/server_transport.dart';
 import 'package:localsend_app/model/transport/upload_transport.dart';
 import 'package:localsend_app/model/transport/worker_configuration.dart';
 import 'package:localsend_app/service/transport/isolate_discovery_transport.dart';
+import 'package:localsend_app/service/transport/isolate_server_transport.dart';
 import 'package:localsend_app/service/transport/isolate_upload_transport.dart';
 import 'package:localsend_app/service/transport/isolate_worker_configuration.dart';
 import 'package:localsend_isolates/isolate.dart' show parentIsolateProvider;
@@ -30,4 +32,8 @@ final uploadTransportProvider = Provider<UploadTransport>(
     dispatcher: () => ref.redux(parentIsolateProvider),
     workerState: () => ref.read(parentIsolateProvider),
   ),
+);
+
+final serverTransportProvider = Provider<ServerTransport>(
+  (ref) => IsolateServerTransport.native(dispatcher: () => ref.redux(parentIsolateProvider)),
 );

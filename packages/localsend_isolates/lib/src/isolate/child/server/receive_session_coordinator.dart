@@ -4,6 +4,7 @@ import 'dart:async';
 import 'package:localsend_isolates/model/file_type.dart';
 import 'package:localsend_isolates/rust/api/model.dart' show FileDto;
 import 'package:localsend_isolates/rust/api/server.dart';
+import 'package:localsend_isolates/src/isolate/child/server/server_event_projection.dart';
 import 'package:localsend_isolates/src/isolate/dto/http_server_contract.dart';
 import 'package:localsend_isolates/src/task/server/http_server.dart';
 import 'package:localsend_isolates/src/task/server/storage/file_publisher.dart';
@@ -74,15 +75,7 @@ class ReceiveSessionCoordinator {
       }
       return;
     }
-    emit(
-      HttpServerPrepareUploadEvent(
-        sessionId: event.sessionId,
-        ip: event.ip,
-        info: event.info,
-        senderFingerprint: event.senderFingerprint,
-        files: event.files,
-      ),
-    );
+    emit(projectServerEvent(event));
   }
 
   void onFileUpload(RsServerEvent_FileUpload event, void Function(HttpServerEvent) emit) {
@@ -110,14 +103,7 @@ class ReceiveSessionCoordinator {
     queue.add(() async {
       await previousRetirements;
       if (_session != session) return;
-      emit(
-        HttpServerFileUploadEvent(
-          sessionId: sessionId,
-          fileId: fileId,
-          file: file,
-          localBatchId: session.config.localBatchId,
-        ),
-      );
+      emit(projectServerEvent(event, localBatchId: session.config.localBatchId));
       await _handleFileUpload(
         session: session,
         sessionId: sessionId,
@@ -133,13 +119,13 @@ class ReceiveSessionCoordinator {
     if (_session?.config.sessionId == event.sessionId) {
       _replaceSession(null);
     }
-    emit(HttpServerSessionEndEvent(sessionId: event.sessionId, reason: event.reason));
+    emit(projectServerEvent(event));
   }
 
   void onPrepareUploadAborted(RsServerEvent_PrepareUploadAborted event, void Function(HttpServerEvent) emit) {
     if (_pendingSessionId == event.sessionId) _pendingSessionId = null;
     if (_session?.config.sessionId == event.sessionId) _replaceSession(null);
-    emit(HttpServerPrepareUploadAbortedEvent(sessionId: event.sessionId));
+    emit(projectServerEvent(event));
   }
 
   void onListenerFailed() {

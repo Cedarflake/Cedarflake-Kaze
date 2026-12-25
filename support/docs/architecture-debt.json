@@ -184,63 +184,7 @@
   {
     "rule": "raw-transport-import",
     "source": "app/lib/provider/network/server/controller/receive_controller.dart",
-    "detail": "packages/localsend_isolates/lib/isolate.dart",
-    "count": 1,
-    "reason": "Only a native/transport adapter or composition root may access raw worker/FRB/protocol implementation."
-  },
-  {
-    "rule": "raw-transport-import",
-    "source": "app/lib/provider/network/server/controller/receive_controller.dart",
-    "detail": "packages/localsend_isolates/lib/rust/api/server.dart",
-    "count": 1,
-    "reason": "Only a native/transport adapter or composition root may access raw worker/FRB/protocol implementation."
-  },
-  {
-    "rule": "raw-transport-import",
-    "source": "app/lib/provider/network/server/controller/receive_controller.dart",
-    "detail": "packages/localsend_isolates/lib/util/rust.dart",
-    "count": 1,
-    "reason": "Only a native/transport adapter or composition root may access raw worker/FRB/protocol implementation."
-  },
-  {
-    "rule": "raw-transport-import",
-    "source": "app/lib/provider/network/server/controller/receive_controller.dart",
     "detail": "packages/localsend_isolates/lib/util/transfer_notification.dart",
-    "count": 1,
-    "reason": "Only a native/transport adapter or composition root may access raw worker/FRB/protocol implementation."
-  },
-  {
-    "rule": "raw-transport-import",
-    "source": "app/lib/provider/network/server/controller/send_controller.dart",
-    "detail": "packages/localsend_isolates/lib/isolate.dart",
-    "count": 1,
-    "reason": "Only a native/transport adapter or composition root may access raw worker/FRB/protocol implementation."
-  },
-  {
-    "rule": "raw-transport-import",
-    "source": "app/lib/provider/network/server/controller/send_controller.dart",
-    "detail": "packages/localsend_isolates/lib/util/android_channel.dart",
-    "count": 1,
-    "reason": "Only a native/transport adapter or composition root may access raw worker/FRB/protocol implementation."
-  },
-  {
-    "rule": "raw-transport-import",
-    "source": "app/lib/provider/network/server/server_provider.dart",
-    "detail": "packages/localsend_isolates/lib/isolate.dart",
-    "count": 1,
-    "reason": "Only a native/transport adapter or composition root may access raw worker/FRB/protocol implementation."
-  },
-  {
-    "rule": "raw-transport-import",
-    "source": "app/lib/provider/network/server/server_provider.dart",
-    "detail": "packages/localsend_isolates/lib/rust/api/server.dart",
-    "count": 1,
-    "reason": "Only a native/transport adapter or composition root may access raw worker/FRB/protocol implementation."
-  },
-  {
-    "rule": "raw-transport-import",
-    "source": "app/lib/provider/network/server/server_provider.dart",
-    "detail": "packages/localsend_isolates/lib/util/rust.dart",
     "count": 1,
     "reason": "Only a native/transport adapter or composition root may access raw worker/FRB/protocol implementation."
   },
@@ -283,13 +227,6 @@
     "rule": "raw-transport-import",
     "source": "app/lib/provider/selection/selected_sending_files_provider.dart",
     "detail": "packages/localsend_isolates/lib/rust/api/metadata.dart",
-    "count": 1,
-    "reason": "Only a native/transport adapter or composition root may access raw worker/FRB/protocol implementation."
-  },
-  {
-    "rule": "raw-transport-import",
-    "source": "app/lib/service/transfer/transfer_history_recorder.dart",
-    "detail": "packages/localsend_isolates/lib/isolate.dart",
     "count": 1,
     "reason": "Only a native/transport adapter or composition root may access raw worker/FRB/protocol implementation."
   },

@@ -5,6 +5,7 @@ import 'package:localsend_app/gen/strings.g.dart';
 import 'package:localsend_app/model/cross_file.dart';
 import 'package:localsend_app/model/state/server/server_state.dart';
 import 'package:localsend_app/model/state/server/web_share_state.dart';
+import 'package:localsend_app/model/transport/server_transport.dart';
 import 'package:localsend_app/provider/network/server/controller/receive_controller.dart';
 import 'package:localsend_app/provider/network/server/controller/send_controller.dart';
 import 'package:localsend_app/provider/network/server/server_utils.dart';
@@ -13,9 +14,7 @@ import 'package:localsend_app/provider/transport_provider.dart';
 import 'package:localsend_app/util/alias_generator.dart';
 import 'package:localsend_app/util/native/web_pages_loader.dart';
 import 'package:localsend_isolates/constants.dart';
-import 'package:localsend_isolates/isolate.dart';
-import 'package:localsend_isolates/rust/api/server.dart' show WebI18n, WebMode, WebParams;
-import 'package:localsend_isolates/util/rust.dart';
+import 'package:localsend_isolates/server_events.dart';
 import 'package:logging/logging.dart';
 import 'package:refena_flutter/refena_flutter.dart';
 
@@ -129,40 +128,36 @@ class ServerService extends Notifier<ServerState?> {
     // share is active; client certificates stay mandatory in that mode.
     final customWebPages = await loadCustomWebPages();
     final events = ref
-        .redux(parentIsolateProvider)
-        .dispatchTakeResult(
-          IsolateHttpServerStartAction(
+        .read(serverTransportProvider)
+        .start(
+          ServerStartOptions(
             pin: switch (web) {
               WebShareUpload(:final pin) => pin,
               _ => settings.receivePin,
             },
             verifyChecksums: settings.verifyChecksums,
-            web: WebParams(
-              mode: switch (web) {
-                WebShareDownload(:final state, :final pin) => WebMode.download(
-                  files: {
-                    for (final entry in state.files.entries) entry.key: entry.value.file.toRust(),
-                  },
-                  pin: pin,
-                ),
-                WebShareUpload() => const WebMode.upload(),
-                null => const WebMode.disabled(),
-              },
-              i18N: WebI18n(
-                waiting: t.web.waiting,
-                enterPin: t.web.enterPin,
-                invalidPin: t.web.invalidPin,
-                tooManyAttempts: t.web.tooManyAttempts,
-                rejected: t.web.rejected,
-                uploadRejected: t.sendPage.rejected,
-                busy: t.sendPage.busy,
-                files: t.web.files,
-                fileName: t.web.fileName,
-                size: t.web.size,
-                dropHint: t.sendTab.placeItems,
+            mode: switch (web) {
+              WebShareDownload(:final state, :final pin) => BrowserDownload(
+                files: {for (final entry in state.files.entries) entry.key: entry.value.file},
+                pin: pin,
               ),
-              pages: customWebPages,
+              WebShareUpload() => const BrowserUpload(),
+              null => const BrowserDisabled(),
+            },
+            labels: WebLabels(
+              waiting: t.web.waiting,
+              enterPin: t.web.enterPin,
+              invalidPin: t.web.invalidPin,
+              tooManyAttempts: t.web.tooManyAttempts,
+              rejected: t.web.rejected,
+              uploadRejected: t.sendPage.rejected,
+              busy: t.sendPage.busy,
+              files: t.web.files,
+              fileName: t.web.fileName,
+              size: t.web.size,
+              dropHint: t.sendTab.placeItems,
             ),
+            pages: customWebPages,
             showToken: settings.showToken,
           ),
         );
@@ -216,7 +211,7 @@ class ServerService extends Notifier<ServerState?> {
     _receiveController.invalidatePendingPrepare();
     await _subscription?.cancel();
     _subscription = null;
-    await ref.redux(parentIsolateProvider).dispatchAsync(IsolateHttpServerStopAction());
+    await ref.read(serverTransportProvider).stop();
     state = null;
     _logger.info('Server stopped.');
   }

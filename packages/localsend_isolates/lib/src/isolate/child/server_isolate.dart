@@ -4,6 +4,7 @@ import 'package:localsend_isolates/model/dto/multicast_dto.dart';
 import 'package:localsend_isolates/rust/api/server.dart';
 import 'package:localsend_isolates/src/isolate/child/main.dart';
 import 'package:localsend_isolates/src/isolate/child/server/receive_session_coordinator.dart';
+import 'package:localsend_isolates/src/isolate/child/server/server_event_projection.dart';
 import 'package:localsend_isolates/src/isolate/child/sync_provider.dart';
 import 'package:localsend_isolates/src/isolate/dto/http_server_contract.dart';
 import 'package:localsend_isolates/src/isolate/dto/send_to_isolate_data.dart';
@@ -89,8 +90,8 @@ Future<void> setupHttpServerIsolate(
             await for (final event in events) {
               final receive = ref.read(_receiveSessionCoordinatorProvider);
               switch (event) {
-                case RsServerEvent_Register(:final ip, :final info):
-                  emit(HttpServerRegisterEvent(ip: ip, info: info));
+                case RsServerEvent_Register():
+                  emit(projectServerEvent(event));
                 case RsServerEvent_PrepareUpload():
                   await receive.onPrepareUpload(event, emit);
                 case RsServerEvent_FileUpload():
@@ -99,34 +100,14 @@ Future<void> setupHttpServerIsolate(
                   receive.onSessionEnd(event, emit);
                 case RsServerEvent_PrepareUploadAborted():
                   receive.onPrepareUploadAborted(event, emit);
-                case RsServerEvent_CancelReceived(:final ip, :final sessionId):
-                  emit(
-                    HttpServerCancelReceivedEvent(
-                      ip: ip,
-                      sessionId: sessionId,
-                    ),
-                  );
-                case RsServerEvent_WebPrepareDownload(:final ip, :final sessionId, :final userAgent):
-                  emit(
-                    HttpServerWebPrepareDownloadEvent(
-                      ip: ip,
-                      sessionId: sessionId,
-                      userAgent: userAgent,
-                    ),
-                  );
-                case RsServerEvent_WebFileDownload(:final sessionId, :final fileId, :final file):
-                  emit(
-                    HttpServerWebFileDownloadEvent(
-                      sessionId: sessionId,
-                      fileId: fileId,
-                      file: file,
-                    ),
-                  );
-                case RsServerEvent_Show(:final args):
-                  emit(HttpServerShowEvent(args: args));
-                case RsServerEvent_ListenerFailed(:final error):
+                case RsServerEvent_CancelReceived():
+                case RsServerEvent_WebPrepareDownload():
+                case RsServerEvent_WebFileDownload():
+                case RsServerEvent_Show():
+                  emit(projectServerEvent(event));
+                case RsServerEvent_ListenerFailed():
                   receive.onListenerFailed();
-                  emit(HttpServerListenerFailedEvent(error: error));
+                  emit(projectServerEvent(event));
               }
             }
           } finally {

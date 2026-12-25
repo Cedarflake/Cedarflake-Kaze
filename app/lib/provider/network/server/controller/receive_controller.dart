@@ -29,12 +29,10 @@ import 'package:localsend_app/service/window/tray_window_controller.dart';
 import 'package:localsend_app/util/native/directories.dart';
 import 'package:localsend_app/util/native/platform_check.dart';
 import 'package:localsend_app/util/native/storage_permission.dart';
-import 'package:localsend_isolates/isolate.dart';
 import 'package:localsend_isolates/model/device.dart';
 import 'package:localsend_isolates/model/file_status.dart';
 import 'package:localsend_isolates/model/session_status.dart';
-import 'package:localsend_isolates/rust/api/server.dart' show SessionEndReasonV2;
-import 'package:localsend_isolates/util/rust.dart';
+import 'package:localsend_isolates/server_events.dart';
 import 'package:localsend_isolates/util/transfer_notification.dart';
 import 'package:logging/logging.dart';
 import 'package:refena_flutter/refena_flutter.dart';
@@ -82,7 +80,7 @@ class ReceiveController {
 
     // Feed the device into the discovery store; it comes back (and is
     // registered) via the [StartDiscoveryListener] stream.
-    server.ref.read(discoveryTransportProvider).observeInbound(event.info.toDevice(event.ip, withChannel: true));
+    server.ref.read(discoveryTransportProvider).observeInbound(event.info);
     server.ref.notifier(discoveryLoggerProvider).addLog('[DISCOVER/TCP] Received "/register" HTTP request: ${event.info.alias} (${event.ip})');
   }
 
@@ -100,9 +98,7 @@ class ReceiveController {
     final sessionId = event.sessionId;
     _pendingPrepareId = sessionId;
     final settings = server.ref.read(settingsProvider);
-    final files = {
-      for (final entry in event.files.entries) entry.key: entry.value.toDart(),
-    };
+    final files = event.files;
 
     // Never use the self-reported fingerprint in the JSON payload: the server provides
     // the one proven by the sender's mTLS certificate (or, with encryption disabled, the
@@ -126,7 +122,7 @@ class ReceiveController {
       if (!_isPending(sessionId)) return;
       _pendingPrepareId = null;
       _logger.warning('Cannot resolve the receive folder', error, stackTrace);
-      server.ref.redux(parentIsolateProvider).dispatch(IsolateHttpServerPrepareUploadDecisionAction(sessionId: sessionId, config: null));
+      server.ref.read(serverTransportProvider).decideUpload(sessionId, null);
       _presentation.showReceiveDestinationError();
       return;
     }
@@ -143,7 +139,7 @@ class ReceiveController {
         session: ReceiveSessionState(
           sessionId: sessionId,
           status: SessionStatus.waiting,
-          sender: event.info.toDevice(event.ip, withChannel: false).copyWith(fingerprint: senderFingerprint ?? ''),
+          sender: event.info.copyWith(fingerprint: senderFingerprint ?? ''),
           senderAlias: server.ref.read(deviceNicknamesProvider)[senderFingerprint] ?? event.info.alias,
           files: {
             for (final file in files.values)
@@ -264,7 +260,7 @@ class ReceiveController {
     if (receiveState == null || receiveState.sessionId != event.sessionId || !allowedStates.contains(receiveState.status)) {
       _logger.warning('Failing upload of file ${event.fileId}: no matching active session');
       // Fail the upload (and any further ones) by cancelling the session on the Rust side.
-      server.ref.redux(parentIsolateProvider).dispatch(IsolateHttpServerCancelSessionAction(sessionId: event.sessionId));
+      server.ref.read(serverTransportProvider).cancelReceive(event.sessionId);
       return;
     }
 
@@ -272,7 +268,7 @@ class ReceiveController {
     final receivingFile = receiveState.files[fileId];
     if (receivingFile == null || receivingFile.desiredName == null) {
       _logger.warning('Unexpected fileId: $fileId');
-      server.ref.redux(parentIsolateProvider).dispatch(IsolateHttpServerCancelSessionAction(sessionId: event.sessionId));
+      server.ref.read(serverTransportProvider).cancelReceive(event.sessionId);
       return;
     }
 
@@ -455,14 +451,14 @@ class ReceiveController {
     }
 
     switch (event.reason) {
-      case SessionEndReasonV2.finished:
+      case ServerSessionEndReason.finished:
         // Normal file results are delivered before publication ack. Guard
         // against a lost/late result after a bounded publication timeout:
         // end any outstanding UI state instead of leaving a frozen transfer.
         _finishUnreportedFiles(receiveSession, 'Upload ended without a publication result');
-      case SessionEndReasonV2.expired:
+      case ServerSessionEndReason.expired:
         _finishUnreportedFiles(receiveSession, 'Upload session expired while waiting for a file');
-      case SessionEndReasonV2.cancelled:
+      case ServerSessionEndReason.cancelled:
         _cancelBySender(server);
     }
   }
@@ -543,9 +539,7 @@ class ReceiveController {
     if (fileNameMap.isEmpty) {
       // nothing selected, the Rust server responds with 204 and creates no session
       // This usually happens for message transfers
-      server.ref
-          .redux(parentIsolateProvider)
-          .dispatch(IsolateHttpServerPrepareUploadDecisionAction(sessionId: sessionId, config: _buildReceiveConfig(session, {})));
+      server.ref.read(serverTransportProvider).decideUpload(sessionId, _buildReceiveConfig(session, {}));
       closeSession();
       return;
     }
@@ -612,14 +606,7 @@ class ReceiveController {
     TransferNotification.start(sessionId: sessionId, receiving: true);
     _pendingPrepareId = null;
     final localBatchId = const Uuid().v4();
-    server.ref
-        .redux(parentIsolateProvider)
-        .dispatch(
-          IsolateHttpServerPrepareUploadDecisionAction(
-            sessionId: sessionId,
-            config: _buildReceiveConfig(updatedSession, fileNameMap, localBatchId: localBatchId),
-          ),
-        );
+    server.ref.read(serverTransportProvider).decideUpload(sessionId, _buildReceiveConfig(updatedSession, fileNameMap, localBatchId: localBatchId));
   }
 
   HttpServerReceiveConfig _buildReceiveConfig(ReceiveSessionState session, Map<String, String> fileNameMap, {String? localBatchId}) {
@@ -641,7 +628,7 @@ class ReceiveController {
       return;
     }
 
-    server.ref.redux(parentIsolateProvider).dispatch(IsolateHttpServerPrepareUploadDecisionAction(sessionId: sessionId, config: null));
+    server.ref.read(serverTransportProvider).decideUpload(sessionId, null);
     closeSession();
   }
 
@@ -680,7 +667,7 @@ class ReceiveController {
     }
 
     // fail further uploads
-    server.ref.redux(parentIsolateProvider).dispatch(IsolateHttpServerCancelSessionAction(sessionId: session.sessionId));
+    server.ref.read(serverTransportProvider).cancelReceive(session.sessionId);
 
     // Close locally immediately, but await the outgoing notification so a
     // transport failure is reported instead of becoming an unhandled Future.

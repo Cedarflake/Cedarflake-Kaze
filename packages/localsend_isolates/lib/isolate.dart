@@ -1,5 +1,4 @@
-export 'package:localsend_isolates/src/isolate/child/sync_provider.dart';
-export 'package:localsend_isolates/src/isolate/dto/http_server_contract.dart'
+export 'package:localsend_isolates/server_events.dart'
     show
         HttpServerCancelReceivedEvent,
         HttpServerEvent,
@@ -16,7 +15,9 @@ export 'package:localsend_isolates/src/isolate/dto/http_server_contract.dart'
         HttpServerShowEvent,
         HttpServerStartedEvent,
         HttpServerWebFileDownloadEvent,
-        HttpServerWebPrepareDownloadEvent;
+        HttpServerWebPrepareDownloadEvent,
+        ServerSessionEndReason;
+export 'package:localsend_isolates/src/isolate/child/sync_provider.dart';
 export 'package:localsend_isolates/src/isolate/dto/http_upload_contract.dart'
     show
         HttpUploadEvent,

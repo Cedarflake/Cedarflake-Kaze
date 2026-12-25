@@ -18,9 +18,9 @@ import 'package:localsend_app/util/notification_strings.dart';
 import 'package:localsend_isolates/isolate.dart';
 import 'package:localsend_isolates/model/device.dart';
 import 'package:localsend_isolates/model/device_info_result.dart';
+import 'package:localsend_isolates/model/dto/file_dto.dart';
+import 'package:localsend_isolates/model/file_type.dart';
 import 'package:localsend_isolates/model/session_status.dart';
-import 'package:localsend_isolates/rust/api/model.dart' as rust;
-import 'package:localsend_isolates/rust/api/server.dart';
 import 'package:localsend_isolates/util/transfer_notification.dart';
 import 'package:mockito/mockito.dart';
 import 'package:refena_flutter/refena_flutter.dart';
@@ -75,9 +75,20 @@ class _DecisionObserver extends RefenaObserver {
 HttpServerPrepareUploadEvent request(String id) => HttpServerPrepareUploadEvent(
   sessionId: id,
   ip: '127.0.0.1',
-  info: RegisterDtoV2(alias: id, version: '2.2', fingerprint: id, port: 53317, protocol: rust.ProtocolType.http, download: false),
+  info: Device.empty.copyWith(
+    alias: id,
+    version: '2.2',
+    fingerprint: id,
+    port: 53317,
+    https: false,
+    download: false,
+    ip: '127.0.0.1',
+    channels: const [],
+  ),
   senderFingerprint: id,
-  files: {'same-file-id': rust.FileDto(id: 'same-file-id', fileName: '$id.bin', size: BigInt.one, fileType: 'application/octet-stream')},
+  files: {
+    'same-file-id': FileDto(id: 'same-file-id', fileName: '$id.bin', size: 1, fileType: FileType.other, hash: null, preview: null, metadata: null),
+  },
 );
 
 void main() {

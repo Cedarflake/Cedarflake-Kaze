@@ -6,20 +6,17 @@ import 'package:localsend_app/model/state/send/web/web_download_session.dart';
 import 'package:localsend_app/model/state/send/web/web_download_state.dart';
 import 'package:localsend_app/provider/network/server/server_utils.dart';
 import 'package:localsend_app/provider/settings_provider.dart';
+import 'package:localsend_app/provider/transport_provider.dart';
 import 'package:localsend_app/util/message_preview.dart';
 import 'package:localsend_app/util/native/directories.dart';
 import 'package:localsend_app/util/user_agent_analyzer.dart';
-import 'package:localsend_isolates/isolate.dart';
 import 'package:localsend_isolates/model/dto/file_dto.dart';
 import 'package:localsend_isolates/model/file_type.dart';
-import 'package:localsend_isolates/util/android_channel.dart' as isolate_android_channel;
-import 'package:logging/logging.dart';
+import 'package:localsend_isolates/server_events.dart';
 import 'package:path/path.dart' as p;
 import 'package:uuid/uuid.dart';
 
 const _uuid = Uuid();
-
-final _logger = Logger('WebDownloadController');
 
 /// Handles all server events for web download (sending files to web browsers).
 /// The web page and the downloads themselves are served by the Rust server
@@ -87,7 +84,7 @@ class SendController {
     final webDownloadState = server.getStateOrNull()?.webDownloadState;
     if (webDownloadState == null) {
       // should not happen: web download events are only emitted when web download was configured
-      server.ref.redux(parentIsolateProvider).dispatch(IsolateHttpServerPrepareDownloadDecisionAction(sessionId: event.sessionId, accept: false));
+      server.ref.read(serverTransportProvider).decideDownload(event.sessionId, accept: false);
       return;
     }
 
@@ -116,38 +113,13 @@ class SendController {
   /// The Rust server already validated the session; it streams the content
   /// from the source resolved here.
   Future<void> onFileDownload(HttpServerWebFileDownloadEvent event) async {
-    final String? filePath;
-    final int? fileDescriptor;
-    try {
-      final path = server.getStateOrNull()?.webDownloadState?.files[event.fileId]?.path;
-      if (path == null) {
-        // should not happen: the Rust server only emits events for offered files
-        throw StateError('No path for web download file ${event.fileId}');
-      }
-
-      if (path.startsWith('content://')) {
-        filePath = null;
-        fileDescriptor = await isolate_android_channel.getFileDescriptorAndroid(uri: path);
-      } else {
-        filePath = path;
-        fileDescriptor = null;
-      }
-    } catch (e, st) {
-      _logger.severe('Failed to resolve source for web download file ${event.fileId}', e, st);
-      // Unblock the web client's request waiting for the content source.
-      server.ref.redux(parentIsolateProvider).dispatch(IsolateHttpServerFailFileDownloadAction(sessionId: event.sessionId, fileId: event.fileId));
-      return;
-    }
-
-    server.ref
-        .redux(parentIsolateProvider)
-        .dispatch(
-          IsolateHttpServerFileDownloadTargetAction(
-            sessionId: event.sessionId,
-            fileId: event.fileId,
-            path: filePath,
-            fileDescriptor: fileDescriptor,
-          ),
+    final path = server.getStateOrNull()?.webDownloadState?.files[event.fileId]?.path;
+    await server.ref
+        .read(serverTransportProvider)
+        .provideDownloadFile(
+          sessionId: event.sessionId,
+          fileId: event.fileId,
+          path: path,
         );
   }
 
@@ -166,7 +138,7 @@ class SendController {
       ),
     );
 
-    server.ref.redux(parentIsolateProvider).dispatch(IsolateHttpServerPrepareDownloadDecisionAction(sessionId: sessionId, accept: true));
+    server.ref.read(serverTransportProvider).decideDownload(sessionId, accept: true);
   }
 
   void declineRequest(String sessionId) {
@@ -186,7 +158,7 @@ class SendController {
       ),
     );
 
-    server.ref.redux(parentIsolateProvider).dispatch(IsolateHttpServerPrepareDownloadDecisionAction(sessionId: sessionId, accept: false));
+    server.ref.read(serverTransportProvider).decideDownload(sessionId, accept: false);
   }
 }
 
