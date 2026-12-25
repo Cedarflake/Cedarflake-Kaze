@@ -1,8 +1,8 @@
 import 'package:localsend_isolates/model/device_info_result.dart';
 import 'package:localsend_isolates/model/dto/multicast_dto.dart';
 import 'package:localsend_isolates/model/stored_security_context.dart';
-import 'package:localsend_isolates/src/isolate/child/sync_provider.dart';
 import 'package:localsend_isolates/src/isolate/dto/send_to_isolate_data.dart';
+import 'package:localsend_isolates/src/isolate/dto/sync_provider.dart';
 import 'package:localsend_isolates/src/isolate/parent/parent_isolate_provider.dart';
 import 'package:refena_flutter/refena_flutter.dart';
 

@@ -477,13 +477,6 @@
   },
   {
     "rule": "raw-transport-import",
-    "source": "app/lib/util/upload_watchdog.dart",
-    "detail": "packages/localsend_isolates/lib/isolate.dart",
-    "count": 1,
-    "reason": "Only a native/transport adapter or composition root may access raw worker/FRB/protocol implementation."
-  },
-  {
-    "rule": "raw-transport-import",
     "source": "app/lib/widget/dialogs/file_name_input_dialog.dart",
     "detail": "packages/localsend_isolates/lib/rust/api/filename.dart",
     "count": 1,
@@ -502,20 +495,6 @@
     "detail": "app/lib/provider/receive_history_provider.dart",
     "count": 1,
     "reason": "Outbound selection must not directly mutate current receive preview."
-  },
-  {
-    "rule": "task-to-dispatch",
-    "source": "packages/localsend_isolates/lib/src/task/discovery/discovery.dart",
-    "detail": "packages/localsend_isolates/lib/src/isolate/child/sync_provider.dart",
-    "count": 1,
-    "reason": "Isolate task/utility must not reach back into concrete parent/child dispatch."
-  },
-  {
-    "rule": "task-to-dispatch",
-    "source": "packages/localsend_isolates/lib/util/rust.dart",
-    "detail": "packages/localsend_isolates/lib/src/isolate/child/sync_provider.dart",
-    "count": 1,
-    "reason": "Isolate task/utility must not reach back into concrete parent/child dispatch."
   },
   {
     "rule": "ui-critical-reset",

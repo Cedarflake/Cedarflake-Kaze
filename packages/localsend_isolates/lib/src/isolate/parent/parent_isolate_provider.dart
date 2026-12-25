@@ -1,11 +1,13 @@
 import 'package:dart_mappable/dart_mappable.dart';
-import 'package:localsend_isolates/src/isolate/child/discovery_isolate.dart';
+import 'package:localsend_isolates/src/isolate/child/discovery_isolate.dart' show setupDiscoveryIsolate;
 import 'package:localsend_isolates/src/isolate/child/main.dart';
 import 'package:localsend_isolates/src/isolate/child/server_isolate.dart';
-import 'package:localsend_isolates/src/isolate/child/sync_provider.dart';
-import 'package:localsend_isolates/src/isolate/child/upload_isolate.dart';
+import 'package:localsend_isolates/src/isolate/child/upload_isolate.dart' show setupHttpUploadIsolate;
+import 'package:localsend_isolates/src/isolate/dto/discovery_contract.dart';
 import 'package:localsend_isolates/src/isolate/dto/http_server_contract.dart';
+import 'package:localsend_isolates/src/isolate/dto/http_upload_contract.dart';
 import 'package:localsend_isolates/src/isolate/dto/send_to_isolate_data.dart';
+import 'package:localsend_isolates/src/isolate/dto/sync_provider.dart';
 import 'package:logging/logging.dart';
 import 'package:refena_flutter/refena_flutter.dart';
 import 'package:typed_isolates/typed_isolates.dart';

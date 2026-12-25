@@ -117,7 +117,7 @@ function resolve(file, uri) {
 function rawTransport(target) {
   return starts(target, [
     isolates + 'rust/', isolates + 'src/isolate/parent/', isolates + 'src/isolate/child/',
-    isolates + 'isolate.dart', isolates + 'util/rust.dart', isolates + 'util/rust_init.dart',
+    isolates + 'isolate.dart', isolates + 'transport_contracts.dart', isolates + 'util/rust.dart', isolates + 'util/rust_init.dart',
     isolates + 'util/android_channel.dart', isolates + 'util/network_interfaces.dart',
     isolates + 'util/foreground_service.dart', isolates + 'util/transfer_notification.dart',
     isolates + 'util/show_instance.dart', 'packages/typed_isolates/lib/', 'package:flutter_rust_bridge/',

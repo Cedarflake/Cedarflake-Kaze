@@ -248,14 +248,17 @@ Review dependency direction, not just whether a file moved:
   asset handle for thumbnails. Preference models retain `ThemeMode`/`Color`
   value types; these are not widget dependencies. Filename prompts consume the
   existing pure Rust filename validator, not a duplicated naming policy.
-- HTTP commands/events are physically separated from their dispatcher.
-  Discovery/upload typed contracts are still co-located with their child
-  dispatchers; parent actions consume those types, while the parent composition
-  point necessarily imports child entry points. DiscoveryService reads the
-  existing synchronized state from `sync_provider.dart` rather than maintaining
-  a second copy. These are localized remaining file-level couplings, not another
-  storage or routing implementation. If moved later, preserve the typed contracts
-  and single synchronized-state/worker owners.
+- HTTP, discovery and upload commands/events have separate typed contract
+  libraries under `src/isolate/dto/`. Parent actions consume those contracts;
+  only parent composition imports worker entrypoints. The shared SyncState
+  value and its unchanged generated mapper are in the DTO layer. The child
+  discovery dispatcher adapts authoritative synced values into an immutable
+  DiscoveryConfig snapshot getter and server-running transition stream.
+  DiscoveryService owns the native listener/bind/restart/stop without a Ref or
+  import of child state. The adapter-only transport contracts barrel exposes
+  worker messages, while the narrower upload-events barrel exposes pure file
+  observations for application deadline/semantic handling. The old worker
+  and isolate exports remain compatible, with a single implementation.
 - Discovery, WebRTC, CLI and signaling already separate protocol/core or
   service ownership from presentation. Avoid renaming or rewriting those
   coherent boundaries just for a directory tree.

@@ -6,26 +6,26 @@ import 'package:localsend_isolates/model/device.dart';
 import 'package:localsend_isolates/model/discovery_event.dart';
 import 'package:localsend_isolates/rust/api/discovery.dart';
 import 'package:localsend_isolates/rust/api/model.dart' as rust_model;
-import 'package:localsend_isolates/src/isolate/child/sync_provider.dart';
+import 'package:localsend_isolates/src/isolate/dto/discovery_config.dart';
 import 'package:localsend_isolates/util/rust.dart';
 import 'package:logging/logging.dart';
-import 'package:refena_flutter/refena_flutter.dart';
 
 final _logger = Logger('Discovery');
-
-final discoveryProvider = Provider((ref) {
-  return DiscoveryService(ref);
-});
 
 /// Owns the Rust discovery (`core/discovery`): the multicast sockets, the
 /// register requests answering announcements, the subnet scans and the store
 /// of devices all live on the Rust side. This service configures it from the
-/// [syncProvider] state and maps every observation to a [DiscoveryEvent].
+/// supplied configuration and maps every observation to a [DiscoveryEvent].
 class DiscoveryService {
-  DiscoveryService(this._ref, {this._open = _openDiscovery});
+  DiscoveryService({
+    required this._configuration,
+    required this._runningChanges,
+    this._open = _openDiscovery,
+  });
 
-  final Ref _ref;
-  final Future<RsDiscovery> Function(SyncState) _open;
+  final DiscoveryConfig Function() _configuration;
+  final Stream<bool> Function() _runningChanges;
+  final Future<RsDiscovery> Function(DiscoveryConfig) _open;
   RsDiscovery? _discovery;
   Future<RsDiscovery>? _opening;
   bool _scanQueued = false;
@@ -58,7 +58,7 @@ class DiscoveryService {
     return events.stream;
   }
 
-  static Future<RsDiscovery> _openDiscovery(SyncState state) => startDiscovery(
+  static Future<RsDiscovery> _openDiscovery(DiscoveryConfig state) => startDiscovery(
     group: state.multicastGroup,
     port: state.port,
     networkWhitelist: state.networkWhitelist,
@@ -75,14 +75,14 @@ class DiscoveryService {
     timeoutMs: BigInt.from(state.discoveryTimeout),
   );
 
-  Future<RsDiscovery> _bind(SyncState state) async {
+  Future<RsDiscovery> _bind(DiscoveryConfig state) async {
     final discovery = await _open(state);
     try {
       final multicastError = await discovery.multicastError();
       if (multicastError != null) {
         _logger.warning('Discovery runs without multicast (group: ${state.multicastGroup}, port: ${state.port}): $multicastError');
       }
-      if (!_ref.read(syncProvider).serverRunning) {
+      if (!_configuration().serverRunning) {
         await discovery.setAnswerAnnouncements(answer: false);
       }
       return discovery;
@@ -95,14 +95,12 @@ class DiscoveryService {
   Future<void> _runListener(StreamController<DiscoveryEvent> events) async {
     // Announcements are only answered while the server runs: the answer would
     // advertise an HTTP port that nobody listens on otherwise.
-    final syncSubscription = _ref.stream(syncProvider).listen((event) {
-      if (event.prev.serverRunning != event.next.serverRunning) {
-        unawaited(_discovery?.setAnswerAnnouncements(answer: event.next.serverRunning));
-      }
+    final syncSubscription = _runningChanges().listen((running) {
+      unawaited(_discovery?.setAnswerAnnouncements(answer: running));
     });
 
     while (!_stopping) {
-      final syncState = _ref.read(syncProvider);
+      final syncState = _configuration();
 
       _scanQueued = false;
       final RsDiscovery discovery;

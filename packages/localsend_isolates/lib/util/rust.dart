@@ -8,7 +8,7 @@ import 'package:localsend_isolates/rust/api/discovery.dart' as rust_discovery;
 import 'package:localsend_isolates/rust/api/http.dart' as rust_http;
 import 'package:localsend_isolates/rust/api/model.dart' as rust_model;
 import 'package:localsend_isolates/rust/api/server.dart' as rust_server;
-import 'package:localsend_isolates/src/isolate/child/sync_provider.dart';
+import 'package:localsend_isolates/src/isolate/dto/sync_provider.dart';
 import 'package:mime/mime.dart';
 
 extension ProtocolTypeExt on ProtocolType {

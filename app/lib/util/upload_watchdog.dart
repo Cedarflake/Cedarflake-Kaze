@@ -1,6 +1,6 @@
 import 'dart:async';
 
-import 'package:localsend_isolates/isolate.dart';
+import 'package:localsend_isolates/upload_events.dart';
 
 /// A stalled body and a validated receiver publication have different
 /// deadlines. The receiver bounds publication at ten minutes; the sender
