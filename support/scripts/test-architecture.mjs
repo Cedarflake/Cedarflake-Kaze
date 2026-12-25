@@ -109,3 +109,21 @@ test('share and installed-application plugins stay behind host adapters', () => 
   });
   assert.deepEqual(result.map(x=>x.rule), ['platform-plugin-import','platform-plugin-import']);
 });
+test('picker UI can present a visual prompt, but cannot own host operations, conversion or selection mutation', () => {
+  const result=sites({
+    [app+'util/ui/file_picker.dart']: 'void pick() { native.pickAndroidDocumentUris(); requestLegacyStoragePermission(); CrossFileConverters.convertXFile(file); ref.redux(selectedSendingFilesProvider).dispatch(AddFilesAction()); }',
+    [app+'pages/apk_picker_page.dart']: 'void add() => CrossFileConverters.convertApplication(app);',
+    [app+'feature/selection/selection_picker_workflow.dart']: 'class Workflow { final Ref ref; final BuildContext context; }',
+    [app+'util/ui/media_prompt.dart']: 'Future<List<PickedFile>> prompt(BuildContext context) async => pickedAssetFiles(await AssetPicker.pickAssets(context));',
+    [app+'util/native/selection_picker_host.dart']: 'void pick() => native.pickAndroidDocumentUris();',
+  });
+  assert.deepEqual(result.map(x=>[x.rule,x.detail,x.count]), [
+    ['generic-server-locator','presentation context in selection workflow',1],
+    ['generic-server-locator','Ref/global locator',1],
+    ['ui-host-lifecycle','raw selection conversion',1],
+    ['ui-host-lifecycle','picker direct selection dispatch',1],
+    ['ui-host-lifecycle','picker direct selection mutation',1],
+    ['ui-host-lifecycle','raw selection conversion',1],
+    ['ui-host-lifecycle','raw selection picker operations',2],
+  ]);
+});

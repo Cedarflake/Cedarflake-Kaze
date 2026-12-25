@@ -1,0 +1,385 @@
+import 'dart:typed_data';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:localsend_app/feature/selection/selection_picker_workflow.dart';
+import 'package:localsend_app/model/apk_source.dart';
+import 'package:localsend_app/model/cross_file.dart';
+import 'package:localsend_app/model/selection_picker.dart';
+import 'package:localsend_isolates/model/file_type.dart';
+
+CrossFile _file(String name) => CrossFile(
+  name: name,
+  fileType: FileType.other,
+  size: 1,
+  thumbnail: null,
+  asset: null,
+  path: null,
+  bytes: [1],
+  lastModified: null,
+  lastAccessed: null,
+);
+PickedFile _source(String name, List<Object?> calls) => () async {
+  calls.add('read:$name');
+  return _file(name);
+};
+
+class _Host extends Fake implements SelectionPickerHost {
+  _Host(this.calls);
+  final List<Object?> calls;
+  List<String>? uris = ['content://fixture/1', 'content://fixture/2'];
+  List<PickedFile> files = [];
+  List<PickedFile>? recovered;
+  PickedFile? photo;
+  String? directory = 'fixture';
+  String? tree = 'content://fixture/tree';
+  PickerFailure failure = PickerFailure.other;
+  bool fail = false;
+  bool permissionThrows = false;
+  PickedClipboard clipboard = const PickedClipboardEmpty();
+  void Function()? afterRead;
+
+  @override
+  int get androidTreeMinSdk => 27;
+  @override
+  Future<PickedFile?> capturePhoto() async {
+    calls.add('camera');
+    return photo;
+  }
+
+  @override
+  Future<List<PickedFile>?> recoverCameraPhotos() async {
+    calls.add('recover-camera');
+    return recovered;
+  }
+
+  @override
+  List<PickedFile> captureApplications(List<ApkSource> apps) {
+    calls.add(apps.map((a) => a.packageName).toList());
+    return files;
+  }
+
+  @override
+  Future<List<String>?> pickAndroidDocuments({required String mimeType, PickerMediaKind? media}) async {
+    calls.add(('documents', mimeType, media));
+    if (fail) throw StateError('synthetic failure');
+    return uris;
+  }
+
+  @override
+  Future<List<PickedFile>> readAndroidDocuments(List<String> uris) async {
+    calls.add(('read-documents', uris));
+    afterRead?.call();
+    return files;
+  }
+
+  @override
+  Future<List<PickedFile>> pickPlatformFiles({required String mimeType}) async {
+    calls.add(('platform-files', mimeType));
+    if (fail) throw StateError('synthetic failure');
+    return files;
+  }
+
+  @override
+  Future<void> requestLegacyStorage() async {
+    calls.add('legacy-permission');
+    if (permissionThrows) throw StateError('synthetic permission failure');
+  }
+
+  @override
+  Future<String?> pickAndroidTree() async {
+    calls.add('tree');
+    return tree;
+  }
+
+  @override
+  Future<List<PickedFile>> readAndroidTree(String tree) async {
+    calls.add(('read-tree', tree));
+    afterRead?.call();
+    return files;
+  }
+
+  @override
+  Future<String?> pickDirectory({required int? androidSdkInt}) async {
+    calls.add(('directory', androidSdkInt));
+    if (fail) throw StateError('synthetic failure');
+    return directory;
+  }
+
+  @override
+  PickerFailure classifyFailure(Object error) => failure;
+  @override
+  Future<PickedClipboard> readClipboard() async {
+    calls.add('clipboard');
+    return clipboard;
+  }
+}
+
+class _Presentation implements PickerPresentation, PickerLoading {
+  _Presentation(this.calls);
+  final List<Object?> calls;
+  @override
+  bool active = true;
+  List<PickedFile>? media;
+  String? message;
+  @override
+  PickerLoading captureLoading() {
+    calls.add('capture-loading');
+    return this;
+  }
+
+  @override
+  Future<T> during<T>(Future<T> work) async {
+    calls.add('loading-start');
+    try {
+      return await work;
+    } finally {
+      calls.add('loading-end');
+    }
+  }
+
+  @override
+  Future<void> feedback(PickerFeedback feedback) async {
+    calls.add(feedback);
+  }
+
+  @override
+  Future<List<PickedFile>?> promptMedia(PickerMediaKind kind) async {
+    calls.add(('media', kind));
+    return media;
+  }
+
+  @override
+  Future<String?> promptText() async {
+    calls.add('text');
+    return message;
+  }
+
+  @override
+  Future<void> promptApk() async {
+    calls.add('apk');
+  }
+}
+
+class _Fixture {
+  _Fixture() {
+    host = _Host(calls);
+    ui = _Presentation(calls);
+    workflow = SelectionPickerWorkflow(
+      host: host,
+      isAndroid: () => android,
+      replaceDesktop: () => desktop,
+      derivedAndroidSdk: () {
+        calls.add('derived-sdk');
+        return derivedSdk;
+      },
+      rawAndroidSdk: () {
+        calls.add('raw-sdk');
+        return rawSdk;
+      },
+      commitFiles: (files, {required replace}) async {
+        calls.add(('commit-files', replace));
+        final incoming = <String>[];
+        for (final file in files) {
+          incoming.add((await file()).name);
+        }
+        if (incoming.isEmpty) return;
+        if (replace) selection.clear();
+        selection.addAll(incoming);
+      },
+      commitDirectory: (path, {required replace}) async {
+        calls.add(('commit-directory', path, replace));
+      },
+      commitText: (text, {required replace}) => calls.add(('commit-text', text, replace)),
+      commitClipboardImage: (bytes, name, {required replace}) => calls.add(('commit-image', bytes, name, replace)),
+    );
+  }
+  final calls = <Object?>[];
+  final selection = <String>['prior'];
+  late final _Host host;
+  late final _Presentation ui;
+  late final SelectionPickerWorkflow workflow;
+  bool android = true;
+  bool desktop = false;
+  int? derivedSdk = 27;
+  int? rawSdk = 22;
+  Future<void> pick(PickerSourceKind kind) => workflow.pick(kind, ui);
+}
+
+void main() {
+  test('Android document/media uses per-item URIs, append, and warning only after partial readable selection', () async {
+    final f = _Fixture();
+    f.host.files = [_source('one', f.calls)];
+    await f.pick(PickerSourceKind.images);
+    expect(f.calls, [
+      'capture-loading',
+      ('documents', '*/*', PickerMediaKind.image),
+      ('read-documents', f.host.uris),
+      'loading-start',
+      'loading-end',
+      ('commit-files', false),
+      'read:one',
+      PickerFeedback.unreadableSelection,
+    ]);
+    expect(f.selection, ['prior', 'one']);
+    f.calls.clear();
+    f.host.uris = null;
+    await f.pick(PickerSourceKind.audio);
+    expect(f.calls, ['capture-loading', ('documents', 'audio/*', null)]);
+    expect(f.selection, ['prior', 'one']);
+  });
+
+  test('Android read result on retired presentation never commits or emits stale feedback', () async {
+    final f = _Fixture();
+    f.host.files = [_source('unused', f.calls)];
+    f.host.afterRead = () => f.ui.active = false;
+    await f.pick(PickerSourceKind.file);
+    expect(f.calls, ['capture-loading', ('documents', '*/*', null), ('read-documents', f.host.uris), 'loading-start', 'loading-end']);
+    expect(f.selection, ['prior']);
+  });
+
+  test('Android tree branch never requests legacy permission; empty tree is reported only while active', () async {
+    final f = _Fixture();
+    f.host.files = [_source('folder-item', f.calls)];
+    await f.pick(PickerSourceKind.folder);
+    expect(f.calls, [
+      'derived-sdk',
+      'capture-loading',
+      'tree',
+      ('read-tree', f.host.tree),
+      'loading-start',
+      ('commit-files', false),
+      'read:folder-item',
+      'loading-end',
+    ]);
+    expect(f.selection, ['prior', 'folder-item']);
+    f.calls.clear();
+    f.host.files = [];
+    await f.pick(PickerSourceKind.folder);
+    expect(f.calls.last, PickerFeedback.emptyFolder);
+    f.calls.clear();
+    f.host.afterRead = () => f.ui.active = false;
+    await f.pick(PickerSourceKind.folder);
+    expect(f.calls.last, 'loading-end');
+    expect(f.selection, ['prior', 'folder-item']);
+  });
+
+  test('legacy Android directory uses raw SDK only after permission, retaining the previous permission error fallback', () async {
+    final f = _Fixture()..derivedSdk = 26;
+    f.host.permissionThrows = true;
+    await f.pick(PickerSourceKind.folder);
+    expect(f.calls, [
+      'derived-sdk',
+      'legacy-permission',
+      'capture-loading',
+      'raw-sdk',
+      ('directory', 22),
+      ('commit-directory', 'fixture', false),
+      'loading-start',
+      'loading-end',
+    ]);
+    f.calls.clear();
+    f.ui.active = false;
+    await f.pick(PickerSourceKind.folder);
+    expect(f.calls, ['derived-sdk', 'legacy-permission']);
+  });
+
+  test('desktop selected files replace only after successful conversion; empty pick keeps draft', () async {
+    final f = _Fixture()
+      ..android = false
+      ..desktop = true;
+    await f.pick(PickerSourceKind.file);
+    expect(f.calls, ['capture-loading', ('platform-files', '*/*'), ('commit-files', true), 'loading-start', 'loading-end']);
+    expect(f.selection, ['prior']);
+    f.calls.clear();
+    f.host.files = [_source('a', f.calls), _source('b', f.calls)];
+    await f.pick(PickerSourceKind.audio);
+    expect(f.calls, ['capture-loading', ('platform-files', 'audio/*'), ('commit-files', true), 'read:a', 'loading-start', 'read:b', 'loading-end']);
+    expect(f.selection, ['a', 'b']);
+    f.calls.clear();
+    await f.pick(PickerSourceKind.folder);
+    expect(f.calls, ['capture-loading', ('directory', null), ('commit-directory', 'fixture', true), 'loading-start', 'loading-end']);
+  });
+
+  test('file cancel and busy are silent, Android picker vs unreadable errors and folder busy are distinct', () async {
+    final f = _Fixture();
+    f.host.fail = true;
+    for (final failure in [PickerFailure.cancelled, PickerFailure.busy]) {
+      f.calls.clear();
+      f.host.failure = failure;
+      await f.pick(PickerSourceKind.file);
+      expect(f.calls, ['capture-loading', ('documents', '*/*', null)]);
+    }
+    for (final item in [(PickerFailure.pickerFailed, PickerFeedback.pickerFailed), (PickerFailure.other, PickerFeedback.unreadableSelection)]) {
+      f.host.failure = item.$1;
+      await f.pick(PickerSourceKind.file);
+      expect(f.calls.last, item.$2);
+    }
+    f.derivedSdk = 26;
+    f.host.failure = PickerFailure.busy;
+    await f.pick(PickerSourceKind.folder);
+    expect(f.calls.last, PickerFeedback.permission);
+    f.android = false;
+    // File BUSY remains silent on desktop too, unlike folder BUSY.
+    f.calls.clear();
+    await f.pick(PickerSourceKind.file);
+    expect(f.calls, ['capture-loading', ('platform-files', '*/*')]);
+    f.host.failure = PickerFailure.other;
+    await f.pick(PickerSourceKind.file);
+    expect(f.calls.last, PickerFeedback.permission);
+  });
+
+  test('iOS visual media, text, clipboard, and APK prompts use typed application commands', () async {
+    final f = _Fixture()..android = false;
+    f.ui.media = [_source('video', f.calls)];
+    await f.pick(PickerSourceKind.videos);
+    expect(f.calls, [('media', PickerMediaKind.video), ('commit-files', false), 'read:video']);
+    f.ui.message = 'message';
+    await f.pick(PickerSourceKind.text);
+    expect(f.calls.last, ('commit-text', 'message', false));
+    f.desktop = true;
+    f.host.clipboard = const PickedClipboardText('clip');
+    await f.pick(PickerSourceKind.clipboard);
+    expect(f.calls.last, ('commit-text', 'clip', true));
+    final bytes = Uint8List.fromList([1, 2]);
+    f.host.clipboard = PickedClipboardImage(bytes, 'image.png');
+    await f.pick(PickerSourceKind.clipboard);
+    expect(f.calls.last, ('commit-image', bytes, 'image.png', true));
+    f.host.clipboard = PickedClipboardFiles([_source('clip-file', f.calls)]);
+    await f.pick(PickerSourceKind.clipboard);
+    expect(f.selection, ['clip-file']);
+    f.host.clipboard = const PickedClipboardEmpty();
+    await f.pick(PickerSourceKind.clipboard);
+    expect(f.calls.last, PickerFeedback.emptyClipboard);
+    await f.pick(PickerSourceKind.app);
+    expect(f.calls.last, 'apk');
+  });
+
+  test('camera append/recovery and APK commit share the same sequential command without a live page', () async {
+    final f = _Fixture();
+    f.ui.active = false;
+    f.host.photo = _source('photo', f.calls);
+    await f.pick(PickerSourceKind.camera);
+    expect(f.selection, ['prior', 'photo']);
+    f.host.recovered = [_source('recovered', f.calls)];
+    expect(await f.workflow.restoreCameraSelection(), isTrue);
+    f.host.recovered = [];
+    expect(await f.workflow.restoreCameraSelection(), isFalse);
+    f.host.files = [_source('sample.apk', f.calls)];
+    await f.workflow.addApplications(const [
+      ApkSource(appName: 'Fixture', packageName: 'example.fixture', versionName: '1', apkFilePath: 'fixture.apk', icon: null),
+    ]);
+    expect(f.selection, ['prior', 'photo', 'recovered', 'sample.apk']);
+    expect(f.calls, [
+      'camera',
+      ('commit-files', false),
+      'read:photo',
+      'recover-camera',
+      ('commit-files', false),
+      'read:recovered',
+      'recover-camera',
+      ['example.fixture'],
+      ('commit-files', false),
+      'read:sample.apk',
+    ]);
+  });
+}

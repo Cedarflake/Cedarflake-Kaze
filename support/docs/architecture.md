@@ -588,3 +588,21 @@ contracts, not generated bindings, so provider state cannot expose a native
 connection or a temporary private key. Persistent identity, selected STUN
 servers, all status/error variants, and file metadata are forwarded unchanged.
 Synthetic adapter tests deliberately never connect to the signaling endpoint.
+
+
+File selection is an application workflow with native source capabilities and
+an explicit presentation port. The native picker host owns camera, per-item
+Android URI and tree reads, legacy permission, directory selection, clipboard,
+and lazy file/APK conversion. The workflow selects the original platform
+branch, keeps the ordered commit and partial-selection/error policy, and is
+also used to restore lost camera data without a page. The UI supplies the
+captured navigator for loading, the visual asset picker (selected handles
+become lazy host readers), message/app prompts and translated feedback only.
+The APK page invokes the same application commit command. Sequential conversion
+and desktop replacement on successful non-empty selection remain owned by
+the existing selection state; the host does not mutate it. Android grants and
+URI retention, selection/retry history, and the sharing task/engine behavior
+are not changed by this extraction. The strict architecture guard checks
+picker host calls, direct UI conversion/selection dispatch, and the workflow's
+absence of a global locator or presentation context; positive and negative
+fixtures accompany those checks.

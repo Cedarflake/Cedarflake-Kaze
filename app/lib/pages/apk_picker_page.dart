@@ -2,8 +2,7 @@
 import 'package:localsend_app/gen/strings.g.dart';
 import 'package:localsend_app/model/apk_source.dart';
 import 'package:localsend_app/provider/apk_provider.dart';
-import 'package:localsend_app/provider/selection/selected_sending_files_provider.dart';
-import 'package:localsend_app/util/native/cross_file_converters.dart';
+import 'package:localsend_app/provider/selection/picker_workflow_provider.dart';
 import 'package:localsend_app/util/ui/snackbar.dart';
 import 'package:localsend_app/widget/animations/kaze_motion.dart';
 import 'package:localsend_app/widget/file_thumbnail.dart';
@@ -48,11 +47,7 @@ class _ApkPickerPageState extends State<ApkPickerPage> with Refena {
     if (_adding) return;
     setState(() => _adding = true);
     try {
-      await ref
-          .redux(selectedSendingFilesProvider)
-          .dispatchAsync(
-            AddFilesAction(files: apps.toList(), converter: CrossFileConverters.convertApplication),
-          );
+      await ref.read(selectionPickerWorkflowProvider).addApplications(apps.toList());
     } catch (_) {
       if (mounted) {
         setState(() => _adding = false);

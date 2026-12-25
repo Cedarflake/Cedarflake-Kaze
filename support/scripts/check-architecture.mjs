@@ -33,6 +33,7 @@ const semanticWorkflows = new Set([
   'incoming_receive_workflow.dart', 'web_download_workflow.dart', 'app_server_event_router.dart',
   'server_session_owner.dart', 'transfer_history_recorder.dart', 'transfer_progress_reporter.dart',
 ].map(file=>app+'feature/transfer/'+file));
+semanticWorkflows.add(app+'feature/selection/selection_picker_workflow.dart');
 
 function layer(file) {
   if (composition.has(file)) return 'composition';
@@ -219,6 +220,12 @@ export function scan(sources) {
       calls('infra-global-action','AsyncGlobalAction',/\bextends AsyncGlobalAction\b/g);
     }
     if(ui){
+      calls('ui-host-lifecycle','raw selection picker operations',/\b(?:captureCameraPhoto|readLostCameraPhotos|pickAndroidDocumentUris|readFilesAndroid|pickPlatformFiles|pickDirectoryAndroid|readDirectoryAndroid|readClipboardSelection|convertClipboardFile|requestLegacyStoragePermission) \(/g);
+      calls('ui-host-lifecycle','raw selection conversion',/\bCrossFileConverters \./g);
+      if([app+'util/ui/file_picker.dart',app+'pages/apk_picker_page.dart'].includes(library)) {
+        calls('ui-host-lifecycle','picker direct selection mutation',/\b(?:AddFilesAction|AddDirectoryAction|AddMessageAction|AddBinaryAction) \(/g);
+        calls('ui-host-lifecycle','picker direct selection dispatch',/\bredux \( selectedSendingFilesProvider \)/g);
+      }
       for(const method of ['beginSend','endSend','promoteToHome','returnToSource','backgroundTransfer'])
         calls('ui-host-lifecycle','AndroidShare.'+method,new RegExp('\\bAndroidShare \\. '+method+' \\(','g'));
       calls('ui-host-lifecycle','ForegroundService.settleStart',/\bForegroundService \. settleStart \(/g);
@@ -232,6 +239,9 @@ export function scan(sources) {
     if(application){
       calls('app-raw-io','File/Directory/Socket/HttpClient constructors',/\b(?:File|Directory|Socket|ServerSocket|HttpClient) \(/g);
       calls('app-raw-io','Socket.connect',/\bSocket \. connect \(/g);
+    }
+    if(library===app+'feature/selection/selection_picker_workflow.dart'){
+      calls('generic-server-locator','presentation context in selection workflow',/\bBuildContext\b/g);
     }
     if(semanticWorkflows.has(library)){
       calls('generic-server-locator','Ref/global locator',/\b(?:Ref|RefenaScope|refFunc|getStateOrNull)\b/g);
