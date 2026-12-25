@@ -58,14 +58,15 @@ void main() {
     transport = NativePeerTransport.forIdentity(identity);
   });
 
-  Future<HttpServer> startStub(Future<void> Function(HttpRequest) handler, {bool https = true}) async {
+  Future<HttpServer> startStub(Future<void> Function(HttpRequest) handler, {bool https = true, StoredSecurityContext? serverIdentity}) async {
+    final presentedIdentity = serverIdentity ?? identity;
     final server = https
         ? await HttpServer.bindSecure(
             InternetAddress.loopbackIPv4,
             0,
             SecurityContext(withTrustedRoots: false)
-              ..useCertificateChainBytes(utf8.encode(identity.certificate))
-              ..usePrivateKeyBytes(utf8.encode(identity.privateKey))
+              ..useCertificateChainBytes(utf8.encode(presentedIdentity.certificate))
+              ..usePrivateKeyBytes(utf8.encode(presentedIdentity.privateKey))
               ..setTrustedCertificatesBytes(utf8.encode(identity.certificate)),
             requestClientCertificate: true,
           )
@@ -215,6 +216,85 @@ void main() {
     expect(next.response?.sessionId, 'remote-2');
     expect(prepares, 2);
     expect(canceled, ['remote-1']);
+  }, skip: library.existsSync() ? false : missingLibrary);
+  test('failed exact retirement can migrate only to the same verified TLS certificate, not a claimed identity', () async {
+    String? remoteSlot;
+    final old = await startStub((request) async {
+      await request.drain<void>();
+      expect(request.uri.path, '/api/localsend/v2/prepare-upload');
+      remoteSlot = 'remote-proof';
+      await reply(request, 200, {
+        'sessionId': remoteSlot,
+        'files': {'file-1': 'token-a'},
+      });
+    });
+    final original = Device.empty.copyWith(fingerprint: identity.certificateHash, ip: '127.0.0.1', port: old.port, https: true);
+    final attemptedPorts = <int>[];
+    final retirement = RemoteSendRetirement(
+      cancelRemote: (peer, id) {
+        attemptedPorts.add(peer.port);
+        return transport.pinnedTo(peer).cancel(id);
+      },
+      timeout: const Duration(seconds: 8),
+    );
+    expect(retirement.beginPrepareWhenReady('local-a', original), isNull);
+    final accepted = await transport.pinnedTo(original).prepareUpload(offer: offer, pin: null, cancellation: transport.createCancellation());
+    final exactId = accepted.response!.sessionId;
+    expect(exactId, 'remote-proof');
+    retirement.finishPrepare('local-a');
+    await old.close(force: true); // original address no longer reachable
+    expect(await retirement.retire(localId: 'local-a', peer: original, remoteId: exactId), isFalse);
+
+    final wrong = await generateSecurityContext();
+    final attackerIdentity = StoredSecurityContext(
+      privateKey: wrong.privateKey,
+      publicKey: wrong.publicKey,
+      certificate: wrong.certificate,
+      certificateHash: wrong.certificateHash,
+    );
+    var unauthorizedRequests = 0;
+    final imposter = await startStub((request) async {
+      unauthorizedRequests++;
+      await request.drain<void>();
+      await reply(request, 200);
+    }, serverIdentity: attackerIdentity);
+    // The discovery claim is deliberately the original pin. Actual mTLS
+    // must reject this server before an HTTP cancellation or its ID is sent.
+    expect(imposter.port, isNot(original.port));
+    final forgedClaim = original.copyWith(port: imposter.port);
+    expect(await retirement.beginPrepareWhenReady('forged', forgedClaim), isFalse);
+    expect(unauthorizedRequests, 0);
+    expect(remoteSlot, exactId);
+
+    final seen = <(String, String?)>[];
+    final moved = await startStub((request) async {
+      await request.drain<void>();
+      seen.add((request.uri.path, request.uri.queryParameters['sessionId']));
+      if (request.uri.path.endsWith('/cancel')) {
+        expect(request.uri.queryParameters['sessionId'], exactId);
+        remoteSlot = null;
+        await reply(request, 200);
+      } else if (remoteSlot != null) {
+        await reply(request, 409);
+      } else {
+        remoteSlot = 'remote-b';
+        await reply(request, 200, {
+          'sessionId': remoteSlot,
+          'files': {'file-1': 'token-b'},
+        });
+      }
+    });
+    expect(moved.port, isNot(original.port));
+    final verifiedMoved = original.copyWith(port: moved.port);
+    final newLease = retirement.beginPrepareWhenReady('local-b', verifiedMoved);
+    expect(newLease, isNotNull);
+    expect(await newLease, isTrue);
+    final next = await transport.pinnedTo(verifiedMoved).prepareUpload(offer: offer, pin: null, cancellation: transport.createCancellation());
+    retirement.finishPrepare('local-b');
+    expect(next.response?.sessionId, 'remote-b');
+    expect(seen, [('/api/localsend/v2/cancel', exactId), ('/api/localsend/v2/prepare-upload', null)]);
+    expect(attemptedPorts, [original.port, imposter.port, moved.port]);
+    expect(unauthorizedRequests, 0);
   }, skip: library.existsSync() ? false : missingLibrary);
   test('native status and cancellation preserve typed failure and do not invent a completed response', () async {
     var calls = 0;

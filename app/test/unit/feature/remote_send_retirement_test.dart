@@ -66,6 +66,64 @@ void main() {
     retirement.finishPrepare('C');
   });
 
+  test('a failed retirement may retry at a new endpoint only when both peers use the same TLS pin', () async {
+    final original = peer('same-pin');
+    final moved = peer('same-pin', ip: '127.0.0.2');
+    final requests = <(Device, String)>[];
+    final retirement = RemoteSendRetirement(
+      timeout: const Duration(seconds: 1),
+      cancelRemote: (selected, remote) async {
+        requests.add((selected, remote));
+        if (selected.ip == original.ip) throw StateError('synthetic old endpoint offline');
+      },
+    );
+    expect(await retirement.retire(localId: 'A', peer: original, remoteId: 'exact-a'), isFalse);
+    expect(await retirement.beginPrepareWhenReady('B', moved), isTrue);
+    expect(requests, [(original, 'exact-a'), (moved, 'exact-a')]);
+    retirement.finishPrepare('B');
+  });
+
+  test('address migration joins an in-flight old cancellation before exact retry at the verified endpoint', () async {
+    final original = peer('same-pin');
+    final moved = peer('same-pin', ip: '127.0.0.2');
+    final oldGate = Completer<void>();
+    final requests = <(Device, String)>[];
+    final retirement = RemoteSendRetirement(
+      timeout: const Duration(seconds: 1),
+      cancelRemote: (selected, remote) async {
+        requests.add((selected, remote));
+        if (selected.ip == original.ip) await oldGate.future;
+      },
+    );
+    final old = retirement.retire(localId: 'A', peer: original, remoteId: 'exact-a');
+    final next = retirement.beginPrepareWhenReady('B', moved);
+    expect(requests, [(original, 'exact-a')]);
+    oldGate.completeError(StateError('old endpoint retired without acknowledgement'));
+    expect(await old, isFalse);
+    expect(await next, isTrue);
+    expect(requests, [(original, 'exact-a'), (moved, 'exact-a')]);
+    retirement.finishPrepare('B');
+  });
+  test('plaintext identity claims and a downgrade cannot rebind an exact cancellation', () async {
+    for (final (originalHttps, movedHttps) in [(true, false), (false, false), (false, true)]) {
+      final original = peer('claim').copyWith(https: originalHttps);
+      final moved = peer('claim', ip: '127.0.0.2').copyWith(https: movedHttps);
+      final requests = <Device>[];
+      final retirement = RemoteSendRetirement(
+        timeout: const Duration(seconds: 1),
+        cancelRemote: (selected, id) async {
+          expect(id, 'exact-a');
+          requests.add(selected);
+          throw StateError('no verified acknowledgement');
+        },
+      );
+      expect(await retirement.retire(localId: 'A', peer: original, remoteId: 'exact-a'), isFalse);
+      expect(await retirement.beginPrepareWhenReady('B', moved), isFalse);
+      expect(requests, [original, original]);
+      expect(retirement.beginPrepareWhenReady('different', peer('another-pin', ip: '127.0.0.2')), isNull);
+      retirement.finishPrepare('different');
+    }
+  });
   test('newly abandoned prepare is included before new lease; unrelated active lease never blocks', () async {
     final target = peer('a');
     final gateA = Completer<void>();

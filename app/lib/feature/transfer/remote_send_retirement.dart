@@ -26,6 +26,7 @@ class _Retirement {
   final Device peer;
   final String remoteId;
   Future<bool>? writing;
+  Device? requestEndpoint;
 }
 
 /// Owns the control-plane retirement of abandoned outgoing prepare/upload
@@ -61,8 +62,14 @@ class RemoteSendRetirement {
     if (remoteId.trim().isEmpty) return Future.value(false);
     final key = (localId, remoteId);
     if (_acknowledged.contains(key)) return Future.value(true);
-    final request = _retiring.putIfAbsent(key, () => _Retirement(peer, remoteId));
-    return _request(key, request);
+    final existing = _retiring[key];
+    // The pending remote ID remains bound to its original peer. An explicit
+    // new prepare, rather than a duplicate abandonment notification, decides
+    // when to retry an unsuccessful acknowledgement.
+    if (existing != null) return existing.writing ?? Future.value(false);
+    final request = _Retirement(peer, remoteId);
+    _retiring[key] = request;
+    return _request(key, request, peer);
   }
 
   /// Only previously abandoned prepares and exact remote retirements gate
@@ -93,7 +100,9 @@ class RemoteSendRetirement {
         }
         final pending = _pending(peer);
         if (pending.isNotEmpty) {
-          final responses = await Future.wait(pending.map((entry) => _request(entry.key, entry.value))).timeout(timeout - clock.elapsed);
+          final responses = await Future.wait(
+            pending.map((entry) => _retryForSelectedPeer(entry.key, entry.value, peer, () => clock.elapsed < timeout)),
+          ).timeout(timeout - clock.elapsed);
           if (!responses.every((acknowledged) => acknowledged)) return false;
         }
         // Another local cancel may have been registered while the first
@@ -110,17 +119,41 @@ class RemoteSendRetirement {
     }
   }
 
-  Future<bool> _request(_RemoteKey key, _Retirement request) {
+  bool _sameEndpoint(Device a, Device b) => a.ip == b.ip && a.port == b.port && a.https == b.https;
+
+  /// The pinned transport must actually verify the original certificate hash
+  /// at the new TLS endpoint before transmitting the exact remote ID.
+  /// An unauthenticated HTTP fingerprint claim, a downgrade or a different
+  /// pin can never authorize cancellation at a different address.
+  bool _mayRebind(Device original, Device selected) =>
+      original.https && selected.https && original.fingerprint.isNotEmpty && original.fingerprint == selected.fingerprint && selected.ip != null;
+
+  Future<bool> _retryForSelectedPeer(_RemoteKey key, _Retirement request, Device selected, bool Function() withinDeadline) async {
+    final destination = _mayRebind(request.peer, selected) ? selected : request.peer;
+    final underway = request.writing;
+    final underwayEndpoint = request.requestEndpoint;
+    if (underway != null) {
+      if (await underway) return true;
+      // Share an in-flight request first. If it was to an unreachable old
+      // address, the authenticated new endpoint gets one bounded opportunity.
+      if (underwayEndpoint == null || _sameEndpoint(underwayEndpoint, destination) || !withinDeadline()) return false;
+    }
+    return _request(key, request, destination);
+  }
+
+  Future<bool> _request(_RemoteKey key, _Retirement request, Device endpoint) {
+    if (_acknowledged.contains(key)) return Future.value(true);
     final current = request.writing;
     if (current != null) return current;
-    final operation = _send(key, request);
+    request.requestEndpoint = endpoint;
+    final operation = _send(key, request, endpoint);
     request.writing = operation;
     return operation;
   }
 
-  Future<bool> _send(_RemoteKey key, _Retirement request) async {
+  Future<bool> _send(_RemoteKey key, _Retirement request, Device endpoint) async {
     try {
-      await Future<void>.sync(() => cancelRemote(request.peer, request.remoteId)).timeout(timeout);
+      await Future<void>.sync(() => cancelRemote(endpoint, request.remoteId)).timeout(timeout);
       _acknowledged.add(key);
       if (identical(_retiring[key], request)) _retiring.remove(key);
       return true;
@@ -129,6 +162,7 @@ class RemoteSendRetirement {
       return false;
     } finally {
       request.writing = null;
+      request.requestEndpoint = null;
     }
   }
 }
