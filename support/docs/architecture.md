@@ -138,11 +138,21 @@ mappers mirror their sources; never hand-edit them to relocate an API.
   publication grant. HTTP success must follow the actual publication
   acknowledgement when the caller publishes asynchronously. History observes
   an immutable receipt; its failure cannot undo a verified publication.
-- Android's engine/activity lifecycle, share and picker workflow, SAF proof and
-  storage adapters are different responsibilities. A channel dispatcher should
-  decode the call and delegate to the appropriate adapter. Native callbacks
-  and writable descriptors have one owner. Keep the narrow Windows runner and
-  platform capability helpers separate from Flutter's UI layout.
+- Android [KazeEngineHost](../../app/android/app/src/main/kotlin/org/localsend/localsend_app/KazeEngineHost.kt)
+  owns the engine, application-context channel registrations, SAF worker lifetime
+  and retirement waiters. [MainActivity](../../app/android/app/src/main/kotlin/org/localsend/localsend_app/MainActivity.kt)
+  owns Activity/share task transitions, temporary URI grant handoff, permissions
+  and the activity channel. [AndroidDocumentPicker](../../app/android/app/src/main/kotlin/org/localsend/localsend_app/AndroidDocumentPicker.kt)
+  owns the pending picker result and its per-Activity last locations; the host
+  forwards Activity results after its Flutter superclass and observes only whether
+  a picker is pending before dismissing a share. [AndroidHostFileOperations](../../app/android/app/src/main/kotlin/org/localsend/localsend_app/AndroidHostFileOperations.kt)
+  owns read-only descriptor handoff, media scan and native folder/gallery entry;
+  SAF write ownership and proof remain exclusively in AndroidSafReceiver and
+  SafDocumentProof. Shared file metadata and UTC formatting are independent of
+  Activity, as is system animation lookup. Keep activity-context launches and
+  application-context handlers distinct. These boundaries do not imply that an
+  abrupt Activity recreation, vendor photo picker or actual provider grants
+  have been exercised on a device; those require device tests.
 
 ### Migration and verification
 
