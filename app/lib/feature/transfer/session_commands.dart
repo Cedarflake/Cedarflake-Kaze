@@ -47,7 +47,7 @@ class TransferSessionCommands {
     required this._closeOutgoing,
     required this._setBackground,
     required this._changeSendMode,
-    required this._clearAllOutgoing,
+    required this._archiveModeResults,
   });
 
   final ServerState? Function() _serverState;
@@ -58,7 +58,7 @@ class TransferSessionCommands {
   final void Function(String sessionId) _closeOutgoing;
   final void Function(String sessionId, bool background) _setBackground;
   final Future<void> Function(SendMode mode) _changeSendMode;
-  final void Function() _clearAllOutgoing;
+  final void Function(List<String> sessionIds) _archiveModeResults;
 
   ProgressSessionSnapshot progressSession(ProgressSessionRef session) => selectProgressSession(session, _serverState(), _sendStates());
 
@@ -110,12 +110,25 @@ class TransferSessionCommands {
   }
 
   void cancelOutgoing(String id) => _cancelOutgoing(id);
-  void retireOutgoing(String id) => _closeOutgoing(id);
+  bool retireOutgoing(String id) {
+    final current = _sendStates()[id];
+    if (current == null) return true;
+    if (!canDismissSend(current)) return false;
+    _closeOutgoing(id);
+    return true;
+  }
+
   void setProgressRouteBackground(String id, bool background) => _setBackground(id, background);
 
   Future<void> selectSendMode(SendMode mode) async {
+    // A settings change never abandons active transfers. Capture only the
+    // already-terminal results before persistence, and the owner rechecks
+    // exact identities/status afterwards (a retry or new batch may intervene).
+    final previousResults = mode == SendMode.multiple
+        ? const <String>[]
+        : _sendStates().values.where(canDismissSend).map((session) => session.sessionId).toList();
     await _changeSendMode(mode);
-    if (mode != SendMode.multiple) _clearAllOutgoing();
+    if (previousResults.isNotEmpty) _archiveModeResults(previousResults);
   }
 
   void completeOutgoing(SendSessionState snapshot) {

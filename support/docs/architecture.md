@@ -635,3 +635,12 @@ Incoming cancel/close also require the expected ID at the workflow owner;
 a failed transport cancel or reverse notification does not prevent the
 matching local notice/progress retirement. No cache or file cleanup policy
 is introduced.
+
+
+A send-mode preference change is not cancellation. The command snapshots
+the previously terminal outgoing IDs before persistence and, after the
+change, retires only those still-terminal results through the normal
+history path. Active or newly created work retains task/session identity,
+notifications, progress, source references and local selection. A result
+that became active again after a retry cannot be silently closed by a
+stale mode or selection action.

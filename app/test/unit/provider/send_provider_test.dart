@@ -5,7 +5,10 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:localsend_app/model/cross_file.dart';
 import 'package:localsend_app/model/send_mode.dart';
+import 'package:localsend_app/model/state/send/send_session_state.dart';
+import 'package:localsend_app/model/state/send/sending_file.dart';
 import 'package:localsend_app/model/state/settings_state.dart';
+import 'package:localsend_app/model/transfer_notifications.dart';
 import 'package:localsend_app/provider/device_info_provider.dart';
 import 'package:localsend_app/provider/file_transfer_provider.dart';
 import 'package:localsend_app/provider/http_provider.dart';
@@ -14,11 +17,15 @@ import 'package:localsend_app/provider/persistence_provider.dart';
 import 'package:localsend_app/provider/receive_history_provider.dart';
 import 'package:localsend_app/provider/selection/desktop_recipient_provider.dart';
 import 'package:localsend_app/provider/selection/selected_sending_files_provider.dart';
+import 'package:localsend_app/provider/selection/selection_services_provider.dart';
 import 'package:localsend_app/provider/settings_provider.dart';
+import 'package:localsend_app/provider/transfer_services_provider.dart';
+import 'package:localsend_app/provider/transfer_session_commands_provider.dart';
 import 'package:localsend_app/provider/tv_provider.dart';
 import 'package:localsend_app/service/transport/native_peer_transport.dart';
 import 'package:localsend_isolates/isolate.dart';
 import 'package:localsend_isolates/model/device.dart';
+import 'package:localsend_isolates/model/dto/file_dto.dart';
 import 'package:localsend_isolates/model/file_status.dart';
 import 'package:localsend_isolates/model/file_type.dart';
 import 'package:localsend_isolates/model/session_status.dart';
@@ -46,6 +53,33 @@ class _TestSettingsService extends SettingsService {
 
   @override
   SettingsState init() => _Settings();
+}
+
+class _ModeSettingsService extends _TestSettingsService {
+  _ModeSettingsService(super.persistence);
+  SendMode? selectedMode;
+  @override
+  Future<void> setSendMode(SendMode mode) async {
+    selectedMode = mode;
+  }
+}
+
+class _SeededSender extends SendNotifier {
+  _SeededSender(this.initial);
+  final Map<String, SendSessionState> initial;
+  @override
+  Map<String, SendSessionState> init() => initial;
+}
+
+class _ModeNotices extends Fake implements TransferNotifications {
+  final started = <String>[];
+  final stopped = <String>[];
+  @override
+  bool get shouldUpdate => false;
+  @override
+  void start({required String sessionId, required bool receiving}) => started.add(sessionId);
+  @override
+  void stop(String sessionId) => stopped.add(sessionId);
 }
 
 class _CancellationToken extends Fake implements RsCancellationToken {
@@ -203,6 +237,125 @@ void main() {
     expect(client.canceledSessions, isEmpty);
   });
 
+  test('changing send mode preserves the running worker, keeps incoming progress, and archives only previous terminal results', () async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.windows;
+    addTearDown(() => debugDefaultTargetPlatformOverride = null);
+    final client = _HttpClient();
+    final persistence = MockPersistenceService();
+    when(persistence.isSaveToHistory()).thenReturn(true);
+    final settings = _ModeSettingsService(persistence);
+    final notices = _ModeNotices();
+    final events = StreamController<HttpUploadEvent>();
+    final started = Completer<void>();
+    const terminalFile = FileDto(
+      id: 'terminal-file',
+      fileName: 'done.bin',
+      size: 1,
+      fileType: FileType.other,
+      hash: null,
+      preview: null,
+      metadata: null,
+    );
+    final terminal = SendSessionState(
+      sessionId: 'terminal-B',
+      remoteSessionId: 'remote-B',
+      background: true,
+      status: SessionStatus.finished,
+      target: _createDevice(fingerprint: 'old-peer'),
+      files: {
+        terminalFile.id: const SendingFile(
+          file: terminalFile,
+          token: 'terminal-token',
+          thumbnail: null,
+          asset: null,
+          path: null,
+          bytes: null,
+          errorMessage: null,
+        ),
+      },
+      hashedFileCount: 1,
+      startTime: 10,
+      endTime: 20,
+      sendingTasks: [],
+      errorMessage: null,
+    );
+    final sender = _SeededSender({'terminal-B': terminal});
+    final ref = RefenaContainer(
+      overrides: [
+        persistenceProvider.overrideWithValue(persistence),
+        settingsProvider.overrideWithNotifier((_) => settings),
+        sendProvider.overrideWithNotifier((_) => sender),
+        transferNotificationsProvider.overrideWithValue(notices),
+        tvProvider.overrideWithValue(false),
+        httpProvider.overrideWithBuilder((_) => NativePeerTransport(_HttpClientCollection(client))),
+        deviceFullInfoProvider.overrideWithBuilder((_) => _createDevice(fingerprint: 'self')),
+        parentIsolateProvider.overrideWithReducer(
+          notifier: (_) => IsolateController(initialState: ParentIsolateState.initial(_SyncState())),
+          reducer: {
+            IsolateDiscoveryReportOutboundAction: null,
+            IsolateHttpUploadCancelAction: null,
+            IsolateHttpUploadFilesAction: (state) {
+              started.complete();
+              return (state, IsolateHttpUploadActionResult(taskId: 51, events: events.stream));
+            },
+          },
+        ),
+      ],
+    );
+    addTearDown(ref.disposeContainer);
+    final progress = ref.notifier(fileTransferProvider);
+    progress.setStatus(sessionId: 'terminal-B', fileId: terminalFile.id, status: FileStatus.finished);
+    progress.setStatus(sessionId: 'incoming', fileId: 'photo', status: FileStatus.sending);
+    const source = CrossFile(
+      name: 'active.bin',
+      fileType: FileType.other,
+      size: 2,
+      thumbnail: null,
+      asset: null,
+      path: 'content://fixture/active',
+      bytes: null,
+      lastModified: null,
+      lastAccessed: null,
+    );
+    final request = ref
+        .notifier(sendProvider)
+        .startSession(
+          target: _createDevice(fingerprint: 'peer'),
+          files: [source],
+          background: true,
+        );
+    await client.prepareUploadCalled.future;
+    final active = ref.read(sendProvider).keys.singleWhere((key) => key != 'terminal-B');
+    final fileId = client.payload!.files.keys.single;
+    client.prepareUploadResponse.complete(
+      PrepareUploadResult(
+        statusCode: 200,
+        response: PrepareUploadResponseDto(sessionId: 'remote-A', files: {fileId: 'token-A'}),
+      ),
+    );
+    await started.future;
+    events.add(HttpUploadFileStartedEvent(fileId: fileId));
+    await Future<void>.delayed(Duration.zero);
+    try {
+      expect(ref.read(sendProvider)[active]?.sendingTasks?.single.taskId, 51);
+      expect(progress.getStatus(sessionId: active, fileId: fileId), FileStatus.sending);
+      await ref.read(transferSessionCommandsProvider).selectSendMode(SendMode.single);
+      await Future<void>.delayed(Duration.zero);
+      expect(settings.selectedMode, SendMode.single);
+      expect(ref.read(sendProvider).keys, [active]);
+      expect(ref.read(sendProvider)[active]?.sendingTasks?.single.taskId, 51);
+      expect(progress.getStatus(sessionId: active, fileId: fileId), FileStatus.sending);
+      expect(progress.getStatus(sessionId: 'incoming', fileId: 'photo'), FileStatus.sending);
+      expect(ref.read(sourceReferencesProvider).retainedPaths, contains(source.path));
+      expect(notices.stopped, ['terminal-B']);
+      expect(client.canceledSessions, isEmpty);
+      expect(ref.read(receiveHistoryProvider).single.batchId, 'terminal-B');
+    } finally {
+      events.add(HttpUploadFileFinishedEvent(fileId: fileId));
+      await events.close();
+      await request;
+    }
+  });
   test('a foreground send can finish in place without clearing a replacement draft or incoming progress', () async {
     final client = _HttpClient();
     final ref = RefenaContainer(
@@ -233,7 +386,7 @@ void main() {
     expect(utf8.decode(ref.read(selectedSendingFilesProvider).single.bytes!), 'next');
     final transfer = ref.notifier(fileTransferProvider);
     transfer.setStatus(sessionId: 'receive', fileId: 'photo', status: FileStatus.sending);
-    sender.clearAllSessions();
+    sender.archiveModeResults(ref.read(sendProvider).keys.toList());
     expect(transfer.getStatus(sessionId: 'receive', fileId: 'photo'), FileStatus.sending);
   });
 

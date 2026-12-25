@@ -869,8 +869,10 @@ class SendNotifier extends Notifier<Map<String, SendSessionState>> {
     }
   }
 
-  /// Closes the session
-  void closeSession(String sessionId) {
+  /// Closes the session.
+  void closeSession(String sessionId) => _retireSession(sessionId, preserveSelection: false);
+
+  void _retireSession(String sessionId, {required bool preserveSelection}) {
     final sessionState = state[sessionId];
     if (sessionState == null) {
       return;
@@ -882,7 +884,8 @@ class SendNotifier extends Notifier<Map<String, SendSessionState>> {
     state = state.removeSession(ref, sessionId);
     ref.read(sourceReferencesProvider).releaseSession(sessionId);
     final draft = _drafts.remove(sessionId);
-    if (!sessionState.background &&
+    if (!preserveSelection &&
+        !sessionState.background &&
         const {SessionStatus.finished, SessionStatus.canceledByReceiver, SessionStatus.canceledBySender}.contains(sessionState.status) &&
         (ref.read(settingsProvider).sendMode == SendMode.single || (_inWorkspace && checkPlatform([TargetPlatform.android, TargetPlatform.iOS]))) &&
         identical(ref.read(selectedSendingFilesProvider), draft)) {
@@ -890,25 +893,14 @@ class SendNotifier extends Notifier<Map<String, SendSessionState>> {
     }
   }
 
-  void clearAllSessions() {
-    for (final sessionId in state.keys) {
-      ref.read(transferNotificationsProvider).stop(sessionId);
-    }
-    for (final cancelToken in _hashCancelTokens.values) {
-      cancelToken.cancel();
-    }
-    _hashCancelTokens.clear();
-    for (final cancelToken in _prepareUploadCancelTokens.values) {
-      cancelToken.cancel();
-    }
-    _prepareUploadCancelTokens.clear();
-    _drafts.clear();
-    final ids = state.keys.toList();
-    state = {};
-    final progress = ref.notifier(fileTransferProvider);
-    for (final id in ids) {
-      progress.removeSession(id);
-      ref.read(sourceReferencesProvider).releaseSession(id);
+  /// Changing mode is not a cancel command. Retire only the selected earlier
+  /// terminal results; keep every active worker/token/notice/source and the
+  /// current draft intact, including a result that has become active on retry.
+  void archiveModeResults(List<String> sessionIds) {
+    for (final sessionId in sessionIds.toSet()) {
+      final current = state[sessionId];
+      if (current == null || current.status == SessionStatus.waiting || current.status == SessionStatus.sending) continue;
+      _retireSession(sessionId, preserveSelection: true);
     }
   }
 

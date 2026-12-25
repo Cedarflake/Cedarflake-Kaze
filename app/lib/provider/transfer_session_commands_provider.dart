@@ -14,6 +14,6 @@ final transferSessionCommandsProvider = Provider(
     closeOutgoing: (id) => ref.notifier(sendProvider).closeSession(id),
     setBackground: (id, background) => ref.notifier(sendProvider).setBackground(id, background),
     changeSendMode: (mode) => ref.notifier(settingsProvider).setSendMode(mode),
-    clearAllOutgoing: () => ref.notifier(sendProvider).clearAllSessions(),
+    archiveModeResults: (ids) => ref.notifier(sendProvider).archiveModeResults(ids),
   ),
 );

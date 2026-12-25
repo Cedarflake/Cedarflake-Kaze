@@ -51,6 +51,7 @@ class _Fixture {
   ServerState? server = ServerState(alias: 'fixture', port: 53317, https: true, session: _receive(SessionStatus.sending), web: null);
   final sends = {'outgoing': _send(SessionStatus.sending)};
   final calls = <String>[];
+  Completer<void>? modeGate;
   late final commands = TransferSessionCommands(
     serverState: () => server,
     sendStates: () => sends,
@@ -62,8 +63,9 @@ class _Fixture {
     changeSendMode: (mode) async {
       final name = mode.name;
       calls.add('mode-$name');
+      if (modeGate != null) await modeGate!.future;
     },
-    clearAllOutgoing: () => calls.add('clear-outgoing'),
+    archiveModeResults: (ids) => calls.add('archive-$ids'),
   );
 }
 
@@ -142,10 +144,22 @@ void main() {
       'background-outgoing-true',
       'mode-multiple',
       'mode-single',
-      'clear-outgoing',
+      'archive-[outgoing]',
     ]);
   });
 
+  test('mode persistence captures only previous terminal identities and direct retire cannot close a fresh retry', () async {
+    final fixture = _Fixture();
+    fixture.sends['previous'] = _send(SessionStatus.finished).copyWith(sessionId: 'previous');
+    fixture.modeGate = Completer<void>();
+    final switching = fixture.commands.selectSendMode(SendMode.single);
+    fixture.sends['new'] = _send(SessionStatus.finished).copyWith(sessionId: 'new');
+    fixture.sends['previous'] = _send(SessionStatus.sending).copyWith(sessionId: 'previous');
+    expect(fixture.commands.retireOutgoing('previous'), isFalse);
+    fixture.modeGate!.complete();
+    await switching;
+    expect(fixture.calls, ['mode-single', 'archive-[previous]']);
+  });
   test('settings reset requires a completed explicit confirmation before any injected write', () async {
     var clears = 0;
     final reset = SettingsReset(

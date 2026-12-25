@@ -273,7 +273,7 @@ final sendTabVmProvider = ViewProvider((ref) {
 
       if (session != null) {
         // close old session
-        ref.read(transferSessionCommandsProvider).retireOutgoing(session.sessionId);
+        if (!ref.read(transferSessionCommandsProvider).retireOutgoing(session.sessionId)) return;
       }
 
       await ref
