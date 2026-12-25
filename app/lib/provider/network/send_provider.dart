@@ -1,15 +1,13 @@
 // Modified by Cedarflake for Kaze: track the sessions started by an Android share.
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
+import 'package:localsend_app/feature/transfer/transfer_presentation.dart';
 import 'package:localsend_app/model/cross_file.dart';
 import 'package:localsend_app/model/persistence/receive_history_entry.dart';
 import 'package:localsend_app/model/send_mode.dart';
 import 'package:localsend_app/model/state/send/send_session_state.dart';
 import 'package:localsend_app/model/state/send/sending_file.dart';
-import 'package:localsend_app/pages/home_page.dart';
-import 'package:localsend_app/pages/home_page_controller.dart';
-import 'package:localsend_app/pages/progress_page.dart';
-import 'package:localsend_app/pages/send_page.dart';
 import 'package:localsend_app/provider/device_info_provider.dart';
 import 'package:localsend_app/provider/file_transfer_provider.dart';
 import 'package:localsend_app/provider/http_provider.dart';
@@ -21,7 +19,6 @@ import 'package:localsend_app/provider/tv_provider.dart';
 import 'package:localsend_app/util/message_preview.dart';
 import 'package:localsend_app/util/native/platform_check.dart';
 import 'package:localsend_app/util/upload_watchdog.dart';
-import 'package:localsend_app/widget/dialogs/pin_dialog.dart';
 import 'package:localsend_isolates/isolate.dart';
 import 'package:localsend_isolates/model/device.dart';
 import 'package:localsend_isolates/model/dto/file_dto.dart';
@@ -36,10 +33,7 @@ import 'package:localsend_isolates/util/rust.dart';
 import 'package:localsend_isolates/util/sleep.dart';
 import 'package:localsend_isolates/util/transfer_notification.dart';
 import 'package:logging/logging.dart';
-import 'package:material_ui/material_ui.dart';
-import 'package:refena_flutter/addons.dart';
 import 'package:refena_flutter/refena_flutter.dart';
-import 'package:routerino/routerino.dart';
 import 'package:uri_content/uri_content.dart';
 import 'package:uuid/uuid.dart';
 
@@ -103,6 +97,8 @@ class SendNotifier extends Notifier<Map<String, SendSessionState>> {
       );
     }).toString();
   }
+
+  TransferPresentation get _presentation => ref.read(transferPresentationProvider);
 
   bool get _inWorkspace => checkPlatformIsDesktop() || (checkPlatform([TargetPlatform.android, TargetPlatform.iOS]) && !ref.read(tvProvider));
 
@@ -179,11 +175,7 @@ class SendNotifier extends Notifier<Map<String, SendSessionState>> {
 
     onSessionCreated?.call(sessionId);
     if (!background && !_inWorkspace) {
-      // ignore: use_build_context_synchronously, unawaited_futures
-      Routerino.context.push(
-        () => SendPage(showAppBar: false, closeSessionOnClose: true, sessionId: sessionId),
-        transition: RouterinoTransition.fade(),
-      );
+      _presentation.showSendWaiting(sessionId);
     }
 
     // Calculate the checksums which are part of the request.
@@ -312,13 +304,7 @@ class SendNotifier extends Notifier<Map<String, SendSessionState>> {
                 return;
               }
 
-              pin = await showDialog<String>(
-                context: Routerino.context, // ignore: use_build_context_synchronously
-                builder: (_) => PinDialog(
-                  obscureText: true,
-                  showInvalidPin: !pinFirstAttempt,
-                ),
-              );
+              pin = await _presentation.promptSendPin(showInvalidPin: !pinFirstAttempt);
 
               pinFirstAttempt = false;
 
@@ -451,11 +437,7 @@ class SendNotifier extends Notifier<Map<String, SendSessionState>> {
       );
 
       if (state[sessionId]?.background == false && !_inWorkspace) {
-        // Pop back to the existing HomePage instead of pushing a new one:
-        // a second HomePage attaches a second PageView to the shared PageController,
-        // and removing routes without animation orphans a hero in flight.
-        ref.redux(homePageControllerProvider).dispatch(ChangeTabAction(HomeTab.send));
-        ref.global.dispatch(NavigateAction.popUntilRoot());
+        _presentation.returnToSendHome();
       }
 
       onDelivered?.call(sessionId);
@@ -480,26 +462,15 @@ class SendNotifier extends Notifier<Map<String, SendSessionState>> {
     if (state[sessionId]?.background == false && !_inWorkspace) {
       final background = ref.read(settingsProvider).sendMode == SendMode.multiple;
 
-      unawaited(
-        // ignore: use_build_context_synchronously
-        Routerino.context
-            .pushAndRemoveUntil(
-              removeUntil: HomePage,
-              transition: RouterinoTransition.fade(),
-              // immediately is not possible: https://github.com/flutter/flutter/issues/121910
-              builder: () => ProgressPage(
-                showAppBar: background,
-                closeSessionOnClose: !background,
-                sessionId: sessionId,
-              ),
-            )
-            .then((_) {
-              if (background) {
-                // The page was popped (e.g. backing out mid-transfer), so the session
-                // runs in background again and is removed silently on success.
-                setBackground(sessionId, true);
-              }
-            }),
+      _presentation.showSendProgress(
+        sessionId,
+        background: background,
+        onClosed: () {
+          if (background) {
+            // Backing out mid-transfer keeps the session running in background.
+            setBackground(sessionId, true);
+          }
+        },
       );
     }
 

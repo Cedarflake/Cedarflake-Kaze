@@ -3,6 +3,8 @@ import 'dart:io';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:localsend_app/feature/transfer/receive_prompt.dart';
+import 'package:localsend_app/feature/transfer/transfer_presentation.dart';
 import 'package:localsend_app/model/state/server/server_state.dart';
 import 'package:localsend_app/model/state/settings_state.dart';
 import 'package:localsend_app/provider/device_info_provider.dart';
@@ -11,6 +13,7 @@ import 'package:localsend_app/provider/network/server/controller/receive_control
 import 'package:localsend_app/provider/network/server/server_utils.dart';
 import 'package:localsend_app/provider/persistence_provider.dart';
 import 'package:localsend_app/provider/settings_provider.dart';
+import 'package:localsend_app/provider/tv_provider.dart';
 import 'package:localsend_app/util/notification_strings.dart';
 import 'package:localsend_isolates/isolate.dart';
 import 'package:localsend_isolates/model/device.dart';
@@ -27,18 +30,38 @@ import '../../mocks.mocks.dart';
 class _Sync extends Fake implements SyncState {}
 
 class _Settings extends Fake implements SettingsState {
+  _Settings({this.autoAccept = true});
+  final bool autoAccept;
   @override
   String? get destination => null;
   @override
-  bool get quickSave => true;
+  bool get quickSave => autoAccept;
   @override
   bool get quickSaveFromFavorites => false;
+  @override
+  bool get saveToGallery => false;
 }
 
 class _TestSettings extends SettingsService {
-  _TestSettings(super.persistence);
+  _TestSettings(super.persistence, {this.autoAccept = true});
+  final bool autoAccept;
   @override
-  SettingsState init() => _Settings();
+  SettingsState init() => _Settings(autoAccept: autoAccept);
+}
+
+class _UnavailablePresentation extends Fake implements TransferPresentation {
+  final prompts = <ViewProvider<ReceivePageVm>>[];
+  int destinationErrors = 0;
+
+  @override
+  bool showReceivePrompt(ViewProvider<ReceivePageVm> prompt, {required bool inWorkspace}) {
+    expect(inWorkspace, true);
+    prompts.add(prompt);
+    return false;
+  }
+
+  @override
+  void showReceiveDestinationError() => destinationErrors++;
 }
 
 class _DecisionObserver extends RefenaObserver {
@@ -141,4 +164,50 @@ void main() {
       }
     });
   }
+  test('headless receive effects explicitly decline the exact request when presentation cannot mount', () async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.android;
+    final persistence = MockPersistenceService();
+    when(persistence.getFavorites()).thenReturn([]);
+    when(persistence.getDeviceNicknames()).thenReturn({});
+    final observer = _DecisionObserver();
+    final presentation = _UnavailablePresentation();
+    final ref = RefenaContainer(
+      observers: [observer],
+      overrides: [
+        transferPresentationProvider.overrideWithValue(presentation),
+        persistenceProvider.overrideWithValue(persistence),
+        settingsProvider.overrideWithNotifier((_) => _TestSettings(persistence, autoAccept: false)),
+        tvProvider.overrideWithValue(false),
+        parentIsolateProvider.overrideWithReducer(
+          notifier: (_) => IsolateController(initialState: ParentIsolateState.initial(_Sync())),
+          reducer: {IsolateHttpServerPrepareUploadDecisionAction: null},
+        ),
+      ],
+    );
+    addTearDown(ref.disposeContainer);
+    ServerState? state = const ServerState(alias: 'receiver', port: 53317, https: false, session: null, web: null);
+    var failDirectory = false;
+    final receiver = ReceiveController(
+      ServerUtils(refFunc: () => ref, getState: () => state!, getStateOrNull: () => state, setState: (builder) => state = builder(state)),
+      resolveCacheDirectory: () async => '/cache',
+      resolveDestinationDirectory: () async {
+        if (failDirectory) throw const FileSystemException('unavailable');
+        return '/destination';
+      },
+    );
+    await receiver.onPrepareUpload(request('a'));
+    expect(presentation.prompts, hasLength(1));
+    expect(observer.decisions.single.sessionId, 'a');
+    expect(observer.decisions.single.config, isNull);
+    expect(state?.session, isNull);
+    expect(ref.read(fileTransferProvider).getData(), isEmpty);
+
+    failDirectory = true;
+    await receiver.onPrepareUpload(request('b'));
+    expect(observer.decisions.map((d) => d.sessionId), ['a', 'b']);
+    expect(observer.decisions.last.config, isNull);
+    expect(presentation.prompts, hasLength(1));
+    expect(presentation.destinationErrors, 1);
+    expect(state?.session, isNull);
+  });
 }

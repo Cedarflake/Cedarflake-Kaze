@@ -2,13 +2,11 @@
 import 'dart:async';
 
 import 'package:collection/collection.dart';
-import 'package:localsend_app/gen/strings.g.dart';
+import 'package:flutter/foundation.dart';
+import 'package:localsend_app/feature/transfer/receive_prompt.dart';
+import 'package:localsend_app/feature/transfer/transfer_presentation.dart';
 import 'package:localsend_app/model/state/server/receive_session_state.dart';
 import 'package:localsend_app/model/state/server/receiving_file.dart';
-import 'package:localsend_app/pages/home_page.dart';
-import 'package:localsend_app/pages/home_page_controller.dart';
-import 'package:localsend_app/pages/progress_page.dart';
-import 'package:localsend_app/pages/receive_page.dart';
 import 'package:localsend_app/provider/app_arguments_provider.dart';
 import 'package:localsend_app/provider/device_info_provider.dart';
 import 'package:localsend_app/provider/favorites_provider.dart';
@@ -24,14 +22,9 @@ import 'package:localsend_app/provider/security_provider.dart';
 import 'package:localsend_app/provider/selection/selected_receiving_files_provider.dart';
 import 'package:localsend_app/provider/settings_provider.dart';
 import 'package:localsend_app/provider/tv_provider.dart';
-import 'package:localsend_app/util/native/channel/android_channel.dart' as android;
 import 'package:localsend_app/util/native/directories.dart';
-import 'package:localsend_app/util/native/open_file.dart';
-import 'package:localsend_app/util/native/open_folder.dart';
 import 'package:localsend_app/util/native/platform_check.dart';
 import 'package:localsend_app/util/native/tray_helper.dart';
-import 'package:localsend_app/util/ui/snackbar.dart';
-import 'package:localsend_app/widget/dialogs/open_file_dialog.dart';
 import 'package:localsend_isolates/isolate.dart';
 import 'package:localsend_isolates/model/device.dart';
 import 'package:localsend_isolates/model/file_status.dart';
@@ -40,12 +33,9 @@ import 'package:localsend_isolates/rust/api/server.dart' show SessionEndReasonV2
 import 'package:localsend_isolates/util/rust.dart';
 import 'package:localsend_isolates/util/transfer_notification.dart';
 import 'package:logging/logging.dart';
-import 'package:material_ui/material_ui.dart';
 import 'package:permission_handler/permission_handler.dart';
 import 'package:refena_flutter/refena_flutter.dart';
-import 'package:routerino/routerino.dart';
 import 'package:uuid/uuid.dart';
-import 'package:window_manager/window_manager.dart';
 
 final _logger = Logger('ReceiveController');
 
@@ -73,6 +63,8 @@ class ReceiveController {
   }
 
   void invalidatePendingPrepare() => _pendingPrepareId = null;
+
+  TransferPresentation get _presentation => server.ref.read(transferPresentationProvider);
 
   bool get _inWorkspace =>
       !server.getState().webUpload &&
@@ -132,7 +124,7 @@ class ReceiveController {
       _pendingPrepareId = null;
       _logger.warning('Cannot resolve the receive folder', error, stackTrace);
       server.ref.redux(parentIsolateProvider).dispatch(IsolateHttpServerPrepareUploadDecisionAction(sessionId: sessionId, config: null));
-      Routerino.navigatorKey.currentContext?.showSnackBar('${t.settingsTab.receive.destination} · ${t.general.error}');
+      _presentation.showReceiveDestinationError();
       return;
     }
     if (!_isPending(sessionId)) return;
@@ -190,8 +182,7 @@ class ReceiveController {
 
     if (quickSave) {
       if (!_inWorkspace) {
-        // ignore: use_build_context_synchronously, unawaited_futures
-        Routerino.context.pushImmediately(() => ProgressPage(showAppBar: false, closeSessionOnClose: true, sessionId: sessionId));
+        _presentation.showQuickReceiveProgress(sessionId);
       }
 
       // accept all files
@@ -199,9 +190,7 @@ class ReceiveController {
       return;
     }
 
-    if (checkPlatformHasTray() && (await windowManager.isMinimized() || !(await windowManager.isVisible()) || !(await windowManager.isFocused()))) {
-      await showFromTray();
-    }
+    if (checkPlatformHasTray()) await revealWindowForIncomingRequest();
 
     if (!_isWaiting(sessionId)) return;
     final message = server.getState().session?.message;
@@ -242,16 +231,7 @@ class ReceiveController {
 
           final selectedFiles = ref.read(selectedReceivingFilesProvider);
 
-          if (_inWorkspace) {
-            ref.read(homePageControllerProvider).changeTab(HomeTab.send);
-          } else {
-            unawaited(
-              Routerino.context.pushAndRemoveUntilImmediately(
-                removeUntil: ReceivePage,
-                builder: () => ProgressPage(showAppBar: false, closeSessionOnClose: true, sessionId: sessionId),
-              ),
-            );
-          }
+          _presentation.showAcceptedReceiveProgress(sessionId, inWorkspace: _inWorkspace);
 
           await ref.notifier(serverProvider).acceptFileRequest(sessionId, selectedFiles);
         },
@@ -266,15 +246,8 @@ class ReceiveController {
 
     server.ref.notifier(selectedReceivingFilesProvider).setFiles(files.values.toList());
 
-    final context = Routerino.context;
-    if (!context.mounted) {
+    if (!_presentation.showReceivePrompt(receiveProvider, inWorkspace: _inWorkspace)) {
       declineFileRequest(sessionId);
-      return;
-    }
-    if (_inWorkspace) {
-      unawaited(showReceiveRequest(context, receiveProvider, desktop: Theme.of(context).platform.isKazeDesktop));
-    } else {
-      unawaited(context.push(() => ReceivePage(receiveProvider)));
     }
   }
 
@@ -506,46 +479,19 @@ class ReceiveController {
             if (server.getStateOrNull()?.session?.sessionId != session.sessionId) return;
             final inline = _inWorkspace;
             closeSession();
-            if (inline) {
-              final context = Routerino.context;
-              if (!context.mounted) return;
-              final openGallery = event.savedToGallery && filePath == null && checkPlatform([TargetPlatform.android]);
-              final folder = session.files.length > 1 && !event.savedToGallery && checkPlatformIsDesktop();
-              context.showSnackBar(
-                '${t.progressPage.received} · ${session.senderAlias}',
-                action: !openGallery && (filePath == null || filePath.isEmpty)
-                    ? null
-                    : SnackBarAction(
-                        label: folder ? t.receiveHistoryPage.openFolder : t.general.open,
-                        onPressed: () async {
-                          if (openGallery) {
-                            await android.openGallery();
-                          } else if (folder) {
-                            await openFolder(folderPath: session.destinationDirectory);
-                          } else if (context.mounted && filePath != null) {
-                            await openFile(context, fileType, filePath, fileName: fileName);
-                          }
-                        },
-                      ),
-              );
-              return;
-            }
-            _logger.info('Closing session');
-
-            // ignore: use_build_context_synchronously, discarded_futures
-            Routerino.context.pushRootImmediately(() => const HomePage(initialTab: HomeTab.send, appStart: false));
-
-            // open the dialog to open file instantly
-            if (filePath != null && filePath.isNotEmpty) {
-              // ignore: discarded_futures
-              OpenFileDialog.open(
-                Routerino.context, // ignore: use_build_context_synchronously
+            if (!inline) _logger.info('Closing session');
+            _presentation.showReceiveCompletion(
+              ReceiveCompletion(
+                inline: inline,
+                senderAlias: session.senderAlias,
+                fileCount: session.files.length,
+                destinationDirectory: session.destinationDirectory,
                 filePath: filePath,
                 fileName: fileName,
                 fileType: fileType,
-                openGallery: event.savedToGallery,
-              );
-            }
+                savedToGallery: event.savedToGallery,
+              ),
+            );
           });
         }
         _logger.info('Received all files.');
@@ -857,7 +803,7 @@ void _cancelBySender(ServerUtils server) {
   if (receiveSession.status == SessionStatus.waiting) {
     // received cancel during accept/decline
     // pop just in case if user is in [ReceiveOptionsPage]
-    Routerino.context.popUntil(ReceivePage);
+    server.ref.read(transferPresentationProvider).closeReceiveOptions();
   }
 
   server.setState(

@@ -7,6 +7,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:localsend_app/config/init.dart';
 import 'package:localsend_app/config/theme.dart';
+import 'package:localsend_app/feature/transfer/transfer_presentation.dart';
 import 'package:localsend_app/gen/strings.g.dart';
 import 'package:localsend_app/main.dart' show prepareMobileFirstFrame;
 import 'package:localsend_app/model/cross_file.dart';
@@ -34,8 +35,8 @@ import 'package:localsend_app/pages/tabs/receive_tab.dart';
 import 'package:localsend_app/pages/tabs/send_tab_vm.dart';
 import 'package:localsend_app/pages/tabs/settings_tab_controller.dart';
 import 'package:localsend_app/pages/tabs/transfer_workspace.dart';
+import 'package:localsend_app/pages/transfer/router_transfer_presentation.dart';
 import 'package:localsend_app/pages/web_share_page.dart';
-import 'package:localsend_app/provider/animation_provider.dart';
 import 'package:localsend_app/provider/app_arguments_provider.dart';
 import 'package:localsend_app/provider/device_info_provider.dart';
 import 'package:localsend_app/provider/favorites_provider.dart';
@@ -64,6 +65,7 @@ import 'package:localsend_app/util/native/open_folder.dart';
 import 'package:localsend_app/util/native/platform_check.dart';
 import 'package:localsend_app/util/ui/plugin_material.dart';
 import 'package:localsend_app/widget/animations/kaze_motion.dart';
+import 'package:localsend_app/widget/animations/kaze_page_transition.dart';
 import 'package:localsend_app/widget/dialogs/address_input_dialog.dart';
 import 'package:localsend_app/widget/dialogs/favorite_dialog.dart';
 import 'package:localsend_app/widget/dialogs/favorite_edit_dialog.dart';
@@ -99,7 +101,7 @@ const _timestamp = '2021-01-01T00:00:00.123Z';
 const _document = {'uri': 'content://media/1', 'name': 'photo.jpg', 'size': 2048, 'lastModified': _timestamp};
 
 Future<RefenaContainer> _mountPages(WidgetTester tester) async {
-  final ref = RefenaContainer();
+  final ref = RefenaContainer(overrides: [transferPresentationProvider.overrideWithBuilder((ref) => RouterTransferPresentation(ref))]);
   await tester.pumpWidget(
     MaterialApp(
       navigatorKey: ref.read(navigationProvider).key,
@@ -348,6 +350,7 @@ Widget workspaceFixture(
   when(persistence.isSaveToHistory()).thenReturn(true);
   return RefenaScope(
     overrides: [
+      transferPresentationProvider.overrideWithBuilder((ref) => RouterTransferPresentation(ref)),
       globalReduxProvider.overrideWithGlobalReducer(reducer: {ClearCacheAction: null}),
       parentIsolateProvider.overrideWithNotifier((_) => IsolateController(initialState: ParentIsolateState.initial(_SyncState()))),
       persistenceProvider.overrideWithValue(persistence),
@@ -714,6 +717,7 @@ void main() {
     when(persistence.isSaveToHistory()).thenReturn(true);
     final ref = RefenaContainer(
       overrides: [
+        transferPresentationProvider.overrideWithBuilder((ref) => RouterTransferPresentation(ref)),
         persistenceProvider.overrideWithValue(persistence),
         settingsProvider.overrideWithNotifier((_) => _SettingsService(persistence, null)),
         tvProvider.overrideWithValue(false),

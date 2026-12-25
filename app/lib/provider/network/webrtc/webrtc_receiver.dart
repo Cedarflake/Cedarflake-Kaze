@@ -1,8 +1,9 @@
 import 'package:dart_mappable/dart_mappable.dart';
+import 'package:localsend_app/feature/transfer/receive_prompt.dart';
+import 'package:localsend_app/feature/transfer/transfer_presentation.dart';
 import 'package:localsend_app/model/persistence/favorite_device.dart';
 import 'package:localsend_app/model/state/server/receive_session_state.dart';
 import 'package:localsend_app/model/state/settings_state.dart';
-import 'package:localsend_app/pages/receive_page.dart';
 import 'package:localsend_app/provider/network/webrtc/signaling_provider.dart';
 import 'package:localsend_app/provider/selection/selected_receiving_files_provider.dart';
 import 'package:localsend_app/util/message_preview.dart';
@@ -12,7 +13,6 @@ import 'package:localsend_isolates/model/stored_security_context.dart';
 import 'package:localsend_isolates/rust/api/model.dart';
 import 'package:localsend_isolates/rust/api/webrtc.dart';
 import 'package:refena_flutter/refena_flutter.dart';
-import 'package:routerino/routerino.dart';
 
 part 'webrtc_receiver.mapper.dart';
 
@@ -39,6 +39,8 @@ class WebRTCReceiveService extends ReduxNotifier<WebRTCReceiveState> {
   final LsSignalingConnection _connection;
   final WsServerSdpMessage _offer;
   final StoredSecurityContext _key;
+  final TransferPresentation _presentation;
+  final SelectedReceivingFilesNotifier _selection;
 
   WebRTCReceiveService({
     required this._signalingServer,
@@ -48,6 +50,8 @@ class WebRTCReceiveService extends ReduxNotifier<WebRTCReceiveState> {
     required SettingsState settings,
     required List<FavoriteDevice> favorites,
     required this._key,
+    required this._presentation,
+    required this._selection,
   });
 
   @override
@@ -123,11 +127,8 @@ class _AcceptOfferAction extends AsyncReduxAction<WebRTCReceiveService, WebRTCRe
       );
     });
 
-    // ignore: use_build_context_synchronously
-    Routerino.context.notifier(selectedReceivingFilesProvider).setFiles(convertedFiles);
-
-    // ignore: unawaited_futures, use_build_context_synchronously
-    Routerino.context.push(() => ReceivePage(vm));
+    notifier._selection.setFiles(convertedFiles);
+    notifier._presentation.showStandaloneReceivePrompt(vm);
 
     return state.copyWith(
       controller: controller,

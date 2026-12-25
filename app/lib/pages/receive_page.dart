@@ -3,6 +3,7 @@ import 'dart:async';
 
 import 'package:flutter/services.dart';
 import 'package:localsend_app/config/theme.dart';
+import 'package:localsend_app/feature/transfer/receive_prompt.dart';
 import 'package:localsend_app/gen/strings.g.dart';
 import 'package:localsend_app/model/persistence/color_mode.dart';
 import 'package:localsend_app/pages/receive_options_page.dart';
@@ -23,8 +24,6 @@ import 'package:localsend_app/widget/list_tile/device_list_tile.dart';
 import 'package:localsend_app/widget/responsive_list_view.dart';
 import 'package:localsend_app/widget/transfer_controls.dart';
 import 'package:localsend_app/widget/workspace_surface.dart';
-import 'package:localsend_isolates/model/device.dart';
-import 'package:localsend_isolates/model/dto/file_dto.dart';
 import 'package:localsend_isolates/model/session_status.dart';
 import 'package:localsend_isolates/util/file_size_helper.dart';
 import 'package:material_symbols_icons/symbols.dart';
@@ -34,34 +33,9 @@ import 'package:refena_flutter/refena_flutter.dart';
 import 'package:routerino/routerino.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+export 'package:localsend_app/feature/transfer/receive_prompt.dart';
+
 part 'receive_request.dart';
-
-class ReceivePageVm {
-  final String? sessionId;
-  final SessionStatus? status;
-  final Device sender;
-
-  /// Show verify button and device model.
-  final bool showSenderInfo;
-  final List<FileDto> files;
-  final String? message;
-  final bool isLink;
-  final void Function() onAccept;
-  final void Function() onDecline;
-  final void Function() onClose;
-
-  ReceivePageVm({
-    this.sessionId,
-    required this.status,
-    required this.sender,
-    required this.showSenderInfo,
-    required this.files,
-    required this.message,
-    required this.onAccept,
-    required this.onDecline,
-    required this.onClose,
-  }) : isLink = message != null && !message.trim().contains(RegExp(r'\s')) && (Uri.tryParse(message.trim())?.isAbsolute ?? false);
-}
 
 class ReceivePage extends StatefulWidget {
   final ViewProvider<ReceivePageVm> vm;

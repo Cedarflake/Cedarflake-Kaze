@@ -83,6 +83,14 @@ Future<void> hideToTray() async {
   }
 }
 
+/// Incoming interactive requests reveal an existing desktop window only when
+/// necessary. The caller rechecks request ownership after this host operation.
+Future<void> revealWindowForIncomingRequest() async {
+  if (checkPlatformHasTray() && (await windowManager.isMinimized() || !(await windowManager.isVisible()) || !(await windowManager.isFocused()))) {
+    await showFromTray();
+  }
+}
+
 Future<void> showFromTray() async {
   await windowManager.show();
   await windowManager.focus();

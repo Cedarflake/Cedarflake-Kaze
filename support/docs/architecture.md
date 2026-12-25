@@ -65,6 +65,17 @@ mappers mirror their sources; never hand-edit them to relocate an API.
 
 ### Transfer boundaries
 
+- [TransferPresentation](../../app/lib/feature/transfer/transfer_presentation.dart)
+  describes navigation, prompt and completion effects, not the rules that
+  decide them. The [receive prompt model](../../app/lib/feature/transfer/receive_prompt.dart)
+  binds callbacks to the exact request. [RouterTransferPresentation](../../app/lib/pages/transfer/router_transfer_presentation.dart)
+  renders the existing dialogs, sheets, routes and feedback. The app's
+  composition root binds it; headless workflow tests inject their own
+  effect implementation, not a second transfer controller. Send and receive
+  providers, WebRTC's signaling-created service and app launch arguments
+  do not import concrete pages or dialog widgets. The animation provider
+  owns animation state, while the [page transition](../../app/lib/widget/animations/kaze_page_transition.dart)
+  owns Routerino's concrete route implementation.
 - The [HTTP isolate contract](../../packages/localsend_isolates/lib/src/isolate/dto/http_server_contract.dart)
   contains only commands, events and immutable receipt metadata. Parent actions
   consume the contract without importing the child execution entry point.
@@ -100,15 +111,16 @@ mappers mirror their sources; never hand-edit them to relocate an API.
 
 ### Migration and verification
 
-Review actual dependencies before moving a responsibility. Existing direct
-page imports from receive/send providers, raw network calls in favorite
-dialogs, direct device-log requests in a detail page, and synchronous dropped
-directory inspection are migration targets, not precedents for new code.
+Review actual dependencies before moving a responsibility. Raw network calls in
+favorite/address dialogs, direct device-log requests in a detail page, synchronous
+dropped directory inspection and the native picker mixing dialogs with host I/O
+are migration targets, not precedents for new code.
 The communication contract and storage split must precede integration of a
 persistent crash journal; journal recovery must use exactly the same target
 ownership model. The v2 receive runtime is now separate from HTTP ingress/response
-mapping; next separate application effect routing, history and
-notifications from send/receive state, moving direct UI I/O behind use cases.
+mapping. The application presentation port is now composed separately; next move
+direct UI I/O behind use cases and extract history and notification responsibilities
+from send/receive state.
 Inspect the host adapters, discovery, WebRTC, CLI and signaling service
 against the same rule; preserve already coherent boundaries rather than
 rewriting them only to change directory names.
