@@ -9,11 +9,11 @@ import 'package:localsend_app/provider/network/server/controller/receive_control
 import 'package:localsend_app/provider/network/server/controller/send_controller.dart';
 import 'package:localsend_app/provider/network/server/server_utils.dart';
 import 'package:localsend_app/provider/settings_provider.dart';
+import 'package:localsend_app/provider/transport_provider.dart';
 import 'package:localsend_app/util/alias_generator.dart';
 import 'package:localsend_app/util/native/web_pages_loader.dart';
 import 'package:localsend_isolates/constants.dart';
 import 'package:localsend_isolates/isolate.dart';
-import 'package:localsend_isolates/model/dto/multicast_dto.dart';
 import 'package:localsend_isolates/rust/api/server.dart' show WebI18n, WebMode, WebParams;
 import 'package:localsend_isolates/util/rust.dart';
 import 'package:logging/logging.dart';
@@ -34,30 +34,15 @@ final serverProvider = NotifierProvider<ServerService, ServerState?>(
   },
   onChanged: (_, next, ref) {
     final settings = ref.read(settingsProvider);
-    final syncState = ref.read(parentIsolateProvider).syncState;
-    final syncStatePrev = (syncState.alias, syncState.port, syncState.protocol, syncState.serverRunning, syncState.download);
-    final syncStateNext = (
-      next?.alias ?? settings.alias,
-      next?.port ?? settings.port,
-      (next?.https ?? settings.https) ? ProtocolType.https : ProtocolType.http,
-      next != null,
-      next?.webDownloadState != null,
-    );
-
-    if (syncStatePrev == syncStateNext) {
-      return;
-    }
-
     ref
-        .redux(parentIsolateProvider)
-        .dispatch(
-          IsolateSyncServerStateAction(
-            alias: syncStateNext.$1,
-            port: syncStateNext.$2,
-            protocol: syncStateNext.$3,
-            serverRunning: syncStateNext.$4,
-            download: syncStateNext.$5,
-          ),
+        .read(workerConfigurationProvider)
+        .updateServer(
+          alias: next?.alias ?? settings.alias,
+          port: next?.port ?? settings.port,
+          https: next?.https ?? settings.https,
+          serverRunning: next != null,
+          download: next?.webDownloadState != null,
+          ifChanged: true,
         );
   },
 );
@@ -439,15 +424,14 @@ class ServerService extends Notifier<ServerState?> {
     required bool download,
   }) {
     ref
-        .redux(parentIsolateProvider)
-        .dispatch(
-          IsolateSyncServerStateAction(
-            alias: alias,
-            port: port,
-            protocol: https ? ProtocolType.https : ProtocolType.http,
-            serverRunning: serverRunning,
-            download: download,
-          ),
+        .read(workerConfigurationProvider)
+        .updateServer(
+          alias: alias,
+          port: port,
+          https: https,
+          serverRunning: serverRunning,
+          download: download,
+          ifChanged: false,
         );
   }
 }

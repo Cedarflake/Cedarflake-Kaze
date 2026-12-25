@@ -99,7 +99,11 @@ function directives(tokens) {
     if (tokens[i+1]?.kind !== 'string') continue;
     // Conditional imports/exports can have several URIs; check all branches.
     for (let j = i+1; j < tokens.length && tokens[j].value !== ';'; j++) {
-      if (tokens[j].kind === 'string') result.push({kind:name.value, uri:tokens[j].value});
+      if (tokens[j].kind === 'string') result.push({
+        kind:name.value,
+        uri:tokens[j].value,
+        only:tokens[j+1]?.value==='show' && tokens[j+3]?.value===';' ? tokens[j+2]?.value : null,
+      });
     }
   }
   return result;
@@ -182,7 +186,9 @@ export function scan(sources) {
       if (ownerLayer==='domain' && ['application','infrastructure','composition'].includes(targetLayer)) hit('domain-to-runtime',file,target);
       if (infra && targetLayer==='application') hit('infra-to-app',file,target);
       if (lower || ui) {
-        if (rawTransport(target) && !starts(library,adapterPrefixes)) hit('raw-transport-import',file,target);
+        const transportBinding = library===app+'provider/transport_provider.dart'
+          && d.kind==='import' && target===isolates+'isolate.dart' && d.only==='parentIsolateProvider';
+        if (rawTransport(target) && !starts(library,adapterPrefixes) && !transportBinding) hit('raw-transport-import',file,target);
       }
       if ((ui||application) && starts(target,[
         'package:permission_handler/','package:shared_preferences/',

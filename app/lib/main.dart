@@ -14,6 +14,7 @@ import 'package:localsend_app/provider/animation_provider.dart';
 import 'package:localsend_app/provider/local_ip_provider.dart';
 import 'package:localsend_app/provider/network/server/server_provider.dart';
 import 'package:localsend_app/provider/settings_provider.dart';
+import 'package:localsend_app/provider/transport_provider.dart';
 import 'package:localsend_app/provider/tv_provider.dart';
 import 'package:localsend_app/provider/workspace_provider.dart';
 import 'package:localsend_app/util/native/platform_check.dart';
@@ -28,7 +29,6 @@ import 'package:localsend_app/widget/watcher/shortcut_watcher.dart';
 import 'package:localsend_app/widget/watcher/tray_watcher.dart';
 import 'package:localsend_app/widget/watcher/window_brightness_watcher.dart';
 import 'package:localsend_app/widget/watcher/window_watcher.dart';
-import 'package:localsend_isolates/isolate.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:refena_flutter/addons.dart';
 import 'package:refena_flutter/refena_flutter.dart';
@@ -109,10 +109,10 @@ Future<void> disposeAppNetwork(Ref ref) async {
   try {
     await Future.wait([
       ref.notifier(serverProvider).stopServer(),
-      ref.redux(parentIsolateProvider).dispatchAsync(IsolateDiscoveryStopAction()),
+      ref.read(discoveryTransportProvider).stop(),
     ]).timeout(const Duration(seconds: 4));
   } finally {
-    ref.redux(parentIsolateProvider).dispatch(IsolateDisposeAction());
+    ref.read(workerConfigurationProvider).disposeWorkers();
   }
 }
 
@@ -129,14 +129,14 @@ void handleAppLifecycleState(Ref ref, AppLifecycleState state) {
         ref.notifier(serverProvider).ensureRunning();
       }
       if (checkPlatform([TargetPlatform.iOS])) {
-        ref.redux(parentIsolateProvider).dispatch(IsolateDiscoveryRestartAction());
+        ref.read(discoveryTransportProvider).restart();
       }
     case AppLifecycleState.detached:
       // Android's cached engine remains alive while the host view is detached
       // during share promotion, return from share, or a host recreation.
       // Native KazeEngineHost.release explicitly disposes the network on exit.
       if (!checkPlatform([TargetPlatform.android])) {
-        ref.redux(parentIsolateProvider).dispatch(IsolateDisposeAction());
+        ref.read(workerConfigurationProvider).disposeWorkers();
       }
     default:
       break;

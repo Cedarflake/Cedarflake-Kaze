@@ -14,6 +14,7 @@ import 'package:localsend_app/provider/http_provider.dart';
 import 'package:localsend_app/provider/selection/desktop_recipient_provider.dart';
 import 'package:localsend_app/provider/selection/selected_sending_files_provider.dart';
 import 'package:localsend_app/provider/settings_provider.dart';
+import 'package:localsend_app/provider/transport_provider.dart';
 import 'package:localsend_app/provider/tv_provider.dart';
 import 'package:localsend_app/service/transfer/transfer_history_recorder.dart';
 import 'package:localsend_app/service/transfer/transfer_progress_reporter.dart';
@@ -487,13 +488,11 @@ class SendNotifier extends Notifier<Map<String, SendSessionState>> {
 
     try {
       ref
-          .redux(parentIsolateProvider)
-          .dispatch(
-            IsolateDiscoveryReportOutboundAction(
-              fingerprint: target.fingerprint,
-              channel: HttpChannel(host: ip, port: target.port, https: target.https),
-              error: error,
-            ),
+          .read(discoveryTransportProvider)
+          .reportOutbound(
+            fingerprint: target.fingerprint,
+            channel: HttpChannel(host: ip, port: target.port, https: target.https),
+            error: error,
           );
     } catch (e) {
       // Only diagnostics: must never fail the transfer.

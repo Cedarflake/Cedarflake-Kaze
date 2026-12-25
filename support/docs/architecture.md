@@ -100,6 +100,10 @@ such as ThemeMode, Color and visual asset identities. A picker prompt
 or a request to open a host file is not transfer/storage ownership.
 Generated bindings/mappers are excluded as generated implementations;
 every handwritten part is checked via its owning library, not ignored.
+The transport provider bindings are a narrowly scoped composition point:
+their sole raw barrel import explicitly shows only the parent worker provider.
+The guard checks the exact import shape; importing worker commands or native
+bindings there, or importing the raw parent elsewhere, still fails.
 The guard and CI do not invoke device operations, diagnostics, deletion
 or real application settings.
 
@@ -130,7 +134,7 @@ or real application settings.
   always use the client's pinned fingerprint. Dialogs receive a device or
   failure and only commit a favorite after validating their own presentation
   is still active. Device details consume the bounded
-  [observation query](../../app/lib/service/network/device_observations.dart).
+  [observation query](../../app/lib/service/transport/isolate_discovery_transport.dart).
   A dropped batch goes through the [selection use case](../../app/lib/feature/selection/dropped_selection.dart);
   the page does not classify files or enumerate directories. Host diagnostics
   and command execution are called through native adapters; the presentation
@@ -234,7 +238,7 @@ or real application settings.
 
 The application presentation, picker/openers, preference implementation, history
 recording, notification measurement and Android host responsibilities above are
-composed separately. [Restarting the configured listener](../../app/lib/service/network/restart_configured_server.dart)
+composed separately. [Restarting the configured listener](../../app/lib/feature/network/restart_configured_server.dart)
 repairs settings, then refreshes discovery/IP state; the settings form receives
 bound values before persistence through its explicitly injected callback.
 [Reveal targets](../../app/lib/util/native/open_folder.dart) translate lexical
@@ -422,6 +426,17 @@ requires restarting the server. Keep the internal `show` endpoint token-protecte
   checks against the certificate in core. Browser pages live in [core assets](../../packages/core/assets/web).
 
 ## Discovery
+
+The [discovery port](../../app/lib/model/transport/discovery_transport.dart)
+owns the typed listen/scan/announcement/observation and bounded logs API;
+worker actions, connector availability and the five-second query deadline
+live in its [adapter](../../app/lib/service/transport/isolate_discovery_transport.dart).
+The [worker configuration port](../../app/lib/model/transport/worker_configuration.dart)
+takes application-owned settings/device/identity/server snapshots; its adapter
+checks the previous worker snapshot, publishes actual changes and owns worker
+disposal. No transport implementation receives an application Ref, reads a
+presentation provider, or decides which result to display. Restart reconciliation
+is an application feature rather than a transport operation.
 
 On phones and desktops the initial scan starts after subscribing to discovery.
 Queue favorite probes until the listener binds. Only show the empty state once that

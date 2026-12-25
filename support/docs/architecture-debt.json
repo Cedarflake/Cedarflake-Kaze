@@ -64,20 +64,6 @@
   },
   {
     "rule": "infra-ref",
-    "source": "app/lib/service/network/device_observations.dart",
-    "detail": "application Ref parameter/field",
-    "count": 1,
-    "reason": "Infrastructure must not hold the application Ref or global scope locator."
-  },
-  {
-    "rule": "infra-ref",
-    "source": "app/lib/service/network/restart_configured_server.dart",
-    "detail": "application Ref parameter/field",
-    "count": 1,
-    "reason": "Infrastructure must not hold the application Ref or global scope locator."
-  },
-  {
-    "rule": "infra-ref",
     "source": "app/lib/service/transfer/transfer_history_recorder.dart",
     "detail": "application Ref parameter/field",
     "count": 3,
@@ -103,27 +89,6 @@
     "detail": "RefenaScope.defaultRef",
     "count": 1,
     "reason": "Infrastructure must not hold the application Ref or global scope locator."
-  },
-  {
-    "rule": "infra-to-app",
-    "source": "app/lib/service/network/restart_configured_server.dart",
-    "detail": "app/lib/provider/local_ip_provider.dart",
-    "count": 1,
-    "reason": "Infrastructure must receive inputs/ports, not resolve application state."
-  },
-  {
-    "rule": "infra-to-app",
-    "source": "app/lib/service/network/restart_configured_server.dart",
-    "detail": "app/lib/provider/network/server/server_provider.dart",
-    "count": 1,
-    "reason": "Infrastructure must receive inputs/ports, not resolve application state."
-  },
-  {
-    "rule": "infra-to-app",
-    "source": "app/lib/service/network/restart_configured_server.dart",
-    "detail": "app/lib/provider/settings_provider.dart",
-    "count": 1,
-    "reason": "Infrastructure must receive inputs/ports, not resolve application state."
   },
   {
     "rule": "infra-to-app",
@@ -204,22 +169,8 @@
   },
   {
     "rule": "raw-transport-import",
-    "source": "app/lib/provider/device_info_provider.dart",
-    "detail": "packages/localsend_isolates/lib/isolate.dart",
-    "count": 1,
-    "reason": "Only a native/transport adapter or composition root may access raw worker/FRB/protocol implementation."
-  },
-  {
-    "rule": "raw-transport-import",
     "source": "app/lib/provider/local_ip_provider.dart",
     "detail": "packages/localsend_isolates/lib/util/network_interfaces.dart",
-    "count": 1,
-    "reason": "Only a native/transport adapter or composition root may access raw worker/FRB/protocol implementation."
-  },
-  {
-    "rule": "raw-transport-import",
-    "source": "app/lib/provider/network/nearby_devices_provider.dart",
-    "detail": "packages/localsend_isolates/lib/isolate.dart",
     "count": 1,
     "reason": "Only a native/transport adapter or composition root may access raw worker/FRB/protocol implementation."
   },
@@ -344,36 +295,8 @@
   },
   {
     "rule": "raw-transport-import",
-    "source": "app/lib/provider/security_provider.dart",
-    "detail": "packages/localsend_isolates/lib/isolate.dart",
-    "count": 1,
-    "reason": "Only a native/transport adapter or composition root may access raw worker/FRB/protocol implementation."
-  },
-  {
-    "rule": "raw-transport-import",
     "source": "app/lib/provider/selection/selected_sending_files_provider.dart",
     "detail": "packages/localsend_isolates/lib/rust/api/metadata.dart",
-    "count": 1,
-    "reason": "Only a native/transport adapter or composition root may access raw worker/FRB/protocol implementation."
-  },
-  {
-    "rule": "raw-transport-import",
-    "source": "app/lib/provider/settings_provider.dart",
-    "detail": "packages/localsend_isolates/lib/isolate.dart",
-    "count": 1,
-    "reason": "Only a native/transport adapter or composition root may access raw worker/FRB/protocol implementation."
-  },
-  {
-    "rule": "raw-transport-import",
-    "source": "app/lib/service/network/device_observations.dart",
-    "detail": "packages/localsend_isolates/lib/isolate.dart",
-    "count": 1,
-    "reason": "Only a native/transport adapter or composition root may access raw worker/FRB/protocol implementation."
-  },
-  {
-    "rule": "raw-transport-import",
-    "source": "app/lib/service/network/restart_configured_server.dart",
-    "detail": "packages/localsend_isolates/lib/isolate.dart",
     "count": 1,
     "reason": "Only a native/transport adapter or composition root may access raw worker/FRB/protocol implementation."
   },

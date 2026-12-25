@@ -3,7 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:localsend_app/gen/strings.g.dart';
 import 'package:localsend_app/pages/verify_page.dart';
 import 'package:localsend_app/provider/favorites_provider.dart';
-import 'package:localsend_app/service/network/device_observations.dart';
+import 'package:localsend_app/provider/transport_provider.dart';
 import 'package:localsend_app/util/favorites.dart';
 import 'package:localsend_app/util/system_date_time_formatter.dart';
 import 'package:localsend_app/util/ui/snackbar.dart';
@@ -70,7 +70,7 @@ class _DeviceDetailsPageState extends State<DeviceDetailsPage> with Refena {
       _logsFailed = false;
     });
     try {
-      final logs = await loadDeviceObservations(ref, widget.device.fingerprint);
+      final logs = await ref.read(discoveryTransportProvider).deviceLogs(widget.device.fingerprint);
       if (mounted) setState(() => _logs = logs);
     } catch (e, st) {
       Logger('DeviceDetails').warning('Could not load device observations', e, st);

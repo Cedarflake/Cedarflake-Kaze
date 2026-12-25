@@ -6,6 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:localsend_app/feature/workspace/share_intake.dart';
 import 'package:localsend_app/feature/workspace/workspace_lifecycle.dart';
 import 'package:localsend_app/model/state/server/server_state.dart';
+import 'package:localsend_app/model/transport/discovery_transport.dart';
 import 'package:localsend_app/provider/app_arguments_provider.dart';
 import 'package:localsend_app/provider/favorites_provider.dart';
 import 'package:localsend_app/provider/logging/discovery_logs_provider.dart';
@@ -18,13 +19,12 @@ import 'package:localsend_app/provider/version_provider.dart';
 import 'package:localsend_app/provider/workspace_provider.dart';
 import 'package:localsend_app/util/native/cache_helper.dart';
 import 'package:localsend_app/util/native/channel/android_channel.dart';
-import 'package:localsend_isolates/isolate.dart';
 import 'package:mockito/mockito.dart';
 import 'package:refena_flutter/refena_flutter.dart';
 
 import '../../mocks.mocks.dart';
 
-class _Sync extends Fake implements SyncState {}
+class _Discovery extends Fake implements DiscoveryTransport {}
 
 class _Server extends ServerService {
   _Server(this.events);
@@ -108,7 +108,7 @@ void main() {
         serverProvider.overrideWithNotifier((_) => _Server(events)),
         nearbyDevicesProvider.overrideWithReducer(
           notifier: (_) => NearbyDevicesService(
-            isolateController: IsolateController(initialState: ParentIsolateState.initial(_Sync())),
+            discovery: _Discovery(),
             favoriteService: FavoritesService(persistence),
             discoveryLogs: DiscoveryLogger(),
           ),

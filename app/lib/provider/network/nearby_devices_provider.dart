@@ -4,9 +4,10 @@ import 'dart:async';
 import 'package:collection/collection.dart';
 import 'package:localsend_app/model/persistence/favorite_device.dart';
 import 'package:localsend_app/model/state/nearby_devices_state.dart';
+import 'package:localsend_app/model/transport/discovery_transport.dart';
 import 'package:localsend_app/provider/favorites_provider.dart';
 import 'package:localsend_app/provider/logging/discovery_logs_provider.dart';
-import 'package:localsend_isolates/isolate.dart';
+import 'package:localsend_app/provider/transport_provider.dart';
 import 'package:localsend_isolates/model/device.dart';
 import 'package:localsend_isolates/model/discovery_event.dart';
 import 'package:refena_flutter/refena_flutter.dart';
@@ -18,20 +19,20 @@ import 'package:refena_flutter/refena_flutter.dart';
 /// Use [scanProvider] to have a high-level API to perform discovery operations.
 final nearbyDevicesProvider = ReduxProvider<NearbyDevicesService, NearbyDevicesState>((ref) {
   return NearbyDevicesService(
-    isolateController: ref.notifier(parentIsolateProvider),
+    discovery: ref.read(discoveryTransportProvider),
     favoriteService: ref.notifier(favoritesProvider),
     discoveryLogs: ref.notifier(discoveryLoggerProvider),
   );
 });
 
 class NearbyDevicesService extends ReduxNotifier<NearbyDevicesState> {
-  final IsolateController _isolateController;
+  final DiscoveryTransport _discovery;
   final FavoritesService _favoriteService;
   final DiscoveryLogger _discoveryLogger;
   Set<String>? _unconfirmed;
 
   NearbyDevicesService({
-    required this._isolateController,
+    required this._discovery,
     required this._favoriteService,
     required DiscoveryLogger discoveryLogs,
   }) : _discoveryLogger = discoveryLogs;
@@ -47,7 +48,7 @@ class NearbyDevicesService extends ReduxNotifier<NearbyDevicesState> {
 
 /// Starts the discovery (which binds the UDP port) and registers every
 /// confirmed device: answered announcements, scan results and devices fed in
-/// via [IsolateDiscoveryObserveInboundAction] all arrive on this one stream.
+/// via [DiscoveryTransport.observeInbound] all arrive on this one stream.
 ///
 /// A device that was only heard announcing itself and did not answer is not
 /// registered: nothing about it is verified, so it only shows up in the
@@ -57,7 +58,7 @@ class NearbyDevicesService extends ReduxNotifier<NearbyDevicesState> {
 class StartDiscoveryListener extends AsyncReduxAction<NearbyDevicesService, NearbyDevicesState> {
   @override
   Future<NearbyDevicesState> reduce() async {
-    final stream = external(notifier._isolateController).dispatchTakeResult(IsolateDiscoveryListenAction());
+    final stream = notifier._discovery.listen();
     await for (final event in stream) {
       switch (event) {
         case DiscoveryDeviceEvent(:final device):
@@ -166,7 +167,7 @@ class UnregisterSignalingDeviceAction extends ReduxAction<NearbyDevicesService, 
 class StartMulticastScan extends ReduxAction<NearbyDevicesService, NearbyDevicesState> {
   @override
   NearbyDevicesState reduce() {
-    external(notifier._isolateController).dispatch(IsolateDiscoveryAnnouncementAction());
+    notifier._discovery.announce();
     return state;
   }
 }
@@ -197,15 +198,7 @@ class StartLegacyScan extends AsyncReduxAction<NearbyDevicesService, NearbyDevic
     // The found devices arrive on the [StartDiscoveryListener] stream;
     // this stream only signals when the scan is finished.
     try {
-      await external(notifier._isolateController)
-          .dispatchTakeResult(
-            IsolateDiscoverySubnetScanAction(
-              networkInterface: localIp,
-              port: port,
-              https: https,
-            ),
-          )
-          .drain<void>();
+      await notifier._discovery.scanSubnet(networkInterface: localIp, port: port, https: https);
     } finally {
       dispatch(_SetRunningIpsAction({...state.runningIps}..remove(localIp)));
     }
@@ -239,17 +232,13 @@ class StartStagedScan extends AsyncReduxAction<NearbyDevicesService, NearbyDevic
     // The found devices arrive on the [StartDiscoveryListener] stream;
     // this stream only signals when every stage has finished.
     try {
-      await external(notifier._isolateController)
-          .dispatchTakeResult(
-            IsolateDiscoveryStagedScanAction(
-              favorites: favorites.map((e) => (e.ip, e.port)).toList(),
-              networkInterfaces: interfaces,
-              port: port,
-              https: https,
-              grace: grace,
-            ),
-          )
-          .drain<void>();
+      await notifier._discovery.scanStaged(
+        favorites: favorites.map((e) => (e.ip, e.port)).toList(),
+        networkInterfaces: interfaces,
+        port: port,
+        https: https,
+        grace: grace,
+      );
     } finally {
       dispatch(_SetRunningFavoriteScanAction(false));
     }

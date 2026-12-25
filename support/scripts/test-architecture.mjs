@@ -77,3 +77,16 @@ test('debt ratchet detects an additional occurrence, a new destination, and a re
   assert.deepEqual(resolved.map(x=>x.detail),['AndroidShare.endSend']);
   assert.deepEqual(compareDebt(initial,initial),{added:[],resolved:[]});
 });
+
+test('only the transport binding can compose the parent dispatcher, not raw commands or other app callers', () => {
+  const result = sites({
+    [app+'provider/transport_provider.dart']: "import 'package:localsend_isolates/isolate.dart' show parentIsolateProvider; import 'package:localsend_isolates/rust/api/http.dart'; import 'package:localsend_isolates/isolate.dart';",
+    [app+'provider/other.dart']: "import 'package:localsend_isolates/src/isolate/parent/parent_isolate_provider.dart';",
+  });
+  assert.deepEqual(result.map(x=>[x.rule,x.source,x.detail]),[
+    ['raw-transport-import',app+'provider/other.dart','packages/localsend_isolates/lib/src/isolate/parent/parent_isolate_provider.dart'],
+    ['raw-transport-import',app+'provider/transport_provider.dart','packages/localsend_isolates/lib/isolate.dart'],
+    ['raw-transport-import',app+'provider/transport_provider.dart','packages/localsend_isolates/lib/rust/api/http.dart'],
+  ]);
+  assert(result.every(x=>x.count===1));
+});

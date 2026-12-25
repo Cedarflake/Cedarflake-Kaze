@@ -4,7 +4,7 @@ import 'package:localsend_app/model/state/server/server_state.dart';
 import 'package:localsend_app/provider/local_ip_provider.dart';
 import 'package:localsend_app/provider/network/server/server_provider.dart';
 import 'package:localsend_app/provider/settings_provider.dart';
-import 'package:localsend_isolates/isolate.dart';
+import 'package:localsend_app/provider/transport_provider.dart';
 import 'package:refena_flutter/refena_flutter.dart';
 
 /// Restart the listener with user settings, then reconcile those settings with
@@ -24,6 +24,6 @@ Future<void> restartConfiguredServer(Ref ref, {required void Function(ServerStat
   onBound(newServerState);
   await settings.setAlias(newServerState.alias);
   await settings.setPort(newServerState.port);
-  ref.redux(parentIsolateProvider).dispatch(IsolateDiscoveryRestartAction());
+  ref.read(discoveryTransportProvider).restart();
   unawaited(ref.redux(localIpProvider).dispatchAsync(FetchLocalIpAction()));
 }

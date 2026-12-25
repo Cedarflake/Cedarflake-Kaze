@@ -7,6 +7,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:localsend_app/config/init.dart';
 import 'package:localsend_app/config/theme.dart';
+import 'package:localsend_app/feature/network/restart_configured_server.dart';
 import 'package:localsend_app/feature/transfer/transfer_presentation.dart';
 import 'package:localsend_app/gen/strings.g.dart';
 import 'package:localsend_app/main.dart' show prepareMobileFirstFrame;
@@ -27,6 +28,7 @@ import 'package:localsend_app/model/state/server/receiving_file.dart';
 import 'package:localsend_app/model/state/server/server_state.dart';
 import 'package:localsend_app/model/state/server/web_share_state.dart';
 import 'package:localsend_app/model/state/settings_state.dart';
+import 'package:localsend_app/model/transport/discovery_transport.dart';
 import 'package:localsend_app/pages/device_details_page.dart';
 import 'package:localsend_app/pages/home_page.dart';
 import 'package:localsend_app/pages/home_page_controller.dart';
@@ -55,7 +57,6 @@ import 'package:localsend_app/provider/selection/desktop_recipient_provider.dart
 import 'package:localsend_app/provider/selection/selected_sending_files_provider.dart';
 import 'package:localsend_app/provider/settings_provider.dart';
 import 'package:localsend_app/provider/tv_provider.dart';
-import 'package:localsend_app/service/network/restart_configured_server.dart';
 import 'package:localsend_app/util/i18n.dart';
 import 'package:localsend_app/util/native/cache_helper.dart';
 import 'package:localsend_app/util/native/channel/android_channel.dart';
@@ -238,7 +239,7 @@ class _Server extends ServerService {
   Future<ServerState?> restartServerFromSettings() async => state = init();
 }
 
-class _Isolates extends Fake implements IsolateController {}
+class _Discovery extends Fake implements DiscoveryTransport {}
 
 class _SyncState extends Fake implements SyncState {}
 
@@ -301,7 +302,7 @@ class _PhoneSender extends SendNotifier {
 }
 
 class _Nearby extends NearbyDevicesService {
-  _Nearby(FavoritesService favorites) : super(isolateController: _Isolates(), favoriteService: favorites, discoveryLogs: DiscoveryLogger());
+  _Nearby(FavoritesService favorites) : super(discovery: _Discovery(), favoriteService: favorites, discoveryLogs: DiscoveryLogger());
 
   @override
   NearbyDevicesState init() => super.init().copyWith(devices: {'peer': _peer});
