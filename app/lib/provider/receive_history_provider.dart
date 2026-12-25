@@ -68,6 +68,19 @@ class ReceiveHistoryService extends ReduxNotifier<List<ReceiveHistoryEntry>> {
   String? _sessionId;
   String? _batchId;
   Future<void> _pending = Future.value();
+  // Only generation stamps and file IDs are retained, not receipt contents.
+  // The IDs are local UUIDs; keeping the fence for this process prevents
+  // eviction or user deletion of a history row from making it replayable.
+  final _outgoing = <String, _OutgoingHistoryGeneration>{};
+
+  _OutgoingHistoryGeneration _outgoingFor(String batchId, List<ReceiveHistoryEntry> visible) {
+    final generation = _outgoing.putIfAbsent(batchId, _OutgoingHistoryGeneration.new);
+    if (visible.isNotEmpty) generation.observeCommitted(visible);
+    return generation;
+  }
+
+  /// Used by the receipt owner to discard superseded/cleared pending snapshots.
+  bool isOutgoingSettled(String batchId, DateTime generation) => _outgoing[batchId]?.isSettled(generation) ?? false;
 
   String? _batchFor(String? sessionId) {
     if (sessionId != _sessionId) {
@@ -81,6 +94,67 @@ class ReceiveHistoryService extends ReduxNotifier<List<ReceiveHistoryEntry>> {
 
   @override
   List<ReceiveHistoryEntry> init() => _persistence.getReceiveHistory();
+}
+
+DateTime _latestTimestamp(List<ReceiveHistoryEntry> batch) => batch.map((entry) => entry.timestamp).reduce((a, b) => a.isAfter(b) ? a : b);
+
+/// The terminal timestamp is also the SendNotifier's per-batch generation
+/// stamp: _nextEndTime advances it monotonically for actual retry terminals.
+/// No wall-clock cutoff is used for clear/delete. All observations and
+/// deletion intents occur in the same serialized history mutation queue.
+class _OutgoingHistoryGeneration {
+  DateTime? _latestObserved;
+  DateTime? _settled;
+  final _observedFiles = <String>{};
+  final _hiddenUntilRetry = <String>{};
+  final _explicitlyDeleted = <String>{};
+
+  bool isSettled(DateTime generation) =>
+      (_settled != null && !generation.isAfter(_settled!)) || (_latestObserved != null && generation.isBefore(_latestObserved!));
+
+  bool admit(DateTime generation, Iterable<String> fileIds, Set<String> retryFileIds) {
+    if (isSettled(generation)) {
+      return false;
+    }
+    if (_latestObserved == null || generation.isAfter(_latestObserved!)) {
+      _latestObserved = generation;
+      _observedFiles
+        ..clear()
+        ..addAll(fileIds);
+      // A clear or disabled recording hides old results. Only files actually
+      // retried in a later terminal can be recorded again. An explicit
+      // per-file deletion remains a tombstone for this batch's lifetime.
+      _hiddenUntilRetry.removeAll(retryFileIds);
+    }
+    return true;
+  }
+
+  void observeCommitted(List<ReceiveHistoryEntry> entries) {
+    final generation = _latestTimestamp(entries);
+    if (_latestObserved == null || generation.isAfter(_latestObserved!)) {
+      _latestObserved = generation;
+      _observedFiles
+        ..clear()
+        ..addAll(entries.map((entry) => entry.id));
+    }
+    settle(generation);
+  }
+
+  void settle(DateTime generation) {
+    if (_settled == null || generation.isAfter(_settled!)) _settled = generation;
+  }
+
+  void suppressCurrent() {
+    _hiddenUntilRetry.addAll(_observedFiles);
+    final generation = _latestObserved;
+    if (generation != null) settle(generation);
+  }
+
+  void clearVisible(Iterable<String> fileIds) => _hiddenUntilRetry.addAll(fileIds);
+
+  void deleteFile(String fileId) => _explicitlyDeleted.add(fileId);
+
+  bool includes(String fileId) => !_hiddenUntilRetry.contains(fileId) && !_explicitlyDeleted.contains(fileId);
 }
 
 /// Concurrent file completions must read the previous committed state. Refena
@@ -204,52 +278,78 @@ class AddHistoryEntryAction extends _HistoryUpdate {
 /// Batch IDs are local session IDs; repeated saves replace the same batch.
 class AddOutgoingHistoryBatchAction extends _HistoryUpdate {
   final List<ReceiveHistoryEntry> entries;
+  final Set<String> retryFileIds;
+  final bool recordingAllowedAtCapture;
 
-  AddOutgoingHistoryBatchAction(List<ReceiveHistoryEntry> entries) : entries = List.unmodifiable(entries);
+  AddOutgoingHistoryBatchAction(
+    List<ReceiveHistoryEntry> entries, {
+    Set<String> retryFileIds = const {},
+    this.recordingAllowedAtCapture = true,
+  }) : entries = List.unmodifiable(entries),
+       retryFileIds = Set.unmodifiable(retryFileIds);
 
   @override
   Future<List<ReceiveHistoryEntry>> reduce() async {
-    if (entries.isEmpty || !notifier._persistence.isSaveToHistory()) return state;
+    if (entries.isEmpty) return state;
     final batchId = entries.first.batchId;
+    final fileIds = entries.map((entry) => entry.id).toSet();
     if (batchId == null ||
         entries.any((entry) => entry.batchId != batchId || !entry.isOutgoing) ||
-        entries.map((entry) => entry.id).toSet().length != entries.length) {
+        fileIds.length != entries.length ||
+        !fileIds.containsAll(retryFileIds)) {
       throw StateError('Invalid outgoing history batch identity');
     }
     final previous = state.where((entry) => entry.batchId == batchId).toList();
+    if (previous.any((entry) => !entry.isOutgoing)) throw StateError('History batch identity already belongs to a receive');
     final timestamp = _latestTimestamp(entries);
+    final generation = notifier._outgoingFor(batchId, previous);
+    if (!generation.admit(timestamp, fileIds, retryFileIds)) return state;
+    if (!recordingAllowedAtCapture || !notifier._persistence.isSaveToHistory()) {
+      generation.suppressCurrent();
+      return state;
+    }
+
+    final included = entries.where((entry) => generation.includes(entry.id)).toList();
+    if (included.isEmpty) {
+      generation.settle(timestamp);
+      return state;
+    }
+    // Recording being disabled is not itself a clear/delete of older visible
+    // entries; keep an already-visible result whose newer update was hidden.
+    final visible = [
+      ...included,
+      ...previous.where((entry) => !generation.includes(entry.id)),
+    ];
     final List<ReceiveHistoryEntry> updated;
     if (previous.isNotEmpty) {
-      if (previous.any((entry) => !entry.isOutgoing)) throw StateError('History batch identity already belongs to a receive');
-      if (const ListEquality<ReceiveHistoryEntry>().equals(previous, entries) || !timestamp.isAfter(_latestTimestamp(previous))) {
-        return state;
-      }
       final index = state.indexWhere((entry) => entry.batchId == batchId);
       // Retried file statuses replace this batch at its previous position.
       // Late/replayed snapshots cannot promote or regress history.
       updated = [
         ...state.take(index),
-        ...entries,
+        ...visible,
         ...state.skip(index).where((entry) => entry.batchId != batchId),
       ];
     } else {
       final batches = historyBatches(state).toList();
       final index = batches.indexWhere((batch) => !timestamp.isBefore(_latestTimestamp(batch)));
-      batches.insert(index < 0 ? batches.length : index, entries);
+      batches.insert(index < 0 ? batches.length : index, visible);
       updated = [
         ...batches.take(_maxHistoryBatches).expand((batch) => batch),
         ...state.where((entry) => entry.batchId == null).take(_maxUnbatchedEntries),
       ];
     }
 
-    // As with durable receive receipts, the action is serialized and each
-    // retry uses the same immutable snapshot. Failed writes do not mutate
-    // the committed history or the incoming batch preview.
+    // Serialized bounded attempts retain the exact captured snapshot.
     const attempts = 3;
     for (var attempt = 1; attempt <= attempts; attempt++) {
-      if (!notifier._persistence.isSaveToHistory()) return state;
+      if (!notifier._persistence.isSaveToHistory()) {
+        generation.suppressCurrent();
+        return state;
+      }
       try {
         await notifier._persistence.setReceiveHistory(updated);
+        generation.settle(timestamp);
         return updated;
       } catch (e, st) {
         _logger.warning('Could not persist outgoing transfer history (attempt $attempt/$attempts)', e, st);
@@ -259,8 +359,6 @@ class AddOutgoingHistoryBatchAction extends _HistoryUpdate {
     }
     return state;
   }
-
-  DateTime _latestTimestamp(List<ReceiveHistoryEntry> batch) => batch.map((entry) => entry.timestamp).reduce((a, b) => a.isAfter(b) ? a : b);
 }
 
 /// Removes a history entry.
@@ -278,7 +376,13 @@ class RemoveHistoryEntryAction extends _HistoryUpdate {
     }
     final updated = [...state]..removeAt(index);
     await notifier._persistence.setReceiveHistory(updated);
-    notifier._batch?.remove(state[index]);
+    final removed = state[index];
+    if (removed.isOutgoing && removed.batchId != null) {
+      notifier
+          ._outgoingFor(removed.batchId!, state.where((entry) => entry.batchId == removed.batchId && entry.isOutgoing).toList())
+          .deleteFile(removed.id);
+    }
+    notifier._batch?.remove(removed);
     return updated;
   }
 }
@@ -288,6 +392,15 @@ class RemoveAllHistoryEntriesAction extends _HistoryUpdate {
   @override
   Future<List<ReceiveHistoryEntry>> reduce() async {
     await notifier._persistence.setReceiveHistory([]);
+    // Include exhausted writes that never reached the visible list, as well
+    // as committed batches loaded from an earlier process. Only a successful
+    // clear settles those exact generations.
+    for (final batch in historyBatches(state).where((batch) => batch.first.isOutgoing)) {
+      notifier._outgoingFor(batch.first.batchId!, batch).clearVisible(batch.map((entry) => entry.id));
+    }
+    for (final generation in notifier._outgoing.values) {
+      generation.suppressCurrent();
+    }
     notifier._batch?.clear();
     return [];
   }

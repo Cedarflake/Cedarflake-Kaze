@@ -53,6 +53,7 @@ class SendNotifier extends Notifier<Map<String, SendSessionState>> {
 
   // Explorer and paste can replace the draft while its previous batch is still in flight.
   final _drafts = <String, List<CrossFile>>{};
+  final _retriedHistoryFiles = <String, Set<String>>{};
   final Duration uploadIdleTimeout;
   final Duration uploadPublicationTimeout;
 
@@ -508,7 +509,9 @@ class SendNotifier extends Notifier<Map<String, SendSessionState>> {
   }
 
   void _recordTerminal(SendSessionState session) {
-    unawaited(ref.read(transferHistoryRecorderProvider).recordOutgoing(session));
+    unawaited(
+      ref.read(transferHistoryRecorderProvider).recordOutgoing(session, retryFileIds: _retriedHistoryFiles.remove(session.sessionId) ?? const {}),
+    );
   }
 
   bool _finish({required String sessionId}) {
@@ -570,6 +573,7 @@ class SendNotifier extends Notifier<Map<String, SendSessionState>> {
     }
 
     if (isRetry) {
+      _retriedHistoryFiles.putIfAbsent(sessionId, () => {}).add(file.file.id);
       _logger.info('Retrying ${file.file.fileName}');
 
       ref.notifier(fileTransferProvider).setStatus(sessionId: sessionId, fileId: file.file.id, status: FileStatus.queue);

@@ -309,11 +309,11 @@ void main() {
       if (attempts == 1) throw StateError('synthetic transient save error');
     });
     final retried = older.copyWith(outgoingStatus: 'finished', outgoingFileStatus: 'finished', timestamp: DateTime.utc(2025, 1, 3));
-    await service.dispatchAsync(AddOutgoingHistoryBatchAction([retried]));
+    await service.dispatchAsync(AddOutgoingHistoryBatchAction([retried], retryFileIds: {retried.id}));
     expect(attempts, 2);
     expect(service.state, [newer, retried]);
     await service.dispatchAsync(AddOutgoingHistoryBatchAction([older])); // obsolete pre-retry snapshot
-    await service.dispatchAsync(AddOutgoingHistoryBatchAction([retried])); // exact replay
+    await service.dispatchAsync(AddOutgoingHistoryBatchAction([retried], retryFileIds: {retried.id})); // exact replay
     expect(service.state, [newer, retried]);
     expect(attempts, 2);
   });
@@ -334,6 +334,91 @@ void main() {
     when(persistenceService.setReceiveHistory(any)).thenAnswer((_) async {});
     await service.dispatchAsync(AddOutgoingHistoryBatchAction([incoming]));
     expect(service.state.map((entry) => entry.id).toSet(), {'new', 'old'});
+  });
+  test('clear of exhausted outgoing history suppresses that exact generation, not a future genuine result', () async {
+    final service = ReduxNotifier.test(redux: ReceiveHistoryService(persistenceService));
+    final result = _createEntry('failed').copyWith(batchId: 'batch', outgoingStatus: 'finishedWithErrors', outgoingFileStatus: 'failed');
+    when(persistenceService.setReceiveHistory(any)).thenThrow(StateError('synthetic unavailable'));
+    await expectLater(service.dispatchAsync(AddOutgoingHistoryBatchAction([result])), throwsStateError);
+    when(persistenceService.setReceiveHistory(any)).thenAnswer((_) async {});
+    await service.dispatchAsync(RemoveAllHistoryEntriesAction());
+    clearInteractions(persistenceService);
+    await service.dispatchAsync(AddOutgoingHistoryBatchAction([result]));
+    expect(service.state, isEmpty);
+    verifyNever(persistenceService.setReceiveHistory(any));
+
+    final retried = result.copyWith(
+      outgoingStatus: 'finished',
+      outgoingFileStatus: 'finished',
+      timestamp: result.timestamp.add(const Duration(milliseconds: 1)),
+    );
+    await service.dispatchAsync(AddOutgoingHistoryBatchAction([retried], retryFileIds: {retried.id}));
+    expect(service.state, [retried]);
+    verify(persistenceService.setReceiveHistory([retried])).called(1);
+  });
+
+  test('a deleted completed file cannot reappear when a sibling genuinely retries', () async {
+    final service = ReduxNotifier.test(redux: ReceiveHistoryService(persistenceService));
+    final complete = _createEntry('complete').copyWith(batchId: 'batch', outgoingStatus: 'finishedWithErrors', outgoingFileStatus: 'finished');
+    final failed = _createEntry('failed').copyWith(batchId: 'batch', outgoingStatus: 'finishedWithErrors', outgoingFileStatus: 'failed');
+    await service.dispatchAsync(AddOutgoingHistoryBatchAction([complete, failed]));
+    await service.dispatchAsync(RemoveHistoryEntryAction('complete', batchId: 'batch'));
+    await service.dispatchAsync(AddOutgoingHistoryBatchAction([complete, failed]));
+    expect(service.state, [failed]);
+
+    final time = complete.timestamp.add(const Duration(milliseconds: 1));
+    final newComplete = complete.copyWith(outgoingStatus: 'finished', timestamp: time);
+    final retried = failed.copyWith(outgoingStatus: 'finished', outgoingFileStatus: 'finished', timestamp: time);
+    await service.dispatchAsync(AddOutgoingHistoryBatchAction([newComplete, retried], retryFileIds: {retried.id}));
+    expect(service.state, [retried]);
+  });
+
+  test('cleared outgoing history retains no unchanged successful sibling in a later retry result', () async {
+    final service = ReduxNotifier.test(redux: ReceiveHistoryService(persistenceService));
+    final complete = _createEntry('complete').copyWith(batchId: 'batch', outgoingStatus: 'finishedWithErrors', outgoingFileStatus: 'finished');
+    final failed = _createEntry('failed').copyWith(batchId: 'batch', outgoingStatus: 'finishedWithErrors', outgoingFileStatus: 'failed');
+    await service.dispatchAsync(AddOutgoingHistoryBatchAction([complete, failed]));
+    await service.dispatchAsync(RemoveAllHistoryEntriesAction());
+    final time = complete.timestamp.add(const Duration(milliseconds: 1));
+    final newComplete = complete.copyWith(outgoingStatus: 'finished', timestamp: time);
+    final retried = failed.copyWith(outgoingStatus: 'finished', outgoingFileStatus: 'finished', timestamp: time);
+    await service.dispatchAsync(AddOutgoingHistoryBatchAction([newComplete, retried], retryFileIds: {retried.id}));
+    expect(service.state, [retried]);
+  });
+
+  for (final removeAll in [true, false]) {
+    test('serialized explicit removal cannot be overtaken by in-flight terminal and replay (all=$removeAll)', () async {
+      final service = ReduxNotifier.test(redux: ReceiveHistoryService(persistenceService));
+      final entry = _createEntry('old').copyWith(batchId: 'batch', outgoingStatus: 'finished', outgoingFileStatus: 'finished');
+      final started = Completer<void>();
+      final release = Completer<void>();
+      var writes = 0;
+      when(persistenceService.setReceiveHistory(any)).thenAnswer((_) async {
+        writes++;
+        if (writes == 1) {
+          started.complete();
+          await release.future;
+        }
+      });
+      final first = service.dispatchAsync(AddOutgoingHistoryBatchAction([entry]));
+      await started.future;
+      final removal = service.dispatchAsync(removeAll ? RemoveAllHistoryEntriesAction() : RemoveHistoryEntryAction(entry.id, batchId: entry.batchId));
+      final replay = service.dispatchAsync(AddOutgoingHistoryBatchAction([entry]));
+      release.complete();
+      await Future.wait([first, removal, replay]);
+      expect(service.state, isEmpty);
+      expect(writes, 2);
+    });
+  }
+  test('failed clear does not falsely suppress an exhausted outgoing receipt', () async {
+    final service = ReduxNotifier.test(redux: ReceiveHistoryService(persistenceService));
+    final result = _createEntry('result').copyWith(batchId: 'batch', outgoingStatus: 'finished', outgoingFileStatus: 'finished');
+    when(persistenceService.setReceiveHistory(any)).thenThrow(StateError('synthetic unavailable'));
+    await expectLater(service.dispatchAsync(AddOutgoingHistoryBatchAction([result])), throwsStateError);
+    await expectLater(service.dispatchAsync(RemoveAllHistoryEntriesAction()), throwsStateError);
+    when(persistenceService.setReceiveHistory(any)).thenAnswer((_) async {});
+    await service.dispatchAsync(AddOutgoingHistoryBatchAction([result]));
+    expect(service.state, [result]);
   });
   test('Should remove an entry', () async {
     final service = ReduxNotifier.test(

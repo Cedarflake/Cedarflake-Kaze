@@ -1,7 +1,5 @@
 import 'dart:convert';
 
-import 'package:collection/collection.dart';
-
 import 'package:localsend_app/model/persistence/receive_history_entry.dart';
 import 'package:localsend_app/model/state/send/send_session_state.dart';
 import 'package:localsend_app/model/state/server/receive_session_state.dart';
@@ -70,9 +68,13 @@ class ReceivedFileHistory {
 }
 
 class _PendingOutgoingReceipt {
-  _PendingOutgoingReceipt(this.sessionId, List<ReceiveHistoryEntry> entries) : entries = List.unmodifiable(entries);
+  _PendingOutgoingReceipt(this.sessionId, List<ReceiveHistoryEntry> entries, Set<String> retryFileIds, this.recordingEnabled)
+    : entries = List.unmodifiable(entries),
+      retryFileIds = Set.unmodifiable(retryFileIds);
   final String sessionId;
   final List<ReceiveHistoryEntry> entries;
+  final Set<String> retryFileIds;
+  final bool recordingEnabled;
   Future<void>? writing;
   DateTime get timestamp => entries.first.timestamp;
 }
@@ -84,15 +86,21 @@ class TransferHistoryRecorder {
   TransferHistoryRecorder({
     required this._persistIncoming,
     required this._persistOutgoing,
+    required this._recordingEnabled,
+    required this._isOutgoingSettled,
     required this._beginBatch,
     required this._progress,
   });
 
   final Future<void> Function(AddHistoryEntryAction) _persistIncoming;
-  final Future<void> Function(List<ReceiveHistoryEntry>) _persistOutgoing;
+  final Future<void> Function(AddOutgoingHistoryBatchAction) _persistOutgoing;
+  final bool Function() _recordingEnabled;
+  final bool Function(String sessionId, DateTime generation) _isOutgoingSettled;
   final void Function(String sessionId, String localBatchId) _beginBatch;
   final FileTransferNotifier Function() _progress;
   final _pendingOutgoing = <String, _PendingOutgoingReceipt>{};
+  final _lastCapturedOutgoing = <String, DateTime>{};
+  final _legacyEndTimes = <String, int>{};
 
   Future<void> recordReceived(ReceivedFileHistory history) async {
     final entry = history._entry;
@@ -119,10 +127,19 @@ class TransferHistoryRecorder {
 
   /// Immutable terminal status and per-file state are captured synchronously
   /// before any UI close or new transfer can remove the live progress.
-  Future<void> recordOutgoing(SendSessionState session) async {
+  Future<void> recordOutgoing(SendSessionState session, {Set<String> retryFileIds = const {}}) async {
     if (session.status == SessionStatus.waiting || session.status == SessionStatus.sending) return;
+    final timestamp = DateTime.fromMillisecondsSinceEpoch(
+      session.endTime ?? _legacyEndTimes.putIfAbsent(session.sessionId, () => DateTime.now().millisecondsSinceEpoch),
+      isUtc: true,
+    );
+    final lastCaptured = _lastCapturedOutgoing[session.sessionId];
+    if (lastCaptured != null && !timestamp.isAfter(lastCaptured)) {
+      final pending = _pendingOutgoing[session.sessionId];
+      if (pending != null && pending.timestamp == timestamp) await _writeOutgoing(pending);
+      return;
+    }
     final progress = _progress();
-    final timestamp = DateTime.fromMillisecondsSinceEpoch(session.endTime ?? DateTime.now().millisecondsSinceEpoch, isUtc: true);
     final entries = [
       for (final sending in session.files.values)
         ReceiveHistoryEntry(
@@ -142,17 +159,22 @@ class TransferHistoryRecorder {
     ];
     if (entries.isEmpty) return;
 
-    final existing = _pendingOutgoing[session.sessionId];
-    if (existing != null) {
-      if (existing.timestamp.isAfter(timestamp)) return;
-      if (const ListEquality<ReceiveHistoryEntry>().equals(existing.entries, entries)) {
-        // A concurrent close and terminal notification share one bounded
-        // write. A later explicit Done can retry an exhausted receipt.
-        await _writeOutgoing(existing);
-        return;
-      }
+    // Same-generation Done/retirement cannot recapture changed live progress
+    // or a now-enabled history preference. Retry only the exact old receipt.
+    bool recordingEnabled;
+    try {
+      recordingEnabled = _recordingEnabled();
+    } catch (e, st) {
+      _sendLogger.warning('Could not read history recording preference; terminal receipt suppressed', e, st);
+      recordingEnabled = false;
     }
-    final receipt = _PendingOutgoingReceipt(session.sessionId, entries);
+    _lastCapturedOutgoing[session.sessionId] = timestamp;
+    final receipt = _PendingOutgoingReceipt(
+      session.sessionId,
+      entries,
+      retryFileIds,
+      recordingEnabled,
+    );
     _pendingOutgoing[session.sessionId] = receipt;
     await _writeOutgoing(receipt);
   }
@@ -160,9 +182,26 @@ class TransferHistoryRecorder {
   /// Exhausted writes retain their exact snapshot independently of the
   /// removed live/UI session. This is in-process recovery, not a durable
   /// crash journal.
-  Set<String> get pendingOutgoingBatches => Set.unmodifiable(_pendingOutgoing.keys);
+  Set<String> get pendingOutgoingBatches {
+    _discardSettledReceipts();
+    return Set.unmodifiable(_pendingOutgoing.keys);
+  }
+
+  bool _settled(String sessionId, DateTime generation) {
+    try {
+      return _isOutgoingSettled(sessionId, generation);
+    } catch (e, st) {
+      _sendLogger.warning('Could not inspect outgoing history receipt settlement', e, st);
+      return false;
+    }
+  }
+
+  void _discardSettledReceipts() {
+    _pendingOutgoing.removeWhere((sessionId, receipt) => receipt.writing == null && _settled(sessionId, receipt.timestamp));
+  }
 
   Future<void> retryPendingOutgoing() async {
+    _discardSettledReceipts();
     for (final receipt in _pendingOutgoing.values.toList()) {
       if (identical(_pendingOutgoing[receipt.sessionId], receipt)) await _writeOutgoing(receipt);
     }
@@ -171,6 +210,10 @@ class TransferHistoryRecorder {
   Future<void> _writeOutgoing(_PendingOutgoingReceipt receipt) {
     final writing = receipt.writing;
     if (writing != null) return writing;
+    if (_settled(receipt.sessionId, receipt.timestamp)) {
+      if (identical(_pendingOutgoing[receipt.sessionId], receipt)) _pendingOutgoing.remove(receipt.sessionId);
+      return Future.value();
+    }
     final operation = _persistOutgoingReceipt(receipt);
     receipt.writing = operation;
     return operation;
@@ -178,7 +221,15 @@ class TransferHistoryRecorder {
 
   Future<void> _persistOutgoingReceipt(_PendingOutgoingReceipt receipt) async {
     try {
-      await Future<void>.sync(() => _persistOutgoing(receipt.entries));
+      await Future<void>.sync(
+        () => _persistOutgoing(
+          AddOutgoingHistoryBatchAction(
+            receipt.entries,
+            retryFileIds: receipt.retryFileIds,
+            recordingAllowedAtCapture: receipt.recordingEnabled,
+          ),
+        ),
+      );
       if (identical(_pendingOutgoing[receipt.sessionId], receipt)) _pendingOutgoing.remove(receipt.sessionId);
     } catch (e, st) {
       _sendLogger.warning('Could not save outgoing transfer history; terminal receipt retained for retry', e, st);

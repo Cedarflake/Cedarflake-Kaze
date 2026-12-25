@@ -160,6 +160,36 @@ void main() {
     expect(recorder.pendingOutgoingBatches, isEmpty);
     expect(ref.read(currentReceiveBatchProvider), isEmpty);
   });
+  test('explicit history clear discards exhausted old receipts even if Done and retry are requested later', () async {
+    final persistence = MockPersistenceService();
+    when(persistence.getReceiveHistory()).thenReturn([]);
+    when(persistence.isSaveToHistory()).thenReturn(true);
+    when(persistence.setReceiveHistory(any)).thenThrow(StateError('synthetic unavailable'));
+    final ref = RefenaContainer(overrides: [persistenceProvider.overrideWithValue(persistence)]);
+    addTearDown(ref.disposeContainer);
+    final recorder = ref.read(transferHistoryRecorderProvider);
+    final session = sendSession({'a': sending(file('a', 3))}, status: SessionStatus.finishedWithErrors);
+    final progress = ref.read(fileTransferProvider);
+    progress.setStatus(sessionId: session.sessionId, fileId: 'a', status: FileStatus.failed);
+    await recorder.recordOutgoing(session);
+    expect(recorder.pendingOutgoingBatches, {session.sessionId});
+    when(persistence.setReceiveHistory(any)).thenAnswer((_) async {});
+    await ref.redux(receiveHistoryProvider).dispatchAsync(RemoveAllHistoryEntriesAction());
+    expect(recorder.pendingOutgoingBatches, isEmpty);
+    clearInteractions(persistence);
+    await recorder.retryPendingOutgoing();
+    await recorder.recordOutgoing(session);
+    expect(recorder.pendingOutgoingBatches, isEmpty);
+    expect(ref.read(receiveHistoryProvider), isEmpty);
+    verifyNever(persistence.setReceiveHistory(any));
+
+    progress.setStatus(sessionId: session.sessionId, fileId: 'a', status: FileStatus.finished);
+    await recorder.recordOutgoing(
+      session.copyWith(status: SessionStatus.finished, endTime: session.endTime! + 1),
+      retryFileIds: {'a'},
+    );
+    expect(ref.read(receiveHistoryProvider).single.outgoingFileStatus, FileStatus.finished.name);
+  });
   test('receipt snapshot admits only successful publication and can replay exact batch idempotently', () async {
     final persistence = MockPersistenceService();
     when(persistence.getReceiveHistory()).thenReturn([]);

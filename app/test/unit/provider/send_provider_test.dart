@@ -388,87 +388,116 @@ void main() {
     expect(ref.read(sendProvider)['B'], same(newTerminal));
     expect(notices.stopped, isEmpty);
   });
-  for (final (background, transientHistoryFailure) in [(true, false), (false, false), (true, true)]) {
-    test('terminal worker success is in history before Done (background=$background, transient=$transientHistoryFailure)', () async {
-      debugDefaultTargetPlatformOverride = TargetPlatform.windows;
-      addTearDown(() => debugDefaultTargetPlatformOverride = null);
-      final client = _HttpClient();
-      final persistence = MockPersistenceService();
-      when(persistence.isSaveToHistory()).thenReturn(true);
-      var writes = 0;
-      when(persistence.setReceiveHistory(any)).thenAnswer((_) async {
-        writes++;
-        if (transientHistoryFailure && writes == 1) throw StateError('synthetic transient history error');
-      });
-      final notices = _ModeNotices();
-      final events = StreamController<HttpUploadEvent>();
-      final started = Completer<void>();
-      final ref = RefenaContainer(
-        overrides: [
-          persistenceProvider.overrideWithValue(persistence),
-          settingsProvider.overrideWithNotifier((_) => _TestSettingsService(persistence)),
-          transferNotificationsProvider.overrideWithValue(notices),
-          tvProvider.overrideWithValue(false),
-          httpProvider.overrideWithBuilder((_) => NativePeerTransport(_HttpClientCollection(client))),
-          deviceFullInfoProvider.overrideWithBuilder((_) => _createDevice(fingerprint: 'self')),
-          parentIsolateProvider.overrideWithReducer(
-            notifier: (_) => IsolateController(initialState: ParentIsolateState.initial(_SyncState())),
-            reducer: {
-              IsolateDiscoveryReportOutboundAction: null,
-              IsolateHttpUploadCancelAction: null,
-              IsolateHttpUploadFilesAction: (state) {
-                started.complete();
-                return (state, IsolateHttpUploadActionResult(taskId: 55, events: events.stream));
+  for (final (background, transientHistoryFailure, historyIntent) in [
+    (true, false, 'keep'),
+    (false, false, 'keep'),
+    (true, true, 'keep'),
+    (false, false, 'clear'),
+    (false, false, 'delete-last'),
+    (false, false, 'disabled'),
+  ]) {
+    test(
+      'terminal worker success is in history before Done (background=$background, transient=$transientHistoryFailure, history=$historyIntent)',
+      () async {
+        debugDefaultTargetPlatformOverride = TargetPlatform.windows;
+        addTearDown(() => debugDefaultTargetPlatformOverride = null);
+        final client = _HttpClient();
+        final persistence = MockPersistenceService();
+        when(persistence.isSaveToHistory()).thenReturn(historyIntent != 'disabled');
+        var writes = 0;
+        when(persistence.setReceiveHistory(any)).thenAnswer((_) async {
+          writes++;
+          if (transientHistoryFailure && writes == 1) throw StateError('synthetic transient history error');
+        });
+        final notices = _ModeNotices();
+        final events = StreamController<HttpUploadEvent>();
+        final started = Completer<void>();
+        final ref = RefenaContainer(
+          overrides: [
+            persistenceProvider.overrideWithValue(persistence),
+            settingsProvider.overrideWithNotifier((_) => _TestSettingsService(persistence)),
+            transferNotificationsProvider.overrideWithValue(notices),
+            tvProvider.overrideWithValue(false),
+            httpProvider.overrideWithBuilder((_) => NativePeerTransport(_HttpClientCollection(client))),
+            deviceFullInfoProvider.overrideWithBuilder((_) => _createDevice(fingerprint: 'self')),
+            parentIsolateProvider.overrideWithReducer(
+              notifier: (_) => IsolateController(initialState: ParentIsolateState.initial(_SyncState())),
+              reducer: {
+                IsolateDiscoveryReportOutboundAction: null,
+                IsolateHttpUploadCancelAction: null,
+                IsolateHttpUploadFilesAction: (state) {
+                  started.complete();
+                  return (state, IsolateHttpUploadActionResult(taskId: 55, events: events.stream));
+                },
               },
-            },
+            ),
+          ],
+        );
+        addTearDown(ref.disposeContainer);
+        ref.redux(selectedSendingFilesProvider).dispatch(AddMessageAction(message: 'a'));
+        final draft = ref.read(selectedSendingFilesProvider);
+        final session = ref
+            .notifier(sendProvider)
+            .startSession(
+              target: _createDevice(fingerprint: 'peer'),
+              files: draft,
+              background: background,
+            );
+        await client.prepareUploadCalled.future;
+        final id = ref.read(sendProvider).keys.single;
+        final fileId = client.payload!.files.keys.single;
+        client.prepareUploadResponse.complete(
+          PrepareUploadResult(
+            statusCode: 200,
+            response: PrepareUploadResponseDto(sessionId: 'remote', files: {fileId: 'token'}),
           ),
-        ],
-      );
-      addTearDown(ref.disposeContainer);
-      ref.redux(selectedSendingFilesProvider).dispatch(AddMessageAction(message: 'a'));
-      final draft = ref.read(selectedSendingFilesProvider);
-      final session = ref
-          .notifier(sendProvider)
-          .startSession(
-            target: _createDevice(fingerprint: 'peer'),
-            files: draft,
-            background: background,
-          );
-      await client.prepareUploadCalled.future;
-      final id = ref.read(sendProvider).keys.single;
-      final fileId = client.payload!.files.keys.single;
-      client.prepareUploadResponse.complete(
-        PrepareUploadResult(
-          statusCode: 200,
-          response: PrepareUploadResponseDto(sessionId: 'remote', files: {fileId: 'token'}),
-        ),
-      );
-      await started.future;
-      ref.redux(selectedSendingFilesProvider).dispatch(AddMessageAction(message: 'newer draft', replace: true));
-      events.add(HttpUploadFileStartedEvent(fileId: fileId));
-      events.add(HttpUploadFileFinishedEvent(fileId: fileId));
-      await events.close();
-      await session;
-      await Future<void>.delayed(const Duration(milliseconds: 220));
-      final history = ref.read(receiveHistoryProvider);
-      expect(history, hasLength(1));
-      expect(history.single.batchId, id);
-      expect(history.single.id, fileId);
-      expect(history.single.outgoingStatus, 'finished');
-      expect(history.single.outgoingFileStatus, 'finished');
-      expect(writes, transientHistoryFailure ? 2 : 1);
-      if (background) {
-        expect(ref.read(sendProvider), isEmpty);
-      } else {
-        expect(ref.read(sendProvider)[id]?.status, SessionStatus.finished);
-        expect(history.single.timestamp.millisecondsSinceEpoch, ref.read(sendProvider)[id]?.endTime);
-        ref.notifier(sendProvider).closeSession(id);
-        await Future<void>.delayed(Duration.zero);
-        expect(ref.read(receiveHistoryProvider), history);
-        expect(writes, 1);
-      }
-      expect(utf8.decode(ref.read(selectedSendingFilesProvider).single.bytes!), 'newer draft');
-    });
+        );
+        await started.future;
+        ref.redux(selectedSendingFilesProvider).dispatch(AddMessageAction(message: 'newer draft', replace: true));
+        events.add(HttpUploadFileStartedEvent(fileId: fileId));
+        events.add(HttpUploadFileFinishedEvent(fileId: fileId));
+        await events.close();
+        await session;
+        await Future<void>.delayed(const Duration(milliseconds: 220));
+        final history = ref.read(receiveHistoryProvider);
+        if (historyIntent == 'disabled') {
+          expect(history, isEmpty);
+          expect(writes, 0);
+          when(persistence.isSaveToHistory()).thenReturn(true);
+          ref.notifier(sendProvider).closeSession(id);
+          await Future<void>.delayed(Duration.zero);
+          expect(ref.read(receiveHistoryProvider), isEmpty);
+          expect(writes, 0);
+          expect(utf8.decode(ref.read(selectedSendingFilesProvider).single.bytes!), 'newer draft');
+          return;
+        }
+        expect(history, hasLength(1));
+        expect(history.single.batchId, id);
+        expect(history.single.id, fileId);
+        expect(history.single.outgoingStatus, 'finished');
+        expect(history.single.outgoingFileStatus, 'finished');
+        expect(writes, transientHistoryFailure ? 2 : 1);
+        if (background) {
+          expect(ref.read(sendProvider), isEmpty);
+        } else {
+          expect(ref.read(sendProvider)[id]?.status, SessionStatus.finished);
+          expect(history.single.timestamp.millisecondsSinceEpoch, ref.read(sendProvider)[id]?.endTime);
+          if (historyIntent == 'clear') {
+            await ref.redux(receiveHistoryProvider).dispatchAsync(RemoveAllHistoryEntriesAction());
+          } else if (historyIntent == 'delete-last') {
+            await ref.redux(receiveHistoryProvider).dispatchAsync(RemoveHistoryEntryAction(fileId, batchId: id));
+          }
+          final beforeDone = ref.read(receiveHistoryProvider);
+          final writesBeforeDone = writes;
+          ref.notifier(sendProvider).closeSession(id);
+          await Future<void>.delayed(Duration.zero);
+          expect(ref.read(receiveHistoryProvider), beforeDone);
+          expect(writes, writesBeforeDone);
+          if (historyIntent != 'keep') expect(beforeDone, isEmpty);
+        }
+        expect(utf8.decode(ref.read(selectedSendingFilesProvider).single.bytes!), 'newer draft');
+      },
+    );
   }
   for (final (code, expectedSession, expectedFile) in [
     (403, SessionStatus.declined, FileStatus.skipped),
@@ -713,6 +742,102 @@ void main() {
     expect(delivered, [id]); // accepted transfer delivered, not the skipped file.
     expect(client.canceledSessions, isEmpty);
   });
+  for (final historyIntent in ['clear', 'delete-complete', 'disabled']) {
+    test('real outgoing retry records only the new retry result after $historyIntent', () async {
+      debugDefaultTargetPlatformOverride = TargetPlatform.windows;
+      addTearDown(() => debugDefaultTargetPlatformOverride = null);
+      final client = _HttpClient();
+      final persistence = MockPersistenceService();
+      when(persistence.isSaveToHistory()).thenReturn(historyIntent != 'disabled');
+      final notices = _ModeNotices();
+      late String completeId;
+      late String retryId;
+      var queued = 0;
+      final ref = RefenaContainer(
+        overrides: [
+          persistenceProvider.overrideWithValue(persistence),
+          settingsProvider.overrideWithNotifier((_) => _TestSettingsService(persistence)),
+          transferNotificationsProvider.overrideWithValue(notices),
+          tvProvider.overrideWithValue(false),
+          httpProvider.overrideWithBuilder((_) => NativePeerTransport(_HttpClientCollection(client))),
+          deviceFullInfoProvider.overrideWithBuilder((_) => _createDevice(fingerprint: 'self')),
+          parentIsolateProvider.overrideWithReducer(
+            notifier: (_) => IsolateController(initialState: ParentIsolateState.initial(_SyncState())),
+            reducer: {
+              IsolateDiscoveryReportOutboundAction: null,
+              IsolateHttpUploadCancelAction: null,
+              IsolateHttpUploadFilesAction: (state) {
+                queued++;
+                return (
+                  state,
+                  IsolateHttpUploadActionResult(
+                    taskId: 71 + queued,
+                    events: Stream<HttpUploadEvent>.fromIterable([
+                      if (queued == 1) ...[
+                        HttpUploadFileStartedEvent(fileId: completeId),
+                        HttpUploadFileFinishedEvent(fileId: completeId),
+                      ],
+                      HttpUploadFileStartedEvent(fileId: retryId),
+                      if (queued == 1)
+                        HttpUploadFileFailedEvent(fileId: retryId, error: 'synthetic local source error')
+                      else
+                        HttpUploadFileFinishedEvent(fileId: retryId),
+                    ]),
+                  ),
+                );
+              },
+            },
+          ),
+        ],
+      );
+      addTearDown(ref.disposeContainer);
+      ref.redux(selectedSendingFilesProvider).dispatch(AddBinaryAction(bytes: Uint8List.fromList([1]), fileType: FileType.other, fileName: 'a.bin'));
+      ref.redux(selectedSendingFilesProvider).dispatch(AddBinaryAction(bytes: Uint8List.fromList([2]), fileType: FileType.other, fileName: 'b.bin'));
+      final sender = ref.notifier(sendProvider);
+      final sending = sender.startSession(
+        target: _createDevice(fingerprint: 'peer'),
+        files: ref.read(selectedSendingFilesProvider),
+        background: false,
+      );
+      await client.prepareUploadCalled.future;
+      final id = ref.read(sendProvider).keys.single;
+      final ids = client.payload!.files.keys.toList();
+      completeId = ids.first;
+      retryId = ids.last;
+      client.prepareUploadResponse.complete(
+        PrepareUploadResult(
+          statusCode: 200,
+          response: PrepareUploadResponseDto(sessionId: 'remote', files: {completeId: 'token-a', retryId: 'token-b'}),
+        ),
+      );
+      await sending;
+      await Future<void>.delayed(Duration.zero);
+      final beforeRetry = ref.read(sendProvider)[id]!;
+      expect(beforeRetry.status, SessionStatus.finishedWithErrors);
+      if (historyIntent == 'clear') {
+        expect(ref.read(receiveHistoryProvider), hasLength(2));
+        await ref.redux(receiveHistoryProvider).dispatchAsync(RemoveAllHistoryEntriesAction());
+      } else if (historyIntent == 'delete-complete') {
+        expect(ref.read(receiveHistoryProvider), hasLength(2));
+        await ref.redux(receiveHistoryProvider).dispatchAsync(RemoveHistoryEntryAction(completeId, batchId: id));
+      } else {
+        expect(ref.read(receiveHistoryProvider), isEmpty);
+        when(persistence.isSaveToHistory()).thenReturn(true);
+      }
+      await sender.sendFile(sessionId: id, file: beforeRetry.files[retryId]!, isRetry: true);
+      await Future<void>.delayed(Duration.zero);
+      expect(queued, 2);
+      expect(ref.read(sendProvider)[id]?.status, SessionStatus.finished);
+      expect(ref.read(sendProvider)[id]!.endTime!, greaterThan(beforeRetry.endTime!));
+      final history = ref.read(receiveHistoryProvider);
+      expect(history.map((entry) => entry.id), [retryId]);
+      expect(history.single.outgoingFileStatus, 'finished');
+      ref.redux(selectedSendingFilesProvider).dispatch(AddMessageAction(message: 'newer', replace: true));
+      sender.closeSession(id);
+      await Future<void>.delayed(Duration.zero);
+      expect(ref.read(receiveHistoryProvider), history);
+    });
+  }
   test('a foreground send can finish in place without clearing a replacement draft or incoming progress', () async {
     final client = _HttpClient();
     final ref = RefenaContainer(
