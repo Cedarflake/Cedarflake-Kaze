@@ -1,0 +1,175 @@
+import 'dart:io';
+
+import 'package:flutter/services.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:localsend_app/feature/selection/restore_camera_selection.dart';
+import 'package:localsend_app/provider/selection/selected_sending_files_provider.dart';
+import 'package:localsend_app/util/native/file_picker.dart';
+import 'package:localsend_app/util/native/open_file.dart';
+import 'package:localsend_app/util/native/storage_permission.dart';
+import 'package:localsend_isolates/model/file_type.dart';
+import 'package:localsend_isolates/rust/api/model.dart' as rust;
+import 'package:localsend_isolates/rust/frb_generated.dart';
+import 'package:refena_flutter/refena_flutter.dart';
+
+class _Metadata extends Fake implements RustLibApi {
+  @override
+  Future<rust.FileMetadata?> crateApiMetadataReadFileMetadata({required String path}) async => null;
+}
+
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+  final messenger = TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+  const documents = MethodChannel('org.localsend.localsend_app/localsend');
+  const pasteboard = MethodChannel('pasteboard');
+  const camera = MethodChannel('plugins.flutter.io/image_picker');
+  const opener = MethodChannel('open_file');
+  const permissions = MethodChannel('flutter.baseflow.com/permissions/methods');
+
+  setUpAll(() => RustLib.initMock(api: _Metadata()));
+  tearDown(() {
+    for (final channel in [documents, pasteboard, camera, opener, permissions, SystemChannels.platform]) {
+      messenger.setMockMethodCallHandler(channel, null);
+    }
+  });
+
+  test('picker cancellation and failure are typed without choosing presentation text', () async {
+    for (final (code, expected) in [
+      ('CANCELED', NativePickerFailure.cancelled),
+      ('BUSY', NativePickerFailure.busy),
+      ('PICKER_FAILED', NativePickerFailure.pickerFailed),
+      ('permission_denied', NativePickerFailure.other),
+      ('provider_unavailable', NativePickerFailure.other),
+    ]) {
+      messenger.setMockMethodCallHandler(documents, (call) async {
+        expect(call.method, 'pickFiles');
+        expect(call.arguments, {'mimeType': 'audio/*'});
+        throw PlatformException(code: code);
+      });
+      await expectLater(
+        pickAndroidDocumentUris(mimeType: 'audio/*'),
+        throwsA(isA<PlatformException>().having(classifyPickerFailure, 'failure', expected)),
+      );
+    }
+    expect(classifyPickerFailure(StateError('unavailable')), NativePickerFailure.other);
+    messenger.setMockMethodCallHandler(documents, (call) async => null);
+    expect(await pickAndroidDocumentUris(mimeType: '*/*'), isNull);
+  });
+
+  test('image and video selection preserve host channel and source', () async {
+    final calls = <MethodCall>[];
+    messenger.setMockMethodCallHandler(documents, (call) async {
+      calls.add(call);
+      return ['content://fixture/photos/1'];
+    });
+    for (final source in VisualMedia.values) {
+      expect(await pickAndroidDocumentUris(mimeType: '*/*', visualMedia: source), ['content://fixture/photos/1']);
+    }
+    expect(calls.map((call) => call.method), List.filled(3, 'pickVisualMedia'));
+    expect(calls.map((call) => call.arguments), VisualMedia.values.map((source) => source.name));
+  });
+
+  test('clipboard gives text priority and distinguishes files from empty without accessing the host clipboard', () async {
+    String? text = 'synthetic text';
+    final attempted = <String>[];
+    List<String> files = ['fixture.txt'];
+    messenger.setMockMethodCallHandler(SystemChannels.platform, (call) async {
+      expect(call.method, 'Clipboard.getData');
+      return text == null ? null : {'text': text};
+    });
+    messenger.setMockMethodCallHandler(pasteboard, (call) async {
+      attempted.add(call.method);
+      if (call.method == 'image') return null;
+      expect(call.method, 'files');
+      return files;
+    });
+    final first = await readClipboardSelection();
+    expect(first, isA<ClipboardTextSelection>().having((value) => value.text, 'text', text));
+    expect(attempted, isEmpty);
+    text = null;
+    final second = await readClipboardSelection();
+    expect(second, isA<ClipboardFileSelection>().having((value) => value.files.single.path, 'file', 'fixture.txt'));
+    expect(attempted, ['image', 'files']);
+    files = [];
+    expect(await readClipboardSelection(), isA<EmptyClipboardSelection>());
+  });
+
+  test('clipboard image uses typed bytes before files using only synthetic fixture', () async {
+    final dir = await Directory.systemTemp.createTemp('kaze-clipboard-fixture-');
+    final file = File('${dir.path}${Platform.pathSeparator}fixture.png');
+    final image = Uint8List.fromList([137, 80, 78, 71, 13, 10, 26, 10, 1]);
+    await file.writeAsBytes(image);
+    addTearDown(() async {
+      if (await file.exists()) await file.delete();
+      await dir.delete();
+    });
+    messenger.setMockMethodCallHandler(SystemChannels.platform, (call) async => null);
+    messenger.setMockMethodCallHandler(pasteboard, (call) async {
+      expect(call.method, 'image');
+      return Platform.isWindows ? file.path : image;
+    });
+    final result = await readClipboardSelection();
+    expect(
+      result,
+      isA<ClipboardImageSelection>().having((value) => value.bytes, 'bytes', image).having((value) => value.fileName, 'name', endsWith('.png')),
+    );
+  });
+
+  test('lost camera data restores a file into the selection without a page', () async {
+    final dir = await Directory.systemTemp.createTemp('kaze-camera-fixture-');
+    final file = await File('${dir.path}${Platform.pathSeparator}photo.png').writeAsBytes([1, 2, 3]);
+    addTearDown(() async {
+      await file.delete();
+      await dir.delete();
+    });
+    final ref = RefenaContainer();
+    addTearDown(ref.disposeContainer);
+    final original = ref.read(selectedSendingFilesProvider);
+    messenger.setMockMethodCallHandler(camera, (call) async {
+      expect(call.method, 'retrieve');
+      return {
+        'type': 'image',
+        'path': file.path,
+        'pathList': [file.path],
+      };
+    });
+    expect(await restoreCameraSelection(ref), true);
+    expect(ref.read(selectedSendingFilesProvider).single.path, file.path);
+    expect(ref.read(selectedSendingFilesProvider).single.size, 3);
+    expect(original, isEmpty);
+    messenger.setMockMethodCallHandler(camera, (call) async => null);
+    expect(await restoreCameraSelection(ref), false);
+    expect(ref.read(selectedSendingFilesProvider).length, 1);
+    messenger.setMockMethodCallHandler(camera, (call) async => throw PlatformException(code: 'unavailable'));
+    expect(await restoreCameraSelection(ref), false);
+    expect(ref.read(selectedSendingFilesProvider).length, 1);
+  });
+
+  test('file open results are typed for local files, revoked content URI and successful content URI', () async {
+    messenger.setMockMethodCallHandler(opener, (call) async {
+      expect(call.arguments['file_path'], 'fixture.pdf');
+      return '{"type":0,"message":"done"}';
+    });
+    expect(await openStoredFile(FileType.other, 'fixture.pdf'), FileOpenOutcome.opened);
+    messenger.setMockMethodCallHandler(opener, (call) async => '{"type":-2,"message":"missing"}');
+    expect(await openStoredFile(FileType.other, 'fixture.pdf'), FileOpenOutcome.unavailable);
+    const uri = 'content://fixture/documents/1';
+    messenger.setMockMethodCallHandler(documents, (call) async {
+      expect(call.method, 'openContentUri');
+      expect(call.arguments, {'uri': uri});
+      return null;
+    });
+    expect(await openStoredFile(FileType.other, uri), FileOpenOutcome.opened);
+    messenger.setMockMethodCallHandler(documents, (call) async => throw PlatformException(code: 'missing'));
+    expect(await openStoredFile(FileType.other, uri), FileOpenOutcome.unavailable);
+  });
+
+  test('legacy permission adapter reports the host result without presentation', () async {
+    messenger.setMockMethodCallHandler(permissions, (call) async {
+      expect(call.method, 'requestPermissions');
+      final id = (call.arguments as List).single as int;
+      return {id: 0};
+    });
+    expect((await requestLegacyStoragePermission()).name, 'denied');
+  });
+}

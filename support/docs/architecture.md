@@ -86,6 +86,15 @@ mappers mirror their sources; never hand-edit them to relocate an API.
   the page does not classify files or enumerate directories. Host diagnostics
   and command execution are called through native adapters; the presentation
   still displays the user's chosen troubleshoot operation before running it.
+- [Native file selection](../../app/lib/util/native/file_picker.dart) owns plugin
+  calls, clipboard precedence, file conversion and typed picker failures;
+  [file-picker presentation](../../app/lib/util/ui/file_picker.dart) chooses
+  dialogs, labels, loading feedback and selection replacement. Lost camera
+  data restores through the [selection use case](../../app/lib/feature/selection/restore_camera_selection.dart),
+  not a page. [File opening](../../app/lib/util/native/open_file.dart) reports a
+  typed path/content-URI result; [opener presentation](../../app/lib/util/ui/open_file.dart)
+  maps an unavailable result to the existing dialog. Permission requests are
+  native operations; the transfer workflow decides when they are needed.
 - The [HTTP isolate contract](../../packages/localsend_isolates/lib/src/isolate/dto/http_server_contract.dart)
   contains only commands, events and immutable receipt metadata. Parent actions
   consume the contract without importing the child execution entry point.
@@ -123,8 +132,8 @@ mappers mirror their sources; never hand-edit them to relocate an API.
 
 Review actual dependencies before moving a responsibility. Address registration,
 device-log queries, dropped selection and native runtime diagnostics now have
-explicit boundaries; continue separating the native picker and file opener's
-platform operations from user-facing dialogs.
+explicit boundaries, including the picker and opener's native operations separate
+from user-facing dialogs.
 The communication contract and storage split must precede integration of a
 persistent crash journal; journal recovery must use exactly the same target
 ownership model. The v2 receive runtime is now separate from HTTP ingress/response

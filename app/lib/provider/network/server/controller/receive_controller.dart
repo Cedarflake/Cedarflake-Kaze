@@ -24,6 +24,7 @@ import 'package:localsend_app/provider/settings_provider.dart';
 import 'package:localsend_app/provider/tv_provider.dart';
 import 'package:localsend_app/util/native/directories.dart';
 import 'package:localsend_app/util/native/platform_check.dart';
+import 'package:localsend_app/util/native/storage_permission.dart';
 import 'package:localsend_app/util/native/tray_helper.dart';
 import 'package:localsend_isolates/isolate.dart';
 import 'package:localsend_isolates/model/device.dart';
@@ -33,7 +34,6 @@ import 'package:localsend_isolates/rust/api/server.dart' show SessionEndReasonV2
 import 'package:localsend_isolates/util/rust.dart';
 import 'package:localsend_isolates/util/transfer_notification.dart';
 import 'package:logging/logging.dart';
-import 'package:permission_handler/permission_handler.dart';
 import 'package:refena_flutter/refena_flutter.dart';
 import 'package:uuid/uuid.dart';
 
@@ -654,7 +654,7 @@ class ReceiveController {
     final androidSdkInt = server.ref.read(deviceInfoProvider).androidSdkInt;
     if (checkPlatform([TargetPlatform.android]) && androidSdkInt != null && androidSdkInt < 29) {
       try {
-        final result = await Permission.storage.request();
+        final result = await requestLegacyStoragePermission();
         _logger.info('storage permission: $result');
       } catch (e) {
         _logger.warning('Could not request storage permission', e);

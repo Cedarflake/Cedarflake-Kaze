@@ -2,20 +2,15 @@
 import 'package:flutter/services.dart';
 import 'package:localsend_app/util/native/channel/android_channel.dart' as android_channel;
 import 'package:localsend_app/util/native/platform_check.dart';
-import 'package:localsend_app/widget/dialogs/cannot_open_file_dialog.dart';
 import 'package:localsend_isolates/model/file_type.dart';
-import 'package:material_ui/material_ui.dart';
 import 'package:open_file/open_file.dart';
 import 'package:permission_handler/permission_handler.dart';
 
-/// Opens the selected file which is stored on the device.
-Future<void> openFile(
-  BuildContext context,
-  FileType fileType,
-  String filePath, {
-  required String fileName,
-  Future<void> Function()? onDeleteTap,
-}) async {
+enum FileOpenOutcome { opened, unavailable }
+
+/// Ask the host to open a stored file. The presentation may report an
+/// unavailable result, but no widget or dialog is involved at this layer.
+Future<FileOpenOutcome> openStoredFile(FileType fileType, String filePath) async {
   final isContentUri = filePath.startsWith('content://');
   if ((fileType == FileType.apk || filePath.toLowerCase().endsWith('.apk')) && checkPlatform([TargetPlatform.android])) {
     await Permission.requestInstallPackages.request();
@@ -24,15 +19,12 @@ Future<void> openFile(
   try {
     if (isContentUri) {
       await android_channel.openContentUri(uri: filePath);
-      return;
+      return FileOpenOutcome.opened;
     }
     final result = await OpenFile.open(filePath);
-    if (result.type == ResultType.done) return;
+    if (result.type == ResultType.done) return FileOpenOutcome.opened;
   } on PlatformException {
     // A document provider can revoke access after the receipt was saved.
   }
-
-  if (context.mounted) {
-    await CannotOpenFileDialog.open(context, isContentUri ? fileName : filePath, onDeleteTap);
-  }
+  return FileOpenOutcome.unavailable;
 }

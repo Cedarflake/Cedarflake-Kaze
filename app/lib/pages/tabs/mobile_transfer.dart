@@ -21,7 +21,7 @@ import 'package:localsend_app/provider/selection/selected_sending_files_provider
 import 'package:localsend_app/util/favorites.dart';
 import 'package:localsend_app/util/message_preview.dart';
 import 'package:localsend_app/util/native/channel/android_channel.dart' show AndroidShare;
-import 'package:localsend_app/util/native/file_picker.dart';
+import 'package:localsend_app/util/ui/file_picker.dart';
 import 'package:localsend_app/util/ui/snackbar.dart';
 import 'package:localsend_app/widget/animations/kaze_motion.dart';
 import 'package:localsend_app/widget/dialogs/address_input_dialog.dart';

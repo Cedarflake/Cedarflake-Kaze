@@ -1,4 +1,4 @@
-import 'package:localsend_app/util/native/file_picker.dart';
+import 'package:localsend_app/util/ui/file_picker.dart';
 import 'package:material_symbols_icons/symbols.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as p;
