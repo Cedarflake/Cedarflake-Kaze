@@ -5,7 +5,7 @@ import 'package:localsend_app/provider/network/server/controller/receive_control
 import 'package:localsend_app/provider/network/server/server_utils.dart';
 import 'package:localsend_app/provider/persistence_provider.dart';
 import 'package:localsend_app/provider/receive_history_provider.dart';
-import 'package:localsend_app/service/transfer/transfer_history_recorder.dart';
+import 'package:localsend_app/provider/transfer_services_provider.dart';
 import 'package:localsend_isolates/isolate.dart';
 import 'package:localsend_isolates/model/device.dart';
 import 'package:localsend_isolates/model/file_type.dart';
@@ -119,7 +119,7 @@ void main() {
     );
     ref.notifier(currentReceiveBatchProvider).beginSession(sessionId: 'session-a', localBatchId: 'batch-a');
     await receiver.onFileUploadResult(receipt('session-a', 'batch-a', 'original-a.png'));
-    await recordInlineReceivedMessage(ref, sessionId: 'message-b', message: 'hello', senderAlias: 'B');
+    await ref.read(transferHistoryRecorderProvider).recordInlineMessage(sessionId: 'message-b', message: 'hello', senderAlias: 'B');
     final message = ref.read(currentReceiveBatchProvider).single;
     expect(message.isMessage, true);
     expect(message.fileName, 'hello');
@@ -149,7 +149,7 @@ void main() {
     await receiver.onFileUploadResult(receipt('session-a', 'batch-a', 'original-a.png'));
     final previous = ref.read(currentReceiveBatchProvider).single;
     when(persistence.setReceiveHistory(any)).thenThrow(StateError('storage unavailable'));
-    await recordInlineReceivedMessage(ref, sessionId: 'message-b', message: 'received', senderAlias: 'B');
+    await ref.read(transferHistoryRecorderProvider).recordInlineMessage(sessionId: 'message-b', message: 'received', senderAlias: 'B');
     verify(persistence.setReceiveHistory(any)).called(4);
     when(persistence.setReceiveHistory(any)).thenAnswer((_) async {});
     await receiver.onFileUploadResult(receipt('session-a', 'batch-a', 'late-a.png'));

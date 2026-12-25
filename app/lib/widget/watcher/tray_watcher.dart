@@ -1,5 +1,5 @@
 import 'package:collection/collection.dart';
-import 'package:localsend_app/service/window/tray_window_controller.dart';
+import 'package:localsend_app/feature/window/tray_window_controller.dart';
 import 'package:localsend_app/util/native/exit_helper.dart';
 import 'package:localsend_app/util/native/platform_check.dart';
 import 'package:localsend_app/util/native/tray_helper.dart';

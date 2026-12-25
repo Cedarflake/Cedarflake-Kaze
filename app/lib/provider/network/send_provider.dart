@@ -15,10 +15,9 @@ import 'package:localsend_app/provider/http_provider.dart';
 import 'package:localsend_app/provider/selection/desktop_recipient_provider.dart';
 import 'package:localsend_app/provider/selection/selected_sending_files_provider.dart';
 import 'package:localsend_app/provider/settings_provider.dart';
+import 'package:localsend_app/provider/transfer_services_provider.dart';
 import 'package:localsend_app/provider/transport_provider.dart';
 import 'package:localsend_app/provider/tv_provider.dart';
-import 'package:localsend_app/service/transfer/transfer_history_recorder.dart';
-import 'package:localsend_app/service/transfer/transfer_progress_reporter.dart';
 import 'package:localsend_app/util/message_preview.dart';
 import 'package:localsend_app/util/native/platform_check.dart';
 import 'package:localsend_app/util/upload_watchdog.dart';
@@ -29,7 +28,6 @@ import 'package:localsend_isolates/model/file_type.dart';
 import 'package:localsend_isolates/model/session_status.dart';
 import 'package:localsend_isolates/upload_events.dart';
 import 'package:localsend_isolates/util/sleep.dart';
-import 'package:localsend_isolates/util/transfer_notification.dart';
 import 'package:logging/logging.dart';
 import 'package:refena_flutter/refena_flutter.dart';
 import 'package:uuid/uuid.dart';
@@ -466,7 +464,7 @@ class SendNotifier extends Notifier<Map<String, SendSessionState>> {
     // Keep the process alive for the whole transfer. Started here, while the app is still in the
     // foreground, because Android 12+ rejects starting a foreground service from the background.
     try {
-      TransferNotification.start(sessionId: sessionId, receiving: false);
+      ref.read(transferNotificationsProvider).start(sessionId: sessionId, receiving: false);
     } catch (e, st) {
       _logger.warning('Could not start transfer notification', e, st);
     }
@@ -519,7 +517,7 @@ class SendNotifier extends Notifier<Map<String, SendSessionState>> {
     }
 
     // The transfer is over, the process no longer needs to be kept alive for it.
-    TransferNotification.stop(sessionId);
+    ref.read(transferNotificationsProvider).stop(sessionId);
 
     if (state[sessionId]!.status != SessionStatus.sending) {
       _logger.info('Transfer was canceled.');
@@ -686,7 +684,7 @@ class SendNotifier extends Notifier<Map<String, SendSessionState>> {
                   fileId: event.fileId,
                   progress: event.progress,
                 );
-            reportSendProgress(ref, state[sessionId]);
+            ref.read(transferProgressReporterProvider).reportSend(state[sessionId]);
           case HttpUploadFileFinishedEvent():
             // set progress to 100% when successfully finished
             ref
@@ -696,7 +694,7 @@ class SendNotifier extends Notifier<Map<String, SendSessionState>> {
                   fileId: event.fileId,
                   progress: 1,
                 );
-            reportSendProgress(ref, state[sessionId]);
+            ref.read(transferProgressReporterProvider).reportSend(state[sessionId]);
             ref.notifier(fileTransferProvider).setStatus(sessionId: sessionId, fileId: event.fileId, status: FileStatus.finished);
           case HttpUploadReceiverCanceledEvent():
             _logger.info('Receiver cancelled the active upload through its HTTP response.');
@@ -820,7 +818,7 @@ class SendNotifier extends Notifier<Map<String, SendSessionState>> {
       return;
     }
     _markCanceled(sessionState, SessionStatus.canceledByReceiver);
-    TransferNotification.stop(sessionId);
+    ref.read(transferNotificationsProvider).stop(sessionId);
     _cancelRunningRequests(sessionState);
   }
 
@@ -875,10 +873,10 @@ class SendNotifier extends Notifier<Map<String, SendSessionState>> {
     if (sessionState == null) {
       return;
     }
-    TransferNotification.stop(sessionId);
+    ref.read(transferNotificationsProvider).stop(sessionId);
     _hashCancelTokens.remove(sessionId)?.cancel();
     _prepareUploadCancelTokens.remove(sessionId)?.cancel();
-    unawaited(recordOutgoingHistory(ref, sessionState));
+    unawaited(ref.read(transferHistoryRecorderProvider).recordOutgoing(sessionState));
     state = state.removeSession(ref, sessionId);
     final draft = _drafts.remove(sessionId);
     if (!sessionState.background &&
@@ -891,7 +889,7 @@ class SendNotifier extends Notifier<Map<String, SendSessionState>> {
 
   void clearAllSessions() {
     for (final sessionId in state.keys) {
-      TransferNotification.stop(sessionId);
+      ref.read(transferNotificationsProvider).stop(sessionId);
     }
     for (final cancelToken in _hashCancelTokens.values) {
       cancelToken.cancel();

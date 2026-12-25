@@ -2,6 +2,8 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 import 'package:localsend_app/feature/selection/restore_camera_selection.dart';
+import 'package:localsend_app/feature/window/tray_window_controller.dart';
+import 'package:localsend_app/feature/workspace/cache_maintenance.dart';
 import 'package:localsend_app/model/cross_file.dart';
 import 'package:localsend_app/model/workspace/home_tab.dart';
 import 'package:localsend_app/provider/app_arguments_provider.dart';
@@ -10,8 +12,6 @@ import 'package:localsend_app/provider/network/server/server_provider.dart';
 import 'package:localsend_app/provider/selection/selected_sending_files_provider.dart';
 import 'package:localsend_app/provider/tv_provider.dart';
 import 'package:localsend_app/provider/workspace_provider.dart';
-import 'package:localsend_app/service/window/tray_window_controller.dart';
-import 'package:localsend_app/util/native/cache_helper.dart';
 import 'package:localsend_app/util/native/channel/android_channel.dart';
 import 'package:localsend_app/util/native/cross_file_converters.dart';
 import 'package:localsend_app/util/native/macos_channel.dart';

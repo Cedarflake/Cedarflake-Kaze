@@ -1,10 +1,9 @@
 import 'package:localsend_app/model/state/send/send_session_state.dart';
 import 'package:localsend_app/model/state/server/receive_session_state.dart';
+import 'package:localsend_app/model/transfer_notifications.dart';
 import 'package:localsend_app/provider/file_transfer_provider.dart';
 import 'package:localsend_isolates/model/dto/file_dto.dart';
 import 'package:localsend_isolates/model/file_status.dart';
-import 'package:localsend_isolates/util/transfer_notification.dart';
-import 'package:refena_flutter/refena_flutter.dart';
 
 typedef TransferProgress = ({int currentBytes, int totalBytes});
 
@@ -39,24 +38,34 @@ TransferProgress _measureProgress(Iterable<FileDto> acceptedFiles, String sessio
   return (currentBytes: currentBytes, totalBytes: totalBytes);
 }
 
-void reportSendProgress(Ref ref, SendSessionState? session) {
-  // Progress events arrive several times per second per file. Avoid walking
-  // every file for updates the native notification would throttle away.
-  if (!TransferNotification.shouldUpdate || session == null) return;
-  _report(session.sessionId, session, measureSendProgress(session, ref.read(fileTransferProvider)));
-}
+/// Application-only measurement and report orchestration. The native
+/// notification owns throttling and aggregate service lifetime.
+class TransferProgressReporter {
+  TransferProgressReporter({required this._progress, required this._notifications});
 
-void reportReceiveProgress(Ref ref, ReceiveSessionState session) {
-  if (!TransferNotification.shouldUpdate) return;
-  _report(session.sessionId, session, measureReceiveProgress(session, ref.read(fileTransferProvider)));
-}
+  final FileTransferNotifier Function() _progress;
+  final TransferNotifications Function() _notifications;
 
-void _report(String sessionId, SessionState session, TransferProgress progress) {
-  TransferNotification.update(
-    sessionId: sessionId,
-    currentBytes: progress.currentBytes,
-    totalBytes: progress.totalBytes,
-    startTime: session.startTime,
-    endTime: session.endTime,
-  );
+  void reportSend(SendSessionState? session) {
+    // Avoid walking every file when the native notification will throttle it.
+    final notifications = _notifications();
+    if (!notifications.shouldUpdate || session == null) return;
+    _report(notifications, session.sessionId, session, measureSendProgress(session, _progress()));
+  }
+
+  void reportReceive(ReceiveSessionState session) {
+    final notifications = _notifications();
+    if (!notifications.shouldUpdate) return;
+    _report(notifications, session.sessionId, session, measureReceiveProgress(session, _progress()));
+  }
+
+  void _report(TransferNotifications notifications, String sessionId, SessionState session, TransferProgress progress) {
+    notifications.update(
+      sessionId: sessionId,
+      currentBytes: progress.currentBytes,
+      totalBytes: progress.totalBytes,
+      startTime: session.startTime,
+      endTime: session.endTime,
+    );
+  }
 }

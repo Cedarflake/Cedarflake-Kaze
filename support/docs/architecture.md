@@ -110,6 +110,17 @@ or real application settings.
 
 ### Transfer boundaries
 
+- [Transfer history](../../app/lib/feature/transfer/transfer_history_recorder.dart)
+  receives explicit incoming/outgoing history commands and batch/progress
+  callbacks from the application binding. It snapshots terminal state before
+  retirement, records immutable late receipts by their own batch, and never
+  changes the transfer result when persistence fails. Native presentation
+  progress is measured in the [application reporter](../../app/lib/feature/transfer/transfer_progress_reporter.dart)
+  and sent through a [notification port](../../app/lib/model/transfer_notifications.dart);
+  the platform adapter retains the existing service throttle and aggregate
+  lifetime. Desktop window sleep state and cache-maintenance scheduling
+  belong to application use cases, with the native operations separate.
+
 - [TransferPresentation](../../app/lib/feature/transfer/transfer_presentation.dart)
   describes navigation, prompt and completion effects, not the rules that
   decide them. The [receive prompt model](../../app/lib/feature/transfer/receive_prompt.dart)
@@ -144,12 +155,12 @@ or real application settings.
   the page does not classify files or enumerate directories. Host diagnostics
   and command execution are called through native adapters; the presentation
   still displays the user's chosen troubleshoot operation before running it.
-- [Transfer history recording](../../app/lib/service/transfer/transfer_history_recorder.dart)
+- [Transfer history recording](../../app/lib/feature/transfer/transfer_history_recorder.dart)
   captures the immutable received publication or outgoing terminal file statuses,
   before a newer session can replace the active state. The history Redux owner
   retains exact receipt keys, serialized updates, bounded retry and the latest
   accepted receive preview. The recorder logs failure independently of transfer
-  completion. [Notification progress reporting](../../app/lib/service/transfer/transfer_progress_reporter.dart)
+  completion. [Notification progress reporting](../../app/lib/feature/transfer/transfer_progress_reporter.dart)
   measures accepted file bytes from the existing per-file progress state; the
   isolate [notification service](../../packages/localsend_isolates/lib/util/transfer_notification.dart)
   alone owns foreground-service registration, aggregation and lifetime.
@@ -172,7 +183,7 @@ or real application settings.
   terminate the engine/share subscription; engine shutdown remains the native
   host's existing retirement path. Legacy HomePage/state/init imports are
   compatibility exports; there is one implementation of the share actions.
-- [Tray window controller](../../app/lib/service/window/tray_window_controller.dart)
+- [Tray window controller](../../app/lib/feature/window/tray_window_controller.dart)
   turns native hide/show completion into the explicit owner of animation sleep
   state. During pre-init the intended hidden state exists before the container
   and its later completion targets that exact container. The native tray helper

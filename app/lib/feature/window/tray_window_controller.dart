@@ -20,17 +20,16 @@ Future<void> revealDesktopWindowForIncomingRequest(Ref ref) =>
 /// exact container once it is available (not a global widget-scope lookup).
 class StartupWindowSleep {
   bool _sleeping = false;
-  Ref? _ref;
+  void Function(bool)? _onSleepChanged;
 
   bool get sleeping => _sleeping;
 
   void update(bool sleeping) {
     _sleeping = sleeping;
-    final ref = _ref;
-    if (ref != null) _setSleeping(ref, sleeping);
+    _onSleepChanged?.call(sleeping);
   }
 
-  void bind(Ref ref) {
-    _ref = ref;
+  void bind(void Function(bool sleeping) onSleepChanged) {
+    _onSleepChanged = onSleepChanged;
   }
 }

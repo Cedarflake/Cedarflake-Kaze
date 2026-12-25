@@ -4,7 +4,9 @@ import 'dart:async';
 import 'package:collection/collection.dart';
 import 'package:flutter/foundation.dart';
 import 'package:localsend_app/feature/transfer/receive_prompt.dart';
+import 'package:localsend_app/feature/transfer/transfer_history_recorder.dart';
 import 'package:localsend_app/feature/transfer/transfer_presentation.dart';
+import 'package:localsend_app/feature/window/tray_window_controller.dart';
 import 'package:localsend_app/model/state/server/receive_session_state.dart';
 import 'package:localsend_app/model/state/server/receiving_file.dart';
 import 'package:localsend_app/provider/app_arguments_provider.dart';
@@ -21,11 +23,9 @@ import 'package:localsend_app/provider/receive_history_provider.dart';
 import 'package:localsend_app/provider/security_provider.dart';
 import 'package:localsend_app/provider/selection/selected_receiving_files_provider.dart';
 import 'package:localsend_app/provider/settings_provider.dart';
+import 'package:localsend_app/provider/transfer_services_provider.dart';
 import 'package:localsend_app/provider/transport_provider.dart';
 import 'package:localsend_app/provider/tv_provider.dart';
-import 'package:localsend_app/service/transfer/transfer_history_recorder.dart';
-import 'package:localsend_app/service/transfer/transfer_progress_reporter.dart';
-import 'package:localsend_app/service/window/tray_window_controller.dart';
 import 'package:localsend_app/util/native/directories.dart';
 import 'package:localsend_app/util/native/platform_check.dart';
 import 'package:localsend_app/util/native/storage_permission.dart';
@@ -33,7 +33,6 @@ import 'package:localsend_isolates/model/device.dart';
 import 'package:localsend_isolates/model/file_status.dart';
 import 'package:localsend_isolates/model/session_status.dart';
 import 'package:localsend_isolates/server_events.dart';
-import 'package:localsend_isolates/util/transfer_notification.dart';
 import 'package:logging/logging.dart';
 import 'package:refena_flutter/refena_flutter.dart';
 import 'package:uuid/uuid.dart';
@@ -197,12 +196,13 @@ class ReceiveController {
       // The inline message already arrived in prepare-upload. History must
       // not block the confirmation/display UI, even if storage is unavailable.
       unawaited(
-        recordInlineReceivedMessage(
-          server.ref,
-          sessionId: sessionId,
-          message: message,
-          senderAlias: server.getState().session!.senderAlias,
-        ),
+        server.ref
+            .read(transferHistoryRecorderProvider)
+            .recordInlineMessage(
+              sessionId: sessionId,
+              message: message,
+              senderAlias: server.getState().session!.senderAlias,
+            ),
       );
     }
 
@@ -310,7 +310,7 @@ class ReceiveController {
           progress: event.progress,
         );
 
-    reportReceiveProgress(server.ref, receiveState);
+    server.ref.read(transferProgressReporterProvider).reportReceive(receiveState);
   }
 
   /// A file has been received completely (or failed) by the server isolate.
@@ -384,12 +384,12 @@ class ReceiveController {
         return;
       }
 
-      reportReceiveProgress(server.ref, session);
+      server.ref.read(transferProgressReporterProvider).reportReceive(session);
 
       final statuses = server.ref.read(fileTransferProvider).getStatuses(session.sessionId);
       if (allowedStates.contains(session.status) && statuses.isFinishedOrError && !statuses.contains(FileStatus.canceled)) {
         // The transfer is over, the process no longer needs to be kept alive for it.
-        TransferNotification.stop(session.sessionId);
+        server.ref.read(transferNotificationsProvider).stop(session.sessionId);
 
         final hasError = statuses.any((status) => status == FileStatus.failed);
         server.setState(
@@ -439,7 +439,7 @@ class ReceiveController {
       // No UI mutation after awaiting persistence: another session may start
       // during a DB write. Failure to persist cannot undo a real publication
       // or cause a false failed transfer.
-      if (history != null) await history.record(server.ref);
+      if (history != null) await server.ref.read(transferHistoryRecorderProvider).recordReceived(history);
     }
   }
 
@@ -478,7 +478,7 @@ class ReceiveController {
     for (final fileId in unfinished) {
       ended = ended.fileFinished(fileId: fileId, path: null, savedToGallery: false, errorMessage: error);
     }
-    TransferNotification.stop(session.sessionId);
+    server.ref.read(transferNotificationsProvider).stop(session.sessionId);
     server.setState(
       (oldState) => oldState?.session?.sessionId != session.sessionId
           ? oldState
@@ -603,7 +603,7 @@ class ReceiveController {
     if (updatedSession == null || !_isPending(sessionId) || updatedSession.sessionId != sessionId || updatedSession.status != SessionStatus.sending) {
       return;
     }
-    TransferNotification.start(sessionId: sessionId, receiving: true);
+    server.ref.read(transferNotificationsProvider).start(sessionId: sessionId, receiving: true);
     _pendingPrepareId = null;
     final localBatchId = const Uuid().v4();
     server.ref.read(serverTransportProvider).decideUpload(sessionId, _buildReceiveConfig(updatedSession, fileNameMap, localBatchId: localBatchId));
@@ -687,7 +687,7 @@ class ReceiveController {
     }
 
     if (_pendingPrepareId == sessionId) _pendingPrepareId = null;
-    TransferNotification.stop(sessionId);
+    server.ref.read(transferNotificationsProvider).stop(sessionId);
 
     server.setState(
       (oldState) => oldState?.copyWith(
@@ -704,7 +704,7 @@ void _cancelBySender(ServerUtils server) {
     return;
   }
 
-  TransferNotification.stop(receiveSession.sessionId);
+  server.ref.read(transferNotificationsProvider).stop(receiveSession.sessionId);
   final transfer = server.ref.notifier(fileTransferProvider);
   transfer.setStatuses(
     sessionId: receiveSession.sessionId,

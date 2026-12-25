@@ -35,62 +35,6 @@
     "reason": "Server workflows must use narrow semantic state commands/ports, not universal Ref/setState."
   },
   {
-    "rule": "infra-global-action",
-    "source": "app/lib/util/native/cache_helper.dart",
-    "detail": "AsyncGlobalAction",
-    "count": 1,
-    "reason": "Application global actions belong in orchestration, not native infrastructure."
-  },
-  {
-    "rule": "infra-ref",
-    "source": "app/lib/service/transfer/transfer_history_recorder.dart",
-    "detail": "application Ref parameter/field",
-    "count": 3,
-    "reason": "Infrastructure must not hold the application Ref or global scope locator."
-  },
-  {
-    "rule": "infra-ref",
-    "source": "app/lib/service/transfer/transfer_progress_reporter.dart",
-    "detail": "application Ref parameter/field",
-    "count": 2,
-    "reason": "Infrastructure must not hold the application Ref or global scope locator."
-  },
-  {
-    "rule": "infra-ref",
-    "source": "app/lib/service/window/tray_window_controller.dart",
-    "detail": "application Ref parameter/field",
-    "count": 5,
-    "reason": "Infrastructure must not hold the application Ref or global scope locator."
-  },
-  {
-    "rule": "infra-to-app",
-    "source": "app/lib/service/transfer/transfer_history_recorder.dart",
-    "detail": "app/lib/provider/file_transfer_provider.dart",
-    "count": 1,
-    "reason": "Infrastructure must receive inputs/ports, not resolve application state."
-  },
-  {
-    "rule": "infra-to-app",
-    "source": "app/lib/service/transfer/transfer_history_recorder.dart",
-    "detail": "app/lib/provider/receive_history_provider.dart",
-    "count": 1,
-    "reason": "Infrastructure must receive inputs/ports, not resolve application state."
-  },
-  {
-    "rule": "infra-to-app",
-    "source": "app/lib/service/transfer/transfer_progress_reporter.dart",
-    "detail": "app/lib/provider/file_transfer_provider.dart",
-    "count": 1,
-    "reason": "Infrastructure must receive inputs/ports, not resolve application state."
-  },
-  {
-    "rule": "infra-to-app",
-    "source": "app/lib/service/window/tray_window_controller.dart",
-    "detail": "app/lib/provider/animation_provider.dart",
-    "count": 1,
-    "reason": "Infrastructure must receive inputs/ports, not resolve application state."
-  },
-  {
     "rule": "platform-plugin-import",
     "source": "app/lib/feature/selection/dropped_selection.dart",
     "detail": "package:file_selector/file_selector.dart",
@@ -101,20 +45,6 @@
     "rule": "raw-transport-import",
     "source": "app/lib/pages/tabs/mobile_transfer.dart",
     "detail": "packages/localsend_isolates/lib/util/foreground_service.dart",
-    "count": 1,
-    "reason": "Only a native/transport adapter or composition root may access raw worker/FRB/protocol implementation."
-  },
-  {
-    "rule": "raw-transport-import",
-    "source": "app/lib/provider/network/send_provider.dart",
-    "detail": "packages/localsend_isolates/lib/util/transfer_notification.dart",
-    "count": 1,
-    "reason": "Only a native/transport adapter or composition root may access raw worker/FRB/protocol implementation."
-  },
-  {
-    "rule": "raw-transport-import",
-    "source": "app/lib/provider/network/server/controller/receive_controller.dart",
-    "detail": "packages/localsend_isolates/lib/util/transfer_notification.dart",
     "count": 1,
     "reason": "Only a native/transport adapter or composition root may access raw worker/FRB/protocol implementation."
   },
@@ -157,13 +87,6 @@
     "rule": "raw-transport-import",
     "source": "app/lib/provider/selection/selected_sending_files_provider.dart",
     "detail": "packages/localsend_isolates/lib/rust/api/metadata.dart",
-    "count": 1,
-    "reason": "Only a native/transport adapter or composition root may access raw worker/FRB/protocol implementation."
-  },
-  {
-    "rule": "raw-transport-import",
-    "source": "app/lib/service/transfer/transfer_progress_reporter.dart",
-    "detail": "packages/localsend_isolates/lib/util/transfer_notification.dart",
     "count": 1,
     "reason": "Only a native/transport adapter or composition root may access raw worker/FRB/protocol implementation."
   },

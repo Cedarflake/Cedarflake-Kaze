@@ -9,20 +9,15 @@ import 'package:localsend_isolates/util/logger.dart';
 import 'package:logging/logging.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:path_provider_foundation/path_provider_foundation.dart';
-import 'package:refena_flutter/refena_flutter.dart';
 import 'package:wechat_assets_picker/wechat_assets_picker.dart';
 
 final _logger = Logger('ClearCacheAction');
 
-/// Clears the cache.
-/// It runs on a separate isolate to avoid blocking the UI.
-class ClearCacheAction extends AsyncGlobalAction {
-  @override
-  Future<void> reduce() async {
-    // The token statement must be outside the lambda because it must be executed on the root isolate.
-    final token = ServicesBinding.rootIsolateToken!;
-    await Isolate.run(() => _clear(token));
-  }
+/// Runs the existing host cache cleanup on a separate isolate.
+/// The caller owns the decision to schedule this maintenance.
+Future<void> clearNativeCache() async {
+  final token = ServicesBinding.rootIsolateToken!;
+  await Isolate.run(() => _clear(token));
 }
 
 Future<void> _clear(RootIsolateToken token) async {

@@ -7,6 +7,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:localsend_app/config/refena.dart';
 import 'package:localsend_app/feature/transfer/transfer_presentation.dart';
+import 'package:localsend_app/feature/window/tray_window_controller.dart';
 import 'package:localsend_app/model/workspace/home_tab.dart';
 import 'package:localsend_app/pages/transfer/router_transfer_presentation.dart';
 import 'package:localsend_app/provider/animation_provider.dart';
@@ -17,7 +18,6 @@ import 'package:localsend_app/provider/settings_provider.dart';
 import 'package:localsend_app/provider/tv_provider.dart';
 import 'package:localsend_app/provider/window_dimensions_provider.dart';
 import 'package:localsend_app/provider/workspace_provider.dart';
-import 'package:localsend_app/service/window/tray_window_controller.dart';
 import 'package:localsend_app/util/i18n.dart';
 import 'package:localsend_app/util/native/autostart_helper.dart';
 import 'package:localsend_app/util/native/channel/android_channel.dart';
@@ -161,7 +161,7 @@ Future<RefenaContainer> preInit(List<String> args) async {
     platformHint: RefenaScope.getPlatformHint(), // help Refena know the correct platform
   );
 
-  startupSleep.bind(container);
+  startupSleep.bind((sleeping) => container.notifier(sleepProvider).setState((_) => sleeping));
 
   // compatibility for Routerino. TODO: Remove Routerino
   Routerino.navigatorKey = container.read(navigationProvider).key;

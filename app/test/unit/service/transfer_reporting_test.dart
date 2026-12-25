@@ -1,15 +1,17 @@
 import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:localsend_app/feature/transfer/transfer_history_recorder.dart';
+import 'package:localsend_app/feature/transfer/transfer_progress_reporter.dart';
 import 'package:localsend_app/model/state/send/send_session_state.dart';
 import 'package:localsend_app/model/state/send/sending_file.dart';
 import 'package:localsend_app/model/state/server/receive_session_state.dart';
 import 'package:localsend_app/model/state/server/receiving_file.dart';
+import 'package:localsend_app/model/transfer_notifications.dart';
 import 'package:localsend_app/provider/file_transfer_provider.dart';
 import 'package:localsend_app/provider/persistence_provider.dart';
 import 'package:localsend_app/provider/receive_history_provider.dart';
-import 'package:localsend_app/service/transfer/transfer_history_recorder.dart';
-import 'package:localsend_app/service/transfer/transfer_progress_reporter.dart';
+import 'package:localsend_app/provider/transfer_services_provider.dart';
 import 'package:localsend_isolates/isolate.dart';
 import 'package:localsend_isolates/model/device.dart';
 import 'package:localsend_isolates/model/dto/file_dto.dart';
@@ -21,7 +23,40 @@ import 'package:refena_flutter/refena_flutter.dart';
 
 import '../../mocks.mocks.dart';
 
+class _NotificationSink extends Fake implements TransferNotifications {
+  @override
+  bool shouldUpdate = false;
+  final reports = <(String, int, int, int?, int?)>[];
+  @override
+  void update({required String sessionId, required int currentBytes, required int totalBytes, required int? startTime, required int? endTime}) {
+    reports.add((sessionId, currentBytes, totalBytes, startTime, endTime));
+  }
+}
+
 void main() {
+  test('notification reporter honors native throttle before touching app progress and sends exactly one session snapshot', () {
+    final progress = FileTransferNotifier();
+    final notifications = _NotificationSink();
+    var reads = 0;
+    final reporter = TransferProgressReporter(
+      progress: () {
+        reads++;
+        return progress;
+      },
+      notifications: () => notifications,
+    );
+    final session = sendSession({'file': sending(file('file', 20))}, status: SessionStatus.sending);
+    progress.setProgress(sessionId: session.sessionId, fileId: 'file', progress: .25);
+    reporter.reportSend(session);
+    expect(reads, 0);
+    expect(notifications.reports, isEmpty);
+    notifications.shouldUpdate = true;
+    reporter.reportSend(null);
+    expect(reads, 0);
+    reporter.reportSend(session);
+    expect(reads, 1);
+    expect(notifications.reports, [(session.sessionId, 5, 20, session.startTime, session.endTime)]);
+  });
   test('send progress counts only accepted files, rounds per file and ignores another session', () {
     final ref = RefenaContainer();
     addTearDown(ref.disposeContainer);
@@ -75,7 +110,7 @@ void main() {
     final progress = ref.read(fileTransferProvider);
     progress.setStatus(sessionId: session.sessionId, fileId: 'a', status: FileStatus.finished);
     progress.setStatus(sessionId: session.sessionId, fileId: 'b', status: FileStatus.canceled);
-    final recording = recordOutgoingHistory(ref, session);
+    final recording = ref.read(transferHistoryRecorderProvider).recordOutgoing(session);
     progress.removeSession(session.sessionId);
     write.complete();
     await recording;
@@ -90,7 +125,7 @@ void main() {
     expect(message.path, null);
     expect(message.timestamp, DateTime.fromMillisecondsSinceEpoch(session.endTime!, isUtc: true));
     expect(ref.read(currentReceiveBatchProvider), isEmpty);
-    await recordOutgoingHistory(ref, sendSession({'a': sending(file('a', 3))}, status: SessionStatus.sending));
+    await ref.read(transferHistoryRecorderProvider).recordOutgoing(sendSession({'a': sending(file('a', 3))}, status: SessionStatus.sending));
     verify(persistence.setReceiveHistory(any)).called(1);
   });
 
@@ -122,8 +157,8 @@ void main() {
     expect(ReceivedFileHistory.fromReceipt(event(includeReceipt: false)), isNull);
     final captured = ReceivedFileHistory.fromReceipt(event())!;
     ref.notifier(currentReceiveBatchProvider).beginSession(sessionId: 'new-session', localBatchId: 'new-batch');
-    await captured.record(ref);
-    await captured.record(ref);
+    await ref.read(transferHistoryRecorderProvider).recordReceived(captured);
+    await ref.read(transferHistoryRecorderProvider).recordReceived(captured);
     final entry = ref.read(receiveHistoryProvider).single;
     expect(entry.batchId, 'owned-batch');
     expect(entry.id, 'same-file-id');

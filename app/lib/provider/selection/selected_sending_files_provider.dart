@@ -3,9 +3,9 @@ import 'dart:convert' show jsonDecode, utf8;
 import 'dart:io';
 import 'dart:typed_data';
 
+import 'package:localsend_app/feature/workspace/cache_maintenance.dart';
 import 'package:localsend_app/model/cross_file.dart';
 import 'package:localsend_app/provider/receive_history_provider.dart';
-import 'package:localsend_app/util/native/cache_helper.dart';
 import 'package:localsend_app/util/native/cross_file_converters.dart';
 import 'package:localsend_app/util/send_ignore.dart';
 import 'package:localsend_isolates/model/file_type.dart';

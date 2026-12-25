@@ -3,8 +3,8 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:localsend_app/feature/window/tray_window_controller.dart';
 import 'package:localsend_app/provider/animation_provider.dart';
-import 'package:localsend_app/service/window/tray_window_controller.dart';
 import 'package:localsend_app/util/native/macos_channel.dart' as macos;
 import 'package:localsend_app/util/native/tray_helper.dart';
 import 'package:refena_flutter/refena_flutter.dart';
@@ -64,7 +64,7 @@ void main() {
     final hiding = hideToTray(onSleepChanged: startup.update);
     final owner = RefenaContainer(overrides: [sleepProvider.overrideWithInitialState((_) => startup.sleeping)]);
     addTearDown(owner.disposeContainer);
-    startup.bind(owner);
+    startup.bind((sleeping) => owner.notifier(sleepProvider).setState((_) => sleeping));
     expect(owner.read(sleepProvider), true);
     // A late result must reach the originally bound container even if there
     // is no mounted default RefenaScope.
