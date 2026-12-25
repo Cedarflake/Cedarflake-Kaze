@@ -675,6 +675,10 @@ void main() {
       }
       expect(find.text('report'), findsOneWidget);
       expect(find.text('.pdf'), findsOneWidget);
+      final summary = tester.widget<ListTile>(find.byKey(const ValueKey('transfer-summary-device-receive')));
+      expect(summary.shape, const RoundedRectangleBorder(borderRadius: BorderRadius.all(Radius.circular(16))));
+      expect(summary.contentPadding, const EdgeInsets.symmetric(horizontal: 16));
+      expect(summary.titleAlignment, ListTileTitleAlignment.center);
       expect(find.text('my draft'), findsNothing);
       expect(find.text(t.sendTab.selection.pending), findsNothing);
       expect(find.text(t.sendTab.mobile.chooseContent), findsNothing);
@@ -3387,8 +3391,10 @@ void main() {
     addTearDown(tester.view.reset);
     const channel = MethodChannel('org.localsend.localsend_app/localsend');
     final calls = <String>[];
+    final handoff = Completer<void>();
     tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(channel, (call) async {
       calls.add(call.method);
+      if (call.method == 'promoteFromShare') await handoff.future;
       return null;
     });
     final sender = _PhoneSender();
@@ -3400,6 +3406,10 @@ void main() {
     await tester.tap(find.text(_peer.alias));
     await tester.pumpAndSettle();
     await tester.tap(find.text(t.sendTab.sendTo(device: _peer.alias)));
+    await tester.pump();
+    expect(sender.batches, isEmpty);
+    expect(calls, ['beginShareSend', 'promoteFromShare']);
+    handoff.complete();
     await tester.pumpAndSettle();
     expect(calls, ['beginShareSend', 'promoteFromShare']);
     expect(find.byType(BottomSheet), findsNothing);
@@ -3454,6 +3464,7 @@ void main() {
     await tester.tap(find.text(_peer.alias));
     await tester.pumpAndSettle();
     await tester.tap(find.text(t.sendTab.sendTo(device: _peer.alias)));
+    await tester.idle();
     sender.respond('peer', SessionStatus.finished);
     await tester.pumpAndSettle();
     expect(calls, ['beginShareSend', 'promoteFromShare']);

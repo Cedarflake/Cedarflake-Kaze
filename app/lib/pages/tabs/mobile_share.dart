@@ -27,15 +27,31 @@ class _SharePanelState extends State<_SharePanel> {
 
   Future<void> _send(List<CrossFile> files) async {
     if (_sending || files.isEmpty || _targets.value.isEmpty) return;
+    final targets = List<Device>.unmodifiable(_targets.value);
     setState(() {
       _sending = true;
       _canceled = false;
       _sessions.clear();
       _delivered.clear();
-      _targetCount = _targets.value.length;
+      _targetCount = targets.length;
     });
     final android = Theme.of(context).platform == TargetPlatform.android;
     if (android && !await AndroidShare.beginSend()) {
+      if (mounted) {
+        setState(() => _sending = false);
+        context.showSnackBar(t.general.error);
+      }
+      return;
+    }
+    if (!mounted || !identical(context.read(homePageControllerProvider).sharedFiles, widget.files)) {
+      if (android) await AndroidShare.endSend();
+      return;
+    }
+    // The Android Activity and its URI grants must finish moving to the
+    // workspace before upload starts. Keep the selected files and recipient
+    // identities unchanged across the host switch.
+    if (android && !await AndroidShare.promoteToHome()) {
+      await AndroidShare.endSend();
       if (mounted) {
         setState(() => _sending = false);
         context.showSnackBar(t.general.error);
@@ -50,7 +66,7 @@ class _SharePanelState extends State<_SharePanel> {
       await sendBatch(
         context,
         files,
-        _targets.value,
+        targets,
         background: !android,
         onCreated: _sessions.add,
         onDelivered: _delivered.add,

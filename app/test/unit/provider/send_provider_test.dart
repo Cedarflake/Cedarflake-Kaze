@@ -17,6 +17,7 @@ import 'package:localsend_isolates/isolate.dart';
 import 'package:localsend_isolates/model/device.dart';
 import 'package:localsend_isolates/model/file_status.dart';
 import 'package:localsend_isolates/model/file_type.dart';
+import 'package:localsend_isolates/model/session_status.dart';
 import 'package:localsend_isolates/rust/api/cancel.dart';
 import 'package:localsend_isolates/rust/api/http.dart';
 import 'package:localsend_isolates/rust/api/model.dart' show PrepareUploadRequestDto, PrepareUploadResponseDto, ProtocolType;
@@ -147,6 +148,54 @@ void main() {
     expect(ref.read(sendProvider), isEmpty);
     expect(ref.read(fileTransferProvider).getData(), isEmpty);
     expect(client.canceledSessions, ['remote-session']);
+  });
+
+  test('receiver cancellation before the prepare response cannot start an upload', () async {
+    final client = _HttpClient();
+    final ref = RefenaContainer(
+      overrides: [
+        settingsProvider.overrideWithNotifier((ref) => _TestSettingsService(MockPersistenceService())),
+        httpProvider.overrideWithBuilder((_) => _HttpClientCollection(client)),
+        deviceFullInfoProvider.overrideWithBuilder((_) => _createDevice(fingerprint: 'self')),
+        parentIsolateProvider.overrideWithReducer(
+          notifier: (_) => IsolateController(initialState: ParentIsolateState.initial(_SyncState())),
+          reducer: {IsolateDiscoveryReportOutboundAction: null},
+        ),
+      ],
+    );
+    addTearDown(ref.disposeContainer);
+    final sender = ref.notifier(sendProvider);
+    final request = sender.startSession(
+      target: _createDevice(fingerprint: 'target'),
+      files: [
+        const CrossFile(
+          name: 'test.txt',
+          fileType: FileType.text,
+          size: 1,
+          thumbnail: null,
+          asset: null,
+          path: null,
+          bytes: [97],
+          lastModified: null,
+          lastAccessed: null,
+        ),
+      ],
+      background: true,
+    );
+    await client.prepareUploadCalled.future;
+    final sessionId = ref.read(sendProvider).keys.single;
+    sender.onRemoteCancel(remoteSessionId: 'remote', ip: '192.168.1.99');
+    expect(ref.read(sendProvider)[sessionId]?.status, SessionStatus.waiting);
+    sender.onRemoteCancel(remoteSessionId: 'remote', ip: '192.168.1.2');
+    client.prepareUploadResponse.complete(
+      PrepareUploadResult(
+        statusCode: 200,
+        response: PrepareUploadResponseDto(sessionId: 'remote', files: {client.payload!.files.keys.single: 'token'}),
+      ),
+    );
+    await request;
+    expect(ref.read(sendProvider)[sessionId]?.status, SessionStatus.canceledByReceiver);
+    expect(client.canceledSessions, isEmpty);
   });
 
   test('a foreground send can finish in place without clearing a replacement draft or incoming progress', () async {

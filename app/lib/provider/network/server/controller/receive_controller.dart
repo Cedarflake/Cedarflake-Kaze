@@ -534,25 +534,7 @@ class ReceiveController {
   /// A remote device cancels a transfer this application is currently
   /// *sending* to it.
   void onCancelReceived(HttpServerCancelReceivedEvent event) {
-    final sendSessions = server.ref.read(sendProvider);
-    final selectedSession = sendSessions.values.firstWhereOrNull((s) => s.remoteSessionId == event.sessionId);
-    if (selectedSession == null) {
-      return;
-    }
-
-    if (selectedSession.target.ip != event.ip) {
-      return;
-    }
-
-    if (selectedSession.status != SessionStatus.sending) {
-      return;
-    }
-
-    server.ref
-        .notifier(sendProvider)
-        .cancelSessionByReceiver(
-          selectedSession.sessionId,
-        );
+    server.ref.notifier(sendProvider).onRemoteCancel(remoteSessionId: event.sessionId, ip: event.ip);
   }
 
   /// Another application instance requested the running application to show itself.
@@ -714,13 +696,14 @@ class ReceiveController {
     // fail further uploads
     server.ref.redux(parentIsolateProvider).dispatch(IsolateHttpServerCancelSessionAction(sessionId: session.sessionId));
 
-    // notify sender
+    // Close locally immediately, but await the outgoing notification so a
+    // transport failure is reported instead of becoming an unhandled Future.
     final target = session.sender;
+    closeSession();
     try {
-      server.ref
+      await server.ref
           .read(httpProvider)
           .pinnedTo(target.fingerprint)
-          // ignore: unawaited_futures
           .cancel(
             protocol: target.getProtocolType(),
             ip: target.ip!,
@@ -730,8 +713,6 @@ class ReceiveController {
     } catch (e) {
       _logger.warning('Failed to notify sender', e);
     }
-
-    closeSession();
   }
 
   void closeSession() {

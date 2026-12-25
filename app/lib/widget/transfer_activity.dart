@@ -244,7 +244,10 @@ class TransferSummary extends StatelessWidget {
             ],
           ),
           ListTile(
-            contentPadding: EdgeInsets.zero,
+            key: ValueKey('transfer-summary-device-$id'),
+            shape: transferTileShape,
+            contentPadding: const EdgeInsets.symmetric(horizontal: 16),
+            titleAlignment: ListTileTitleAlignment.center,
             leading: CircleAvatar(child: Icon(incoming == null ? Symbols.north_east_rounded : Symbols.south_west_rounded)),
             title: Text(name, maxLines: 1, overflow: TextOverflow.ellipsis),
             subtitle: Row(

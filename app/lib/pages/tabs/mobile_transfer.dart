@@ -129,9 +129,8 @@ class _MobileDevicesPageState extends State<MobileDevicesPage> {
     }
     if (!mounted || !_ownsShare(files)) return;
     if (Theme.of(context).platform == TargetPlatform.android) {
-      if (startedTransfer == true) {
-        await AndroidShare.promoteToHome();
-      } else if (!Navigator.of(context, rootNavigator: true).canPop()) {
+      // A committed Android send has already completed the native handoff.
+      if (startedTransfer != true && !Navigator.of(context, rootNavigator: true).canPop()) {
         await AndroidShare.returnToSource();
       }
       if (!mounted || !_ownsShare(files)) return;

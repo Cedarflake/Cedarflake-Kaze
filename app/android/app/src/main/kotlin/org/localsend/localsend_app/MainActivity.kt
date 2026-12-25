@@ -19,6 +19,8 @@ import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.os.Environment
+import android.os.Handler
+import android.os.Looper
 import android.provider.DocumentsContract
 import android.provider.MediaStore
 import android.provider.Settings
@@ -49,6 +51,7 @@ private const val REQUEST_CODE_PICK_FILE = 3
 private const val REQUEST_CODE_LOCAL_NETWORK = 4
 private const val REQUEST_CODE_PICK_MEDIA = 5
 private const val SHARE_RETURN_TIMEOUT_MS = 1200L
+private const val SHARE_PROMOTION_TIMEOUT_MS = 5000L
 
 // Not available as a constant in compileSdk 36.
 private const val PERMISSION_ACCESS_LOCAL_NETWORK = "android.permission.ACCESS_LOCAL_NETWORK"
@@ -56,7 +59,11 @@ private const val API_LEVEL_ANDROID_17 = 37
 
 // Both hosts display a single Dart session. A host change must not restart
 // discovery, the selection provider, or an already running transfer.
+private data class SharePromotion(val source: MainActivity, val result: MethodChannel.Result)
+
 private object KazeEngineHost {
+    var pendingPromotion: SharePromotion? = null
+    val handler = Handler(Looper.getMainLooper())
     var engine: FlutterEngine? = null
     var shares = AndroidShares()
     var owner: MainActivity? = null
@@ -68,6 +75,8 @@ private object KazeEngineHost {
         engine ?: FlutterEngine(context.applicationContext).also { engine = it }
 
     fun release() {
+        pendingPromotion?.result?.error("SHARE_PROMOTION_FAILED", "Workspace closed during share handoff", null)
+        pendingPromotion = null
         shares.close()
         engine?.destroy()
         engine = null
@@ -201,14 +210,22 @@ open class MainActivity : FlutterActivity() {
             result.success(null)
             return
         }
-        if (shares.hasPending) {
-            result.success(null)
+        if (shares.hasPending || KazeEngineHost.pendingPromotion != null) {
+            result.error("SHARE_PROMOTION_BUSY", "The share workspace is not ready", null)
             return
         }
+        val request = SharePromotion(this, result)
+        KazeEngineHost.pendingPromotion = request
         try {
             launchWorkspace()
-            result.success(null)
+            KazeEngineHost.handler.postDelayed({
+                if (KazeEngineHost.pendingPromotion === request) {
+                    KazeEngineHost.pendingPromotion = null
+                    result.error("SHARE_PROMOTION_TIMEOUT", "Timed out opening the transfer workspace", null)
+                }
+            }, SHARE_PROMOTION_TIMEOUT_MS)
         } catch (e: RuntimeException) {
+            KazeEngineHost.pendingPromotion = null
             result.error("SHARE_PROMOTION_FAILED", e.message, null)
         }
     }
@@ -245,6 +262,18 @@ open class MainActivity : FlutterActivity() {
         val retained = KazeEngineHost.retainedShareHosts.toList()
         KazeEngineHost.retainedShareHosts.clear()
         retained.forEach { it.finishTransientShare() }
+    }
+
+    // Wait for the original Activity to be destroyed as well as the new host
+    // to resume. Until then Dart must not start hashing or uploading the share.
+    private fun completePromotionRequestWhenReady() {
+        val request = KazeEngineHost.pendingPromotion ?: return
+        if (isShareHost || KazeEngineHost.owner !== this || detachedFromEngine ||
+            KazeEngineHost.promoting || isFinishing || !request.source.isDestroyed ||
+            !lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)
+        ) return
+        KazeEngineHost.pendingPromotion = null
+        request.result.success(null)
     }
 
     // Only affect a Kaze-owned root task. Do not exclude the gallery task.
@@ -329,6 +358,7 @@ open class MainActivity : FlutterActivity() {
             }
         }
         completeShareReturn()
+        if (!isShareHost) KazeEngineHost.handler.post { completePromotionRequestWhenReady() }
     }
 
     override fun detachFromFlutterEngine() {
@@ -344,6 +374,9 @@ open class MainActivity : FlutterActivity() {
         KazeEngineHost.retainedShareHosts.remove(this)
         if (wasOwner && KazeEngineHost.owner === this) KazeEngineHost.owner = null
         if (release) KazeEngineHost.release()
+        else if (isShareHost) KazeEngineHost.handler.post {
+            KazeEngineHost.owner?.completePromotionRequestWhenReady()
+        }
     }
 
     // Overriding the static methods we need from the Java class, as described

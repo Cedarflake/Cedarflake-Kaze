@@ -122,11 +122,13 @@ class AndroidShare implements AndroidShareEvent {
   }
 
   /// Move the current share host into the ordinary Kaze workspace.
-  static Future<void> promoteToHome() async {
+  static Future<bool> promoteToHome() async {
     try {
       await _methodChannel.invokeMethod<void>('promoteFromShare');
+      return true;
     } on Exception catch (e) {
       _logger.warning('Could not promote the share task', e);
+      return false;
     }
   }
 

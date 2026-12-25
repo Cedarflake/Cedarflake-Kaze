@@ -66,6 +66,10 @@ class SendNotifier extends Notifier<Map<String, SendSessionState>> {
   /// Session ID -> Cancel token
   final _prepareUploadCancelTokens = <String, rust_cancel.RsCancellationToken>{};
 
+  // A receiver can cancel just after accepting, before prepare-upload's
+  // response has supplied its remote session ID to the sender.
+  final _earlyReceiverCancels = <(String, String), DateTime>{};
+
   @override
   Map<String, SendSessionState> init() {
     return {};
@@ -402,6 +406,11 @@ class SendNotifier extends Notifier<Map<String, SendSessionState>> {
       try {
         fileMap = response.response!.files;
         final remoteSessionId = response.response!.sessionId;
+        _pruneEarlyReceiverCancels();
+        if (_earlyReceiverCancels.remove((target.ip!, remoteSessionId)) != null) {
+          cancelSessionByReceiver(sessionId);
+          return;
+        }
         state = state.updateSession(
           sessionId: sessionId,
           state: (s) => s?.copyWith(
@@ -818,9 +827,30 @@ class SendNotifier extends Notifier<Map<String, SendSessionState>> {
     }
   }
 
+  void _pruneEarlyReceiverCancels() {
+    final cutoff = DateTime.now().subtract(const Duration(seconds: 30));
+    _earlyReceiverCancels.removeWhere((_, receivedAt) => receivedAt.isBefore(cutoff));
+  }
+
+  void onRemoteCancel({required String remoteSessionId, required String ip}) {
+    _pruneEarlyReceiverCancels();
+    for (final session in state.values) {
+      if (session.remoteSessionId == remoteSessionId && session.target.ip == ip) {
+        cancelSessionByReceiver(session.sessionId);
+        return;
+      }
+    }
+    // Only retain a bounded, short-lived event from a peer with a pending
+    // prepare request. It is applied only if its exact session ID matches.
+    if (state.values.any((s) => s.target.ip == ip && s.status == SessionStatus.waiting && s.remoteSessionId == null)) {
+      if (_earlyReceiverCancels.length >= 64) _earlyReceiverCancels.remove(_earlyReceiverCancels.keys.first);
+      _earlyReceiverCancels[(ip, remoteSessionId)] = DateTime.now();
+    }
+  }
+
   void cancelSessionByReceiver(String sessionId) {
     final sessionState = state[sessionId];
-    if (sessionState == null) {
+    if (sessionState == null || (sessionState.status != SessionStatus.waiting && sessionState.status != SessionStatus.sending)) {
       return;
     }
     TransferNotification.stop(sessionId);
