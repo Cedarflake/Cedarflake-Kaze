@@ -578,3 +578,13 @@ state. No new file deletion, cache, permission or network policy is introduced.
   from LocalSend. Preserve preferences, identity, favorites and history across upgrades.
   Only clean up the operation's own scratch data. Keep payloads, private paths, tokens, PINs,
   private keys and identifying logs out of fixtures, commits and published diagnostics.
+
+
+The dormant WebRTC path stays disabled. Its application-facing signaling
+stream carries immutable peer/session events and an opaque offer capability;
+only the native adapter owns the SDP, the native receiver/connection handles,
+and ephemeral identity generation. Existing compatibility names denote app
+contracts, not generated bindings, so provider state cannot expose a native
+connection or a temporary private key. Persistent identity, selected STUN
+servers, all status/error variants, and file metadata are forwarded unchanged.
+Synthetic adapter tests deliberately never connect to the signaling endpoint.
