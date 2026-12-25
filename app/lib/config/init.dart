@@ -18,6 +18,7 @@ import 'package:localsend_app/provider/app_arguments_provider.dart';
 import 'package:localsend_app/provider/device_info_provider.dart';
 import 'package:localsend_app/provider/network/nearby_devices_provider.dart';
 import 'package:localsend_app/provider/network/scan_facade.dart';
+import 'package:localsend_app/provider/network/send_provider.dart';
 import 'package:localsend_app/provider/network/server/server_provider.dart';
 import 'package:localsend_app/provider/network/webrtc/signaling_provider.dart';
 import 'package:localsend_app/provider/persistence_provider.dart';
@@ -46,6 +47,7 @@ import 'package:localsend_app/widget/dialogs/local_network_dialog.dart';
 import 'package:localsend_isolates/isolate.dart';
 import 'package:localsend_isolates/model/dto/file_dto.dart';
 import 'package:localsend_isolates/model/dto/multicast_dto.dart';
+import 'package:localsend_isolates/model/session_status.dart';
 import 'package:localsend_isolates/rust/api/logging.dart' as rust_logging;
 import 'package:localsend_isolates/util/logger.dart';
 import 'package:localsend_isolates/util/rust_init.dart';
@@ -374,7 +376,12 @@ Future<void> handleAndroidShareEvent(Ref ref, AndroidShareEvent event) async {
       return;
     case AndroidShareSignal.home:
       final home = ref.read(homePageControllerProvider);
-      if (home.sharedFiles != null) home.changeTab(HomeTab.send);
+      final sending = ref
+          .read(sendProvider)
+          .values
+          .any((session) => session.status == SessionStatus.waiting || session.status == SessionStatus.sending);
+      final receiving = ref.read(serverProvider)?.session?.status == SessionStatus.sending;
+      if (home.sharedFiles != null || sending || receiving) home.changeTab(HomeTab.send);
     case AndroidShare():
       await ref.global.dispatchAsync(HandleAndroidShareAction(event, asSheet: !ref.read(tvProvider)));
   }

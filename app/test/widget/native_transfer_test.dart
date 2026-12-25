@@ -254,7 +254,6 @@ class _PhoneSender extends SendNotifier {
     ValueChanged<String>? onSessionCreated,
     ValueChanged<String>? onDelivered,
   }) async {
-    expect(background, isTrue);
     final id = target.fingerprint;
     batches[id] = files;
     final pending = results[id] = Completer<void>();
@@ -263,7 +262,7 @@ class _PhoneSender extends SendNotifier {
       id: SendSessionState(
         sessionId: id,
         remoteSessionId: null,
-        background: true,
+        background: background,
         status: SessionStatus.waiting,
         target: target,
         files: {
@@ -288,7 +287,7 @@ class _PhoneSender extends SendNotifier {
     onSessionCreated?.call(id);
     await pending.future;
     if (state[id]?.status == SessionStatus.finished) {
-      state = {...state}..remove(id);
+      if (background) state = {...state}..remove(id);
       onDelivered?.call(id);
     }
   }
@@ -1579,7 +1578,7 @@ void main() {
               entryId: name,
               fileName: name,
               fileType: FileType.other,
-              path: null,
+              path: 'C:/Test/Kaze/$name',
               savedToGallery: false,
               isMessage: false,
               fileSize: 120,
@@ -1609,6 +1608,14 @@ void main() {
     expect(find.text('old.pdf'), findsNothing);
     expect(find.text('one.pdf'), findsOneWidget);
     expect(find.text('two.pdf'), findsOneWidget);
+    for (final name in ['one.pdf', 'two.pdf']) {
+      final row = find.ancestor(of: find.text(name), matching: find.byType(ListTile)).first;
+      final action = find.descendant(of: row, matching: find.byTooltip(t.receiveHistoryPage.entryActions.showInFolder));
+      final bounds = tester.getRect(row);
+      final button = tester.getRect(action);
+      expect(bounds.right - button.right, closeTo(12, .5));
+      expect(button.center.dy, closeTo(bounds.center.dy, .5));
+    }
     context.redux(selectedSendingFilesProvider).dispatch(AddMessageAction(message: 'new', replace: true));
     await tester.pumpAndSettle();
     expect(find.text('one.pdf'), findsNothing);
@@ -1624,6 +1631,7 @@ void main() {
     expect(find.text('old.pdf'), findsNothing);
     expect(find.text('one.pdf'), findsOneWidget);
     expect(find.text('two.pdf'), findsOneWidget);
+
     expect(find.byType(WorkspaceRail), findsOneWidget);
     expect(find.byTooltip(t.receiveHistoryPage.deleteHistory), findsNothing);
     await tester.tap(find.byType(BackButton));
@@ -1942,6 +1950,30 @@ void main() {
     expect(filters, ['audio/*', '*/*']);
   });
 
+  testWidgets('the desktop workspace keeps its one-shot folder visible after feedback expires', (tester) async {
+    await tester.pumpWidget(workspaceFixture(TargetPlatform.windows, [], liveSelection: true));
+    await tester.pumpAndSettle();
+    final ref = tester.element(find.byType(TransferWorkspace)).ref;
+    final original = ref.read(settingsProvider).destination;
+    await tester.runAsync(() => ref.global.dispatchAsync(HandleAppStartArgumentsAction(args: [receiveHereFlag, Directory.current.path])));
+    await tester.pumpAndSettle();
+
+    final row = find.byKey(const ValueKey('next-receive-folder'));
+    expect(row, findsOneWidget);
+    final chosen = ref.read(nextReceiveFolderProvider);
+    expect(chosen, isNotNull);
+    expect(find.descendant(of: row, matching: find.text(chosen!)), findsOneWidget);
+    expect(ref.read(settingsProvider).destination, original);
+    await tester.pump(const Duration(seconds: 6));
+    await tester.pumpAndSettle();
+    expect(row, findsOneWidget);
+    await tester.tap(find.descendant(of: row, matching: find.byTooltip(t.general.cancel)));
+    await tester.pumpAndSettle();
+    expect(row, findsNothing);
+    expect(ref.read(nextReceiveFolderProvider), isNull);
+    expect(ref.read(settingsProvider).destination, original);
+  });
+
   testWidgets('Explorer receive-here never adds the folder to the send queue', (tester) async {
     final ref = await _mountPages(tester);
     await tester.runAsync(() => ref.global.dispatchAsync(HandleAppStartArgumentsAction(args: [receiveHereFlag, Directory.current.path])));
@@ -1949,11 +1981,12 @@ void main() {
     expect(ref.read(homePageControllerProvider).currentTab, HomeTab.send);
     expect(ref.read(nextReceiveFolderProvider), Directory.current.path.replaceAll('\\', '/'));
     expect(ref.read(selectedSendingFilesProvider), isEmpty);
+    expect(tester.widget<SnackBar>(find.byType(SnackBar)).behavior, SnackBarBehavior.floating);
     await ref.global.dispatchAsync(HandleAppStartArgumentsAction(args: [receiveHereFlag, 'folder1', 'folder2']));
     await tester.pump();
     expect(find.text(t.sendTab.invalidFolder), findsOneWidget);
     expect(ref.read(selectedSendingFilesProvider), isEmpty);
-  });
+  }, variant: const TargetPlatformVariant({TargetPlatform.windows}));
 
   Future<void> openAndroidSources(WidgetTester tester) async {
     tester.view.devicePixelRatio = 1;
@@ -3307,11 +3340,12 @@ void main() {
     expect(find.text(t.sendTab.selection.pending), findsNothing);
     await tester.tap(find.text(t.general.done));
     await tester.pumpAndSettle();
-    expect(find.text(t.sendTab.selection.pending), findsOneWidget);
-    expect(tester.widgetList<CheckboxListTile>(find.byType(CheckboxListTile)).map((row) => row.value), [false, true]);
+    expect(find.byType(BottomSheet), findsNothing);
+    expect(ref.read(homePageControllerProvider).sharedFiles, isNull);
+    expect(find.text('draft'), findsOneWidget);
   });
 
-  testWidgets('a share keeps its UI until a service is available or the requested files are delivered', (tester) async {
+  testWidgets('a sent Android share opens the transfer workspace and Back preserves the active transfer', (tester) async {
     tester.view.devicePixelRatio = 1;
     tester.view.physicalSize = const Size(390, 844);
     addTearDown(tester.view.reset);
@@ -3331,22 +3365,53 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text(t.sendTab.sendTo(device: _peer.alias)));
     await tester.pumpAndSettle();
-    expect(calls, isEmpty);
+    expect(calls, ['promoteFromShare']);
+    expect(find.byType(BottomSheet), findsNothing);
+    expect(find.byType(TransferAppBar), findsOneWidget);
+    expect(ref.read(homePageControllerProvider).sharedFiles, isNull);
+    expect(ref.read(sendProvider)['peer']?.status, SessionStatus.waiting);
     sender.respond('peer', SessionStatus.sending);
-    await tester.pump();
-    await tester.pump();
-    expect(calls, isEmpty);
-    expect(find.byType(BottomSheet), findsOneWidget);
+    await tester.pumpAndSettle();
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(calls, ['promoteFromShare', 'backgroundTransfer']);
+    ref.redux(homePageControllerProvider).dispatch(ChangeTabAction(HomeTab.settings));
+    await tester.pumpAndSettle();
+    await handleAndroidShareEvent(ref, AndroidShareSignal.home);
+    await tester.pumpAndSettle();
+    expect(ref.read(homePageControllerProvider).currentTab, HomeTab.send);
+    expect(find.byType(BottomSheet), findsNothing);
+    expect(ref.read(sendProvider)['peer']?.status, SessionStatus.sending);
+    expect(sender.batches.keys, ['peer']);
     sender.respond('peer', SessionStatus.finished);
     await tester.pump();
-    await tester.pump(const Duration(milliseconds: 32));
-    expect(find.byType(BottomSheet), findsOneWidget);
-    expect(find.text(t.sendTab.selection.pending), findsNothing);
-    expect(find.text(t.sendTab.sendTo(device: _peer.alias)), findsNothing);
-    await tester.pumpAndSettle();
-    expect(calls, ['returnFromShare']);
+    expect(ref.read(sendProvider)['peer']?.status, SessionStatus.finished);
     expect(find.byType(BottomSheet), findsNothing);
+  });
+
+  testWidgets('an Android share that finishes before the first transfer frame still opens Kaze', (tester) async {
+    const channel = MethodChannel('org.localsend.localsend_app/localsend');
+    final calls = <String>[];
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(channel, (call) async {
+      calls.add(call.method);
+      return null;
+    });
+    final sender = _PhoneSender();
+    await tester.pumpWidget(workspaceFixture(TargetPlatform.android, [], liveSelection: true, sender: sender));
+    await tester.pumpAndSettle();
+    final ref = tester.element(find.byType(TransferWorkspace)).ref;
+    await ref.global.dispatchAsync(HandleAndroidShareAction(AndroidShare.fromMap({'text': 'tiny', 'files': [], 'skipped': 0})));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(_peer.alias));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(t.sendTab.sendTo(device: _peer.alias)));
+    sender.respond('peer', SessionStatus.finished);
+    await tester.pumpAndSettle();
+    expect(calls, ['promoteFromShare']);
+    expect(find.byType(BottomSheet), findsNothing);
+    expect(find.byType(TransferAppBar), findsOneWidget);
     expect(ref.read(homePageControllerProvider).sharedFiles, isNull);
+    expect(sender.batches.keys, ['peer']);
   });
 
   testWidgets('the file list scrolls independently of the bottom avatar strip and trailing controls align', (tester) async {

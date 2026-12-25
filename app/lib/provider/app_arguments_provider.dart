@@ -34,15 +34,13 @@ class HandleAppStartArgumentsAction extends AsyncGlobalAction {
         if (context != null && context.mounted) {
           final folder = ref.notifier(nextReceiveFolderProvider);
           final selected = ref.read(nextReceiveFolderProvider);
-          ScaffoldMessenger.maybeOf(context)?.showSnackBar(
-            SnackBar(
-              content: Text('${t.sendTab.nextBatch} $selected'),
-              action: SnackBarAction(
-                label: t.general.cancel,
-                onPressed: () {
-                  if (ref.read(nextReceiveFolderProvider) == selected) folder.clear();
-                },
-              ),
+          context.showSnackBar(
+            '${t.sendTab.nextBatch} $selected',
+            action: SnackBarAction(
+              label: t.general.cancel,
+              onPressed: () {
+                if (ref.read(nextReceiveFolderProvider) == selected) folder.clear();
+              },
             ),
           );
         }

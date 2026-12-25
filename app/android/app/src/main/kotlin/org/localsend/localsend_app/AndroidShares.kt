@@ -42,12 +42,20 @@ internal class AndroidShares {
         return true
     }
 
+    // A sent share now belongs to the ordinary transfer workspace. Do not
+    // discard a second share that may have arrived while the sheet closes.
+    fun promoteToHome() {
+        if (!hasPending) canReturnToSource = false
+    }
+
     // A launcher tap supersedes external content, including an in-flight URI
     // read. An ordinary resume (such as returning from a picker) does not.
     fun openHome() {
-        if (!canReturnToSource) return
-        canReturnToSource = false
-        pending.clear()
+        if (canReturnToSource) {
+            canReturnToSource = false
+            pending.clear()
+        }
+        // A normal launcher tap must also surface a still-active transfer.
         pendingHome = true
         deliverNext()
     }

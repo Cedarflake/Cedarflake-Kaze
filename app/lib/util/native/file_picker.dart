@@ -407,11 +407,7 @@ Future<void> _pickClipboard(BuildContext context, Ref ref) async {
     return;
   }
 
-  ScaffoldMessenger.of(context).showSnackBar(
-    SnackBar(
-      content: Text(t.general.noItemInClipboard),
-    ),
-  );
+  context.showSnackBar(t.general.noItemInClipboard);
 }
 
 Future<void> _pickApp(BuildContext context) async {

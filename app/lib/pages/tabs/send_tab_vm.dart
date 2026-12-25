@@ -21,6 +21,7 @@ import 'package:localsend_app/provider/selection/desktop_recipient_provider.dart
 import 'package:localsend_app/provider/selection/selected_sending_files_provider.dart';
 import 'package:localsend_app/provider/settings_provider.dart';
 import 'package:localsend_app/util/native/platform_check.dart';
+import 'package:localsend_app/util/ui/snackbar.dart';
 import 'package:localsend_app/widget/animations/kaze_motion.dart';
 import 'package:localsend_app/widget/dialogs/add_file_dialog.dart';
 import 'package:localsend_app/widget/dialogs/address_input_dialog.dart';
@@ -43,6 +44,7 @@ Future<void> sendBatch(
   List<Device> targets, {
   ValueChanged<String>? onCreated,
   ValueChanged<String>? onDelivered,
+  bool background = true,
 }) async {
   final sender = context.notifier(sendProvider);
   final snapshot = List<CrossFile>.unmodifiable(files);
@@ -54,7 +56,7 @@ Future<void> sendBatch(
       await sender.startSession(
         target: target,
         files: snapshot,
-        background: true,
+        background: background,
         onSessionCreated: onCreated,
         onDelivered: (id) {
           delivered.add(id);
@@ -70,7 +72,7 @@ Future<void> sendBatch(
       context.redux(selectedSendingFilesProvider).dispatch(ClearSelectionAction());
     }
   } on Exception {
-    if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(t.general.error)));
+    if (context.mounted) context.showSnackBar(t.general.error);
   }
 }
 

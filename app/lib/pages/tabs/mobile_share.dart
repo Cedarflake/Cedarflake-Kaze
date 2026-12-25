@@ -34,7 +34,15 @@ class _SharePanelState extends State<_SharePanel> {
       _delivered.clear();
       _targetCount = _targets.value.length;
     });
-    await sendBatch(context, files, _targets.value, onCreated: _sessions.add, onDelivered: _delivered.add);
+    final android = Theme.of(context).platform == TargetPlatform.android;
+    await sendBatch(
+      context,
+      files,
+      _targets.value,
+      background: !android,
+      onCreated: _sessions.add,
+      onDelivered: _delivered.add,
+    );
     if (mounted) setState(() => _sending = false);
   }
 
@@ -59,7 +67,18 @@ class _SharePanelState extends State<_SharePanel> {
   Widget build(BuildContext context) {
     final vm = context.watch(sendTabVmProvider);
     final sessions = context.watch(sendProvider);
-    if (!_returning && _accepted(sessions)) {
+    final android = Theme.of(context).platform == TargetPlatform.android;
+    if (android && !_returning && _sessions.isNotEmpty && ModalRoute.isCurrentOf(context) == true) {
+      _returning = true;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted || !identical(context.read(homePageControllerProvider).sharedFiles, widget.files)) return;
+        if (ModalRoute.isCurrentOf(context) == true) {
+          Navigator.pop(context, true);
+        } else {
+          _returning = false;
+        }
+      });
+    } else if (!android && !_returning && _accepted(sessions)) {
       _returning = true;
       WidgetsBinding.instance.addPostFrameCallback((_) => _returnWhenReady());
     }

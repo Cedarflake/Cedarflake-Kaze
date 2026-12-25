@@ -304,6 +304,7 @@ class _FileRow extends StatelessWidget {
     };
     return ListTile(
       contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+      titleAlignment: ListTileTitleAlignment.center,
       leading: SmartFileThumbnail(bytes: send?.thumbnail, asset: send?.asset, path: path ?? send?.path, fileType: file.fileType),
       title: TransferFileName(name),
       subtitle: Text(

@@ -95,7 +95,8 @@ class _MobileDevicesPageState extends State<MobileDevicesPage> {
     final navigator = Navigator.of(context);
     // Only dismiss pickers owned by the nested phone navigator.
     navigator.popUntil((route) => route.isFirst);
-    ModalRoute<void>? sheet;
+    ModalRoute<bool>? sheet;
+    bool? startedTransfer;
     void dismissSupersededShare() {
       final route = sheet;
       if (route == null || !route.isActive || !navigator.mounted) return;
@@ -109,11 +110,11 @@ class _MobileDevicesPageState extends State<MobileDevicesPage> {
       if (identical(event.prev.sharedFiles, files) && event.next.sharedFiles == null) dismissSupersededShare();
     });
     try {
-      await showTransferSheet<void>(
+      startedTransfer = await showTransferSheet<bool>(
         context,
         Builder(
           builder: (sheetContext) {
-            sheet = ModalRoute.of<void>(sheetContext);
+            sheet = ModalRoute.of<bool>(sheetContext);
             if (!mounted || !_ownsShare(files)) {
               WidgetsBinding.instance.addPostFrameCallback((_) => dismissSupersededShare());
               return const SizedBox.shrink();
@@ -127,8 +128,12 @@ class _MobileDevicesPageState extends State<MobileDevicesPage> {
       unawaited(subscription.cancel());
     }
     if (!mounted || !_ownsShare(files)) return;
-    if (Theme.of(context).platform == TargetPlatform.android && !Navigator.of(context, rootNavigator: true).canPop()) {
-      await AndroidShare.returnToSource();
+    if (Theme.of(context).platform == TargetPlatform.android) {
+      if (startedTransfer == true) {
+        await AndroidShare.promoteToHome();
+      } else if (!Navigator.of(context, rootNavigator: true).canPop()) {
+        await AndroidShare.returnToSource();
+      }
       if (!mounted || !_ownsShare(files)) return;
     }
     _presented = null;
@@ -339,10 +344,21 @@ class _MobileDevicesPageState extends State<MobileDevicesPage> {
             ],
           );
     final dismissDraft = idle && draft && !_busy && incoming == null && home.currentTab == HomeTab.send;
+    final backgroundActiveTransfer =
+        Theme.of(context).platform == TargetPlatform.android &&
+        home.currentTab == HomeTab.send &&
+        incoming == null &&
+        (sending.any((session) => session.status == SessionStatus.waiting || session.status == SessionStatus.sending) ||
+            receiving?.status == SessionStatus.sending);
     return PopScope<Object?>(
-      canPop: !dismissDraft,
+      canPop: !dismissDraft && !backgroundActiveTransfer,
       onPopInvokedWithResult: (didPop, _) {
-        if (!didPop && dismissDraft && mounted) _clearDraft();
+        if (didPop || !mounted) return;
+        if (dismissDraft) {
+          _clearDraft();
+        } else if (backgroundActiveTransfer) {
+          unawaited(AndroidShare.backgroundTransfer());
+        }
       },
       child: Column(
         children: [

@@ -10,6 +10,7 @@ import 'package:localsend_app/pages/tabs/mobile_transfer.dart';
 import 'package:localsend_app/pages/tabs/send_tab_vm.dart';
 import 'package:localsend_app/pages/tabs/transfer_device_pane.dart';
 import 'package:localsend_app/provider/network/send_provider.dart';
+import 'package:localsend_app/provider/next_receive_folder_provider.dart';
 import 'package:localsend_app/provider/receive_history_provider.dart';
 import 'package:localsend_app/provider/selection/desktop_recipient_provider.dart';
 import 'package:localsend_app/provider/selection/selected_sending_files_provider.dart';
@@ -55,6 +56,7 @@ class TransferWorkspace extends StatelessWidget {
     if (Theme.of(context).platform.isKazeMobile) {
       return MobileDevicesPage(vm: vm, scanButton: scanButton);
     }
+    final nextFolder = context.watch(nextReceiveFolderProvider);
     final selected = vm.selectedFiles.isNotEmpty;
     final receiving = workspaceReceiveSession(context);
     final sending = context.watch(sendProvider).values;
@@ -91,6 +93,29 @@ class TransferWorkspace extends StatelessWidget {
           padding: const EdgeInsets.fromLTRB(20, 12, 20, 20),
           sliver: SliverMainAxisGroup(
             slivers: [
+              if (nextFolder != null)
+                SliverToBoxAdapter(
+                  child: Padding(
+                    padding: const EdgeInsets.only(bottom: 12),
+                    child: Material(
+                      color: Theme.of(context).colorScheme.secondaryContainer,
+                      shape: transferTileShape,
+                      child: ListTile(
+                        key: const ValueKey('next-receive-folder'),
+                        contentPadding: const EdgeInsetsDirectional.fromSTEB(12, 0, 12, 0),
+                        titleAlignment: ListTileTitleAlignment.center,
+                        leading: const Icon(Symbols.folder_open_rounded),
+                        title: Text(t.sendTab.nextBatch),
+                        subtitle: Text(nextFolder),
+                        trailing: IconButton(
+                          tooltip: t.general.cancel,
+                          onPressed: () => context.notifier(nextReceiveFolderProvider).clear(),
+                          icon: const Icon(Symbols.close_rounded),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
               if (receiving != null) TransferSection(key: ValueKey(receiving.sessionId), receive: receiving),
               for (final session in sending) TransferSection(key: ValueKey(session.sessionId), send: session),
               if (!busy) ...[
@@ -345,7 +370,10 @@ class _DesktopActivity extends StatelessWidget {
           for (final entry in batch)
             ListTile(
               shape: transferTileShape,
-              contentPadding: const EdgeInsetsDirectional.only(start: 12),
+              // IconButton's own 4 dp inset makes the actual trailing control
+              // align with the 12 dp leading content inset.
+              contentPadding: const EdgeInsetsDirectional.fromSTEB(12, 0, 8, 0),
+              titleAlignment: ListTileTitleAlignment.center,
               leading: Icon(entry.fileType.icon, color: theme.colorScheme.primary),
               title: transferItemTitle(entry.fileName, style: theme.textTheme.bodyLarge, isMessage: entry.isMessage),
               subtitle: Text(

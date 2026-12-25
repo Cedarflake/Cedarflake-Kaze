@@ -76,14 +76,22 @@ class MainActivity : FlutterActivity() {
     }
 
     override fun onNewIntent(intent: Intent) {
-        // A share delivered to an existing home task must not hide that task.
-        if (shares.accept(intent)) return
+        // Do not keep a translucent share tray as a recent-task preview.
+        // Reopening Kaze or starting its transfer promotes it back to home.
+        if (shares.accept(intent)) {
+            if (intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY == 0) {
+                shareOnlyTask = true
+                updateRecents()
+            }
+            return
+        }
         if (intent.action == Intent.ACTION_MAIN &&
             intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY == 0 &&
             (intent.hasCategory(Intent.CATEGORY_LAUNCHER) || intent.hasCategory(Intent.CATEGORY_LEANBACK_LAUNCHER))
         ) {
             shareOnlyTask = false
             shares.openHome()
+            updateRecents()
         }
         super.onNewIntent(intent)
     }
@@ -98,8 +106,7 @@ class MainActivity : FlutterActivity() {
                 val info = task.taskInfo ?: continue
                 val id = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) info.taskId else info.id
                 if (id != taskId) continue
-                val excluded = info.baseIntent.flags and Intent.FLAG_ACTIVITY_EXCLUDE_FROM_RECENTS != 0
-                if (excluded != shareOnlyTask) task.setExcludeFromRecents(shareOnlyTask)
+                task.setExcludeFromRecents(shareOnlyTask)
                 return
             }
         } catch (error: RuntimeException) {
@@ -160,6 +167,16 @@ class MainActivity : FlutterActivity() {
         ).setMethodCallHandler { call, result ->
             when (call.method) {
                 "hasPendingShare" -> result.success(shares.hasPending)
+                "promoteFromShare" -> {
+                    shares.promoteToHome()
+                    shareOnlyTask = shares.hasPending
+                    updateRecents()
+                    result.success(null)
+                }
+                "backgroundTransfer" -> {
+                    if (lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)) moveTaskToBack(true)
+                    result.success(null)
+                }
                 "returnFromShare" -> {
                     if (shares.canReturnToSource && pendingShareReturn == null &&
                         lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED) && moveTaskToBack(true)

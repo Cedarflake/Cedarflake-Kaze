@@ -9,6 +9,7 @@ import 'package:localsend_app/pages/language_page.dart';
 import 'package:localsend_app/pages/settings/network_interfaces_page.dart';
 import 'package:localsend_app/pages/tabs/settings_tab_controller.dart';
 import 'package:localsend_app/provider/network/server/server_provider.dart';
+import 'package:localsend_app/provider/next_receive_folder_provider.dart';
 import 'package:localsend_app/provider/settings_provider.dart';
 import 'package:localsend_app/provider/version_provider.dart';
 import 'package:localsend_app/util/alias_generator.dart';
@@ -72,6 +73,7 @@ class _SettingsSections extends StatelessWidget {
         final ref = context.ref;
         final settings = ref.notifier(settingsProvider);
         final server = vm.serverState;
+        final nextFolder = context.watch(nextReceiveFolderProvider);
         final hasDesktopOptions = checkPlatformIsDesktop() && (checkPlatformIsNotWaylandDesktop() || checkPlatform([TargetPlatform.linux]));
         final quickSave = vm.settings.quickSave
             ? QuickSaveMode.on
@@ -232,6 +234,17 @@ class _SettingsSections extends StatelessWidget {
                       if (defaultTargetPlatform == TargetPlatform.macOS) await persistDestinationFolderAccess(directory);
                       await settings.setDestination(directory);
                     },
+                  ),
+                if (nextFolder != null && checkPlatformIsDesktop())
+                  SettingsRow(
+                    icon: Symbols.folder_open_rounded,
+                    label: t.sendTab.nextBatch,
+                    description: destinationLabel(nextFolder),
+                    trailing: IconButton(
+                      tooltip: t.general.cancel,
+                      onPressed: () => context.notifier(nextReceiveFolderProvider).clear(),
+                      icon: const Icon(Symbols.close_rounded),
+                    ),
                   ),
                 SettingsChoice<QuickSaveMode>(
                   icon: Symbols.download_for_offline_rounded,

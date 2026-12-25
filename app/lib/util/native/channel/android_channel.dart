@@ -103,6 +103,24 @@ class AndroidShare implements AndroidShareEvent {
     );
   }
 
+  /// Convert the current share-only task into the ordinary Kaze workspace.
+  static Future<void> promoteToHome() async {
+    try {
+      await _methodChannel.invokeMethod<void>('promoteFromShare');
+    } on Exception catch (e) {
+      _logger.warning('Could not promote the share task', e);
+    }
+  }
+
+  /// Background an ongoing transfer without destroying its Activity or URI grants.
+  static Future<void> backgroundTransfer() async {
+    try {
+      await _methodChannel.invokeMethod<void>('backgroundTransfer');
+    } on Exception catch (e) {
+      _logger.warning('Could not background the transfer', e);
+    }
+  }
+
   /// Keep the outgoing window transparent until Android has hidden the task.
   static Future<void> returnToSource() async {
     try {
