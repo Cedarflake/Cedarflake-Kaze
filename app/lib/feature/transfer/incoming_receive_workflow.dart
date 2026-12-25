@@ -66,7 +66,8 @@ class IncomingReceiveDependencies {
   final PeerTransport Function() peerTransport;
   final TransferPresentation Function() presentation;
   final Future<void> Function() revealWindow;
-  final ViewProvider<ReceivePageVm> Function(String sessionId, String? message, bool Function() inWorkspace) buildPrompt;
+  final ViewProvider<ReceivePageVm> Function(String sessionId, String? message, bool Function() inWorkspace, bool Function() isCurrentGeneration)
+  buildPrompt;
 }
 
 /// Handles incoming transfer workflow and exact pending prepare identity.
@@ -80,6 +81,9 @@ class IncomingReceiveWorkflow {
   final Future<String> Function() resolveDestinationDirectory;
   String? _pendingPrepareId;
   int _prepareEpoch = 0;
+  int _viewEpoch = 0;
+  bool _hasReceiveGeneration = false;
+  String? _activeLocalBatchId;
 
   IncomingReceiveWorkflow({
     required this._owner,
@@ -94,9 +98,15 @@ class IncomingReceiveWorkflow {
     return _isPending(sessionId, epoch) && session?.sessionId == sessionId && session?.status == SessionStatus.waiting;
   }
 
-  void invalidatePendingPrepare() {
+  void _invalidatePendingDecision() {
     _pendingPrepareId = null;
     _prepareEpoch++;
+  }
+
+  void invalidatePendingPrepare() {
+    _invalidatePendingDecision();
+    _viewEpoch++;
+    _activeLocalBatchId = null;
   }
 
   TransferPresentation get _presentation => _deps.presentation();
@@ -131,6 +141,9 @@ class IncomingReceiveWorkflow {
     final sessionId = event.sessionId;
     _pendingPrepareId = sessionId;
     final epoch = ++_prepareEpoch;
+    final viewEpoch = ++_viewEpoch;
+    _hasReceiveGeneration = true;
+    _activeLocalBatchId = null;
     final settings = _deps.settings();
     final files = event.files;
 
@@ -232,7 +245,7 @@ class IncomingReceiveWorkflow {
     }
 
     if (!_isWaiting(sessionId, epoch)) return;
-    final receiveProvider = _deps.buildPrompt(sessionId, message, () => _inWorkspace);
+    final receiveProvider = _deps.buildPrompt(sessionId, message, () => _inWorkspace, () => _viewEpoch == viewEpoch);
     _deps.seedSelection(files.values.toList());
 
     if (!_presentation.showReceivePrompt(receiveProvider, inWorkspace: _inWorkspace)) {
@@ -245,6 +258,12 @@ class IncomingReceiveWorkflow {
   /// ([HttpServerReceiveConfig] was sent with the accept decision);
   /// only the session state is updated here.
   void onFileUpload(HttpServerFileUploadEvent event) {
+    if (_hasReceiveGeneration && event.localBatchId != null && event.localBatchId != _activeLocalBatchId) {
+      // A stale file event with a reused session ID must not cancel or
+      // mutate the new accepted batch.
+      _logger.warning('Ignoring upload event for a retired local batch');
+      return;
+    }
     final receiveState = _owner.receiveSession;
     const allowedStates = {SessionStatus.sending, SessionStatus.finishedWithErrors};
     if (receiveState == null || receiveState.sessionId != event.sessionId || !allowedStates.contains(receiveState.status)) {
@@ -297,6 +316,11 @@ class IncomingReceiveWorkflow {
   /// A file has been received completely (or failed) by the server isolate.
   Future<void> onFileUploadResult(HttpServerFileUploadResultEvent event) async {
     var history = ReceivedFileHistory.fromReceipt(event);
+    final receipt = event.receipt;
+    if (_hasReceiveGeneration && receipt != null && receipt.localBatchId != _activeLocalBatchId) {
+      if (history != null) await _deps.history().recordRetiredPublication(history);
+      return;
+    }
 
     try {
       final receiveState = _owner.receiveSession;
@@ -370,10 +394,13 @@ class IncomingReceiveWorkflow {
             quickSave = true;
           }
         }
-        if (quickSave) {
-          // close the session **after** the response has been sent
+        final terminal = _owner.receiveSession;
+        final completionEpoch = _viewEpoch;
+        if (quickSave && terminal != null) {
+          // Only the same terminal generation can close its own route after
+          // the response. Another receive may reuse the session ID meanwhile.
           Future.delayed(Duration.zero, () {
-            if (_owner.receiveSession?.sessionId != session.sessionId) return;
+            if (_viewEpoch != completionEpoch || !identical(_owner.receiveSession, terminal)) return;
             final inline = _inWorkspace;
             closeSession(session.sessionId);
             if (!inline) _logger.info('Closing session');
@@ -439,7 +466,7 @@ class IncomingReceiveWorkflow {
 
   /// The sender aborted the request while the user was still deciding.
   void onPrepareUploadAborted(HttpServerPrepareUploadAbortedEvent event) {
-    if (_pendingPrepareId == event.sessionId) invalidatePendingPrepare();
+    if (_pendingPrepareId == event.sessionId) _invalidatePendingDecision();
     final receiveSession = _owner.receiveSession;
     if (receiveSession == null ||
         receiveSession.sessionId != event.sessionId ||
@@ -505,6 +532,7 @@ class IncomingReceiveWorkflow {
     _deps.notifications().start(sessionId: sessionId, receiving: true);
     _pendingPrepareId = null;
     final localBatchId = const Uuid().v4();
+    _activeLocalBatchId = localBatchId;
     _deps.serverTransport().decideUpload(sessionId, _buildReceiveConfig(updatedSession, fileNameMap, localBatchId: localBatchId));
   }
 
@@ -568,7 +596,7 @@ class IncomingReceiveWorkflow {
 
   void closeSession(String sessionId) {
     if (_owner.receiveSession?.sessionId != sessionId) return;
-    if (_pendingPrepareId == sessionId) invalidatePendingPrepare();
+    invalidatePendingPrepare();
     _deps.notifications().stop(sessionId);
 
     _owner.clearReceive(sessionId);

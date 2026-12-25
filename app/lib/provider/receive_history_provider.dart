@@ -25,6 +25,7 @@ final currentReceiveBatchProvider = NotifierProvider<CurrentReceiveBatch, List<R
 
 class CurrentReceiveBatch extends Notifier<List<ReceiveHistoryEntry>> {
   String? _session;
+  String? _recordedBatch;
   String? _acceptedSession;
   String? _acceptedBatch;
 
@@ -40,8 +41,9 @@ class CurrentReceiveBatch extends Notifier<List<ReceiveHistoryEntry>> {
 
   void record(String session, ReceiveHistoryEntry entry, {bool boundReceipt = false}) {
     if (boundReceipt && (_acceptedSession != session || _acceptedBatch != entry.batchId)) return;
-    final previous = _session == session ? state : const <ReceiveHistoryEntry>[];
+    final previous = _session == session && _recordedBatch == entry.batchId ? state : const <ReceiveHistoryEntry>[];
     _session = session;
+    _recordedBatch = entry.batchId;
     state = [entry, ...previous.where((item) => item.id != entry.id).take(_maxPreviewEntries - 1)];
   }
 
@@ -49,6 +51,7 @@ class CurrentReceiveBatch extends Notifier<List<ReceiveHistoryEntry>> {
 
   void clear() {
     _session = null;
+    _recordedBatch = null;
     _acceptedSession = null;
     _acceptedBatch = null;
     state = const [];

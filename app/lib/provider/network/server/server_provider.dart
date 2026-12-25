@@ -34,6 +34,7 @@ import 'package:localsend_app/util/native/loopback_probe.dart';
 import 'package:localsend_app/util/native/web_pages_loader.dart';
 import 'package:localsend_isolates/constants.dart';
 import 'package:localsend_isolates/model/device.dart';
+import 'package:localsend_isolates/model/session_status.dart';
 import 'package:localsend_isolates/server_events.dart';
 import 'package:logging/logging.dart';
 import 'package:refena_flutter/refena_flutter.dart';
@@ -79,6 +80,7 @@ class _ServerGeneration {
   bool ready = false;
   bool stopping = false;
   bool recoveryQueued = false;
+  bool probing = false;
 }
 
 class ServerService extends Notifier<ServerState?> {
@@ -174,8 +176,13 @@ class ServerService extends Notifier<ServerState?> {
       _logger.info('Server already running.');
       return null;
     }
-    if (_generation != null) {
-      throw StateError('Previous server stop is not acknowledged');
+    final previous = _generation;
+    if (previous != null) {
+      if (!previous.stopping) throw StateError('Previous server generation still owns the listener');
+      // Settings exposes Start when offline. Its explicit intent must rejoin
+      // the original retirement, not require an unavailable second Stop UI.
+      // The same bounded stop operation must acknowledge before binding B.
+      await _stopServer();
     }
     alias = alias.trim();
     if (alias.isEmpty) {
@@ -462,24 +469,22 @@ class ServerService extends Notifier<ServerState?> {
     if (generation != null) await _restartDeadServer(generation);
   }
 
-  bool _probeInFlight = false;
-
   /// Restarts the server when it no longer accepts a loopback probe connection, e.g. because iOS invalidated the socket while the app was suspended.
   Future<void> ensureRunning() async {
     final current = state;
     final generation = _generation;
-    if (current == null || generation == null || generation.stopping || _probeInFlight) {
+    if (current == null || generation == null || generation.stopping || generation.probing) {
       return;
     }
 
-    _probeInFlight = true;
+    generation.probing = true;
     try {
       await listenerProbe(current.port).timeout(startupTimeout);
     } catch (e) {
       _logger.warning('The server did not accept a probe connection: $e. Restarting server.');
       await _restartDeadServer(generation);
     } finally {
-      _probeInFlight = false;
+      generation.probing = false;
     }
   }
 
@@ -562,7 +567,7 @@ IncomingReceiveWorkflow bindIncomingReceiveWorkflow(
     peerTransport: () => ref.read(httpProvider),
     presentation: () => ref.read(transferPresentationProvider),
     revealWindow: () => revealDesktopWindowForIncomingRequest(ref),
-    buildPrompt: (sessionId, message, inWorkspace) => _receivePrompt(sessionId, message, inWorkspace),
+    buildPrompt: (sessionId, message, inWorkspace, isCurrentGeneration) => _receivePrompt(sessionId, message, inWorkspace, isCurrentGeneration),
   ),
   resolveCacheDirectory: resolveCacheDirectory,
   resolveDestinationDirectory: resolveDestinationDirectory,
@@ -570,32 +575,39 @@ IncomingReceiveWorkflow bindIncomingReceiveWorkflow(
 
 /// One session-bound presentation model; selection and all actions retain
 /// the exact request identity even after another request arrives.
-ViewProvider<ReceivePageVm> _receivePrompt(String sessionId, String? message, bool Function() inWorkspace) => ViewProvider((ref) {
-  // No select: comparing the session deeply walks the full files map.
-  final current = ref.watch(serverProvider)?.session;
-  final session = current?.sessionId == sessionId ? current : null;
-  return ReceivePageVm(
-    sessionId: sessionId,
-    status: session?.status,
-    sender: session?.sender ?? Device.empty,
-    showSenderInfo: session == null || session.sender.fingerprint.isNotEmpty,
-    files: session?.files.values.map((f) => f.file).toList() ?? [],
-    message: message,
-    onAccept: () async {
-      if (ref.read(serverProvider)?.session?.sessionId != sessionId) return;
-      if (message != null) {
-        await ref.notifier(serverProvider).acceptFileRequest(sessionId, {});
-        return;
-      }
-      final selectedFiles = ref.read(selectedReceivingFilesProvider);
-      ref.read(transferPresentationProvider).showAcceptedReceiveProgress(sessionId, inWorkspace: inWorkspace());
-      await ref.notifier(serverProvider).acceptFileRequest(sessionId, selectedFiles);
-    },
-    onDecline: () {
-      if (ref.read(serverProvider)?.session?.sessionId == sessionId) ref.notifier(serverProvider).declineFileRequest(sessionId);
-    },
-    onClose: () {
-      if (ref.read(serverProvider)?.session?.sessionId == sessionId) ref.notifier(serverProvider).closeSession(sessionId);
-    },
-  );
-});
+ViewProvider<ReceivePageVm> _receivePrompt(String sessionId, String? message, bool Function() inWorkspace, bool Function() isCurrentGeneration) =>
+    ViewProvider((ref) {
+      // No select: comparing the session deeply walks the full files map.
+      final current = ref.watch(serverProvider)?.session;
+      final session = isCurrentGeneration() && current?.sessionId == sessionId ? current : null;
+      return ReceivePageVm(
+        sessionId: sessionId,
+        status: session?.status,
+        sender: session?.sender ?? Device.empty,
+        showSenderInfo: session == null || session.sender.fingerprint.isNotEmpty,
+        files: session?.files.values.map((f) => f.file).toList() ?? [],
+        message: message,
+        onAccept: () async {
+          final live = ref.read(serverProvider)?.session;
+          if (!isCurrentGeneration() || live?.sessionId != sessionId || live?.status != SessionStatus.waiting) return;
+          if (message != null) {
+            await ref.notifier(serverProvider).acceptFileRequest(sessionId, {});
+            return;
+          }
+          final selectedFiles = ref.read(selectedReceivingFilesProvider);
+          ref.read(transferPresentationProvider).showAcceptedReceiveProgress(sessionId, inWorkspace: inWorkspace());
+          await ref.notifier(serverProvider).acceptFileRequest(sessionId, selectedFiles);
+        },
+        onDecline: () {
+          final live = ref.read(serverProvider)?.session;
+          if (isCurrentGeneration() && live?.sessionId == sessionId && live?.status == SessionStatus.waiting) {
+            ref.notifier(serverProvider).declineFileRequest(sessionId);
+          }
+        },
+        onClose: () {
+          if (isCurrentGeneration() && ref.read(serverProvider)?.session?.sessionId == sessionId) {
+            ref.notifier(serverProvider).closeSession(sessionId);
+          }
+        },
+      );
+    });

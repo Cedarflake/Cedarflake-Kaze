@@ -305,7 +305,8 @@ void main() {
     await expectLater(f.service.stopServer(), throwsA(isA<TimeoutException>()));
     expect(f.transport.stops, 1);
     expect(f.ref.read(serverProvider), isNull);
-    await expectLater(f.service.startServer(alias: 'B', port: 53318, https: true), throwsStateError);
+    await expectLater(f.service.startServer(alias: 'B', port: 53318, https: true), throwsA(isA<TimeoutException>()));
+    expect(f.transport.stops, 1);
     final rejoin = f.service.stopServer();
     f.transport.stopGate!.complete();
     await rejoin;
@@ -340,6 +341,74 @@ void main() {
     expect(f.transport.streams.length, 2);
     expect(f.transport.stops, 1);
     expect(f.ref.read(serverProvider)?.alias, 'B');
+  });
+  test('Settings Start entry rejoins the original stop after a late acknowledgement, without a second stop command', () async {
+    final f = _lifecycleFixture(stopTimeout: const Duration(milliseconds: 30));
+    final first = f.service.startServer(alias: 'A', port: 53317, https: true);
+    await f.transport.startSlots[0].future;
+    f.transport.streams[0].add(HttpServerStartedEvent());
+    await first;
+    f.transport.stopGate = Completer<void>();
+    await expectLater(f.service.stopServer(), throwsA(isA<TimeoutException>()));
+    expect(f.ref.read(serverProvider), isNull);
+    expect(f.transport.stops, 1);
+    // The offline Settings Start action calls startServerFromSettings, not
+    // Stop again, so this entry itself must safely rejoin the old operation.
+    f.transport.stopGate!.complete();
+    final starting = f.service.startServerFromSettings();
+    final check = expectLater(starting, completion(isNotNull));
+    await f.transport.startSlots[1].future.timeout(const Duration(milliseconds: 200));
+    f.transport.streams[1].add(HttpServerStartedEvent());
+    await check;
+    expect(f.ref.read(serverProvider)?.alias, 'fixture');
+    expect(f.transport.stops, 1);
+  });
+
+  test('Settings Start cannot bypass a still-unacknowledged native stop and has a bounded rejoin', () async {
+    final f = _lifecycleFixture(stopTimeout: const Duration(milliseconds: 30));
+    final first = f.service.startServer(alias: 'A', port: 53317, https: true);
+    await f.transport.startSlots[0].future;
+    f.transport.streams[0].add(HttpServerStartedEvent());
+    await first;
+    f.transport.stopGate = Completer<void>();
+    await expectLater(f.service.stopServer(), throwsA(isA<TimeoutException>()));
+    await expectLater(f.service.startServerFromSettings(), throwsA(isA<TimeoutException>()));
+    expect(f.transport.streams.length, 1);
+    expect(f.transport.stops, 1);
+    expect(f.ref.read(serverProvider), isNull);
+    f.transport.stopGate!.complete();
+    await f.service.stopServer();
+  });
+
+  test('a hanging probe from retired A does not suppress B probe', () async {
+    final aProbe = Completer<void>();
+    final bProbe = Completer<void>();
+    final bEntered = Completer<void>();
+    final f = _lifecycleFixture(
+      listenerProbe: (port) {
+        if (port == 53317) return aProbe.future;
+        bEntered.complete();
+        return bProbe.future;
+      },
+    );
+    final a = f.service.startServer(alias: 'A', port: 53317, https: true);
+    await f.transport.startSlots[0].future;
+    f.transport.streams[0].add(HttpServerStartedEvent());
+    await a;
+    final checkA = f.service.ensureRunning();
+    final b = f.service.restartServer(alias: 'B', port: 53318, https: true);
+    await f.transport.startSlots[1].future;
+    f.transport.streams[1].add(HttpServerStartedEvent());
+    await b;
+    final checkB = f.service.ensureRunning();
+    try {
+      await bEntered.future.timeout(const Duration(milliseconds: 200));
+      expect(f.ref.read(serverProvider)?.alias, 'B');
+    } finally {
+      aProbe.complete();
+      bProbe.complete();
+      await Future.wait([checkA, checkB]);
+    }
   });
   test('duplicate listener failure and stream end coalesce into one exact restart', () async {
     final f = _lifecycleFixture();

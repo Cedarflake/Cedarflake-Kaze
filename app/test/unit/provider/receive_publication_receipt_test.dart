@@ -15,23 +15,46 @@ import 'package:refena_flutter/refena_flutter.dart';
 
 import '../../mocks.mocks.dart';
 
-HttpServerFileUploadResultEvent receipt(String session, String batch, String name) => HttpServerFileUploadResultEvent(
-  sessionId: session,
-  fileId: 'overlapping-id',
-  path: '/published/$name',
-  savedToGallery: false,
-  error: null,
-  receipt: HttpServerPublicationReceipt(
-    localBatchId: batch,
-    senderAlias: session,
-    fileName: name,
-    fileType: FileType.image,
-    fileSize: 7,
-    timestamp: DateTime.utc(2026),
-  ),
-);
+HttpServerFileUploadResultEvent receipt(String session, String batch, String name, {String fileId = 'overlapping-id'}) =>
+    HttpServerFileUploadResultEvent(
+      sessionId: session,
+      fileId: fileId,
+      path: '/published/$name',
+      savedToGallery: false,
+      error: null,
+      receipt: HttpServerPublicationReceipt(
+        localBatchId: batch,
+        senderAlias: session,
+        fileName: name,
+        fileType: FileType.image,
+        fileSize: 7,
+        timestamp: DateTime.utc(2026),
+      ),
+    );
 
 void main() {
+  test('new accepted local batch with a reused session ID replaces the entire old preview', () async {
+    final persistence = MockPersistenceService();
+    when(persistence.getReceiveHistory()).thenReturn([]);
+    when(persistence.isSaveToHistory()).thenReturn(true);
+    final ref = RefenaContainer(overrides: [persistenceProvider.overrideWithValue(persistence)]);
+    addTearDown(ref.disposeContainer);
+    final receiver = bindIncomingReceiveWorkflow(
+      ref,
+      owner: ServerSessionStateOwner(readState: () => null, writeState: (_) => fail('history must not mutate UI')),
+    );
+    final preview = ref.notifier(currentReceiveBatchProvider);
+    preview.beginSession(sessionId: 'reused', localBatchId: 'batch-a');
+    await receiver.onFileUploadResult(receipt('reused', 'batch-a', 'a1.png', fileId: 'one'));
+    await receiver.onFileUploadResult(receipt('reused', 'batch-a', 'a2.png', fileId: 'two'));
+    expect(ref.read(currentReceiveBatchProvider), hasLength(2));
+    preview.beginSession(sessionId: 'reused', localBatchId: 'batch-b');
+    await receiver.onFileUploadResult(receipt('reused', 'batch-b', 'b.png', fileId: 'one'));
+    await receiver.onFileUploadResult(receipt('reused', 'batch-a', 'late-a.png', fileId: 'three'));
+    expect(ref.read(currentReceiveBatchProvider).map((entry) => entry.batchId).toList(), ['batch-b']);
+    expect(ref.read(currentReceiveBatchProvider).single.fileName, 'b.png');
+    expect(ref.read(receiveHistoryProvider).map((entry) => entry.batchId).toSet(), {'batch-a', 'batch-b'});
+  });
   test('publication arriving after UI replacement persists its own batch and leaves replacement state untouched', () async {
     final persistence = MockPersistenceService();
     when(persistence.getReceiveHistory()).thenReturn([]);

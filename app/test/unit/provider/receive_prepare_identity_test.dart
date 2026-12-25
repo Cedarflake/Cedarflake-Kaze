@@ -13,11 +13,13 @@ import 'package:localsend_app/model/state/settings_state.dart';
 import 'package:localsend_app/model/transfer_notifications.dart';
 import 'package:localsend_app/model/transport/peer_transport.dart';
 import 'package:localsend_app/model/transport/server_transport.dart';
+import 'package:localsend_app/model/transport/worker_configuration.dart';
 import 'package:localsend_app/provider/device_info_provider.dart';
 import 'package:localsend_app/provider/file_transfer_provider.dart';
 import 'package:localsend_app/provider/http_provider.dart';
 import 'package:localsend_app/provider/network/server/server_provider.dart';
 import 'package:localsend_app/provider/persistence_provider.dart';
+import 'package:localsend_app/provider/receive_history_provider.dart';
 import 'package:localsend_app/provider/settings_provider.dart';
 import 'package:localsend_app/provider/transfer_services_provider.dart';
 import 'package:localsend_app/provider/transport_provider.dart';
@@ -77,6 +79,60 @@ class _Notifications extends Fake implements TransferNotifications {
   final stopped = <String>[];
   @override
   void stop(String sessionId) => stopped.add(sessionId);
+}
+
+class _ExactNotices extends Fake implements TransferNotifications {
+  @override
+  bool get shouldUpdate => false;
+  @override
+  void start({required String sessionId, required bool receiving}) {}
+  @override
+  void stop(String sessionId) {}
+}
+
+class _RecordingPresentation extends Fake implements TransferPresentation {
+  final prompts = <ViewProvider<ReceivePageVm>>[];
+  final completions = <ReceiveCompletion>[];
+  final progress = <String>[];
+  @override
+  bool showReceivePrompt(ViewProvider<ReceivePageVm> prompt, {required bool inWorkspace}) {
+    prompts.add(prompt);
+    return true;
+  }
+
+  @override
+  void showReceiveCompletion(ReceiveCompletion completion) => completions.add(completion);
+  @override
+  void showAcceptedReceiveProgress(String sessionId, {required bool inWorkspace}) => progress.add(sessionId);
+  @override
+  void closeReceiveOptions(String sessionId) {}
+}
+
+class _NoWorkerConfiguration extends Fake implements WorkerConfiguration {
+  @override
+  void updateServer({
+    required String alias,
+    required int port,
+    required bool https,
+    required bool serverRunning,
+    required bool download,
+    required bool ifChanged,
+  }) {}
+}
+
+class _PromptServer extends ServerService {
+  final accepted = <String>[];
+  final declined = <String>[];
+  final closed = <String>[];
+  ServerState? get fixtureState => state;
+  void replace(ServerState? next) => state = next;
+
+  @override
+  Future<void> acceptFileRequest(String sessionId, Map<String, String> fileNameMap) async => accepted.add(sessionId);
+  @override
+  void declineFileRequest(String sessionId) => declined.add(sessionId);
+  @override
+  void closeSession(String sessionId) => closed.add(sessionId);
 }
 
 class _Sync extends Fake implements SyncState {}
@@ -208,6 +264,139 @@ void main() {
     expect(observer.decisions, hasLength(1));
     expect(observer.decisions.single.config?.destinationDirectory, '/new-generation');
   });
+  test('old prompt callbacks from A cannot accept, decline or close B with the same session ID', () async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.android;
+    final persistence = MockPersistenceService();
+    when(persistence.getFavorites()).thenReturn([]);
+    when(persistence.getDeviceNicknames()).thenReturn({});
+    final presentation = _RecordingPresentation();
+    final server = _PromptServer();
+    final ref = RefenaContainer(
+      observers: [_DecisionObserver()],
+      overrides: [
+        persistenceProvider.overrideWithValue(persistence),
+        settingsProvider.overrideWithNotifier((_) => _TestSettings(persistence, autoAccept: false)),
+        transferPresentationProvider.overrideWithValue(presentation),
+        transferNotificationsProvider.overrideWithValue(_ExactNotices()),
+        tvProvider.overrideWithValue(false),
+        serverProvider.overrideWithNotifier((_) => server),
+        workerConfigurationProvider.overrideWithValue(_NoWorkerConfiguration()),
+      ],
+    );
+    addTearDown(ref.disposeContainer);
+    ref.notifier(serverProvider);
+    const empty = ServerState(alias: 'A', port: 53317, https: false, session: null, web: null);
+    server.replace(empty);
+    final receiver = bindIncomingReceiveWorkflow(
+      ref,
+      owner: ServerSessionStateOwner(readState: () => server.fixtureState, writeState: server.replace),
+      resolveCacheDirectory: () async => '/cache',
+      resolveDestinationDirectory: () async => '/destination',
+    );
+    await receiver.onPrepareUpload(request('same-id'));
+    final oldProvider = presentation.prompts.single;
+    final old = ref.read(oldProvider);
+    expect(old.status, SessionStatus.waiting);
+    receiver.invalidatePendingPrepare();
+    server.replace(empty.copyWith(alias: 'B'));
+    await receiver.onPrepareUpload(request('same-id'));
+    expect(presentation.prompts, hasLength(2));
+    old.onAccept();
+    old.onDecline();
+    old.onClose();
+    expect(server.accepted, isEmpty);
+    expect(presentation.progress, isEmpty);
+    expect(server.declined, isEmpty);
+    expect(server.closed, isEmpty);
+    expect(ref.read(oldProvider).status, isNull);
+    final current = ref.read(presentation.prompts.last);
+    current.onDecline();
+    expect(server.declined, ['same-id']);
+
+    // A current canceled-by-sender prompt must still be able to close itself.
+    receiver.onPrepareUploadAborted(HttpServerPrepareUploadAbortedEvent(sessionId: 'same-id'));
+    expect(server.fixtureState?.session?.status, SessionStatus.canceledBySender);
+    // An unattached ViewProvider test read is cached until remounted. The
+    // actual owner state and a fresh presentation must both show canceled;
+    // even the callback captured while this same request waited can close.
+    ref.dispose(presentation.prompts.last);
+    final canceled = ref.read(presentation.prompts.last);
+    expect(canceled.status, SessionStatus.canceledBySender);
+    current.onClose();
+    expect(server.closed, ['same-id']);
+  });
+
+  for (final latePublication in [false, true]) {
+    test('old incoming result/QuickSave completion cannot claim a replacement same-ID generation (late=$latePublication)', () async {
+      final persistence = MockPersistenceService();
+      when(persistence.getFavorites()).thenReturn([]);
+      when(persistence.getDeviceNicknames()).thenReturn({});
+      when(persistence.getReceiveHistory()).thenReturn([]);
+      when(persistence.isSaveToHistory()).thenReturn(true);
+      final observer = _DecisionObserver();
+      final presentation = _RecordingPresentation();
+      final ref = RefenaContainer(
+        observers: [observer],
+        overrides: [
+          persistenceProvider.overrideWithValue(persistence),
+          settingsProvider.overrideWithNotifier((_) => _TestSettings(persistence)),
+          transferPresentationProvider.overrideWithValue(presentation),
+          transferNotificationsProvider.overrideWithValue(_ExactNotices()),
+          deviceInfoProvider.overrideWithBuilder((_) => DeviceInfoResult(deviceType: DeviceType.desktop, deviceModel: 'test', androidSdkInt: null)),
+          parentIsolateProvider.overrideWithReducer(
+            notifier: (_) => IsolateController(initialState: ParentIsolateState.initial(_Sync())),
+            reducer: {IsolateHttpServerPrepareUploadDecisionAction: null},
+          ),
+        ],
+      );
+      addTearDown(ref.disposeContainer);
+      const initial = ServerState(alias: 'A', port: 53317, https: false, session: null, web: null);
+      ServerState? state = initial;
+      var destinations = 0;
+      final receiver = bindIncomingReceiveWorkflow(
+        ref,
+        owner: ServerSessionStateOwner(readState: () => state, writeState: (next) => state = next),
+        resolveCacheDirectory: () async => '/cache',
+        resolveDestinationDirectory: () async => destinations++ == 0 ? '/a' : '/b',
+      );
+      await receiver.onPrepareUpload(request('same-id'));
+      final aBatch = observer.decisions.single.config!.localBatchId;
+      final oldResult = HttpServerFileUploadResultEvent(
+        sessionId: 'same-id',
+        fileId: 'same-file-id',
+        path: '/a/published.bin',
+        savedToGallery: false,
+        error: null,
+        receipt: HttpServerPublicationReceipt(
+          localBatchId: aBatch,
+          senderAlias: 'old-a',
+          fileName: 'a.bin',
+          fileType: FileType.other,
+          fileSize: 1,
+          timestamp: DateTime.utc(2026),
+        ),
+      );
+      // When not late, the valid completion schedules QuickSave before B
+      // replaces A and before the deferred UI effect executes.
+      final completing = latePublication ? null : receiver.onFileUploadResult(oldResult);
+      receiver.invalidatePendingPrepare();
+      state = initial.copyWith(alias: 'B');
+      await receiver.onPrepareUpload(request('same-id'));
+      final bBatch = observer.decisions.last.config!.localBatchId;
+      expect(bBatch, isNot(aBatch));
+      if (latePublication) {
+        await receiver.onFileUploadResult(oldResult);
+      } else {
+        await completing;
+      }
+      await Future<void>.delayed(Duration.zero);
+      expect(state?.session?.status, SessionStatus.sending);
+      expect(state?.session?.destinationDirectory, '/b');
+      expect(state?.session?.files['same-file-id']?.path, isNull);
+      expect(presentation.completions, isEmpty);
+      expect(ref.read(receiveHistoryProvider).single.batchId, aBatch);
+    });
+  }
   for (final (cacheDelay, lookupFails, replacement) in [(true, false, true), (false, true, true), (false, false, false)]) {
     test('aborted prepare cannot mutate a later request (cache delay $cacheDelay, failure $lookupFails, replacement $replacement)', () async {
       final persistence = MockPersistenceService();
