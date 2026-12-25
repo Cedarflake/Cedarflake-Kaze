@@ -1,0 +1,632 @@
+[
+  {
+    "rule": "app-raw-io",
+    "source": "app/lib/feature/selection/dropped_selection.dart",
+    "detail": "File/Directory/Socket/HttpClient constructors",
+    "count": 1,
+    "reason": "Application workflow must not perform raw file/socket operations."
+  },
+  {
+    "rule": "app-raw-io",
+    "source": "app/lib/provider/apk_provider.dart",
+    "detail": "File/Directory/Socket/HttpClient constructors",
+    "count": 1,
+    "reason": "Application workflow must not perform raw file/socket operations."
+  },
+  {
+    "rule": "app-raw-io",
+    "source": "app/lib/provider/network/server/controller/send_controller.dart",
+    "detail": "File/Directory/Socket/HttpClient constructors",
+    "count": 1,
+    "reason": "Application workflow must not perform raw file/socket operations."
+  },
+  {
+    "rule": "app-raw-io",
+    "source": "app/lib/provider/network/server/server_provider.dart",
+    "detail": "Socket.connect",
+    "count": 1,
+    "reason": "Application workflow must not perform raw file/socket operations."
+  },
+  {
+    "rule": "app-raw-io",
+    "source": "app/lib/provider/next_receive_folder_provider.dart",
+    "detail": "File/Directory/Socket/HttpClient constructors",
+    "count": 1,
+    "reason": "Application workflow must not perform raw file/socket operations."
+  },
+  {
+    "rule": "app-raw-io",
+    "source": "app/lib/provider/selection/selected_sending_files_provider.dart",
+    "detail": "File/Directory/Socket/HttpClient constructors",
+    "count": 3,
+    "reason": "Application workflow must not perform raw file/socket operations."
+  },
+  {
+    "rule": "generic-server-locator",
+    "source": "app/lib/provider/network/server/server_utils.dart",
+    "detail": "Ref",
+    "count": 2,
+    "reason": "Server workflows must use narrow semantic state commands/ports, not universal Ref/setState."
+  },
+  {
+    "rule": "generic-server-locator",
+    "source": "app/lib/provider/network/server/server_utils.dart",
+    "detail": "setState declaration",
+    "count": 2,
+    "reason": "Server workflows must use narrow semantic state commands/ports, not universal Ref/setState."
+  },
+  {
+    "rule": "infra-global-action",
+    "source": "app/lib/util/native/cache_helper.dart",
+    "detail": "AsyncGlobalAction",
+    "count": 1,
+    "reason": "Application global actions belong in orchestration, not native infrastructure."
+  },
+  {
+    "rule": "infra-ref",
+    "source": "app/lib/service/network/device_observations.dart",
+    "detail": "application Ref parameter/field",
+    "count": 1,
+    "reason": "Infrastructure must not hold the application Ref or global scope locator."
+  },
+  {
+    "rule": "infra-ref",
+    "source": "app/lib/service/network/peer_registration.dart",
+    "detail": "application Ref parameter/field",
+    "count": 1,
+    "reason": "Infrastructure must not hold the application Ref or global scope locator."
+  },
+  {
+    "rule": "infra-ref",
+    "source": "app/lib/service/network/restart_configured_server.dart",
+    "detail": "application Ref parameter/field",
+    "count": 1,
+    "reason": "Infrastructure must not hold the application Ref or global scope locator."
+  },
+  {
+    "rule": "infra-ref",
+    "source": "app/lib/service/transfer/transfer_history_recorder.dart",
+    "detail": "application Ref parameter/field",
+    "count": 3,
+    "reason": "Infrastructure must not hold the application Ref or global scope locator."
+  },
+  {
+    "rule": "infra-ref",
+    "source": "app/lib/service/transfer/transfer_progress_reporter.dart",
+    "detail": "application Ref parameter/field",
+    "count": 2,
+    "reason": "Infrastructure must not hold the application Ref or global scope locator."
+  },
+  {
+    "rule": "infra-ref",
+    "source": "app/lib/service/window/tray_window_controller.dart",
+    "detail": "application Ref parameter/field",
+    "count": 5,
+    "reason": "Infrastructure must not hold the application Ref or global scope locator."
+  },
+  {
+    "rule": "infra-ref",
+    "source": "app/lib/util/native/pick_directory_path.dart",
+    "detail": "RefenaScope.defaultRef",
+    "count": 1,
+    "reason": "Infrastructure must not hold the application Ref or global scope locator."
+  },
+  {
+    "rule": "infra-to-app",
+    "source": "app/lib/service/network/peer_registration.dart",
+    "detail": "app/lib/provider/device_info_provider.dart",
+    "count": 1,
+    "reason": "Infrastructure must receive inputs/ports, not resolve application state."
+  },
+  {
+    "rule": "infra-to-app",
+    "source": "app/lib/service/network/peer_registration.dart",
+    "detail": "app/lib/provider/http_provider.dart",
+    "count": 1,
+    "reason": "Infrastructure must receive inputs/ports, not resolve application state."
+  },
+  {
+    "rule": "infra-to-app",
+    "source": "app/lib/service/network/peer_registration.dart",
+    "detail": "app/lib/provider/settings_provider.dart",
+    "count": 1,
+    "reason": "Infrastructure must receive inputs/ports, not resolve application state."
+  },
+  {
+    "rule": "infra-to-app",
+    "source": "app/lib/service/network/restart_configured_server.dart",
+    "detail": "app/lib/provider/local_ip_provider.dart",
+    "count": 1,
+    "reason": "Infrastructure must receive inputs/ports, not resolve application state."
+  },
+  {
+    "rule": "infra-to-app",
+    "source": "app/lib/service/network/restart_configured_server.dart",
+    "detail": "app/lib/provider/network/server/server_provider.dart",
+    "count": 1,
+    "reason": "Infrastructure must receive inputs/ports, not resolve application state."
+  },
+  {
+    "rule": "infra-to-app",
+    "source": "app/lib/service/network/restart_configured_server.dart",
+    "detail": "app/lib/provider/settings_provider.dart",
+    "count": 1,
+    "reason": "Infrastructure must receive inputs/ports, not resolve application state."
+  },
+  {
+    "rule": "infra-to-app",
+    "source": "app/lib/service/transfer/transfer_history_recorder.dart",
+    "detail": "app/lib/provider/file_transfer_provider.dart",
+    "count": 1,
+    "reason": "Infrastructure must receive inputs/ports, not resolve application state."
+  },
+  {
+    "rule": "infra-to-app",
+    "source": "app/lib/service/transfer/transfer_history_recorder.dart",
+    "detail": "app/lib/provider/receive_history_provider.dart",
+    "count": 1,
+    "reason": "Infrastructure must receive inputs/ports, not resolve application state."
+  },
+  {
+    "rule": "infra-to-app",
+    "source": "app/lib/service/transfer/transfer_progress_reporter.dart",
+    "detail": "app/lib/provider/file_transfer_provider.dart",
+    "count": 1,
+    "reason": "Infrastructure must receive inputs/ports, not resolve application state."
+  },
+  {
+    "rule": "infra-to-app",
+    "source": "app/lib/service/window/tray_window_controller.dart",
+    "detail": "app/lib/provider/animation_provider.dart",
+    "count": 1,
+    "reason": "Infrastructure must receive inputs/ports, not resolve application state."
+  },
+  {
+    "rule": "infra-to-app",
+    "source": "app/lib/util/native/context_menu_helper.dart",
+    "detail": "app/lib/provider/next_receive_folder_provider.dart",
+    "count": 1,
+    "reason": "Infrastructure must receive inputs/ports, not resolve application state."
+  },
+  {
+    "rule": "infra-to-app",
+    "source": "app/lib/util/native/pick_directory_path.dart",
+    "detail": "app/lib/provider/device_info_provider.dart",
+    "count": 1,
+    "reason": "Infrastructure must receive inputs/ports, not resolve application state."
+  },
+  {
+    "rule": "platform-plugin-import",
+    "source": "app/lib/feature/selection/dropped_selection.dart",
+    "detail": "package:file_selector/file_selector.dart",
+    "count": 1,
+    "reason": "Raw platform/file/network/storage operation belongs behind an adapter."
+  },
+  {
+    "rule": "platform-plugin-import",
+    "source": "app/lib/provider/local_ip_provider.dart",
+    "detail": "package:connectivity_plus/connectivity_plus.dart",
+    "count": 1,
+    "reason": "Raw platform/file/network/storage operation belongs behind an adapter."
+  },
+  {
+    "rule": "platform-plugin-import",
+    "source": "app/lib/provider/local_ip_provider.dart",
+    "detail": "package:network_info_plus/network_info_plus.dart",
+    "count": 1,
+    "reason": "Raw platform/file/network/storage operation belongs behind an adapter."
+  },
+  {
+    "rule": "platform-plugin-import",
+    "source": "app/lib/provider/network/send_provider.dart",
+    "detail": "package:uri_content/uri_content.dart",
+    "count": 1,
+    "reason": "Raw platform/file/network/storage operation belongs behind an adapter."
+  },
+  {
+    "rule": "raw-transport-import",
+    "source": "app/lib/pages/settings/network_interfaces_page.dart",
+    "detail": "packages/localsend_isolates/lib/util/network_interfaces.dart",
+    "count": 1,
+    "reason": "Only a native/transport adapter or composition root may access raw worker/FRB/protocol implementation."
+  },
+  {
+    "rule": "raw-transport-import",
+    "source": "app/lib/pages/tabs/mobile_transfer.dart",
+    "detail": "packages/localsend_isolates/lib/util/foreground_service.dart",
+    "count": 1,
+    "reason": "Only a native/transport adapter or composition root may access raw worker/FRB/protocol implementation."
+  },
+  {
+    "rule": "raw-transport-import",
+    "source": "app/lib/provider/device_info_provider.dart",
+    "detail": "packages/localsend_isolates/lib/isolate.dart",
+    "count": 1,
+    "reason": "Only a native/transport adapter or composition root may access raw worker/FRB/protocol implementation."
+  },
+  {
+    "rule": "raw-transport-import",
+    "source": "app/lib/provider/http_provider.dart",
+    "detail": "packages/localsend_isolates/lib/rust/api/http.dart",
+    "count": 1,
+    "reason": "Only a native/transport adapter or composition root may access raw worker/FRB/protocol implementation."
+  },
+  {
+    "rule": "raw-transport-import",
+    "source": "app/lib/provider/local_ip_provider.dart",
+    "detail": "packages/localsend_isolates/lib/util/network_interfaces.dart",
+    "count": 1,
+    "reason": "Only a native/transport adapter or composition root may access raw worker/FRB/protocol implementation."
+  },
+  {
+    "rule": "raw-transport-import",
+    "source": "app/lib/provider/network/nearby_devices_provider.dart",
+    "detail": "packages/localsend_isolates/lib/isolate.dart",
+    "count": 1,
+    "reason": "Only a native/transport adapter or composition root may access raw worker/FRB/protocol implementation."
+  },
+  {
+    "rule": "raw-transport-import",
+    "source": "app/lib/provider/network/send_provider.dart",
+    "detail": "packages/localsend_isolates/lib/isolate.dart",
+    "count": 1,
+    "reason": "Only a native/transport adapter or composition root may access raw worker/FRB/protocol implementation."
+  },
+  {
+    "rule": "raw-transport-import",
+    "source": "app/lib/provider/network/send_provider.dart",
+    "detail": "packages/localsend_isolates/lib/rust/api/cancel.dart",
+    "count": 1,
+    "reason": "Only a native/transport adapter or composition root may access raw worker/FRB/protocol implementation."
+  },
+  {
+    "rule": "raw-transport-import",
+    "source": "app/lib/provider/network/send_provider.dart",
+    "detail": "packages/localsend_isolates/lib/rust/api/http.dart",
+    "count": 1,
+    "reason": "Only a native/transport adapter or composition root may access raw worker/FRB/protocol implementation."
+  },
+  {
+    "rule": "raw-transport-import",
+    "source": "app/lib/provider/network/send_provider.dart",
+    "detail": "packages/localsend_isolates/lib/rust/api/model.dart",
+    "count": 1,
+    "reason": "Only a native/transport adapter or composition root may access raw worker/FRB/protocol implementation."
+  },
+  {
+    "rule": "raw-transport-import",
+    "source": "app/lib/provider/network/send_provider.dart",
+    "detail": "packages/localsend_isolates/lib/util/rust.dart",
+    "count": 1,
+    "reason": "Only a native/transport adapter or composition root may access raw worker/FRB/protocol implementation."
+  },
+  {
+    "rule": "raw-transport-import",
+    "source": "app/lib/provider/network/send_provider.dart",
+    "detail": "packages/localsend_isolates/lib/util/transfer_notification.dart",
+    "count": 1,
+    "reason": "Only a native/transport adapter or composition root may access raw worker/FRB/protocol implementation."
+  },
+  {
+    "rule": "raw-transport-import",
+    "source": "app/lib/provider/network/server/controller/receive_controller.dart",
+    "detail": "packages/localsend_isolates/lib/isolate.dart",
+    "count": 1,
+    "reason": "Only a native/transport adapter or composition root may access raw worker/FRB/protocol implementation."
+  },
+  {
+    "rule": "raw-transport-import",
+    "source": "app/lib/provider/network/server/controller/receive_controller.dart",
+    "detail": "packages/localsend_isolates/lib/rust/api/server.dart",
+    "count": 1,
+    "reason": "Only a native/transport adapter or composition root may access raw worker/FRB/protocol implementation."
+  },
+  {
+    "rule": "raw-transport-import",
+    "source": "app/lib/provider/network/server/controller/receive_controller.dart",
+    "detail": "packages/localsend_isolates/lib/util/rust.dart",
+    "count": 1,
+    "reason": "Only a native/transport adapter or composition root may access raw worker/FRB/protocol implementation."
+  },
+  {
+    "rule": "raw-transport-import",
+    "source": "app/lib/provider/network/server/controller/receive_controller.dart",
+    "detail": "packages/localsend_isolates/lib/util/transfer_notification.dart",
+    "count": 1,
+    "reason": "Only a native/transport adapter or composition root may access raw worker/FRB/protocol implementation."
+  },
+  {
+    "rule": "raw-transport-import",
+    "source": "app/lib/provider/network/server/controller/send_controller.dart",
+    "detail": "packages/localsend_isolates/lib/isolate.dart",
+    "count": 1,
+    "reason": "Only a native/transport adapter or composition root may access raw worker/FRB/protocol implementation."
+  },
+  {
+    "rule": "raw-transport-import",
+    "source": "app/lib/provider/network/server/controller/send_controller.dart",
+    "detail": "packages/localsend_isolates/lib/util/android_channel.dart",
+    "count": 1,
+    "reason": "Only a native/transport adapter or composition root may access raw worker/FRB/protocol implementation."
+  },
+  {
+    "rule": "raw-transport-import",
+    "source": "app/lib/provider/network/server/server_provider.dart",
+    "detail": "packages/localsend_isolates/lib/isolate.dart",
+    "count": 1,
+    "reason": "Only a native/transport adapter or composition root may access raw worker/FRB/protocol implementation."
+  },
+  {
+    "rule": "raw-transport-import",
+    "source": "app/lib/provider/network/server/server_provider.dart",
+    "detail": "packages/localsend_isolates/lib/rust/api/server.dart",
+    "count": 1,
+    "reason": "Only a native/transport adapter or composition root may access raw worker/FRB/protocol implementation."
+  },
+  {
+    "rule": "raw-transport-import",
+    "source": "app/lib/provider/network/server/server_provider.dart",
+    "detail": "packages/localsend_isolates/lib/util/rust.dart",
+    "count": 1,
+    "reason": "Only a native/transport adapter or composition root may access raw worker/FRB/protocol implementation."
+  },
+  {
+    "rule": "raw-transport-import",
+    "source": "app/lib/provider/network/webrtc/signaling_provider.dart",
+    "detail": "packages/localsend_isolates/lib/rust/api/crypto.dart",
+    "count": 1,
+    "reason": "Only a native/transport adapter or composition root may access raw worker/FRB/protocol implementation."
+  },
+  {
+    "rule": "raw-transport-import",
+    "source": "app/lib/provider/network/webrtc/signaling_provider.dart",
+    "detail": "packages/localsend_isolates/lib/rust/api/model.dart",
+    "count": 1,
+    "reason": "Only a native/transport adapter or composition root may access raw worker/FRB/protocol implementation."
+  },
+  {
+    "rule": "raw-transport-import",
+    "source": "app/lib/provider/network/webrtc/signaling_provider.dart",
+    "detail": "packages/localsend_isolates/lib/rust/api/webrtc.dart",
+    "count": 1,
+    "reason": "Only a native/transport adapter or composition root may access raw worker/FRB/protocol implementation."
+  },
+  {
+    "rule": "raw-transport-import",
+    "source": "app/lib/provider/network/webrtc/webrtc_receiver.dart",
+    "detail": "packages/localsend_isolates/lib/rust/api/model.dart",
+    "count": 1,
+    "reason": "Only a native/transport adapter or composition root may access raw worker/FRB/protocol implementation."
+  },
+  {
+    "rule": "raw-transport-import",
+    "source": "app/lib/provider/network/webrtc/webrtc_receiver.dart",
+    "detail": "packages/localsend_isolates/lib/rust/api/webrtc.dart",
+    "count": 1,
+    "reason": "Only a native/transport adapter or composition root may access raw worker/FRB/protocol implementation."
+  },
+  {
+    "rule": "raw-transport-import",
+    "source": "app/lib/provider/security_provider.dart",
+    "detail": "packages/localsend_isolates/lib/isolate.dart",
+    "count": 1,
+    "reason": "Only a native/transport adapter or composition root may access raw worker/FRB/protocol implementation."
+  },
+  {
+    "rule": "raw-transport-import",
+    "source": "app/lib/provider/selection/selected_sending_files_provider.dart",
+    "detail": "packages/localsend_isolates/lib/rust/api/metadata.dart",
+    "count": 1,
+    "reason": "Only a native/transport adapter or composition root may access raw worker/FRB/protocol implementation."
+  },
+  {
+    "rule": "raw-transport-import",
+    "source": "app/lib/provider/settings_provider.dart",
+    "detail": "packages/localsend_isolates/lib/isolate.dart",
+    "count": 1,
+    "reason": "Only a native/transport adapter or composition root may access raw worker/FRB/protocol implementation."
+  },
+  {
+    "rule": "raw-transport-import",
+    "source": "app/lib/service/network/device_observations.dart",
+    "detail": "packages/localsend_isolates/lib/isolate.dart",
+    "count": 1,
+    "reason": "Only a native/transport adapter or composition root may access raw worker/FRB/protocol implementation."
+  },
+  {
+    "rule": "raw-transport-import",
+    "source": "app/lib/service/network/peer_registration.dart",
+    "detail": "packages/localsend_isolates/lib/rust/api/model.dart",
+    "count": 1,
+    "reason": "Only a native/transport adapter or composition root may access raw worker/FRB/protocol implementation."
+  },
+  {
+    "rule": "raw-transport-import",
+    "source": "app/lib/service/network/peer_registration.dart",
+    "detail": "packages/localsend_isolates/lib/util/rust.dart",
+    "count": 1,
+    "reason": "Only a native/transport adapter or composition root may access raw worker/FRB/protocol implementation."
+  },
+  {
+    "rule": "raw-transport-import",
+    "source": "app/lib/service/network/restart_configured_server.dart",
+    "detail": "packages/localsend_isolates/lib/isolate.dart",
+    "count": 1,
+    "reason": "Only a native/transport adapter or composition root may access raw worker/FRB/protocol implementation."
+  },
+  {
+    "rule": "raw-transport-import",
+    "source": "app/lib/service/transfer/transfer_history_recorder.dart",
+    "detail": "packages/localsend_isolates/lib/isolate.dart",
+    "count": 1,
+    "reason": "Only a native/transport adapter or composition root may access raw worker/FRB/protocol implementation."
+  },
+  {
+    "rule": "raw-transport-import",
+    "source": "app/lib/service/transfer/transfer_progress_reporter.dart",
+    "detail": "packages/localsend_isolates/lib/util/transfer_notification.dart",
+    "count": 1,
+    "reason": "Only a native/transport adapter or composition root may access raw worker/FRB/protocol implementation."
+  },
+  {
+    "rule": "raw-transport-import",
+    "source": "app/lib/util/security_helper.dart",
+    "detail": "packages/localsend_isolates/lib/rust/api/crypto.dart",
+    "count": 1,
+    "reason": "Only a native/transport adapter or composition root may access raw worker/FRB/protocol implementation."
+  },
+  {
+    "rule": "raw-transport-import",
+    "source": "app/lib/util/upload_watchdog.dart",
+    "detail": "packages/localsend_isolates/lib/isolate.dart",
+    "count": 1,
+    "reason": "Only a native/transport adapter or composition root may access raw worker/FRB/protocol implementation."
+  },
+  {
+    "rule": "raw-transport-import",
+    "source": "app/lib/widget/dialogs/file_name_input_dialog.dart",
+    "detail": "packages/localsend_isolates/lib/rust/api/filename.dart",
+    "count": 1,
+    "reason": "Only a native/transport adapter or composition root may access raw worker/FRB/protocol implementation."
+  },
+  {
+    "rule": "raw-transport-import",
+    "source": "app/lib/widget/dialogs/quick_actions_dialog.dart",
+    "detail": "packages/localsend_isolates/lib/rust/api/filename.dart",
+    "count": 1,
+    "reason": "Only a native/transport adapter or composition root may access raw worker/FRB/protocol implementation."
+  },
+  {
+    "rule": "selection-cross-owner",
+    "source": "app/lib/provider/selection/selected_sending_files_provider.dart",
+    "detail": "app/lib/provider/receive_history_provider.dart",
+    "count": 1,
+    "reason": "Outbound selection must not directly mutate current receive preview."
+  },
+  {
+    "rule": "task-to-dispatch",
+    "source": "packages/localsend_isolates/lib/src/task/discovery/discovery.dart",
+    "detail": "packages/localsend_isolates/lib/src/isolate/child/sync_provider.dart",
+    "count": 1,
+    "reason": "Isolate task/utility must not reach back into concrete parent/child dispatch."
+  },
+  {
+    "rule": "task-to-dispatch",
+    "source": "packages/localsend_isolates/lib/util/rust.dart",
+    "detail": "packages/localsend_isolates/lib/src/isolate/child/sync_provider.dart",
+    "count": 1,
+    "reason": "Isolate task/utility must not reach back into concrete parent/child dispatch."
+  },
+  {
+    "rule": "ui-critical-reset",
+    "source": "app/lib/pages/debug/debug_page.dart",
+    "detail": "persistenceProvider.clear",
+    "count": 1,
+    "reason": "UI must request explicit reset intent rather than clear persisted settings directly."
+  },
+  {
+    "rule": "ui-host-lifecycle",
+    "source": "app/lib/pages/tabs/mobile_share.dart",
+    "detail": "AndroidShare.beginSend",
+    "count": 1,
+    "reason": "Share handoff, foreground-transfer lifetime and diagnostics are semantic application commands."
+  },
+  {
+    "rule": "ui-host-lifecycle",
+    "source": "app/lib/pages/tabs/mobile_share.dart",
+    "detail": "AndroidShare.endSend",
+    "count": 4,
+    "reason": "Share handoff, foreground-transfer lifetime and diagnostics are semantic application commands."
+  },
+  {
+    "rule": "ui-host-lifecycle",
+    "source": "app/lib/pages/tabs/mobile_share.dart",
+    "detail": "AndroidShare.promoteToHome",
+    "count": 1,
+    "reason": "Share handoff, foreground-transfer lifetime and diagnostics are semantic application commands."
+  },
+  {
+    "rule": "ui-host-lifecycle",
+    "source": "app/lib/pages/tabs/mobile_share.dart",
+    "detail": "ForegroundService.settleStart",
+    "count": 1,
+    "reason": "Share handoff, foreground-transfer lifetime and diagnostics are semantic application commands."
+  },
+  {
+    "rule": "ui-host-lifecycle",
+    "source": "app/lib/pages/tabs/mobile_transfer.dart",
+    "detail": "AndroidShare.backgroundTransfer",
+    "count": 1,
+    "reason": "Share handoff, foreground-transfer lifetime and diagnostics are semantic application commands."
+  },
+  {
+    "rule": "ui-host-lifecycle",
+    "source": "app/lib/pages/tabs/mobile_transfer.dart",
+    "detail": "AndroidShare.returnToSource",
+    "count": 1,
+    "reason": "Share handoff, foreground-transfer lifetime and diagnostics are semantic application commands."
+  },
+  {
+    "rule": "ui-host-lifecycle",
+    "source": "app/lib/pages/troubleshoot_page.dart",
+    "detail": "openFirewallSettings",
+    "count": 1,
+    "reason": "Share handoff, foreground-transfer lifetime and diagnostics are semantic application commands."
+  },
+  {
+    "rule": "ui-session-lifecycle",
+    "source": "app/lib/pages/progress_page.dart",
+    "detail": "cancelSession",
+    "count": 2,
+    "reason": "UI should request a session-bound action rather than control live sessions directly."
+  },
+  {
+    "rule": "ui-session-lifecycle",
+    "source": "app/lib/pages/progress_page.dart",
+    "detail": "closeSession",
+    "count": 2,
+    "reason": "UI should request a session-bound action rather than control live sessions directly."
+  },
+  {
+    "rule": "ui-session-lifecycle",
+    "source": "app/lib/pages/send_page.dart",
+    "detail": "cancelSession",
+    "count": 1,
+    "reason": "UI should request a session-bound action rather than control live sessions directly."
+  },
+  {
+    "rule": "ui-session-lifecycle",
+    "source": "app/lib/pages/tabs/mobile_share.dart",
+    "detail": "archiveCompletedSessions",
+    "count": 1,
+    "reason": "UI should request a session-bound action rather than control live sessions directly."
+  },
+  {
+    "rule": "ui-session-lifecycle",
+    "source": "app/lib/pages/tabs/mobile_transfer.dart",
+    "detail": "archiveCompletedSessions",
+    "count": 1,
+    "reason": "UI should request a session-bound action rather than control live sessions directly."
+  },
+  {
+    "rule": "ui-session-lifecycle",
+    "source": "app/lib/pages/tabs/send_tab_vm.dart",
+    "detail": "clearAllSessions",
+    "count": 1,
+    "reason": "UI should request a session-bound action rather than control live sessions directly."
+  },
+  {
+    "rule": "ui-session-lifecycle",
+    "source": "app/lib/pages/tabs/send_tab_vm.dart",
+    "detail": "closeSession",
+    "count": 1,
+    "reason": "UI should request a session-bound action rather than control live sessions directly."
+  },
+  {
+    "rule": "ui-session-lifecycle",
+    "source": "app/lib/widget/transfer_activity.dart",
+    "detail": "closeSession",
+    "count": 3,
+    "reason": "UI should request a session-bound action rather than control live sessions directly."
+  }
+]

@@ -10,6 +10,15 @@ env:
   FLUTTER_VERSION: "3.50.3"
 
 jobs:
+  architecture:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - name: Test architecture guard and enforce the boundary ratchet
+        run: |
+          node --test support/scripts/test-architecture.mjs
+          node support/scripts/check-architecture.mjs
+
   format:
     runs-on: ubuntu-latest
 

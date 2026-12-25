@@ -63,6 +63,47 @@ Use stable public imports for consumers, narrow internal imports in
 implementation, and avoid circular dependencies. Generated bindings and
 mappers mirror their sources; never hand-edit them to relocate an API.
 
+### Layer compliance guard
+
+Run the structural ratchet before changing application, transport or native
+boundaries:
+
+    node --test support/scripts/test-architecture.mjs
+    node support/scripts/check-architecture.mjs
+    node support/scripts/check-architecture.mjs --strict
+
+The guard scans handwritten Dart libraries in app and both shared packages,
+including package/relative imports and exports, conditional alternatives and
+the effective library of every handwritten part (including mobile share
+parts). It catches direct raw worker/FRB imports, lower-to-presentation and
+infrastructure-to-application imports, raw filesystem/network/plugin use,
+global Ref locators, critical UI reset/share/session commands and named
+ownership leaks. It is a structural ratchet, not proof of behavioral
+equivalence. Follow actual calls as well: do not hide the same operation
+behind a renamed function or a generic state callback.
+
+The [debt baseline](architecture-debt.json) records exact rule, source,
+destination or call site, count and reason from b8931692. It is not an
+approval of those dependencies. The ordinary CI invocation fails new
+violations or increased counts and requires pruning removed sites with
+--prune-baseline. The strict invocation fails while any debt remains:
+it is the final layer-compliance gate, after dependent changes have been
+migrated. Never add entries to make a regression pass. Remove a debt
+entry only when the corresponding responsibility and actual call have
+moved behind the correct boundary.
+
+Narrow legitimate exceptions: the composition root initializes concrete
+platform/transport bindings; native and transport adapter implementations
+access their underlying host/worker APIs; the thumbnail widget may
+construct its one File for rendering. Domain models can carry plain values
+such as ThemeMode, Color and visual asset identities. A picker prompt
+or a request to open a host file is not transfer/storage ownership.
+Generated bindings/mappers are excluded as generated implementations;
+every handwritten part is checked via its owning library, not ignored.
+The guard and CI do not invoke device operations, diagnostics, deletion
+or real application settings.
+
+
 ### Transfer boundaries
 
 - [TransferPresentation](../../app/lib/feature/transfer/transfer_presentation.dart)
