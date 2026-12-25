@@ -441,8 +441,8 @@ class SendNotifier extends Notifier<Map<String, SendSessionState>> {
     );
 
     if (state[sessionId]?.background == false && !_inWorkspace) {
-      final background = ref.read(settingsProvider).sendMode == SendMode.multiple;
-
+      // Keep the original start policy even if mode changed while a background
+      // wait was opened for inspection.
       _presentation.showSendProgress(
         sessionId,
         background: background,
@@ -896,11 +896,13 @@ class SendNotifier extends Notifier<Map<String, SendSessionState>> {
   /// Changing mode is not a cancel command. Retire only the selected earlier
   /// terminal results; keep every active worker/token/notice/source and the
   /// current draft intact, including a result that has become active on retry.
-  void archiveModeResults(List<String> sessionIds) {
-    for (final sessionId in sessionIds.toSet()) {
-      final current = state[sessionId];
-      if (current == null || current.status == SessionStatus.waiting || current.status == SessionStatus.sending) continue;
-      _retireSession(sessionId, preserveSelection: true);
+  void archiveModeResults(List<SendSessionState> snapshots) {
+    for (final snapshot in snapshots) {
+      final current = state[snapshot.sessionId];
+      // A retry may have reached a new terminal result with the same ID while
+      // preferences were being saved. Do not retire that new outcome.
+      if (!identical(current, snapshot) || snapshot.status == SessionStatus.waiting || snapshot.status == SessionStatus.sending) continue;
+      _retireSession(snapshot.sessionId, preserveSelection: true);
     }
   }
 

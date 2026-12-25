@@ -644,3 +644,14 @@ history path. Active or newly created work retains task/session identity,
 notifications, progress, source references and local selection. A result
 that became active again after a retry cannot be silently closed by a
 stale mode or selection action.
+
+
+In the standalone/TV send surface, inspectable sessions have their own
+session-ID progress rows, independent of discovery and the selected send
+mode. Tapping such a row opens that exact waiting/progress route rather than
+starting another upload; the normal device path rechecks active peer
+ownership too. Known peer fingerprints take precedence over reused IPs.
+The original send background policy survives later mode changes. A settings
+archive plan retains immutable terminal snapshots, not just IDs: if the
+same ID went through retry and reached another result before preference
+persistence finished, that new result is not retired by the old plan.

@@ -2,11 +2,23 @@ import 'package:localsend_app/model/send_mode.dart';
 import 'package:localsend_app/model/state/send/send_session_state.dart';
 import 'package:localsend_app/model/state/server/receive_session_state.dart';
 import 'package:localsend_app/model/state/server/server_state.dart';
+import 'package:localsend_isolates/model/device.dart';
 import 'package:localsend_isolates/model/dto/file_dto.dart';
 import 'package:localsend_isolates/model/file_status.dart';
 import 'package:localsend_isolates/model/session_status.dart';
 
 bool canDismissSend(SendSessionState? send) => send != null && send.status != SessionStatus.waiting && send.status != SessionStatus.sending;
+
+/// A pending/running send or its inspectable error result has an exact
+/// progress entry independently of discovery and the selected send mode.
+bool canInspectSend(SendSessionState? session) =>
+    session != null &&
+    (session.status == SessionStatus.waiting || session.status == SessionStatus.sending || session.status == SessionStatus.finishedWithErrors);
+
+bool matchesSendPeer(Device original, Device discovered) {
+  if (original.fingerprint.isNotEmpty && discovered.fingerprint.isNotEmpty) return original.fingerprint == discovered.fingerprint;
+  return original.ip != null && original.ip == discovered.ip;
+}
 
 enum ProgressDirection { incoming, outgoing }
 
@@ -58,7 +70,7 @@ class TransferSessionCommands {
   final void Function(String sessionId) _closeOutgoing;
   final void Function(String sessionId, bool background) _setBackground;
   final Future<void> Function(SendMode mode) _changeSendMode;
-  final void Function(List<String> sessionIds) _archiveModeResults;
+  final void Function(List<SendSessionState> sessions) _archiveModeResults;
 
   ProgressSessionSnapshot progressSession(ProgressSessionRef session) => selectProgressSession(session, _serverState(), _sendStates());
 
@@ -120,13 +132,21 @@ class TransferSessionCommands {
 
   void setProgressRouteBackground(String id, bool background) => _setBackground(id, background);
 
+  SendSessionState? inspectableSendForPeer(Device peer) {
+    SendSessionState? result;
+    for (final session in _sendStates().values) {
+      if (!canInspectSend(session) || !matchesSendPeer(session.target, peer)) continue;
+      if (_active(session.status)) return session;
+      result ??= session;
+    }
+    return result;
+  }
+
   Future<void> selectSendMode(SendMode mode) async {
     // A settings change never abandons active transfers. Capture only the
     // already-terminal results before persistence, and the owner rechecks
     // exact identities/status afterwards (a retry or new batch may intervene).
-    final previousResults = mode == SendMode.multiple
-        ? const <String>[]
-        : _sendStates().values.where(canDismissSend).map((session) => session.sessionId).toList();
+    final previousResults = mode == SendMode.multiple ? const <SendSessionState>[] : _sendStates().values.where(canDismissSend).toList();
     await _changeSendMode(mode);
     if (previousResults.isNotEmpty) _archiveModeResults(previousResults);
   }

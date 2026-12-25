@@ -62,6 +62,39 @@ Future<void> sendBatch(
   if (!sent && context.mounted) context.showSnackBar(t.general.error);
 }
 
+/// The tile supplies a local session ID, not a discovery lookup. A disappearing
+/// peer remains inspectable and tapping an existing transfer never starts one.
+Future<bool> openExistingSendSession(BuildContext context, String sessionId) async {
+  if (!context.mounted) return false;
+  final ref = context.ref;
+  final session = ref.read(sendProvider)[sessionId];
+  if (session == null || !canInspectSend(session)) return false;
+  final commands = ref.read(transferSessionCommandsProvider);
+  commands.setProgressRouteBackground(sessionId, false);
+  if (useTransferWorkspace(context)) return true;
+  if (session.status == SessionStatus.waiting) {
+    await ref
+        .read(transferPromptRoutesProvider)
+        .push(
+          context,
+          (direction: ProgressDirection.outgoing, sessionId: sessionId),
+          TransferPromptRole.waiting,
+          () => SendPage(showAppBar: true, closeSessionOnClose: false, sessionId: sessionId),
+          transition: RouterinoTransition.fade(),
+        );
+    // Acceptance replaces only this waiting route and owns the next page.
+    if (ref.read(sendProvider)[sessionId]?.status == SessionStatus.waiting) {
+      commands.setProgressRouteBackground(sessionId, session.background);
+    }
+  } else {
+    await context.push(() => ProgressPage(showAppBar: true, closeSessionOnClose: false, sessionId: sessionId, direction: ProgressDirection.outgoing));
+    if (ref.read(sendProvider)[sessionId] != null) {
+      commands.setProgressRouteBackground(sessionId, session.background);
+    }
+  }
+  return true;
+}
+
 class SendTabVm {
   final SendMode sendMode;
   final List<CrossFile> selectedFiles;
@@ -100,6 +133,12 @@ final sendTabVmProvider = ViewProvider((ref) {
   final favoriteDevices = ref.watch(favoritesProvider);
 
   bool desktop(BuildContext context) => useTransferWorkspace(context) && Theme.of(context).platform.isKazeDesktop;
+  Future<bool> openExistingForPeer(BuildContext context, Device peer) async {
+    if (!context.mounted) return false;
+    final session = ref.read(transferSessionCommandsProvider).inspectableSendForPeer(peer);
+    return session != null && await openExistingSendSession(context, session.sessionId);
+  }
+
   Future<void> selectRecipient(Device device) async {
     await ref.redux(nearbyDevicesProvider).dispatchAsync(RegisterDeviceAction(device));
     await ref.notifier(desktopRecipientProvider).select(device);
@@ -134,6 +173,8 @@ final sendTabVmProvider = ViewProvider((ref) {
       );
       if (device != null && context.mounted) {
         if (selecting) return selectRecipient(device);
+        if (!useTransferWorkspace(context) && await openExistingForPeer(context, device)) return;
+        if (!context.mounted) return;
         await ref
             .notifier(sendProvider)
             .startSession(
@@ -151,6 +192,8 @@ final sendTabVmProvider = ViewProvider((ref) {
       );
       if (device != null && context.mounted) {
         if (desktop(context)) return selectRecipient(device);
+        if (!useTransferWorkspace(context) && await openExistingForPeer(context, device)) return;
+        if (!context.mounted) return;
         var files = ref.read(selectedSendingFilesProvider);
         if (files.isEmpty) {
           await AddFileDialog.open(
@@ -196,6 +239,8 @@ final sendTabVmProvider = ViewProvider((ref) {
       await ref.read(transferSessionCommandsProvider).selectSendMode(mode);
     },
     onTapDevice: (context, device) async {
+      if (!useTransferWorkspace(context) && await openExistingForPeer(context, device)) return;
+      if (!context.mounted) return;
       var files = selectedFiles;
       if (files.isEmpty) {
         await AddFileDialog.open(
@@ -206,9 +251,9 @@ final sendTabVmProvider = ViewProvider((ref) {
 
       files = ref.read(selectedSendingFilesProvider);
 
-      if (files.isEmpty) {
-        return;
-      }
+      if (files.isEmpty || !context.mounted) return;
+      if (!useTransferWorkspace(context) && await openExistingForPeer(context, device)) return;
+      if (!context.mounted) return;
 
       await ref
           .notifier(sendProvider)
@@ -219,43 +264,9 @@ final sendTabVmProvider = ViewProvider((ref) {
           );
     },
     onTapDeviceMultiSend: (context, device) async {
-      final session = ref.read(sendProvider).values.firstWhereOrNull((s) => s.target.ip == device.ip);
-      if (session != null) {
-        if (useTransferWorkspace(context) &&
-            (session.status == SessionStatus.waiting ||
-                session.status == SessionStatus.sending ||
-                session.status == SessionStatus.finishedWithErrors)) {
-          ref.read(transferSessionCommandsProvider).setProgressRouteBackground(session.sessionId, false);
-          return;
-        }
-        if (session.status == SessionStatus.waiting) {
-          ref.read(transferSessionCommandsProvider).setProgressRouteBackground(session.sessionId, false);
-          await ref
-              .read(transferPromptRoutesProvider)
-              .push(
-                context,
-                (direction: ProgressDirection.outgoing, sessionId: session.sessionId),
-                TransferPromptRole.waiting,
-                () => SendPage(showAppBar: true, closeSessionOnClose: false, sessionId: session.sessionId),
-                transition: RouterinoTransition.fade(),
-              );
-          // Only restore background mode if the user actually backed out.
-          // When the receiver accepts, the provider replaces this page with the ProgressPage,
-          // which also resolves this future; the ProgressPage then owns the background flag.
-          if (ref.read(sendProvider)[session.sessionId]?.status == SessionStatus.waiting) {
-            ref.read(transferSessionCommandsProvider).setProgressRouteBackground(session.sessionId, true);
-          }
-          return;
-        } else if (session.status == SessionStatus.sending || session.status == SessionStatus.finishedWithErrors) {
-          ref.read(transferSessionCommandsProvider).setProgressRouteBackground(session.sessionId, false);
-          await context.push(
-            () => ProgressPage(showAppBar: true, closeSessionOnClose: false, sessionId: session.sessionId, direction: ProgressDirection.outgoing),
-          );
-          ref.read(transferSessionCommandsProvider).setProgressRouteBackground(session.sessionId, true);
-          return;
-        }
-      }
-
+      if (await openExistingForPeer(context, device)) return;
+      if (!context.mounted) return;
+      final session = ref.read(sendProvider).values.firstWhereOrNull((s) => matchesSendPeer(s.target, device));
       var files = ref.read(selectedSendingFilesProvider);
 
       if (files.isEmpty) {
@@ -271,6 +282,7 @@ final sendTabVmProvider = ViewProvider((ref) {
         return;
       }
 
+      if (!context.mounted || await openExistingForPeer(context, device)) return;
       if (session != null) {
         // close old session
         if (!ref.read(transferSessionCommandsProvider).retireOutgoing(session.sessionId)) return;

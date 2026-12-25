@@ -65,7 +65,10 @@ class _Fixture {
       calls.add('mode-$name');
       if (modeGate != null) await modeGate!.future;
     },
-    archiveModeResults: (ids) => calls.add('archive-$ids'),
+    archiveModeResults: (sessions) {
+      final ids = sessions.map((session) => session.sessionId).toList();
+      calls.add('archive-$ids');
+    },
   );
 }
 
@@ -159,6 +162,14 @@ void main() {
     fixture.modeGate!.complete();
     await switching;
     expect(fixture.calls, ['mode-single', 'archive-[previous]']);
+  });
+  test('peer matching prefers authenticated identity and rejects reused IP or two absent addresses', () {
+    final fixture = _Fixture();
+    final target = Device.empty.copyWith(fingerprint: 'A', ip: '192.0.2.1');
+    fixture.sends['outgoing'] = _send(SessionStatus.sending).copyWith(target: target);
+    expect(fixture.commands.inspectableSendForPeer(target.copyWith(ip: '192.0.2.99'))?.sessionId, 'outgoing');
+    expect(fixture.commands.inspectableSendForPeer(target.copyWith(fingerprint: 'B')), isNull);
+    expect(matchesSendPeer(Device.empty.copyWith(fingerprint: '', ip: null), Device.empty.copyWith(fingerprint: '', ip: null)), isFalse);
   });
   test('settings reset requires a completed explicit confirmation before any injected write', () async {
     var clears = 0;

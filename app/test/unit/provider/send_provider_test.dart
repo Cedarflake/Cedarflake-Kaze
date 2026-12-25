@@ -69,6 +69,7 @@ class _SeededSender extends SendNotifier {
   final Map<String, SendSessionState> initial;
   @override
   Map<String, SendSessionState> init() => initial;
+  void replaceForTest(SendSessionState session) => state = {...state, session.sessionId: session};
 }
 
 class _ModeNotices extends Fake implements TransferNotifications {
@@ -356,6 +357,37 @@ void main() {
       await request;
     }
   });
+  test('a new terminal generation with the same local ID is not archived by an old mode snapshot', () {
+    final old = SendSessionState(
+      sessionId: 'B',
+      remoteSessionId: 'remote',
+      background: true,
+      status: SessionStatus.finishedWithErrors,
+      target: _createDevice(fingerprint: 'old-peer'),
+      files: {},
+      hashedFileCount: 0,
+      startTime: 10,
+      endTime: 20,
+      sendingTasks: [],
+      errorMessage: null,
+    );
+    final sender = _SeededSender({'B': old});
+    final notices = _ModeNotices();
+    final ref = RefenaContainer(
+      overrides: [
+        sendProvider.overrideWithNotifier((_) => sender),
+        transferNotificationsProvider.overrideWithValue(notices),
+      ],
+    );
+    addTearDown(ref.disposeContainer);
+    final snapshot = ref.read(sendProvider).values.toList();
+    sender.replaceForTest(old.copyWith(status: SessionStatus.sending));
+    final newTerminal = old.copyWith(status: SessionStatus.finished, endTime: 30);
+    sender.replaceForTest(newTerminal);
+    sender.archiveModeResults(snapshot);
+    expect(ref.read(sendProvider)['B'], same(newTerminal));
+    expect(notices.stopped, isEmpty);
+  });
   test('a foreground send can finish in place without clearing a replacement draft or incoming progress', () async {
     final client = _HttpClient();
     final ref = RefenaContainer(
@@ -386,7 +418,7 @@ void main() {
     expect(utf8.decode(ref.read(selectedSendingFilesProvider).single.bytes!), 'next');
     final transfer = ref.notifier(fileTransferProvider);
     transfer.setStatus(sessionId: 'receive', fileId: 'photo', status: FileStatus.sending);
-    sender.archiveModeResults(ref.read(sendProvider).keys.toList());
+    sender.archiveModeResults(ref.read(sendProvider).values.toList());
     expect(transfer.getStatus(sessionId: 'receive', fileId: 'photo'), FileStatus.sending);
   });
 
