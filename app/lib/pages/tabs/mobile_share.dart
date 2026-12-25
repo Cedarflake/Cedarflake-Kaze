@@ -12,9 +12,11 @@ class _SharePanelState extends State<_SharePanel> {
   final _targets = _Recipients();
   final _excluded = <int>{};
   ShareTransferAttempt? _observedAttempt;
+  SharePresentation? _observedPresentation;
   Widget? _progress;
 
   ShareTransferAttempt get _attempt => _observedAttempt!;
+  SharePresentation get _presentation => _observedPresentation!;
 
   @override
   void didChangeDependencies() {
@@ -31,9 +33,19 @@ class _SharePanelState extends State<_SharePanel> {
   void _bindAttempt() {
     final next = context.read(shareTransferCoordinatorProvider).forDraft(widget.files);
     if (identical(next, _observedAttempt)) return;
-    _observedAttempt?.removeListener(_attemptChanged);
+    _detachAttempt();
     _observedAttempt = next;
+    _observedPresentation = next.attachPresentation();
     next.addListener(_attemptChanged);
+  }
+
+  void _detachAttempt() {
+    final attempt = _observedAttempt;
+    if (attempt == null) return;
+    attempt.removeListener(_attemptChanged);
+    attempt.detachPresentation(_presentation);
+    _observedAttempt = null;
+    _observedPresentation = null;
   }
 
   void _attemptChanged() {
@@ -42,7 +54,7 @@ class _SharePanelState extends State<_SharePanel> {
 
   @override
   void dispose() {
-    _observedAttempt?.removeListener(_attemptChanged);
+    _detachAttempt();
     _targets.dispose();
     super.dispose();
   }
@@ -58,14 +70,16 @@ class _SharePanelState extends State<_SharePanel> {
     if (result == ShareSendResult.failed && mounted) context.showSnackBar(t.general.error);
   }
 
-  void _applyReturn(ShareTransferAttempt attempt, ShareReturnEffect effect) {
+  void _applyReturn(ShareTransferAttempt attempt, SharePresentation presentation, ShareReturnClaim claim, ShareReturnEffect effect) {
+    if (effect == ShareReturnEffect.none) return;
     if (!mounted ||
         !identical(_observedAttempt, attempt) ||
-        !attempt.isCurrentDraft ||
-        effect == ShareReturnEffect.none ||
+        !identical(_observedPresentation, presentation) ||
         ModalRoute.isCurrentOf(context) != true) {
+      attempt.releaseReturn(claim);
       return;
     }
+    if (!attempt.consumeReturn(claim, effect)) return;
     if (effect == ShareReturnEffect.promoted) {
       Navigator.pop(context, true);
     } else {
@@ -85,20 +99,22 @@ class _SharePanelState extends State<_SharePanel> {
       });
     }
     final android = Theme.of(context).platform == TargetPlatform.android;
-    final request = _attempt.claimReturn(android: android, routeCurrent: ModalRoute.isCurrentOf(context) == true);
+    final presentation = _presentation;
+    final request = _attempt.claimReturn(presentation: presentation, android: android, routeCurrent: ModalRoute.isCurrentOf(context) == true);
     if (request != null) {
       final attempt = _attempt;
+      bool active() => mounted && identical(_observedAttempt, attempt) && identical(_observedPresentation, presentation);
       WidgetsBinding.instance.addPostFrameCallback((_) {
         final effect = attempt.resolveReturn(
           request,
-          presentationActive: () => mounted && identical(_observedAttempt, attempt),
-          routeCurrent: () => mounted && ModalRoute.isCurrentOf(context) == true,
-          rootCanPop: () => mounted && Navigator.of(context, rootNavigator: true).canPop(),
+          presentationActive: active,
+          routeCurrent: () => active() && ModalRoute.isCurrentOf(context) == true,
+          rootCanPop: () => active() && Navigator.of(context, rootNavigator: true).canPop(),
         );
         if (effect is Future<ShareReturnEffect>) {
-          unawaited(effect.then((result) => _applyReturn(attempt, result)));
+          unawaited(effect.then((result) => _applyReturn(attempt, presentation, request, result)));
         } else {
-          _applyReturn(attempt, effect);
+          _applyReturn(attempt, presentation, request, effect);
         }
       });
     }

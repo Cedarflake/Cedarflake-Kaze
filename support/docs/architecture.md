@@ -606,3 +606,16 @@ are not changed by this extraction. The strict architecture guard checks
 picker host calls, direct UI conversion/selection dispatch, and the workflow's
 absence of a global locator or presentation context; positive and negative
 fixtures accompany those checks.
+
+
+A share attempt retains its draft, session and native reservation identity
+across presentation remounts. Navigation ownership is shorter lived: the
+sheet attaches an opaque presentation generation, which can claim a single
+return effect. Resolving a claim rechecks the same generation after any
+foreground await. Dropped effects release only their original claim; the UI
+acknowledges its exact resolved effect at the point of navigation. A consumed
+claim remains latched until detachment to prevent duplicate pops. Neither a
+stale async callback nor a previous sheet's detachment can consume or release
+a newer claim for the same draft. This does not change Android C promotion,
+the session/accepted criteria, the iOS foreground decision or the native
+reservation lifecycle.

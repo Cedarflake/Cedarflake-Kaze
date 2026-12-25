@@ -12,6 +12,24 @@ enum ShareReturnRequest { promoted, afterForeground }
 
 enum ShareReturnEffect { none, promoted, dismiss }
 
+/// A presentation generation lives only as long as the attached sheet.
+/// Transfer/session identity remains owned by the longer-lived draft attempt.
+class SharePresentation {
+  SharePresentation._();
+}
+
+/// An opaque navigation claim. Only its owner can resolve, consume or release
+/// it; old callbacks cannot affect the next claim even for the exact draft.
+class ShareReturnClaim {
+  ShareReturnClaim._(this._presentation, this.request);
+
+  final SharePresentation _presentation;
+  final ShareReturnRequest request;
+  bool _resolving = false;
+  ShareReturnEffect? _effect;
+  bool _consumed = false;
+}
+
 enum ShareSendResult { ignored, failed, sent }
 
 /// One app/engine owner, with an attempt keyed by the original immutable
@@ -81,11 +99,12 @@ class ShareTransferAttempt extends ChangeNotifier {
   final _delivered = <String>{};
   int _targetCount = 0;
   bool _sending = false;
-  bool _returning = false;
+  SharePresentation? _presentation;
+  ShareReturnClaim? _returnClaim;
   bool _canceled = false;
 
   bool get sending => _sending;
-  bool get returning => _returning;
+  bool get returning => _returnClaim != null;
   Set<String> get sessionIds => Set.unmodifiable(_sessions);
   bool get isCurrentDraft => _owner.owns(_draft);
 
@@ -168,47 +187,110 @@ class ShareTransferAttempt extends ChangeNotifier {
       _sessions.length == _targetCount &&
       _sessions.every((id) => _delivered.contains(id) || sessions[id]?.status == SessionStatus.sending);
 
+  /// Attaching a fresh sheet invalidates only the previous presentation's
+  /// navigation claim, not its draft/session ownership or host reservation.
+  SharePresentation attachPresentation() {
+    final presentation = SharePresentation._();
+    _presentation = presentation;
+    _returnClaim = null;
+    return presentation;
+  }
+
+  void detachPresentation(SharePresentation presentation) {
+    if (!identical(_presentation, presentation)) return;
+    _presentation = null;
+    _returnClaim = null;
+  }
+
   /// Called during a presentation frame. Claim at most one navigation effect
   /// without notifying/rebuilding from inside that frame.
-  ShareReturnRequest? claimReturn({required bool android, required bool routeCurrent}) {
-    if (_returning) return null;
+  ShareReturnClaim? claimReturn({required SharePresentation presentation, required bool android, required bool routeCurrent}) {
+    if (!identical(_presentation, presentation) || !isCurrentDraft || returning) return null;
     if (android && _sessions.isNotEmpty && routeCurrent) {
-      _returning = true;
-      return ShareReturnRequest.promoted;
+      return _returnClaim = ShareReturnClaim._(presentation, ShareReturnRequest.promoted);
     }
     if (!android && _accepted(_owner._sessions())) {
-      _returning = true;
-      return ShareReturnRequest.afterForeground;
+      return _returnClaim = ShareReturnClaim._(presentation, ShareReturnRequest.afterForeground);
     }
     return null;
+  }
+
+  bool _matchesReturn(ShareReturnClaim claim) => identical(_returnClaim, claim) && identical(_presentation, claim._presentation);
+
+  /// The presentation could not apply a resolved effect (e.g. a route covered
+  /// it after resolution). It reports the discarded claim, never a state value.
+  void releaseReturn(ShareReturnClaim claim) {
+    if (_matchesReturn(claim) && !claim._consumed) _returnClaim = null;
+  }
+
+  /// Acknowledge the exact resolved effect immediately before navigation.
+  /// Keep a consumed claim latched until detachment so duplicate Back/frame
+  /// callbacks cannot pop again; neither old nor discarded claims can pop.
+  bool consumeReturn(ShareReturnClaim claim, ShareReturnEffect effect) {
+    if (!_matchesReturn(claim) || claim._consumed || effect == ShareReturnEffect.none || claim._effect != effect) return false;
+    if (!isCurrentDraft) {
+      releaseReturn(claim);
+      return false;
+    }
+    claim._consumed = true;
+    return true;
   }
 
   /// Actual Navigator and route state remain presentation inputs. Android's
   /// promoted navigation is synchronous; only iOS waits for foreground.
   FutureOr<ShareReturnEffect> resolveReturn(
-    ShareReturnRequest request, {
+    ShareReturnClaim claim, {
     required bool Function() presentationActive,
     required bool Function() routeCurrent,
     required bool Function() rootCanPop,
   }) {
-    if (request == ShareReturnRequest.promoted) {
-      if (!_current(presentationActive)) return ShareReturnEffect.none;
-      if (routeCurrent()) return ShareReturnEffect.promoted;
-      _returning = false;
+    if (!_matchesReturn(claim) || claim._resolving || claim._effect != null || claim._consumed) return ShareReturnEffect.none;
+    if (!_current(presentationActive)) {
+      releaseReturn(claim);
       return ShareReturnEffect.none;
     }
-    return _afterForeground(presentationActive, routeCurrent, rootCanPop);
+    claim._resolving = true;
+    if (claim.request == ShareReturnRequest.promoted) {
+      if (routeCurrent()) return _resolveEffect(claim, ShareReturnEffect.promoted);
+      releaseReturn(claim);
+      return ShareReturnEffect.none;
+    }
+    return _afterForeground(claim, presentationActive, routeCurrent, rootCanPop);
   }
 
-  Future<ShareReturnEffect> _afterForeground(bool Function() presentationActive, bool Function() routeCurrent, bool Function() rootCanPop) async {
-    final serviceRunning = await _owner._handoff().settleForeground();
-    if (!_current(presentationActive) || !routeCurrent()) return ShareReturnEffect.none;
-    final sessions = _owner._sessions();
-    if (!_accepted(sessions) || (!serviceRunning && _sessions.any(sessions.containsKey)) || rootCanPop()) {
-      _returning = false;
+  ShareReturnEffect _resolveEffect(ShareReturnClaim claim, ShareReturnEffect effect) {
+    if (!_matchesReturn(claim)) return ShareReturnEffect.none;
+    if (!isCurrentDraft) {
+      releaseReturn(claim);
       return ShareReturnEffect.none;
     }
-    return ShareReturnEffect.dismiss;
+    claim._effect = effect;
+    return effect;
+  }
+
+  Future<ShareReturnEffect> _afterForeground(
+    ShareReturnClaim claim,
+    bool Function() presentationActive,
+    bool Function() routeCurrent,
+    bool Function() rootCanPop,
+  ) async {
+    try {
+      final serviceRunning = await _owner._handoff().settleForeground();
+      if (!_matchesReturn(claim)) return ShareReturnEffect.none;
+      if (!_current(presentationActive) || !routeCurrent()) {
+        releaseReturn(claim);
+        return ShareReturnEffect.none;
+      }
+      final sessions = _owner._sessions();
+      if (!_accepted(sessions) || (!serviceRunning && _sessions.any(sessions.containsKey)) || rootCanPop()) {
+        releaseReturn(claim);
+        return ShareReturnEffect.none;
+      }
+      return _resolveEffect(claim, ShareReturnEffect.dismiss);
+    } catch (_) {
+      releaseReturn(claim);
+      rethrow;
+    }
   }
 }
 

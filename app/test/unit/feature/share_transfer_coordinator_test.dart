@@ -34,6 +34,7 @@ class _Host extends Fake implements ShareHandoffPort {
   Completer<bool>? reserveGate;
   Completer<bool>? promoteGate;
   Completer<void>? returnGate;
+  Completer<bool>? foregroundGate;
 
   @override
   Future<bool> reserve() async {
@@ -66,7 +67,7 @@ class _Host extends Fake implements ShareHandoffPort {
   @override
   Future<bool> settleForeground() async {
     events.add('settle');
-    return foreground;
+    return foregroundGate == null ? foreground : await foregroundGate!.future;
   }
 }
 
@@ -165,13 +166,17 @@ void main() {
     expect(fixture.sender.started.single.$3, isFalse);
     expect(fixture.sender.started.single.$2.single.path, 'content://fixture/item');
     expect(attempt.sending, isTrue);
-    final request = attempt.claimReturn(android: true, routeCurrent: true);
-    expect(request, ShareReturnRequest.promoted);
+    final presentation = attempt.attachPresentation();
+    final request = attempt.claimReturn(presentation: presentation, android: true, routeCurrent: true)!;
+    expect(request.request, ShareReturnRequest.promoted);
     expect(
-      attempt.resolveReturn(request!, presentationActive: () => true, routeCurrent: () => true, rootCanPop: () => true),
+      attempt.resolveReturn(request, presentationActive: () => true, routeCurrent: () => true, rootCanPop: () => true),
       ShareReturnEffect.promoted,
     );
-    expect(attempt.claimReturn(android: true, routeCurrent: true), isNull);
+    expect(attempt.consumeReturn(request, ShareReturnEffect.promoted), isTrue);
+    expect(attempt.consumeReturn(request, ShareReturnEffect.promoted), isFalse);
+    attempt.releaseReturn(request);
+    expect(attempt.claimReturn(presentation: presentation, android: true, routeCurrent: true), isNull);
     expect(
       fixture.coordinator.dismissSheet(draft: fixture.draft, android: true, startedTransfer: true, rootCanPop: false, presentationActive: () => true),
       isTrue,
@@ -193,7 +198,8 @@ void main() {
     await fixture.sender.created.future;
     expect(fixture.host.events, isEmpty);
     expect(fixture.sender.started.single.$3, isTrue);
-    final first = attempt.claimReturn(android: false, routeCurrent: true)!;
+    final presentation = attempt.attachPresentation();
+    final first = attempt.claimReturn(presentation: presentation, android: false, routeCurrent: true)!;
     fixture.host.foreground = false;
     expect(
       await attempt.resolveReturn(first, presentationActive: () => true, routeCurrent: () => true, rootCanPop: () => false),
@@ -201,16 +207,180 @@ void main() {
     );
     expect(attempt.returning, isFalse);
     fixture.host.foreground = true;
-    final second = attempt.claimReturn(android: false, routeCurrent: true)!;
+    final second = attempt.claimReturn(presentation: presentation, android: false, routeCurrent: true)!;
     expect(
       await attempt.resolveReturn(second, presentationActive: () => true, routeCurrent: () => true, rootCanPop: () => false),
       ShareReturnEffect.dismiss,
     );
+    expect(attempt.consumeReturn(second, ShareReturnEffect.dismiss), isTrue);
+    expect(attempt.consumeReturn(second, ShareReturnEffect.dismiss), isFalse);
+    expect(attempt.claimReturn(presentation: presentation, android: false, routeCurrent: true), isNull);
     expect(fixture.host.events, ['settle', 'settle']);
     fixture.sender.gate!.complete();
     expect(await sending, ShareSendResult.sent);
   });
 
+  test('same draft can claim Android navigation after the original presentation disappears before resolution', () async {
+    final fixture = _Fixture();
+    fixture.sender.gate = Completer<void>();
+    final attempt = fixture.coordinator.forDraft(fixture.draft);
+    final original = attempt.attachPresentation();
+    final sending = attempt.send(fixture.draft, [_device], android: true, presentationActive: () => true);
+    await fixture.sender.created.future;
+    final stale = attempt.claimReturn(presentation: original, android: true, routeCurrent: true)!;
+    attempt.detachPresentation(original);
+    expect(attempt.resolveReturn(stale, presentationActive: () => false, routeCurrent: () => false, rootCanPop: () => false), ShareReturnEffect.none);
+    final reattached = fixture.coordinator.forDraft(fixture.draft);
+    expect(reattached, same(attempt));
+    final replacement = reattached.attachPresentation();
+    final fresh = reattached.claimReturn(presentation: replacement, android: true, routeCurrent: true)!;
+    expect(fresh, isNot(same(stale)));
+    expect(reattached.claimReturn(presentation: original, android: true, routeCurrent: true), isNull);
+    attempt.detachPresentation(original);
+    attempt.releaseReturn(stale);
+    expect(attempt.consumeReturn(stale, ShareReturnEffect.promoted), isFalse);
+    expect(attempt.returning, isTrue);
+    expect(
+      attempt.resolveReturn(fresh, presentationActive: () => true, routeCurrent: () => true, rootCanPop: () => false),
+      ShareReturnEffect.promoted,
+    );
+    expect(attempt.consumeReturn(fresh, ShareReturnEffect.promoted), isTrue);
+    expect(attempt.sessionIds, {'session-1'});
+    expect(attempt.sending, isTrue);
+    fixture.sender.gate!.complete();
+    expect(await sending, ShareSendResult.sent);
+    expect(fixture.host.events, ['reserve', 'promote']);
+  });
+
+  test('a resolved effect discarded by the UI releases only that claim and cannot pop a replacement', () async {
+    final fixture = _Fixture();
+    final attempt = fixture.coordinator.forDraft(fixture.draft);
+    final presentation = attempt.attachPresentation();
+    expect(await attempt.send(fixture.draft, [_device], android: true, presentationActive: () => true), ShareSendResult.sent);
+    final dropped = attempt.claimReturn(presentation: presentation, android: true, routeCurrent: true)!;
+    expect(
+      attempt.resolveReturn(dropped, presentationActive: () => true, routeCurrent: () => true, rootCanPop: () => false),
+      ShareReturnEffect.promoted,
+    );
+    // Route is covered between resolution and the UI apply step.
+    attempt.releaseReturn(dropped);
+    expect(attempt.returning, isFalse);
+    final fresh = attempt.claimReturn(presentation: presentation, android: true, routeCurrent: true)!;
+    expect(fresh, isNot(same(dropped)));
+    expect(attempt.consumeReturn(dropped, ShareReturnEffect.promoted), isFalse);
+    attempt.releaseReturn(dropped);
+    expect(attempt.returning, isTrue);
+    expect(attempt.consumeReturn(fresh, ShareReturnEffect.promoted), isFalse); // not yet resolved
+    expect(
+      attempt.resolveReturn(fresh, presentationActive: () => true, routeCurrent: () => true, rootCanPop: () => false),
+      ShareReturnEffect.promoted,
+    );
+    expect(attempt.consumeReturn(fresh, ShareReturnEffect.dismiss), isFalse); // wrong effect
+    expect(attempt.consumeReturn(fresh, ShareReturnEffect.promoted), isTrue);
+    expect(attempt.consumeReturn(fresh, ShareReturnEffect.promoted), isFalse);
+    expect(attempt.claimReturn(presentation: presentation, android: true, routeCurrent: true), isNull);
+  });
+
+  test('resolved Android effect remains stale when the same draft attaches another sheet before apply', () async {
+    final fixture = _Fixture();
+    final attempt = fixture.coordinator.forDraft(fixture.draft);
+    final original = attempt.attachPresentation();
+    expect(await attempt.send(fixture.draft, [_device], android: true, presentationActive: () => true), ShareSendResult.sent);
+    final stale = attempt.claimReturn(presentation: original, android: true, routeCurrent: true)!;
+    final staleEffect = attempt.resolveReturn(stale, presentationActive: () => true, routeCurrent: () => true, rootCanPop: () => false);
+    expect(staleEffect, ShareReturnEffect.promoted);
+    final replacement = attempt.attachPresentation();
+    final fresh = attempt.claimReturn(presentation: replacement, android: true, routeCurrent: true)!;
+    expect(
+      attempt.resolveReturn(fresh, presentationActive: () => true, routeCurrent: () => true, rootCanPop: () => false),
+      ShareReturnEffect.promoted,
+    );
+    expect(attempt.consumeReturn(stale, ShareReturnEffect.promoted), isFalse);
+    attempt.releaseReturn(stale);
+    attempt.detachPresentation(original);
+    expect(attempt.returning, isTrue);
+    expect(attempt.consumeReturn(fresh, ShareReturnEffect.promoted), isTrue);
+    expect(fixture.host.events, ['reserve', 'promote']);
+  });
+
+  test('same draft can reclaim iOS navigation after the route disappears while waiting for foreground', () async {
+    final fixture = _Fixture();
+    final attempt = fixture.coordinator.forDraft(fixture.draft);
+    final original = attempt.attachPresentation();
+    expect(await attempt.send(fixture.draft, [_device], android: false, presentationActive: () => true), ShareSendResult.sent);
+    fixture.host.foregroundGate = Completer<bool>();
+    bool currentRoute = true;
+    final stale = attempt.claimReturn(presentation: original, android: false, routeCurrent: true)!;
+    final pending = attempt.resolveReturn(stale, presentationActive: () => true, routeCurrent: () => currentRoute, rootCanPop: () => false);
+    currentRoute = false;
+    fixture.host.foregroundGate!.complete(true);
+    expect(await pending, ShareReturnEffect.none);
+    expect(attempt.returning, isFalse);
+    final beforeDetach = attempt.claimReturn(presentation: original, android: false, routeCurrent: true)!;
+    attempt.detachPresentation(original);
+    final reattached = fixture.coordinator.forDraft(fixture.draft);
+    expect(reattached, same(attempt));
+    final replacement = reattached.attachPresentation();
+    final fresh = reattached.claimReturn(presentation: replacement, android: false, routeCurrent: true)!;
+    expect(fresh, isNot(same(beforeDetach)));
+  });
+
+  test('late iOS completion after detach cannot consume or release a new generation of the same draft', () async {
+    final fixture = _Fixture();
+    final attempt = fixture.coordinator.forDraft(fixture.draft);
+    final original = attempt.attachPresentation();
+    expect(await attempt.send(fixture.draft, [_device], android: false, presentationActive: () => true), ShareSendResult.sent);
+    final oldForeground = fixture.host.foregroundGate = Completer<bool>();
+    final stale = attempt.claimReturn(presentation: original, android: false, routeCurrent: true)!;
+    final pending = attempt.resolveReturn(stale, presentationActive: () => true, routeCurrent: () => true, rootCanPop: () => false);
+    expect(fixture.host.events, ['settle']);
+    attempt.detachPresentation(original);
+    final replacement = attempt.attachPresentation();
+    final fresh = attempt.claimReturn(presentation: replacement, android: false, routeCurrent: true)!;
+    fixture.host.foregroundGate = null;
+    expect(
+      await attempt.resolveReturn(fresh, presentationActive: () => true, routeCurrent: () => true, rootCanPop: () => false),
+      ShareReturnEffect.dismiss,
+    );
+    oldForeground.complete(false);
+    expect(await pending, ShareReturnEffect.none);
+    expect(attempt.consumeReturn(stale, ShareReturnEffect.dismiss), isFalse);
+    attempt.releaseReturn(stale);
+    attempt.detachPresentation(original);
+    expect(attempt.returning, isTrue);
+    expect(attempt.claimReturn(presentation: replacement, android: false, routeCurrent: true), isNull);
+    expect(attempt.consumeReturn(fresh, ShareReturnEffect.dismiss), isTrue);
+    expect(fixture.host.events, ['settle', 'settle']);
+  });
+  test('inactive, covered and no longer owned presentations release only their exact Android claim', () async {
+    final fixture = _Fixture();
+    final attempt = fixture.coordinator.forDraft(fixture.draft);
+    final presentation = attempt.attachPresentation();
+    expect(await attempt.send(fixture.draft, [_device], android: true, presentationActive: () => true), ShareSendResult.sent);
+    final inactive = attempt.claimReturn(presentation: presentation, android: true, routeCurrent: true)!;
+    expect(
+      attempt.resolveReturn(inactive, presentationActive: () => false, routeCurrent: () => true, rootCanPop: () => false),
+      ShareReturnEffect.none,
+    );
+    expect(attempt.returning, isFalse);
+    final covered = attempt.claimReturn(presentation: presentation, android: true, routeCurrent: true)!;
+    expect(
+      attempt.resolveReturn(covered, presentationActive: () => true, routeCurrent: () => false, rootCanPop: () => false),
+      ShareReturnEffect.none,
+    );
+    expect(attempt.returning, isFalse);
+    final obsolete = attempt.claimReturn(presentation: presentation, android: true, routeCurrent: true)!;
+    expect(
+      attempt.resolveReturn(obsolete, presentationActive: () => true, routeCurrent: () => true, rootCanPop: () => false),
+      ShareReturnEffect.promoted,
+    );
+    fixture.current = [messageFileForTest()];
+    expect(attempt.consumeReturn(obsolete, ShareReturnEffect.promoted), isFalse);
+    expect(attempt.returning, isFalse);
+    expect(attempt.claimReturn(presentation: presentation, android: true, routeCurrent: true), isNull);
+    expect(fixture.current, isNotNull);
+    expect(fixture.host.events, ['reserve', 'promote']);
+  });
   test('dismissal rechecks exact draft after native return, and background only uses native handoff', () async {
     final fixture = _Fixture();
     fixture.host.returnGate = Completer<void>();
