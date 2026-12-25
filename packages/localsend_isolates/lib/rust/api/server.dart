@@ -54,11 +54,16 @@ Future<RsHttpServer> startServer({
 
 // Rust type: RustOpaqueMoi<flutter_rust_bridge::for_generated::RustAutoOpaqueInner<RsHttpServer>>
 abstract class RsHttpServer implements RustOpaqueInterface {
+  /// Reports the actual result of publication for the exact granted attempt.
+  /// Passing None as error means the destination has been published.
+  /// A stale, duplicate or expired ack cannot complete another attempt.
+  Future<void> ackFilePublication({required String sessionId, required String fileId, required String attemptId, String? error});
+
   /// Cancels the active upload session, e.g. because the user aborted the
   /// transfer on the receiving side.
   ///
-  /// Uploads that are already in progress still run to completion, but new
-  /// upload requests fail and a new session can be created.
+  /// In-flight uploads are signalled to stop; new uploads fail and
+  /// a new session can be created.
   /// No [RsServerEvent::SessionEnd] is emitted: the application initiated
   /// the cancellation itself.
   Future<void> cancelSession({required String sessionId});
@@ -75,7 +80,7 @@ abstract class RsHttpServer implements RustOpaqueInterface {
   ///
   /// The upload request fails with an error response and the file is marked
   /// as failed. Does nothing if the upload was already answered.
-  Future<void> failFileUpload({required String sessionId, required String fileId});
+  Future<void> failFileUpload({required String sessionId, required String fileId, required String attemptId});
 
   /// Emits server events until the server is stopped.
   /// Can only be listened to once.
@@ -95,7 +100,9 @@ abstract class RsHttpServer implements RustOpaqueInterface {
 
   /// Answers the pending [RsServerEvent::FileUpload] event with the target
   /// the file should be saved to (either a path or a file descriptor)
-  /// and waits until the file has been received completely.
+  /// and waits until the validated write has been granted publication.
+  /// The app must then publish its target and call [RsHttpServer::ack_file_publication].
+  /// A successful write stream is not a successful HTTP upload response.
   ///
   /// The progress (fraction of [file_size]) is emitted on [sink]
   /// while the file is being received. Failures are emitted on [sink] as
@@ -105,18 +112,25 @@ abstract class RsHttpServer implements RustOpaqueInterface {
   ///
   /// Timestamps provided in the sender's file metadata are applied to the
   /// written file by the server.
-  Stream<double> respondFileUpload({required String sessionId, required String fileId, String? path, int? fileDescriptor, required BigInt fileSize});
+  Stream<double> respondFileUpload({
+    required String sessionId,
+    required String fileId,
+    required String attemptId,
+    String? path,
+    int? fileDescriptor,
+    required BigInt fileSize,
+  });
 
   /// Answers the pending [RsServerEvent::WebPrepareDownload] event.
   ///
   /// Passing `true` accepts the download request, `false` declines it.
   Future<void> respondPrepareDownload({required String sessionId, required bool accept});
 
-  /// Answers the pending [RsServerEvent::PrepareUpload] event.
+  /// Answers the pending [RsServerEvent::PrepareUpload] event for this session only.
   ///
   /// Passing the accepted file IDs (a subset of the offered files) accepts the request.
   /// Passing `None` declines the request.
-  Future<void> respondPrepareUpload({List<String>? acceptedFileIds});
+  Future<void> respondPrepareUpload({required String sessionId, List<String>? acceptedFileIds});
 
   /// Stops the server.
   /// Returns after the listeners are closed, so the port can be bound again.
@@ -205,6 +219,7 @@ sealed class RsServerEvent with _$RsServerEvent {
   const factory RsServerEvent.fileUpload({
     required String sessionId,
     required String fileId,
+    required String attemptId,
     required FileDto file,
   }) = RsServerEvent_FileUpload;
 
@@ -269,6 +284,7 @@ sealed class RsServerEvent with _$RsServerEvent {
 enum SessionEndReasonV2 {
   finished,
   cancelled,
+  expired,
 }
 
 class TlsConfig {

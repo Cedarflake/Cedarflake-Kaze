@@ -13,7 +13,6 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.content.res.Configuration
-import android.database.Cursor
 import android.media.MediaScannerConnection
 import android.net.Uri
 import android.os.Build
@@ -25,7 +24,6 @@ import android.provider.DocumentsContract
 import android.provider.MediaStore
 import android.provider.Settings
 import android.util.Log
-import android.webkit.MimeTypeMap
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts.OpenMultipleDocuments
 import androidx.activity.result.contract.ActivityResultContracts.PickMultipleVisualMedia
@@ -76,6 +74,10 @@ private object KazeEngineHost {
     val retainedShareHosts = linkedSetOf<MainActivity>()
     private val retiringEngines = linkedSetOf<FlutterEngine>()
     private val retirementWaiters = mutableListOf<Pair<FlutterEngine, MethodChannel.Result>>()
+    private var safWorker: AndroidSafReceiver? = null
+
+    fun safReceiver(context: Context): AndroidSafReceiver =
+        safWorker ?: AndroidSafReceiver(context.applicationContext).also { safWorker = it }
 
     // A new engine may initialize concurrently with retirement, but must not
     // bind its server/discovery sockets until the old Dart workers have stopped.
@@ -111,6 +113,8 @@ private object KazeEngineHost {
         // and the old callback must never touch the new host's state.
         val retiringEngine = engine
         engine = null
+        safWorker?.retire()
+        safWorker = null
         shares.close()
         shares = AndroidShares()
         owner = null
@@ -501,6 +505,7 @@ open class MainActivity : FlutterActivity() {
             if (previous.shareSendRequested) KazeEngineHost.retainedShareHosts.add(previous)
             else previous.finishTransientShare()
         }
+        val safReceiver = KazeEngineHost.safReceiver(applicationContext)
         MethodChannel(
             flutterEngine.dartExecutor.binaryMessenger,
             CHANNEL
@@ -557,13 +562,15 @@ open class MainActivity : FlutterActivity() {
                     }
                 }
 
-                "createDirectory" -> handleCreateDirectory(call, result)
+                "createDirectory" -> safReceiver.createDirectory(call, result)
+
+                "resolveExternalStorageDirectory" -> safReceiver.resolveExternalStorageDirectory(call, result)
 
                 "getFileDescriptor" -> handleGetFileDescriptor(call, result)
 
-                "createFile" -> handleCreateFile(call, result)
+                "createFile" -> safReceiver.createFile(call, result)
 
-                "openFileForWriting" -> handleOpenFileForWriting(call, result)
+                "openFileForWriting" -> safReceiver.reopen(call, result)
 
                 "scanFile" -> handleScanFile(call, result)
 
@@ -684,111 +691,6 @@ open class MainActivity : FlutterActivity() {
         }
     }
 
-    /// Creates a new file inside a SAF directory and opens it for writing.
-    ///
-    /// Returns the URI of the created document (Android may rename the file on
-    /// collisions) and an owned writable file descriptor. The descriptor must be
-    /// closed by the native consumer it is passed to.
-    private fun handleCreateFile(call: MethodCall, result: MethodChannel.Result) {
-        val parentUriString = call.argument<String>("parentUri")
-        val fileName = call.argument<String>("fileName")
-        if (parentUriString == null || fileName == null) {
-            result.error("INVALID_ARGUMENT", "Missing parentUri or fileName", null)
-            return
-        }
-
-        try {
-            val parentUri = Uri.parse(parentUriString)
-
-            // A pure tree URI (content://…/tree/X) must be converted to its
-            // document form before it can be used as a parent document.
-            val segments = parentUri.pathSegments
-            val parentDocumentUri = if (segments.size == 2 && segments[0] == "tree") {
-                DocumentsContract.buildDocumentUriUsingTree(
-                    parentUri,
-                    DocumentsContract.getTreeDocumentId(parentUri)
-                )
-            } else {
-                parentUri
-            }
-
-            // Providers append an extension when the MIME type does not match the one Android maps the
-            // file's extension to (e.g. "test.conf" as text/plain becomes "test.conf.txt"), so derive it
-            // from the same map. application/octet-stream keeps the name as-is for unknown extensions.
-            val extension = fileName.substringAfterLast('.', "").lowercase(Locale.ROOT)
-            val mimeType = MimeTypeMap.getSingleton().getMimeTypeFromExtension(extension)
-                ?: "application/octet-stream"
-
-            val documentUri =
-                DocumentsContract.createDocument(contentResolver, parentDocumentUri, mimeType, fileName)
-            if (documentUri == null) {
-                result.error("CREATE_FAILED", "Could not create $fileName in $parentUriString", null)
-                return
-            }
-
-            // "wt" is write + truncate: the document is new, unless the provider
-            // handed out an existing one instead of creating a second document.
-            val parcelFileDescriptor = contentResolver.openFileDescriptor(documentUri, "wt")
-            if (parcelFileDescriptor == null) {
-                result.error("OPEN_FAILED", "The content provider did not return a file descriptor", null)
-                return
-            }
-
-            parcelFileDescriptor.use {
-                result.success(
-                    mapOf(
-                        "uri" to documentUri.toString(),
-                        "fd" to it.detachFd(),
-                    )
-                )
-            }
-        } catch (e: SecurityException) {
-            result.error("PERMISSION_DENIED", e.message ?: "Permission denied for content URI", null)
-        } catch (e: Exception) {
-            result.error("CREATE_FAILED", e.message ?: "Failed to create file", null)
-        }
-    }
-
-    /// Opens an existing document created by [handleCreateFile] for writing,
-    /// discarding its current content.
-    ///
-    /// Used to write a file again after a failed attempt, so that it keeps its
-    /// name instead of being created a second time under a numbered one.
-    ///
-    /// Returns an owned writable file descriptor. It stays open after this call
-    /// and must be closed by the native consumer it is passed to.
-    private fun handleOpenFileForWriting(call: MethodCall, result: MethodChannel.Result) {
-        val uriString = call.argument<String>("uri")
-        if (uriString == null) {
-            result.error("INVALID_ARGUMENT", "Missing content URI", null)
-            return
-        }
-
-        val uri = Uri.parse(uriString)
-        if (uri.scheme != ContentResolver.SCHEME_CONTENT) {
-            result.error("INVALID_ARGUMENT", "Expected a content:// URI", null)
-            return
-        }
-
-        try {
-            // "wt" is write + truncate. A document provider may ignore the
-            // truncation, so the writer additionally shortens the file itself.
-            val parcelFileDescriptor = contentResolver.openFileDescriptor(uri, "wt")
-            if (parcelFileDescriptor == null) {
-                result.error("OPEN_FAILED", "The content provider did not return a file descriptor", null)
-                return
-            }
-
-            parcelFileDescriptor.use {
-                result.success(it.detachFd())
-            }
-        } catch (e: SecurityException) {
-            result.error("PERMISSION_DENIED", e.message ?: "Permission denied for content URI", null)
-        } catch (e: Exception) {
-            result.error("OPEN_FAILED", e.message ?: "Failed to open content URI", null)
-        }
-    }
-
     private fun openDirectoryPicker(onlyPath: Boolean) {
         val request = if (onlyPath) REQUEST_CODE_PICK_DIRECTORY_PATH else REQUEST_CODE_PICK_DIRECTORY
         val intent = Intent(Intent.ACTION_OPEN_DOCUMENT_TREE)
@@ -884,55 +786,6 @@ open class MainActivity : FlutterActivity() {
         } catch (e: RuntimeException) {
             result.error("ACCESS_FAILED", e.message, null)
         }
-    }
-
-    @SuppressLint("WrongConstant")
-    private fun handleCreateDirectory(call: MethodCall, result: MethodChannel.Result) {
-        val documentUri = Uri.parse(call.argument<String>("documentUri")!!)
-        val directoryName = call.argument<String>("directoryName")!!
-
-        if (folderExists(documentUri, directoryName)) {
-            result.success(null)
-            return
-        }
-
-        DocumentsContract.createDocument(
-            context.contentResolver, documentUri, DocumentsContract.Document.MIME_TYPE_DIR,
-            directoryName
-        )
-
-        result.success(null)
-    }
-
-    private fun folderExists(documentUri: Uri, folderName: String): Boolean {
-        var cursor: Cursor? = null
-        try {
-            val childrenUri = DocumentsContract.buildChildDocumentsUriUsingTree(documentUri, DocumentsContract.getDocumentId(documentUri))
-            cursor = contentResolver.query(
-                childrenUri,
-                arrayOf(
-                    DocumentsContract.Document.COLUMN_DISPLAY_NAME,
-                    DocumentsContract.Document.COLUMN_MIME_TYPE
-                ),
-                null,
-                null,
-                null,
-            )
-
-            if (cursor != null) {
-                while (cursor.moveToNext()) {
-                    val displayName = cursor.getString(0)
-                    val mimeType = cursor.getString(1)
-
-                    if (folderName == displayName && DocumentsContract.Document.MIME_TYPE_DIR == mimeType) {
-                        return true
-                    }
-                }
-            }
-        } finally {
-            cursor?.close()
-        }
-        return false
     }
 
     private fun openGallery() {

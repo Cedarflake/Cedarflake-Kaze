@@ -1,0 +1,171 @@
+// Exercises the real Rust prepare responder over loopback, independent of the
+// server isolate's matching guard. Build the host dylib before running.
+@Timeout(Duration(minutes: 2))
+library;
+
+import 'dart:async';
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart' show ExternalLibrary;
+import 'package:flutter_test/flutter_test.dart';
+import 'package:localsend_isolates/rust/api/server.dart';
+import 'package:localsend_isolates/rust/frb_generated.dart';
+import 'package:path/path.dart' as p;
+
+void main() {
+  test('old prepare and attempt responders cannot seize the live request; HTTP waits for exact publication ack', () async {
+    final libraryName = Platform.isWindows
+        ? 'rust_lib_localsend_app.dll'
+        : Platform.isLinux
+        ? 'librust_lib_localsend_app.so'
+        : 'librust_lib_localsend_app.dylib';
+    final library = File(p.join(Directory.current.path, '../../target/debug', libraryName));
+    if (!library.existsSync()) {
+      markTestSkipped('Rust dylib not built (cargo build -p rust_lib_localsend_app)');
+      return;
+    }
+    await RustLib.init(externalLibrary: ExternalLibrary.open(library.path));
+    final listener = await ServerSocket.bind(InternetAddress.loopbackIPv4, 0);
+    final port = listener.port;
+    await listener.close();
+    final server = await startServer(
+      port: port,
+      tls: null,
+      alias: 'receiver',
+      version: '2.2',
+      deviceModel: null,
+      deviceType: null,
+      fingerprint: 'receiver',
+      pin: null,
+      verifyChecksums: false,
+      web: const WebParams(
+        mode: WebMode.disabled(),
+        i18N: WebI18n(
+          waiting: '',
+          enterPin: '',
+          invalidPin: '',
+          tooManyAttempts: '',
+          rejected: '',
+          uploadRejected: '',
+          busy: '',
+          files: '',
+          fileName: '',
+          size: '',
+          dropHint: '',
+        ),
+        pages: WebPages(),
+      ),
+      showToken: null,
+    );
+    addTearDown(server.stop);
+    final events = StreamIterator(server.listen());
+    addTearDown(events.cancel);
+    final client = HttpClient();
+    addTearDown(() => client.close(force: true));
+
+    Future<T> next<T extends RsServerEvent>() async {
+      while (await events.moveNext().timeout(const Duration(seconds: 10))) {
+        if (events.current case final T event) return event;
+      }
+      throw StateError('Expected $T');
+    }
+
+    Uri url(String endpoint) => Uri.parse('http://127.0.0.1:$port/api/localsend/v2/$endpoint');
+
+    Future<(int, String)> prepare(String name) async {
+      final request = await client.postUrl(url('prepare-upload'));
+      request.headers.contentType = ContentType.json;
+      request.write(
+        jsonEncode({
+          'info': {'alias': name, 'version': '2.2', 'fingerprint': name, 'port': 1, 'protocol': 'http', 'download': false},
+          'files': {
+            'same': {'id': 'same', 'fileName': '$name.bin', 'size': 1, 'fileType': 'application/octet-stream'},
+          },
+        }),
+      );
+      final response = await request.close().timeout(const Duration(seconds: 10));
+      return (response.statusCode, await utf8.decodeStream(response));
+    }
+
+    final a = prepare('a');
+    final aEvent = await next<RsServerEvent_PrepareUpload>();
+    final cancelRequest = await client.postUrl(url('cancel'));
+    final cancelResponse = await cancelRequest.close();
+    expect(cancelResponse.statusCode, 200);
+    await cancelResponse.drain<void>();
+    expect((await a).$1, 403);
+    expect((await next<RsServerEvent_PrepareUploadAborted>()).sessionId, aEvent.sessionId);
+
+    final b = prepare('b');
+    final bEvent = await next<RsServerEvent_PrepareUpload>();
+    expect(bEvent.sessionId, isNot(aEvent.sessionId));
+    expect(bEvent.files.keys, aEvent.files.keys);
+    for (final staleDecision in <List<String>?>[
+      ['same'],
+      null,
+    ]) {
+      await expectLater(server.respondPrepareUpload(sessionId: aEvent.sessionId, acceptedFileIds: staleDecision), throwsA(anything));
+    }
+    await server.respondPrepareUpload(sessionId: bEvent.sessionId, acceptedFileIds: ['same']);
+    final (status, body) = await b;
+    expect(status, 200, reason: body);
+    final response = jsonDecode(body) as Map<String, dynamic>;
+    expect(response['sessionId'], bEvent.sessionId);
+    expect((response['files'] as Map).keys, ['same']);
+
+    // Exact attempt identity across the real Flutter/Rust bridge. The
+    // validated write stream grants publication; HTTP must still be pending.
+    final folder = await Directory.systemTemp.createTemp('kaze-native-publication-');
+    addTearDown(() => folder.delete(recursive: true));
+    final staged = File(p.join(folder.path, 'private-partial'));
+    final published = File(p.join(folder.path, 'published.bin'));
+    final token = (response['files'] as Map)['same'] as String;
+    final uploadRequest = await client.postUrl(url('upload?sessionId=${bEvent.sessionId}&fileId=same&token=$token'));
+    uploadRequest.headers.contentLength = 1;
+    uploadRequest.add([42]);
+    var returned = false;
+    final uploadResponse = uploadRequest.close().then((response) {
+      returned = true;
+      return response;
+    });
+    final upload = await next<RsServerEvent_FileUpload>();
+    expect(upload.sessionId, bEvent.sessionId);
+    expect(upload.fileId, 'same');
+    expect(upload.attemptId, isNotEmpty);
+    final wrong = '${upload.attemptId}-stale';
+    await expectLater(
+      server.respondFileUpload(sessionId: upload.sessionId, fileId: upload.fileId, attemptId: wrong, path: staged.path, fileSize: BigInt.one),
+      emitsError(anything),
+    );
+    await server.failFileUpload(sessionId: upload.sessionId, fileId: upload.fileId, attemptId: wrong);
+    await server
+        .respondFileUpload(sessionId: upload.sessionId, fileId: upload.fileId, attemptId: upload.attemptId, path: staged.path, fileSize: BigInt.one)
+        .drain<void>()
+        .timeout(const Duration(seconds: 10));
+    expect(await staged.readAsBytes(), [42]);
+    await expectLater(
+      server.ackFilePublication(sessionId: upload.sessionId, fileId: upload.fileId, attemptId: wrong),
+      throwsA(anything),
+    );
+    await expectLater(
+      server.ackFilePublication(sessionId: aEvent.sessionId, fileId: upload.fileId, attemptId: upload.attemptId),
+      throwsA(anything),
+    );
+    await Future<void>.delayed(const Duration(milliseconds: 50));
+    expect(returned, false, reason: 'HTTP success preceded actual publication');
+    await staged.rename(published.path);
+    await server.ackFilePublication(sessionId: upload.sessionId, fileId: upload.fileId, attemptId: upload.attemptId);
+    final uploaded = await uploadResponse.timeout(const Duration(seconds: 10));
+    expect(uploaded.statusCode, 200);
+    await uploaded.drain<void>();
+    expect(await published.readAsBytes(), [42]);
+    final end = await next<RsServerEvent_SessionEnd>();
+    expect(end.sessionId, bEvent.sessionId);
+    expect(end.reason, SessionEndReasonV2.finished);
+    await expectLater(
+      server.ackFilePublication(sessionId: upload.sessionId, fileId: upload.fileId, attemptId: upload.attemptId),
+      throwsA(anything),
+    );
+  });
+}

@@ -2,7 +2,6 @@
 import 'dart:async';
 
 import 'package:flutter/services.dart';
-import 'package:localsend_isolates/util/content_uri_helper.dart';
 import 'package:logging/logging.dart';
 
 const _methodChannel = MethodChannel('org.localsend.localsend_app/localsend');
@@ -51,38 +50,58 @@ Future<int> getFileDescriptorAndroid({required String uri}) async {
   return fileDescriptor;
 }
 
-Future<void> createDirectory({
+/// Resolves or creates an exact direct child and returns the provider's
+/// document URI. DocumentsProvider IDs need not resemble file paths.
+Future<String> createDirectory({
   required String documentUri,
   required String directoryName,
 }) async {
-  _logger.info('Creating directory "$directoryName" in $documentUri');
-  await _methodChannel.invokeMethod('createDirectory', {
+  _logger.info('Resolving directory "$directoryName" in $documentUri');
+  final result = await _methodChannel.invokeMethod<String>('createDirectory', {
     'documentUri': documentUri,
     'directoryName': directoryName,
   });
+  if (result == null || result.isEmpty) {
+    throw StateError('Android could not identify the receive directory');
+  }
+  return result;
 }
 
-Future<void> createMissingDirectoriesAndroid({
+Future<String> createMissingDirectoriesAndroid({
   required String parentUri,
   required String fileName,
   required Set<String> createdDirectories,
 }) async {
   final parts = fileName.split('/');
+  var directoryUri = parentUri;
   for (int i = 0; i < parts.length - 1; i++) {
-    final subDirPath = parts.sublist(0, i + 1).join('/');
-    if (createdDirectories.contains(subDirPath)) {
-      continue;
-    }
-
-    await createDirectory(
-      documentUri: ContentUriHelper.convertTreeUriToDocumentUri(
-        treeUri: parentUri,
-        suffix: i == 0 ? null : parts.sublist(0, i).join('/'),
-      ),
+    // Resolve each direct child from its real parent. A path-name cache is
+    // not proof that an opaque provider ID remains the same after a change.
+    directoryUri = await createDirectory(
+      documentUri: directoryUri,
       directoryName: parts[i],
     );
-    createdDirectories.add(subDirPath);
+    createdDirectories.add(parts.sublist(0, i + 1).join('/'));
   }
+  return directoryUri;
+}
+
+/// Legacy absolute SD paths must be resolved from an actual persisted grant,
+/// not converted into a fabricated tree URI.
+Future<String> resolveExternalStorageDirectoryAndroid({
+  required String volumeId,
+  required String directoryPath,
+  required List<String> subdirectories,
+}) async {
+  final result = await _methodChannel.invokeMethod<String>('resolveExternalStorageDirectory', {
+    'volumeId': volumeId,
+    'directoryPath': directoryPath,
+    'subdirectories': subdirectories,
+  });
+  if (result == null || result.isEmpty) {
+    throw StateError('Android could not identify the external receive directory');
+  }
+  return result;
 }
 
 class CreatedFileAndroid {

@@ -1,0 +1,138 @@
+import 'package:flutter/services.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:localsend_isolates/rust/frb_generated.dart';
+import 'package:localsend_isolates/src/task/server/file_saver.dart';
+
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+  const platform = MethodChannel('org.localsend.localsend_app/localsend');
+  final messenger = TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+  final calls = <MethodCall>[];
+  const root = 'content://opaque.documents/tree/root%3Aselected';
+  const outer = '$root/document/opaque-out%2F47';
+  const inner = '$root/document/other-opaque-id%3A918';
+  const fileUri = '$root/document/fresh%2Ffile-123';
+
+  setUpAll(() => RustLib.initMock(api: _MockRustLibApi()));
+  setUp(() => calls.clear());
+  tearDown(() => messenger.setMockMethodCallHandler(platform, null));
+
+  Future<FileSaveTarget> prepare(String fileName, {String destination = root, Set<String>? names}) => prepareFileSaveTarget(
+    destinationDirectory: destination,
+    cacheDirectory: '.',
+    fileName: fileName,
+    saveToGallery: false,
+    createdDirectories: names ?? {},
+    androidSdkInt: 35,
+  );
+
+  test('nested SAF folders use exact opaque child IDs rather than path-shaped guesses', () async {
+    messenger.setMockMethodCallHandler(platform, (call) async {
+      calls.add(call);
+      if (call.method == 'createDirectory') {
+        final parent = call.arguments['documentUri'];
+        final name = call.arguments['directoryName'];
+        if (parent == root && name == 'outer') return outer;
+        if (parent == outer && name == 'inner') return inner;
+        fail('Unexpected folder ID or name: $parent $name');
+      }
+      expect(call.method, 'createFile');
+      expect(call.arguments, {'parentUri': inner, 'fileName': 'notes.txt'});
+      return {'uri': fileUri, 'fd': 17};
+    });
+
+    // Folder cache contains these display paths from a prior file. Resolve
+    // IDs anyway; a display name cannot act as an opaque document ID.
+    final names = {'outer', 'outer/inner'};
+    final target = await prepare('outer/inner/notes.txt', names: names);
+    expect(calls.map((call) => call.method), ['createDirectory', 'createDirectory', 'createFile']);
+    expect(target.path, isNull);
+    expect(target.fileDescriptor, 17);
+    expect(target.displayPath, fileUri);
+    expect(names, {'outer', 'outer/inner'});
+  });
+
+  test('failed intermediate SAF resolution cannot fall back to a guessed URI', () async {
+    messenger.setMockMethodCallHandler(platform, (call) async {
+      calls.add(call);
+      expect(call.method, 'createDirectory');
+      if (call.arguments['documentUri'] == root) return outer;
+      throw PlatformException(code: 'STORAGE_ERROR');
+    });
+
+    await expectLater(prepare('outer/inner/notes.txt'), throwsA(isA<PlatformException>()));
+    expect(calls.map((call) => call.method), ['createDirectory', 'createDirectory']);
+  });
+
+  test('missing directory identity fails before opening a document', () async {
+    messenger.setMockMethodCallHandler(platform, (call) async {
+      calls.add(call);
+      return null;
+    });
+    await expectLater(prepare('outer/notes.txt'), throwsStateError);
+    expect(calls.map((call) => call.method), ['createDirectory']);
+  });
+
+  test('a file directly under the selected tree uses the actual root grant', () async {
+    messenger.setMockMethodCallHandler(platform, (call) async {
+      calls.add(call);
+      expect(call.method, 'createFile');
+      expect(call.arguments, {'parentUri': root, 'fileName': 'notes.txt'});
+      return {'uri': fileUri, 'fd': 17};
+    });
+    expect((await prepare('notes.txt')).displayPath, fileUri);
+    expect(calls.length, 1);
+  });
+
+  test('a legacy SD path is resolved under an actual persisted grant before any file creation', () async {
+    messenger.setMockMethodCallHandler(platform, (call) async {
+      calls.add(call);
+      if (call.method == 'resolveExternalStorageDirectory') {
+        expect(call.arguments, {
+          'volumeId': 'ABCD-EF12',
+          'directoryPath': 'Documents/chosen folder',
+          'subdirectories': ['outer', 'inner'],
+        });
+        return inner;
+      }
+      expect(call.method, 'createFile');
+      expect(call.arguments, {'parentUri': inner, 'fileName': 'notes.txt'});
+      return {'uri': fileUri, 'fd': 18};
+    });
+
+    final target = await prepare('outer/inner/notes.txt', destination: '/storage/ABCD-EF12/Documents/chosen folder');
+    expect(target.displayPath, fileUri);
+    expect(target.fileDescriptor, 18);
+    expect(calls.map((call) => call.method), ['resolveExternalStorageDirectory', 'createFile']);
+  });
+
+  test('missing SD grant is not ignored and no untrusted file is created', () async {
+    messenger.setMockMethodCallHandler(platform, (call) async {
+      calls.add(call);
+      throw PlatformException(code: 'STORAGE_ERROR');
+    });
+    await expectLater(
+      prepare('outer/notes.txt', destination: '/storage/ABCD-EF12'),
+      throwsA(isA<PlatformException>()),
+    );
+    expect(calls.map((call) => call.method), ['resolveExternalStorageDirectory']);
+  });
+
+  test('traversal is rejected before invoking the provider', () async {
+    messenger.setMockMethodCallHandler(platform, (call) async {
+      calls.add(call);
+      fail('A rejected peer name reached the provider');
+    });
+    await expectLater(prepare('../other.txt'), throwsA('Path traversal detected'));
+    await expectLater(prepare('../other.txt', destination: '/storage/ABCD-EF12/Documents'), throwsA('Path traversal detected'));
+    expect(calls, isEmpty);
+  });
+}
+
+class _MockRustLibApi implements RustLibApi {
+  @override
+  String crateApiFilenameSanitizeFileName({required String name}) => name;
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => throw UnsupportedError('Not mocked: ${invocation.memberName}');
+}

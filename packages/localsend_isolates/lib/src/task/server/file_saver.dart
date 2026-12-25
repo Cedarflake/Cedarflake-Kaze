@@ -88,51 +88,109 @@ class FileSaveQueue extends FutureQueue {
   FileSaveQueue({required super.onError});
 
   FileSaveTarget? _target;
-  Future<void>? _retirement;
+  Completer<void>? _retirement;
+  bool _retirementReady = false;
 
   Future<FileSaveTarget> prepare(Future<FileSaveTarget> Function() create) async {
+    _retirementReady = false;
     final previous = _target;
     final target = previous == null ? await create() : await reopenFileSaveTarget(previous);
     _target = target;
     return target;
   }
 
-  // The verified copy must survive even if publishing it subsequently fails.
-  void markWritten() => _target = null;
+  void _releaseRetirement() {
+    _retirementReady = true;
+    final retirement = _retirement;
+    if (retirement != null && !retirement.isCompleted) retirement.complete();
+  }
+
+  /// The writer has closed and its verified (or uncertain) copy is retained.
+  /// A later asynchronous platform publication can no longer expose this
+  /// target to cleanup. Do not make an unrelated new session wait for it.
+  void markWritten() {
+    _target = null;
+    _releaseRetirement();
+  }
 
   /// Discards a failed attempt that will not be retried. Called only from its
   /// queued action after the Rust writer has finished (including on error).
   Future<void> discardIncomplete() async {
     final target = _target;
     _target = null;
-    if (target == null) return;
-
-    if (target._ownsPendingMedia) {
-      await android_channel.discardIncompleteMediaFile(target.displayPath);
-    } else if (target._stagingDirectory != null) {
-      _discardStagedFile(target);
+    try {
+      if (target == null) return;
+      if (target._ownsPendingMedia) {
+        await android_channel.discardIncompleteMediaFile(target.displayPath);
+      } else if (target._stagingDirectory != null) {
+        _discardStagedFile(target);
+      }
+      // SAF providers are allowed to return an existing document from createFile.
+      // Without proof of new-document ownership we must not delete its URI.
+    } finally {
+      _releaseRetirement();
     }
-    // SAF providers are allowed to return an existing document from createFile.
-    // Without proof of new-document ownership we must not delete its URI.
   }
 
-  /// Completes after the current attempt and its cleanup have finished.
-  /// Cleanup errors go through the queue's onError callback.
+  /// Completes when the writer releases its incomplete target and cleanup
+  /// finishes, or the target is irrevocably retained for publication/recovery.
+  /// Publication itself may complete later and must report its real result.
   Future<void> retire() {
     final previous = _retirement;
-    if (previous != null) return previous;
+    if (previous != null) return previous.future;
     final retired = Completer<void>();
-    _retirement = retired.future;
+    _retirement = retired;
     // The session is over, so unstarted retry attempts no longer need targets.
     clear();
-    add(() async {
-      try {
-        await discardIncomplete();
-      } finally {
-        retired.complete();
-      }
-    });
+    if (_retirementReady) {
+      retired.complete();
+    } else {
+      add(discardIncomplete);
+    }
     return retired.future;
+  }
+}
+
+/// Bounds outstanding platform publications, including those whose native
+/// call never returned after the network coordinator timed out. We cannot
+/// safely cancel an arbitrary platform write, so keep its permit until the
+/// actual result arrives. Local filesystem publication does not use a permit.
+class PlatformPublicationLimiter {
+  final int maxInFlight;
+  int _active = 0;
+
+  PlatformPublicationLimiter({this.maxInFlight = 4}) : assert(maxInFlight > 0);
+
+  /// Reserve before preparing or receiving a platform file. This prevents
+  /// repeatedly creating new pending rows or staging copies when every
+  /// available publication permit is already occupied by a stalled operation.
+  PlatformPublicationLease? tryAcquire() {
+    if (_active >= maxInFlight) return null;
+    _active++;
+    return PlatformPublicationLease._(this);
+  }
+
+  Future<T> run<T>(Future<T> Function() publish) async {
+    final lease = tryAcquire();
+    if (lease == null) throw StateError('Too many unresolved platform publications');
+    try {
+      return await publish();
+    } finally {
+      lease.release();
+    }
+  }
+}
+
+class PlatformPublicationLease {
+  final PlatformPublicationLimiter _owner;
+  bool _released = false;
+
+  PlatformPublicationLease._(this._owner);
+
+  void release() {
+    if (_released) return;
+    _released = true;
+    _owner._active--;
   }
 }
 
@@ -170,6 +228,34 @@ Future<FileSaveTarget> prepareFileSaveTarget({
     return create(false);
   }
 
+  Future<FileSaveTarget> prepareSaf(String parentUri, String finalName) async {
+    _logger.info('Using SAF to save file to $parentUri as $finalName');
+    final createdFile = await android_channel.createFileAndroid(
+      parentUri: parentUri,
+      fileName: finalName,
+    );
+    return FileSaveTarget(
+      path: null,
+      fileDescriptor: createdFile.fileDescriptor,
+      displayPath: createdFile.uri,
+    );
+  }
+
+  // A legacy absolute path on an SD card must use a real granted document
+  // tree before attempting to create directories through the filesystem.
+  if (!saveToGallery && androidSdkInt != null) {
+    final root = getSdCardPath(destinationDirectory);
+    if (root != null) {
+      final components = sanitizeRelativeName(fileName);
+      final parentUri = await android_channel.resolveExternalStorageDirectoryAndroid(
+        volumeId: root.sdCardId,
+        directoryPath: root.path,
+        subdirectories: components.take(components.length - 1).toList(),
+      );
+      return prepareSaf(parentUri, components.last);
+    }
+  }
+
   final parentDirectory = saveToGallery ? cacheDirectory : destinationDirectory;
 
   final (destinationPath, documentUri, finalName) = await digestFilePathAndPrepareDirectory(
@@ -178,31 +264,9 @@ Future<FileSaveTarget> prepareFileSaveTarget({
     createdDirectories: createdDirectories,
   );
 
-  // When saveToGallery is enabled, the cache directory is used so SAF is not needed
-  if (!saveToGallery && androidSdkInt != null) {
-    String? parentUri;
-    if (documentUri != null || destinationPath.startsWith('content://')) {
-      parentUri = documentUri ?? destinationPath;
-    } else {
-      final sdCardPath = getSdCardPath(destinationPath);
-      if (sdCardPath != null) {
-        final uriString = ContentUriHelper.encodeTreeUri(sdCardPath.path.parentPath());
-        parentUri = 'content://com.android.externalstorage.documents/tree/${sdCardPath.sdCardId}:$uriString';
-      }
-    }
-
-    if (parentUri != null) {
-      _logger.info('Using SAF to save file to $parentUri as $finalName');
-      final createdFile = await android_channel.createFileAndroid(
-        parentUri: parentUri,
-        fileName: finalName,
-      );
-      return FileSaveTarget(
-        path: null,
-        fileDescriptor: createdFile.fileDescriptor,
-        displayPath: createdFile.uri,
-      );
-    }
+  // When saveToGallery is enabled, the cache directory is used so SAF is not needed.
+  if (!saveToGallery && androidSdkInt != null && documentUri != null) {
+    return prepareSaf(documentUri, finalName);
   }
 
   // Put the incomplete bytes under a receiver-generated random work
@@ -330,8 +394,8 @@ Future<FileSaveTarget> reopenFileSaveTarget(FileSaveTarget target) async {
 ///
 /// If the gallery rejects the file (unsupported format, missing permission,
 /// not enough space, ...), the cached file is moved to [destinationDirectory]
-/// as fallback. At this point the file is already fully received and the
-/// sender was already told success, so failing the transfer would lose it.
+/// as fallback. The file is fully received and granted publication, but the
+/// sender must not receive success until publication actually succeeds.
 ///
 /// Returns (savedToGallery, filePath):
 /// - savedToGallery: true if saved to gallery, false if saved to directory
@@ -345,17 +409,32 @@ Future<(bool, String?)> saveCachedFileToGallery({
 }) async {
   _requireStagedFile(target);
   final cachedPath = target.path!;
+  // Only Android and iOS expose the Gallery option. Fail deterministically
+  // instead of waiting on a nonexistent plugin if a stale config requests
+  // gallery publication on a desktop host.
+  if (!Platform.isAndroid && !Platform.isIOS) {
+    throw UnsupportedError('Gallery publication is unavailable on this platform');
+  }
   try {
     isImage ? await Gal.putImage(cachedPath) : await Gal.putVideo(cachedPath);
   } on GalException catch (e) {
     _logger.warning('Could not save to gallery (${e.type.name}), moving to destination directory', e);
 
-    final (fallbackPath, _, _) = await digestFilePathAndPrepareDirectory(
+    // A content URI/legacy SD-card path is not a filesystem rename target.
+    // Never fabricate a file path or overwrite an opaque provider document.
+    // Preserve the fully received local staging file for recovery instead.
+    if (destinationDirectory.startsWith('content://') || (Platform.isAndroid && getSdCardPath(destinationDirectory) != null)) {
+      throw FileSystemException('Gallery unavailable and destination requires SAF; receive work retained', cachedPath);
+    }
+    final (fallbackPath, documentUri, _) = await digestFilePathAndPrepareDirectory(
       parentDirectory: destinationDirectory,
       fileName: fileName,
       createdDirectories: createdDirectories,
     );
 
+    if (documentUri != null) {
+      throw FileSystemException('Gallery fallback is not a filesystem destination', cachedPath);
+    }
     _logger.info('Moving file from $cachedPath to $fallbackPath');
     return (false, publishFileSaveTarget(target, destinationPath: fallbackPath));
   }
@@ -439,23 +518,15 @@ Future<(String, String?, String)> digestFilePathAndPrepareDirectory({
   fileName = components.join('/');
 
   if (parentDirectory.startsWith('content://')) {
-    final String documentUri;
-    if (fileName.contains('/')) {
-      try {
-        await android_channel.createMissingDirectoriesAndroid(parentUri: parentDirectory, fileName: fileName, createdDirectories: createdDirectories);
-      } catch (e) {
-        _logger.warning('Could not create missing directories', e);
-      }
-      documentUri = ContentUriHelper.convertTreeUriToDocumentUri(treeUri: parentDirectory, suffix: fileName.parentPath());
-    } else {
-      // root directory
-      documentUri = ContentUriHelper.convertTreeUriToDocumentUri(treeUri: parentDirectory, suffix: null);
-    }
+    final documentUri = await android_channel.createMissingDirectoriesAndroid(
+      parentUri: parentDirectory,
+      fileName: fileName,
+      createdDirectories: createdDirectories,
+    );
 
-    // destinationUri is for the history
-    // documentUri is for SAF to save the file, it should point to the parent directory
-    final destinationUri = ContentUriHelper.convertTreeUriToDocumentUri(treeUri: parentDirectory, suffix: fileName);
-    return (destinationUri, documentUri, p.basename(fileName));
+    // SAF only has a parent URI before the native provider creates the
+    // file. History receives the real created URI from prepareSaf.
+    return (documentUri, documentUri, components.last);
   }
 
   final actualFileName = components.last;
@@ -487,7 +558,7 @@ Future<(String, String?, String)> digestFilePathAndPrepareDirectory({
   return (destinationPath, null, p.basename(destinationPath));
 }
 
-final _sdCardPathRegex = RegExp(r'^/storage/([A-Fa-f0-9]{4}-[A-Fa-f0-9]{4})/(.*)$');
+final _sdCardPathRegex = RegExp(r'^/storage/([A-Fa-f0-9]{4}-[A-Fa-f0-9]{4})(?:/(.*))?$');
 
 class SdCardPath {
   final String sdCardId;
@@ -504,5 +575,5 @@ SdCardPath? getSdCardPath(String path) {
   if (match == null) {
     return null;
   }
-  return SdCardPath(match.group(1)!, match.group(2)!);
+  return SdCardPath(match.group(1)!, match.group(2) ?? '');
 }

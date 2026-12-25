@@ -189,13 +189,18 @@ Future<void> setupDiscoveryIsolate(
           await ref.read(discoveryProvider).reportOutbound(data.fingerprint, data.channel, error: data.error);
           break;
         case DiscoveryDeviceLogsTask data:
-          final logs = await ref.read(discoveryProvider).deviceLogs(data.fingerprint);
-          sendToMain(
-            IsolateTaskStreamResult.event(
-              id: task.id,
-              data: DiscoveryDeviceLogsResult(logs: logs),
-            ),
-          );
+          try {
+            final logs = await ref.read(discoveryProvider).deviceLogs(data.fingerprint);
+            sendToMain(
+              IsolateTaskStreamResult.event(
+                id: task.id,
+                data: DiscoveryDeviceLogsResult(logs: logs),
+              ),
+            );
+          } catch (e) {
+            sendToMain(IsolateTaskStreamResult.error(id: task.id, error: e.toString()));
+            return;
+          }
           break;
       }
       sendToMain(

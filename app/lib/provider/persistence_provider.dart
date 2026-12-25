@@ -253,7 +253,9 @@ class PersistenceService {
 
   Future<void> setReceiveHistory(List<ReceiveHistoryEntry> entries) async {
     final historyRaw = entries.map((entry) => jsonEncode(entry.toJson())).toList();
-    await _prefs.setStringList(_receiveHistory, historyRaw);
+    if (!await _prefs.setStringList(_receiveHistory, historyRaw)) {
+      throw StateError('Could not persist receive history');
+    }
   }
 
   Map<String, String> getDeviceNicknames() {

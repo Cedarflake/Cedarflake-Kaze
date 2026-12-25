@@ -84,6 +84,75 @@ void main() {
       expect(existing.readAsStringSync(), 'previous');
     });
 
+    for (final retireBeforeGrant in [false, true]) {
+      test('granted stalled publication does not block a healthy new local write (retire first: $retireBeforeGrant)', () async {
+        final old = queue();
+        final ready = Completer<void>();
+        final grant = Completer<void>();
+        final release = Completer<void>();
+        final finished = Completer<String>();
+        late FileSaveTarget oldTarget;
+        old.add(() async {
+          oldTarget = await old.prepare(() => prepare('same.txt'));
+          File(oldTarget.path!).writeAsStringSync('old verified');
+          ready.complete();
+          await grant.future;
+          old.markWritten();
+          await release.future;
+          finished.complete(publishFileSaveTarget(oldTarget));
+        });
+        await ready.future;
+        late Future<void> retired;
+        if (retireBeforeGrant) {
+          retired = old.retire();
+          var completed = false;
+          unawaited(retired.then((_) => completed = true));
+          await Future<void>.delayed(Duration.zero);
+          expect(completed, false, reason: 'ungranted writer may still own its target');
+          grant.complete();
+        } else {
+          grant.complete();
+          await Future<void>.delayed(Duration.zero);
+          retired = old.retire();
+        }
+        await retired.timeout(const Duration(seconds: 2));
+        expect(finished.isCompleted, false);
+        expect(File(oldTarget.path!).readAsStringSync(), 'old verified');
+
+        final next = queue();
+        final target = await next.prepare(() => prepare('same.txt'));
+        File(target.path!).writeAsStringSync('new verified');
+        next.markWritten();
+        final path = publishFileSaveTarget(target);
+        await next.retire();
+        expect(File(path).readAsStringSync(), 'new verified');
+
+        release.complete();
+        final oldPath = await finished.future.timeout(const Duration(seconds: 2));
+        expect(oldPath, isNot(path));
+        expect(File(oldPath).readAsStringSync(), 'old verified');
+        expect(File(path).readAsStringSync(), 'new verified');
+      });
+    }
+
+    test('stalled platform publications retain bounded permits across sessions', () async {
+      final limiter = PlatformPublicationLimiter(maxInFlight: 1);
+      final release = Completer<String>();
+      final pending = limiter.run(() => release.future);
+      var called = false;
+      await expectLater(
+        limiter.run(() async {
+          called = true;
+          return 'new';
+        }),
+        throwsA(isA<StateError>()),
+      );
+      expect(called, false);
+      release.complete('actually published late');
+      expect(await pending, 'actually published late');
+      expect(await limiter.run(() async => 'new'), 'new');
+    });
+
     test('concurrent reservations cannot share or delete separate files', () async {
       final previous = File(p.join(tempDir.path, 'same.txt'))..writeAsStringSync('previous');
       final transfers = List.generate(4, (_) => queue());
@@ -231,12 +300,15 @@ void main() {
     test('session end cannot discard a completed retry or a user-selected document', () async {
       final transfer = queue();
       await transfer.prepare(() => prepare('retry.txt'));
+      final published = Completer<void>();
       transfer.add(() async {
         final target = await transfer.prepare(() => fail('Retry must reuse its pending item'));
         transfer.markWritten();
         await publishMediaFile(target.displayPath);
+        published.complete();
       });
       await transfer.retire().timeout(const Duration(seconds: 2));
+      await published.future.timeout(const Duration(seconds: 2));
       final document = queue();
       await document.prepare(() async => FileSaveTarget(path: null, fileDescriptor: 4, displayPath: 'content://documents/test'));
       await document.retire().timeout(const Duration(seconds: 2));

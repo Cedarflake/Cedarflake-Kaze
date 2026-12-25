@@ -1,16 +1,19 @@
 // Modified by Cedarflake for Kaze: retain complete receive batches.
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:collection/collection.dart';
 import 'package:localsend_app/model/persistence/receive_history_entry.dart';
 import 'package:localsend_app/provider/persistence_provider.dart';
 import 'package:localsend_isolates/model/file_type.dart';
+import 'package:logging/logging.dart';
 import 'package:refena_flutter/refena_flutter.dart';
 import 'package:uuid/uuid.dart';
 
 const _maxHistoryBatches = 30;
 const _maxUnbatchedEntries = 30;
 const _maxPreviewEntries = 30;
+final _logger = Logger('ReceiveHistory');
 
 /// Only recorded session boundaries count as transfers. Older entries have
 /// neither a batch identifier nor enough information to reconstruct one.
@@ -23,11 +26,21 @@ final currentReceiveBatchProvider = NotifierProvider<CurrentReceiveBatch, List<R
 
 class CurrentReceiveBatch extends Notifier<List<ReceiveHistoryEntry>> {
   String? _session;
+  String? _acceptedSession;
+  String? _acceptedBatch;
 
   @override
   List<ReceiveHistoryEntry> init() => const [];
 
-  void record(String session, ReceiveHistoryEntry entry) {
+  /// Binds the preview to the latest accepted file batch. A durable receipt
+  /// from an older session still belongs in history, not in this preview.
+  void beginSession({required String sessionId, required String localBatchId}) {
+    _acceptedSession = sessionId;
+    _acceptedBatch = localBatchId;
+  }
+
+  void record(String session, ReceiveHistoryEntry entry, {bool boundReceipt = false}) {
+    if (boundReceipt && (_acceptedSession != session || _acceptedBatch != entry.batchId)) return;
     final previous = _session == session ? state : const <ReceiveHistoryEntry>[];
     _session = session;
     state = [entry, ...previous.where((item) => item.id != entry.id).take(_maxPreviewEntries - 1)];
@@ -37,6 +50,8 @@ class CurrentReceiveBatch extends Notifier<List<ReceiveHistoryEntry>> {
 
   void clear() {
     _session = null;
+    _acceptedSession = null;
+    _acceptedBatch = null;
     state = const [];
   }
 }
@@ -46,6 +61,41 @@ class CurrentReceiveBatch extends Notifier<List<ReceiveHistoryEntry>> {
 final receiveHistoryProvider = ReduxProvider<ReceiveHistoryService, List<ReceiveHistoryEntry>>((ref) {
   return ReceiveHistoryService(ref.read(persistenceProvider), ref.notifier(currentReceiveBatchProvider));
 });
+
+/// An inline message has already arrived in the prepare payload: bind its
+/// immutable receipt to a local batch before any slow persistence, so a
+/// previous file's late publication cannot take over the current preview.
+/// History failure is separate from actually receiving/displaying the text.
+Future<void> recordInlineReceivedMessage(
+  Ref ref, {
+  required String sessionId,
+  required String message,
+  required String senderAlias,
+}) async {
+  final localBatchId = const Uuid().v4();
+  ref.notifier(currentReceiveBatchProvider).beginSession(sessionId: sessionId, localBatchId: localBatchId);
+  try {
+    await ref
+        .redux(receiveHistoryProvider)
+        .dispatchAsync(
+          AddHistoryEntryAction(
+            sessionId: sessionId,
+            localBatchId: localBatchId,
+            entryId: const Uuid().v4(),
+            fileName: message,
+            fileType: FileType.text,
+            path: null,
+            savedToGallery: false,
+            isMessage: true,
+            fileSize: utf8.encode(message).length,
+            senderAlias: senderAlias,
+            timestamp: DateTime.now().toUtc(),
+          ),
+        );
+  } catch (e, st) {
+    _logger.warning('Received inline message could not be saved to history', e, st);
+  }
+}
 
 class ReceiveHistoryService extends ReduxNotifier<List<ReceiveHistoryEntry>> {
   final PersistenceService _persistence;
@@ -88,6 +138,12 @@ abstract class _HistoryUpdate extends AsyncReduxAction<ReceiveHistoryService, Li
 /// Adds a history entry.
 class AddHistoryEntryAction extends _HistoryUpdate {
   final String? sessionId;
+
+  /// For a published receipt, the local batch UUID allocated when this
+  /// session was accepted. It is carried by the receipt, not inferred from
+  /// whichever session happens to be visible when the receipt is persisted.
+  /// Legacy message/entry callers can omit it.
+  final String? localBatchId;
   final String entryId;
   final String fileName;
   final FileType fileType;
@@ -100,6 +156,7 @@ class AddHistoryEntryAction extends _HistoryUpdate {
 
   AddHistoryEntryAction({
     this.sessionId,
+    this.localBatchId,
     required this.entryId,
     required this.fileName,
     required this.fileType,
@@ -117,31 +174,64 @@ class AddHistoryEntryAction extends _HistoryUpdate {
       return state;
     }
 
-    final batchId = notifier._batchFor(sessionId);
-    final sameBatch = batchId != null && state.any((entry) => entry.batchId == batchId);
-    final updated = [
-      ReceiveHistoryEntry(
-        id: entryId,
-        batchId: batchId,
-        fileName: fileName,
-        fileType: fileType,
-        path: path,
-        savedToGallery: savedToGallery,
-        isMessage: isMessage,
-        fileSize: fileSize,
-        senderAlias: senderAlias,
-        timestamp: timestamp,
-      ),
-      if (sameBatch) ...state.where((e) => e.batchId == batchId && e.id != entryId),
-      if (sameBatch)
-        ...state.where((e) => e.batchId != batchId)
-      else ...[
-        ...historyBatches(state).take(batchId == null ? _maxHistoryBatches : _maxHistoryBatches - 1).expand((batch) => batch),
-        ...state.where((entry) => entry.batchId == null).take(batchId == null ? _maxUnbatchedEntries - 1 : _maxUnbatchedEntries),
-      ],
-    ];
-    await notifier._persistence.setReceiveHistory(updated);
-    if (sessionId != null) notifier._batch?.record(sessionId!, updated.first);
+    final batchId = localBatchId ?? notifier._batchFor(sessionId);
+    final entry = ReceiveHistoryEntry(
+      id: entryId,
+      batchId: batchId,
+      fileName: fileName,
+      fileType: fileType,
+      path: path,
+      savedToGallery: savedToGallery,
+      isMessage: isMessage,
+      fileSize: fileSize,
+      senderAlias: senderAlias,
+      timestamp: timestamp,
+    );
+    final batchIndex = batchId == null ? -1 : state.indexWhere((existing) => existing.batchId == batchId);
+
+    if (localBatchId != null && batchIndex >= 0) {
+      final previous = state.firstWhereOrNull((existing) => existing.batchId == batchId && existing.id == entryId);
+      // Replayed and out-of-order receipts must not duplicate or replace a
+      // later committed receipt with stale location metadata.
+      if (previous == entry || (previous != null && previous.timestamp.isAfter(timestamp))) {
+        return state;
+      }
+    }
+
+    final updated = batchIndex >= 0
+        ? [
+            // A late file from an older batch must not move the entire batch
+            // ahead of the newer transfer that is already in history.
+            ...state.take(batchIndex),
+            entry,
+            ...state.where((e) => e.batchId == batchId && e.id != entryId),
+            ...state.skip(batchIndex).where((e) => e.batchId != batchId),
+          ]
+        : [
+            entry,
+            ...historyBatches(state).take(batchId == null ? _maxHistoryBatches : _maxHistoryBatches - 1).expand((batch) => batch),
+            ...state.where((existing) => existing.batchId == null).take(batchId == null ? _maxUnbatchedEntries - 1 : _maxUnbatchedEntries),
+          ];
+
+    // Keep the immutable receipt and its exact pair through a bounded retry.
+    // This action is serialized with all other history mutations, so a retry
+    // cannot write an older snapshot over a newer batch.
+    final attempts = localBatchId == null ? 1 : 3;
+    for (var attempt = 1; attempt <= attempts; attempt++) {
+      if (!notifier._persistence.isSaveToHistory()) return state;
+      try {
+        await notifier._persistence.setReceiveHistory(updated);
+        break;
+      } catch (e, st) {
+        _logger.warning('Could not persist received file history (attempt $attempt/$attempts)', e, st);
+        if (attempt == attempts) rethrow;
+        await Future<void>.delayed(Duration(milliseconds: 50 * attempt));
+      }
+    }
+
+    if (sessionId != null) {
+      notifier._batch?.record(sessionId!, entry, boundReceipt: localBatchId != null);
+    }
     return updated;
   }
 }

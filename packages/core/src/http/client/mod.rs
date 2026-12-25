@@ -9,8 +9,6 @@ pub use v3::LsHttpClientV3;
 
 use crate::http::StatusCodeError;
 use crate::{crypto, http, model};
-use bytes::Bytes;
-use futures_util::StreamExt;
 use reqwest::Response;
 use rustls::pki_types::pem::PemObject;
 use rustls::pki_types::{CertificateDer, PrivateKeyDer};
@@ -196,12 +194,34 @@ pub(super) fn upload_body(
     content: model::transfer::FileContent,
     progress: impl Fn(u64) + Send + 'static,
 ) -> reqwest::Body {
+    let mut source = content.into_stream();
     let mut sent = 0_u64;
-    let stream = content.into_stream().map(move |chunk| {
-        let chunk = chunk?;
-        sent += chunk.len() as u64;
-        progress(sent);
-        Ok::<Bytes, anyhow::Error>(chunk)
+    let mut ended = false;
+    let mut failed = false;
+    let stream = futures_util::stream::poll_fn(move |cx| {
+        use std::task::Poll;
+        match source.as_mut().poll_next(cx) {
+            Poll::Ready(Some(Ok(chunk))) => {
+                sent += chunk.len() as u64;
+                progress(sent);
+                Poll::Ready(Some(Ok(chunk)))
+            }
+            Poll::Ready(Some(Err(error))) => {
+                failed = true;
+                Poll::Ready(Some(Err(error)))
+            }
+            Poll::Ready(None) => {
+                // An empty file has no chunk progress. Notify after the source
+                // reaches EOF successfully so the sender uses its bounded
+                // receiver-publication wait rather than the body idle limit.
+                if sent == 0 && !ended && !failed {
+                    progress(0);
+                }
+                ended = true;
+                Poll::Ready(None)
+            }
+            Poll::Pending => Poll::Pending,
+        }
     });
     reqwest::Body::wrap_stream(stream)
 }

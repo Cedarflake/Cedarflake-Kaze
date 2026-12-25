@@ -23,7 +23,8 @@ enum _QuickAction {
 }
 
 class QuickActionsDialog extends StatefulWidget {
-  const QuickActionsDialog({super.key});
+  final bool Function()? canApply;
+  const QuickActionsDialog({super.key, this.canApply});
 
   @override
   State<QuickActionsDialog> createState() => _QuickActionsDialogState();
@@ -147,6 +148,10 @@ class _QuickActionsDialogState extends State<QuickActionsDialog> with Refena {
             foregroundColor: Theme.of(context).colorScheme.onPrimary,
           ),
           onPressed: () {
+            if (widget.canApply?.call() == false) {
+              context.pop();
+              return;
+            }
             switch (_action) {
               case _QuickAction.counter:
                 if (!_isValid) {

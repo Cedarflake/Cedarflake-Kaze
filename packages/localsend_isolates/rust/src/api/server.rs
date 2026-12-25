@@ -1,6 +1,8 @@
 use crate::frb_generated::StreamSink;
 use flutter_rust_bridge::frb;
 pub use localsend::http::dto_v2::RegisterDtoV2;
+use localsend::http::server::ServerConfigV2;
+pub use localsend::http::server::TlsConfig;
 use localsend::http::server::common::save::FileUploadTarget;
 use localsend::http::server::internal::{InternalConfig, InternalEvent};
 pub use localsend::http::server::v2::SessionEndReasonV2;
@@ -9,15 +11,13 @@ use localsend::http::server::web::{
     WebConfig, WebDownloadConfig, WebDownloadEvent, WebMode as CoreWebMode,
 };
 pub use localsend::http::server::web::{WebI18n, WebPages};
-use localsend::http::server::ServerConfigV2;
-pub use localsend::http::server::TlsConfig;
 use localsend::http::state::ClientInfo;
 use localsend::model::discovery::DeviceType;
 use localsend::model::discovery::ProtocolType;
 use localsend::model::transfer::{FileContent, FileDto};
 use std::collections::HashMap;
 use std::sync::Arc;
-use tokio::sync::{mpsc, oneshot, Mutex};
+use tokio::sync::{Mutex, mpsc, oneshot};
 
 /// Events emitted by the HTTP server that must be handled by the application.
 ///
@@ -55,6 +55,7 @@ pub enum RsServerEvent {
     FileUpload {
         session_id: String,
         file_id: String,
+        attempt_id: String,
         file: FileDto,
     },
 
@@ -115,7 +116,9 @@ pub struct RsHttpServer {
     instance: Arc<ServerInstance>,
     event_rx: Mutex<Option<mpsc::Receiver<ServerEventV2>>>,
     pending_decision: Mutex<Option<(String, oneshot::Sender<PrepareUploadDecisionV2>)>>,
-    pending_uploads: Mutex<HashMap<(String, String), oneshot::Sender<FileUploadTarget>>>,
+    pending_uploads: Mutex<HashMap<(String, String, String), oneshot::Sender<FileUploadTarget>>>,
+    pending_publications:
+        Mutex<HashMap<(String, String, String), oneshot::Sender<Result<(), String>>>>,
     web_event_rx: Mutex<Option<mpsc::Receiver<WebDownloadEvent>>>,
     pending_download_decisions: Mutex<HashMap<String, oneshot::Sender<bool>>>,
     pending_downloads: Mutex<HashMap<(String, String), oneshot::Sender<FileContent>>>,
@@ -287,6 +290,7 @@ pub async fn start_server(
         event_rx: Mutex::new(Some(event_rx)),
         pending_decision: Mutex::new(None),
         pending_uploads: Mutex::new(HashMap::new()),
+        pending_publications: Mutex::new(HashMap::new()),
         web_event_rx: Mutex::new(web_event_rx),
         pending_download_decisions: Mutex::new(HashMap::new()),
         pending_downloads: Mutex::new(HashMap::new()),
@@ -390,16 +394,26 @@ impl RsHttpServer {
             ServerEventV2::FileUpload {
                 session_id,
                 file_id,
+                attempt_id,
                 file,
                 target_tx,
             } => {
-                self.pending_uploads
+                {
+                    let mut pending = self.pending_uploads.lock().await;
+                    pending.retain(|_, tx| !tx.is_closed());
+                    pending.insert(
+                        (session_id.clone(), file_id.clone(), attempt_id.clone()),
+                        target_tx,
+                    );
+                }
+                self.pending_publications
                     .lock()
                     .await
-                    .insert((session_id.clone(), file_id.clone()), target_tx);
+                    .retain(|_, tx| !tx.is_closed());
                 sink.add(RsServerEvent::FileUpload {
                     session_id,
                     file_id,
+                    attempt_id,
                     file,
                 })
                 .is_ok()
@@ -409,7 +423,11 @@ impl RsHttpServer {
                 self.pending_uploads
                     .lock()
                     .await
-                    .retain(|(sid, _), _| sid != &session_id);
+                    .retain(|(sid, _, _), _| sid != &session_id);
+                self.pending_publications
+                    .lock()
+                    .await
+                    .retain(|(sid, _, _), tx| sid != &session_id && !tx.is_closed());
                 sink.add(RsServerEvent::SessionEnd { session_id, reason })
                     .is_ok()
             }
@@ -482,16 +500,23 @@ impl RsHttpServer {
         }
     }
 
-    /// Answers the pending [RsServerEvent::PrepareUpload] event.
+    /// Answers the pending [RsServerEvent::PrepareUpload] event for this session only.
     ///
     /// Passing the accepted file IDs (a subset of the offered files) accepts the request.
     /// Passing `None` declines the request.
     pub async fn respond_prepare_upload(
         &self,
+        session_id: String,
         accepted_file_ids: Option<Vec<String>>,
     ) -> anyhow::Result<()> {
-        let Some((_, decision_tx)) = self.pending_decision.lock().await.take() else {
-            return Err(anyhow::anyhow!("No pending prepare-upload request"));
+        let decision_tx = {
+            let mut pending = self.pending_decision.lock().await;
+            if !pending.as_ref().is_some_and(|(id, _)| id == &session_id) {
+                return Err(anyhow::anyhow!(
+                    "No matching pending prepare-upload request"
+                ));
+            }
+            pending.take().expect("matching responder").1
         };
 
         let decision = match accepted_file_ids {
@@ -508,7 +533,9 @@ impl RsHttpServer {
 
     /// Answers the pending [RsServerEvent::FileUpload] event with the target
     /// the file should be saved to (either a path or a file descriptor)
-    /// and waits until the file has been received completely.
+    /// and waits until the validated write has been granted publication.
+    /// The app must then publish its target and call [RsHttpServer::ack_file_publication].
+    /// A successful write stream is not a successful HTTP upload response.
     ///
     /// The progress (fraction of [file_size]) is emitted on [sink]
     /// while the file is being received. Failures are emitted on [sink] as
@@ -523,6 +550,7 @@ impl RsHttpServer {
         sink: StreamSink<f64>,
         session_id: String,
         file_id: String,
+        attempt_id: String,
         path: Option<String>,
         file_descriptor: Option<i32>,
         file_size: u64,
@@ -553,16 +581,19 @@ impl RsHttpServer {
             });
 
             let (result_tx, result_rx) = oneshot::channel::<Result<(), String>>();
-            let target = resolve_upload_target(path, file_descriptor, result_tx, progress_tx)?;
+            let (publication_tx, publication_rx) = oneshot::channel::<Result<(), String>>();
+            let target = resolve_upload_target(
+                path,
+                file_descriptor,
+                result_tx,
+                progress_tx,
+                publication_rx,
+            )?;
+            let key = (session_id, file_id, attempt_id);
             // Resolve into an owning target first. If cancellation removed the
             // responder while Dart was preparing it, dropping the target closes its FD.
-            let Some(target_tx) = self
-                .pending_uploads
-                .lock()
-                .await
-                .remove(&(session_id, file_id))
-            else {
-                return Err(anyhow::anyhow!("No pending file upload for this file"));
+            let Some(target_tx) = self.pending_uploads.lock().await.remove(&key) else {
+                return Err(anyhow::anyhow!("No pending file upload for this attempt"));
             };
 
             target_tx
@@ -570,7 +601,17 @@ impl RsHttpServer {
                 .map_err(|_| anyhow::anyhow!("Upload request already ended"))?;
 
             match result_rx.await {
-                Ok(Ok(())) => Ok(()),
+                Ok(Ok(())) => {
+                    // A grant is irrevocable: even if the coordinator's
+                    // deadline elapsed, the app must keep this verified copy.
+                    // Sending the late result will fail, not delete the data.
+                    let mut pending = self.pending_publications.lock().await;
+                    pending.retain(|_, tx| !tx.is_closed());
+                    if !publication_tx.is_closed() {
+                        pending.insert(key, publication_tx);
+                    }
+                    Ok(())
+                }
                 Ok(Err(err)) => Err(anyhow::anyhow!(err)),
                 Err(_) => Err(anyhow::anyhow!("Upload request aborted")),
             }
@@ -582,17 +623,40 @@ impl RsHttpServer {
         }
     }
 
+    /// Reports the actual result of publication for the exact granted attempt.
+    /// Passing None as error means the destination has been published.
+    /// A stale, duplicate or expired ack cannot complete another attempt.
+    pub async fn ack_file_publication(
+        &self,
+        session_id: String,
+        file_id: String,
+        attempt_id: String,
+        error: Option<String>,
+    ) -> anyhow::Result<()> {
+        let Some(tx) = self
+            .pending_publications
+            .lock()
+            .await
+            .remove(&(session_id, file_id, attempt_id))
+        else {
+            return Err(anyhow::anyhow!("No matching publication acknowledgement"));
+        };
+        tx.send(error.map_or(Ok(()), Err))
+            .map_err(|_| anyhow::anyhow!("Publication acknowledgement expired"))?;
+        Ok(())
+    }
+
     /// Fails the pending [RsServerEvent::FileUpload] event, e.g. because
     /// the application failed to prepare a save target for the file.
     ///
     /// The upload request fails with an error response and the file is marked
     /// as failed. Does nothing if the upload was already answered.
-    pub async fn fail_file_upload(&self, session_id: String, file_id: String) {
-        // Dropping the responder fails the request waiting for the target.
+    pub async fn fail_file_upload(&self, session_id: String, file_id: String, attempt_id: String) {
+        // Dropping the exact responder fails the request waiting for the target.
         self.pending_uploads
             .lock()
             .await
-            .remove(&(session_id, file_id));
+            .remove(&(session_id, file_id, attempt_id));
     }
 
     /// Answers the pending [RsServerEvent::WebPrepareDownload] event.
@@ -670,13 +734,25 @@ impl RsHttpServer {
     /// the cancellation itself.
     pub async fn cancel_session(&self, session_id: String) {
         self.instance.handle.cancel_v2_session(&session_id).await;
+        {
+            let mut pending = self.pending_decision.lock().await;
+            if pending.as_ref().is_some_and(|(id, _)| id == &session_id) {
+                *pending = None;
+            }
+        }
 
         // Drop unanswered upload responders of this session so their requests
         // fail instead of waiting for a target forever.
         self.pending_uploads
             .lock()
             .await
-            .retain(|(sid, _), _| sid != &session_id);
+            .retain(|(sid, _, _), _| sid != &session_id);
+        // Do not discard a granted publication: it may complete after the
+        // local UI has closed. Only remove obsolete, already-closed channels.
+        self.pending_publications
+            .lock()
+            .await
+            .retain(|_, tx| !tx.is_closed());
     }
 
     /// Stops the server.
@@ -708,12 +784,14 @@ fn resolve_upload_target(
     file_descriptor: Option<i32>,
     result_tx: oneshot::Sender<Result<(), String>>,
     progress_tx: mpsc::Sender<u64>,
+    publication_rx: oneshot::Receiver<Result<(), String>>,
 ) -> anyhow::Result<FileUploadTarget> {
     match (path, file_descriptor) {
         (Some(path), None) => Ok(FileUploadTarget::Path {
             path: path.into(),
             result_tx,
             progress_tx: Some(progress_tx),
+            publication_rx: Some(publication_rx),
         }),
         (None, Some(file_descriptor)) => {
             #[cfg(target_os = "android")]
@@ -725,11 +803,12 @@ fn resolve_upload_target(
                     fd,
                     result_tx,
                     progress_tx: Some(progress_tx),
+                    publication_rx: Some(publication_rx),
                 })
             }
             #[cfg(not(target_os = "android"))]
             {
-                let _ = (file_descriptor, result_tx, progress_tx);
+                let _ = (file_descriptor, result_tx, progress_tx, publication_rx);
                 Err(anyhow::anyhow!(
                     "File descriptors are only supported on Android"
                 ))
@@ -810,4 +889,5 @@ pub struct _RegisterDtoV2 {
 pub enum _SessionEndReasonV2 {
     Finished,
     Cancelled,
+    Expired,
 }

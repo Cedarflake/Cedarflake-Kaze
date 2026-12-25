@@ -136,6 +136,7 @@ async fn receive_into(
         path: path.clone(),
         result_tx,
         progress_tx: Some(progress_tx),
+        publication_rx: None,
     });
 
     // A request that was dropped halfway leaves its writer running for a
@@ -265,6 +266,7 @@ impl App {
                 file_id,
                 file,
                 target_tx,
+                ..
             } => self.handle_file_upload(session_id, file_id, file, target_tx),
             ServerEventV2::SessionEnd { session_id, reason } => {
                 let Some(session) = self
@@ -420,6 +422,17 @@ impl App {
                     text.push_str(&format!(", {} failed", session.failed_files));
                 }
                 self.ui.log(Category::Receive, &text);
+            }
+            SessionEndReasonV2::Expired => {
+                self.ui.log(
+                    Category::Receive,
+                    &format!(
+                        "{}: Upload session expired ({} of {} files received)",
+                        session.alias,
+                        session.finished_files,
+                        session.files.len()
+                    ),
+                );
             }
             SessionEndReasonV2::Cancelled => {
                 self.ui.log(

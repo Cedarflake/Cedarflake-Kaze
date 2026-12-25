@@ -53,6 +53,11 @@ pub enum FileUploadTarget {
         /// Optional channel on which the server reports the number of bytes
         /// written so far. Events are dropped when the channel is full.
         progress_tx: Option<mpsc::Sender<u64>>,
+
+        /// When supplied, the application must acknowledge actual publication
+        /// after the server reports a complete, verified write and grants
+        /// publication. The HTTP response does not succeed before this ack.
+        publication_rx: Option<oneshot::Receiver<Result<(), String>>>,
     },
 
     /// The server writes the file to this raw file descriptor (Android only)
@@ -73,6 +78,11 @@ pub enum FileUploadTarget {
         /// Optional channel on which the server reports the number of bytes
         /// written so far. Events are dropped when the channel is full.
         progress_tx: Option<mpsc::Sender<u64>>,
+
+        /// When supplied, the application must acknowledge actual publication
+        /// after the server reports a complete, verified write and grants
+        /// publication. The HTTP response does not succeed before this ack.
+        publication_rx: Option<oneshot::Receiver<Result<(), String>>>,
     },
 }
 
@@ -103,7 +113,33 @@ pub(crate) enum SaveResult {
     HashMismatch,
 }
 
-/// Forwards the body of `req` to `target`.
+/// A fully drained write and its validation outcome. For Path/Fd the writer
+/// has already closed the target. The caller must serialize the publication
+/// grant with cancellation before notifying the app of a successful write.
+/// Dropping this object without reporting the outcome makes the writer
+/// notify the app of an abort, not success.
+pub(crate) struct ValidatedSave {
+    pub result: SaveResult,
+    pub publication_rx: Option<oneshot::Receiver<Result<(), String>>>,
+    outcome_tx: Option<oneshot::Sender<Result<(), String>>>,
+    error: Option<String>,
+}
+
+impl ValidatedSave {
+    pub(crate) fn report(mut self) -> Option<oneshot::Receiver<Result<(), String>>> {
+        if let Some(outcome_tx) = self.outcome_tx.take() {
+            let _ = outcome_tx.send(self.error.take().map_or(Ok(()), Err));
+        }
+        self.publication_rx.take()
+    }
+
+    pub(crate) fn abort(mut self, message: &str) {
+        self.error = Some(message.to_string());
+        drop(self.report());
+    }
+}
+
+/// Forwards the body of `req` to `target` without granting publication.
 pub(crate) async fn save_req_to_target(
     req: Request<Incoming>,
     target: FileUploadTarget,
@@ -111,22 +147,23 @@ pub(crate) async fn save_req_to_target(
     expected_sha256: Option<&str>,
     timestamps: FileTimestamps,
     cancel: &CancellationToken,
-) -> SaveResult {
+) -> ValidatedSave {
     use sha2::{Digest, Sha256};
 
     // Resolve the target into a chunk sender and a result receiver.
     // Path/Fd writers own the application result channel until the writer has
     // closed the target. The HTTP handler supplies the validation outcome;
     // if Hyper drops this future, the writer still reports abort after release.
-    let (binary_tx, result_rx, app_outcome_tx) = match target {
+    let (binary_tx, result_rx, app_outcome_tx, publication_rx) = match target {
         FileUploadTarget::Stream {
             binary_tx,
             result_rx,
-        } => (binary_tx, result_rx, None),
+        } => (binary_tx, result_rx, None, None),
         FileUploadTarget::Path {
             path,
             result_tx,
             progress_tx,
+            publication_rx,
         } => {
             let (binary_tx, result_rx, outcome_tx) = spawn_file_writer(
                 async move {
@@ -138,14 +175,16 @@ pub(crate) async fn save_req_to_target(
                 progress_tx,
                 timestamps,
                 result_tx,
+                publication_rx.is_some(),
             );
-            (binary_tx, result_rx, Some(outcome_tx))
+            (binary_tx, result_rx, Some(outcome_tx), publication_rx)
         }
         #[cfg(target_os = "android")]
         FileUploadTarget::Fd {
             fd,
             result_tx,
             progress_tx,
+            publication_rx,
         } => {
             let (binary_tx, result_rx, outcome_tx) = spawn_file_writer(
                 async move {
@@ -158,8 +197,9 @@ pub(crate) async fn save_req_to_target(
                 progress_tx,
                 timestamps,
                 result_tx,
+                false,
             );
-            (binary_tx, result_rx, Some(outcome_tx))
+            (binary_tx, result_rx, Some(outcome_tx), publication_rx)
         }
     };
 
@@ -224,7 +264,12 @@ pub(crate) async fn save_req_to_target(
             };
             break 'outcome (
                 SaveResult::Failed,
-                if cancel.is_cancelled() {
+                if error
+                    .as_deref()
+                    .is_some_and(|e| e.starts_with("Receive work durability uncertain:"))
+                {
+                    error
+                } else if cancel.is_cancelled() {
                     Some("Upload cancelled by receiver".to_string())
                 } else {
                     error.or(Some("Upload aborted".to_string()))
@@ -271,14 +316,12 @@ pub(crate) async fn save_req_to_target(
         (SaveResult::Success, None)
     };
 
-    if let Some(app_outcome_tx) = app_outcome_tx {
-        let _ = app_outcome_tx.send(match error {
-            None => Ok(()),
-            Some(err) => Err(err),
-        });
+    ValidatedSave {
+        result,
+        publication_rx,
+        outcome_tx: app_outcome_tx,
+        error,
     }
-
-    result
 }
 
 /// Spawns a task that writes incoming chunks to a file provided by `open`.
@@ -292,6 +335,7 @@ fn spawn_file_writer(
     progress_tx: Option<mpsc::Sender<u64>>,
     timestamps: FileTimestamps,
     app_result_tx: oneshot::Sender<Result<(), String>>,
+    require_durable_path: bool,
 ) -> (
     mpsc::Sender<Bytes>,
     oneshot::Receiver<Result<(), String>>,
@@ -302,9 +346,15 @@ fn spawn_file_writer(
     let (outcome_tx, outcome_rx) = oneshot::channel::<Result<(), String>>();
 
     tokio::spawn(async move {
-        let result =
-            write_file_from_receiver(open, expected_size, &mut binary_rx, progress_tx, timestamps)
-                .await;
+        let result = write_file_from_receiver(
+            open,
+            expected_size,
+            &mut binary_rx,
+            progress_tx,
+            timestamps,
+            require_durable_path,
+        )
+        .await;
         // Unblock the request handler if it is still sending chunks.
         binary_rx.close();
         let _ = internal_tx.send(result);
@@ -337,6 +387,7 @@ async fn write_file_from_receiver(
     rx: &mut mpsc::Receiver<Bytes>,
     progress_tx: Option<mpsc::Sender<u64>>,
     timestamps: FileTimestamps,
+    require_durable_path: bool,
 ) -> Result<(), String> {
     use tokio::io::AsyncWriteExt;
 
@@ -367,7 +418,18 @@ async fn write_file_from_receiver(
         }
         // Best-effort truncation for providers which ignore the "wt" mode.
         if let Err(e) = file.get_ref().set_len(written).await {
+            if require_durable_path {
+                return Err(format!(
+                    "Receive work durability uncertain: could not set length: {e}"
+                ));
+            }
             tracing::warn!("Could not truncate file to {written} bytes: {e}");
+        }
+        if require_durable_path {
+            file.get_ref()
+                .sync_all()
+                .await
+                .map_err(|e| format!("Receive work durability uncertain: {e}"))?;
         }
         Ok(())
     }
@@ -419,6 +481,7 @@ mod writer_tests {
             None,
             FileTimestamps::default(),
             app_tx,
+            false,
         );
         opening_rx.await.unwrap();
         // Equivalent to the service future being dropped by Hyper.
@@ -438,5 +501,18 @@ mod writer_tests {
         // reopening it. The gate prevents timing-dependent false passes.
         tokio::fs::remove_file(&path).await.unwrap();
         assert!(!path.exists());
+    }
+}
+
+#[cfg(test)]
+pub(crate) fn test_validated_save(
+    outcome_tx: oneshot::Sender<Result<(), String>>,
+    publication_rx: oneshot::Receiver<Result<(), String>>,
+) -> ValidatedSave {
+    ValidatedSave {
+        result: SaveResult::Success,
+        outcome_tx: Some(outcome_tx),
+        publication_rx: Some(publication_rx),
+        error: None,
     }
 }

@@ -31,7 +31,7 @@ use std::num::NonZeroUsize;
 use std::ops::Deref;
 use std::sync::Arc;
 use tokio::io::{AsyncRead, AsyncWrite};
-use tokio::sync::{mpsc, oneshot, Mutex};
+use tokio::sync::{Mutex, mpsc, oneshot};
 use tokio_util::sync::CancellationToken;
 use tokio_util::task::TaskTracker;
 use web::WebState;
@@ -60,6 +60,7 @@ pub(crate) struct V2State {
 
     /// Channel on which server events are emitted to the application.
     pub(crate) event_tx: mpsc::Sender<ServerEventV2>,
+    pub(crate) shutdown: CancellationToken,
 
     /// The single upload session slot. Only one session can be active at a time.
     pub(crate) session: Mutex<Option<SessionStateV2>>,
@@ -105,6 +106,7 @@ impl AppState {
                 pin: config.pin,
                 verify_checksums: config.verify_checksums,
                 event_tx: config.event_tx,
+                shutdown: CancellationToken::new(),
                 session: Mutex::new(None),
                 cancelled_sessions: Mutex::new(LruCache::new(NonZeroUsize::new(8).unwrap())),
                 pin_attempts: Mutex::new(LruCache::new(NonZeroUsize::new(200).unwrap())),
@@ -191,7 +193,7 @@ impl ServerHandle {
         }
     }
 
-    /// Cancels the active v2 upload session if it matches `session_id`,
+    /// Cancels the pending or active v2 upload session if it matches `session_id`,
     /// e.g. because the user aborted the transfer on the receiving side.
     ///
     /// Signals all in-flight uploads to stop, rejects new uploads, and frees
@@ -204,19 +206,16 @@ impl ServerHandle {
         let Some(v2) = &self.v2 else {
             return false;
         };
-        let mut slot = v2.session.lock().await;
-        match slot.as_ref() {
-            Some(SessionStateV2::Active(session)) if session.session_id == session_id => {
-                session.cancel.cancel();
-                v2.cancelled_sessions.lock().await.put(
-                    session.session_id.clone(),
-                    CancelledUploadSession::from_session(session),
-                );
-                *slot = None;
-                true
+        {
+            let slot = v2.session.lock().await;
+            if let Some(SessionStateV2::Pending(pending)) = slot.as_ref() {
+                if pending.session_id == session_id {
+                    pending.cancel.cancel();
+                    return true;
+                }
             }
-            _ => false,
         }
+        v2::cancel_active_session(v2, session_id, None, false).await
     }
 }
 
@@ -259,6 +258,7 @@ pub async fn start_with_port(
         let cancel = cancel.clone();
         let connections = connections.clone();
         let v2_event_tx = state.v2.as_ref().map(|v2| v2.event_tx.clone());
+        let v2_shutdown = state.v2.as_ref().map(|v2| v2.shutdown.clone());
         async move {
             tokio::select! {
                 result = start_server_with_listener(ipv4_listener, tls_config.clone(), state.clone(), cancel.clone(), connections.clone()) => {
@@ -291,6 +291,9 @@ pub async fn start_with_port(
 
             // Hard-drop connections that are still being served, so that no
             // client keeps talking to the stopped server.
+            if let Some(shutdown) = v2_shutdown {
+                shutdown.cancel();
+            }
             cancel.cancel();
             connections.close();
             connections.wait().await;

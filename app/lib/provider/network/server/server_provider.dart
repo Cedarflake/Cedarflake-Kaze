@@ -228,6 +228,7 @@ class ServerService extends Notifier<ServerState?> {
 
   Future<void> stopServer() async {
     _logger.info('Stopping server...');
+    _receiveController.invalidatePendingPrepare();
     await _subscription?.cancel();
     _subscription = null;
     await ref.redux(parentIsolateProvider).dispatchAsync(IsolateHttpServerStopAction());
@@ -250,22 +251,22 @@ class ServerService extends Notifier<ServerState?> {
     return await startServer(alias: alias, port: port, https: https, web: web);
   }
 
-  Future<void> acceptFileRequest(Map<String, String> fileNameMap) async {
-    await _receiveController.acceptFileRequest(fileNameMap);
+  Future<void> acceptFileRequest(String sessionId, Map<String, String> fileNameMap) async {
+    await _receiveController.acceptFileRequest(sessionId, fileNameMap);
   }
 
-  void declineFileRequest() {
-    _receiveController.declineFileRequest();
+  void declineFileRequest(String sessionId) {
+    _receiveController.declineFileRequest(sessionId);
   }
 
   /// Updates the destination directory for the current session.
-  void setSessionDestinationDir(String destinationDirectory) {
-    _receiveController.setSessionDestinationDir(destinationDirectory);
+  void setSessionDestinationDir(String sessionId, String destinationDirectory) {
+    _receiveController.setSessionDestinationDir(sessionId, destinationDirectory);
   }
 
   /// Updates the save to gallery setting for the current session.
-  void setSessionSaveToGallery(bool saveToGallery) {
-    _receiveController.setSessionSaveToGallery(saveToGallery);
+  void setSessionSaveToGallery(String sessionId, bool saveToGallery) {
+    _receiveController.setSessionSaveToGallery(sessionId, saveToGallery);
   }
 
   /// In addition to [closeSession], this method also cancels incoming requests.

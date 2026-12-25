@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:localsend_app/model/persistence/receive_history_entry.dart';
@@ -173,6 +175,124 @@ void main() {
     await service.dispatchAsync(RemoveHistoryEntryAction(old.first.id));
     expect(historyBatches(service.state).single, hasLength(3));
     expect(service.state.where((entry) => entry.batchId == null), old.skip(1));
+  });
+
+  group('Published file receipts', () {
+    AddHistoryEntryAction receipt(String session, String batch, String file, {String? path, DateTime? timestamp}) {
+      return AddHistoryEntryAction(
+        sessionId: session,
+        localBatchId: batch,
+        entryId: file,
+        fileName: file,
+        fileType: FileType.image,
+        path: path ?? file,
+        savedToGallery: false,
+        isMessage: false,
+        fileSize: 42,
+        senderAlias: 'Sender',
+        timestamp: timestamp ?? DateTime.utc(2026),
+      );
+    }
+
+    test('late receipt from an earlier session stays in its exact batch without replacing the latest preview', () async {
+      final preview = Notifier.test(notifier: CurrentReceiveBatch());
+      final service = ReduxNotifier.test(
+        redux: ReceiveHistoryService(persistenceService, preview.notifier),
+      );
+
+      preview.notifier.beginSession(sessionId: 'session-a', localBatchId: 'batch-a');
+      await service.dispatchAsync(receipt('session-a', 'batch-a', 'shared.jpg'));
+      preview.notifier.beginSession(sessionId: 'session-b', localBatchId: 'batch-b');
+      await service.dispatchAsync(receipt('session-b', 'batch-b', 'shared.jpg'));
+      await service.dispatchAsync(receipt('session-a', 'batch-a', 'late.jpg'));
+
+      final batches = historyBatches(service.state).toList();
+      expect(batches, hasLength(2));
+      expect(batches.first.map((entry) => entry.id), ['shared.jpg']);
+      expect(batches.first.single.batchId, 'batch-b');
+      expect(batches[1].map((entry) => entry.id), ['late.jpg', 'shared.jpg']);
+      expect(batches[1].map((entry) => entry.batchId).toSet(), {'batch-a'});
+      expect(preview.state, batches.first);
+    });
+
+    test('identical receipts are idempotent and stale locations cannot replace a newer receipt', () async {
+      final service = ReduxNotifier.test(redux: ReceiveHistoryService(persistenceService));
+      final time = DateTime.utc(2026, 1, 2);
+      await service.dispatchAsync(receipt('session-a', 'batch-a', 'file.jpg', path: 'recovery', timestamp: time));
+      await service.dispatchAsync(receipt('session-a', 'batch-a', 'file.jpg', path: 'recovery', timestamp: time));
+      expect(service.state, hasLength(1));
+      verify(persistenceService.setReceiveHistory(any)).called(1);
+
+      final completed = time.add(const Duration(seconds: 1));
+      await service.dispatchAsync(receipt('session-a', 'batch-a', 'file.jpg', path: 'published', timestamp: completed));
+      await service.dispatchAsync(receipt('session-a', 'batch-a', 'file.jpg', path: 'recovery', timestamp: time));
+      expect(service.state, hasLength(1));
+      expect(service.state.single.path, 'published');
+      verify(persistenceService.setReceiveHistory(any)).called(1);
+    });
+
+    test('a receipt finishing persistence after a new accept cannot take over its preview', () async {
+      final preview = Notifier.test(notifier: CurrentReceiveBatch());
+      final service = ReduxNotifier.test(
+        redux: ReceiveHistoryService(persistenceService, preview.notifier),
+      );
+      final started = Completer<void>();
+      final release = Completer<void>();
+      when(persistenceService.setReceiveHistory(any)).thenAnswer((_) async {
+        if (!started.isCompleted) started.complete();
+        await release.future;
+      });
+      preview.notifier.beginSession(sessionId: 'session-a', localBatchId: 'batch-a');
+      final pending = service.dispatchAsync(receipt('session-a', 'batch-a', 'a.jpg'));
+      await started.future;
+      preview.notifier.beginSession(sessionId: 'session-b', localBatchId: 'batch-b');
+      release.complete();
+      await pending;
+      expect(service.state.single.id, 'a.jpg');
+      expect(preview.state, isEmpty);
+
+      await service.dispatchAsync(receipt('session-b', 'batch-b', 'b.jpg'));
+      expect(preview.state.single.id, 'b.jpg');
+    });
+
+    test('a failed write retries the same receipt without losing or duplicating another batch', () async {
+      final preview = Notifier.test(notifier: CurrentReceiveBatch());
+      final service = ReduxNotifier.test(redux: ReceiveHistoryService(persistenceService, preview.notifier));
+      preview.notifier.beginSession(sessionId: 'session-b', localBatchId: 'batch-b');
+      await service.dispatchAsync(receipt('session-b', 'batch-b', 'b.jpg'));
+      clearInteractions(persistenceService);
+      var attempts = 0;
+      when(persistenceService.setReceiveHistory(any)).thenAnswer((_) async {
+        attempts++;
+        if (attempts == 1) throw StateError('storage unavailable');
+      });
+      await service.dispatchAsync(receipt('session-a', 'batch-a', 'a.jpg'));
+      expect(attempts, 2);
+      expect(service.state.map((entry) => entry.id).toSet(), {'a.jpg', 'b.jpg'});
+      expect(preview.state.single.id, 'b.jpg');
+    });
+
+    test('persistent storage failure leaves history and preview intact and the same receipt can be replayed', () async {
+      final preview = Notifier.test(notifier: CurrentReceiveBatch());
+      final service = ReduxNotifier.test(redux: ReceiveHistoryService(persistenceService, preview.notifier));
+      preview.notifier.beginSession(sessionId: 'session-b', localBatchId: 'batch-b');
+      await service.dispatchAsync(receipt('session-b', 'batch-b', 'b.jpg'));
+      final savedBefore = service.state;
+      var failures = 0;
+      when(persistenceService.setReceiveHistory(any)).thenAnswer((_) async {
+        failures++;
+        throw StateError('storage unavailable');
+      });
+      await expectLater(service.dispatchAsync(receipt('session-a', 'batch-a', 'a.jpg')), throwsStateError);
+      expect(failures, 3);
+      expect(service.state, savedBefore);
+      expect(preview.state.single.id, 'b.jpg');
+
+      when(persistenceService.setReceiveHistory(any)).thenAnswer((_) async {});
+      await service.dispatchAsync(receipt('session-a', 'batch-a', 'a.jpg'));
+      expect(service.state.map((entry) => entry.id).toSet(), {'a.jpg', 'b.jpg'});
+      expect(preview.state.single.id, 'b.jpg');
+    });
   });
 
   test('Should remove an entry', () async {

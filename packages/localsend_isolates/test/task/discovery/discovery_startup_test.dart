@@ -23,6 +23,15 @@ class _Discovery extends Fake implements RsDiscovery {
   int announcements = 0;
   int scans = 0;
   int stops = 0;
+  int logQueries = 0;
+  final logResult = Completer<List<RsDeviceLog>>();
+
+  @override
+  Future<List<RsDeviceLog>> deviceLogs({required String fingerprint}) {
+    expect(fingerprint, 'peer');
+    logQueries++;
+    return logResult.future;
+  }
 
   @override
   Future<void> stop() async {
@@ -100,6 +109,50 @@ void main() {
       expect(handle.announcements, alreadyBound ? 1 : 0);
     });
   }
+
+  test('device logs wait for the listener to bind and only return an actual empty result', () async {
+    final handle = _Discovery();
+    final service = DiscoveryService(ref, open: (_) async => handle);
+    final listener = service.startListener().drain<void>();
+    final pending = service.deviceLogs('peer');
+    await Future<void>.delayed(Duration.zero);
+    expect(handle.logQueries, 0);
+    handle.bound.complete(null);
+    await Future<void>.delayed(Duration.zero);
+    expect(handle.logQueries, 1);
+    handle.logResult.complete([]);
+    expect(await pending, isEmpty);
+    await service.stopListener();
+    await listener;
+    await expectLater(service.deviceLogs('peer'), throwsStateError);
+  });
+
+  test('device logs fail if the engine stops during binding', () async {
+    final handle = _Discovery();
+    final service = DiscoveryService(ref, open: (_) async => handle);
+    final listener = service.startListener().drain<void>();
+    final pending = expectLater(service.deviceLogs('peer'), throwsStateError);
+    final stopping = service.stopListener();
+    handle.bound.complete(null);
+    await pending;
+    await stopping;
+    await listener;
+    expect(handle.logQueries, 0);
+  });
+
+  test('an in-flight log request cannot report an empty result for a stopped listener', () async {
+    final handle = _Discovery();
+    final service = DiscoveryService(ref, open: (_) async => handle);
+    final listener = service.startListener().drain<void>();
+    handle.bound.complete(null);
+    await Future<void>.delayed(Duration.zero);
+    final pending = expectLater(service.deviceLogs('peer'), throwsStateError);
+    expect(handle.logQueries, 1);
+    await service.stopListener();
+    handle.logResult.complete([]);
+    await pending;
+    await listener;
+  });
 
   test('the first scan cannot report no devices while the discovery listener is still binding', () async {
     final handle = _Discovery();

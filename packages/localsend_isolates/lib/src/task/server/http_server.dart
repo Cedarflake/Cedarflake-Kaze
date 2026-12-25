@@ -49,22 +49,24 @@ class HttpServerService {
 
   /// Answers a pending prepare-upload request.
   /// [acceptedFileIds] is the subset of the offered files to accept; `null` declines the request.
-  Future<void> respondPrepareUpload({required List<String>? acceptedFileIds}) async {
-    await _requireServer().respondPrepareUpload(acceptedFileIds: acceptedFileIds);
+  Future<void> respondPrepareUpload({required String sessionId, required List<String>? acceptedFileIds}) async {
+    await _requireServer().respondPrepareUpload(sessionId: sessionId, acceptedFileIds: acceptedFileIds);
   }
 
   /// Answers a pending file upload with the target the file should be saved to
   /// (either a [path] or a [fileDescriptor]).
   ///
   /// The returned stream emits the progress (fraction of [fileSize]) while the
-  /// file is being received and closes once the file has been received
-  /// completely (or errors when saving failed).
+  /// file is being received and closes after the validated write has been
+  /// granted publication (or errors). Call [ackFilePublication] after the
+  /// actual destination has been published.
   ///
   /// Timestamps provided in the sender's file metadata are applied to the
   /// written file by the Rust server.
   Stream<double> respondFileUpload({
     required String sessionId,
     required String fileId,
+    required String attemptId,
     required String? path,
     required int? fileDescriptor,
     required int fileSize,
@@ -72,6 +74,7 @@ class HttpServerService {
     return _requireServer().respondFileUpload(
       sessionId: sessionId,
       fileId: fileId,
+      attemptId: attemptId,
       path: path,
       fileDescriptor: fileDescriptor,
       fileSize: BigInt.from(fileSize),
@@ -82,13 +85,22 @@ class HttpServerService {
   /// prepared. The upload request fails with an error response and the file is
   /// marked as failed; the session itself continues.
   /// Does nothing if the upload was already answered via [respondFileUpload].
-  Future<void> failFileUpload({required String sessionId, required String fileId}) async {
-    await _requireServer().failFileUpload(sessionId: sessionId, fileId: fileId);
+  Future<void> failFileUpload({required String sessionId, required String fileId, required String attemptId}) async {
+    await _requireServer().failFileUpload(sessionId: sessionId, fileId: fileId, attemptId: attemptId);
   }
 
-  /// Cancels the active upload session. Uploads that are already in progress
-  /// still run to completion, but new upload requests fail and a new
-  /// session can be created. No session-end event is emitted.
+  /// Acknowledge actual publication for this exact previously granted attempt.
+  Future<void> ackFilePublication({
+    required String sessionId,
+    required String fileId,
+    required String attemptId,
+    required String? error,
+  }) async {
+    await _requireServer().ackFilePublication(sessionId: sessionId, fileId: fileId, attemptId: attemptId, error: error);
+  }
+
+  /// Cancels the matching pending or active upload session. In-flight uploads
+  /// are signalled to stop and further uploads fail.
   Future<void> cancelSession({required String sessionId}) async {
     await _requireServer().cancelSession(sessionId: sessionId);
   }

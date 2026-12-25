@@ -103,10 +103,10 @@ void main() {
             unawaited(
               Future(() async {
                 session = _ReceiveSession(sessionId, files.keys.toSet());
-                await server.respondPrepareUpload(acceptedFileIds: files.keys.toList());
+                await server.respondPrepareUpload(sessionId: sessionId, acceptedFileIds: files.keys.toList());
               }),
             );
-          case RsServerEvent_FileUpload(:final sessionId, :final fileId, :final file):
+          case RsServerEvent_FileUpload(:final sessionId, :final fileId, :final attemptId, :final file):
             final s = session;
             if (s == null || s.sessionId != sessionId || !s.acceptedIds.contains(fileId)) {
               // Same as server_isolate.dart: reject by cancelling.
@@ -119,6 +119,7 @@ void main() {
                 final progressStream = server.respondFileUpload(
                   sessionId: sessionId,
                   fileId: fileId,
+                  attemptId: attemptId,
                   path: '${tempDir.path}/$fileId',
                   fileDescriptor: null,
                   fileSize: file.size,
@@ -129,6 +130,7 @@ void main() {
                     triggerReceiverCancel(sessionId);
                   }
                 }
+                await server.ackFilePublication(sessionId: sessionId, fileId: fileId, attemptId: attemptId, error: null);
               } catch (e) {
                 // Mirrors _handleFileUpload: the failure surfaces on the
                 // progress stream and the file is marked as failed.

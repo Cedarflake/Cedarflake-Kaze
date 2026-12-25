@@ -13,6 +13,7 @@ import 'package:localsend_app/widget/custom_icon_button.dart';
 import 'package:localsend_app/widget/dialogs/file_name_input_dialog.dart';
 import 'package:localsend_app/widget/dialogs/quick_actions_dialog.dart';
 import 'package:localsend_app/widget/responsive_list_view.dart';
+import 'package:localsend_isolates/model/session_status.dart';
 import 'package:localsend_isolates/util/file_size_helper.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:refena_flutter/refena_flutter.dart';
@@ -26,12 +27,16 @@ class ReceiveOptionsPage extends StatelessWidget {
   Widget build(BuildContext context) {
     final ref = context.ref;
     final receiveSession = ref.watch(serverProvider.select((s) => s?.session));
-    if (receiveSession == null) {
+    if (receiveSession == null || receiveSession.sessionId != vm.sessionId || receiveSession.status != SessionStatus.waiting) {
       return Scaffold(
         body: Container(),
       );
     }
     final selectState = ref.watch(selectedReceivingFilesProvider);
+    bool isCurrent() {
+      final current = ref.read(serverProvider)?.session;
+      return current?.sessionId == vm.sessionId && current?.status == SessionStatus.waiting;
+    }
 
     return Scaffold(
       appBar: AppBar(
@@ -55,8 +60,8 @@ class ReceiveOptionsPage extends StatelessWidget {
                         child: CustomIconButton(
                           onPressed: () async {
                             final directory = await pickDirectoryPath();
-                            if (directory != null) {
-                              ref.notifier(serverProvider).setSessionDestinationDir(directory);
+                            if (directory != null && isCurrent()) {
+                              ref.notifier(serverProvider).setSessionDestinationDir(receiveSession.sessionId, directory);
                             }
                           },
                           child: const Icon(Icons.edit),
@@ -91,7 +96,7 @@ class ReceiveOptionsPage extends StatelessWidget {
                                 ),
                               );
                             }).toList(),
-                            onChanged: (b) => ref.notifier(serverProvider).setSessionSaveToGallery(b),
+                            onChanged: (b) => ref.notifier(serverProvider).setSessionSaveToGallery(receiveSession.sessionId, b),
                           ),
                           if (receiveSession.containsDirectories && !receiveSession.saveToGallery) ...[
                             const SizedBox(width: 10),
@@ -112,7 +117,11 @@ class ReceiveOptionsPage extends StatelessWidget {
                       message: t.dialogs.quickActions.title,
                       child: CustomIconButton(
                         onPressed: () async {
-                          await showDialog(context: context, builder: (_) => const QuickActionsDialog());
+                          if (!isCurrent()) return;
+                          await showDialog(
+                            context: context,
+                            builder: (_) => QuickActionsDialog(canApply: isCurrent),
+                          );
                         },
                         child: const Icon(Icons.tips_and_updates),
                       ),
@@ -121,7 +130,9 @@ class ReceiveOptionsPage extends StatelessWidget {
                     Tooltip(
                       message: t.general.reset,
                       child: CustomIconButton(
-                        onPressed: () => ref.notifier(selectedReceivingFilesProvider).setFiles(vm.files),
+                        onPressed: () {
+                          if (isCurrent()) ref.notifier(selectedReceivingFilesProvider).setFiles(vm.files);
+                        },
                         child: const Icon(Icons.undo),
                       ),
                     ),
@@ -176,7 +187,7 @@ class ReceiveOptionsPage extends StatelessWidget {
                                   initialName: selectState[file.id]!,
                                 ),
                               );
-                              if (result != null) {
+                              if (result != null && isCurrent()) {
                                 ref.notifier(selectedReceivingFilesProvider).rename(file.id, result);
                               }
                             },
@@ -187,6 +198,7 @@ class ReceiveOptionsPage extends StatelessWidget {
                       activeColor: Theme.of(context).colorScheme.onSurface,
                       checkColor: Theme.of(context).colorScheme.surface,
                       onChanged: (selected) {
+                        if (!isCurrent()) return;
                         if (selected == true) {
                           ref.notifier(selectedReceivingFilesProvider).select(file);
                         } else {

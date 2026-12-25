@@ -104,6 +104,7 @@ async fn start_test_server_with_verification(
                                     path: path.clone(),
                                     result_tx,
                                     progress_tx: None,
+                                    publication_rx: None,
                                 });
                                 tokio::spawn(async move {
                                     if let Ok(Ok(())) = result_rx.await {
@@ -1811,4 +1812,354 @@ async fn test_oversized_json_body_is_refused() {
             .unwrap();
         assert_eq!(response.status().as_u16(), 413, "{route}");
     }
+}
+
+/// A real HTTP server whose app publication acknowledgement can be delayed.
+/// In these tests a validated file is a private work file until renamed.
+struct PublicationTestServer {
+    handle: ServerHandle,
+    events: mpsc::Receiver<ServerEventV2>,
+    client: localsend::reqwest::Client,
+    _stop: oneshot::Sender<()>,
+}
+
+impl PublicationTestServer {
+    async fn start() -> Self {
+        let (event_tx, events) = mpsc::channel(16);
+        let (stop, stop_rx) = oneshot::channel();
+        let handle = start_with_port(
+            0,
+            None,
+            ClientInfo {
+                alias: "Receiver".into(),
+                version: "2.2".into(),
+                device_model: None,
+                device_type: None,
+                token: "receiver".into(),
+            },
+            None,
+            Some(ServerConfigV2 {
+                pin: None,
+                verify_checksums: true,
+                event_tx,
+            }),
+            WebConfig::default(),
+            stop_rx,
+        )
+        .await
+        .unwrap();
+        Self {
+            handle,
+            events,
+            client: localsend::reqwest::Client::new(),
+            _stop: stop,
+        }
+    }
+
+    fn url(&self, endpoint: &str) -> String {
+        format!(
+            "http://127.0.0.1:{}/api/localsend/v2/{endpoint}",
+            self.handle.port()
+        )
+    }
+
+    async fn prepare(
+        &mut self,
+        files: &[FileDto],
+    ) -> localsend::http::dto_v2::PrepareUploadResponseDtoV2 {
+        let request = self
+            .client
+            .post(self.url("prepare-upload"))
+            .json(&prepare_upload_request(files))
+            .send();
+        tokio::pin!(request);
+        let event = tokio::select! {
+            res = &mut request => panic!("prepare returned before the application's decision: {res:?}"),
+            event = self.events.recv() => event.unwrap(),
+        };
+        let ServerEventV2::PrepareUpload {
+            files, decision_tx, ..
+        } = event
+        else {
+            panic!("unexpected prepare event: {event:?}")
+        };
+        decision_tx
+            .send(PrepareUploadDecisionV2::Accept(
+                files.keys().cloned().collect(),
+            ))
+            .unwrap();
+        let res = request.await.unwrap();
+        assert_eq!(res.status().as_u16(), 200);
+        res.json().await.unwrap()
+    }
+
+    async fn expect_busy(&self, files: &[FileDto]) {
+        let res = self
+            .client
+            .post(self.url("prepare-upload"))
+            .json(&prepare_upload_request(files))
+            .send()
+            .await
+            .unwrap();
+        assert_eq!(res.status().as_u16(), 409);
+    }
+
+    fn upload(
+        &self,
+        session: &str,
+        file: &str,
+        token: &str,
+        body: &'static [u8],
+    ) -> tokio::task::JoinHandle<u16> {
+        let request = self
+            .client
+            .post(self.url(&format!(
+                "upload?sessionId={session}&fileId={file}&token={token}"
+            )))
+            .body(body);
+        tokio::spawn(async move { request.send().await.unwrap().status().as_u16() })
+    }
+
+    async fn grant(
+        &mut self,
+        expected_session: &str,
+        expected_file: &str,
+        path: PathBuf,
+    ) -> (String, oneshot::Sender<Result<(), String>>) {
+        let event = tokio::time::timeout(Duration::from_secs(5), self.events.recv())
+            .await
+            .unwrap()
+            .unwrap();
+        let ServerEventV2::FileUpload {
+            session_id,
+            file_id,
+            attempt_id,
+            target_tx,
+            ..
+        } = event
+        else {
+            panic!("unexpected upload event: {event:?}")
+        };
+        assert_eq!(session_id, expected_session);
+        assert_eq!(file_id, expected_file);
+        let (result_tx, result_rx) = oneshot::channel();
+        let (publication_tx, publication_rx) = oneshot::channel();
+        target_tx
+            .send(FileUploadTarget::Path {
+                path,
+                result_tx,
+                progress_tx: None,
+                publication_rx: Some(publication_rx),
+            })
+            .unwrap();
+        assert_eq!(
+            tokio::time::timeout(Duration::from_secs(5), result_rx)
+                .await
+                .unwrap()
+                .unwrap(),
+            Ok(())
+        );
+        (attempt_id, publication_tx)
+    }
+
+    async fn end(&mut self, session: &str, reason: SessionEndReasonV2) {
+        let event = tokio::time::timeout(Duration::from_secs(5), self.events.recv())
+            .await
+            .unwrap()
+            .unwrap();
+        assert!(
+            matches!(event, ServerEventV2::SessionEnd { session_id, reason: got } if session_id == session && got == reason)
+        );
+        assert!(self.events.try_recv().is_err());
+    }
+}
+
+#[tokio::test]
+async fn test_publication_grant_holds_slot_and_http_success_until_actual_ack_even_after_cancel() {
+    let mut server = PublicationTestServer::start().await;
+    let files = [
+        file_dto("file-a", "a.bin", 5),
+        file_dto("file-b", "b.bin", 5),
+    ];
+    let previous = server.prepare(&files).await;
+    let mut upload = server.upload(
+        &previous.session_id,
+        "file-a",
+        &previous.files["file-a"],
+        b"hello",
+    );
+    let path = std::env::temp_dir().join(format!("kaze-publish-{}", uuid::Uuid::new_v4()));
+    let published = path.with_extension("published");
+    let (_, ack) = server
+        .grant(&previous.session_id, "file-a", path.clone())
+        .await;
+    assert_eq!(tokio::fs::read(&path).await.unwrap(), b"hello");
+    assert!(
+        tokio::time::timeout(Duration::from_millis(30), &mut upload)
+            .await
+            .is_err(),
+        "HTTP replied before publication"
+    );
+    server.expect_busy(&files).await;
+
+    let cancel = server
+        .client
+        .post(server.url(&format!("cancel?sessionId={}", previous.session_id)))
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(cancel.status().as_u16(), 200);
+    assert!(
+        server.events.try_recv().is_err(),
+        "session ended while publication was granted"
+    );
+    assert_eq!(
+        server
+            .upload(
+                &previous.session_id,
+                "file-b",
+                &previous.files["file-b"],
+                b"hello"
+            )
+            .await
+            .unwrap(),
+        410
+    );
+    assert_eq!(
+        server
+            .upload(&previous.session_id, "file-b", "forged", b"hello")
+            .await
+            .unwrap(),
+        403
+    );
+    server.expect_busy(&files).await;
+    assert!(tokio::time::timeout(Duration::from_millis(30), &mut upload)
+        .await
+        .is_err());
+
+    // This is the actual publish operation, not just a successful writer.
+    tokio::fs::rename(&path, &published).await.unwrap();
+    ack.send(Ok(())).unwrap();
+    assert_eq!(
+        tokio::time::timeout(Duration::from_secs(5), upload)
+            .await
+            .unwrap()
+            .unwrap(),
+        200
+    );
+    server
+        .end(&previous.session_id, SessionEndReasonV2::Cancelled)
+        .await;
+    assert_eq!(tokio::fs::read(&published).await.unwrap(), b"hello");
+    let replacement = server.prepare(&files).await;
+    assert_ne!(previous.session_id, replacement.session_id);
+    tokio::fs::remove_file(published).await.unwrap();
+}
+
+#[tokio::test]
+async fn test_publication_error_returns_http_failure_and_releases_slot_preserving_verified_work() {
+    let mut server = PublicationTestServer::start().await;
+    let files = [file_dto("file", "file.bin", 5)];
+    let previous = server.prepare(&files).await;
+    let mut upload = server.upload(
+        &previous.session_id,
+        "file",
+        &previous.files["file"],
+        b"hello",
+    );
+    let path = std::env::temp_dir().join(format!("kaze-publish-{}", uuid::Uuid::new_v4()));
+    let (_, ack) = server
+        .grant(&previous.session_id, "file", path.clone())
+        .await;
+    assert!(tokio::time::timeout(Duration::from_millis(30), &mut upload)
+        .await
+        .is_err());
+    ack.send(Err("destination publication failed".into()))
+        .unwrap();
+    assert_eq!(
+        tokio::time::timeout(Duration::from_secs(5), upload)
+            .await
+            .unwrap()
+            .unwrap(),
+        500
+    );
+    server
+        .end(&previous.session_id, SessionEndReasonV2::Finished)
+        .await;
+    assert_eq!(tokio::fs::read(&path).await.unwrap(), b"hello");
+    server.prepare(&files).await;
+    tokio::fs::remove_file(path).await.unwrap();
+}
+
+#[tokio::test]
+async fn test_disconnected_http_handler_does_not_release_granted_publication() {
+    let mut server = PublicationTestServer::start().await;
+    let files = [file_dto("file", "file.bin", 5)];
+    let previous = server.prepare(&files).await;
+    let upload = server.upload(
+        &previous.session_id,
+        "file",
+        &previous.files["file"],
+        b"hello",
+    );
+    let path = std::env::temp_dir().join(format!("kaze-publish-{}", uuid::Uuid::new_v4()));
+    let (_, ack) = server
+        .grant(&previous.session_id, "file", path.clone())
+        .await;
+    upload.abort();
+    assert!(upload.await.unwrap_err().is_cancelled());
+    server.expect_busy(&files).await;
+    assert!(server.events.try_recv().is_err());
+    ack.send(Ok(())).unwrap();
+    server
+        .end(&previous.session_id, SessionEndReasonV2::Finished)
+        .await;
+    assert_eq!(tokio::fs::read(&path).await.unwrap(), b"hello");
+    server.prepare(&files).await;
+    tokio::fs::remove_file(path).await.unwrap();
+}
+
+#[tokio::test]
+async fn test_zero_byte_body_reports_completion_for_publication_wait() {
+    let server = start_test_server(None, true, None).await;
+    let client = LsHttpClientV2::try_new_without_cert().unwrap();
+    let file = file_dto("empty", "empty.bin", 0);
+    let response = client
+        .prepare_upload(
+            ProtocolType::Http,
+            "127.0.0.1",
+            server.port,
+            None,
+            prepare_upload_request(&[file]),
+            None,
+            CancellationToken::new(),
+        )
+        .await
+        .unwrap()
+        .response
+        .unwrap();
+    let (tx, rx) = mpsc::channel(1);
+    drop(tx);
+    let calls = Arc::new(AtomicU64::new(0));
+    let progress = calls.clone();
+    LsHttpClient::V2(client)
+        .upload(
+            ProtocolType::Http,
+            "127.0.0.1",
+            server.port,
+            None,
+            &response.session_id,
+            "empty",
+            &response.files["empty"],
+            FileContent::Stream(rx),
+            move |sent| {
+                assert_eq!(sent, 0);
+                progress.fetch_add(1, Ordering::Relaxed);
+            },
+            CancellationToken::new(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(calls.load(Ordering::Relaxed), 1);
+    assert_eq!(server.received.lock().await["empty"], b"");
 }

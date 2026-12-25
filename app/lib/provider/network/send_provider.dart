@@ -20,6 +20,7 @@ import 'package:localsend_app/provider/settings_provider.dart';
 import 'package:localsend_app/provider/tv_provider.dart';
 import 'package:localsend_app/util/message_preview.dart';
 import 'package:localsend_app/util/native/platform_check.dart';
+import 'package:localsend_app/util/upload_watchdog.dart';
 import 'package:localsend_app/widget/dialogs/pin_dialog.dart';
 import 'package:localsend_isolates/isolate.dart';
 import 'package:localsend_isolates/model/device.dart';
@@ -54,11 +55,15 @@ final sendProvider = NotifierProvider<SendNotifier, Map<String, SendSessionState
 });
 
 class SendNotifier extends Notifier<Map<String, SendSessionState>> {
-  SendNotifier({this.uploadIdleTimeout = const Duration(seconds: 90)});
+  SendNotifier({
+    this.uploadIdleTimeout = const Duration(seconds: 90),
+    this.uploadPublicationTimeout = const Duration(minutes: 12),
+  });
 
   // Explorer and paste can replace the draft while its previous batch is still in flight.
   final _drafts = <String, List<CrossFile>>{};
   final Duration uploadIdleTimeout;
+  final Duration uploadPublicationTimeout;
   bool _uploadWorkerUnhealthy = false;
   Future<void>? _uploadRecovery;
 
@@ -764,12 +769,10 @@ class SendNotifier extends Notifier<Map<String, SendSessionState>> {
         ),
       );
 
-      await for (final event in result.events.timeout(
-        uploadIdleTimeout,
-        onTimeout: (sink) {
-          sink.addError(TimeoutException('Upload worker stopped responding'));
-          sink.close();
-        },
+      await for (final event in watchUploadEvents(
+        result.events,
+        bodyIdleTimeout: uploadIdleTimeout,
+        publicationTimeout: uploadPublicationTimeout,
       )) {
         // A late event from a canceled or dismissed session must not recreate
         // its progress map or change its terminal status back to failure.
@@ -778,6 +781,7 @@ class SendNotifier extends Notifier<Map<String, SendSessionState>> {
           case HttpUploadFileStartedEvent():
             _logger.info('Sending ${state[sessionId]?.files[event.fileId]?.file.fileName}');
             ref.notifier(fileTransferProvider).setStatus(sessionId: sessionId, fileId: event.fileId, status: FileStatus.sending);
+            ref.notifier(fileTransferProvider).setProgress(sessionId: sessionId, fileId: event.fileId, progress: 0);
           case HttpUploadFileProgressEvent():
             ref
                 .notifier(fileTransferProvider)

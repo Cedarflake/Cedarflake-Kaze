@@ -247,15 +247,18 @@ class DiscoveryService {
 
   /// The retained observations of a stored device, oldest first, including a
   /// device that was only heard announcing itself.
-  /// Empty when the fingerprint is unknown or the discovery is not running.
+  /// An empty result means the active discovery has no observations for this
+  /// fingerprint; an unavailable/replaced listener is an error, not emptiness.
   Future<List<DeviceLog>> deviceLogs(String fingerprint) async {
-    final discovery = _discovery;
-    if (discovery == null) {
-      _logger.info('Discovery is not running, skipping device logs');
-      return const [];
+    final discovery = _discovery ?? await _opening;
+    if (discovery == null || _stopping || _restartRequested || !identical(_discovery, discovery)) {
+      throw StateError('Discovery is unavailable');
     }
 
     final logs = await discovery.deviceLogs(fingerprint: fingerprint);
+    if (_stopping || _restartRequested || !identical(_discovery, discovery)) {
+      throw StateError('Discovery changed while loading device logs');
+    }
     return logs.map((log) => log.toDeviceLog()).toList();
   }
 

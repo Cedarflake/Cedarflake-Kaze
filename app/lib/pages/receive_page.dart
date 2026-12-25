@@ -37,6 +37,7 @@ import 'package:url_launcher/url_launcher.dart';
 part 'receive_request.dart';
 
 class ReceivePageVm {
+  final String? sessionId;
   final SessionStatus? status;
   final Device sender;
 
@@ -50,6 +51,7 @@ class ReceivePageVm {
   final void Function() onClose;
 
   ReceivePageVm({
+    this.sessionId,
     required this.status,
     required this.sender,
     required this.showSenderInfo,

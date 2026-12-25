@@ -155,18 +155,19 @@ Future<void> setupHttpUploadIsolate(
             return;
           }
 
-          sendToMain(
-            IsolateTaskStreamResult.event(
-              id: task.id,
-              data: HttpUploadFileStartedEvent(fileId: file.fileId),
-            ),
-          );
-
           try {
             final filePath = file.filePath;
             final isContentUri = filePath?.startsWith('content://') ?? false;
 
             for (var attempt = 1; ; attempt++) {
+              // Each checksum retry starts a fresh body phase, not an extension
+              // of the preceding publication deadline.
+              sendToMain(
+                IsolateTaskStreamResult.event(
+                  id: task.id,
+                  data: HttpUploadFileStartedEvent(fileId: file.fileId),
+                ),
+              );
               // The file descriptor is consumed by the upload, so a fresh one
               // is needed for every attempt.
               final fileDescriptor = isContentUri ? await getFileDescriptorAndroid(uri: filePath!) : null;
