@@ -1,7 +1,9 @@
 import 'dart:async';
 import 'dart:io';
 
+import 'package:flutter_rust_bridge/flutter_rust_bridge.dart' show AnyhowException;
 import 'package:flutter_test/flutter_test.dart';
+import 'package:localsend_isolates/rust/api/cancel.dart';
 import 'package:localsend_isolates/rust/api/model.dart';
 import 'package:localsend_isolates/rust/api/server.dart';
 import 'package:localsend_isolates/src/isolate/child/server/server_generation_owner.dart';
@@ -9,6 +11,7 @@ import 'package:localsend_isolates/src/isolate/dto/http_server_contract.dart';
 import 'package:localsend_isolates/src/task/server/http_server.dart';
 import 'package:localsend_isolates/src/task/server/storage/file_publisher.dart';
 import 'package:localsend_isolates/src/task/server/storage/platform_publication_limiter.dart';
+import 'package:localsend_isolates/util/file_hash.dart';
 import 'package:localsend_isolates/util/rust_init.dart';
 import 'package:path/path.dart' as p;
 
@@ -22,6 +25,9 @@ class _Server extends HttpServerService {
   bool failStop = false;
   int stops = 0;
   int writes = 0;
+  Completer<void>? syncGate;
+  final syncEntered = Completer<void>();
+  String? targetPath;
 
   @override
   Future<void> respondPrepareUpload({required String sessionId, required List<String>? acceptedFileIds}) async {
@@ -46,8 +52,14 @@ class _Server extends HttpServerService {
     required int fileSize,
   }) async* {
     writes++;
-    await File(path!).writeAsBytes([42]);
+    targetPath = path;
+    await File(path!).writeAsBytes([42], flush: true);
     yield 1;
+    if (syncGate != null) {
+      syncEntered.complete();
+      await syncGate!.future;
+      throw AnyhowException('Receive work durability uncertain: injected native sync failure');
+    }
   }
 
   @override
@@ -256,6 +268,83 @@ void main() {
     await b.receive.endEventStream();
   }, skip: !hasLibrary);
 
+  test('stop deadline followed by native durability uncertainty retains complete owned staging while B succeeds', () async {
+    final directory = Directory((await Directory.systemTemp.createTemp('uncertain-receive-fixture-')).resolveSymbolicLinksSync());
+    final servers = [_Server(), _Server()];
+    servers[0].syncGate = Completer<void>();
+    var created = 0;
+    final owner = ServerGenerationOwner(
+      createServer: () => servers[created++],
+      retirementTimeout: const Duration(milliseconds: 30),
+    );
+    Future<void>? aDrain;
+    addTearDown(() async {
+      if (!servers[0].syncGate!.isCompleted) servers[0].syncGate!.complete();
+      if (aDrain != null) await aDrain.timeout(const Duration(seconds: 2));
+      for (final name in ['uncertain.bin', 'healthy.bin']) {
+        final file = File(p.join(directory.path, name));
+        if (await file.exists()) await file.delete();
+      }
+      final stage = servers[0].targetPath;
+      if (stage != null && p.isWithin(directory.path, stage)) {
+        final file = File(stage);
+        if (await file.exists()) await file.delete();
+        final stageDirectory = Directory(p.dirname(stage));
+        if (await stageDirectory.exists()) await stageDirectory.delete();
+      }
+      await directory.delete();
+    });
+
+    final a = await owner.start(_open);
+    final aFile = _file('uncertain.bin');
+    final aResult = Completer<HttpServerFileUploadResultEvent>();
+    void emitA(HttpServerEvent event) {
+      if (event is HttpServerFileUploadResultEvent) aResult.complete(event);
+    }
+
+    await a.receive.onPrepareUpload(_prepare('a', aFile), emitA);
+    await a.receive.respondPrepareUpload(_accept('a', aFile, directory.path));
+    a.receive.onFileUpload(_upload('a', aFile, 'attempt-a'), emitA);
+    await servers[0].syncEntered.future.timeout(const Duration(seconds: 2));
+    final stage = servers[0].targetPath!;
+    expect(p.isWithin(directory.path, stage), isTrue);
+    expect(File(stage).readAsBytesSync(), [42]);
+    final hashBeforeStop = await calculateFileHash(path: stage, bytes: null, cancelToken: createCancellationToken());
+    expect(hashBeforeStop, await calculateFileHash(path: null, bytes: [42], cancelToken: createCancellationToken()));
+    await owner.stop().timeout(const Duration(seconds: 2));
+    expect(servers[0].stops, 1);
+    expect(File(stage).existsSync(), isTrue);
+    expect(aResult.isCompleted, isFalse);
+    aDrain = a.receive.endEventStream();
+
+    final b = await owner.start(_open);
+    final bFile = _file('healthy.bin');
+    final bResult = Completer<HttpServerFileUploadResultEvent>();
+    void emitB(HttpServerEvent event) {
+      if (event is HttpServerFileUploadResultEvent) bResult.complete(event);
+    }
+
+    await b.receive.onPrepareUpload(_prepare('b', bFile), emitB);
+    await b.receive.respondPrepareUpload(_accept('b', bFile, directory.path));
+    b.receive.onFileUpload(_upload('b', bFile, 'attempt-b'), emitB);
+    expect((await bResult.future.timeout(const Duration(seconds: 2))).receipt?.localBatchId, 'batch-b');
+
+    servers[0].syncGate!.complete();
+    final uncertain = await aResult.future.timeout(const Duration(seconds: 2));
+    await aDrain.timeout(const Duration(seconds: 2));
+    expect(uncertain.error, startsWith('Receive work durability uncertain:'));
+    expect(uncertain.path, stage);
+    expect(uncertain.receipt, isNull);
+    expect(uncertain.cancelled, isFalse);
+    expect(servers[0].acknowledged, isEmpty);
+    expect(File(stage).readAsBytesSync(), [42]);
+    expect(await calculateFileHash(path: stage, bytes: null, cancelToken: createCancellationToken()), hashBeforeStop);
+    expect(File(p.join(directory.path, 'uncertain.bin')).existsSync(), isFalse);
+    expect(File(p.join(directory.path, 'healthy.bin')).readAsBytesSync(), [42]);
+    expect(owner.active, same(b));
+    await owner.stop();
+    await b.receive.endEventStream();
+  }, skip: !hasLibrary);
   test('retired platform permit still limits next generation before another target is created', () async {
     final limiter = PlatformPublicationLimiter(maxInFlight: 1);
     final lease = limiter.tryAcquire()!;
