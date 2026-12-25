@@ -1,47 +1,41 @@
 import 'dart:async';
 
 import 'package:localsend_app/model/persistence/favorite_device.dart';
-import 'package:localsend_app/provider/device_info_provider.dart';
-import 'package:localsend_app/provider/http_provider.dart';
-import 'package:localsend_app/provider/settings_provider.dart';
+import 'package:localsend_app/model/transport/peer_transport.dart';
 import 'package:localsend_isolates/model/device.dart';
-import 'package:localsend_isolates/rust/api/model.dart';
-import 'package:localsend_isolates/util/rust.dart';
-import 'package:refena_flutter/refena_flutter.dart';
-
-final peerRegistrationProvider = Provider((ref) => PeerRegistrationService(ref));
 
 /// Resolves user-entered and known peers, with a single owner of the
 /// discovery-versus-pinned registration policy. Dialogs only receive Devices.
 class PeerRegistrationService {
-  final Ref _ref;
+  PeerRegistrationService({required this._https, required this._sender, required this._transport});
 
-  PeerRegistrationService(this._ref);
+  final bool Function() _https;
+  final Device Function() _sender;
+  final PeerTransport Function() _transport;
 
   /// Returns the first device found, or the final observed failure if all
   /// candidates complete without one. Preserve the parallel suffix search.
   Future<({Device? device, String? error})> findCandidates(List<String> candidates, int port) async {
-    final https = _ref.read(settingsProvider).https;
+    final https = _https();
     final completion = Completer<void>();
     Device? foundDevice;
     String? error;
-    final payload = _ref.read(deviceFullInfoProvider).toRegisterDto();
+    final payload = _sender();
 
     final futures = [
       for (final ip in candidates)
         () async {
           try {
-            final response = await _ref
-                .read(httpProvider)
-                .discovery
-                .register(
-                  protocol: https ? ProtocolType.https : ProtocolType.http,
-                  ip: ip,
-                  port: port,
-                  payload: payload,
-                );
+            final response = await _transport().register(
+              sender: payload,
+              ip: ip,
+              port: port,
+              https: https,
+              expectedFingerprint: null,
+              mismatchMessage: '',
+            );
             if (!completion.isCompleted) {
-              foundDevice = response.toDevice(ip, port, https);
+              foundDevice = response;
               completion.complete();
             }
           } catch (e) {
@@ -82,23 +76,15 @@ class PeerRegistrationService {
     required String? expectedFingerprint,
     required String mismatchMessage,
   }) async {
-    final https = _ref.read(settingsProvider).https;
-    final payload = _ref.read(deviceFullInfoProvider).toRegisterDto();
-    final http = _ref.read(httpProvider);
-    // A known peer must not be replaced by somebody else answering at its
-    // saved address. An address typed by hand is trusted on first use.
-    final client = expectedFingerprint == null ? http.discovery : http.pinnedTo(expectedFingerprint);
-    final response = await client.register(
-      protocol: https ? ProtocolType.https : ProtocolType.http,
+    final https = _https();
+    final payload = _sender();
+    return _transport().register(
+      sender: payload,
       ip: ip,
       port: port,
-      payload: payload,
+      https: https,
+      expectedFingerprint: expectedFingerprint,
+      mismatchMessage: mismatchMessage,
     );
-    // The Rust adapter uses the actual certificate fingerprint over HTTPS;
-    // plaintext supplies only the claimed identity, which must also match.
-    if (expectedFingerprint != null && response.fingerprint != expectedFingerprint) {
-      throw StateError(mismatchMessage);
-    }
-    return response.toDevice(ip, port, https);
   }
 }

@@ -118,10 +118,18 @@ or real application settings.
   owns animation state, while the [page transition](../../app/lib/widget/animations/kaze_page_transition.dart)
   owns Routerino's concrete route implementation.
 - [Peer registration](../../app/lib/service/network/peer_registration.dart)
-  owns first-use discovery, concurrent address/suffix probes, known-peer TLS
-  pinning and the explicit fingerprint check (including plaintext). Dialogs
-  receive a device or failure and only commit a favorite after validating that
-  their own presentation is still active. Device details consume the bounded
+  owns first-use discovery, concurrent address/suffix probes and the policy
+  to require a known peer's fingerprint. The [peer transport contract](../../app/lib/model/transport/peer_transport.dart)
+  takes immutable application offers, returns accepted session/file tokens
+  and typed failures, and supplies operation-scoped cancellation. Its
+  [native adapter](../../app/lib/service/transport/native_peer_transport.dart)
+  alone creates the Rust discovery or pinned clients, converts protocol
+  DTOs, verifies the response fingerprint (including plaintext), and owns
+  native hash/prepare cancellation handles. The first-use TLS registration
+  trusts the certificate, not the body claim; known-peer prepare and cancel
+  always use the client's pinned fingerprint. Dialogs receive a device or
+  failure and only commit a favorite after validating their own presentation
+  is still active. Device details consume the bounded
   [observation query](../../app/lib/service/network/device_observations.dart).
   A dropped batch goes through the [selection use case](../../app/lib/feature/selection/dropped_selection.dart);
   the page does not classify files or enumerate directories. Host diagnostics

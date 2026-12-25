@@ -8,6 +8,7 @@ import 'package:localsend_app/provider/device_info_provider.dart';
 import 'package:localsend_app/provider/http_provider.dart';
 import 'package:localsend_app/provider/persistence_provider.dart';
 import 'package:localsend_app/provider/settings_provider.dart';
+import 'package:localsend_app/service/transport/native_peer_transport.dart';
 import 'package:localsend_app/widget/dialogs/favorite_dialog.dart';
 import 'package:localsend_isolates/model/device.dart';
 import 'package:localsend_isolates/rust/api/http.dart';
@@ -114,7 +115,7 @@ Future<Device?> _pickFavorite(WidgetTester tester, _Http http, {bool pending = f
         persistenceProvider.overrideWithValue(persistence),
         settingsProvider.overrideWithNotifier((ref) => _TestSettingsService(persistence, _Settings())),
         deviceFullInfoProvider.overrideWithBuilder((ref) => _thisDevice),
-        httpProvider.overrideWithBuilder((ref) => http),
+        httpProvider.overrideWithBuilder((ref) => NativePeerTransport(http)),
       ],
       child: MaterialApp(
         home: Scaffold(
@@ -232,7 +233,7 @@ void main() {
           deviceFullInfoProvider.overrideWithBuilder(
             (ref) => _thisDevice,
           ),
-          httpProvider.overrideWithBuilder((ref) => _Http(client)),
+          httpProvider.overrideWithBuilder((ref) => NativePeerTransport(_Http(client))),
         ],
         child: MaterialApp(
           builder: (context, child) => MediaQuery(

@@ -1,0 +1,195 @@
+@Timeout(Duration(minutes: 1))
+library;
+
+import 'dart:async';
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:localsend_app/model/transport/peer_transport.dart';
+import 'package:localsend_app/service/transport/native_peer_transport.dart';
+import 'package:localsend_isolates/model/device.dart';
+import 'package:localsend_isolates/model/dto/file_dto.dart';
+import 'package:localsend_isolates/model/file_type.dart';
+import 'package:localsend_isolates/model/stored_security_context.dart';
+import 'package:localsend_isolates/rust/api/crypto.dart' hide SecurityContext;
+import 'package:localsend_isolates/util/rust_init.dart';
+
+File _nativeLibrary() {
+  final base = Directory.current.uri.resolve('../target/debug').toFilePath();
+  return [
+    File('$base/librust_lib_localsend_app.dylib'),
+    File('$base/librust_lib_localsend_app.so'),
+    File('$base/rust_lib_localsend_app.dll'),
+  ].firstWhere((f) => f.existsSync(), orElse: () => File('$base/librust_lib_localsend_app.dylib'));
+}
+
+void main() {
+  final library = _nativeLibrary();
+  late StoredSecurityContext identity;
+  late PeerTransport transport;
+  final sender = Device.empty.copyWith(alias: 'synthetic sender', fingerprint: 'local-claim', port: 53317, https: true);
+  final offer = PrepareOffer(
+    sender: sender,
+    files: {
+      'file-1': const FileDto(
+        id: 'file-1',
+        fileName: 'fixture.txt',
+        size: 3,
+        fileType: FileType.text,
+        hash: 'example-hash',
+        preview: null,
+        metadata: FileMetadata(lastModified: '2020-01-01T00:00:00Z', lastAccessed: null),
+      ),
+    },
+  );
+
+  setUpAll(() async {
+    if (!library.existsSync()) return;
+    await initRustLib(nativeLibraryPath: library.path);
+    final generated = await generateSecurityContext();
+    identity = StoredSecurityContext(
+      privateKey: generated.privateKey,
+      publicKey: generated.publicKey,
+      certificate: generated.certificate,
+      certificateHash: generated.certificateHash,
+    );
+    transport = NativePeerTransport.forIdentity(identity);
+  });
+
+  Future<HttpServer> startStub(Future<void> Function(HttpRequest) handler, {bool https = true}) async {
+    final server = https
+        ? await HttpServer.bindSecure(
+            InternetAddress.loopbackIPv4,
+            0,
+            SecurityContext(withTrustedRoots: false)
+              ..useCertificateChainBytes(utf8.encode(identity.certificate))
+              ..usePrivateKeyBytes(utf8.encode(identity.privateKey))
+              ..setTrustedCertificatesBytes(utf8.encode(identity.certificate)),
+            requestClientCertificate: true,
+          )
+        : await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+    server.listen(handler);
+    addTearDown(() => server.close(force: true));
+    return server;
+  }
+
+  Future<void> reply(HttpRequest request, int status, [Object? body]) async {
+    request.response.statusCode = status;
+    if (body != null) {
+      request.response.headers.contentType = ContentType.json;
+      request.response.write(jsonEncode(body));
+    }
+    await request.response.close();
+  }
+
+  const missingLibrary = 'Rust dylib not built (cargo build -p rust_lib_localsend_app)';
+
+  test('first-use and pinned TLS registrations use the certificate, not the body claim', () async {
+    var calls = 0;
+    X509Certificate? presented;
+    Map<String, dynamic>? requestBody;
+    final server = await startStub((request) async {
+      calls++;
+      presented = request.certificate;
+      requestBody = jsonDecode(await utf8.decodeStream(request)) as Map<String, dynamic>;
+      await reply(request, 200, {'alias': 'synthetic peer', 'version': '2.2', 'fingerprint': 'untrusted-claim'});
+    });
+    Future<Device> register(String? expected) => transport.register(
+      sender: sender,
+      ip: '127.0.0.1',
+      port: server.port,
+      https: true,
+      expectedFingerprint: expected,
+      mismatchMessage: 'not selected peer',
+    );
+
+    final first = await register(null);
+    expect(first.fingerprint, identity.certificateHash);
+    expect(first.https, isTrue);
+    expect((await register(identity.certificateHash)).fingerprint, identity.certificateHash);
+    expect(presented, isNotNull);
+    expect(requestBody, containsPair('fingerprint', 'local-claim'));
+    expect(requestBody, containsPair('protocol', 'https'));
+
+    // A wrongly pinned certificate must fail before any request reaches this peer.
+    await expectLater(register('0000' * 16), throwsA(isA<PeerTransportFailure>()));
+    expect(calls, 2);
+  }, skip: library.existsSync() ? false : missingLibrary);
+
+  test('TLS upload preserves offer fields, token response, PIN, cancellation endpoint and 204', () async {
+    final seen = <(String, Map<String, String>, String)>[];
+    var prepareCount = 0;
+    final server = await startStub((request) async {
+      seen.add((request.uri.path, request.uri.queryParameters, await utf8.decodeStream(request)));
+      if (request.uri.path.endsWith('/prepare-upload')) {
+        prepareCount++;
+        if (prepareCount == 1) {
+          await reply(request, 200, {
+            'sessionId': 'remote-session',
+            'files': {'file-1': 'file-token'},
+          });
+        } else {
+          await reply(request, 204);
+        }
+      } else {
+        await reply(request, 200);
+      }
+    });
+    final peer = transport.pinnedTo(Device.empty.copyWith(fingerprint: identity.certificateHash, ip: '127.0.0.1', port: server.port, https: true));
+    final accepted = await peer.prepareUpload(offer: offer, pin: '123456', cancellation: transport.createCancellation());
+    expect(accepted.statusCode, 200);
+    expect(accepted.response?.sessionId, 'remote-session');
+    expect(accepted.response?.files, {'file-1': 'file-token'});
+    expect(seen.first.$1, '/api/localsend/v2/prepare-upload');
+    expect(seen.first.$2, {'pin': '123456'});
+    final body = jsonDecode(seen.first.$3) as Map<String, dynamic>;
+    expect(body['info']['fingerprint'], 'local-claim');
+    expect(body['files']['file-1'], containsPair('fileName', 'fixture.txt'));
+    expect(body['files']['file-1'], containsPair('size', 3));
+    expect(body['files']['file-1'], containsPair('sha256', 'example-hash'));
+    expect(body['files']['file-1']['metadata'], containsPair('modified', '2020-01-01T00:00:00Z'));
+    await peer.cancel('remote-session');
+    expect(seen[1].$1, '/api/localsend/v2/cancel');
+    expect(seen[1].$2, {'sessionId': 'remote-session'});
+    final noContent = await peer.prepareUpload(offer: offer, pin: null, cancellation: transport.createCancellation());
+    expect(noContent.statusCode, 204);
+    expect(noContent.response, isNull);
+  }, skip: library.existsSync() ? false : missingLibrary);
+
+  test('native status and cancellation preserve typed failure and do not invent a completed response', () async {
+    var calls = 0;
+    final received = Completer<void>();
+    final release = Completer<void>();
+    addTearDown(() {
+      if (!release.isCompleted) release.complete();
+    });
+    final server = await startStub((request) async {
+      await request.drain<void>();
+      calls++;
+      if (calls == 1) {
+        await reply(request, 401, {'message': 'bad PIN'});
+      } else {
+        received.complete();
+        await release.future;
+        try {
+          await reply(request, 200, {'sessionId': 'late', 'files': <String, String>{}});
+        } on IOException {
+          // The synthetic client cancelled the connection.
+        }
+      }
+    }, https: false);
+    final peer = transport.pinnedTo(Device.empty.copyWith(fingerprint: 'plaintext-peer', ip: '127.0.0.1', port: server.port, https: false));
+    await expectLater(
+      peer.prepareUpload(offer: offer, pin: null, cancellation: transport.createCancellation()),
+      throwsA(isA<PeerStatusFailure>().having((e) => e.statusCode, 'statusCode', 401).having((e) => e.message, 'message', '[401] bad PIN')),
+    );
+    final token = transport.createCancellation();
+    final preparing = peer.prepareUpload(offer: offer, pin: null, cancellation: token);
+    final checked = expectLater(preparing, throwsA(isA<PeerTransportFailure>()));
+    await received.future.timeout(const Duration(seconds: 10));
+    token.cancel();
+    await checked.timeout(const Duration(seconds: 5));
+    release.complete();
+  }, skip: library.existsSync() ? false : missingLibrary);
+}

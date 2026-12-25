@@ -686,15 +686,7 @@ class ReceiveController {
     final target = session.sender;
     closeSession();
     try {
-      await server.ref
-          .read(httpProvider)
-          .pinnedTo(target.fingerprint)
-          .cancel(
-            protocol: target.getProtocolType(),
-            ip: target.ip!,
-            port: target.port,
-            sessionId: session.sessionId,
-          );
+      await server.ref.read(httpProvider).pinnedTo(target).cancel(session.sessionId);
     } catch (e) {
       _logger.warning('Failed to notify sender', e);
     }

@@ -7,6 +7,7 @@ import 'package:localsend_app/model/cross_file.dart';
 import 'package:localsend_app/model/send_mode.dart';
 import 'package:localsend_app/model/state/send/send_session_state.dart';
 import 'package:localsend_app/model/state/send/sending_file.dart';
+import 'package:localsend_app/model/transport/peer_transport.dart';
 import 'package:localsend_app/provider/device_info_provider.dart';
 import 'package:localsend_app/provider/file_transfer_provider.dart';
 import 'package:localsend_app/provider/http_provider.dart';
@@ -25,16 +26,11 @@ import 'package:localsend_isolates/model/dto/file_dto.dart';
 import 'package:localsend_isolates/model/file_status.dart';
 import 'package:localsend_isolates/model/file_type.dart';
 import 'package:localsend_isolates/model/session_status.dart';
-import 'package:localsend_isolates/rust/api/cancel.dart' as rust_cancel;
-import 'package:localsend_isolates/rust/api/http.dart' as rust_http;
-import 'package:localsend_isolates/rust/api/model.dart' as rust_model;
-import 'package:localsend_isolates/util/file_hash.dart';
 import 'package:localsend_isolates/util/rust.dart';
 import 'package:localsend_isolates/util/sleep.dart';
 import 'package:localsend_isolates/util/transfer_notification.dart';
 import 'package:logging/logging.dart';
 import 'package:refena_flutter/refena_flutter.dart';
-import 'package:uri_content/uri_content.dart';
 import 'package:uuid/uuid.dart';
 
 const _uuid = Uuid();
@@ -63,13 +59,13 @@ class SendNotifier extends Notifier<Map<String, SendSessionState>> {
 
   /// Cancel tokens of the running checksum calculations.
   /// Session ID -> Cancel token
-  final _hashCancelTokens = <String, rust_cancel.RsCancellationToken>{};
+  final _hashCancelTokens = <String, TransferCancellation>{};
 
   /// Cancel tokens of the running prepare-upload requests.
   /// Cancelling aborts the request, which tells the receiver that the sender
   /// is no longer waiting for a decision.
   /// Session ID -> Cancel token
-  final _prepareUploadCancelTokens = <String, rust_cancel.RsCancellationToken>{};
+  final _prepareUploadCancelTokens = <String, TransferCancellation>{};
 
   // A receiver can cancel just after accepting, before prepare-upload's
   // response has supplied its remote session ID to the sender.
@@ -113,7 +109,8 @@ class SendNotifier extends Notifier<Map<String, SendSessionState>> {
   }) async {
     // Pinned to the device the user picked, so the request is not sent at all
     // if someone else answers on that address.
-    final client = ref.read(httpProvider).pinnedTo(target.fingerprint);
+    final transport = ref.read(httpProvider);
+    final client = transport.pinnedTo(target);
     final sessionId = _uuid.v4();
     final createChecksums = ref.read(settingsProvider).createChecksums;
     if (!background) _drafts[sessionId] = files;
@@ -182,15 +179,15 @@ class SendNotifier extends Notifier<Map<String, SendSessionState>> {
     // The files are read and hashed in Rust, one file after another.
     final hashes = <String, String>{};
     if (createChecksums) {
-      final hashCancelToken = rust_cancel.createCancellationToken();
+      final hashCancelToken = transport.createCancellation();
       _hashCancelTokens[sessionId] = hashCancelToken;
       try {
         for (final (:id, :file) in selectedFiles) {
           try {
-            hashes[id] = await calculateFileHash(
+            hashes[id] = await transport.hashFile(
               path: file.path,
               bytes: file.bytes,
-              cancelToken: hashCancelToken,
+              cancellation: hashCancelToken,
               onProgress: (bytes) {
                 if (state[sessionId] == null) {
                   // session has been canceled while calculating the checksums
@@ -249,51 +246,36 @@ class SendNotifier extends Notifier<Map<String, SendSessionState>> {
     );
 
     final originDevice = ref.read(deviceFullInfoProvider);
-    final requestDto = rust_model.PrepareUploadRequestDto(
-      info: rust_model.RegisterDto(
-        alias: originDevice.alias,
-        version: originDevice.version,
-        deviceModel: originDevice.deviceModel,
-        deviceType: originDevice.deviceType.toRust(),
-        token: originDevice.fingerprint,
-        port: originDevice.port,
-        protocol: originDevice.https ? rust_model.ProtocolType.https : rust_model.ProtocolType.http,
-        hasWebInterface: originDevice.download,
-      ),
+    final requestDto = PrepareOffer(
+      sender: originDevice,
       files: {
-        for (final entry in requestState.files.entries) entry.key: entry.value.file.toRust(),
+        for (final entry in requestState.files.entries) entry.key: entry.value.file,
       },
     );
 
-    rust_http.PrepareUploadResult? response;
+    PrepareResult? response;
     bool invalidPin;
     bool pinFirstAttempt = true;
 
     String? pin;
-    final prepareUploadCancelToken = rust_cancel.createCancellationToken();
+    final prepareUploadCancelToken = transport.createCancellation();
     _prepareUploadCancelTokens[sessionId] = prepareUploadCancelToken;
     try {
       do {
         invalidPin = false;
         try {
           response = await client.prepareUpload(
-            protocol: target.getProtocolType(),
-            ip: target.ip!,
-            port: target.port,
-            payload: requestDto,
-            // The peer is already verified during the TLS handshake by the
-            // fingerprint the client is pinned to.
-            publicKey: null,
+            offer: requestDto,
             pin: pin,
-            cancelToken: prepareUploadCancelToken,
+            cancellation: prepareUploadCancelToken,
           );
           // Every answered request is reported: a failure observed in the
           // meantime (e.g. while the PIN dialog was open) must be overwritten.
           _reportOutbound(target);
-        } on rust_http.RsHttpClientError_StatusCode catch (e) {
+        } on PeerStatusFailure catch (e) {
           // Declined, busy, wrong PIN, ...: the peer answered, so it was reached.
           _reportOutbound(target);
-          switch (e.status) {
+          switch (e.statusCode) {
             case 401:
               invalidPin = true;
 
@@ -352,18 +334,18 @@ class SendNotifier extends Notifier<Map<String, SendSessionState>> {
                 sessionId: sessionId,
                 state: (s) => s?.copyWith(
                   status: SessionStatus.finishedWithErrors,
-                  errorMessage: e.humanErrorMessage,
+                  errorMessage: peerErrorMessage(e),
                 ),
               );
               return;
           }
         } catch (e) {
           if (state[sessionId]?.status != SessionStatus.waiting) return;
-          if (e is rust_http.RsHttpClientError_Unreachable) {
+          if (e is PeerUnreachableFailure) {
             // Only a request without any response says that the address
             // cannot be dialed; a canceled request does not.
-            _reportOutbound(target, error: e.field0);
-          } else if (e is rust_http.RsHttpClientError_Reqwest) {
+            _reportOutbound(target, error: e.reason);
+          } else if (e is PeerResponseFailure) {
             // The peer answered, its response just could not be read.
             _reportOutbound(target);
           }
@@ -371,7 +353,7 @@ class SendNotifier extends Notifier<Map<String, SendSessionState>> {
             sessionId: sessionId,
             state: (s) => s?.copyWith(
               status: SessionStatus.finishedWithErrors,
-              errorMessage: e.humanErrorMessage,
+              errorMessage: peerErrorMessage(e),
             ),
           );
           return;
@@ -420,7 +402,7 @@ class SendNotifier extends Notifier<Map<String, SendSessionState>> {
           sessionId: sessionId,
           state: (s) => s?.copyWith(
             status: SessionStatus.finishedWithErrors,
-            errorMessage: e.humanErrorMessage,
+            errorMessage: peerErrorMessage(e),
           ),
         );
         return;
@@ -586,8 +568,6 @@ class SendNotifier extends Notifier<Map<String, SendSessionState>> {
       _logger.warning('Could not remember the last mobile recipient', e, st);
     }
   }
-
-  final uriContent = UriContent();
 
   /// Sends a single file. Currently only used to retry a failed file.
   Future<void> sendFile({
@@ -828,15 +808,7 @@ class SendNotifier extends Notifier<Map<String, SendSessionState>> {
   /// Errors are only logged.
   Future<void> _notifyReceiverCancel(Device target, String remoteSessionId) async {
     try {
-      await ref
-          .read(httpProvider)
-          .pinnedTo(target.fingerprint)
-          .cancel(
-            protocol: target.getProtocolType(),
-            ip: target.ip!,
-            port: target.port,
-            sessionId: remoteSessionId,
-          );
+      await ref.read(httpProvider).pinnedTo(target).cancel(remoteSessionId);
     } catch (e) {
       _logger.warning('Error while canceling session', e);
     }

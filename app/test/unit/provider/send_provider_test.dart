@@ -16,6 +16,7 @@ import 'package:localsend_app/provider/selection/desktop_recipient_provider.dart
 import 'package:localsend_app/provider/selection/selected_sending_files_provider.dart';
 import 'package:localsend_app/provider/settings_provider.dart';
 import 'package:localsend_app/provider/tv_provider.dart';
+import 'package:localsend_app/service/transport/native_peer_transport.dart';
 import 'package:localsend_isolates/isolate.dart';
 import 'package:localsend_isolates/model/device.dart';
 import 'package:localsend_isolates/model/file_status.dart';
@@ -105,7 +106,7 @@ void main() {
       overrides: [
         persistenceProvider.overrideWithValue(MockPersistenceService()),
         settingsProvider.overrideWithNotifier((ref) => _TestSettingsService(MockPersistenceService())),
-        httpProvider.overrideWithBuilder((_) => _HttpClientCollection(client)),
+        httpProvider.overrideWithBuilder((_) => NativePeerTransport(_HttpClientCollection(client))),
         deviceFullInfoProvider.overrideWithBuilder((_) => _createDevice(fingerprint: 'self')),
         parentIsolateProvider.overrideWithReducer(
           notifier: (_) => IsolateController(initialState: ParentIsolateState.initial(_SyncState())),
@@ -159,7 +160,7 @@ void main() {
     final ref = RefenaContainer(
       overrides: [
         settingsProvider.overrideWithNotifier((ref) => _TestSettingsService(MockPersistenceService())),
-        httpProvider.overrideWithBuilder((_) => _HttpClientCollection(client)),
+        httpProvider.overrideWithBuilder((_) => NativePeerTransport(_HttpClientCollection(client))),
         deviceFullInfoProvider.overrideWithBuilder((_) => _createDevice(fingerprint: 'self')),
         parentIsolateProvider.overrideWithReducer(
           notifier: (_) => IsolateController(initialState: ParentIsolateState.initial(_SyncState())),
@@ -208,7 +209,7 @@ void main() {
       overrides: [
         tvProvider.overrideWithValue(false),
         settingsProvider.overrideWithNotifier((ref) => _TestSettingsService(MockPersistenceService())),
-        httpProvider.overrideWithBuilder((_) => _HttpClientCollection(client)),
+        httpProvider.overrideWithBuilder((_) => NativePeerTransport(_HttpClientCollection(client))),
         deviceFullInfoProvider.overrideWithBuilder((_) => _createDevice(fingerprint: 'self')),
         parentIsolateProvider.overrideWithReducer(
           notifier: (_) => IsolateController(initialState: ParentIsolateState.initial(_SyncState())),
@@ -251,7 +252,7 @@ void main() {
           overrides: [
             persistenceProvider.overrideWithValue(persistence),
             settingsProvider.overrideWithNotifier((ref) => _TestSettingsService(persistence)),
-            httpProvider.overrideWithBuilder((_) => _HttpClientCollection(client)),
+            httpProvider.overrideWithBuilder((_) => NativePeerTransport(_HttpClientCollection(client))),
             deviceFullInfoProvider.overrideWithBuilder((_) => _createDevice(fingerprint: 'self')),
             parentIsolateProvider.overrideWithReducer(
               notifier: (_) => IsolateController(initialState: ParentIsolateState.initial(_SyncState())),
@@ -327,7 +328,7 @@ void main() {
           tvProvider.overrideWithValue(false),
           persistenceProvider.overrideWithValue(persistence),
           settingsProvider.overrideWithNotifier((ref) => _TestSettingsService(persistence)),
-          httpProvider.overrideWithBuilder((_) => _HttpClientCollection(client)),
+          httpProvider.overrideWithBuilder((_) => NativePeerTransport(_HttpClientCollection(client))),
           deviceFullInfoProvider.overrideWithBuilder((_) => _createDevice(fingerprint: 'self')),
           parentIsolateProvider.overrideWithReducer(
             notifier: (_) => IsolateController(initialState: ParentIsolateState.initial(_SyncState())),
@@ -390,7 +391,7 @@ void main() {
         sendProvider.overrideWithNotifier((_) => SendNotifier(uploadIdleTimeout: const Duration(milliseconds: 20))),
         persistenceProvider.overrideWithValue(persistence),
         settingsProvider.overrideWithNotifier((ref) => _TestSettingsService(persistence)),
-        httpProvider.overrideWithBuilder((_) => _HttpClientCollection(client)),
+        httpProvider.overrideWithBuilder((_) => NativePeerTransport(_HttpClientCollection(client))),
         deviceFullInfoProvider.overrideWithBuilder((_) => _createDevice(fingerprint: 'self')),
         parentIsolateProvider.overrideWithReducer(
           notifier: (_) => IsolateController(initialState: ParentIsolateState.initial(_SyncState())),
@@ -434,7 +435,7 @@ void main() {
       final ref = RefenaContainer(
         overrides: [
           settingsProvider.overrideWithNotifier((ref) => _TestSettingsService(MockPersistenceService())),
-          httpProvider.overrideWithBuilder((_) => _HttpClientCollection(client)),
+          httpProvider.overrideWithBuilder((_) => NativePeerTransport(_HttpClientCollection(client))),
           deviceFullInfoProvider.overrideWithBuilder((_) => _createDevice(fingerprint: 'self')),
           parentIsolateProvider.overrideWithReducer(
             notifier: (_) => IsolateController(initialState: ParentIsolateState.initial(_SyncState())),

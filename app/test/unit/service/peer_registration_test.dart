@@ -5,8 +5,9 @@ import 'package:localsend_app/model/persistence/favorite_device.dart';
 import 'package:localsend_app/model/state/settings_state.dart';
 import 'package:localsend_app/provider/device_info_provider.dart';
 import 'package:localsend_app/provider/http_provider.dart';
+import 'package:localsend_app/provider/peer_registration_provider.dart';
 import 'package:localsend_app/provider/settings_provider.dart';
-import 'package:localsend_app/service/network/peer_registration.dart';
+import 'package:localsend_app/service/transport/native_peer_transport.dart';
 import 'package:localsend_isolates/model/device.dart';
 import 'package:localsend_isolates/rust/api/http.dart';
 import 'package:localsend_isolates/rust/api/model.dart' as rust;
@@ -66,7 +67,7 @@ ResultWithPublicKeyRegisterResponseDto response({String? certificate, String cla
 RefenaContainer _container(_Clients clients, {required bool https}) => RefenaContainer(
   overrides: [
     settingsProvider.overrideWithNotifier((_) => _SettingsService(MockPersistenceService(), https)),
-    httpProvider.overrideWithBuilder((_) => clients),
+    httpProvider.overrideWithBuilder((_) => NativePeerTransport(clients)),
     deviceFullInfoProvider.overrideWithBuilder((_) => Device.empty.copyWith(fingerprint: 'self', alias: 'origin')),
   ],
 );
