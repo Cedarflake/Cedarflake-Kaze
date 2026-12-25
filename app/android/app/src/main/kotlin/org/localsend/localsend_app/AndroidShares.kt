@@ -107,15 +107,19 @@ internal class AndroidShares {
 }
 
 @Suppress("DEPRECATION")
-private fun readShare(context: Context, intent: Intent): Map<String, Any?> {
+internal fun androidShareUris(intent: Intent): List<Uri> {
     val streams = if (intent.action == Intent.ACTION_SEND_MULTIPLE) {
         intent.getParcelableArrayListExtra<Uri>(Intent.EXTRA_STREAM).orEmpty()
     } else {
         listOfNotNull(intent.getParcelableExtra<Uri>(Intent.EXTRA_STREAM))
     }
-    val uris = streams.ifEmpty {
+    return streams.ifEmpty {
         intent.clipData?.let { clip -> (0 until clip.itemCount).mapNotNull { clip.getItemAt(it).uri } }.orEmpty()
     }.distinct()
+}
+
+private fun readShare(context: Context, intent: Intent): Map<String, Any?> {
+    val uris = androidShareUris(intent)
     val files = readSelectedFiles(context, uris)
     val text = intent.getCharSequenceExtra(Intent.EXTRA_TEXT)?.toString()
     return mapOf("text" to text, "files" to files, "skipped" to uris.size - files.size)

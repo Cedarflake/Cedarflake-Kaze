@@ -4,12 +4,15 @@ package org.localsend.localsend_app
 import android.annotation.SuppressLint
 import android.app.Activity
 import android.app.ActivityManager
+import android.app.UiModeManager
 import android.app.DownloadManager
 import android.content.ActivityNotFoundException
+import android.content.ClipData
 import android.content.ContentResolver
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.content.res.Configuration
 import android.database.Cursor
 import android.media.MediaScannerConnection
 import android.net.Uri
@@ -51,66 +54,199 @@ private const val SHARE_RETURN_TIMEOUT_MS = 1200L
 private const val PERMISSION_ACCESS_LOCAL_NETWORK = "android.permission.ACCESS_LOCAL_NETWORK"
 private const val API_LEVEL_ANDROID_17 = 37
 
-class MainActivity : FlutterActivity() {
+// Both hosts display a single Dart session. A host change must not restart
+// discovery, the selection provider, or an already running transfer.
+private object KazeEngineHost {
+    var engine: FlutterEngine? = null
+    var shares = AndroidShares()
+    var owner: MainActivity? = null
+    var eventChannelInstalled = false
+    var promoting = false
+    val retainedShareHosts = linkedSetOf<MainActivity>()
+
+    fun obtain(context: Context): FlutterEngine =
+        engine ?: FlutterEngine(context.applicationContext).also { engine = it }
+
+    fun release() {
+        shares.close()
+        engine?.destroy()
+        engine = null
+        shares = AndroidShares()
+        owner = null
+        eventChannelInstalled = false
+        promoting = false
+        retainedShareHosts.clear()
+    }
+}
+
+open class MainActivity : FlutterActivity() {
     private var pendingResult: MethodChannel.Result? = null
     private val pickerLocations = mutableMapOf<Int, Uri>()
     private var pendingPermissionResult: MethodChannel.Result? = null
     private var pendingShareReturn: MethodChannel.Result? = null
     private val shareReturnTimeout = Runnable { completeShareReturn() }
 
-    private val shares = AndroidShares()
-    private var shareOnlyTask = false
+    protected open val isShareHost = false
+    private val shares get() = KazeEngineHost.shares
+    private val grantedShareUris = linkedSetOf<Uri>()
+    private var detachedFromEngine = false
+    private var recreateRequested = false
+    private var shareSendRequested = false
+    private var closingShare = false
+    private var promotedEntry = false
 
-    // A share can arrive on the existing singleTask activity via onNewIntent.
-    // Flutter chooses its rendering surface only once, before the first frame.
+    override fun provideFlutterEngine(context: Context): FlutterEngine = KazeEngineHost.obtain(context)
+    override fun shouldDestroyEngineWithHost(): Boolean = false
     override fun getBackgroundMode(): BackgroundMode = BackgroundMode.transparent
 
+    private fun isShareIntent(intent: Intent) =
+        intent.action == Intent.ACTION_SEND || intent.action == Intent.ACTION_SEND_MULTIPLE
+
+    private fun isHistory(intent: Intent) = intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0
+
+    private fun acceptShare(intent: Intent): Boolean {
+        if (!isShareIntent(intent) || isHistory(intent)) return false
+        if (intent.flags and Intent.FLAG_GRANT_READ_URI_PERMISSION != 0) {
+            grantedShareUris.addAll(androidShareUris(intent).filter { it.scheme == ContentResolver.SCHEME_CONTENT })
+        }
+        return shares.accept(intent)
+    }
+
+    private fun cleanIntent() = Intent(this, javaClass).setAction(Intent.ACTION_MAIN)
+
     override fun onCreate(savedInstanceState: Bundle?) {
-        // Consume before Flutter attaches share_handler, which otherwise copies the
-        // streams to the cache and loses their origin and last modification time.
-        if (shares.accept(intent)) {
-            shareOnlyTask = shares.hasPending
-            intent = Intent(this, MainActivity::class.java).setAction(Intent.ACTION_MAIN)
+        val incoming = intent
+        val validShare = isShareHost && acceptShare(incoming)
+        if (isShareHost) {
+            // Never give the original URI intent to share_handler.
+            intent = cleanIntent()
+        } else if (isShareIntent(incoming) && !isHistory(incoming)) {
+            // Compatibility with a previously pinned explicit share target.
+            startActivity(Intent(incoming).setClass(this, ShareActivity::class.java)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_EXCLUDE_FROM_RECENTS))
+            intent = cleanIntent()
+        } else {
+            promotedEntry = KazeEngineHost.promoting
+            if (!promotedEntry && KazeEngineHost.engine != null) shares.openHome()
         }
         super.onCreate(savedInstanceState)
-        // A cold-start share task is excluded by the manifest before Overview
-        // can capture it. A normal launch or a promoted transfer re-enables it.
-        updateRecents()
+        if (isShareHost) {
+            if (ownsTransientTask()) {
+                if (Build.VERSION.SDK_INT >= 33) setRecentsScreenshotEnabled(false)
+                updateRecents()
+            }
+            if (!validShare && !isChangingConfigurations) finishTransientShare()
+            else if (validShare && (getSystemService(Context.UI_MODE_SERVICE) as UiModeManager).currentModeType == Configuration.UI_MODE_TYPE_TELEVISION) {
+                // The TV route uses the ordinary workspace, not a phone tray.
+                runCatching { launchWorkspace(allowPending = true) }.onFailure { Log.w("Kaze", "Could not open TV share workspace", it) }
+            }
+        } else {
+            updateRecents()
+        }
     }
 
     override fun onNewIntent(intent: Intent) {
-        // Do not keep a translucent share tray as a recent-task preview.
-        // Reopening Kaze or starting its transfer promotes it back to home.
-        val fromHistory = intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0
-        if (fromHistory && shareOnlyTask) {
-            // A vendor launcher may retain an outdated card after exclusion.
-            // Selecting such a card opens the workspace, not the external tray.
-            shareOnlyTask = false
-            shares.openHome()
-            updateRecents()
-            super.onNewIntent(Intent(this, MainActivity::class.java).setAction(Intent.ACTION_MAIN))
-            return
-        }
-        if (shares.accept(intent)) {
-            if (!fromHistory) {
-                shareOnlyTask = true
-                updateRecents()
+        if (isShareHost) {
+            if (acceptShare(intent)) {
+                // Keep a committed send reserved until its grants reach home.
+            } else if (isHistory(intent) && !shareSendRequested) {
+                shares.openHome()
+                finishTransientShare()
             }
             return
         }
-        if (intent.action == Intent.ACTION_MAIN &&
-            intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY == 0 &&
-            (intent.hasCategory(Intent.CATEGORY_LAUNCHER) || intent.hasCategory(Intent.CATEGORY_LEANBACK_LAUNCHER))
-        ) {
-            shareOnlyTask = false
-            shares.openHome()
-            updateRecents()
+        if (isShareIntent(intent) && !isHistory(intent)) {
+            startActivity(Intent(intent).setClass(this, ShareActivity::class.java)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_EXCLUDE_FROM_RECENTS))
+            return
         }
+        promotedEntry = KazeEngineHost.promoting
+        if (!promotedEntry && (intent.action == Intent.ACTION_MAIN || isHistory(intent))) shares.openHome()
         super.onNewIntent(intent)
+        if (detachedFromEngine) reattachWorkspace()
+        else if (promotedEntry) completePromotion()
     }
 
-    // Keep the engine and URI grants alive for transfers even after the sheet
-    // returns to the gallery. Opening Kaze normally reuses this singleTask.
+    private fun reattachWorkspace() {
+        if (recreateRequested || isFinishing) return
+        recreateRequested = true
+        recreate()
+    }
+
+    // A source application can own the task even when its original Activity
+    // has finished. Verify the root identity before removing any task.
+    @Suppress("DEPRECATION")
+    private fun ownsTransientTask(): Boolean {
+        if (!isShareHost || !isTaskRoot) return false
+        return runCatching {
+            val manager = getSystemService(Context.ACTIVITY_SERVICE) as ActivityManager
+            manager.appTasks.any { task ->
+                val info = task.taskInfo ?: return@any false
+                val id = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) info.taskId else info.id
+                id == taskId && info.baseIntent.component?.packageName == packageName
+            }
+        }.getOrDefault(false)
+    }
+
+    private fun finishTransientShare() {
+        if (!isShareHost || closingShare || isFinishing) return
+        closingShare = true
+        if (ownsTransientTask()) finishAndRemoveTask() else finish()
+    }
+
+    private fun promoteShare(result: MethodChannel.Result) {
+        if (!isShareHost) {
+            shares.promoteToHome()
+            result.success(null)
+            return
+        }
+        if (shares.hasPending) {
+            result.success(null)
+            return
+        }
+        try {
+            launchWorkspace()
+            result.success(null)
+        } catch (e: RuntimeException) {
+            result.error("SHARE_PROMOTION_FAILED", e.message, null)
+        }
+    }
+
+    private fun launchWorkspace(allowPending: Boolean = false) {
+        check(allowPending || !shares.hasPending)
+        // Forward the original temporary read grants to the ordinary task
+        // before removing the share Activity that owns them.
+        val launch = Intent(this, MainActivity::class.java)
+            .setAction(Intent.ACTION_MAIN)
+            .addCategory(Intent.CATEGORY_LAUNCHER)
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+        val uris = (grantedShareUris + KazeEngineHost.retainedShareHosts.flatMap { it.grantedShareUris }).distinct()
+        if (uris.isNotEmpty()) {
+            val clip = ClipData.newRawUri("Kaze shared files", uris.first())
+            for (uri in uris.drop(1)) clip.addItem(ClipData.Item(uri))
+            launch.clipData = clip
+            launch.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        }
+        KazeEngineHost.promoting = true
+        try {
+            startActivity(launch)
+            shares.promoteToHome()
+            // The new workspace's engine attachment removes this host only
+            // after it has received the forwarded URI grants.
+        } catch (e: RuntimeException) {
+            KazeEngineHost.promoting = false
+            throw e
+        }
+    }
+
+    private fun completePromotion() {
+        KazeEngineHost.promoting = false
+        val retained = KazeEngineHost.retainedShareHosts.toList()
+        KazeEngineHost.retainedShareHosts.clear()
+        retained.forEach { it.finishTransientShare() }
+    }
+
+    // Only affect a Kaze-owned root task. Do not exclude the gallery task.
     @Suppress("DEPRECATION")
     private fun updateRecents() {
         try {
@@ -119,7 +255,7 @@ class MainActivity : FlutterActivity() {
                 val info = task.taskInfo ?: continue
                 val id = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) info.taskId else info.id
                 if (id != taskId) continue
-                task.setExcludeFromRecents(shareOnlyTask)
+                task.setExcludeFromRecents(isShareHost)
                 return
             }
         } catch (error: RuntimeException) {
@@ -135,34 +271,64 @@ class MainActivity : FlutterActivity() {
         result.success(null)
     }
 
-    override fun onWindowFocusChanged(hasFocus: Boolean) {
-        super.onWindowFocusChanged(hasFocus)
-        if (!hasFocus && shareOnlyTask) updateRecents()
-    }
-
-    override fun onPause() {
-        // Reassert exclusion before Overview can take a task snapshot.
-        if (shareOnlyTask) updateRecents()
-        super.onPause()
+    override fun onUserLeaveHint() {
+        super.onUserLeaveHint()
+        // Android may deliberately show the foremost excluded task in Overview.
+        // Remove an unsent temporary share host when the user leaves it.
+        if (isShareHost && KazeEngineHost.owner === this && !shareSendRequested && !KazeEngineHost.promoting && !closingShare) {
+            shares.openHome()
+            finishTransientShare()
+        }
     }
 
     override fun onStop() {
-        if (shareOnlyTask) updateRecents()
         super.onStop()
         completeShareReturn()
+        // Some launchers do not deliver onUserLeaveHint for Overview.
+        // Once a share-only window is no longer visible, it can be discarded.
+        if (isShareHost && KazeEngineHost.owner === this && !shareSendRequested &&
+            !KazeEngineHost.promoting && !closingShare && pendingResult == null && pendingPermissionResult == null
+        ) {
+            shares.openHome()
+            finishTransientShare()
+        }
     }
 
     override fun onResume() {
         super.onResume()
-        updateRecents()
-        // The task can be brought back before it reaches onStop.
+        if (!isShareHost) {
+            if (detachedFromEngine) {
+                if (!promotedEntry && !KazeEngineHost.promoting) shares.openHome()
+                reattachWorkspace()
+            } else {
+                updateRecents()
+            }
+        } else if (detachedFromEngine) {
+            if (this in KazeEngineHost.retainedShareHosts) {
+                // A user selected an old transient window with an in-flight
+                // grant. Hand it to the workspace instead of revoking it.
+                shares.openHome()
+                runCatching { launchWorkspace(allowPending = true) }.onFailure { Log.w("Kaze", "Could not restore share workspace", it) }
+            } else {
+                finishTransientShare()
+            }
+        }
         completeShareReturn()
+    }
+
+    override fun detachFromFlutterEngine() {
+        detachedFromEngine = true
+        super.detachFromFlutterEngine()
     }
 
     override fun onDestroy() {
         completeShareReturn()
-        shares.close()
+        val wasOwner = KazeEngineHost.owner === this
+        val release = wasOwner && !isShareHost && isFinishing && !isChangingConfigurations && !KazeEngineHost.promoting && KazeEngineHost.retainedShareHosts.isEmpty()
         super.onDestroy()
+        KazeEngineHost.retainedShareHosts.remove(this)
+        if (wasOwner && KazeEngineHost.owner === this) KazeEngineHost.owner = null
+        if (release) KazeEngineHost.release()
     }
 
     // Overriding the static methods we need from the Java class, as described
@@ -179,12 +345,39 @@ class MainActivity : FlutterActivity() {
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
-        EventChannel(flutterEngine.dartExecutor.binaryMessenger, "$CHANNEL/shares")
-            .setStreamHandler(shares.handler(applicationContext))
-        registerContentThumbnails(flutterEngine.dartExecutor.binaryMessenger, "$CHANNEL/thumbnails", applicationContext.contentResolver)
-        registerDocumentReader(flutterEngine.dartExecutor.binaryMessenger, "$CHANNEL/documents", applicationContext)
-        if (Build.VERSION.SDK_INT >= 29) {
-            registerMediaStore(flutterEngine.dartExecutor.binaryMessenger, "$CHANNEL/media", contentResolver, packageName)
+        val previous = KazeEngineHost.owner
+        KazeEngineHost.owner = this
+        detachedFromEngine = false
+        if (!KazeEngineHost.eventChannelInstalled) {
+            EventChannel(flutterEngine.dartExecutor.binaryMessenger, "$CHANNEL/shares")
+                .setStreamHandler(shares.handler(applicationContext))
+            registerContentThumbnails(flutterEngine.dartExecutor.binaryMessenger, "$CHANNEL/thumbnails", applicationContext.contentResolver)
+            registerDocumentReader(flutterEngine.dartExecutor.binaryMessenger, "$CHANNEL/documents", applicationContext)
+            if (Build.VERSION.SDK_INT >= 29) {
+                registerMediaStore(flutterEngine.dartExecutor.binaryMessenger, "$CHANNEL/media", applicationContext.contentResolver, packageName)
+            }
+            KazeEngineHost.eventChannelInstalled = true
+        }
+        if (!isShareHost) {
+            val priorShare = previous?.takeIf { it !== this && it.isShareHost }
+            if (KazeEngineHost.promoting) {
+                // The Activity has received the Intent's temporary grants.
+                priorShare?.finishTransientShare()
+                completePromotion()
+            } else {
+                if (priorShare?.shareSendRequested == true) KazeEngineHost.retainedShareHosts.add(priorShare)
+                else priorShare?.finishTransientShare()
+                if (KazeEngineHost.retainedShareHosts.isNotEmpty()) {
+                    // A launcher/Overview entry raced the normal promotion.
+                    // Forward grants before finishing any committed share.
+                    runCatching { launchWorkspace(allowPending = true) }.onFailure { Log.w("Kaze", "Could not hand over share grants", it) }
+                }
+            }
+        } else if (previous !== this && previous?.isShareHost == true) {
+            // A replaced unsent tray can close immediately. A send in flight
+            // retains its granting Activity until home has the permission.
+            if (previous.shareSendRequested) KazeEngineHost.retainedShareHosts.add(previous)
+            else previous.finishTransientShare()
         }
         MethodChannel(
             flutterEngine.dartExecutor.binaryMessenger,
@@ -192,24 +385,33 @@ class MainActivity : FlutterActivity() {
         ).setMethodCallHandler { call, result ->
             when (call.method) {
                 "hasPendingShare" -> result.success(shares.hasPending)
-                "promoteFromShare" -> {
-                    shares.promoteToHome()
-                    shareOnlyTask = shares.hasPending
-                    updateRecents()
+                "beginShareSend" -> {
+                    val allowed = isShareHost && !closingShare && !isFinishing
+                    if (allowed) shareSendRequested = true
+                    result.success(allowed)
+                }
+                "endShareSend" -> {
+                    if (isShareHost) shareSendRequested = false
                     result.success(null)
                 }
+                "promoteFromShare" -> promoteShare(result)
                 "backgroundTransfer" -> {
                     if (lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)) moveTaskToBack(true)
                     result.success(null)
                 }
                 "returnFromShare" -> {
-                    if (shares.canReturnToSource && pendingShareReturn == null &&
-                        lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED) && moveTaskToBack(true)
-                    ) {
+                    if (isShareHost && !closingShare && pendingShareReturn == null) {
                         pendingShareReturn = result
-                        // A secondary display may keep the activity resumed after
-                        // the task moves back. Don't leave that window transparent.
                         window.decorView.postDelayed(shareReturnTimeout, SHARE_RETURN_TIMEOUT_MS)
+                        if (shareSendRequested) {
+                            // Dismissing the UI just after Send must not revoke
+                            // the granted URI while the transfer is being created.
+                            pendingShareReturn = null
+                            window.decorView.removeCallbacks(shareReturnTimeout)
+                            promoteShare(result)
+                        } else {
+                            finishTransientShare()
+                        }
                     } else {
                         result.success(null)
                     }

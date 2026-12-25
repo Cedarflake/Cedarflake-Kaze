@@ -35,15 +35,30 @@ class _SharePanelState extends State<_SharePanel> {
       _targetCount = _targets.value.length;
     });
     final android = Theme.of(context).platform == TargetPlatform.android;
-    await sendBatch(
-      context,
-      files,
-      _targets.value,
-      background: !android,
-      onCreated: _sessions.add,
-      onDelivered: _delivered.add,
-    );
-    if (mounted) setState(() => _sending = false);
+    if (android && !await AndroidShare.beginSend()) {
+      if (mounted) {
+        setState(() => _sending = false);
+        context.showSnackBar(t.general.error);
+      }
+      return;
+    }
+    if (!mounted || !identical(context.read(homePageControllerProvider).sharedFiles, widget.files)) {
+      if (android) await AndroidShare.endSend();
+      return;
+    }
+    try {
+      await sendBatch(
+        context,
+        files,
+        _targets.value,
+        background: !android,
+        onCreated: _sessions.add,
+        onDelivered: _delivered.add,
+      );
+    } finally {
+      if (android && _sessions.isEmpty) await AndroidShare.endSend();
+      if (mounted) setState(() => _sending = false);
+    }
   }
 
   bool _accepted(Map<String, SendSessionState> sessions) =>

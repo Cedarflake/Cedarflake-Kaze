@@ -103,7 +103,25 @@ class AndroidShare implements AndroidShareEvent {
     );
   }
 
-  /// Convert the current share-only task into the ordinary Kaze workspace.
+  /// Prevent a user-leave event from discarding URIs once a send is committed.
+  static Future<bool> beginSend() async {
+    try {
+      return await _methodChannel.invokeMethod<bool>('beginShareSend') ?? true;
+    } on Exception catch (e) {
+      _logger.warning('Could not reserve the share host for sending', e);
+      return false;
+    }
+  }
+
+  static Future<void> endSend() async {
+    try {
+      await _methodChannel.invokeMethod<void>('endShareSend');
+    } on Exception catch (e) {
+      _logger.warning('Could not release the share host', e);
+    }
+  }
+
+  /// Move the current share host into the ordinary Kaze workspace.
   static Future<void> promoteToHome() async {
     try {
       await _methodChannel.invokeMethod<void>('promoteFromShare');

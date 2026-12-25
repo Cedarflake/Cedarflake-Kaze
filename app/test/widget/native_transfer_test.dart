@@ -3207,6 +3207,10 @@ void main() {
   });
 
   testWidgets('a large Android share stays scrollable and selectable while thumbnails are pending', (tester) async {
+    const shareChannel = MethodChannel('org.localsend.localsend_app/localsend');
+    final shareMessenger = tester.binding.defaultBinaryMessenger;
+    shareMessenger.setMockMethodCallHandler(shareChannel, (call) async => call.method == 'beginShareSend' ? true : null);
+    addTearDown(() => shareMessenger.setMockMethodCallHandler(shareChannel, null));
     tester.view.devicePixelRatio = 1;
     tester.view.physicalSize = const Size(390, 844);
     addTearDown(tester.view.reset);
@@ -3276,6 +3280,10 @@ void main() {
   });
 
   testWidgets('sharing sends only checked items to both targets and stays visible on refusal', (tester) async {
+    const shareChannel = MethodChannel('org.localsend.localsend_app/localsend');
+    final messenger = tester.binding.defaultBinaryMessenger;
+    messenger.setMockMethodCallHandler(shareChannel, (call) async => call.method == 'beginShareSend' ? true : null);
+    addTearDown(() => messenger.setMockMethodCallHandler(shareChannel, null));
     tester.view.devicePixelRatio = 1;
     tester.view.physicalSize = const Size(390, 844);
     addTearDown(tester.view.reset);
@@ -3345,6 +3353,34 @@ void main() {
     expect(find.text('draft'), findsOneWidget);
   });
 
+  testWidgets('a share host that has already closed cannot start sending', (tester) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(390, 844);
+    addTearDown(tester.view.reset);
+    const channel = MethodChannel('org.localsend.localsend_app/localsend');
+    final calls = <String>[];
+    final messenger = tester.binding.defaultBinaryMessenger;
+    messenger.setMockMethodCallHandler(channel, (call) async {
+      calls.add(call.method);
+      return call.method == 'beginShareSend' ? false : null;
+    });
+    addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
+    final sender = _PhoneSender();
+    await tester.pumpWidget(workspaceFixture(TargetPlatform.android, [], liveSelection: true, sender: sender));
+    await tester.pumpAndSettle();
+    final ref = tester.element(find.byType(TransferWorkspace)).ref;
+    await ref.global.dispatchAsync(HandleAndroidShareAction(AndroidShare.fromMap({'text': 'hello', 'files': [], 'skipped': 0})));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(_peer.alias));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(t.sendTab.sendTo(device: _peer.alias)));
+    await tester.pumpAndSettle();
+    expect(calls, ['beginShareSend']);
+    expect(sender.batches, isEmpty);
+    expect(ref.read(homePageControllerProvider).sharedFiles, isNotNull);
+    expect(find.byType(BottomSheet), findsOneWidget);
+  });
+
   testWidgets('a sent Android share opens the transfer workspace and Back preserves the active transfer', (tester) async {
     tester.view.devicePixelRatio = 1;
     tester.view.physicalSize = const Size(390, 844);
@@ -3365,7 +3401,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text(t.sendTab.sendTo(device: _peer.alias)));
     await tester.pumpAndSettle();
-    expect(calls, ['promoteFromShare']);
+    expect(calls, ['beginShareSend', 'promoteFromShare']);
     expect(find.byType(BottomSheet), findsNothing);
     expect(find.byType(TransferAppBar), findsOneWidget);
     expect(ref.read(homePageControllerProvider).sharedFiles, isNull);
@@ -3374,7 +3410,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.binding.handlePopRoute();
     await tester.pumpAndSettle();
-    expect(calls, ['promoteFromShare', 'backgroundTransfer']);
+    expect(calls, ['beginShareSend', 'promoteFromShare', 'backgroundTransfer']);
     ref.redux(homePageControllerProvider).dispatch(ChangeTabAction(HomeTab.settings));
     await tester.pumpAndSettle();
     await handleAndroidShareEvent(ref, AndroidShareSignal.home);
@@ -3420,7 +3456,7 @@ void main() {
     await tester.tap(find.text(t.sendTab.sendTo(device: _peer.alias)));
     sender.respond('peer', SessionStatus.finished);
     await tester.pumpAndSettle();
-    expect(calls, ['promoteFromShare']);
+    expect(calls, ['beginShareSend', 'promoteFromShare']);
     expect(find.byType(BottomSheet), findsNothing);
     expect(find.byType(TransferAppBar), findsOneWidget);
     expect(ref.read(homePageControllerProvider).sharedFiles, isNull);
