@@ -73,7 +73,11 @@ void main() {
         );
     addTearDown(() => connector.isolate.kill());
 
-    void send(BaseHttpServerTask task) => connector.sendToIsolate(SendToIsolateData(syncState: null, data: IsolateTask(data: task)));
+    int send(BaseHttpServerTask task) {
+      final envelope = IsolateTask<BaseHttpServerTask>(data: task);
+      connector.sendToIsolate(SendToIsolateData(syncState: null, data: envelope));
+      return envelope.id;
+    }
 
     var autoAccept = false;
     HttpServerPrepareUploadDecisionTask accept(HttpServerPrepareUploadEvent event, {String? name, bool saveToGallery = false, String? destination}) =>
@@ -91,8 +95,10 @@ void main() {
           ),
         );
     final messages = <HttpServerEvent>[];
+    final results = <IsolateTaskStreamResult<HttpServerEvent>>[];
     final errors = <Object>[];
     final subscription = connector.receiveFromIsolate.listen((result) {
+      results.add(result);
       final event = result.data;
       if (result.error != null) errors.add(result.error!);
       if (event == null) return;
@@ -110,32 +116,31 @@ void main() {
       return messages.whereType<T>().firstWhere(predicate);
     }
 
-    send(
-      HttpServerStartTask(
-        pin: null,
-        verifyChecksums: true,
-        showToken: null,
-        web: const WebParams(
-          mode: WebMode.disabled(),
-          i18N: WebI18n(
-            waiting: '',
-            enterPin: '',
-            invalidPin: '',
-            tooManyAttempts: '',
-            rejected: '',
-            uploadRejected: '',
-            busy: '',
-            files: '',
-            fileName: '',
-            size: '',
-            dropHint: '',
-          ),
-          pages: WebPages(),
+    HttpServerStartTask startTask() => HttpServerStartTask(
+      pin: null,
+      verifyChecksums: true,
+      showToken: null,
+      web: const WebParams(
+        mode: WebMode.disabled(),
+        i18N: WebI18n(
+          waiting: '',
+          enterPin: '',
+          invalidPin: '',
+          tooManyAttempts: '',
+          rejected: '',
+          uploadRejected: '',
+          busy: '',
+          files: '',
+          fileName: '',
+          size: '',
+          dropHint: '',
         ),
+        pages: WebPages(),
       ),
     );
+    final firstGeneration = send(startTask());
     await received<HttpServerStartedEvent>((_) => true);
-    addTearDown(() async {
+    Future<void> stopWorker() async {
       final stopTask = IsolateTask<BaseHttpServerTask>(data: HttpServerStopTask());
       await connector
           .convertResponseToStream(
@@ -144,7 +149,9 @@ void main() {
           )
           .drain<void>()
           .timeout(const Duration(seconds: 10));
-    });
+    }
+
+    addTearDown(stopWorker);
 
     final client = HttpClient();
     addTearDown(() => client.close(force: true));
@@ -371,5 +378,31 @@ void main() {
     expect(afterFailure.receipt?.localBatchId, 'batch-$afterFailureId');
     expect(File(afterFailure.path!).readAsStringSync(), 'safe');
     expect(stagedFiles().single.readAsStringSync(), 'abc');
+
+    // Stop the actual child and restart on the same port. The previous
+    // listener task must finish and never consume or emit a new generation's
+    // request/receipt. Retained granted work is not part of stop cleanup.
+    await stopWorker();
+    await until(() => results.any((event) => event.id == firstGeneration && event.done), 'Old native listener task did not finish');
+    final newGeneration = send(startTask());
+    await until(
+      () => results.any((event) => event.id == newGeneration && event.data is HttpServerStartedEvent),
+      'Replacement server did not start on the same port',
+    );
+    final (newId, newTokens) = await prepare({'after-restart': ('after-restart.bin', 4, null)});
+    expect(await upload(newId, 'after-restart', newTokens, 'new!'), 200);
+    final newReceipt = await received<HttpServerFileUploadResultEvent>((e) => e.sessionId == newId);
+    expect(newReceipt.receipt?.localBatchId, 'batch-$newId');
+    expect(File(newReceipt.path!).readAsStringSync(), 'new!');
+    expect(results.singleWhere((event) => identical(event.data, newReceipt)).id, newGeneration);
+    expect(
+      results
+          .where((event) => event.id == firstGeneration && event.data is HttpServerFileUploadResultEvent)
+          .map((event) => (event.data as HttpServerFileUploadResultEvent).sessionId),
+      isNot(contains(newId)),
+    );
+    expect(stagedFiles().single.readAsStringSync(), 'abc');
+    expect(existing.readAsStringSync(), 'previous');
+    expect(finished.readAsStringSync(), 'keep');
   });
 }

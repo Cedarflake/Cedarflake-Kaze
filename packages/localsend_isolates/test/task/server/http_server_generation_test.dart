@@ -1,0 +1,213 @@
+/// Real native DLL tests of stop/event-stream/old grant handle ownership.
+/// The only network endpoint is loopback with a freshly generated TLS pin.
+@Timeout(Duration(minutes: 2))
+library;
+
+import 'dart:async';
+import 'dart:io';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:localsend_isolates/rust/api/cancel.dart';
+import 'package:localsend_isolates/rust/api/crypto.dart';
+import 'package:localsend_isolates/rust/api/http.dart';
+import 'package:localsend_isolates/rust/api/model.dart';
+import 'package:localsend_isolates/rust/api/server.dart';
+import 'package:localsend_isolates/src/task/server/http_server.dart';
+import 'package:localsend_isolates/util/rust_init.dart';
+import 'package:path/path.dart' as p;
+
+const _web = WebParams(
+  mode: WebMode.disabled(),
+  i18N: WebI18n(
+    waiting: '',
+    enterPin: '',
+    invalidPin: '',
+    tooManyAttempts: '',
+    rejected: '',
+    uploadRejected: '',
+    busy: '',
+    files: '',
+    fileName: '',
+    size: '',
+    dropHint: '',
+  ),
+  pages: WebPages(),
+);
+
+Future<int> _unusedPort() async {
+  final socket = await ServerSocket.bind(InternetAddress.loopbackIPv4, 0);
+  final port = socket.port;
+  await socket.close();
+  return port;
+}
+
+Future<T> _next<T extends RsServerEvent>(StreamIterator<RsServerEvent> iterator) async {
+  while (await iterator.moveNext().timeout(const Duration(seconds: 5))) {
+    if (iterator.current case final T value) return value;
+  }
+  throw StateError('Expected $T before event stream ended');
+}
+
+void main() {
+  final libraryDirectory = Platform.environment['FRB_DART_LOAD_EXTERNAL_LIBRARY_NATIVE_LIB_DIR'];
+  final libraryName = Platform.isWindows
+      ? 'rust_lib_localsend_app.dll'
+      : Platform.isLinux
+      ? 'librust_lib_localsend_app.so'
+      : 'librust_lib_localsend_app.dylib';
+  final library = libraryDirectory == null ? null : File(p.join(libraryDirectory, libraryName));
+  final hasLibrary = library?.existsSync() == true;
+  setUpAll(() async {
+    if (hasLibrary) await initRustLib(nativeLibraryPath: library!.path);
+  });
+
+  test('idle native TLS stop closes its own event stream, not only its port', () async {
+    final identity = await generateSecurityContext();
+    final port = await _unusedPort();
+    final service = HttpServerService();
+    final events = await service.start(
+      port: port,
+      tls: TlsConfig(cert: identity.certificate, privateKey: identity.privateKey),
+      alias: 'idle-fixture',
+      version: '2.2',
+      deviceModel: null,
+      deviceType: null,
+      fingerprint: identity.certificateHash,
+      pin: null,
+      verifyChecksums: false,
+      web: _web,
+      showToken: null,
+    );
+    final finished = Completer<void>();
+    final subscription = events.listen((_) {}, onDone: finished.complete);
+    addTearDown(() => subscription.cancel().timeout(const Duration(seconds: 1), onTimeout: () {}));
+    addTearDown(service.stop);
+    await service.stop();
+    expect(service.running, isFalse);
+    await finished.future.timeout(const Duration(seconds: 2));
+  }, skip: !hasLibrary);
+
+  test('TLS verified grant from A can be acknowledged on A after stop and B starts on the same port', () async {
+    final receiver = await generateSecurityContext();
+    final sender = await generateSecurityContext();
+    final port = await _unusedPort();
+    final directory = await Directory.systemTemp.createTemp('native-generation-fixture-');
+    final source = File(p.join(directory.path, 'source.bin'));
+    final destinationA = File(p.join(directory.path, 'target-a.bin'));
+    final destinationB = File(p.join(directory.path, 'target-b.bin'));
+    await source.writeAsBytes([42]);
+    await destinationA.create();
+    await destinationB.create();
+    addTearDown(() async {
+      for (final file in [source, destinationA, destinationB]) {
+        if (await file.exists()) await file.delete();
+      }
+      await directory.delete();
+    });
+
+    final client = createClient(
+      privateKey: sender.privateKey,
+      cert: sender.certificate,
+      version: LsHttpClientVersion.v2,
+      expectedFingerprint: receiver.certificateHash,
+    );
+    final a = HttpServerService();
+    final b = HttpServerService();
+
+    Future<StreamIterator<RsServerEvent>> start(HttpServerService service, String alias) async {
+      final events = StreamIterator(
+        await service.start(
+          port: port,
+          tls: TlsConfig(cert: receiver.certificate, privateKey: receiver.privateKey),
+          alias: alias,
+          version: '2.2',
+          deviceModel: null,
+          deviceType: null,
+          fingerprint: receiver.certificateHash,
+          pin: null,
+          verifyChecksums: false,
+          web: _web,
+          showToken: null,
+        ),
+      );
+      addTearDown(() => events.cancel().timeout(const Duration(seconds: 1), onTimeout: () {}));
+      addTearDown(service.stop);
+      return events;
+    }
+
+    Future<(RsServerEvent_FileUpload, Future<List<RsUploadEvent>>)> grant(
+      HttpServerService service,
+      StreamIterator<RsServerEvent> events,
+      File destination,
+    ) async {
+      final prepared = client.prepareUpload(
+        protocol: ProtocolType.https,
+        ip: '127.0.0.1',
+        port: port,
+        payload: PrepareUploadRequestDto(
+          info: RegisterDto(
+            alias: 'sender',
+            version: '2.2',
+            token: sender.certificateHash,
+            port: 53317,
+            protocol: ProtocolType.https,
+            hasWebInterface: false,
+          ),
+          files: {'file': FileDto(id: 'file', fileName: 'fixture.bin', size: BigInt.one, fileType: 'application/octet-stream')},
+        ),
+        cancelToken: createCancellationToken(),
+      );
+      final request = await _next<RsServerEvent_PrepareUpload>(events);
+      await service.respondPrepareUpload(sessionId: request.sessionId, acceptedFileIds: ['file']);
+      final response = await prepared.timeout(const Duration(seconds: 5));
+      expect(response.statusCode, 200);
+      final result = client
+          .upload(
+            protocol: ProtocolType.https,
+            ip: '127.0.0.1',
+            port: port,
+            sessionId: response.response!.sessionId,
+            fileId: 'file',
+            token: response.response!.files['file']!,
+            path: source.path,
+            contentLength: BigInt.one,
+            cancelToken: createCancellationToken(),
+          )
+          .toList();
+      final upload = await _next<RsServerEvent_FileUpload>(events);
+      await service
+          .respondFileUpload(
+            sessionId: upload.sessionId,
+            fileId: upload.fileId,
+            attemptId: upload.attemptId,
+            path: destination.path,
+            fileDescriptor: null,
+            fileSize: 1,
+          )
+          .drain<void>()
+          .timeout(const Duration(seconds: 5)); // irrevocable publication grant
+      expect(await destination.readAsBytes(), [42]);
+      return (upload, result);
+    }
+
+    final aEvents = await start(a, 'A');
+    final (aGrant, aSenderResult) = await grant(a, aEvents, destinationA);
+    await a.stop().timeout(const Duration(seconds: 5));
+    final bEvents = await start(b, 'B');
+    await a.stop(); // old idempotent stop cannot release B's port
+    // Stop dropped the old network socket, not the detached, validated
+    // native publication attempt or its exact acknowledgement capability.
+    await a.ackFilePublication(sessionId: aGrant.sessionId, fileId: aGrant.fileId, attemptId: aGrant.attemptId, error: null);
+    await expectLater(
+      a.ackFilePublication(sessionId: aGrant.sessionId, fileId: aGrant.fileId, attemptId: aGrant.attemptId, error: null),
+      throwsA(anything),
+    );
+    await aSenderResult.timeout(const Duration(seconds: 5));
+    final (bGrant, bSenderResult) = await grant(b, bEvents, destinationB);
+    expect(bGrant.sessionId, isNot(aGrant.sessionId));
+    await b.ackFilePublication(sessionId: bGrant.sessionId, fileId: bGrant.fileId, attemptId: bGrant.attemptId, error: null);
+    expect((await bSenderResult.timeout(const Duration(seconds: 5))).whereType<RsUploadEvent_Failed>(), isEmpty);
+    expect(await destinationA.readAsBytes(), [42]);
+    expect(await destinationB.readAsBytes(), [42]);
+  }, skip: !hasLibrary);
+}

@@ -3,17 +3,16 @@ import 'package:localsend_isolates/constants.dart';
 import 'package:localsend_isolates/model/dto/multicast_dto.dart';
 import 'package:localsend_isolates/rust/api/server.dart';
 import 'package:localsend_isolates/src/isolate/child/main.dart';
-import 'package:localsend_isolates/src/isolate/child/server/receive_session_coordinator.dart';
 import 'package:localsend_isolates/src/isolate/child/server/server_event_projection.dart';
+import 'package:localsend_isolates/src/isolate/child/server/server_generation_owner.dart';
 import 'package:localsend_isolates/src/isolate/child/sync_provider.dart';
 import 'package:localsend_isolates/src/isolate/dto/http_server_contract.dart';
 import 'package:localsend_isolates/src/isolate/dto/send_to_isolate_data.dart';
-import 'package:localsend_isolates/src/task/server/http_server.dart';
 import 'package:localsend_isolates/util/rust.dart';
 import 'package:refena_flutter/refena_flutter.dart';
 import 'package:typed_isolates/typed_isolates.dart';
 
-final _receiveSessionCoordinatorProvider = Provider((ref) => ReceiveSessionCoordinator(ref.read(httpServerProvider)));
+final _serverGenerationOwnerProvider = Provider((_) => ServerGenerationOwner());
 
 Future<void> setupHttpServerIsolate(
   Stream<SendToIsolateData<IsolateTask<BaseHttpServerTask>>> receiveFromMain,
@@ -36,28 +35,29 @@ Future<void> setupHttpServerIsolate(
       switch (task.data) {
         case HttpServerStartTask startTask:
           final syncState = ref.read(syncProvider);
-          final Stream<RsServerEvent> events;
+          final owner = ref.read(_serverGenerationOwnerProvider);
+          final ServerWorkerGeneration generation;
           try {
-            events = await ref
-                .read(httpServerProvider)
-                .start(
-                  port: syncState.port,
-                  tls: syncState.protocol == ProtocolType.https
-                      ? TlsConfig(
-                          cert: syncState.securityContext.certificate,
-                          privateKey: syncState.securityContext.privateKey,
-                        )
-                      : null,
-                  alias: syncState.alias,
-                  version: protocolVersion,
-                  deviceModel: syncState.deviceInfo.deviceModel,
-                  deviceType: syncState.deviceInfo.deviceType.toRust(),
-                  fingerprint: syncState.securityContext.certificateHash,
-                  pin: startTask.pin,
-                  verifyChecksums: startTask.verifyChecksums,
-                  web: startTask.web,
-                  showToken: startTask.showToken,
-                );
+            generation = await owner.start(
+              (server) => server.start(
+                port: syncState.port,
+                tls: syncState.protocol == ProtocolType.https
+                    ? TlsConfig(
+                        cert: syncState.securityContext.certificate,
+                        privateKey: syncState.securityContext.privateKey,
+                      )
+                    : null,
+                alias: syncState.alias,
+                version: protocolVersion,
+                deviceModel: syncState.deviceInfo.deviceModel,
+                deviceType: syncState.deviceInfo.deviceType.toRust(),
+                fingerprint: syncState.securityContext.certificateHash,
+                pin: startTask.pin,
+                verifyChecksums: startTask.verifyChecksums,
+                web: startTask.web,
+                showToken: startTask.showToken,
+              ),
+            );
           } catch (e) {
             // Starting failed (e.g. the port is already in use).
             // The error must be sendable across the isolate boundary.
@@ -87,8 +87,8 @@ Future<void> setupHttpServerIsolate(
           }
 
           try {
-            await for (final event in events) {
-              final receive = ref.read(_receiveSessionCoordinatorProvider);
+            await for (final event in generation.events) {
+              final receive = generation.receive;
               switch (event) {
                 case RsServerEvent_Register():
                   emit(projectServerEvent(event));
@@ -111,8 +111,12 @@ Future<void> setupHttpServerIsolate(
               }
             }
           } finally {
-            final receive = ref.read(_receiveSessionCoordinatorProvider);
-            receive.endEventStream();
+            if (identical(owner.active, generation) && !generation.stopping) {
+              emit(HttpServerListenerFailedEvent(error: 'Native server event stream ended'));
+            }
+            // This finally belongs only to its captured generation. Keep
+            // its receipt emission route while its irrevocable jobs finish.
+            await generation.receive.endEventStream();
             sendToMain(
               IsolateTaskStreamResult.done(
                 id: task.id,
@@ -121,19 +125,25 @@ Future<void> setupHttpServerIsolate(
           }
           return;
         case HttpServerStopTask _:
-          await ref.read(_receiveSessionCoordinatorProvider).stop();
-          sendToMain(IsolateTaskStreamResult.done(id: task.id));
+          try {
+            await ref.read(_serverGenerationOwnerProvider).stop();
+            sendToMain(IsolateTaskStreamResult.done(id: task.id));
+          } catch (e) {
+            sendToMain(IsolateTaskStreamResult.error(id: task.id, error: e.humanErrorMessage));
+          }
           return;
         case HttpServerPrepareUploadDecisionTask decisionTask:
-          await ref.read(_receiveSessionCoordinatorProvider).respondPrepareUpload(decisionTask);
+          await ref.read(_serverGenerationOwnerProvider).active?.receive.respondPrepareUpload(decisionTask);
           sendToMain(IsolateTaskStreamResult.done(id: task.id));
           return;
         case HttpServerCancelSessionTask cancelTask:
-          await ref.read(_receiveSessionCoordinatorProvider).cancelSession(cancelTask.sessionId);
+          await ref.read(_serverGenerationOwnerProvider).active?.receive.cancelSession(cancelTask.sessionId);
           return;
         case HttpServerPrepareDownloadDecisionTask decisionTask:
           await ref
-              .read(httpServerProvider)
+              .read(_serverGenerationOwnerProvider)
+              .active
+              ?.server
               .respondPrepareDownload(
                 sessionId: decisionTask.sessionId,
                 accept: decisionTask.accept,
@@ -141,7 +151,9 @@ Future<void> setupHttpServerIsolate(
           return;
         case HttpServerFileDownloadTargetTask targetTask:
           await ref
-              .read(httpServerProvider)
+              .read(_serverGenerationOwnerProvider)
+              .active
+              ?.server
               .respondFileDownload(
                 sessionId: targetTask.sessionId,
                 fileId: targetTask.fileId,
@@ -151,7 +163,9 @@ Future<void> setupHttpServerIsolate(
           return;
         case HttpServerFailFileDownloadTask failTask:
           await ref
-              .read(httpServerProvider)
+              .read(_serverGenerationOwnerProvider)
+              .active
+              ?.server
               .failFileDownload(
                 sessionId: failTask.sessionId,
                 fileId: failTask.fileId,

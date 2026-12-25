@@ -1,15 +1,18 @@
+import 'dart:async';
+
 import 'package:localsend_isolates/rust/api/model.dart';
 import 'package:localsend_isolates/rust/api/server.dart';
-import 'package:refena_flutter/refena_flutter.dart';
 
-final httpServerProvider = Provider((ref) => HttpServerService());
-
-/// Wraps the Rust HTTP server.
-/// Only one server can run at a time.
+/// Owns one exact native server generation. Keep its handle through the
+/// retirement of any old granted publication or owned target preparation.
+/// A new listener always uses a fresh service, never this handle.
 class HttpServerService {
   RsHttpServer? _server;
+  bool _starting = false;
+  bool _running = false;
+  Future<void>? _stopOperation;
 
-  bool get running => _server != null;
+  bool get running => _running;
 
   /// Starts the server and returns the stream of server events.
   /// The stream ends when the server is stopped.
@@ -26,25 +29,30 @@ class HttpServerService {
     required WebParams web,
     required String? showToken,
   }) async {
-    if (_server != null) {
-      throw StateError('Server already running');
+    if (_server != null || _starting) {
+      throw StateError('Native server generation cannot be started twice');
     }
-
-    final server = await startServer(
-      port: port,
-      tls: tls,
-      alias: alias,
-      version: version,
-      deviceModel: deviceModel,
-      deviceType: deviceType,
-      fingerprint: fingerprint,
-      pin: pin,
-      verifyChecksums: verifyChecksums,
-      web: web,
-      showToken: showToken,
-    );
-    _server = server;
-    return server.listen();
+    _starting = true;
+    try {
+      final server = await startServer(
+        port: port,
+        tls: tls,
+        alias: alias,
+        version: version,
+        deviceModel: deviceModel,
+        deviceType: deviceType,
+        fingerprint: fingerprint,
+        pin: pin,
+        verifyChecksums: verifyChecksums,
+        web: web,
+        showToken: showToken,
+      );
+      _server = server;
+      _running = true;
+      return server.listen();
+    } finally {
+      _starting = false;
+    }
   }
 
   /// Answers a pending prepare-upload request.
@@ -136,10 +144,25 @@ class HttpServerService {
 
   /// Stops the server. The event stream returned by [start] will end.
   /// Completes once the port is released and can be bound again.
-  Future<void> stop() async {
+  Future<void> stop() {
+    final existing = _stopOperation;
+    if (existing != null) return existing;
     final server = _server;
-    _server = null;
-    await server?.stop();
+    if (server == null) return Future.value();
+    _running = false;
+    // Keep the exact stopped handle: Rust still owns any irrevocable grant
+    // and will reject stale IDs or close late owned upload descriptors.
+    final stopping = server.stop();
+    _stopOperation = stopping;
+    unawaited(
+      stopping.then<void>(
+        (_) {},
+        onError: (Object _, StackTrace _) {
+          if (identical(_stopOperation, stopping)) _stopOperation = null;
+        },
+      ),
+    );
+    return stopping;
   }
 
   RsHttpServer _requireServer() {

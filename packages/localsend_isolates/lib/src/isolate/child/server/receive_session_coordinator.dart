@@ -17,6 +17,15 @@ import 'package:logging/logging.dart';
 
 final _logger = Logger('HttpServerIsolate');
 
+typedef VerifiedFilePublisher = Future<FilePublicationResult> Function({
+  required FileSaveTarget target,
+  required String destinationDirectory,
+  required String fileName,
+  required bool shouldSaveToGallery,
+  required bool isImage,
+  required Set<String> createdDirectories,
+});
+
 class _ReceiveSession {
   final HttpServerReceiveConfig config;
 
@@ -34,9 +43,16 @@ class _ReceiveSession {
 /// pending retirements. Neither DTOs nor the isolate entry point own a second
 /// receive session. Rust is the authority for protocol identity and grants.
 class ReceiveSessionCoordinator {
-  ReceiveSessionCoordinator(this._server);
+  ReceiveSessionCoordinator(
+    this._server, {
+    PlatformPublicationLimiter? platformLimiter,
+    this.retirementTimeout = const Duration(seconds: 5),
+    this.publish = publishVerifiedFile,
+  }) : _platformLimiter = platformLimiter ?? PlatformPublicationLimiter();
 
   final HttpServerService _server;
+  final Duration retirementTimeout;
+  final VerifiedFilePublisher publish;
   _ReceiveSession? _session;
   String? _pendingSessionId;
   final Set<Future<void>> _retirements = {};
@@ -44,10 +60,19 @@ class ReceiveSessionCoordinator {
 
   // Keep permits on this isolate, not per session; abandoned platform calls
   // cannot accumulate across repeated publication timeouts/replacements.
-  final _platformLimiter = PlatformPublicationLimiter();
+  final PlatformPublicationLimiter _platformLimiter;
+  final _runningJobs = <Future<void>>{};
 
-  Future<void> _waitForRetirements() async {
-    await Future.wait(_retirements.toList());
+  Future<bool> _waitForRetirements([Duration? timeout]) async {
+    try {
+      await Future.wait(_retirements.toList()).timeout(timeout ?? retirementTimeout);
+      return true;
+    } on TimeoutException {
+      // A writer or platform target whose release cannot be proved remains
+      // owned by its old queue. Never force deletion to meet a deadline.
+      _logger.warning('Receive target retirement did not settle before the deadline');
+      return false;
+    }
   }
 
   void _replaceSession(_ReceiveSession? next) {
@@ -101,17 +126,40 @@ class ReceiveSessionCoordinator {
     // of this session cannot make it wait for its own queue.
     final previousRetirements = _waitForRetirements();
     queue.add(() async {
-      await previousRetirements;
-      if (_session != session) return;
-      emit(projectServerEvent(event, localBatchId: session.config.localBatchId));
-      await _handleFileUpload(
-        session: session,
-        sessionId: sessionId,
-        fileId: fileId,
-        attemptId: attemptId,
-        file: file,
-        emit: emit,
-      );
+      final finished = Completer<void>();
+      _runningJobs.add(finished.future);
+      try {
+        final retired = await previousRetirements;
+        if (_session != session) return;
+        if (!retired) {
+          // Do not start another writer while prior target ownership remains
+          // unresolved. Fail only this exact attempt, without touching files.
+          await _server.failFileUpload(sessionId: sessionId, fileId: fileId, attemptId: attemptId);
+          emit(
+            HttpServerFileUploadResultEvent(
+              sessionId: sessionId,
+              fileId: fileId,
+              path: null,
+              savedToGallery: false,
+              cancelled: false,
+              error: 'Previous receive target has not retired',
+            ),
+          );
+          return;
+        }
+        emit(projectServerEvent(event, localBatchId: session.config.localBatchId));
+        await _handleFileUpload(
+          session: session,
+          sessionId: sessionId,
+          fileId: fileId,
+          attemptId: attemptId,
+          file: file,
+          emit: emit,
+        );
+      } finally {
+        _runningJobs.remove(finished.future);
+        finished.complete();
+      }
     });
   }
 
@@ -132,27 +180,36 @@ class ReceiveSessionCoordinator {
     _replaceSession(null);
   }
 
-  void endEventStream() {
-    _pendingSessionId = null;
-    _replaceSession(null);
-  }
-
-  Future<void> stop() async {
-    final active = _session;
+  /// Port release and publication receipt delivery are separate. Keep this
+  /// generation's app observation stream alive until its actual running jobs
+  /// finish; verified publication may finish after native stop. Dropped
+  /// queued actions never acquire a job or a target.
+  Future<void> endEventStream() async {
     _stopping = true;
     _pendingSessionId = null;
     _replaceSession(null);
-    try {
-      if (active != null) {
-        // Cancel before stopping so an in-flight SAF preparation can still
-        // pass its owned descriptor to Rust, which will close it.
-        await _server.cancelSession(sessionId: active.config.sessionId);
+    await Future.wait(_runningJobs.toList());
+  }
+
+  Future<void> stop() async {
+    final activeId = _session?.config.sessionId ?? _pendingSessionId;
+    final clock = Stopwatch()..start();
+    _stopping = true;
+    _pendingSessionId = null;
+    _replaceSession(null);
+    if (activeId != null) {
+      // Cancel before port release so an in-flight preparation can still
+      // hand its owned descriptor to the exact stopped native handle.
+      try {
+        await _server.cancelSession(sessionId: activeId).timeout(retirementTimeout);
+      } catch (e, st) {
+        _logger.warning('Could not acknowledge exact receive cancellation before stop', e, st);
       }
-      await _waitForRetirements();
-    } finally {
-      await _server.stop();
-      _stopping = false;
     }
+    await _waitForRetirements(retirementTimeout - clock.elapsed);
+    // A grant already issued by this generation is irrevocable. Port release
+    // does not await an unrelated late platform publication or delete files.
+    await _server.stop();
   }
 
   Future<void> respondPrepareUpload(HttpServerPrepareUploadDecisionTask decision) async {
@@ -175,6 +232,7 @@ class ReceiveSessionCoordinator {
   }
 
   Future<void> cancelSession(String sessionId) async {
+    if (_pendingSessionId != sessionId && _session?.config.sessionId != sessionId) return;
     if (_pendingSessionId == sessionId) _pendingSessionId = null;
     if (_session?.config.sessionId == sessionId) {
       _replaceSession(null);
@@ -305,7 +363,7 @@ class ReceiveSessionCoordinator {
       // This copy is irrevocably committed to publication even if the user
       // cancels, the sender disconnects, or the active UI is replaced.
       queue.markWritten();
-      final publication = await publishVerifiedFile(
+      final publication = await publish(
         target: target,
         destinationDirectory: config.destinationDirectory,
         fileName: desiredName,

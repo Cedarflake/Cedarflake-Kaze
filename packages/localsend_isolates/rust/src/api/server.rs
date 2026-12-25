@@ -18,6 +18,7 @@ use localsend::model::transfer::{FileContent, FileDto};
 use std::collections::HashMap;
 use std::sync::Arc;
 use tokio::sync::{Mutex, mpsc, oneshot};
+use tokio_util::sync::CancellationToken;
 
 /// Events emitted by the HTTP server that must be handled by the application.
 ///
@@ -131,16 +132,25 @@ pub struct RsHttpServer {
 struct ServerInstance {
     handle: localsend::http::server::ServerHandle,
     stop_tx: Mutex<Option<oneshot::Sender<()>>>,
+    stopped: CancellationToken,
 }
 
 impl ServerInstance {
     /// Stops the server and waits until the listeners are closed, so the port
     /// can be bound again. Does nothing when already stopped.
-    async fn stop(&self) {
+    async fn stop(self: &Arc<Self>) {
         if let Some(stop_tx) = self.stop_tx.lock().await.take() {
-            let _ = stop_tx.send(());
-            self.handle.wait_stopped().await;
+            let instance = self.clone();
+            // One owner joins the real listener termination even if an
+            // individual FFI caller stops waiting. All later stop callers
+            // wait on the same completion signal.
+            tokio::spawn(async move {
+                let _ = stop_tx.send(());
+                instance.handle.wait_stopped().await;
+                instance.stopped.cancel();
+            });
         }
+        self.stopped.cancelled().await;
     }
 }
 
@@ -282,6 +292,7 @@ pub async fn start_server(
     let instance = Arc::new(ServerInstance {
         handle,
         stop_tx: Mutex::new(Some(stop_tx)),
+        stopped: CancellationToken::new(),
     });
     *running_server = Some(instance.clone());
 
@@ -317,7 +328,14 @@ impl RsHttpServer {
 
         let mut v2_open = true;
         loop {
+            if self.instance.stopped.is_cancelled() {
+                break;
+            }
             let sink_open = tokio::select! {
+                // ServerHandle itself retains event senders. Stopping the
+                // port is not sufficient to close this stream by channel
+                // exhaustion; explicitly close its own generation listener.
+                _ = self.instance.stopped.cancelled() => break,
                 event = event_rx.recv(), if v2_open => {
                     match event {
                         Some(event) => self.handle_server_event(&sink, event).await,
