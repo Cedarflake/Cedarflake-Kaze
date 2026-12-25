@@ -1,7 +1,7 @@
 // Modified by Cedarflake to identify Kaze in startup diagnostics.
 import 'package:localsend_app/gen/strings.g.dart';
+import 'package:localsend_app/service/window/tray_window_controller.dart';
 import 'package:localsend_app/util/native/platform_check.dart';
-import 'package:localsend_app/util/native/tray_helper.dart';
 import 'package:logging/logging.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:package_info_plus/package_info_plus.dart';
@@ -22,8 +22,10 @@ void showInitErrorApp({
     await WindowManager.instance.show();
   }
 
+  final container = RefenaContainer(platformHint: RefenaScope.getPlatformHint());
   runApp(
-    RefenaScope(
+    RefenaScope.withContainer(
+      container: container,
       child: _ErrorApp(
         error: error,
         stackTrace: stackTrace,
@@ -31,7 +33,7 @@ void showInitErrorApp({
     ),
   );
 
-  await showFromTray();
+  await showDesktopWindow(container);
 }
 
 class _ErrorApp extends StatefulWidget {

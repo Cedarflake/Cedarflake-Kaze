@@ -4,6 +4,7 @@ import 'dart:async';
 import 'package:localsend_app/provider/animation_provider.dart';
 import 'package:localsend_app/provider/settings_provider.dart';
 import 'package:localsend_app/provider/window_dimensions_provider.dart';
+import 'package:localsend_app/service/window/tray_window_controller.dart';
 import 'package:localsend_app/util/native/exit_helper.dart';
 import 'package:localsend_app/util/native/platform_check.dart';
 import 'package:localsend_app/util/native/tray_helper.dart';
@@ -98,7 +99,7 @@ class _WindowWatcherState extends State<WindowWatcher> with WindowListener, Refe
     await _saveFrame();
     try {
       if (ref.read(settingsProvider).minimizeToTray) {
-        await hideToTray();
+        await hideDesktopWindow(ref);
       } else {
         await destroyTray();
         await exitApp();

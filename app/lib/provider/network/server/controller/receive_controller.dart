@@ -24,10 +24,10 @@ import 'package:localsend_app/provider/settings_provider.dart';
 import 'package:localsend_app/provider/tv_provider.dart';
 import 'package:localsend_app/service/transfer/transfer_history_recorder.dart';
 import 'package:localsend_app/service/transfer/transfer_progress_reporter.dart';
+import 'package:localsend_app/service/window/tray_window_controller.dart';
 import 'package:localsend_app/util/native/directories.dart';
 import 'package:localsend_app/util/native/platform_check.dart';
 import 'package:localsend_app/util/native/storage_permission.dart';
-import 'package:localsend_app/util/native/tray_helper.dart';
 import 'package:localsend_isolates/isolate.dart';
 import 'package:localsend_isolates/model/device.dart';
 import 'package:localsend_isolates/model/file_status.dart';
@@ -192,7 +192,7 @@ class ReceiveController {
       return;
     }
 
-    if (checkPlatformHasTray()) await revealWindowForIncomingRequest();
+    if (checkPlatformHasTray()) await revealDesktopWindowForIncomingRequest(server.ref);
 
     if (!_isWaiting(sessionId)) return;
     final message = server.getState().session?.message;
@@ -518,7 +518,7 @@ class ReceiveController {
     }
 
     // ignore: discarded_futures
-    showFromTray().catchError((e) {
+    showDesktopWindow(server.ref).catchError((e) {
       // don't wait for it
       _logger.severe('Failed to show from tray', e);
     });

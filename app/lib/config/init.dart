@@ -31,6 +31,7 @@ import 'package:localsend_app/provider/tv_provider.dart';
 import 'package:localsend_app/provider/version_provider.dart';
 import 'package:localsend_app/provider/whats_new_provider.dart';
 import 'package:localsend_app/provider/window_dimensions_provider.dart';
+import 'package:localsend_app/service/window/tray_window_controller.dart';
 import 'package:localsend_app/util/changelog.dart';
 import 'package:localsend_app/util/i18n.dart';
 import 'package:localsend_app/util/native/autostart_helper.dart';
@@ -109,6 +110,7 @@ Future<RefenaContainer> preInit(List<String> args) async {
   TransferNotification.init(notificationStrings);
 
   bool startHidden = false;
+  final startupSleep = StartupWindowSleep();
   if (checkPlatformIsDesktop()) {
     // Check if this app is already open and let it "show up".
     // If this is the case, then exit the current instance.
@@ -144,10 +146,11 @@ Future<RefenaContainer> preInit(List<String> args) async {
       startHidden = await isLaunchedAsLoginItem() && await getLaunchAtLoginMinimized();
     }
 
+    startupSleep.update(startHidden);
     if (startHidden) {
-      unawaited(hideToTray());
+      unawaited(hideToTray(onSleepChanged: startupSleep.update));
     } else {
-      unawaited(showFromTray());
+      unawaited(showFromTray(onSleepChanged: startupSleep.update));
     }
 
     if (defaultTargetPlatform == TargetPlatform.macOS) {
@@ -172,10 +175,12 @@ Future<RefenaContainer> preInit(List<String> args) async {
       if (openingShare) openingShareProvider.overrideWithInitialState((_) => true),
       if (isTv) homePageControllerProvider.overrideWithNotifier((_) => HomePageController(initialTab: HomeTab.receive)),
       dynamicColorsProvider.overrideWithValue(dynamicColors),
-      sleepProvider.overrideWithInitialState((ref) => startHidden),
+      sleepProvider.overrideWithInitialState((ref) => startupSleep.sleeping),
     ],
     platformHint: RefenaScope.getPlatformHint(), // help Refena know the correct platform
   );
+
+  startupSleep.bind(container);
 
   // compatibility for Routerino. TODO: Remove Routerino
   Routerino.navigatorKey = container.read(navigationProvider).key;
@@ -283,7 +288,7 @@ Future<void> postInit(BuildContext context, Ref ref, bool appStart) async {
         ref.redux(homePageControllerProvider).dispatch(ChangeTabAction(HomeTab.send));
       });
 
-      await setupMethodCallHandler();
+      await setupMethodCallHandler(onShowWindow: () => showDesktopWindow(ref));
     } else {
       final args = ref.read(appArgumentsProvider);
       await ref.global.dispatchAsync(

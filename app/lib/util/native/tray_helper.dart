@@ -3,11 +3,9 @@ import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:localsend_app/gen/assets.gen.dart';
 import 'package:localsend_app/gen/strings.g.dart';
-import 'package:localsend_app/provider/animation_provider.dart';
 import 'package:localsend_app/util/native/platform_check.dart';
 import 'package:logging/logging.dart';
 import 'package:path/path.dart' as p;
-import 'package:refena_flutter/refena_flutter.dart';
 import 'package:tray_manager/tray_manager.dart' as tm;
 import 'package:window_manager/window_manager.dart';
 
@@ -67,7 +65,7 @@ Future<void> initTray() async {
   }
 }
 
-Future<void> hideToTray() async {
+Future<void> hideToTray({required void Function(bool sleeping) onSleepChanged}) async {
   await windowManager.hide();
   if (checkPlatform([TargetPlatform.macOS])) {
     // This will crash on Windows
@@ -77,21 +75,21 @@ Future<void> hideToTray() async {
 
   // Disable animations
   try {
-    RefenaScope.defaultRef.notifier(sleepProvider).setState((_) => true);
+    onSleepChanged(true);
   } catch (e) {
-    _logger.warning('Failed to update sleep state (Refena not yet initialized)', e);
+    _logger.warning('Failed to update sleep state', e);
   }
 }
 
 /// Incoming interactive requests reveal an existing desktop window only when
 /// necessary. The caller rechecks request ownership after this host operation.
-Future<void> revealWindowForIncomingRequest() async {
+Future<void> revealWindowForIncomingRequest({required void Function(bool sleeping) onSleepChanged}) async {
   if (checkPlatformHasTray() && (await windowManager.isMinimized() || !(await windowManager.isVisible()) || !(await windowManager.isFocused()))) {
-    await showFromTray();
+    await showFromTray(onSleepChanged: onSleepChanged);
   }
 }
 
-Future<void> showFromTray() async {
+Future<void> showFromTray({required void Function(bool sleeping) onSleepChanged}) async {
   await windowManager.show();
   await windowManager.focus();
   if (checkPlatform([TargetPlatform.macOS])) {
@@ -102,9 +100,9 @@ Future<void> showFromTray() async {
 
   // Enable animations
   try {
-    RefenaScope.defaultRef.notifier(sleepProvider).setState((_) => false);
+    onSleepChanged(false);
   } catch (e) {
-    _logger.warning('Failed to update sleep state (Refena not yet initialized)', e);
+    _logger.warning('Failed to update sleep state', e);
   }
 }
 

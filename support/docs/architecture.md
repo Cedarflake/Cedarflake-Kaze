@@ -95,6 +95,14 @@ mappers mirror their sources; never hand-edit them to relocate an API.
   measures accepted file bytes from the existing per-file progress state; the
   isolate [notification service](../../packages/localsend_isolates/lib/util/transfer_notification.dart)
   alone owns foreground-service registration, aggregation and lifetime.
+- [Tray window controller](../../app/lib/service/window/tray_window_controller.dart)
+  turns native hide/show completion into the explicit owner of animation sleep
+  state. During pre-init the intended hidden state exists before the container
+  and its later completion targets that exact container. The native tray helper
+  knows only the host operation and a required callback. macOS method-channel
+  registration receives the window-show operation; the Dock icon ordinal is a
+  separate native value, so preference/animation queries do not import window
+  state or tray presentation through the channel.
 - [PersistenceService](../../app/lib/service/persistence/persistence_service.dart)
   owns the preference store, keys, migrations, serialization and initialization.
   The Refena [binding](../../app/lib/provider/persistence_provider.dart) injects

@@ -1,8 +1,10 @@
 import 'package:collection/collection.dart';
+import 'package:localsend_app/service/window/tray_window_controller.dart';
 import 'package:localsend_app/util/native/exit_helper.dart';
 import 'package:localsend_app/util/native/platform_check.dart';
 import 'package:localsend_app/util/native/tray_helper.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:refena_flutter/refena_flutter.dart';
 import 'package:tray_manager/tray_manager.dart';
 
 class TrayWatcher extends StatefulWidget {
@@ -37,7 +39,7 @@ class _TrayWatcherState extends State<TrayWatcher> with TrayListener {
     if (checkPlatform([TargetPlatform.macOS])) {
       await trayManager.popUpContextMenu();
     } else {
-      await showFromTray();
+      await showDesktopWindow(context.ref);
     }
   }
 
@@ -51,7 +53,7 @@ class _TrayWatcherState extends State<TrayWatcher> with TrayListener {
     final entry = TrayEntry.values.firstWhereOrNull((e) => e.name == menuItem.key);
     switch (entry) {
       case TrayEntry.open:
-        await showFromTray();
+        await showDesktopWindow(context.ref);
         break;
       case TrayEntry.close:
         await exitApp();
