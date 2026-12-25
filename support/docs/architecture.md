@@ -699,3 +699,18 @@ or empty maps before replacing a valid receive or resolving destinations.
 No preview smaller or larger than its declared UTF-8 bytes becomes a
 whole inline receipt. Native client ingress/response and bounded cancel
 validation are independent additional protections.
+
+
+Native v2 prepare ingress rejects blank/mismatched map keys and duplicate
+logical DTO IDs before claiming a slot. An invalid accepted decision is
+not converted into false empty/partial success; the exact pending slot is
+retired and its abort sent to the matching application session. The native
+client validates both HTTP status and offered/accepted identities and bounds
+response-body reads independently of the human decision wait. It may attempt
+one exact retirement for a parsed invalid response on the same HTTP peer or
+a pinned HTTPS peer; failed/unconfirmed retirement is reported, and never
+inferred from a successful-looking header. Cancellation has a five-second
+total request/ack deadline, checks status, and drains the bounded complete
+acknowledgement. These are control-request limits, not an overall healthy
+large-file upload deadline. Publication grants/receipts and file ownership
+are unchanged by this protocol validation.

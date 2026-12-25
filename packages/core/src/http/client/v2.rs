@@ -1,18 +1,70 @@
 use super::{ClientError, ResponseExt, ResultWithPublicKey};
 use crate::http::client::url::{ApiVersion, TargetUrl};
+use crate::http::dto::ErrorResponse;
 use crate::http::dto_v2::{
     InfoResponseDtoV2, PrepareDownloadResponseDtoV2, PrepareUploadRequestDtoV2,
     PrepareUploadResponseDtoV2, PrepareUploadResultV2, RegisterDtoV2, RegisterResponseDtoV2,
 };
+use crate::http::StatusCodeError;
 use crate::model::discovery::ProtocolType;
 use futures_util::StreamExt;
 use reqwest::{Response, StatusCode};
+use std::time::Duration;
 use tokio::io::AsyncWriteExt;
 use tokio_util::sync::CancellationToken;
 
 /// HTTP client for LocalSend Protocol v2.2.
 pub struct LsHttpClientV2 {
     client: reqwest::Client,
+    peer_pinned: bool,
+}
+
+// The human prepare decision can take longer; these are bounded response
+// bodies and exact cancel requests, not an overall transfer deadline.
+const PREPARE_BODY_TIMEOUT: Duration = Duration::from_secs(30);
+const CANCEL_TIMEOUT: Duration = Duration::from_secs(5);
+const PREPARE_RESPONSE_LIMIT: usize = 64 * 1024 * 1024;
+const ERROR_RESPONSE_LIMIT: usize = 64 * 1024;
+
+async fn read_bounded_body(response: Response, limit: usize) -> Result<Vec<u8>, ClientError> {
+    let mut stream = response.bytes_stream();
+    let mut bytes = Vec::new();
+    while let Some(chunk) = stream.next().await {
+        let chunk = chunk?;
+        if chunk.len() > limit.saturating_sub(bytes.len()) {
+            return Err(anyhow::anyhow!("Peer response exceeds the size limit").into());
+        }
+        bytes.extend_from_slice(&chunk);
+    }
+    Ok(bytes)
+}
+
+fn invalid_prepare(status: u16) -> ClientError {
+    ClientError::StatusCode(StatusCodeError {
+        status,
+        message: Some("Invalid prepare-upload response".to_string()),
+    })
+}
+
+async fn bounded_status_error(response: Response, duration: Duration) -> ClientError {
+    let status = response.status().as_u16();
+    let message =
+        match tokio::time::timeout(duration, read_bounded_body(response, ERROR_RESPONSE_LIMIT))
+            .await
+        {
+            Ok(Ok(bytes)) => {
+                let message = serde_json::from_slice::<ErrorResponse>(&bytes)
+                    .map(|error| error.message)
+                    .unwrap_or_else(|_| String::from_utf8_lossy(&bytes).into_owned());
+                if message.is_empty() {
+                    None
+                } else {
+                    Some(message)
+                }
+            }
+            _ => Some("Peer error response body unavailable".to_string()),
+        };
+    ClientError::StatusCode(StatusCodeError { status, message })
 }
 
 impl LsHttpClientV2 {
@@ -35,8 +87,12 @@ impl LsHttpClientV2 {
         expected_fingerprint: Option<String>,
         timeout: Option<std::time::Duration>,
     ) -> Result<Self, ClientError> {
+        let peer_pinned = expected_fingerprint
+            .as_ref()
+            .is_some_and(|value| !value.trim().is_empty());
         Ok(Self {
             client: super::create_reqwest_client(private_key, cert, expected_fingerprint, timeout)?,
+            peer_pinned,
         })
     }
 
@@ -56,7 +112,10 @@ impl LsHttpClientV2 {
             .redirect(reqwest::redirect::Policy::none())
             .build()?;
 
-        Ok(Self { client })
+        Ok(Self {
+            client,
+            peer_pinned: false,
+        })
     }
 
     /// Registers with another device for discovery.
@@ -170,9 +229,12 @@ impl LsHttpClientV2 {
         }
         .to_string();
 
-        // Cancellation must also cover reading the response body: a receiver
-        // that stalls after sending the headers would otherwise keep the
-        // cancelled request alive.
+        if cancel.is_cancelled() {
+            return Err(ClientError::Cancelled);
+        }
+
+        // Cancellation also covers the response body; the body itself is
+        // bounded separately from the human decision wait.
         let response = async {
             let res = self
                 .client
@@ -187,11 +249,9 @@ impl LsHttpClientV2 {
             }
 
             let status = res.status();
-
             if status.as_u16() >= 400 {
-                return res.into_error().await;
+                return Err(bounded_status_error(res, PREPARE_BODY_TIMEOUT).await);
             }
-
             if status == StatusCode::NO_CONTENT {
                 return Ok(PrepareUploadResultV2 {
                     status_code: status.as_u16(),
@@ -199,7 +259,15 @@ impl LsHttpClientV2 {
                 });
             }
 
-            let body = res.json::<PrepareUploadResponseDtoV2>().await?;
+            let bytes = tokio::time::timeout(
+                PREPARE_BODY_TIMEOUT,
+                read_bounded_body(res, PREPARE_RESPONSE_LIMIT),
+            )
+            .await
+            .map_err(|_| invalid_prepare(status.as_u16()))?
+            .map_err(|_| invalid_prepare(status.as_u16()))?;
+            let body = serde_json::from_slice::<PrepareUploadResponseDtoV2>(&bytes)
+                .map_err(|_| invalid_prepare(status.as_u16()))?;
 
             Ok(PrepareUploadResultV2 {
                 status_code: status.as_u16(),
@@ -207,13 +275,56 @@ impl LsHttpClientV2 {
             })
         };
 
-        tokio::select! {
+        let result = tokio::select! {
+            // If a complete response and cancellation are both ready, retain
+            // the exact known remote identity for retirement by the caller.
             biased;
-            _ = cancel.cancelled() => Err(ClientError::Cancelled),
             result = response => result,
-        }
-    }
+            _ = cancel.cancelled() => Err(ClientError::Cancelled),
+        }?;
 
+        if result.status_code == StatusCode::NO_CONTENT.as_u16() {
+            return Ok(result);
+        }
+        let valid = result.status_code == StatusCode::OK.as_u16()
+            && result.response.as_ref().is_some_and(|body| {
+                !body.session_id.trim().is_empty()
+                    && !body.files.is_empty()
+                    && body.files.iter().all(|(id, token)| {
+                        payload.files.contains_key(id) && !token.trim().is_empty()
+                    })
+            });
+        if !valid {
+            // A malformed but parsed response may have opened a remote
+            // session. Retire only its usable exact ID on this same peer.
+            // Never send an automatic HTTPS cancellation via an unpinned
+            // discovery client. Once known, cleanup has its own finite bound.
+            let mut unconfirmed = false;
+            if let Some(body) = result.response.as_ref() {
+                if !body.session_id.trim().is_empty() {
+                    unconfirmed = if protocol == ProtocolType::Http || self.peer_pinned {
+                        self.cancel(protocol, ip, port, &body.session_id)
+                            .await
+                            .is_err()
+                    } else {
+                        true
+                    };
+                }
+            }
+            if unconfirmed {
+                tracing::warn!("Could not retire invalid prepare-upload response");
+                return Err(ClientError::StatusCode(StatusCodeError {
+                    status: result.status_code,
+                    message: Some(
+                        "Invalid prepare-upload response; receiver cancellation not acknowledged"
+                            .to_string(),
+                    ),
+                }));
+            }
+            return Err(invalid_prepare(result.status_code));
+        }
+        Ok(result)
+    }
     /// Uploads a file to the receiver.
     ///
     /// POST /api/localsend/v2/upload?sessionId=...&fileId=...&token=...
@@ -311,9 +422,19 @@ impl LsHttpClientV2 {
         }
         .to_string();
 
-        self.client.post(&url).send().await?;
-
-        Ok(())
+        let request = async {
+            let res = self.client.post(&url).send().await?;
+            if res.status() != StatusCode::OK && res.status() != StatusCode::NO_CONTENT {
+                return Err(bounded_status_error(res, CANCEL_TIMEOUT).await);
+            }
+            // Complete the (normally empty) acknowledgement under the same
+            // total request deadline; successful headers alone are not enough.
+            read_bounded_body(res, ERROR_RESPONSE_LIMIT).await?;
+            Ok(())
+        };
+        tokio::time::timeout(CANCEL_TIMEOUT, request)
+            .await
+            .map_err(|_| anyhow::anyhow!("Cancel request timed out"))?
     }
 
     /// Gets device info from a remote device.

@@ -2163,3 +2163,366 @@ async fn test_zero_byte_body_reports_completion_for_publication_wait() {
     assert_eq!(calls.load(Ordering::Relaxed), 1);
     assert_eq!(server.received.lock().await["empty"], b"");
 }
+
+#[tokio::test]
+async fn test_prepare_protocol_rejects_noncanonical_and_duplicate_file_ids() {
+    let server = start_test_server(None, false, None).await;
+    let client = LsHttpClientV2::try_new_without_cert().unwrap();
+    let file = file_dto("file-a", "a.bin", 5);
+    for files in [
+        HashMap::from([("wrong-key".to_string(), file.clone())]),
+        HashMap::from([
+            ("file-a".to_string(), file.clone()),
+            ("duplicate".to_string(), file.clone()),
+        ]),
+        HashMap::from([("".to_string(), file_dto("", "blank.bin", 1))]),
+    ] {
+        let invalid = PrepareUploadRequestDtoV2 {
+            info: sender_info(),
+            files,
+        };
+        assert_status(
+            client
+                .prepare_upload(
+                    ProtocolType::Http,
+                    "127.0.0.1",
+                    server.port,
+                    None,
+                    invalid,
+                    None,
+                    CancellationToken::new(),
+                )
+                .await,
+            400,
+        );
+    }
+    // A malformed request must not block the next legitimate decision.
+    assert_status(
+        client
+            .prepare_upload(
+                ProtocolType::Http,
+                "127.0.0.1",
+                server.port,
+                None,
+                prepare_upload_request(&[file]),
+                None,
+                CancellationToken::new(),
+            )
+            .await,
+        403,
+    );
+}
+
+#[tokio::test]
+async fn test_prepare_protocol_invalid_decision_is_not_empty_or_partial_success() {
+    let (event_tx, mut event_rx) = mpsc::channel::<ServerEventV2>(16);
+    let (_stop_tx, stop_rx) = oneshot::channel::<()>();
+    let (aborted_tx, mut aborted_rx) = mpsc::channel::<String>(8);
+    let handle = start_with_port(
+        0,
+        None,
+        ClientInfo {
+            alias: "Test Server".to_string(),
+            version: "2.2".to_string(),
+            device_model: None,
+            device_type: None,
+            token: "server-fingerprint".to_string(),
+        },
+        None,
+        Some(ServerConfigV2 {
+            pin: None,
+            verify_checksums: true,
+            event_tx,
+        }),
+        WebConfig::default(),
+        stop_rx,
+    )
+    .await
+    .expect("synthetic server");
+    tokio::spawn(async move {
+        let mut count = 0;
+        let mut expected = std::collections::HashSet::new();
+        while let Some(event) = event_rx.recv().await {
+            match event {
+                ServerEventV2::PrepareUpload {
+                    session_id,
+                    decision_tx,
+                    ..
+                } => {
+                    count += 1;
+                    let decision = match count {
+                        1 => PrepareUploadDecisionV2::Accept(
+                            ["unoffered".to_string()].into_iter().collect(),
+                        ),
+                        2 => PrepareUploadDecisionV2::Accept(
+                            ["file-a".to_string(), "unoffered".to_string()]
+                                .into_iter()
+                                .collect(),
+                        ),
+                        _ => PrepareUploadDecisionV2::Decline,
+                    };
+                    if count <= 2 {
+                        expected.insert(session_id);
+                    }
+                    let _ = decision_tx.send(decision);
+                }
+                ServerEventV2::PrepareUploadAborted { session_id } => {
+                    assert!(
+                        expected.remove(&session_id),
+                        "must retire the exact invalid pending request"
+                    );
+                    let _ = aborted_tx.send(session_id).await;
+                }
+                _ => {}
+            }
+        }
+    });
+    let client = LsHttpClientV2::try_new_without_cert().unwrap();
+    for _ in 0..2 {
+        let result = client
+            .prepare_upload(
+                ProtocolType::Http,
+                "127.0.0.1",
+                handle.port(),
+                None,
+                prepare_upload_request(&[file_dto("file-a", "a.bin", 1)]),
+                None,
+                CancellationToken::new(),
+            )
+            .await;
+        assert_status(result, 500);
+        tokio::time::timeout(Duration::from_secs(2), aborted_rx.recv())
+            .await
+            .expect("invalid decision abort must be observed")
+            .expect("abort event");
+    }
+    assert_status(
+        client
+            .prepare_upload(
+                ProtocolType::Http,
+                "127.0.0.1",
+                handle.port(),
+                None,
+                prepare_upload_request(&[file_dto("file-a", "a.bin", 1)]),
+                None,
+                CancellationToken::new(),
+            )
+            .await,
+        403,
+    );
+}
+
+// Read a bounded literal loopback fixture request including its JSON body.
+// These peer stubs exercise the real reqwest client, not a fake client adapter.
+async fn fixture_request_line(stream: &mut tokio::net::TcpStream) -> String {
+    use tokio::io::AsyncReadExt;
+    let mut data = Vec::new();
+    let end = loop {
+        if let Some(index) = data.windows(4).position(|w| w == b"\r\n\r\n") {
+            break index + 4;
+        }
+        let mut chunk = [0u8; 4096];
+        let n = stream.read(&mut chunk).await.unwrap();
+        assert_ne!(n, 0);
+        data.extend_from_slice(&chunk[..n]);
+        assert!(data.len() < 64 * 1024);
+    };
+    let headers = String::from_utf8_lossy(&data[..end]);
+    let first = headers.lines().next().unwrap().to_string();
+    let body_len = headers
+        .lines()
+        .filter_map(|line| line.split_once(':'))
+        .find_map(|(key, value)| {
+            if key.eq_ignore_ascii_case("content-length") {
+                value.trim().parse::<usize>().ok()
+            } else {
+                None
+            }
+        })
+        .unwrap_or(0);
+    while data.len() < end + body_len {
+        let mut chunk = [0u8; 4096];
+        let n = stream.read(&mut chunk).await.unwrap();
+        assert_ne!(n, 0);
+        data.extend_from_slice(&chunk[..n]);
+    }
+    first
+}
+
+async fn fixture_respond(stream: &mut tokio::net::TcpStream, status: &str, body: &str) {
+    use tokio::io::AsyncWriteExt;
+    let response = format!("HTTP/1.1 {status}\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}", body.len());
+    stream.write_all(response.as_bytes()).await.unwrap();
+    stream.shutdown().await.unwrap();
+}
+
+#[tokio::test]
+async fn test_prepare_protocol_client_rejects_invalid_status_and_accepted_map() {
+    for (status, body, retire) in [
+        (
+            "201 Created",
+            r#"{"sessionId":"remote-proof","files":{"file-a":"token"}}"#,
+            true,
+        ),
+        (
+            "200 OK",
+            r#"{"sessionId":"remote-proof","files":{"unoffered":"token"}}"#,
+            true,
+        ),
+        ("200 OK", r#"{"sessionId":"remote-proof","files":{}}"#, true),
+        (
+            "200 OK",
+            r#"{"sessionId":"remote-proof","files":{"file-a":" "}}"#,
+            true,
+        ),
+        (
+            "200 OK",
+            r#"{"sessionId":" ","files":{"file-a":"token"}}"#,
+            false,
+        ),
+    ] {
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let port = listener.local_addr().unwrap().port();
+        let peer = tokio::spawn(async move {
+            let (mut stream, _) = listener.accept().await.unwrap();
+            assert!(fixture_request_line(&mut stream)
+                .await
+                .contains("/prepare-upload"));
+            fixture_respond(&mut stream, status, body).await;
+            drop(stream);
+            if retire {
+                let (mut cancel, _) =
+                    tokio::time::timeout(Duration::from_secs(6), listener.accept())
+                        .await
+                        .expect("exact cancel must be bounded")
+                        .unwrap();
+                let line = fixture_request_line(&mut cancel).await;
+                assert!(
+                    line.contains("/cancel?sessionId=remote-proof"),
+                    "wrong cancel target: {line}"
+                );
+                fixture_respond(&mut cancel, "200 OK", "").await;
+            }
+        });
+        let client = LsHttpClientV2::try_new_without_cert().unwrap();
+        let result = tokio::time::timeout(
+            Duration::from_secs(8),
+            client.prepare_upload(
+                ProtocolType::Http,
+                "127.0.0.1",
+                port,
+                None,
+                prepare_upload_request(&[file_dto("file-a", "a.bin", 1)]),
+                None,
+                CancellationToken::new(),
+            ),
+        )
+        .await
+        .expect("prepare invalid response must finish");
+        assert!(
+            result.is_err(),
+            "invalid response accepted: {status} {body}"
+        );
+        peer.await.unwrap();
+    }
+}
+
+#[tokio::test]
+async fn test_prepare_protocol_cancel_rejects_http_failure() {
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let port = listener.local_addr().unwrap().port();
+    let peer = tokio::spawn(async move {
+        let (mut stream, _) = listener.accept().await.unwrap();
+        assert!(fixture_request_line(&mut stream)
+            .await
+            .contains("/cancel?sessionId=remote-proof"));
+        fixture_respond(&mut stream, "403 Forbidden", "").await;
+    });
+    let client = LsHttpClientV2::try_new_without_cert().unwrap();
+    assert_status(
+        client
+            .cancel(ProtocolType::Http, "127.0.0.1", port, "remote-proof")
+            .await,
+        403,
+    );
+    peer.await.unwrap();
+}
+
+#[tokio::test]
+async fn test_prepare_protocol_cancel_does_not_accept_a_stalled_success_body() {
+    use tokio::io::AsyncWriteExt;
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let port = listener.local_addr().unwrap().port();
+    let peer = tokio::spawn(async move {
+        let (mut stream, _) = listener.accept().await.unwrap();
+        assert!(fixture_request_line(&mut stream)
+            .await
+            .contains("/cancel?sessionId=remote-proof"));
+        stream
+            .write_all(b"HTTP/1.1 200 OK\r\nContent-Length: 8\r\nConnection: close\r\n\r\n")
+            .await
+            .unwrap();
+        // A peer that sends only successful headers is not allowed to stall
+        // completion of an exact cancellation or report a complete response.
+        std::future::pending::<()>().await;
+    });
+    let client = LsHttpClientV2::try_new_without_cert().unwrap();
+    let result = tokio::time::timeout(
+        Duration::from_secs(7),
+        client.cancel(ProtocolType::Http, "127.0.0.1", port, "remote-proof"),
+    )
+    .await
+    .expect("cancel response must be bounded");
+    peer.abort();
+    assert!(
+        result.is_err(),
+        "a partial response is not a completed cancel acknowledgement"
+    );
+}
+
+#[tokio::test]
+async fn test_prepare_protocol_client_reports_unconfirmed_remote_retirement() {
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let port = listener.local_addr().unwrap().port();
+    let peer = tokio::spawn(async move {
+        let (mut first, _) = listener.accept().await.unwrap();
+        assert!(fixture_request_line(&mut first)
+            .await
+            .contains("/prepare-upload"));
+        fixture_respond(
+            &mut first,
+            "200 OK",
+            r#"{"sessionId":"remote-proof","files":{"unoffered":"token"}}"#,
+        )
+        .await;
+        drop(first);
+        let (mut cancel, _) = listener.accept().await.unwrap();
+        assert!(fixture_request_line(&mut cancel)
+            .await
+            .contains("/cancel?sessionId=remote-proof"));
+        fixture_respond(&mut cancel, "403 Forbidden", "").await;
+    });
+    let client = LsHttpClientV2::try_new_without_cert().unwrap();
+    let result = tokio::time::timeout(
+        Duration::from_secs(8),
+        client.prepare_upload(
+            ProtocolType::Http,
+            "127.0.0.1",
+            port,
+            None,
+            prepare_upload_request(&[file_dto("file-a", "a.bin", 1)]),
+            None,
+            CancellationToken::new(),
+        ),
+    )
+    .await
+    .expect("invalid response retirement is bounded");
+    match result {
+        Err(ClientError::StatusCode(error)) => assert!(error
+            .message
+            .unwrap()
+            .contains("cancellation not acknowledged")),
+        _ => panic!("unconfirmed exact cancellation must be reported as failed"),
+    }
+    peer.await.unwrap();
+}

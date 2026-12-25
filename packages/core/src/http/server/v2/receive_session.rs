@@ -1,17 +1,17 @@
 use super::{ServerEventV2, SessionEndReasonV2};
-use crate::http::server::PeerIp;
 use crate::http::server::common::save::{SaveResult, ValidatedSave};
 use crate::http::server::common::session::{
     CancelledUploadSession, FileStatusV2, PendingSessionV2, SessionFileV2, SessionStateV2,
     UploadSessionV2,
 };
+use crate::http::server::PeerIp;
 use crate::model::transfer::FileDto;
 use lru::LruCache;
 use std::collections::{HashMap, HashSet};
 use std::num::NonZeroUsize;
 use std::sync::Arc;
 use std::time::Duration;
-use tokio::sync::{Mutex, Notify, mpsc};
+use tokio::sync::{mpsc, Mutex, Notify};
 use tokio::time::Instant;
 use tokio_util::sync::CancellationToken;
 use uuid::Uuid;
@@ -34,6 +34,7 @@ pub(super) enum ReceiveSessionError {
     Expired,
     InvalidToken,
     CoordinatorLost,
+    InvalidDecision,
 }
 
 pub(super) struct PrepareClaim {
@@ -245,6 +246,22 @@ impl PendingSessionGuard {
         offered: HashMap<String, FileDto>,
         accepted: HashSet<String>,
     ) -> Result<Option<HashMap<String, String>>, ReceiveSessionError> {
+        // Accept only an exact subset. An invalid application decision is
+        // neither no-selection (204) nor a partially successful prepare.
+        if accepted.iter().any(|id| !offered.contains_key(id)) {
+            self.complete(None).await?;
+            // The single slot is already free. Notify only this old pending
+            // request; do not let a blocked application event queue hold it.
+            let _ = tokio::time::timeout(
+                Duration::from_secs(2),
+                self.v2.event_tx.send(ServerEventV2::PrepareUploadAborted {
+                    session_id: self.session_id.clone(),
+                }),
+            )
+            .await;
+            return Err(ReceiveSessionError::InvalidDecision);
+        }
+
         let files: HashMap<String, SessionFileV2> = offered
             .into_iter()
             .filter(|(id, _)| accepted.contains(id))

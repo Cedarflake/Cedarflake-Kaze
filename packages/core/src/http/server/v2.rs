@@ -15,9 +15,9 @@ use crate::http::server::common::collect_to_json::{
 use crate::http::server::common::error::AppError;
 use crate::http::server::common::pin::check_pin;
 use crate::http::server::common::query::parse_query;
-use crate::http::server::common::response::{BoxedBody, JsonResponse, empty_body};
+use crate::http::server::common::response::{empty_body, BoxedBody, JsonResponse};
 use crate::http::server::common::save::{FileTimestamps, FileUploadTarget, SaveResult};
-use crate::http::server::{AppState, RequestClientInfo, V2State, common};
+use crate::http::server::{common, AppState, RequestClientInfo, V2State};
 use crate::model::discovery::PROTOCOL_VERSION_V2;
 use crate::util::filename;
 use hyper::body::Incoming;
@@ -50,6 +50,10 @@ impl From<ReceiveSessionError> for AppError {
             ReceiveSessionError::CoordinatorLost => {
                 AppError::Status(StatusCode::INTERNAL_SERVER_ERROR)
             }
+            ReceiveSessionError::InvalidDecision => AppError::Message(
+                StatusCode::INTERNAL_SERVER_ERROR,
+                "Invalid upload decision".to_string(),
+            ),
         }
     }
 }
@@ -151,6 +155,18 @@ pub(crate) async fn prepare_upload(
 
     if payload.files.is_empty() {
         return Err(AppError::BadRequest("No files provided".to_string()));
+    }
+    // The offered map key, DTO id, accepted subset and upload token must
+    // denote the same file. Validate before claiming a slot or emitting UI
+    // events. Distinct map keys cannot smuggle duplicate logical IDs.
+    if payload
+        .files
+        .iter()
+        .any(|(key, file)| key.trim().is_empty() || key != &file.id)
+    {
+        return Err(AppError::BadRequest(
+            "Inconsistent prepare file identity".to_string(),
+        ));
     }
 
     // Senders on macOS send NFD names (e.g. Korean as separate jamo). Normalize
