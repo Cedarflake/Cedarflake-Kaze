@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:localsend_app/feature/transfer/session_commands.dart';
+import 'package:localsend_app/feature/transfer/transfer_presentation.dart';
 import 'package:localsend_app/gen/strings.g.dart';
 import 'package:localsend_app/model/state/send/send_session_state.dart';
 import 'package:localsend_app/model/state/send/sending_file.dart';
@@ -10,6 +11,7 @@ import 'package:localsend_app/model/state/server/server_state.dart';
 import 'package:localsend_app/model/state/settings_state.dart';
 import 'package:localsend_app/model/transport/worker_configuration.dart';
 import 'package:localsend_app/pages/progress_page.dart';
+import 'package:localsend_app/pages/transfer/router_transfer_presentation.dart';
 import 'package:localsend_app/provider/file_transfer_provider.dart';
 import 'package:localsend_app/provider/network/send_provider.dart';
 import 'package:localsend_app/provider/network/server/server_provider.dart';
@@ -17,6 +19,7 @@ import 'package:localsend_app/provider/settings_provider.dart';
 import 'package:localsend_app/provider/transport_provider.dart';
 import 'package:localsend_app/util/ui/transfer_prompt_routes.dart';
 import 'package:localsend_app/widget/dialogs/cancel_session_dialog.dart';
+import 'package:localsend_app/widget/dialogs/open_file_dialog.dart';
 import 'package:localsend_isolates/model/device.dart';
 import 'package:localsend_isolates/model/dto/file_dto.dart';
 import 'package:localsend_isolates/model/file_status.dart';
@@ -25,6 +28,7 @@ import 'package:localsend_isolates/model/session_status.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:refena_flutter/addons.dart';
 import 'package:refena_flutter/refena_flutter.dart';
+import 'package:routerino/routerino.dart';
 
 import '../mocks.mocks.dart';
 
@@ -146,6 +150,7 @@ Future<RefenaContainer> _mount(
   String id,
   ProgressDirection direction, {
   bool autoFinish = false,
+  bool openInitial = true,
 }) async {
   debugDefaultTargetPlatformOverride = TargetPlatform.android;
   addTearDown(() => debugDefaultTargetPlatformOverride = null);
@@ -182,8 +187,10 @@ Future<RefenaContainer> _mount(
       ),
     ),
   );
-  await tester.tap(find.text('open progress'));
-  await tester.pumpAndSettle();
+  if (openInitial) {
+    await tester.tap(find.text('open progress'));
+    await tester.pumpAndSettle();
+  }
   return ref;
 }
 
@@ -292,5 +299,91 @@ void main() {
     await tester.pumpAndSettle();
     await second;
     expect(find.text('root'), findsOneWidget);
+  });
+  testWidgets('quick-receive A completion leaves an upper outgoing B route current', (tester) async {
+    final server = _Server(_incoming('incoming-A'));
+    final sender = _Sender({'outgoing-B': _outgoing('outgoing-B')});
+    final ref = await _mount(tester, server, sender, 'incoming-A', ProgressDirection.incoming, openInitial: false);
+    final previousKey = Routerino.navigatorKey;
+    Routerino.navigatorKey = ref.read(navigationProvider).key;
+    addTearDown(() => Routerino.navigatorKey = previousKey);
+    final presentation = RouterTransferPresentation(ref);
+    presentation.showQuickReceiveProgress('incoming-A');
+    await tester.pumpAndSettle();
+    expect(find.text('incoming-A.bin'), findsOneWidget);
+    final navigator = Routerino.navigatorKey.currentState!;
+    final b = MaterialPageRoute<void>(
+      builder: (_) => const ProgressPage(
+        showAppBar: true,
+        closeSessionOnClose: true,
+        sessionId: 'outgoing-B',
+        direction: ProgressDirection.outgoing,
+      ),
+    );
+    navigator.push(b);
+    await tester.pumpAndSettle();
+    expect(b.isCurrent, isTrue);
+    expect(find.text('outgoing-B.bin'), findsOneWidget);
+    server.show(null); // A's exact owner retired after publication.
+    try {
+      presentation.showReceiveCompletion(
+        const ReceiveCompletion(
+          sessionId: 'incoming-A',
+          inline: false,
+          senderAlias: 'fixture sender A',
+          fileCount: 1,
+          destinationDirectory: 'fixture',
+          filePath: 'fixture/received-A.bin',
+          fileName: 'incoming-A.bin',
+          fileType: FileType.other,
+          savedToGallery: false,
+        ),
+      );
+      // Assert immediately, before a wrongly-pushed HomePage could build its
+      // production startup dependencies in this isolated route fixture.
+      expect(b.isCurrent, isTrue);
+      await tester.pumpAndSettle();
+      expect(find.text('outgoing-B.bin'), findsOneWidget);
+      expect(find.byType(OpenFileDialog), findsNothing);
+      expect(find.byType(SnackBarAction), findsOneWidget);
+      expect(sender.closed, isEmpty);
+      expect(sender.canceled, isEmpty);
+    } finally {
+      await tester.pumpWidget(const SizedBox());
+    }
+  });
+  testWidgets('top quick-receive A retires its route and retains the existing timed open prompt over the original home', (tester) async {
+    final server = _Server(_incoming('incoming-A'));
+    final sender = _Sender({});
+    final ref = await _mount(tester, server, sender, 'incoming-A', ProgressDirection.incoming, openInitial: false);
+    final previousKey = Routerino.navigatorKey;
+    Routerino.navigatorKey = ref.read(navigationProvider).key;
+    addTearDown(() => Routerino.navigatorKey = previousKey);
+    final presentation = RouterTransferPresentation(ref);
+    presentation.showQuickReceiveProgress('incoming-A');
+    await tester.pumpAndSettle();
+    expect(find.text('incoming-A.bin'), findsOneWidget);
+    server.show(null);
+    presentation.showReceiveCompletion(
+      const ReceiveCompletion(
+        sessionId: 'incoming-A',
+        inline: false,
+        senderAlias: 'fixture sender A',
+        fileCount: 1,
+        destinationDirectory: 'fixture',
+        filePath: 'fixture/received-A.bin',
+        fileName: 'incoming-A.bin',
+        fileType: FileType.other,
+        savedToGallery: false,
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.byType(ProgressPage), findsNothing);
+    expect(find.byType(OpenFileDialog), findsOneWidget);
+    expect(find.text('open progress'), findsOneWidget);
+    expect(sender.closed, isEmpty);
+    expect(sender.canceled, isEmpty);
+    // Do not trigger any open/reveal action against a synthetic path.
+    await tester.pumpWidget(const SizedBox());
   });
 }

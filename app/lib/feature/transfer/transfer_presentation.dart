@@ -36,6 +36,7 @@ final transferPresentationProvider = Provider<TransferPresentation>(
 /// A snapshot for a completed receive; no live session or filesystem access is
 /// needed to present the result.
 class ReceiveCompletion {
+  final String sessionId;
   final bool inline;
   final String senderAlias;
   final int fileCount;
@@ -46,6 +47,7 @@ class ReceiveCompletion {
   final bool savedToGallery;
 
   const ReceiveCompletion({
+    required this.sessionId,
     required this.inline,
     required this.senderAlias,
     required this.fileCount,

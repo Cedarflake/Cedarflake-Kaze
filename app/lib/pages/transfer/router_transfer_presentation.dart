@@ -4,7 +4,7 @@ import 'package:localsend_app/feature/transfer/receive_prompt.dart';
 import 'package:localsend_app/feature/transfer/session_commands.dart';
 import 'package:localsend_app/feature/transfer/transfer_presentation.dart';
 import 'package:localsend_app/gen/strings.g.dart';
-import 'package:localsend_app/pages/home_page.dart';
+import 'package:localsend_app/model/workspace/home_tab.dart';
 import 'package:localsend_app/pages/progress_page.dart';
 import 'package:localsend_app/pages/receive_page.dart' hide ReceivePageVm;
 import 'package:localsend_app/pages/send_page.dart';
@@ -37,10 +37,20 @@ class RouterTransferPresentation implements TransferPresentation {
 
   @override
   void showQuickReceiveProgress(String sessionId) {
+    _showIncomingProgress(sessionId);
+  }
+
+  void _showIncomingProgress(String sessionId) {
     unawaited(
-      Routerino.context.pushImmediately(
-        () => ProgressPage(showAppBar: false, closeSessionOnClose: true, sessionId: sessionId, direction: ProgressDirection.incoming),
-      ),
+      _ref
+          .read(transferPromptRoutesProvider)
+          .push(
+            Routerino.context,
+            (direction: ProgressDirection.incoming, sessionId: sessionId),
+            TransferPromptRole.progress,
+            () => ProgressPage(showAppBar: false, closeSessionOnClose: true, sessionId: sessionId, direction: ProgressDirection.incoming),
+            transition: RouterinoTransition.noTransition,
+          ),
     );
   }
 
@@ -81,11 +91,7 @@ class RouterTransferPresentation implements TransferPresentation {
       _ref.read(homePageControllerProvider).changeTab(HomeTab.send);
     } else {
       final identity = (direction: ProgressDirection.incoming, sessionId: sessionId);
-      unawaited(
-        Routerino.context.pushImmediately(
-          () => ProgressPage(showAppBar: false, closeSessionOnClose: true, sessionId: sessionId, direction: ProgressDirection.incoming),
-        ),
-      );
+      _showIncomingProgress(sessionId);
       final prompts = _ref.read(transferPromptRoutesProvider);
       prompts.retire(identity, TransferPromptRole.receiveOptions);
       prompts.retire(identity, TransferPromptRole.waiting);
@@ -102,44 +108,51 @@ class RouterTransferPresentation implements TransferPresentation {
 
   @override
   void showReceiveCompletion(ReceiveCompletion completion) {
+    // The native receipt can complete while another transfer owns the screen.
+    // Retire only A's incoming progress route and never recreate HomePage or
+    // pop the unrelated upper route. A dropped/covered A gets a passive action.
+    final wasCurrent =
+        !completion.inline &&
+        _ref.read(transferPromptRoutesProvider).retire(
+          (direction: ProgressDirection.incoming, sessionId: completion.sessionId),
+          TransferPromptRole.progress,
+        );
+    final context = Routerino.navigatorKey.currentContext;
+    if (context == null || !context.mounted) return;
     final filePath = completion.filePath;
-    if (completion.inline) {
-      final context = Routerino.context;
-      if (!context.mounted) return;
-      final openGallery = completion.savedToGallery && filePath == null && checkPlatform([TargetPlatform.android]);
-      final folder = completion.fileCount > 1 && !completion.savedToGallery && checkPlatformIsDesktop();
-      context.showSnackBar(
-        '${t.progressPage.received} · ${completion.senderAlias}',
-        action: !openGallery && (filePath == null || filePath.isEmpty)
-            ? null
-            : SnackBarAction(
-                label: folder ? t.receiveHistoryPage.openFolder : t.general.open,
-                onPressed: () async {
-                  if (openGallery) {
-                    await android.openGallery();
-                  } else if (folder) {
-                    await openFolder(folderPath: completion.destinationDirectory);
-                  } else if (context.mounted && filePath != null) {
-                    await openFile(context, completion.fileType, filePath, fileName: completion.fileName);
-                  }
-                },
-              ),
-      );
-      return;
-    }
-
-    unawaited(Routerino.context.pushRootImmediately(() => const HomePage(initialTab: HomeTab.send, appStart: false)));
-    if (filePath != null && filePath.isNotEmpty) {
+    if (wasCurrent && filePath != null && filePath.isNotEmpty) {
       unawaited(
         OpenFileDialog.open(
-          Routerino.context,
+          context,
           filePath: filePath,
           fileName: completion.fileName,
           fileType: completion.fileType,
           openGallery: completion.savedToGallery,
         ),
       );
+      return;
     }
+
+    final openGallery = completion.savedToGallery && filePath == null && checkPlatform([TargetPlatform.android]);
+    final folder = completion.fileCount > 1 && !completion.savedToGallery && checkPlatformIsDesktop();
+    context.showSnackBar(
+      // Keep the existing completion caption and explicitly offered open action.
+      [t.progressPage.received, completion.senderAlias].join(' · '),
+      action: !openGallery && (filePath == null || filePath.isEmpty)
+          ? null
+          : SnackBarAction(
+              label: folder ? t.receiveHistoryPage.openFolder : t.general.open,
+              onPressed: () async {
+                if (openGallery) {
+                  await android.openGallery();
+                } else if (folder) {
+                  await openFolder(folderPath: completion.destinationDirectory);
+                } else if (context.mounted && filePath != null) {
+                  await openFile(context, completion.fileType, filePath, fileName: completion.fileName);
+                }
+              },
+            ),
+    );
   }
 
   @override

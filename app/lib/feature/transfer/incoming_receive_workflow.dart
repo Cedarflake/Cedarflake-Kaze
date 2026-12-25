@@ -362,6 +362,7 @@ class IncomingReceiveWorkflow {
             if (!inline) _logger.info('Closing session');
             _presentation.showReceiveCompletion(
               ReceiveCompletion(
+                sessionId: session.sessionId,
                 inline: inline,
                 senderAlias: session.senderAlias,
                 fileCount: session.files.length,

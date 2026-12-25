@@ -655,3 +655,13 @@ The original send background policy survives later mode changes. A settings
 archive plan retains immutable terminal snapshots, not just IDs: if the
 same ID went through retry and reached another result before preference
 persistence finished, that new result is not retired by the old plan.
+
+
+Quick-receive completion likewise carries the exact incoming session ID.
+Its progress route is registered under that ID. Completion retires only
+this route, not the navigation stack. If that route was current, the
+existing timed open-file prompt can follow it; if another route is on top
+or the matching route has already gone, a brief passive completion
+notification exposes the original explicit open/gallery/folder action.
+No unrelated outgoing route or live transfer is retired or obscured by
+a new root page.
