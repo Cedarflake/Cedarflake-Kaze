@@ -3,6 +3,7 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 import 'package:localsend_app/feature/transfer/prepare_upload_outcome.dart';
+import 'package:localsend_app/feature/transfer/remote_send_retirement.dart';
 import 'package:localsend_app/feature/transfer/transfer_presentation.dart';
 import 'package:localsend_app/model/cross_file.dart';
 import 'package:localsend_app/model/send_mode.dart';
@@ -49,6 +50,7 @@ class SendNotifier extends Notifier<Map<String, SendSessionState>> {
   SendNotifier({
     this.uploadIdleTimeout = const Duration(seconds: 90),
     this.uploadPublicationTimeout = const Duration(minutes: 12),
+    this.remoteRetirementTimeout = const Duration(seconds: 8),
   });
 
   // Explorer and paste can replace the draft while its previous batch is still in flight.
@@ -56,6 +58,11 @@ class SendNotifier extends Notifier<Map<String, SendSessionState>> {
   final _retriedHistoryFiles = <String, Set<String>>{};
   final Duration uploadIdleTimeout;
   final Duration uploadPublicationTimeout;
+  final Duration remoteRetirementTimeout;
+  late final _remoteRetirement = RemoteSendRetirement(
+    cancelRemote: (peer, remoteId) => ref.read(httpProvider).pinnedTo(peer).cancel(remoteId),
+    timeout: remoteRetirementTimeout,
+  );
 
   /// Cancel tokens of the running checksum calculations.
   /// Session ID -> Cancel token
@@ -254,146 +261,173 @@ class SendNotifier extends Notifier<Map<String, SendSessionState>> {
       },
     );
 
-    PrepareResult? response;
-    bool invalidPin;
-    bool pinFirstAttempt = true;
-
-    String? pin;
-    final prepareUploadCancelToken = transport.createCancellation();
-    _prepareUploadCancelTokens[sessionId] = prepareUploadCancelToken;
-    try {
-      do {
-        invalidPin = false;
-        try {
-          response = await client.prepareUpload(
-            offer: requestDto,
-            pin: pin,
-            cancellation: prepareUploadCancelToken,
-          );
-          // Every answered request is reported: a failure observed in the
-          // meantime (e.g. while the PIN dialog was open) must be overwritten.
-          _reportOutbound(target);
-        } on PeerStatusFailure catch (e) {
-          if (state[sessionId]?.status != SessionStatus.waiting) return;
-          // Declined, busy, wrong PIN, ...: the peer answered, so it was reached.
-          _reportOutbound(target);
-          switch (e.statusCode) {
-            case 401:
-              invalidPin = true;
-
-              // wait until animation is finished
-              await sleepAsync(500);
-              if (state[sessionId]?.status != SessionStatus.waiting) {
-                // session has been canceled in the meantime
-                return;
-              }
-
-              pin = await _presentation.promptSendPin(showInvalidPin: !pinFirstAttempt);
-
-              pinFirstAttempt = false;
-
-              if (state[sessionId]?.status != SessionStatus.waiting) {
-                // session has been canceled while the dialog was open
-                return;
-              }
-
-              if (pin == null) {
-                _commitTerminal(sessionId, SessionStatus.canceledBySender, unfinished: FileStatus.canceled);
-                return;
-              }
-              break;
-            case 403:
-              _commitTerminal(sessionId, SessionStatus.declined, unfinished: FileStatus.skipped);
-              return;
-            case 409:
-              _commitTerminal(sessionId, SessionStatus.recipientBusy, unfinished: FileStatus.skipped);
-              return;
-            case 429:
-              _commitTerminal(sessionId, SessionStatus.tooManyAttempts, unfinished: FileStatus.skipped);
-              return;
-            default:
-              _commitTerminal(sessionId, SessionStatus.finishedWithErrors, unfinished: FileStatus.failed, errorMessage: peerErrorMessage(e));
-              return;
-          }
-        } catch (e) {
-          if (state[sessionId]?.status != SessionStatus.waiting) return;
-          if (e is PeerUnreachableFailure) {
-            // Only a request without any response says that the address
-            // cannot be dialed; a canceled request does not.
-            _reportOutbound(target, error: e.reason);
-          } else if (e is PeerResponseFailure) {
-            // The peer answered, its response just could not be read.
-            _reportOutbound(target);
-          }
-          _commitTerminal(sessionId, SessionStatus.finishedWithErrors, unfinished: FileStatus.failed, errorMessage: peerErrorMessage(e));
-          return;
-        }
-      } while (invalidPin);
-    } finally {
-      _prepareUploadCancelTokens.remove(sessionId);
-    }
-
-    if (response == null) {
-      return;
-    }
-
-    final currentAfterPrepare = state[sessionId];
-    if (currentAfterPrepare?.status != SessionStatus.waiting) {
-      // A late response cannot revive a terminal session. For a local cancel,
-      // retire a remote session that arrived after our local result.
-      final remoteSessionId = response.response?.sessionId;
-      if (remoteSessionId != null &&
-          remoteSessionId.trim().isNotEmpty &&
-          (currentAfterPrepare == null || currentAfterPrepare.status == SessionStatus.canceledBySender)) {
-        unawaited(_notifyReceiverCancel(target, remoteSessionId));
+    // Starting another batch is an explicit abandonment of old failed
+    // results to this exact peer, not of any active or other-peer batch.
+    for (final old in state.values.toList()) {
+      if (old.sessionId != sessionId && sameTransferPeer(old.target, target) && old.status == SessionStatus.finishedWithErrors) {
+        _abandonTerminalRemote(old);
       }
-      return;
     }
-
-    final outcome = classifyPrepareOutcome(requestDto, response);
-    final remoteSessionId = switch (outcome) {
-      PreparedUpload(:final upload) => upload.sessionId,
-      InvalidPrepareResponse(:final remoteSessionId) => remoteSessionId,
-      _ => null,
-    };
-    if (remoteSessionId != null) {
-      _pruneEarlyReceiverCancels();
-      if (_earlyReceiverCancels.remove((target.ip!, remoteSessionId)) != null) {
-        cancelSessionByReceiver(sessionId);
-        return;
-      }
-      state = state.updateSession(
-        sessionId: sessionId,
-        state: (s) => s?.copyWith(remoteSessionId: remoteSessionId),
+    if (state[sessionId]?.status != SessionStatus.waiting) return;
+    final retirement = _remoteRetirement.beginPrepareWhenReady(sessionId, target);
+    if (retirement != null && !await retirement) {
+      _commitTerminal(
+        sessionId,
+        SessionStatus.finishedWithErrors,
+        unfinished: FileStatus.failed,
+        errorMessage: 'Previous session cancellation was not acknowledged',
       );
+      return;
+    }
+    if (state[sessionId]?.status != SessionStatus.waiting) {
+      _remoteRetirement.finishPrepare(sessionId);
+      return;
     }
 
     final Map<String, String> fileMap;
-    switch (outcome) {
-      case DeliveredInlineMessage(:final fileId):
-        // The complete inline bytes arrived in the validated prepare offer.
-        // 204 confirms only that message, not an ordinary file transfer.
-        final progress = ref.notifier(fileTransferProvider);
-        progress.setStatus(sessionId: sessionId, fileId: fileId, status: FileStatus.finished);
-        progress.setProgress(sessionId: sessionId, fileId: fileId, progress: 1);
-        final terminal = _commitTerminal(sessionId, SessionStatus.finished);
-        if (terminal == null) return;
-        if (checkPlatform([TargetPlatform.android, TargetPlatform.iOS]) && !ref.read(tvProvider)) {
-          unawaited(_rememberMobileDelivery(terminal.target));
+    try {
+      PrepareResult? response;
+      bool invalidPin;
+      bool pinFirstAttempt = true;
+
+      String? pin;
+      final prepareUploadCancelToken = transport.createCancellation();
+      _prepareUploadCancelTokens[sessionId] = prepareUploadCancelToken;
+      try {
+        do {
+          invalidPin = false;
+          try {
+            response = await client.prepareUpload(
+              offer: requestDto,
+              pin: pin,
+              cancellation: prepareUploadCancelToken,
+            );
+            // Every answered request is reported: a failure observed in the
+            // meantime (e.g. while the PIN dialog was open) must be overwritten.
+            _reportOutbound(target);
+          } on PeerStatusFailure catch (e) {
+            if (state[sessionId]?.status != SessionStatus.waiting) return;
+            // Declined, busy, wrong PIN, ...: the peer answered, so it was reached.
+            _reportOutbound(target);
+            switch (e.statusCode) {
+              case 401:
+                invalidPin = true;
+
+                // wait until animation is finished
+                await sleepAsync(500);
+                if (state[sessionId]?.status != SessionStatus.waiting) {
+                  // session has been canceled in the meantime
+                  return;
+                }
+
+                pin = await _presentation.promptSendPin(showInvalidPin: !pinFirstAttempt);
+
+                pinFirstAttempt = false;
+
+                if (state[sessionId]?.status != SessionStatus.waiting) {
+                  // session has been canceled while the dialog was open
+                  return;
+                }
+
+                if (pin == null) {
+                  _commitTerminal(sessionId, SessionStatus.canceledBySender, unfinished: FileStatus.canceled);
+                  return;
+                }
+                break;
+              case 403:
+                _commitTerminal(sessionId, SessionStatus.declined, unfinished: FileStatus.skipped);
+                return;
+              case 409:
+                _commitTerminal(sessionId, SessionStatus.recipientBusy, unfinished: FileStatus.skipped);
+                return;
+              case 429:
+                _commitTerminal(sessionId, SessionStatus.tooManyAttempts, unfinished: FileStatus.skipped);
+                return;
+              default:
+                _commitTerminal(sessionId, SessionStatus.finishedWithErrors, unfinished: FileStatus.failed, errorMessage: peerErrorMessage(e));
+                return;
+            }
+          } catch (e) {
+            if (state[sessionId]?.status != SessionStatus.waiting) return;
+            if (e is PeerUnreachableFailure) {
+              // Only a request without any response says that the address
+              // cannot be dialed; a canceled request does not.
+              _reportOutbound(target, error: e.reason);
+            } else if (e is PeerResponseFailure) {
+              // The peer answered, its response just could not be read.
+              _reportOutbound(target);
+            }
+            _commitTerminal(sessionId, SessionStatus.finishedWithErrors, unfinished: FileStatus.failed, errorMessage: peerErrorMessage(e));
+            return;
+          }
+        } while (invalidPin);
+      } finally {
+        _prepareUploadCancelTokens.remove(sessionId);
+      }
+
+      if (response == null) {
+        return;
+      }
+
+      final currentAfterPrepare = state[sessionId];
+      if (currentAfterPrepare?.status != SessionStatus.waiting) {
+        // A late response cannot revive a terminal session. For a local cancel,
+        // retire a remote session that arrived after our local result.
+        final remoteSessionId = response.response?.sessionId;
+        if (remoteSessionId != null &&
+            remoteSessionId.trim().isNotEmpty &&
+            (currentAfterPrepare == null || currentAfterPrepare.status == SessionStatus.canceledBySender)) {
+          unawaited(_remoteRetirement.retire(localId: sessionId, peer: target, remoteId: remoteSessionId));
         }
-        if (!terminal.background && !_inWorkspace) _presentation.returnToSendHome(sessionId);
-        onDelivered?.call(sessionId);
-        closeSession(sessionId);
         return;
-      case NoAcceptedUpload():
-        _commitTerminal(sessionId, SessionStatus.declined, unfinished: FileStatus.skipped);
-        return;
-      case InvalidPrepareResponse(:final reason, :final remoteSessionId):
-        _commitTerminal(sessionId, SessionStatus.finishedWithErrors, unfinished: FileStatus.failed, errorMessage: reason);
-        if (remoteSessionId != null) unawaited(_notifyReceiverCancel(target, remoteSessionId));
-        return;
-      case PreparedUpload(:final upload):
-        fileMap = upload.files;
+      }
+
+      final outcome = classifyPrepareOutcome(requestDto, response);
+      final remoteSessionId = switch (outcome) {
+        PreparedUpload(:final upload) => upload.sessionId,
+        InvalidPrepareResponse(:final remoteSessionId) => remoteSessionId,
+        _ => null,
+      };
+      if (remoteSessionId != null) {
+        _pruneEarlyReceiverCancels();
+        if (_earlyReceiverCancels.remove((target.ip!, remoteSessionId)) != null) {
+          cancelSessionByReceiver(sessionId);
+          return;
+        }
+        state = state.updateSession(
+          sessionId: sessionId,
+          state: (s) => s?.copyWith(remoteSessionId: remoteSessionId),
+        );
+      }
+
+      switch (outcome) {
+        case DeliveredInlineMessage(:final fileId):
+          // The complete inline bytes arrived in the validated prepare offer.
+          // 204 confirms only that message, not an ordinary file transfer.
+          final progress = ref.notifier(fileTransferProvider);
+          progress.setStatus(sessionId: sessionId, fileId: fileId, status: FileStatus.finished);
+          progress.setProgress(sessionId: sessionId, fileId: fileId, progress: 1);
+          final terminal = _commitTerminal(sessionId, SessionStatus.finished);
+          if (terminal == null) return;
+          if (checkPlatform([TargetPlatform.android, TargetPlatform.iOS]) && !ref.read(tvProvider)) {
+            unawaited(_rememberMobileDelivery(terminal.target));
+          }
+          if (!terminal.background && !_inWorkspace) _presentation.returnToSendHome(sessionId);
+          onDelivered?.call(sessionId);
+          closeSession(sessionId);
+          return;
+        case NoAcceptedUpload():
+          _commitTerminal(sessionId, SessionStatus.declined, unfinished: FileStatus.skipped);
+          return;
+        case InvalidPrepareResponse(:final reason, :final remoteSessionId):
+          _commitTerminal(sessionId, SessionStatus.finishedWithErrors, unfinished: FileStatus.failed, errorMessage: reason);
+          if (remoteSessionId != null) unawaited(_remoteRetirement.retire(localId: sessionId, peer: target, remoteId: remoteSessionId));
+          return;
+        case PreparedUpload(:final upload):
+          fileMap = upload.files;
+      }
+    } finally {
+      _remoteRetirement.finishPrepare(sessionId);
     }
     final sendingFiles = {
       for (final file in requestState.files.values)
@@ -562,9 +596,10 @@ class SendNotifier extends Notifier<Map<String, SendSessionState>> {
     required SendingFile file,
     required bool isRetry,
   }) async {
-    if (file.token == null) {
-      return;
-    }
+    // A stale Retry button cannot reuse an abandoned or changed token.
+    final live = state[sessionId]?.files[file.file.id];
+    if (live?.token == null || live!.token != file.token) return;
+    file = live;
 
     final status = state[sessionId]?.status;
     const allowedStates = {SessionStatus.sending, SessionStatus.finishedWithErrors};
@@ -573,6 +608,7 @@ class SendNotifier extends Notifier<Map<String, SendSessionState>> {
     }
 
     if (isRetry) {
+      if (ref.read(fileTransferProvider).getStatus(sessionId: sessionId, fileId: file.file.id) != FileStatus.failed) return;
       _retriedHistoryFiles.putIfAbsent(sessionId, () => {}).add(file.file.id);
       _logger.info('Retrying ${file.file.fileName}');
 
@@ -711,34 +747,20 @@ class SendNotifier extends Notifier<Map<String, SendSessionState>> {
       }
     } catch (e, st) {
       if (state[sessionId]?.status != SessionStatus.sending) return;
-      if (worker.markUnhealthyIfNeeded(error: e, taskQueued: taskResult != null)) {
-        _cancelRunningRequests(state[sessionId]!);
-        final remoteId = state[sessionId]!.remoteSessionId;
-        if (remoteId != null) unawaited(_notifyReceiverCancel(state[sessionId]!.target, remoteId));
+      worker.markUnhealthyIfNeeded(error: e, taskQueued: taskResult != null);
+      // A broken worker/stream does not establish which accepted writes were
+      // published. Stop this exact session and retire its remote slot. Never
+      // replay an unresolved token; later callbacks cannot mutate terminal UI.
+      final current = state[sessionId]!;
+      _cancelRunningRequests(current);
+      final remoteId = current.remoteSessionId;
+      if (remoteId != null) {
+        unawaited(_remoteRetirement.retire(localId: sessionId, peer: current.target, remoteId: remoteId));
       }
-      // the whole task failed, mark all files of this task that did not finish as failed
       _logger.warning('Error while sending files', e, st);
       final error = peerErrorMessage(e);
-      final transferNotifier = ref.notifier(fileTransferProvider);
-      final failedFileIds = uploadFiles
-          .map((file) => file.fileId)
-          .where((id) => const {FileStatus.queue, FileStatus.sending}.contains(transferNotifier.getStatus(sessionId: sessionId, fileId: id)))
-          .toSet();
-      transferNotifier.setStatuses(
-        sessionId: sessionId,
-        statuses: {for (final id in failedFileIds) id: FileStatus.failed},
-      );
-      state = state.updateSession(
-        sessionId: sessionId,
-        state: (s) => s?.copyWith(
-          files: s.files.map((key, value) {
-            if (failedFileIds.contains(key)) {
-              return MapEntry(key, value.copyWith(errorMessage: error, token: (e is TimeoutException || taskResult == null) ? null : value.token));
-            }
-            return MapEntry(key, value);
-          }),
-        ),
-      );
+      _invalidateUnfinishedTokens(sessionId, errorMessage: error);
+      _commitTerminal(sessionId, SessionStatus.finishedWithErrors, unfinished: FileStatus.failed, errorMessage: error);
     } finally {
       state = state.updateSession(
         sessionId: sessionId,
@@ -755,11 +777,14 @@ class SendNotifier extends Notifier<Map<String, SendSessionState>> {
     if (sessionState == null) {
       return;
     }
-    final remoteSessionId = sessionState.remoteSessionId;
-
-    if (sessionState.status == SessionStatus.waiting || sessionState.status == SessionStatus.sending) {
-      _markCanceled(sessionState, SessionStatus.canceledBySender);
+    if (sessionState.status != SessionStatus.waiting && sessionState.status != SessionStatus.sending) {
+      // A stale cancel intent must not cancel a completed publication.
+      closeSession(sessionId);
+      return;
     }
+    final remoteSessionId = sessionState.remoteSessionId;
+    _remoteRetirement.abandonPrepare(sessionId);
+    _markCanceled(sessionState, SessionStatus.canceledBySender);
     _cancelRunningRequests(sessionState);
 
     if (remoteSessionId == null) {
@@ -768,20 +793,43 @@ class SendNotifier extends Notifier<Map<String, SendSessionState>> {
     }
 
     // notify the receiver
-    unawaited(_notifyReceiverCancel(sessionState.target, remoteSessionId));
+    unawaited(_remoteRetirement.retire(localId: sessionId, peer: sessionState.target, remoteId: remoteSessionId));
 
     // finally, close session locally
     closeSession(sessionId);
   }
 
-  /// Tells [target] that its session [remoteSessionId] is canceled.
-  /// Errors are only logged.
-  Future<void> _notifyReceiverCancel(Device target, String remoteSessionId) async {
-    try {
-      await ref.read(httpProvider).pinnedTo(target).cancel(remoteSessionId);
-    } catch (e) {
-      _logger.warning('Error while canceling session', e);
-    }
+  /// Preserve completed/skipped file results while disabling tokens whose
+  /// publication or remote slot is no longer known to be reusable.
+  void _invalidateUnfinishedTokens(String sessionId, {String? errorMessage}) {
+    final progress = ref.read(fileTransferProvider);
+    state = state.updateSession(
+      sessionId: sessionId,
+      state: (s) {
+        if (s == null) return null;
+        var changed = false;
+        final files = s.files.map((id, file) {
+          final status = progress.getStatus(sessionId: sessionId, fileId: id);
+          if (status == FileStatus.finished ||
+              status == FileStatus.skipped ||
+              (file.token == null && (errorMessage == null || errorMessage == file.errorMessage))) {
+            return MapEntry(id, file);
+          }
+          changed = true;
+          return MapEntry(id, file.copyWith(token: null, errorMessage: errorMessage ?? file.errorMessage));
+        });
+        return changed ? s.copyWith(files: files) : s;
+      },
+    );
+  }
+
+  /// Keep a failed result retryable until the user abandons it (Done or a
+  /// new batch to its peer). It then remains history, not an active token.
+  void _abandonTerminalRemote(SendSessionState session) {
+    final remoteId = session.remoteSessionId;
+    if (session.status != SessionStatus.finishedWithErrors || remoteId == null) return;
+    _invalidateUnfinishedTokens(session.sessionId);
+    unawaited(_remoteRetirement.retire(localId: session.sessionId, peer: session.target, remoteId: remoteId));
   }
 
   void _pruneEarlyReceiverCancels() {
@@ -872,6 +920,7 @@ class SendNotifier extends Notifier<Map<String, SendSessionState>> {
     _hashCancelTokens.remove(sessionId)?.cancel();
     _prepareUploadCancelTokens.remove(sessionId)?.cancel();
     _recordTerminal(sessionState);
+    _abandonTerminalRemote(sessionState);
     state = state.removeSession(ref, sessionId);
     ref.read(sourceReferencesProvider).releaseSession(sessionId);
     final draft = _drafts.remove(sessionId);

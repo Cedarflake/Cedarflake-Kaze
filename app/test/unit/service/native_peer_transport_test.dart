@@ -6,6 +6,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:localsend_app/feature/transfer/remote_send_retirement.dart';
 import 'package:localsend_app/model/transport/peer_transport.dart';
 import 'package:localsend_app/service/transport/native_peer_transport.dart';
 import 'package:localsend_isolates/model/device.dart';
@@ -157,6 +158,64 @@ void main() {
     expect(noContent.response, isNull);
   }, skip: library.existsSync() ? false : missingLibrary);
 
+  test('real pinned TLS cancellation acknowledgement gates the next exact prepare after abandoned remote acceptance', () async {
+    var prepares = 0;
+    String? remoteSlot;
+    final receivedCancel = Completer<void>();
+    final release = Completer<void>();
+    final canceled = <String>[];
+    addTearDown(() {
+      if (!release.isCompleted) release.complete();
+    });
+    final server = await startStub((request) async {
+      await request.drain<void>();
+      if (request.uri.path.endsWith('/prepare-upload')) {
+        prepares++;
+        if (remoteSlot != null) {
+          await reply(request, 409);
+          return;
+        }
+        remoteSlot = 'remote-$prepares';
+        await reply(request, 200, {
+          'sessionId': remoteSlot,
+          'files': {'file-1': 'token'},
+        });
+        return;
+      }
+      expect(request.uri.path, '/api/localsend/v2/cancel');
+      final id = request.uri.queryParameters['sessionId']!;
+      canceled.add(id);
+      expect(id, remoteSlot);
+      receivedCancel.complete();
+      await release.future;
+      remoteSlot = null;
+      await reply(request, 200);
+    });
+    final target = Device.empty.copyWith(fingerprint: identity.certificateHash, ip: '127.0.0.1', port: server.port, https: true);
+    final pinned = transport.pinnedTo(target);
+    final retirement = RemoteSendRetirement(
+      cancelRemote: (peer, id) => transport.pinnedTo(peer).cancel(id),
+      timeout: const Duration(seconds: 8),
+    );
+    expect(retirement.beginPrepareWhenReady('local-a', target), isNull);
+    final old = await pinned.prepareUpload(offer: offer, pin: null, cancellation: transport.createCancellation());
+    retirement.finishPrepare('local-a');
+    expect(old.response?.sessionId, 'remote-1');
+    final retiring = retirement.retire(localId: 'local-a', peer: target, remoteId: old.response!.sessionId);
+    final newLease = retirement.beginPrepareWhenReady('local-b', target);
+    expect(newLease, isNotNull);
+    await receivedCancel.future.timeout(const Duration(seconds: 5));
+    expect(prepares, 1);
+    expect(canceled, ['remote-1']);
+    release.complete();
+    expect(await retiring, isTrue);
+    expect(await newLease, isTrue);
+    final next = await pinned.prepareUpload(offer: offer, pin: null, cancellation: transport.createCancellation());
+    retirement.finishPrepare('local-b');
+    expect(next.response?.sessionId, 'remote-2');
+    expect(prepares, 2);
+    expect(canceled, ['remote-1']);
+  }, skip: library.existsSync() ? false : missingLibrary);
   test('native status and cancellation preserve typed failure and do not invent a completed response', () async {
     var calls = 0;
     final received = Completer<void>();

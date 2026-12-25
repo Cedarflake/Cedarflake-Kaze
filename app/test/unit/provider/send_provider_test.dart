@@ -121,6 +121,104 @@ class _HttpClient extends Fake implements RsHttpClient {
   }
 }
 
+/// A deterministic peer with a single accepted slot. It accepts the first
+/// offer before any worker bytes, returns 409 until the *exact* cancellation
+/// is acknowledged, and can delay either the prepare response or cancel ACK.
+class _RetirementHttpClient extends Fake implements RsHttpClient {
+  _RetirementHttpClient({this.lateFirst = false});
+  final bool lateFirst;
+  final firstPrepare = Completer<void>();
+  final firstResponse = Completer<void>();
+  final cancelGate = Completer<void>();
+  int prepares = 0;
+  bool failCancel = false;
+  String? remoteBusy;
+  PrepareUploadRequestDto? lastOffer;
+  final canceled = <String>[];
+
+  @override
+  Future<PrepareUploadResult> prepareUpload({
+    required ProtocolType protocol,
+    required String ip,
+    required int port,
+    required PrepareUploadRequestDto payload,
+    String? publicKey,
+    String? pin,
+    required RsCancellationToken cancelToken,
+  }) async {
+    final number = ++prepares;
+    if (remoteBusy != null) throw const RsHttpClientError.statusCode(status: 409, message: 'Synthetic remote slot busy');
+    lastOffer = payload;
+    final id = remoteBusy = 'remote-$number';
+    if (number == 1) {
+      firstPrepare.complete();
+      if (lateFirst) await firstResponse.future;
+    }
+    return PrepareUploadResult(
+      statusCode: 200,
+      response: PrepareUploadResponseDto(sessionId: id, files: {for (final key in payload.files.keys) key: 'token-$key'}),
+    );
+  }
+
+  @override
+  Future<void> cancel({required ProtocolType protocol, required String ip, required int port, required String sessionId}) async {
+    canceled.add(sessionId);
+    if (remoteBusy != sessionId) return;
+    await cancelGate.future;
+    if (failCancel) throw StateError('synthetic cancel not acknowledged');
+    if (remoteBusy == sessionId) remoteBusy = null;
+  }
+}
+
+const _retireSource = CrossFile(
+  name: 'fixture.bin',
+  fileType: FileType.other,
+  size: 1,
+  thumbnail: null,
+  asset: null,
+  path: null,
+  bytes: [1],
+  lastModified: null,
+  lastAccessed: null,
+);
+
+({RefenaContainer ref, _RetirementHttpClient client}) _retirementFixture({bool lateFirst = false, bool firstWorkerIncomplete = false}) {
+  final client = _RetirementHttpClient(lateFirst: lateFirst);
+  final persistence = MockPersistenceService();
+  when(persistence.isSaveToHistory()).thenReturn(true);
+  final notices = _ModeNotices();
+  var queued = 0;
+  final ref = RefenaContainer(
+    overrides: [
+      persistenceProvider.overrideWithValue(persistence),
+      settingsProvider.overrideWithNotifier((_) => _TestSettingsService(persistence)),
+      transferNotificationsProvider.overrideWithValue(notices),
+      tvProvider.overrideWithValue(false),
+      httpProvider.overrideWithBuilder((_) => NativePeerTransport(_HttpClientCollection(client))),
+      deviceFullInfoProvider.overrideWithBuilder((_) => _createDevice(fingerprint: 'self')),
+      parentIsolateProvider.overrideWithReducer(
+        notifier: (_) => IsolateController(initialState: ParentIsolateState.initial(_SyncState())),
+        reducer: {
+          IsolateDiscoveryReportOutboundAction: null,
+          IsolateHttpUploadCancelAction: null,
+          IsolateHttpUploadFilesAction: (state) {
+            final task = ++queued;
+            final fileId = client.lastOffer!.files.keys.single;
+            final events = task == 1 && !lateFirst
+                ? <HttpUploadEvent>[
+                    if (!firstWorkerIncomplete) HttpUploadFileFailedEvent(fileId: fileId, error: 'Synthetic source cannot open before HTTP claim'),
+                  ]
+                : <HttpUploadEvent>[HttpUploadFileStartedEvent(fileId: fileId), HttpUploadFileFinishedEvent(fileId: fileId)];
+            return (state, IsolateHttpUploadActionResult(taskId: task, events: Stream<HttpUploadEvent>.fromIterable(events)));
+          },
+        },
+      ),
+    ],
+  );
+  addTearDown(ref.disposeContainer);
+  return (ref: ref, client: client);
+}
+
 class _HttpClientCollection extends Fake implements HttpClientCollection {
   final RsHttpClient client;
 
@@ -741,6 +839,122 @@ void main() {
     expect(queued, 1);
     expect(delivered, [id]); // accepted transfer delivered, not the skipped file.
     expect(client.canceledSessions, isEmpty);
+  });
+  test('abandoning accepted source failure retires the exact remote before preparing a new batch for that peer', () async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.windows;
+    addTearDown(() => debugDefaultTargetPlatformOverride = null);
+    final f = _retirementFixture();
+    final sender = f.ref.notifier(sendProvider);
+    final target = _createDevice(fingerprint: 'peer');
+    await sender.startSession(target: target, files: [_retireSource], background: true);
+    final old = f.ref.read(sendProvider).values.single;
+    expect(old.status, SessionStatus.finishedWithErrors);
+    expect(old.remoteSessionId, 'remote-1');
+    expect(f.client.remoteBusy, 'remote-1');
+    expect(f.client.canceled, isEmpty); // existing retry remains available until abandonment.
+    final delivered = <String>[];
+    final next = sender.startSession(target: target, files: [_retireSource], background: true, onDelivered: delivered.add);
+    late final Future<void> historyCommitted;
+    try {
+      await Future<void>.delayed(Duration.zero);
+      expect(f.client.canceled, ['remote-1']);
+      expect(f.client.prepares, 1); // wait for actual ACK, not just dispatch
+      expect(delivered, isEmpty);
+      expect(f.ref.read(sendProvider)[old.sessionId]!.files.values.single.token, isNull);
+      await sender.sendFile(sessionId: old.sessionId, file: old.files.values.single, isRetry: true);
+      expect(f.ref.read(sendProvider)[old.sessionId]?.status, SessionStatus.finishedWithErrors);
+      // Subscribe before the gate opens so the actual Redux commit, not a
+      // timer or the transfer's completion callback, proves durable history.
+      historyCommitted = f.ref
+          .stream(receiveHistoryProvider)
+          .firstWhere((event) => event.next.any((entry) => entry.batchId != old.sessionId && entry.outgoingFileStatus == 'finished'))
+          .then<void>((_) {});
+    } finally {
+      if (!f.client.cancelGate.isCompleted) f.client.cancelGate.complete();
+      await next;
+    }
+    expect(f.client.prepares, 2);
+    expect(delivered, hasLength(1));
+    expect(f.client.canceled, ['remote-1']);
+    await historyCommitted.timeout(const Duration(seconds: 2));
+    expect(f.ref.read(receiveHistoryProvider).any((e) => e.batchId == old.sessionId && e.outgoingFileStatus == 'failed'), isTrue);
+    expect(f.ref.read(receiveHistoryProvider).any((e) => e.batchId == delivered.single && e.outgoingFileStatus == 'finished'), isTrue);
+  });
+
+  test('new prepare cannot overtake the late accepted ACK of a locally canceled old prepare', () async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.windows;
+    addTearDown(() => debugDefaultTargetPlatformOverride = null);
+    final f = _retirementFixture(lateFirst: true);
+    final sender = f.ref.notifier(sendProvider);
+    final target = _createDevice(fingerprint: 'peer');
+    final first = sender.startSession(target: target, files: [_retireSource], background: true);
+    await f.client.firstPrepare.future;
+    final oldId = f.ref.read(sendProvider).keys.single;
+    sender.cancelSession(oldId);
+    final delivered = <String>[];
+    final next = sender.startSession(target: target, files: [_retireSource], background: true, onDelivered: delivered.add);
+    try {
+      await Future<void>.delayed(Duration.zero);
+      expect(f.client.prepares, 1); // old remote ID is not known yet
+      expect(f.client.canceled, isEmpty);
+      f.client.firstResponse.complete();
+      await first;
+      await Future<void>.delayed(Duration.zero);
+      expect(f.client.canceled, ['remote-1']);
+      expect(f.client.prepares, 1);
+      expect(delivered, isEmpty);
+    } finally {
+      if (!f.client.firstResponse.isCompleted) f.client.firstResponse.complete();
+      if (!f.client.cancelGate.isCompleted) f.client.cancelGate.complete();
+      await first;
+      await next;
+    }
+    expect(f.client.prepares, 2);
+    expect(delivered, hasLength(1));
+    expect(f.client.canceled, ['remote-1']);
+    expect(f.ref.read(sendProvider).containsKey(oldId), isFalse);
+  });
+
+  test('unconfirmed exact remote retirement fails closed instead of preparing another batch; later retry can recover', () async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.windows;
+    addTearDown(() => debugDefaultTargetPlatformOverride = null);
+    final f = _retirementFixture();
+    f.client.failCancel = true;
+    f.client.cancelGate.complete();
+    final sender = f.ref.notifier(sendProvider);
+    final target = _createDevice(fingerprint: 'peer');
+    await sender.startSession(target: target, files: [_retireSource], background: true);
+    final oldId = f.ref.read(sendProvider).keys.single;
+    await sender.startSession(target: target, files: [_retireSource], background: true);
+    expect(f.client.prepares, 1);
+    expect(f.client.canceled, isNotEmpty);
+    expect(f.client.canceled.toSet(), {'remote-1'});
+    expect(f.client.canceled.length, lessThanOrEqualTo(2));
+    final blocked = f.ref.read(sendProvider).values.singleWhere((s) => s.sessionId != oldId);
+    expect(blocked.status, SessionStatus.finishedWithErrors);
+    expect(blocked.errorMessage, contains('cancellation'));
+    f.client.failCancel = false;
+    final delivered = <String>[];
+    await sender.startSession(target: target, files: [_retireSource], background: true, onDelivered: delivered.add);
+    expect(f.client.prepares, 2);
+    expect(delivered, hasLength(1));
+    expect(f.client.canceled.toSet(), {'remote-1'});
+  });
+
+  test('worker ending before accepted files complete retires the remote and disables unknown-result retry token', () async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.windows;
+    addTearDown(() => debugDefaultTargetPlatformOverride = null);
+    final f = _retirementFixture(firstWorkerIncomplete: true);
+    f.client.cancelGate.complete();
+    final sender = f.ref.notifier(sendProvider);
+    final target = _createDevice(fingerprint: 'peer');
+    await sender.startSession(target: target, files: [_retireSource], background: true);
+    await Future<void>.delayed(Duration.zero);
+    final old = f.ref.read(sendProvider).values.single;
+    expect(old.status, SessionStatus.finishedWithErrors);
+    expect(f.client.canceled, ['remote-1']);
+    expect(old.files.values.single.token, isNull);
+    expect(f.client.remoteBusy, isNull);
   });
   for (final historyIntent in ['clear', 'delete-complete', 'disabled']) {
     test('real outgoing retry records only the new retry result after $historyIntent', () async {
