@@ -95,6 +95,25 @@ mappers mirror their sources; never hand-edit them to relocate an API.
   measures accepted file bytes from the existing per-file progress state; the
   isolate [notification service](../../packages/localsend_isolates/lib/util/transfer_notification.dart)
   alone owns foreground-service registration, aggregation and lifetime.
+- [Workspace state](../../app/lib/provider/workspace_provider.dart) owns the
+  selected tab, startup/reading states and external-share draft; HomeTab is a
+  [value](../../app/lib/model/workspace/home_tab.dart) whose labels and icons
+  belong to [workspace presentation](../../app/lib/util/ui/workspace_presentation.dart).
+  The HomePage invokes the [mount hook](../../app/lib/util/ui/workspace_mount.dart)
+  rather than importing the pre-init composition root. The hook maps overlay,
+  permission prompt and failure feedback to its mounted context. The
+  [workspace lifecycle](../../app/lib/feature/workspace/workspace_lifecycle.dart)
+  retains the order of permission, server start, discovery subscription and
+  initial scan, share intake and version bookkeeping. The app-container
+  [share intake owner](../../app/lib/feature/workspace/share_intake.dart) retains
+  one mobile subscription across page mounts, cancels it before subscribing
+  again, cleans first-launch cache after camera recovery (Android) or only if
+  no initial attachment exists (iOS), and serializes initial and subsequent
+  iOS payloads. macOS registrations and drop/share callbacks are app-start
+  operations, not an Activity or page's resource. Route unmount must not
+  terminate the engine/share subscription; engine shutdown remains the native
+  host's existing retirement path. Legacy HomePage/state/init imports are
+  compatibility exports; there is one implementation of the share actions.
 - [Tray window controller](../../app/lib/service/window/tray_window_controller.dart)
   turns native hide/show completion into the explicit owner of animation sleep
   state. During pre-init the intended hidden state exists before the container
