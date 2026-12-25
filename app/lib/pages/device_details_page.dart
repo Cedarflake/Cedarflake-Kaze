@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:localsend_app/gen/strings.g.dart';
 import 'package:localsend_app/pages/verify_page.dart';
 import 'package:localsend_app/provider/favorites_provider.dart';
+import 'package:localsend_app/service/network/device_observations.dart';
 import 'package:localsend_app/util/favorites.dart';
 import 'package:localsend_app/util/system_date_time_formatter.dart';
 import 'package:localsend_app/util/ui/snackbar.dart';
@@ -11,7 +12,6 @@ import 'package:localsend_app/widget/dialogs/favorite_delete_dialog.dart';
 import 'package:localsend_app/widget/dialogs/favorite_edit_dialog.dart';
 import 'package:localsend_app/widget/dialogs/transfer_sheet.dart';
 import 'package:localsend_app/widget/responsive_list_view.dart';
-import 'package:localsend_isolates/isolate.dart';
 import 'package:localsend_isolates/model/device.dart';
 import 'package:logging/logging.dart';
 import 'package:material_symbols_icons/symbols.dart';
@@ -70,14 +70,7 @@ class _DeviceDetailsPageState extends State<DeviceDetailsPage> with Refena {
       _logsFailed = false;
     });
     try {
-      final discovery = ref.read(parentIsolateProvider).discovery;
-      if (discovery == null || discovery.isClosed) {
-        throw StateError('Discovery is unavailable');
-      }
-      final logs = await ref
-          .redux(parentIsolateProvider)
-          .dispatchAsyncTakeResult(IsolateDiscoveryDeviceLogsAction(fingerprint: widget.device.fingerprint))
-          .timeout(const Duration(seconds: 5));
+      final logs = await loadDeviceObservations(ref, widget.device.fingerprint);
       if (mounted) setState(() => _logs = logs);
     } catch (e, st) {
       Logger('DeviceDetails').warning('Could not load device observations', e, st);

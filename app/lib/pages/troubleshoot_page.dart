@@ -1,5 +1,3 @@
-import 'dart:io';
-
 import 'package:flutter/foundation.dart';
 import 'package:localsend_app/gen/strings.g.dart';
 import 'package:localsend_app/provider/settings_provider.dart';
@@ -200,17 +198,7 @@ class _CommandFixAction extends _FixAction {
 
   @override
   void runFix() async {
-    if (adminPrivileges) {
-      if (checkPlatform([TargetPlatform.windows])) {
-        await runWindowsCommandAsAdmin(commands);
-      } else {
-        throw 'Admin privileges are only implemented on Windows.';
-      }
-    } else {
-      for (final c in commands) {
-        await Process.run(c, [], runInShell: true);
-      }
-    }
+    await runTroubleshootCommands(commands, adminPrivileges: adminPrivileges);
   }
 }
 

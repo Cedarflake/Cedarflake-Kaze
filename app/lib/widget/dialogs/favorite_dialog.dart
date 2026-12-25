@@ -1,15 +1,11 @@
 import 'package:localsend_app/config/theme.dart';
 import 'package:localsend_app/gen/strings.g.dart';
 import 'package:localsend_app/model/persistence/favorite_device.dart';
-import 'package:localsend_app/provider/device_info_provider.dart';
 import 'package:localsend_app/provider/favorites_provider.dart';
-import 'package:localsend_app/provider/http_provider.dart';
-import 'package:localsend_app/provider/settings_provider.dart';
+import 'package:localsend_app/service/network/peer_registration.dart';
 import 'package:localsend_app/widget/dialogs/error_dialog.dart';
 import 'package:localsend_app/widget/dialogs/favorite_edit_dialog.dart';
 import 'package:localsend_app/widget/loading_content.dart';
-import 'package:localsend_isolates/rust/api/model.dart';
-import 'package:localsend_isolates/util/rust.dart';
 import 'package:material_symbols_icons/symbols.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:refena_flutter/refena_flutter.dart';
@@ -42,27 +38,8 @@ class _FavoritesDialogState extends State<FavoritesDialog> with Refena {
       _error = null;
     });
 
-    final https = ref.read(settingsProvider).https;
-
     try {
-      final payload = ref.read(deviceFullInfoProvider).toRegisterDto();
-      // Pinned to the saved fingerprint: whoever else answers on the address of the favorite must not become the target.
-      final response = await ref
-          .read(httpProvider)
-          .pinnedTo(favorite.fingerprint)
-          .register(
-            protocol: https ? ProtocolType.https : ProtocolType.http,
-            ip: favorite.ip,
-            port: favorite.port,
-            payload: payload,
-          );
-
-      // Without encryption there is no certificate to pin, so the claimed fingerprint is all there is to compare.
-      if (response.fingerprint != favorite.fingerprint) {
-        throw StateError('The device at ${favorite.ip}:${favorite.port} is not the saved favorite.');
-      }
-
-      final device = response.toDevice(favorite.ip, favorite.port, https);
+      final device = await ref.read(peerRegistrationProvider).connectFavorite(favorite);
 
       if (mounted && ModalRoute.isCurrentOf(context) == true) {
         context.pop(device);

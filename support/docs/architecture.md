@@ -76,6 +76,16 @@ mappers mirror their sources; never hand-edit them to relocate an API.
   do not import concrete pages or dialog widgets. The animation provider
   owns animation state, while the [page transition](../../app/lib/widget/animations/kaze_page_transition.dart)
   owns Routerino's concrete route implementation.
+- [Peer registration](../../app/lib/service/network/peer_registration.dart)
+  owns first-use discovery, concurrent address/suffix probes, known-peer TLS
+  pinning and the explicit fingerprint check (including plaintext). Dialogs
+  receive a device or failure and only commit a favorite after validating that
+  their own presentation is still active. Device details consume the bounded
+  [observation query](../../app/lib/service/network/device_observations.dart).
+  A dropped batch goes through the [selection use case](../../app/lib/feature/selection/dropped_selection.dart);
+  the page does not classify files or enumerate directories. Host diagnostics
+  and command execution are called through native adapters; the presentation
+  still displays the user's chosen troubleshoot operation before running it.
 - The [HTTP isolate contract](../../packages/localsend_isolates/lib/src/isolate/dto/http_server_contract.dart)
   contains only commands, events and immutable receipt metadata. Parent actions
   consume the contract without importing the child execution entry point.
@@ -111,10 +121,10 @@ mappers mirror their sources; never hand-edit them to relocate an API.
 
 ### Migration and verification
 
-Review actual dependencies before moving a responsibility. Raw network calls in
-favorite/address dialogs, direct device-log requests in a detail page, synchronous
-dropped directory inspection and the native picker mixing dialogs with host I/O
-are migration targets, not precedents for new code.
+Review actual dependencies before moving a responsibility. Address registration,
+device-log queries, dropped selection and native runtime diagnostics now have
+explicit boundaries; continue separating the native picker and file opener's
+platform operations from user-facing dialogs.
 The communication contract and storage split must precede integration of a
 persistent crash journal; journal recovery must use exactly the same target
 ownership model. The v2 receive runtime is now separate from HTTP ingress/response

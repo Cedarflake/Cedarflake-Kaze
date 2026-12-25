@@ -1,17 +1,14 @@
-import 'dart:io';
-
 import 'package:flutter/foundation.dart';
 import 'package:localsend_app/pages/debug/discovery_debug_page.dart';
 import 'package:localsend_app/pages/debug/http_logs_page.dart';
 import 'package:localsend_app/pages/debug/security_debug_page.dart';
 import 'package:localsend_app/provider/app_arguments_provider.dart';
 import 'package:localsend_app/provider/persistence_provider.dart';
-import 'package:localsend_app/util/shared_preferences/shared_preferences_file.dart';
+import 'package:localsend_app/util/native/runtime_diagnostics.dart';
 import 'package:localsend_app/widget/debug_entry.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:refena_flutter/refena_flutter.dart';
 import 'package:routerino/routerino.dart';
-import 'package:shared_preferences_platform_interface/shared_preferences_platform_interface.dart';
 
 class DebugPage extends StatelessWidget {
   const DebugPage({super.key});
@@ -20,7 +17,7 @@ class DebugPage extends StatelessWidget {
   Widget build(BuildContext context) {
     final appArguments = context.watch(appArgumentsProvider);
     final portableMode = context.watch(persistenceProvider.select((state) => state.isPortableMode()));
-    final store = SharedPreferencesStorePlatform.instance;
+    final runtime = readRuntimeDiagnostics();
 
     return Scaffold(
       appBar: AppBar(
@@ -39,16 +36,16 @@ class DebugPage extends StatelessWidget {
           ),
           DebugEntry(
             name: 'Executable Path',
-            value: Platform.resolvedExecutable,
+            value: runtime.executablePath,
           ),
           DebugEntry(
             name: 'Working Directory',
-            value: Directory.current.path,
+            value: runtime.workingDirectory,
           ),
-          if (store is SharedPreferencesFile)
+          if (runtime.settingsPath != null)
             DebugEntry(
               name: 'Settings Path',
-              value: store.getPath(),
+              value: runtime.settingsPath,
             ),
           DebugEntry(
             name: 'App Arguments',
@@ -56,7 +53,7 @@ class DebugPage extends StatelessWidget {
           ),
           DebugEntry(
             name: 'Dart SDK',
-            value: Platform.version,
+            value: runtime.dartSdk,
           ),
           const SizedBox(height: 20),
           const Text('More', style: DebugEntry.headerStyle),

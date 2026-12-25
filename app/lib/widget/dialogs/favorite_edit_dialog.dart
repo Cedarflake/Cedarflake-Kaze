@@ -1,16 +1,13 @@
 import 'package:localsend_app/config/theme.dart';
 import 'package:localsend_app/gen/strings.g.dart';
 import 'package:localsend_app/model/persistence/favorite_device.dart';
-import 'package:localsend_app/provider/device_info_provider.dart';
 import 'package:localsend_app/provider/favorites_provider.dart';
-import 'package:localsend_app/provider/http_provider.dart';
 import 'package:localsend_app/provider/settings_provider.dart';
+import 'package:localsend_app/service/network/peer_registration.dart';
 import 'package:localsend_app/widget/dialogs/error_dialog.dart';
 import 'package:localsend_app/widget/dialogs/favorite_delete_dialog.dart';
 import 'package:localsend_app/widget/loading_content.dart';
 import 'package:localsend_isolates/model/device.dart';
-import 'package:localsend_isolates/rust/api/model.dart';
-import 'package:localsend_isolates/util/rust.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:refena_flutter/refena_flutter.dart';
 import 'package:routerino/routerino.dart';
@@ -164,35 +161,24 @@ class _FavoriteEditDialogState extends State<FavoriteEditDialog> with Refena {
                   } else {
                     // Add new favorite
                     final ip = _ipController.text;
-                    final https = ref.read(settingsProvider).https;
                     setState(() {
                       _error = null;
                       _fetching = true;
                     });
 
                     try {
-                      final payload = ref.read(deviceFullInfoProvider).toRegisterDto();
-                      // A device picked from the list is already known by its fingerprint,
-                      // so nobody else answering on its address may be saved in its place.
-                      // An address typed in by hand is trusted on first use.
-                      final knownFingerprint = widget.prefilledDevice?.fingerprint;
-                      final http = ref.read(httpProvider);
-                      final response = await (knownFingerprint != null ? http.pinnedTo(knownFingerprint) : http.discovery).register(
-                        protocol: https ? ProtocolType.https : ProtocolType.http,
-                        ip: ip,
-                        port: port,
-                        payload: payload,
-                      );
-
+                      final device = await ref
+                          .read(peerRegistrationProvider)
+                          .identifyForFavorite(
+                            ip: ip,
+                            port: port,
+                            expectedFingerprint: widget.prefilledDevice?.fingerprint,
+                          );
                       if (!context.mounted || ModalRoute.isCurrentOf(context) != true) return;
-                      // Without encryption there is no certificate to pin, so the claimed fingerprint is all there is to compare.
-                      if (knownFingerprint != null && response.fingerprint != knownFingerprint) {
-                        throw StateError('The device at $ip:$port is not the selected device.');
-                      }
 
                       final name = _aliasController.text.trim();
                       if (name.isNotEmpty || widget.prefilledDevice != null) {
-                        await ref.notifier(deviceNicknamesProvider).rename(response.fingerprint, name);
+                        await ref.notifier(deviceNicknamesProvider).rename(device.fingerprint, name);
                       }
 
                       await ref
@@ -200,10 +186,10 @@ class _FavoriteEditDialogState extends State<FavoriteEditDialog> with Refena {
                           .dispatchAsync(
                             AddFavoriteAction(
                               FavoriteDevice.fromValues(
-                                fingerprint: response.fingerprint,
+                                fingerprint: device.fingerprint,
                                 ip: ip,
                                 port: port,
-                                alias: response.body.alias,
+                                alias: device.alias,
                               ),
                             ),
                           );
