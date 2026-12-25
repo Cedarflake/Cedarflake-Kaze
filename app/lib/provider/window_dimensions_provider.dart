@@ -3,21 +3,14 @@ import 'dart:math' as math;
 import 'dart:ui';
 
 import 'package:flutter/foundation.dart';
+import 'package:localsend_app/model/persistence/window_dimensions.dart';
 import 'package:localsend_app/provider/persistence_provider.dart';
 import 'package:localsend_app/util/native/macos_channel.dart' as macos_channel;
 import 'package:refena_flutter/refena_flutter.dart';
 import 'package:screen_retriever/screen_retriever.dart';
 import 'package:window_manager/window_manager.dart';
 
-class WindowDimensions {
-  final Offset position;
-  final Size size;
-
-  WindowDimensions({
-    required this.position,
-    required this.size,
-  });
-}
+export 'package:localsend_app/model/persistence/window_dimensions.dart';
 
 final windowDimensionProvider = Provider<WindowDimensionsController>((ref) {
   return WindowDimensionsController(ref.read(persistenceProvider));

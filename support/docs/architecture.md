@@ -86,6 +86,13 @@ mappers mirror their sources; never hand-edit them to relocate an API.
   the page does not classify files or enumerate directories. Host diagnostics
   and command execution are called through native adapters; the presentation
   still displays the user's chosen troubleshoot operation before running it.
+- [PersistenceService](../../app/lib/service/persistence/persistence_service.dart)
+  owns the preference store, keys, migrations, serialization and initialization.
+  The Refena [binding](../../app/lib/provider/persistence_provider.dart) injects
+  that same initialized service into state owners. Window geometry is a value
+  model, independent of the window manager controller; native system motion
+  preference lookup does not depend on UI. Existing storage formats and paths
+  are intentionally unchanged.
 - [Native file selection](../../app/lib/util/native/file_picker.dart) owns plugin
   calls, clipboard precedence, file conversion and typed picker failures;
   [file-picker presentation](../../app/lib/util/ui/file_picker.dart) chooses

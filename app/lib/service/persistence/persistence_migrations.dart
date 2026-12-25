@@ -1,5 +1,5 @@
 // Modified by Cedarflake: never import or remove LocalSend's legacy Windows profile.
-part of 'persistence_provider.dart';
+part of 'persistence_service.dart';
 
 const _latestVersion = 4;
 
