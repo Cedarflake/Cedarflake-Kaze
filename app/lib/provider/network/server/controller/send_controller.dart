@@ -1,5 +1,3 @@
-import 'dart:io';
-
 import 'package:localsend_app/model/cross_file.dart';
 import 'package:localsend_app/model/state/send/web/web_download_file.dart';
 import 'package:localsend_app/model/state/send/web/web_download_session.dart';
@@ -8,12 +6,11 @@ import 'package:localsend_app/provider/network/server/server_utils.dart';
 import 'package:localsend_app/provider/settings_provider.dart';
 import 'package:localsend_app/provider/transport_provider.dart';
 import 'package:localsend_app/util/message_preview.dart';
-import 'package:localsend_app/util/native/directories.dart';
+import 'package:localsend_app/util/native/web_download_source.dart';
 import 'package:localsend_app/util/user_agent_analyzer.dart';
 import 'package:localsend_isolates/model/dto/file_dto.dart';
 import 'package:localsend_isolates/model/file_type.dart';
 import 'package:localsend_isolates/server_events.dart';
-import 'package:path/path.dart' as p;
 import 'package:uuid/uuid.dart';
 
 const _uuid = Uuid();
@@ -43,9 +40,7 @@ class SendController {
             if (path == null && file.bytes != null) {
               // The Rust server streams file content from disk, so in-memory
               // bytes (text messages, clipboard content) are written to a temp file.
-              final tempPath = p.join(await getCacheDirectory(), 'web-download-$id');
-              await File(tempPath).writeAsBytes(file.bytes!);
-              path = tempPath;
+              path = await materializeWebDownloadSource(id, file.bytes!);
             }
 
             return MapEntry(

@@ -7,10 +7,10 @@ import 'package:localsend_app/provider/device_info_provider.dart';
 import 'package:localsend_app/provider/selection/selected_sending_files_provider.dart';
 import 'package:localsend_app/util/native/cross_file_converters.dart';
 import 'package:localsend_app/util/native/file_picker.dart' as native;
-import 'package:localsend_app/util/native/pick_directory_path.dart';
 import 'package:localsend_app/util/native/platform_check.dart';
 import 'package:localsend_app/util/native/storage_permission.dart';
 import 'package:localsend_app/util/ui/asset_picker_translated_text_delegate.dart';
+import 'package:localsend_app/util/ui/directory_picker.dart';
 import 'package:localsend_app/util/ui/snackbar.dart';
 import 'package:localsend_app/widget/animations/kaze_motion.dart';
 import 'package:localsend_app/widget/dialogs/error_dialog.dart';
@@ -257,7 +257,7 @@ Future<void> _pickFolder(BuildContext context, Ref ref) async {
         );
       }
     } else {
-      final directoryPath = await pickDirectoryPath();
+      final directoryPath = await pickDirectoryForApp(ref);
       if (directoryPath != null) {
         await LoadingDialog.during(
           navigator,

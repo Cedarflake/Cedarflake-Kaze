@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 import 'package:localsend_app/gen/strings.g.dart';
 import 'package:localsend_app/util/native/channel/android_channel.dart';
 import 'package:localsend_isolates/util/content_uri_helper.dart';
+import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart' as path;
 
 String destinationLabel(String destination) {
@@ -46,4 +47,10 @@ Future<String> getCacheDirectory() async {
   final dir = await path.getTemporaryDirectory();
   await dir.create(recursive: true);
   return dir.path;
+}
+
+/// Validate a user-supplied local folder without creating or deleting it.
+Future<String?> existingAbsoluteDirectory(String path) async {
+  if (!p.isAbsolute(path) || !await Directory(path).exists()) return null;
+  return p.normalize(path).replaceAll('\\', '/');
 }

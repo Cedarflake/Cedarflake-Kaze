@@ -1,11 +1,9 @@
-import 'dart:io';
-
 import 'package:localsend_app/util/message_preview.dart';
+import 'package:localsend_app/util/native/directories.dart';
 import 'package:localsend_isolates/model/dto/file_dto.dart';
-import 'package:path/path.dart' as p;
 import 'package:refena_flutter/refena_flutter.dart';
 
-const receiveHereFlag = '--receive-here';
+export 'package:localsend_app/model/receive_here_intent.dart';
 
 final nextReceiveFolderProvider = NotifierProvider<NextReceiveFolder, String?>((ref) => NextReceiveFolder());
 
@@ -18,9 +16,10 @@ class NextReceiveFolder extends Notifier<String?> {
   String? init() => null;
 
   Future<bool> choose(String path) async {
-    if (!p.isAbsolute(path) || !await Directory(path).exists()) return false;
+    final directory = await existingAbsoluteDirectory(path);
+    if (directory == null) return false;
     _pendingSession = null;
-    state = p.normalize(path).replaceAll('\\', '/');
+    state = directory;
     return true;
   }
 

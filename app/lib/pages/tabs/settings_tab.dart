@@ -16,8 +16,8 @@ import 'package:localsend_app/util/alias_generator.dart';
 import 'package:localsend_app/util/native/device_info_helper.dart';
 import 'package:localsend_app/util/native/directories.dart';
 import 'package:localsend_app/util/native/macos_channel.dart';
-import 'package:localsend_app/util/native/pick_directory_path.dart';
 import 'package:localsend_app/util/native/platform_check.dart';
+import 'package:localsend_app/util/ui/directory_picker.dart';
 import 'package:localsend_app/widget/animations/kaze_motion.dart';
 import 'package:localsend_app/widget/dialogs/encryption_disabled_notice.dart';
 import 'package:localsend_app/widget/dialogs/pin_dialog.dart';
@@ -229,7 +229,7 @@ class _SettingsSections extends StatelessWidget {
                       ],
                     ),
                     onTap: () async {
-                      final directory = await pickDirectoryPath();
+                      final directory = await pickDirectoryForApp(context.ref);
                       if (directory == null) return;
                       if (defaultTargetPlatform == TargetPlatform.macOS) await persistDestinationFolderAccess(directory);
                       await settings.setDestination(directory);

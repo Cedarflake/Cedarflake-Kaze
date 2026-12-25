@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:io';
 
 import 'package:localsend_app/gen/strings.g.dart';
 import 'package:localsend_app/model/cross_file.dart';
@@ -12,6 +11,7 @@ import 'package:localsend_app/provider/network/server/server_utils.dart';
 import 'package:localsend_app/provider/settings_provider.dart';
 import 'package:localsend_app/provider/transport_provider.dart';
 import 'package:localsend_app/util/alias_generator.dart';
+import 'package:localsend_app/util/native/loopback_probe.dart';
 import 'package:localsend_app/util/native/web_pages_loader.dart';
 import 'package:localsend_isolates/constants.dart';
 import 'package:localsend_isolates/server_events.dart';
@@ -371,12 +371,7 @@ class ServerService extends Notifier<ServerState?> {
 
     _probeInFlight = true;
     try {
-      final socket = await Socket.connect(
-        InternetAddress.loopbackIPv4,
-        current.port,
-        timeout: const Duration(seconds: 1),
-      );
-      socket.destroy();
+      await probeLocalListener(current.port);
     } catch (e) {
       _logger.warning('The server did not accept a probe connection: $e. Restarting server.');
       await _restartDeadServer();

@@ -5,8 +5,8 @@ import 'package:localsend_app/provider/network/server/server_provider.dart';
 import 'package:localsend_app/provider/selection/selected_receiving_files_provider.dart';
 import 'package:localsend_app/util/file_type_ext.dart';
 import 'package:localsend_app/util/native/directories.dart';
-import 'package:localsend_app/util/native/pick_directory_path.dart';
 import 'package:localsend_app/util/native/platform_check.dart';
+import 'package:localsend_app/util/ui/directory_picker.dart';
 import 'package:localsend_app/widget/custom_checkbox.dart';
 import 'package:localsend_app/widget/custom_dropdown_button.dart';
 import 'package:localsend_app/widget/custom_icon_button.dart';
@@ -59,7 +59,7 @@ class ReceiveOptionsPage extends StatelessWidget {
                         padding: const EdgeInsets.only(left: 10),
                         child: CustomIconButton(
                           onPressed: () async {
-                            final directory = await pickDirectoryPath();
+                            final directory = await pickDirectoryForApp(ref);
                             if (directory != null && isCurrent()) {
                               ref.notifier(serverProvider).setSessionDestinationDir(receiveSession.sessionId, directory);
                             }

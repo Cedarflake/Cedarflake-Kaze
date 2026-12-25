@@ -3,7 +3,7 @@ import 'dart:io';
 
 import 'package:flutter/foundation.dart';
 import 'package:localsend_app/gen/strings.g.dart';
-import 'package:localsend_app/provider/next_receive_folder_provider.dart';
+import 'package:localsend_app/model/receive_here_intent.dart';
 import 'package:logging/logging.dart';
 
 final _logger = Logger('ContextMenuHelper');

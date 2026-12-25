@@ -1,6 +1,6 @@
 import 'package:localsend_app/config/theme.dart';
 import 'package:localsend_app/gen/strings.g.dart';
-import 'package:localsend_isolates/rust/api/filename.dart';
+import 'package:localsend_app/util/native/filename_policy.dart';
 import 'package:localsend_isolates/util/file_path_helper.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:routerino/routerino.dart';
@@ -36,7 +36,7 @@ class _FileNameInputDialogState extends State<FileNameInputDialog> {
       return false;
     }
 
-    if (!isValidFileName(name: input)) {
+    if (!isAllowedFilename(input)) {
       setState(() {
         _errorMessage = t.sanitization.invalid;
       });

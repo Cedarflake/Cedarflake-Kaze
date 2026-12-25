@@ -15,27 +15,6 @@
   },
   {
     "rule": "app-raw-io",
-    "source": "app/lib/provider/network/server/controller/send_controller.dart",
-    "detail": "File/Directory/Socket/HttpClient constructors",
-    "count": 1,
-    "reason": "Application workflow must not perform raw file/socket operations."
-  },
-  {
-    "rule": "app-raw-io",
-    "source": "app/lib/provider/network/server/server_provider.dart",
-    "detail": "Socket.connect",
-    "count": 1,
-    "reason": "Application workflow must not perform raw file/socket operations."
-  },
-  {
-    "rule": "app-raw-io",
-    "source": "app/lib/provider/next_receive_folder_provider.dart",
-    "detail": "File/Directory/Socket/HttpClient constructors",
-    "count": 1,
-    "reason": "Application workflow must not perform raw file/socket operations."
-  },
-  {
-    "rule": "app-raw-io",
     "source": "app/lib/provider/selection/selected_sending_files_provider.dart",
     "detail": "File/Directory/Socket/HttpClient constructors",
     "count": 3,
@@ -84,13 +63,6 @@
     "reason": "Infrastructure must not hold the application Ref or global scope locator."
   },
   {
-    "rule": "infra-ref",
-    "source": "app/lib/util/native/pick_directory_path.dart",
-    "detail": "RefenaScope.defaultRef",
-    "count": 1,
-    "reason": "Infrastructure must not hold the application Ref or global scope locator."
-  },
-  {
     "rule": "infra-to-app",
     "source": "app/lib/service/transfer/transfer_history_recorder.dart",
     "detail": "app/lib/provider/file_transfer_provider.dart",
@@ -119,20 +91,6 @@
     "reason": "Infrastructure must receive inputs/ports, not resolve application state."
   },
   {
-    "rule": "infra-to-app",
-    "source": "app/lib/util/native/context_menu_helper.dart",
-    "detail": "app/lib/provider/next_receive_folder_provider.dart",
-    "count": 1,
-    "reason": "Infrastructure must receive inputs/ports, not resolve application state."
-  },
-  {
-    "rule": "infra-to-app",
-    "source": "app/lib/util/native/pick_directory_path.dart",
-    "detail": "app/lib/provider/device_info_provider.dart",
-    "count": 1,
-    "reason": "Infrastructure must receive inputs/ports, not resolve application state."
-  },
-  {
     "rule": "platform-plugin-import",
     "source": "app/lib/feature/selection/dropped_selection.dart",
     "detail": "package:file_selector/file_selector.dart",
@@ -140,37 +98,9 @@
     "reason": "Raw platform/file/network/storage operation belongs behind an adapter."
   },
   {
-    "rule": "platform-plugin-import",
-    "source": "app/lib/provider/local_ip_provider.dart",
-    "detail": "package:connectivity_plus/connectivity_plus.dart",
-    "count": 1,
-    "reason": "Raw platform/file/network/storage operation belongs behind an adapter."
-  },
-  {
-    "rule": "platform-plugin-import",
-    "source": "app/lib/provider/local_ip_provider.dart",
-    "detail": "package:network_info_plus/network_info_plus.dart",
-    "count": 1,
-    "reason": "Raw platform/file/network/storage operation belongs behind an adapter."
-  },
-  {
-    "rule": "raw-transport-import",
-    "source": "app/lib/pages/settings/network_interfaces_page.dart",
-    "detail": "packages/localsend_isolates/lib/util/network_interfaces.dart",
-    "count": 1,
-    "reason": "Only a native/transport adapter or composition root may access raw worker/FRB/protocol implementation."
-  },
-  {
     "rule": "raw-transport-import",
     "source": "app/lib/pages/tabs/mobile_transfer.dart",
     "detail": "packages/localsend_isolates/lib/util/foreground_service.dart",
-    "count": 1,
-    "reason": "Only a native/transport adapter or composition root may access raw worker/FRB/protocol implementation."
-  },
-  {
-    "rule": "raw-transport-import",
-    "source": "app/lib/provider/local_ip_provider.dart",
-    "detail": "packages/localsend_isolates/lib/util/network_interfaces.dart",
     "count": 1,
     "reason": "Only a native/transport adapter or composition root may access raw worker/FRB/protocol implementation."
   },
@@ -234,27 +164,6 @@
     "rule": "raw-transport-import",
     "source": "app/lib/service/transfer/transfer_progress_reporter.dart",
     "detail": "packages/localsend_isolates/lib/util/transfer_notification.dart",
-    "count": 1,
-    "reason": "Only a native/transport adapter or composition root may access raw worker/FRB/protocol implementation."
-  },
-  {
-    "rule": "raw-transport-import",
-    "source": "app/lib/util/security_helper.dart",
-    "detail": "packages/localsend_isolates/lib/rust/api/crypto.dart",
-    "count": 1,
-    "reason": "Only a native/transport adapter or composition root may access raw worker/FRB/protocol implementation."
-  },
-  {
-    "rule": "raw-transport-import",
-    "source": "app/lib/widget/dialogs/file_name_input_dialog.dart",
-    "detail": "packages/localsend_isolates/lib/rust/api/filename.dart",
-    "count": 1,
-    "reason": "Only a native/transport adapter or composition root may access raw worker/FRB/protocol implementation."
-  },
-  {
-    "rule": "raw-transport-import",
-    "source": "app/lib/widget/dialogs/quick_actions_dialog.dart",
-    "detail": "packages/localsend_isolates/lib/rust/api/filename.dart",
     "count": 1,
     "reason": "Only a native/transport adapter or composition root may access raw worker/FRB/protocol implementation."
   },

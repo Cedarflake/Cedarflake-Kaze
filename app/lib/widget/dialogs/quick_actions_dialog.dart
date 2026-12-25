@@ -1,8 +1,8 @@
 import 'package:localsend_app/config/theme.dart';
 import 'package:localsend_app/gen/strings.g.dart';
 import 'package:localsend_app/provider/selection/selected_receiving_files_provider.dart';
+import 'package:localsend_app/util/native/filename_policy.dart';
 import 'package:localsend_app/widget/labeled_checkbox.dart';
-import 'package:localsend_isolates/rust/api/filename.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:refena_flutter/refena_flutter.dart';
 import 'package:routerino/routerino.dart';
@@ -45,7 +45,7 @@ class _QuickActionsDialogState extends State<QuickActionsDialog> with Refena {
   bool _isValid = true;
 
   bool _validate(String input) {
-    if (!isValidFileName(name: input) && input.isNotEmpty) {
+    if (!isAllowedFilename(input) && input.isNotEmpty) {
       setState(() {
         _isValid = false;
       });

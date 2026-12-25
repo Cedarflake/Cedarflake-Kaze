@@ -473,6 +473,16 @@ observations of that fingerprint. A heard but unreachable device is not a transf
 
 ## Files and profiles
 
+The native host owns directory validation and directory-picker capability
+selection, the actual Rust filename and identity policy, loopback probes,
+network interface enumeration and the optional Wi-Fi address query, and
+materialization of selected in-memory web sources. Presentation passes the
+Android SDK capability to the picker explicitly; the host no longer reads
+a Refena scope. Shared network filter expressions are pure values/rules with
+their existing compatibility export. The one-shot Explorer launch flag is
+a model value shared by the host and application, not owned by live receive
+state. No new file deletion, cache, permission or network policy is introduced.
+
 - Treat filenames supplied by a peer as untrusted relative paths. Keep directory and filename validation,
   link containment and collision handling in the
   [receive storage policy](../../packages/localsend_isolates/lib/src/task/server/storage/receive_path_policy.dart)

@@ -1,6 +1,7 @@
 // Modified by Cedarflake for Kaze: separate Explorer receive actions from outgoing files.
 import 'package:localsend_app/feature/transfer/transfer_presentation.dart';
-import 'package:localsend_app/provider/next_receive_folder_provider.dart';
+import 'package:localsend_app/model/receive_here_intent.dart';
+import 'package:localsend_app/provider/next_receive_folder_provider.dart' hide receiveHereFlag;
 import 'package:localsend_app/provider/selection/selected_sending_files_provider.dart';
 import 'package:localsend_app/util/native/platform_check.dart';
 import 'package:refena_flutter/refena_flutter.dart';
