@@ -1,6 +1,5 @@
 // Modified by Cedarflake for Kaze: finalize pending Android media after a successful write.
 import 'dart:async';
-import 'dart:io';
 
 import 'package:flutter/services.dart';
 import 'package:localsend_isolates/constants.dart';
@@ -11,9 +10,11 @@ import 'package:localsend_isolates/rust/api/server.dart';
 import 'package:localsend_isolates/src/isolate/child/main.dart';
 import 'package:localsend_isolates/src/isolate/child/sync_provider.dart';
 import 'package:localsend_isolates/src/isolate/dto/send_to_isolate_data.dart';
-import 'package:localsend_isolates/src/task/server/file_saver.dart';
 import 'package:localsend_isolates/src/task/server/http_server.dart';
-import 'package:localsend_isolates/util/android_channel.dart';
+import 'package:localsend_isolates/src/task/server/storage/file_publisher.dart';
+import 'package:localsend_isolates/src/task/server/storage/file_save_queue.dart';
+import 'package:localsend_isolates/src/task/server/storage/file_save_target.dart';
+import 'package:localsend_isolates/src/task/server/storage/platform_publication_limiter.dart';
 import 'package:localsend_isolates/util/content_uri_helper.dart';
 import 'package:localsend_isolates/util/rust.dart';
 import 'package:logging/logging.dart';
@@ -859,38 +860,22 @@ Future<void> _handleFileUpload({
     // This copy is irrevocably committed to publication even if the user
     // cancels, the sender disconnects, or the active UI is replaced.
     queue.markWritten();
-    String? filePath;
-    bool savedToGallery = false;
-    Object? publicationFailure;
-    try {
-      if (target.mediaStoreGallery case final gallery?) {
-        await publishMediaFile(target.displayPath);
-        savedToGallery = gallery;
-        filePath = target.displayPath;
-      } else if (shouldSaveToGallery) {
-        (savedToGallery, filePath) = await saveCachedFileToGallery(
-          target: target,
-          destinationDirectory: config.destinationDirectory,
-          fileName: desiredName,
-          isImage: isImage,
-          createdDirectories: session.createdDirectories,
-        );
-      } else {
-        filePath = publishFileSaveTarget(target);
-        if (Platform.isAndroid && target.path != null) {
-          // Scan before reporting success so Android can handle the saved file correctly
-          // when it is moved to Trash, allowing another file with the same name.
-          // https://github.com/localsend/localsend/issues/2007
-          await scanFileAndroid(path: filePath);
-        }
-      }
-
+    final publication = await publishVerifiedFile(
+      target: target,
+      destinationDirectory: config.destinationDirectory,
+      fileName: desiredName,
+      shouldSaveToGallery: shouldSaveToGallery,
+      isImage: isImage,
+      createdDirectories: session.createdDirectories,
+    );
+    final filePath = publication.path;
+    final savedToGallery = publication.savedToGallery;
+    final publicationFailure = publication.error;
+    if (publicationFailure == null) {
       _logger.info('Saved ${dartFile.fileName}.');
-    } catch (e, st) {
-      publicationFailure = e;
-      _logger.severe('Failed to post-process file', e, st);
+    } else {
+      _logger.severe('Failed to post-process file', publicationFailure, publication.stackTrace);
     }
-
     try {
       if (publicationFailure != null) {
         emitFailed(publicationFailure, recoveredPath: filePath ?? target.recoverablePath);
