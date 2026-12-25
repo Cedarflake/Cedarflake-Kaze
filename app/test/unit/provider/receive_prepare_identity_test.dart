@@ -4,13 +4,13 @@ import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:localsend_app/feature/transfer/receive_prompt.dart';
+import 'package:localsend_app/feature/transfer/server_session_owner.dart';
 import 'package:localsend_app/feature/transfer/transfer_presentation.dart';
 import 'package:localsend_app/model/state/server/server_state.dart';
 import 'package:localsend_app/model/state/settings_state.dart';
 import 'package:localsend_app/provider/device_info_provider.dart';
 import 'package:localsend_app/provider/file_transfer_provider.dart';
-import 'package:localsend_app/provider/network/server/controller/receive_controller.dart';
-import 'package:localsend_app/provider/network/server/server_utils.dart';
+import 'package:localsend_app/provider/network/server/server_provider.dart';
 import 'package:localsend_app/provider/persistence_provider.dart';
 import 'package:localsend_app/provider/settings_provider.dart';
 import 'package:localsend_app/provider/tv_provider.dart';
@@ -124,8 +124,9 @@ void main() {
       final reached = Completer<void>();
       var cacheCalls = 0;
       var destinationCalls = 0;
-      final receiver = ReceiveController(
-        ServerUtils(refFunc: () => ref, getState: () => state!, getStateOrNull: () => state, setState: (builder) => state = builder(state)),
+      final receiver = bindIncomingReceiveWorkflow(
+        ref,
+        owner: ServerSessionStateOwner(readState: () => state, writeState: (next) => state = next),
         resolveCacheDirectory: () {
           if (cacheCalls++ == 0 && cacheDelay) {
             reached.complete();
@@ -198,8 +199,9 @@ void main() {
     addTearDown(ref.disposeContainer);
     ServerState? state = const ServerState(alias: 'receiver', port: 53317, https: false, session: null, web: null);
     var failDirectory = false;
-    final receiver = ReceiveController(
-      ServerUtils(refFunc: () => ref, getState: () => state!, getStateOrNull: () => state, setState: (builder) => state = builder(state)),
+    final receiver = bindIncomingReceiveWorkflow(
+      ref,
+      owner: ServerSessionStateOwner(readState: () => state, writeState: (next) => state = next),
       resolveCacheDirectory: () async => '/cache',
       resolveDestinationDirectory: () async {
         if (failDirectory) throw const FileSystemException('unavailable');

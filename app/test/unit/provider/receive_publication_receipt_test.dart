@@ -1,8 +1,8 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:localsend_app/feature/transfer/server_session_owner.dart';
 import 'package:localsend_app/model/state/server/receive_session_state.dart';
 import 'package:localsend_app/model/state/server/server_state.dart';
-import 'package:localsend_app/provider/network/server/controller/receive_controller.dart';
-import 'package:localsend_app/provider/network/server/server_utils.dart';
+import 'package:localsend_app/provider/network/server/server_provider.dart';
 import 'package:localsend_app/provider/persistence_provider.dart';
 import 'package:localsend_app/provider/receive_history_provider.dart';
 import 'package:localsend_app/provider/transfer_services_provider.dart';
@@ -59,14 +59,13 @@ void main() {
     );
     ServerState? state = initial;
     int stateChanges = 0;
-    final receiver = ReceiveController(
-      ServerUtils(
-        refFunc: () => ref,
-        getState: () => state!,
-        getStateOrNull: () => state,
-        setState: (builder) {
+    final receiver = bindIncomingReceiveWorkflow(
+      ref,
+      owner: ServerSessionStateOwner(
+        readState: () => state,
+        writeState: (next) {
           stateChanges++;
-          state = builder(state);
+          state = next;
         },
       ),
     );
@@ -90,12 +89,11 @@ void main() {
     when(persistence.setReceiveHistory(any)).thenThrow(StateError('storage unavailable'));
     final ref = RefenaContainer(overrides: [persistenceProvider.overrideWithValue(persistence)]);
     addTearDown(ref.disposeContainer);
-    final receiver = ReceiveController(
-      ServerUtils(
-        refFunc: () => ref,
-        getState: () => throw StateError('No active server'),
-        getStateOrNull: () => null,
-        setState: (_) => fail('a stale receipt must not change UI'),
+    final receiver = bindIncomingReceiveWorkflow(
+      ref,
+      owner: ServerSessionStateOwner(
+        readState: () => null,
+        writeState: (_) => fail('a stale receipt must not change UI'),
       ),
     );
 
@@ -109,12 +107,11 @@ void main() {
     when(persistence.isSaveToHistory()).thenReturn(true);
     final ref = RefenaContainer(overrides: [persistenceProvider.overrideWithValue(persistence)]);
     addTearDown(ref.disposeContainer);
-    final receiver = ReceiveController(
-      ServerUtils(
-        refFunc: () => ref,
-        getState: () => throw StateError('No active server'),
-        getStateOrNull: () => null,
-        setState: (_) => fail('stale receipt must not change UI'),
+    final receiver = bindIncomingReceiveWorkflow(
+      ref,
+      owner: ServerSessionStateOwner(
+        readState: () => null,
+        writeState: (_) => fail('stale receipt must not change UI'),
       ),
     );
     ref.notifier(currentReceiveBatchProvider).beginSession(sessionId: 'session-a', localBatchId: 'batch-a');
@@ -137,12 +134,11 @@ void main() {
     when(persistence.isSaveToHistory()).thenReturn(true);
     final ref = RefenaContainer(overrides: [persistenceProvider.overrideWithValue(persistence)]);
     addTearDown(ref.disposeContainer);
-    final receiver = ReceiveController(
-      ServerUtils(
-        refFunc: () => ref,
-        getState: () => throw StateError('No active server'),
-        getStateOrNull: () => null,
-        setState: (_) => fail('stale receipt must not change UI'),
+    final receiver = bindIncomingReceiveWorkflow(
+      ref,
+      owner: ServerSessionStateOwner(
+        readState: () => null,
+        writeState: (_) => fail('stale receipt must not change UI'),
       ),
     );
     ref.notifier(currentReceiveBatchProvider).beginSession(sessionId: 'session-a', localBatchId: 'batch-a');

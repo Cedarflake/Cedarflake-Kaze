@@ -21,20 +21,6 @@
     "reason": "Application workflow must not perform raw file/socket operations."
   },
   {
-    "rule": "generic-server-locator",
-    "source": "app/lib/provider/network/server/server_utils.dart",
-    "detail": "Ref",
-    "count": 2,
-    "reason": "Server workflows must use narrow semantic state commands/ports, not universal Ref/setState."
-  },
-  {
-    "rule": "generic-server-locator",
-    "source": "app/lib/provider/network/server/server_utils.dart",
-    "detail": "setState declaration",
-    "count": 2,
-    "reason": "Server workflows must use narrow semantic state commands/ports, not universal Ref/setState."
-  },
-  {
     "rule": "platform-plugin-import",
     "source": "app/lib/feature/selection/dropped_selection.dart",
     "detail": "package:file_selector/file_selector.dart",

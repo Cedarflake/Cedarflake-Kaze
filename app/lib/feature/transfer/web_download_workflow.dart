@@ -1,10 +1,9 @@
+import 'package:localsend_app/feature/transfer/server_session_owner.dart';
 import 'package:localsend_app/model/cross_file.dart';
 import 'package:localsend_app/model/state/send/web/web_download_file.dart';
 import 'package:localsend_app/model/state/send/web/web_download_session.dart';
 import 'package:localsend_app/model/state/send/web/web_download_state.dart';
-import 'package:localsend_app/provider/network/server/server_utils.dart';
-import 'package:localsend_app/provider/settings_provider.dart';
-import 'package:localsend_app/provider/transport_provider.dart';
+import 'package:localsend_app/model/transport/server_transport.dart';
 import 'package:localsend_app/util/message_preview.dart';
 import 'package:localsend_app/util/native/web_download_source.dart';
 import 'package:localsend_app/util/user_agent_analyzer.dart';
@@ -18,16 +17,18 @@ const _uuid = Uuid();
 /// Handles all server events for web download (sending files to web browsers).
 /// The web page and the downloads themselves are served by the Rust server
 /// which emits the events handled here.
-class SendController {
-  final ServerUtils server;
+class WebDownloadWorkflow {
+  final WebDownloadOwner _owner;
+  final ServerTransport Function() _transport;
+  final bool Function() _autoAccept;
 
-  SendController(this.server);
+  WebDownloadWorkflow({required this._owner, required this._transport, required this._autoAccept});
 
   /// Builds the [WebDownloadState] for the given [files].
   /// Files that only exist in memory (e.g. text messages) are materialized
   /// to the cache directory so the Rust server can stream them.
   Future<WebDownloadState> buildWebDownloadState({required List<CrossFile> files}) async {
-    final currentWebDownloadState = server.getStateOrNull()?.webDownloadState;
+    final currentWebDownloadState = _owner.webDownload;
 
     return WebDownloadState(
       sessions: {},
@@ -68,7 +69,7 @@ class SendController {
           }),
         ),
       ),
-      autoAccept: currentWebDownloadState?.autoAccept ?? server.ref.read(settingsProvider).shareViaLinkAutoAccept,
+      autoAccept: currentWebDownloadState?.autoAccept ?? _autoAccept(),
     );
   }
 
@@ -76,26 +77,19 @@ class SendController {
   /// The Rust server already checked the PIN and handles repeated visits of
   /// accepted sessions itself.
   void onPrepareDownload(HttpServerWebPrepareDownloadEvent event) {
-    final webDownloadState = server.getStateOrNull()?.webDownloadState;
+    final webDownloadState = _owner.webDownload;
     if (webDownloadState == null) {
       // should not happen: web download events are only emitted when web download was configured
-      server.ref.read(serverTransportProvider).decideDownload(event.sessionId, accept: false);
+      _transport().decideDownload(event.sessionId, accept: false);
       return;
     }
 
-    server.setState(
-      (oldState) => oldState!.updateWebDownloadState(
-        (webDownload) => webDownload.copyWith(
-          sessions: {
-            ...webDownload.sessions,
-            event.sessionId: WebDownloadSession(
-              sessionId: event.sessionId,
-              pending: true,
-              ip: event.ip,
-              deviceInfo: parseDeviceInfoFromUserAgent(event.userAgent),
-            ),
-          },
-        ),
+    _owner.addWebRequest(
+      WebDownloadSession(
+        sessionId: event.sessionId,
+        pending: true,
+        ip: event.ip,
+        deviceInfo: parseDeviceInfoFromUserAgent(event.userAgent),
       ),
     );
 
@@ -108,52 +102,34 @@ class SendController {
   /// The Rust server already validated the session; it streams the content
   /// from the source resolved here.
   Future<void> onFileDownload(HttpServerWebFileDownloadEvent event) async {
-    final path = server.getStateOrNull()?.webDownloadState?.files[event.fileId]?.path;
-    await server.ref
-        .read(serverTransportProvider)
-        .provideDownloadFile(
-          sessionId: event.sessionId,
-          fileId: event.fileId,
-          path: path,
-        );
+    final path = _owner.webDownload?.files[event.fileId]?.path;
+    await _transport().provideDownloadFile(
+      sessionId: event.sessionId,
+      fileId: event.fileId,
+      path: path,
+    );
   }
 
   void acceptRequest(String sessionId) {
-    final session = server.getStateOrNull()?.webDownloadState?.sessions[sessionId];
+    final session = _owner.webDownload?.sessions[sessionId];
     if (session == null || !session.pending) {
       return;
     }
 
-    server.setState(
-      (oldState) => oldState!.updateWebDownloadState(
-        (webDownload) => webDownload.updateSession(
-          sessionId: sessionId,
-          update: (oldSession) => oldSession.copyWith(pending: false),
-        ),
-      ),
-    );
+    _owner.acceptWebRequest(sessionId);
 
-    server.ref.read(serverTransportProvider).decideDownload(sessionId, accept: true);
+    _transport().decideDownload(sessionId, accept: true);
   }
 
   void declineRequest(String sessionId) {
-    final session = server.getStateOrNull()?.webDownloadState?.sessions[sessionId];
+    final session = _owner.webDownload?.sessions[sessionId];
     if (session == null || !session.pending) {
       return;
     }
 
-    server.setState(
-      (oldState) => oldState!.updateWebDownloadState(
-        (webDownload) => webDownload.copyWith(
-          sessions: {
-            for (final entry in webDownload.sessions.entries)
-              if (entry.key != sessionId) entry.key: entry.value, // remove session
-          },
-        ),
-      ),
-    );
+    _owner.declineWebRequest(sessionId);
 
-    server.ref.read(serverTransportProvider).decideDownload(sessionId, accept: false);
+    _transport().decideDownload(sessionId, accept: false);
   }
 }
 
@@ -174,20 +150,5 @@ String parseDeviceInfoFromUserAgent(String? userAgent) {
     return os;
   } else {
     return 'Unknown';
-  }
-}
-
-extension on WebDownloadState {
-  WebDownloadState updateSession({
-    required String sessionId,
-    required WebDownloadSession Function(WebDownloadSession oldSession) update,
-  }) {
-    return copyWith(
-      sessions: {...sessions}
-        ..update(
-          sessionId,
-          (session) => update(session),
-        ),
-    );
   }
 }

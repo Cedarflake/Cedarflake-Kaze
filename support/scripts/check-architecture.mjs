@@ -29,6 +29,10 @@ const composition = new Set([app + 'config/init.dart', app + 'config/refena.dart
 const uiHelpers = new Set([app + 'config/theme.dart', app + 'util/system_date_time_formatter.dart']);
 const visualFileException = new Map([[app + 'widget/file_thumbnail.dart', 1]]);
 const adapterPrefixes = [app + 'util/native/', app + 'service/transport/'];
+const semanticWorkflows = new Set([
+  'incoming_receive_workflow.dart', 'web_download_workflow.dart', 'app_server_event_router.dart',
+  'server_session_owner.dart', 'transfer_history_recorder.dart', 'transfer_progress_reporter.dart',
+].map(file=>app+'feature/transfer/'+file));
 
 function layer(file) {
   if (composition.has(file)) return 'composition';
@@ -228,6 +232,10 @@ export function scan(sources) {
     if(application){
       calls('app-raw-io','File/Directory/Socket/HttpClient constructors',/\b(?:File|Directory|Socket|ServerSocket|HttpClient) \(/g);
       calls('app-raw-io','Socket.connect',/\bSocket \. connect \(/g);
+    }
+    if(semanticWorkflows.has(library)){
+      calls('generic-server-locator','Ref/global locator',/\b(?:Ref|RefenaScope|refFunc|getStateOrNull)\b/g);
+      calls('generic-server-locator','arbitrary setState',/\bsetState\b/g);
     }
     if(library===app+'provider/network/server/server_utils.dart'){
       calls('generic-server-locator','Ref',/\bRef\b/g);

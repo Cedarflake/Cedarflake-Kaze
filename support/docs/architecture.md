@@ -414,6 +414,17 @@ work and stream file contents instead of buffering a whole batch.
 
 ## HTTP and peer identity
 
+The [application server event router](../../app/lib/feature/transfer/app_server_event_router.dart)
+dispatches the pure observations to the incoming and web workflows, discovery,
+outgoing remote cancellation, desktop activation or listener recovery. The
+[semantic session owner](../../app/lib/feature/transfer/server_session_owner.dart)
+is composed exactly once with ServerService's state storage: incoming and web
+workflows receive distinct interfaces for their own transitions, with exact
+receive session identity, and neither can obtain Ref or an arbitrary state
+setter. The same owner preserves other server properties. ServerService
+continues to own the single event subscription, first started event, startup
+failure synchronization and stop ordering. The receive prompt binding is
+session-bound at composition, not in the incoming workflow.
 The [shared server events and receive config](../../packages/localsend_isolates/lib/server_events.dart)
 contain semantic device/file values, exact session/file/batch IDs, publication
 receipts, and a distinct verified sender fingerprint. The

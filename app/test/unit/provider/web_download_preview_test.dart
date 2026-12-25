@@ -1,12 +1,12 @@
 import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:localsend_app/feature/transfer/server_session_owner.dart';
+import 'package:localsend_app/feature/transfer/web_download_workflow.dart';
 import 'package:localsend_app/model/cross_file.dart';
 import 'package:localsend_app/model/state/send/web/web_download_state.dart';
 import 'package:localsend_app/model/state/server/server_state.dart';
 import 'package:localsend_app/model/state/server/web_share_state.dart';
-import 'package:localsend_app/provider/network/server/controller/send_controller.dart';
-import 'package:localsend_app/provider/network/server/server_utils.dart';
 import 'package:localsend_isolates/model/file_type.dart';
 
 CrossFile _file(String name, String contents, {FileType type = FileType.text}) {
@@ -35,13 +35,13 @@ void main() {
       pin: null,
     ),
   );
-  final controller = SendController(
-    ServerUtils(
-      refFunc: () => throw StateError('An existing share must retain its settings'),
-      getState: () => state,
-      getStateOrNull: () => state,
-      setState: (_) => throw StateError('Building a share must not change server state'),
+  final controller = WebDownloadWorkflow(
+    owner: ServerSessionStateOwner(
+      readState: () => state,
+      writeState: (_) => throw StateError('Building a share must not change server state'),
     ),
+    transport: () => throw StateError('Building a share must not use transport'),
+    autoAccept: () => throw StateError('An existing share must retain its settings'),
   );
 
   test('a single shared text file embeds its own preview', () async {

@@ -8,6 +8,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:localsend_app/config/init.dart';
 import 'package:localsend_app/config/theme.dart';
 import 'package:localsend_app/feature/network/restart_configured_server.dart';
+import 'package:localsend_app/feature/transfer/server_session_owner.dart';
 import 'package:localsend_app/feature/transfer/transfer_presentation.dart';
 import 'package:localsend_app/feature/workspace/cache_maintenance.dart';
 import 'package:localsend_app/gen/strings.g.dart';
@@ -48,9 +49,7 @@ import 'package:localsend_app/provider/local_ip_provider.dart';
 import 'package:localsend_app/provider/logging/discovery_logs_provider.dart';
 import 'package:localsend_app/provider/network/nearby_devices_provider.dart';
 import 'package:localsend_app/provider/network/send_provider.dart';
-import 'package:localsend_app/provider/network/server/controller/receive_controller.dart';
 import 'package:localsend_app/provider/network/server/server_provider.dart';
-import 'package:localsend_app/provider/network/server/server_utils.dart';
 import 'package:localsend_app/provider/next_receive_folder_provider.dart';
 import 'package:localsend_app/provider/persistence_provider.dart';
 import 'package:localsend_app/provider/receive_history_provider.dart';
@@ -728,12 +727,11 @@ void main() {
     await tester.pumpWidget(MaterialApp(navigatorKey: Routerino.navigatorKey, home: const Scaffold()));
     await ref.notifier(settingsProvider).setQuickSaveMode(QuickSaveMode.on);
     ServerState? state;
-    final receiver = ReceiveController(
-      ServerUtils(
-        refFunc: () => ref,
-        getState: () => state!,
-        getStateOrNull: () => state,
-        setState: (change) => state = change(state),
+    final receiver = bindIncomingReceiveWorkflow(
+      ref,
+      owner: ServerSessionStateOwner(
+        readState: () => state,
+        writeState: (next) => state = next,
       ),
     );
     for (final id in ['one', 'two']) {

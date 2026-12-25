@@ -1,19 +1,38 @@
 import 'dart:async';
 
+import 'package:localsend_app/feature/transfer/app_server_event_router.dart';
+import 'package:localsend_app/feature/transfer/incoming_receive_workflow.dart';
+import 'package:localsend_app/feature/transfer/receive_prompt.dart';
+import 'package:localsend_app/feature/transfer/server_session_owner.dart';
+import 'package:localsend_app/feature/transfer/transfer_presentation.dart';
+import 'package:localsend_app/feature/transfer/web_download_workflow.dart';
+import 'package:localsend_app/feature/window/tray_window_controller.dart';
 import 'package:localsend_app/gen/strings.g.dart';
 import 'package:localsend_app/model/cross_file.dart';
 import 'package:localsend_app/model/state/server/server_state.dart';
 import 'package:localsend_app/model/state/server/web_share_state.dart';
 import 'package:localsend_app/model/transport/server_transport.dart';
-import 'package:localsend_app/provider/network/server/controller/receive_controller.dart';
-import 'package:localsend_app/provider/network/server/controller/send_controller.dart';
-import 'package:localsend_app/provider/network/server/server_utils.dart';
+import 'package:localsend_app/provider/app_arguments_provider.dart';
+import 'package:localsend_app/provider/device_info_provider.dart';
+import 'package:localsend_app/provider/favorites_provider.dart';
+import 'package:localsend_app/provider/file_transfer_provider.dart';
+import 'package:localsend_app/provider/http_provider.dart';
+import 'package:localsend_app/provider/logging/discovery_logs_provider.dart';
+import 'package:localsend_app/provider/network/send_provider.dart';
+import 'package:localsend_app/provider/next_receive_folder_provider.dart';
+import 'package:localsend_app/provider/receive_history_provider.dart';
+import 'package:localsend_app/provider/security_provider.dart';
+import 'package:localsend_app/provider/selection/selected_receiving_files_provider.dart';
 import 'package:localsend_app/provider/settings_provider.dart';
+import 'package:localsend_app/provider/transfer_services_provider.dart';
 import 'package:localsend_app/provider/transport_provider.dart';
+import 'package:localsend_app/provider/tv_provider.dart';
 import 'package:localsend_app/util/alias_generator.dart';
+import 'package:localsend_app/util/native/directories.dart';
 import 'package:localsend_app/util/native/loopback_probe.dart';
 import 'package:localsend_app/util/native/web_pages_loader.dart';
 import 'package:localsend_isolates/constants.dart';
+import 'package:localsend_isolates/model/device.dart';
 import 'package:localsend_isolates/server_events.dart';
 import 'package:logging/logging.dart';
 import 'package:refena_flutter/refena_flutter.dart';
@@ -47,15 +66,25 @@ final serverProvider = NotifierProvider<ServerService, ServerState?>(
 );
 
 class ServerService extends Notifier<ServerState?> {
-  late final _serverUtils = ServerUtils(
-    refFunc: () => ref,
-    getState: () => state!,
-    getStateOrNull: () => state,
-    setState: (builder) => state = builder(state),
+  late final _sessions = ServerSessionStateOwner(readState: () => state, writeState: (next) => state = next);
+  late final _receiveController = bindIncomingReceiveWorkflow(ref, owner: _sessions);
+  late final _sendController = WebDownloadWorkflow(
+    owner: _sessions,
+    transport: () => ref.read(serverTransportProvider),
+    autoAccept: () => ref.read(settingsProvider).shareViaLinkAutoAccept,
   );
 
-  late final _receiveController = ReceiveController(_serverUtils);
-  late final _sendController = SendController(_serverUtils);
+  late final _eventRouter = AppServerEventRouter(
+    incoming: _receiveController,
+    web: _sendController,
+    localFingerprint: () => ref.read(securityProvider).certificateHash,
+    discovery: () => ref.read(discoveryTransportProvider),
+    logDiscovery: (message) => ref.notifier(discoveryLoggerProvider).addLog(message),
+    onRemoteCancel: (sessionId, ip) => ref.notifier(sendProvider).onRemoteCancel(remoteSessionId: sessionId, ip: ip),
+    showWindow: () => showDesktopWindow(ref),
+    launchArguments: (args) => ref.global.dispatchAsync(HandleAppStartArgumentsAction(args: args)),
+    restartListener: _restartAfterListenerFailure,
+  );
 
   StreamSubscription<HttpServerEvent>? _subscription;
 
@@ -316,41 +345,7 @@ class ServerService extends Notifier<ServerState?> {
     _sendController.declineRequest(sessionId);
   }
 
-  void _handleEvent(HttpServerEvent event) {
-    switch (event) {
-      case HttpServerStartedEvent():
-        break;
-      case HttpServerRegisterEvent():
-        // ignore: discarded_futures
-        _receiveController.onRegister(event);
-      case HttpServerPrepareUploadEvent():
-        // ignore: discarded_futures
-        _receiveController.onPrepareUpload(event);
-      case HttpServerFileUploadEvent():
-        _receiveController.onFileUpload(event);
-      case HttpServerFileUploadProgressEvent():
-        _receiveController.onFileUploadProgress(event);
-      case HttpServerFileUploadResultEvent():
-        // ignore: discarded_futures
-        _receiveController.onFileUploadResult(event);
-      case HttpServerSessionEndEvent():
-        _receiveController.onSessionEnd(event);
-      case HttpServerPrepareUploadAbortedEvent():
-        _receiveController.onPrepareUploadAborted(event);
-      case HttpServerCancelReceivedEvent():
-        _receiveController.onCancelReceived(event);
-      case HttpServerShowEvent():
-        _receiveController.onShow(event);
-      case HttpServerWebPrepareDownloadEvent():
-        _sendController.onPrepareDownload(event);
-      case HttpServerWebFileDownloadEvent():
-        // ignore: discarded_futures
-        _sendController.onFileDownload(event);
-      case HttpServerListenerFailedEvent():
-        // ignore: discarded_futures
-        _restartAfterListenerFailure(event.error);
-    }
-  }
+  void _handleEvent(HttpServerEvent event) => _eventRouter.route(event);
 
   /// Restarts the server after its listening socket failed permanently,
   /// e.g. because iOS reclaimed it while the app was suspended.
@@ -425,3 +420,68 @@ class ServerService extends Notifier<ServerState?> {
         );
   }
 }
+
+/// Compose incoming workflow with exact application owners and effects. The
+/// bindings are lazy so a late publication can persist history even when no
+/// live receiver or UI provider exists.
+IncomingReceiveWorkflow bindIncomingReceiveWorkflow(
+  Ref ref, {
+  required ReceiveSessionOwner owner,
+  Future<String> Function() resolveCacheDirectory = getCacheDirectory,
+  Future<String> Function() resolveDestinationDirectory = getDefaultDestinationDirectory,
+}) => IncomingReceiveWorkflow(
+  owner: owner,
+  deps: IncomingReceiveDependencies(
+    settings: () => ref.read(settingsProvider),
+    androidSdkInt: () => ref.read(deviceInfoProvider).androidSdkInt,
+    isTv: () => ref.read(tvProvider),
+    isFavorite: (fingerprint) => ref.read(favoritesProvider).any((e) => e.fingerprint == fingerprint),
+    nickname: (fingerprint) => ref.read(deviceNicknamesProvider)[fingerprint],
+    nextFolder: () => ref.notifier(nextReceiveFolderProvider),
+    beginBatch: (sessionId, localBatchId) => ref.notifier(currentReceiveBatchProvider).beginSession(sessionId: sessionId, localBatchId: localBatchId),
+    seedSelection: (files) => ref.notifier(selectedReceivingFilesProvider).setFiles(files),
+    fileTransfer: () => ref.read(fileTransferProvider),
+    history: () => ref.read(transferHistoryRecorderProvider),
+    progress: () => ref.read(transferProgressReporterProvider),
+    notifications: () => ref.read(transferNotificationsProvider),
+    serverTransport: () => ref.read(serverTransportProvider),
+    peerTransport: () => ref.read(httpProvider),
+    presentation: () => ref.read(transferPresentationProvider),
+    revealWindow: () => revealDesktopWindowForIncomingRequest(ref),
+    buildPrompt: (sessionId, message, inWorkspace) => _receivePrompt(sessionId, message, inWorkspace),
+  ),
+  resolveCacheDirectory: resolveCacheDirectory,
+  resolveDestinationDirectory: resolveDestinationDirectory,
+);
+
+/// One session-bound presentation model; selection and all actions retain
+/// the exact request identity even after another request arrives.
+ViewProvider<ReceivePageVm> _receivePrompt(String sessionId, String? message, bool Function() inWorkspace) => ViewProvider((ref) {
+  // No select: comparing the session deeply walks the full files map.
+  final current = ref.watch(serverProvider)?.session;
+  final session = current?.sessionId == sessionId ? current : null;
+  return ReceivePageVm(
+    sessionId: sessionId,
+    status: session?.status,
+    sender: session?.sender ?? Device.empty,
+    showSenderInfo: session == null || session.sender.fingerprint.isNotEmpty,
+    files: session?.files.values.map((f) => f.file).toList() ?? [],
+    message: message,
+    onAccept: () async {
+      if (ref.read(serverProvider)?.session?.sessionId != sessionId) return;
+      if (message != null) {
+        await ref.notifier(serverProvider).acceptFileRequest(sessionId, {});
+        return;
+      }
+      final selectedFiles = ref.read(selectedReceivingFilesProvider);
+      ref.read(transferPresentationProvider).showAcceptedReceiveProgress(sessionId, inWorkspace: inWorkspace());
+      await ref.notifier(serverProvider).acceptFileRequest(sessionId, selectedFiles);
+    },
+    onDecline: () {
+      if (ref.read(serverProvider)?.session?.sessionId == sessionId) ref.notifier(serverProvider).declineFileRequest(sessionId);
+    },
+    onClose: () {
+      if (ref.read(serverProvider)?.session?.sessionId == sessionId) ref.notifier(serverProvider).closeSession();
+    },
+  );
+});

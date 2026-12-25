@@ -90,3 +90,14 @@ test('only the transport binding can compose the parent dispatcher, not raw comm
   ]);
   assert(result.every(x=>x.count===1));
 });
+
+test('new semantic workflows cannot reintroduce application Ref or universal state mutation', () => {
+  const result = sites({
+    [app+'feature/transfer/incoming_receive_workflow.dart']: 'class Workflow { final Ref ref; void accept() => server.setState(next); }',
+    [app+'feature/transfer/server_session_owner.dart']: 'class Owner { final Object Function() _readState; final void Function(Object) _writeState; void finish() => _writeState(next); }',
+  });
+  assert.deepEqual(result.map(x=>[x.rule,x.detail]), [
+    ['generic-server-locator','arbitrary setState'],
+    ['generic-server-locator','Ref/global locator'],
+  ]);
+});
