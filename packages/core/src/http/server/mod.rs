@@ -10,14 +10,13 @@ pub use peer_ip::PeerIp;
 
 use crate::crypto::cert::{fingerprint_from_cert_der, public_key_from_cert_der};
 use crate::http::server::internal::{InternalConfig, InternalState};
-use crate::http::server::v2::ServerEventV2;
+use crate::http::server::v2::{ReceiveSessionRuntime, ServerEventV2};
 use crate::http::server::web::{WebConfig, WebShare};
 use crate::http::state::ClientInfo;
 use common::client_cert_verifier::CustomClientCertVerifier;
 use common::error::AppError;
 use common::response;
 use common::response::BoxedBody;
-use common::session::{CancelledUploadSession, SessionStateV2};
 use connection_limit::{ConnectionLimiter, LimitReached, MAX_CONNECTIONS, MAX_CONNECTIONS_PER_IP};
 use hyper::body::Incoming;
 use hyper::{Method, Request, Response, StatusCode};
@@ -62,9 +61,8 @@ pub(crate) struct V2State {
     pub(crate) event_tx: mpsc::Sender<ServerEventV2>,
     pub(crate) shutdown: CancellationToken,
 
-    /// The single upload session slot. Only one session can be active at a time.
-    pub(crate) session: Mutex<Option<SessionStateV2>>,
-    pub(crate) cancelled_sessions: Mutex<LruCache<String, CancelledUploadSession>>,
+    /// The single receive-session state machine and cancellation proof.
+    pub(crate) receive: Arc<ReceiveSessionRuntime>,
 
     /// Maps client IPs to the number of failed PIN attempts.
     pub(crate) pin_attempts: Mutex<LruCache<IpAddr, u32>>,
@@ -102,13 +100,14 @@ impl AppState {
         web_config: WebConfig,
     ) -> Self {
         let v2 = v2_config.map(|config| {
+            let shutdown = CancellationToken::new();
+            let receive = ReceiveSessionRuntime::new(config.event_tx.clone(), shutdown.clone());
             Arc::new(V2State {
                 pin: config.pin,
                 verify_checksums: config.verify_checksums,
                 event_tx: config.event_tx,
-                shutdown: CancellationToken::new(),
-                session: Mutex::new(None),
-                cancelled_sessions: Mutex::new(LruCache::new(NonZeroUsize::new(8).unwrap())),
+                shutdown,
+                receive,
                 pin_attempts: Mutex::new(LruCache::new(NonZeroUsize::new(200).unwrap())),
             })
         });
@@ -197,7 +196,7 @@ impl ServerHandle {
     /// e.g. because the user aborted the transfer on the receiving side.
     ///
     /// Signals all in-flight uploads to stop, rejects new uploads, and frees
-    /// the session slot.
+    /// the session slot once no granted publication remains.
     /// No [ServerEventV2::SessionEnd] is emitted: the application initiated
     /// the cancellation itself.
     ///
@@ -206,16 +205,7 @@ impl ServerHandle {
         let Some(v2) = &self.v2 else {
             return false;
         };
-        {
-            let slot = v2.session.lock().await;
-            if let Some(SessionStateV2::Pending(pending)) = slot.as_ref() {
-                if pending.session_id == session_id {
-                    pending.cancel.cancel();
-                    return true;
-                }
-            }
-        }
-        v2::cancel_active_session(v2, session_id, None, false).await
+        v2.receive.cancel_from_application(session_id).await
     }
 }
 

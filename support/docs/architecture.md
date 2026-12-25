@@ -85,10 +85,10 @@ mappers mirror their sources; never hand-edit them to relocate an API.
   partial post-processing failure. The old `file_saver.dart` is only a
   compatibility export, not another implementation. Only an owned target
   can authorize cleanup; no caller can create an owned proof from a raw path.
-- The HTTP route handlers validate the wire request and produce its response.
+- The [HTTP route handlers](../../packages/core/src/http/server/v2.rs) validate the wire request and produce its response.
   Keep session claims, exact attempt transitions, cancellation, publication
   grant, acknowledgement, idle expiry and terminal events in the session
-  runtime. The Rust native writer releases and validates its target before a
+  [receive session runtime](../../packages/core/src/http/server/v2/receive_session.rs). Its public [event contract](../../packages/core/src/http/server/v2/events.rs) remains the same API for the bridge and CLI. The runtime owns the lock, exact-attempt guards and the detached acknowledgement coordinator; route handlers and ServerHandle invoke its operations rather than acquiring the slot lock. The Rust native writer releases and validates its target before a
   publication grant. HTTP success must follow the actual publication
   acknowledgement when the caller publishes asynchronously. History observes
   an immutable receipt; its failure cannot undo a verified publication.
@@ -106,8 +106,8 @@ dialogs, direct device-log requests in a detail page, and synchronous dropped
 directory inspection are migration targets, not precedents for new code.
 The communication contract and storage split must precede integration of a
 persistent crash journal; journal recovery must use exactly the same target
-ownership model. Split the v2 receive runtime from HTTP ingress/response
-mapping next; then separate application effect routing, history and
+ownership model. The v2 receive runtime is now separate from HTTP ingress/response
+mapping; next separate application effect routing, history and
 notifications from send/receive state, moving direct UI I/O behind use cases.
 Inspect the host adapters, discovery, WebRTC, CLI and signaling service
 against the same rule; preserve already coherent boundaries rather than
@@ -234,7 +234,7 @@ v2, web and internal configurations. Kaze uses v2, with no v1 routes. `ServerCon
 mode. Browser uploads use v2. Web downloads have their own events. Changing a receive or web PIN
 requires restarting the server. Keep the internal `show` endpoint token-protected.
 
-- Extend the relevant event channel. [ServerEventV2](../../packages/core/src/http/server/v2.rs)
+- Extend the relevant event channel. [ServerEventV2](../../packages/core/src/http/server/v2/events.rs)
   handles registration, upload decisions, file targets, aborts, cancellation, session end and
   listener failure. The app decides acceptance, including quick save. The core allows one
   active upload session. Preserve `PendingSessionGuard`, `UploadGuard` and `PendingWebSessionGuard`
