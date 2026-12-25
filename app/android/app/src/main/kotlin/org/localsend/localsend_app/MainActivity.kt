@@ -93,6 +93,7 @@ open class MainActivity : FlutterActivity() {
     private var recreateRequested = false
     private var shareSendRequested = false
     private var closingShare = false
+    private var shareWasTopResumed = false
     private var promotedEntry = false
 
     override fun provideFlutterEngine(context: Context): FlutterEngine = KazeEngineHost.obtain(context)
@@ -271,27 +272,41 @@ open class MainActivity : FlutterActivity() {
         result.success(null)
     }
 
+    private fun dismissInactiveUnsentShare(requireIndependentTask: Boolean = false) {
+        if (!isShareHost || KazeEngineHost.owner !== this || shareSendRequested ||
+            KazeEngineHost.promoting || closingShare || isFinishing || isChangingConfigurations ||
+            pendingResult != null || pendingPermissionResult != null
+        ) return
+        // A share embedded in the source task has no separate Recents card.
+        if (requireIndependentTask && !ownsTransientTask()) return
+        shares.openHome()
+        finishTransientShare()
+    }
+
+    override fun onTopResumedActivityChanged(isTopResumedActivity: Boolean) {
+        super.onTopResumedActivityChanged(isTopResumedActivity)
+        if (!isShareHost) return
+        val wasTopResumed = shareWasTopResumed
+        shareWasTopResumed = isTopResumedActivity
+        // On Android 10+, Overview may cache the foreground task before onStop.
+        // Losing top-resumed status is earlier, unlike general window focus loss
+        // (e.g. opening the notification shade). Never interrupt a committed send.
+        if (wasTopResumed && !isTopResumedActivity) {
+            dismissInactiveUnsentShare(requireIndependentTask = true)
+        }
+    }
+
     override fun onUserLeaveHint() {
         super.onUserLeaveHint()
-        // Android may deliberately show the foremost excluded task in Overview.
-        // Remove an unsent temporary share host when the user leaves it.
-        if (isShareHost && KazeEngineHost.owner === this && !shareSendRequested && !KazeEngineHost.promoting && !closingShare) {
-            shares.openHome()
-            finishTransientShare()
-        }
+        // Fallback for devices without the top-resumed callback.
+        dismissInactiveUnsentShare()
     }
 
     override fun onStop() {
         super.onStop()
         completeShareReturn()
-        // Some launchers do not deliver onUserLeaveHint for Overview.
-        // Once a share-only window is no longer visible, it can be discarded.
-        if (isShareHost && KazeEngineHost.owner === this && !shareSendRequested &&
-            !KazeEngineHost.promoting && !closingShare && pendingResult == null && pendingPermissionResult == null
-        ) {
-            shares.openHome()
-            finishTransientShare()
-        }
+        // Some launchers skip the previous callbacks.
+        dismissInactiveUnsentShare()
     }
 
     override fun onResume() {
