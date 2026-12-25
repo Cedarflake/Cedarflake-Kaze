@@ -26,6 +26,7 @@ class _SharePanelState extends State<_SharePanel> {
   }
 
   Future<void> _send(List<CrossFile> files) async {
+    _targets.syncRemembered(context.read(desktopRecipientProvider), context.read(sendTabVmProvider).nearbyDevices);
     if (_sending || files.isEmpty || _targets.value.isEmpty) return;
     final targets = List<Device>.unmodifiable(_targets.value);
     setState(() {
@@ -99,6 +100,13 @@ class _SharePanelState extends State<_SharePanel> {
   Widget build(BuildContext context) {
     final vm = context.watch(sendTabVmProvider);
     final sessions = context.watch(sendProvider);
+    context.watch(desktopRecipientProvider);
+    if (!_sending && !_returning && _sessions.isEmpty) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted || _sending || _returning || _sessions.isNotEmpty) return;
+        _targets.syncRemembered(context.read(desktopRecipientProvider), context.read(sendTabVmProvider).nearbyDevices);
+      });
+    }
     final android = Theme.of(context).platform == TargetPlatform.android;
     if (android && !_returning && _sessions.isNotEmpty && ModalRoute.isCurrentOf(context) == true) {
       _returning = true;

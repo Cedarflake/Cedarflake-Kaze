@@ -22,6 +22,13 @@ class _Discovery extends Fake implements RsDiscovery {
   final events = StreamController<RsDiscoveryEvent>();
   int announcements = 0;
   int scans = 0;
+  int stops = 0;
+
+  @override
+  Future<void> stop() async {
+    stops++;
+    if (events.hasListener) await events.close();
+  }
 
   @override
   Future<String?> multicastError() => bound.future;
@@ -62,6 +69,37 @@ void main() {
     https: true,
     grace: const Duration(seconds: 1),
   );
+
+  for (final alreadyBound in [false, true]) {
+    test('engine retirement stops native discovery without restarting (already bound: $alreadyBound)', () async {
+      final handle = _Discovery();
+      var opens = 0;
+      final service = DiscoveryService(
+        ref,
+        open: (_) async {
+          opens++;
+          return handle;
+        },
+      );
+      final listener = service.startListener().drain<void>();
+      if (alreadyBound) {
+        handle.bound.complete(null);
+        await Future<void>.delayed(Duration.zero);
+      }
+      final stopping = service.stopListener();
+      if (!alreadyBound) {
+        expect(handle.stops, 0);
+        handle.bound.complete(null);
+      }
+      await stopping.timeout(const Duration(seconds: 1));
+      await listener.timeout(const Duration(seconds: 1));
+      service.restartListener();
+      await service.startListener().drain<void>();
+      expect(opens, 1);
+      expect(handle.stops, 1);
+      expect(handle.announcements, alreadyBound ? 1 : 0);
+    });
+  }
 
   test('the first scan cannot report no devices while the discovery listener is still binding', () async {
     final handle = _Discovery();

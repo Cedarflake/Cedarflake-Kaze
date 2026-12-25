@@ -18,7 +18,7 @@ void main() {
   });
 
   setUp(() {
-    tempDir = Directory.systemTemp.createTempSync('file_saver_test');
+    tempDir = Directory(Directory.systemTemp.createTempSync('file_saver_test').resolveSymbolicLinksSync());
   });
 
   tearDown(() {
@@ -35,6 +35,143 @@ void main() {
     );
     return path;
   }
+
+  group('Owned local save paths', () {
+    FileSaveQueue queue() => FileSaveQueue(onError: (error, stack) => fail('$error\n$stack'));
+
+    Future<FileSaveTarget> prepare(String name, {bool gallery = false}) => prepareFileSaveTarget(
+      destinationDirectory: tempDir.path,
+      cacheDirectory: p.join(tempDir.path, 'cache'),
+      fileName: name,
+      saveToGallery: gallery,
+      createdDirectories: {},
+    );
+
+    test('cancellation waits for the open writer and preserves an existing same-name file', () async {
+      final existing = File(p.join(tempDir.path, 'notes.txt'))..writeAsStringSync('previous');
+      final finalFile = File(p.join(tempDir.path, 'notes (2).txt'));
+      late File partial;
+      final transfer = queue();
+      final ready = Completer<void>();
+      final release = Completer<void>();
+
+      transfer.add(() async {
+        final target = await transfer.prepare(() => prepare('notes.txt'));
+        expect(target.displayPath, finalFile.path);
+        partial = File(target.path!);
+        expect(p.basename(p.dirname(partial.path)), startsWith('.kaze-receive-'));
+        expect(finalFile.existsSync(), isFalse);
+        final writer = await partial.open(mode: FileMode.write);
+        try {
+          await writer.writeString('unfinished');
+          await writer.flush();
+          ready.complete();
+          await release.future;
+        } finally {
+          await writer.close();
+        }
+      });
+      // Even cancellation during preparation may not delete the active target.
+      final retired = transfer.retire();
+      expect(transfer.retire(), same(retired));
+      await ready.future.timeout(const Duration(seconds: 2));
+      expect(partial.readAsStringSync(), 'unfinished');
+      release.complete();
+      await retired.timeout(const Duration(seconds: 2));
+      expect(partial.existsSync(), isFalse);
+      expect(finalFile.existsSync(), isFalse);
+      expect(Directory(p.dirname(partial.path)).existsSync(), isFalse);
+      expect(existing.readAsStringSync(), 'previous');
+    });
+
+    test('concurrent reservations cannot share or delete separate files', () async {
+      final previous = File(p.join(tempDir.path, 'same.txt'))..writeAsStringSync('previous');
+      final transfers = List.generate(4, (_) => queue());
+      final targets = await Future.wait([
+        for (final transfer in transfers) transfer.prepare(() => prepare('same.txt')),
+      ]);
+      expect(targets.map((target) => target.path).toSet().length, transfers.length);
+      final retirements = <Future<void>>[];
+      final published = <String>[];
+      for (var i = 0; i < transfers.length; i++) {
+        File(targets[i].path!).writeAsStringSync('copy $i');
+        if (i.isEven) {
+          transfers[i].markWritten();
+          published.add(publishFileSaveTarget(targets[i]));
+        }
+        retirements.add(transfers[i].retire());
+      }
+      await Future.wait(retirements).timeout(const Duration(seconds: 2));
+      expect(previous.readAsStringSync(), 'previous');
+      expect(published.toSet(), {p.join(tempDir.path, 'same (2).txt'), p.join(tempDir.path, 'same (3).txt')});
+      expect(File(published[0]).readAsStringSync(), 'copy 0');
+      expect(File(published[1]).readAsStringSync(), 'copy 2');
+      for (final target in targets) {
+        expect(File(target.path!).existsSync(), isFalse);
+        expect(Directory(p.dirname(target.path!)).existsSync(), isFalse);
+      }
+    });
+
+    test('retry retains its own path and a verified copy survives retirement', () async {
+      final transfer = queue();
+      final first = await transfer.prepare(() => prepare('retry.txt'));
+      final savedFile = File(first.path!)..writeAsStringSync('invalid');
+      final retry = await transfer.prepare(() => fail('Retry must reuse its original path'));
+      expect(retry.path, first.path);
+      savedFile.writeAsStringSync('valid');
+      transfer.markWritten();
+      await transfer.retire().timeout(const Duration(seconds: 2));
+      expect(savedFile.readAsStringSync(), 'valid');
+      expect(first.recoverablePath, first.path);
+      final published = publishFileSaveTarget(first);
+      expect(published, p.join(tempDir.path, 'retry.txt'));
+      expect(File(published).readAsStringSync(), 'valid');
+      expect(tempDir.listSync(), hasLength(1));
+    });
+
+    test('an incomplete gallery cache file is discarded', () async {
+      final transfer = queue();
+      final target = await transfer.prepare(() => prepare('photo.png', gallery: true));
+      final file = File(target.path!)..writeAsStringSync('invalid');
+      expect(p.dirname(p.dirname(file.path)), p.join(tempDir.path, 'cache'));
+      await transfer.discardIncomplete();
+      expect(file.existsSync(), isFalse);
+    });
+
+    test('failed publication leaves the verified file at its recovery path', () async {
+      final transfer = queue();
+      final target = await transfer.prepare(() => prepare('verified.txt'));
+      File(target.path!).writeAsStringSync('verified');
+      transfer.markWritten();
+      expect(
+        () => publishFileSaveTarget(target, destinationPath: p.join(tempDir.path, 'not-created', 'verified.txt')),
+        throwsA(isA<FileSystemException>()),
+      );
+      await transfer.retire();
+      expect(target.recoverablePath, target.path);
+      expect(File(target.path!).readAsStringSync(), 'verified');
+      expect(File(target.displayPath).existsSync(), isFalse);
+    });
+
+    test('a peer cannot address a private receive work directory', () async {
+      final transfer = queue();
+      final target = await transfer.prepare(() => prepare('keep.txt'));
+      final activeDir = p.basename(p.dirname(target.path!));
+      File(target.path!).writeAsStringSync('ours');
+      await expectLater(prepare('$activeDir/keep.txt'), throwsA('Path traversal detected'));
+      await expectLater(prepare('${activeDir.toUpperCase()}/keep.txt'), throwsA('Path traversal detected'));
+      expect(File(target.path!).readAsStringSync(), 'ours');
+      await transfer.retire();
+    });
+
+    test('a target that was not exclusively reserved is not deleted', () async {
+      final existing = File(p.join(tempDir.path, 'previous.txt'))..writeAsStringSync('previous');
+      final transfer = queue();
+      await transfer.prepare(() async => FileSaveTarget(path: existing.path, fileDescriptor: null, displayPath: existing.path));
+      await transfer.retire().timeout(const Duration(seconds: 2));
+      expect(existing.readAsStringSync(), 'previous');
+    });
+  });
 
   group('Android public storage', () {
     const media = MethodChannel('org.localsend.localsend_app/localsend/media');
@@ -73,12 +210,6 @@ void main() {
 
     FileSaveQueue queue() => FileSaveQueue(onError: (error, stack) => fail('$error\n$stack'));
 
-    Future<void> drain(FileSaveQueue queue) {
-      final ready = Completer<void>();
-      queue.add(() async => ready.complete());
-      return ready.future.timeout(const Duration(seconds: 2));
-    }
-
     test('cancelling during preparation waits for the writer and discards just its incomplete item', () async {
       final file = queue();
       final release = Completer<void>();
@@ -88,11 +219,11 @@ void main() {
         started.complete();
         await release.future;
       });
-      file.retire();
+      final retired = file.retire();
       await started.future;
       expect(calls.map((c) => c.method), ['create']);
       release.complete();
-      await drain(file);
+      await retired.timeout(const Duration(seconds: 2));
       expect(calls.map((c) => c.method), ['create', 'discardIncomplete']);
       expect(calls.last.arguments['uri'], '$downloads/31');
     });
@@ -105,12 +236,10 @@ void main() {
         transfer.markWritten();
         await publishMediaFile(target.displayPath);
       });
-      transfer.retire();
-      await drain(transfer);
+      await transfer.retire().timeout(const Duration(seconds: 2));
       final document = queue();
       await document.prepare(() async => FileSaveTarget(path: null, fileDescriptor: 4, displayPath: 'content://documents/test'));
-      document.retire();
-      await drain(document);
+      await document.retire().timeout(const Duration(seconds: 2));
       expect(calls.map((c) => c.method), ['create', 'openFileForWriting', 'publish']);
     });
 
@@ -118,8 +247,7 @@ void main() {
       final file = queue();
       await file.prepare(() => prepare('complete.txt'));
       file.markWritten();
-      file.retire();
-      await drain(file);
+      await file.retire().timeout(const Duration(seconds: 2));
       expect(calls.map((c) => c.method), ['create']);
     });
 

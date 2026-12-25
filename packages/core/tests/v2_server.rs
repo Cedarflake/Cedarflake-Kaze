@@ -9,7 +9,7 @@ use localsend::http::dto_v2::{PrepareUploadRequestDtoV2, RegisterDtoV2};
 use localsend::http::server::common::save::FileUploadTarget;
 use localsend::http::server::v2::{PrepareUploadDecisionV2, ServerEventV2, SessionEndReasonV2};
 use localsend::http::server::web::WebConfig;
-use localsend::http::server::{start_with_port, ServerConfigV2};
+use localsend::http::server::{start_with_port, ServerConfigV2, ServerHandle};
 use localsend::http::state::ClientInfo;
 use localsend::model::discovery::ProtocolType;
 use localsend::model::transfer::{FileContent, FileDto, FileMetadata};
@@ -24,6 +24,7 @@ use tokio_util::sync::CancellationToken;
 
 struct TestServer {
     port: u16,
+    handle: ServerHandle,
     /// Uploaded file contents, mapped by file ID.
     received: Arc<Mutex<HashMap<String, Vec<u8>>>>,
     /// Ended sessions with their reasons.
@@ -151,6 +152,7 @@ async fn start_test_server_with_verification(
 
     TestServer {
         port: handle.port(),
+        handle,
         received,
         session_ends,
         _stop_tx: stop_tx,
@@ -1001,6 +1003,251 @@ async fn test_second_session_blocked_and_cancel() {
         )
         .await
         .unwrap();
+}
+
+/// Foreign-address cancel notifications and forged session IDs cannot
+/// retire another sender's accepted upload, even if the caller obtained
+/// its opaque session ID. A cancel endpoint never accepts a filesystem path.
+#[tokio::test]
+async fn test_foreign_cancel_and_forged_token_cannot_retire_active_upload() {
+    let server = start_test_server(None, true, None).await;
+    let client = LsHttpClientV2::try_new_without_cert().unwrap();
+    let session = client
+        .prepare_upload(
+            ProtocolType::Http,
+            "127.0.0.1",
+            server.port,
+            None,
+            prepare_upload_request(&[file_dto("owned", "owned.bin", 4)]),
+            None,
+            CancellationToken::new(),
+        )
+        .await
+        .unwrap()
+        .response
+        .unwrap();
+    let id = &session.session_id;
+    let token = &session.files["owned"];
+    // Same-address request with unrelated ID and actual ID from a different
+    // address must not close the accepted receiver session.
+    client
+        .cancel(
+            ProtocolType::Http,
+            "127.0.0.1",
+            server.port,
+            "forged-session",
+        )
+        .await
+        .unwrap();
+    client
+        .cancel(ProtocolType::Http, "::1", server.port, id)
+        .await
+        .unwrap();
+    assert!(server.session_ends.lock().await.is_empty());
+    assert_status(
+        client
+            .upload(
+                ProtocolType::Http,
+                "::1",
+                server.port,
+                None,
+                id,
+                "owned",
+                token,
+                localsend::reqwest::Body::from("evil"),
+                CancellationToken::new(),
+            )
+            .await,
+        403,
+    );
+    assert_status(
+        upload_bytes(&client, server.port, id, "owned", "forged-token", b"evil").await,
+        403,
+    );
+    upload_bytes(&client, server.port, id, "owned", token, b"safe")
+        .await
+        .unwrap();
+    tokio::time::timeout(Duration::from_secs(5), async {
+        loop {
+            if server.received.lock().await.get("owned").is_some() {
+                break;
+            }
+            tokio::time::sleep(Duration::from_millis(10)).await;
+        }
+    })
+    .await
+    .unwrap();
+    assert_eq!(server.received.lock().await.get("owned").unwrap(), b"safe");
+}
+
+/// No network route accepts an arbitrary local deletion target.
+#[tokio::test]
+async fn test_cancel_and_delete_requests_cannot_remove_unrelated_local_file() {
+    let dir = std::env::temp_dir().join(format!("kaze-cancel-guard-{}", uuid::Uuid::new_v4()));
+    tokio::fs::create_dir_all(&dir).await.unwrap();
+    let victim = dir.join("unrelated-original.txt");
+    tokio::fs::write(&victim, b"original").await.unwrap();
+    let server = start_test_server(None, true, Some(dir.clone())).await;
+    let client = localsend::reqwest::Client::builder()
+        .no_proxy()
+        .build()
+        .unwrap();
+    let path = victim.to_string_lossy();
+    let base = format!("http://127.0.0.1:{}/api/localsend/v2", server.port);
+    // An injected path parameter is not a deletion instruction.
+    let query = form_urlencoded::Serializer::new(String::new())
+        .append_pair("sessionId", "forged")
+        .append_pair("path", path.as_ref())
+        .finish();
+    let res = client
+        .post(format!("{base}/cancel?{query}"))
+        .send()
+        .await
+        .unwrap();
+    assert!(res.status().is_success());
+    for route in ["cancel", "upload", "delete"] {
+        let res = client
+            .delete(format!("{base}/{route}?{query}"))
+            .send()
+            .await
+            .unwrap();
+        assert!(!res.status().is_success());
+        assert_eq!(tokio::fs::read(&victim).await.unwrap(), b"original");
+    }
+    tokio::fs::remove_dir_all(&dir).await.unwrap();
+}
+
+/// Receiver cancellation must abort a request already writing bytes, even
+/// when the sender never receives a reverse cancel notification.
+#[tokio::test]
+async fn test_receiver_cancel_interrupts_active_upload_without_sender_help() {
+    let save_dir = std::env::temp_dir().join(format!("localsend-cancel-{}", uuid::Uuid::new_v4()));
+    tokio::fs::create_dir_all(&save_dir).await.unwrap();
+    let server = start_test_server(None, true, Some(save_dir.clone())).await;
+    let client = LsHttpClientV2::try_new_without_cert().unwrap();
+    let file = file_dto("cancel", "cancel.bin", 16 * 1024 * 1024);
+    let queued = file_dto("queued", "queued.bin", 4);
+    let session = client
+        .prepare_upload(
+            ProtocolType::Http,
+            "127.0.0.1",
+            server.port,
+            None,
+            prepare_upload_request(&[file, queued]),
+            None,
+            CancellationToken::new(),
+        )
+        .await
+        .unwrap()
+        .response
+        .unwrap();
+    let token = session.files["cancel"].clone();
+    let session_id = session.session_id.clone();
+    let port = server.port;
+    let (tx, rx) = mpsc::channel::<Bytes>(4);
+    let task = tokio::spawn(async move {
+        let body = localsend::reqwest::Body::wrap_stream(
+            ReceiverStream::new(rx).map(Ok::<_, std::io::Error>),
+        );
+        client
+            .upload(
+                ProtocolType::Http,
+                "127.0.0.1",
+                port,
+                None,
+                &session_id,
+                "cancel",
+                &token,
+                body,
+                CancellationToken::new(),
+            )
+            .await
+    });
+    // Feed some bytes, then keep the request body open. The sender does not
+    // cancel and does not complete its body after the receiver cancels.
+    tx.send(Bytes::from(vec![42u8; 2 * 1024 * 1024]))
+        .await
+        .unwrap();
+    let path = save_dir.join("cancel");
+    tokio::time::timeout(Duration::from_secs(8), async {
+        loop {
+            if tokio::fs::metadata(&path).await.is_ok_and(|m| m.len() > 0) {
+                break;
+            }
+            tokio::time::sleep(Duration::from_millis(10)).await;
+        }
+    })
+    .await
+    .expect("upload did not reach disk");
+    assert!(server.handle.cancel_v2_session(&session.session_id).await);
+    let result = tokio::time::timeout(Duration::from_secs(8), task)
+        .await
+        .expect("receiver did not stop an active upload")
+        .unwrap();
+    match result {
+        Err(ClientError::StatusCode(err)) => {
+            assert_eq!(err.status, 410);
+            assert_eq!(err.message.as_deref(), Some("Upload cancelled by receiver"));
+        }
+        other => panic!("expected receiver cancellation, got {other:?}"),
+    }
+    drop(tx);
+    assert!(tokio::fs::metadata(&path).await.unwrap().len() < 16 * 1024 * 1024);
+    assert!(!server.received.lock().await.contains_key("cancel"));
+    assert!(server.session_ends.lock().await.is_empty());
+    // The receiver is ready again immediately, with no old task blocking it.
+    let client = LsHttpClientV2::try_new_without_cert().unwrap();
+    let next = client
+        .prepare_upload(
+            ProtocolType::Http,
+            "127.0.0.1",
+            server.port,
+            None,
+            prepare_upload_request(&[file_dto("next", "next.bin", 4)]),
+            None,
+            CancellationToken::new(),
+        )
+        .await
+        .unwrap()
+        .response
+        .unwrap();
+    // A queued upload with a valid token gets the cancel response even
+    // after accepting the next session; a forged token remains forbidden.
+    assert_status(
+        upload_bytes(
+            &client,
+            server.port,
+            &session.session_id,
+            "queued",
+            &session.files["queued"],
+            b"late",
+        )
+        .await,
+        410,
+    );
+    assert_status(
+        upload_bytes(
+            &client,
+            server.port,
+            &session.session_id,
+            "queued",
+            "wrong-token",
+            b"late",
+        )
+        .await,
+        403,
+    );
+    upload_bytes(
+        &client,
+        server.port,
+        &next.session_id,
+        "next",
+        &next.files["next"],
+        b"next",
+    )
+    .await
+    .unwrap();
+    tokio::fs::remove_dir_all(&save_dir).await.unwrap();
 }
 
 /// The sender aborts the prepare-upload request (drops the connection) while

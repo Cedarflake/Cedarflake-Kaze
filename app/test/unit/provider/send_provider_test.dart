@@ -12,6 +12,7 @@ import 'package:localsend_app/provider/http_provider.dart';
 import 'package:localsend_app/provider/network/send_provider.dart';
 import 'package:localsend_app/provider/persistence_provider.dart';
 import 'package:localsend_app/provider/receive_history_provider.dart';
+import 'package:localsend_app/provider/selection/desktop_recipient_provider.dart';
 import 'package:localsend_app/provider/selection/selected_sending_files_provider.dart';
 import 'package:localsend_app/provider/settings_provider.dart';
 import 'package:localsend_app/provider/tv_provider.dart';
@@ -235,73 +236,148 @@ void main() {
     expect(transfer.getStatus(sessionId: 'receive', fileId: 'photo'), FileStatus.sending);
   });
 
-  test('receiver cancel is neutral, ignores late upload failure, archives on replacement and clears only its canceled draft', () async {
-    debugDefaultTargetPlatformOverride = TargetPlatform.windows;
-    addTearDown(() => debugDefaultTargetPlatformOverride = null);
-    final client = _HttpClient();
-    final persistence = MockPersistenceService();
-    when(persistence.isSaveToHistory()).thenReturn(true);
-    final events = StreamController<HttpUploadEvent>();
-    final started = Completer<void>();
-    final ref = RefenaContainer(
-      overrides: [
-        persistenceProvider.overrideWithValue(persistence),
-        settingsProvider.overrideWithNotifier((ref) => _TestSettingsService(persistence)),
-        httpProvider.overrideWithBuilder((_) => _HttpClientCollection(client)),
-        deviceFullInfoProvider.overrideWithBuilder((_) => _createDevice(fingerprint: 'self')),
-        parentIsolateProvider.overrideWithReducer(
-          notifier: (_) => IsolateController(initialState: ParentIsolateState.initial(_SyncState())),
-          reducer: {
-            IsolateDiscoveryReportOutboundAction: null,
-            IsolateHttpUploadCancelAction: null,
-            IsolateHttpUploadFilesAction: (state) {
-              started.complete();
-              return (state, IsolateHttpUploadActionResult(taskId: 1, events: events.stream));
+  for (final viaResponse in [false, true]) {
+    test(
+      'receiver cancel (HTTP response: $viaResponse) is neutral, ignores late upload failure, archives on replacement and clears only its canceled draft',
+      () async {
+        debugDefaultTargetPlatformOverride = TargetPlatform.windows;
+        addTearDown(() => debugDefaultTargetPlatformOverride = null);
+        final client = _HttpClient();
+        final persistence = MockPersistenceService();
+        when(persistence.isSaveToHistory()).thenReturn(true);
+        final events = StreamController<HttpUploadEvent>();
+        final started = Completer<void>();
+        final ref = RefenaContainer(
+          overrides: [
+            persistenceProvider.overrideWithValue(persistence),
+            settingsProvider.overrideWithNotifier((ref) => _TestSettingsService(persistence)),
+            httpProvider.overrideWithBuilder((_) => _HttpClientCollection(client)),
+            deviceFullInfoProvider.overrideWithBuilder((_) => _createDevice(fingerprint: 'self')),
+            parentIsolateProvider.overrideWithReducer(
+              notifier: (_) => IsolateController(initialState: ParentIsolateState.initial(_SyncState())),
+              reducer: {
+                IsolateDiscoveryReportOutboundAction: null,
+                IsolateHttpUploadCancelAction: null,
+                IsolateHttpUploadFilesAction: (state) {
+                  started.complete();
+                  return (state, IsolateHttpUploadActionResult(taskId: 1, events: events.stream));
+                },
+              },
+            ),
+          ],
+        );
+        addTearDown(ref.disposeContainer);
+        final sender = ref.notifier(sendProvider);
+        ref.redux(selectedSendingFilesProvider).dispatch(AddMessageAction(message: 'draft'));
+        final request = sender.startSession(
+          target: _createDevice(fingerprint: 'target'),
+          files: ref.read(selectedSendingFilesProvider),
+          background: false,
+        );
+        await client.prepareUploadCalled.future;
+        final id = ref.read(sendProvider).keys.single;
+        final fileId = client.payload!.files.keys.single;
+        client.prepareUploadResponse.complete(
+          PrepareUploadResult(
+            statusCode: 200,
+            response: PrepareUploadResponseDto(sessionId: 'remote', files: {fileId: 'token'}),
+          ),
+        );
+        await started.future;
+        events.add(HttpUploadFileStartedEvent(fileId: fileId));
+        await Future<void>.delayed(Duration.zero);
+        expect(ref.read(fileTransferProvider).getStatus(sessionId: id, fileId: fileId), FileStatus.sending);
+        if (viaResponse) {
+          events.add(HttpUploadReceiverCanceledEvent(fileId: fileId));
+        } else {
+          sender.onRemoteCancel(remoteSessionId: 'remote', ip: '192.168.1.2');
+        }
+        events.add(HttpUploadFileFailedEvent(fileId: fileId, error: 'Upload cancelled'));
+        await events.close();
+        await request;
+        expect(ref.read(sendProvider)[id]?.status, SessionStatus.canceledByReceiver);
+        expect(ref.read(sendProvider)[id]?.files[fileId]?.errorMessage, isNull);
+        expect(ref.read(fileTransferProvider).getStatus(sessionId: id, fileId: fileId), FileStatus.canceled);
+        sender.archiveCompletedSessions();
+        await Future<void>.delayed(Duration.zero);
+        expect(ref.read(sendProvider), isEmpty);
+        expect(ref.read(fileTransferProvider).getData(), isEmpty);
+        expect(ref.read(selectedSendingFilesProvider), isEmpty);
+        final archived = ref.read(receiveHistoryProvider).single;
+        expect(archived.batchId, id);
+        expect(archived.outgoingStatus, 'canceledByReceiver');
+        expect(archived.outgoingFileStatus, 'canceled');
+        expect(archived.isOutgoing, isTrue);
+        expect(archived.senderAlias, 'Nice Banana');
+      },
+    );
+  }
+
+  for (final outcome in ['completed', 'canceled', 'unverified']) {
+    test('mobile recipient memory only follows an actual successful authenticated transfer: $outcome', () async {
+      debugDefaultTargetPlatformOverride = TargetPlatform.android;
+      addTearDown(() => debugDefaultTargetPlatformOverride = null);
+      final client = _HttpClient();
+      final persistence = MockPersistenceService();
+      when(persistence.getDesktopRecipients()).thenReturn(['previous']);
+      final events = StreamController<HttpUploadEvent>();
+      final started = Completer<void>();
+      final ref = RefenaContainer(
+        overrides: [
+          tvProvider.overrideWithValue(false),
+          persistenceProvider.overrideWithValue(persistence),
+          settingsProvider.overrideWithNotifier((ref) => _TestSettingsService(persistence)),
+          httpProvider.overrideWithBuilder((_) => _HttpClientCollection(client)),
+          deviceFullInfoProvider.overrideWithBuilder((_) => _createDevice(fingerprint: 'self')),
+          parentIsolateProvider.overrideWithReducer(
+            notifier: (_) => IsolateController(initialState: ParentIsolateState.initial(_SyncState())),
+            reducer: {
+              IsolateDiscoveryReportOutboundAction: null,
+              IsolateHttpUploadCancelAction: null,
+              IsolateHttpUploadFilesAction: (state) {
+                started.complete();
+                return (state, IsolateHttpUploadActionResult(taskId: 1, events: events.stream));
+              },
             },
-          },
+          ),
+        ],
+      );
+      addTearDown(ref.disposeContainer);
+      final target = _createDevice(fingerprint: 'target').copyWith(https: outcome != 'unverified');
+      ref.redux(selectedSendingFilesProvider).dispatch(AddMessageAction(message: 'actual transfer'));
+      final sender = ref.notifier(sendProvider);
+      final request = sender.startSession(target: target, files: ref.read(selectedSendingFilesProvider), background: false);
+      await client.prepareUploadCalled.future;
+      final id = ref.read(sendProvider).keys.single;
+      final fileId = client.payload!.files.keys.single;
+      client.prepareUploadResponse.complete(
+        PrepareUploadResult(
+          statusCode: 200,
+          response: PrepareUploadResponseDto(sessionId: 'remote', files: {fileId: 'token'}),
         ),
-      ],
-    );
-    addTearDown(ref.disposeContainer);
-    final sender = ref.notifier(sendProvider);
-    ref.redux(selectedSendingFilesProvider).dispatch(AddMessageAction(message: 'draft'));
-    final request = sender.startSession(
-      target: _createDevice(fingerprint: 'target'),
-      files: ref.read(selectedSendingFilesProvider),
-      background: false,
-    );
-    await client.prepareUploadCalled.future;
-    final id = ref.read(sendProvider).keys.single;
-    final fileId = client.payload!.files.keys.single;
-    client.prepareUploadResponse.complete(
-      PrepareUploadResult(
-        statusCode: 200,
-        response: PrepareUploadResponseDto(sessionId: 'remote', files: {fileId: 'token'}),
-      ),
-    );
-    await started.future;
-    events.add(HttpUploadFileStartedEvent(fileId: fileId));
-    await Future<void>.delayed(Duration.zero);
-    expect(ref.read(fileTransferProvider).getStatus(sessionId: id, fileId: fileId), FileStatus.sending);
-    sender.onRemoteCancel(remoteSessionId: 'remote', ip: '192.168.1.2');
-    events.add(HttpUploadFileFailedEvent(fileId: fileId, error: 'Upload cancelled'));
-    await events.close();
-    await request;
-    expect(ref.read(sendProvider)[id]?.status, SessionStatus.canceledByReceiver);
-    expect(ref.read(sendProvider)[id]?.files[fileId]?.errorMessage, isNull);
-    expect(ref.read(fileTransferProvider).getStatus(sessionId: id, fileId: fileId), FileStatus.canceled);
-    sender.archiveCompletedSessions();
-    await Future<void>.delayed(Duration.zero);
-    expect(ref.read(sendProvider), isEmpty);
-    expect(ref.read(fileTransferProvider).getData(), isEmpty);
-    expect(ref.read(selectedSendingFilesProvider), isEmpty);
-    final archived = ref.read(receiveHistoryProvider).single;
-    expect(archived.batchId, id);
-    expect(archived.outgoingStatus, 'canceledByReceiver');
-    expect(archived.outgoingFileStatus, 'canceled');
-    expect(archived.isOutgoing, isTrue);
-    expect(archived.senderAlias, 'Nice Banana');
-  });
+      );
+      await started.future;
+      events.add(HttpUploadFileStartedEvent(fileId: fileId));
+      if (outcome == 'canceled') {
+        events.add(HttpUploadReceiverCanceledEvent(fileId: fileId));
+      } else {
+        events.add(HttpUploadFileFinishedEvent(fileId: fileId));
+      }
+      await events.close();
+      await request;
+      await Future<void>.delayed(Duration.zero);
+      if (outcome == 'canceled') {
+        expect(ref.read(sendProvider)[id]?.status, SessionStatus.canceledByReceiver);
+        expect(ref.read(desktopRecipientProvider).fingerprints, {'previous'});
+        verifyNever(persistence.setDesktopRecipients(any));
+      } else {
+        expect(ref.read(sendProvider)[id]?.status, SessionStatus.finished);
+        final expected = outcome == 'unverified' ? <String>[] : ['target'];
+        expect(ref.read(desktopRecipientProvider).fingerprints, expected.toSet());
+        verify(persistence.setDesktopRecipients(expected)).called(1);
+      }
+    });
+  }
 
   test('a silent upload worker terminates instead of leaving files queued forever', () async {
     debugDefaultTargetPlatformOverride = TargetPlatform.windows;

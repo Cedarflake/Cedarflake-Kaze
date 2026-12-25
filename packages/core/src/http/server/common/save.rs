@@ -6,6 +6,7 @@ use hyper::Request;
 use std::future::Future;
 use std::path::PathBuf;
 use tokio::sync::{mpsc, oneshot};
+use tokio_util::sync::CancellationToken;
 
 /// Channel capacity for file upload chunks (provides backpressure).
 const UPLOAD_CHANNEL_CAPACITY: usize = 16;
@@ -63,7 +64,7 @@ pub enum FileUploadTarget {
     Fd {
         /// The raw file descriptor to write the file to.
         /// Ownership is transferred; the descriptor is closed after writing.
-        fd: std::os::fd::RawFd,
+        fd: std::os::fd::OwnedFd,
 
         /// Channel on which the server reports whether the file was saved
         /// successfully, including the checksum verification if one was given.
@@ -109,14 +110,15 @@ pub(crate) async fn save_req_to_target(
     file_size: u64,
     expected_sha256: Option<&str>,
     timestamps: FileTimestamps,
+    cancel: &CancellationToken,
 ) -> SaveResult {
     use sha2::{Digest, Sha256};
 
     // Resolve the target into a chunk sender and a result receiver.
-    // For [FileUploadTarget::Path] and [FileUploadTarget::Fd], the application's
-    // result channel is answered by this function once the complete outcome
-    // (including the checksum verification) is known.
-    let (binary_tx, result_rx, app_result_tx) = match target {
+    // Path/Fd writers own the application result channel until the writer has
+    // closed the target. The HTTP handler supplies the validation outcome;
+    // if Hyper drops this future, the writer still reports abort after release.
+    let (binary_tx, result_rx, app_outcome_tx) = match target {
         FileUploadTarget::Stream {
             binary_tx,
             result_rx,
@@ -126,7 +128,7 @@ pub(crate) async fn save_req_to_target(
             result_tx,
             progress_tx,
         } => {
-            let (binary_tx, result_rx) = spawn_file_writer(
+            let (binary_tx, result_rx, outcome_tx) = spawn_file_writer(
                 async move {
                     tokio::fs::File::create(&path)
                         .await
@@ -135,8 +137,9 @@ pub(crate) async fn save_req_to_target(
                 file_size,
                 progress_tx,
                 timestamps,
+                result_tx,
             );
-            (binary_tx, result_rx, Some(result_tx))
+            (binary_tx, result_rx, Some(outcome_tx))
         }
         #[cfg(target_os = "android")]
         FileUploadTarget::Fd {
@@ -144,20 +147,19 @@ pub(crate) async fn save_req_to_target(
             result_tx,
             progress_tx,
         } => {
-            let (binary_tx, result_rx) = spawn_file_writer(
+            let (binary_tx, result_rx, outcome_tx) = spawn_file_writer(
                 async move {
-                    use std::os::fd::FromRawFd;
-
-                    // SAFETY: the descriptor is owned by this transfer; wrapping it in
-                    // a File transfers that ownership so it is closed once writing finishes.
-                    let std_file = unsafe { std::fs::File::from_raw_fd(fd) };
+                    // Ownership already lives in the target, so cancellation before
+                    // writing (or while waiting for the target) also closes the FD.
+                    let std_file = std::fs::File::from(fd);
                     Ok(tokio::fs::File::from_std(std_file))
                 },
                 file_size,
                 progress_tx,
                 timestamps,
+                result_tx,
             );
-            (binary_tx, result_rx, Some(result_tx))
+            (binary_tx, result_rx, Some(outcome_tx))
         }
     };
 
@@ -165,7 +167,15 @@ pub(crate) async fn save_req_to_target(
     let mut hasher = expected_sha256.map(|_| Sha256::new());
     let mut body = req.into_body();
     let mut stream_error = false;
-    while let Some(frame) = body.frame().await {
+    loop {
+        let frame = tokio::select! {
+            biased;
+            _ = cancel.cancelled() => { stream_error = true; break; }
+            frame = body.frame() => frame,
+        };
+        let Some(frame) = frame else {
+            break;
+        };
         match frame {
             Ok(frame) => {
                 let Ok(data) = frame.into_data() else {
@@ -177,7 +187,12 @@ pub(crate) async fn save_req_to_target(
                 if let Some(hasher) = &mut hasher {
                     hasher.update(&data);
                 }
-                if binary_tx.send(data).await.is_err() {
+                let forwarded = tokio::select! {
+                    biased;
+                    _ = cancel.cancelled() => { stream_error = true; break; }
+                    result = binary_tx.send(data) => result,
+                };
+                if forwarded.is_err() {
                     // The receiver is gone (dropped by the application or
                     // closed by the file writer after an error).
                     stream_error = true;
@@ -197,10 +212,10 @@ pub(crate) async fn save_req_to_target(
 
     // Determine the outcome; `error` carries the reason for the application.
     let (result, error): (SaveResult, Option<String>) = 'outcome: {
-        if stream_error {
+        if stream_error || cancel.is_cancelled() {
             // The file writer (if any) fails with a size mismatch or its own
             // write error once the channel is closed; collect that reason.
-            let error = match app_result_tx.is_some() {
+            let error = match app_outcome_tx.is_some() {
                 true => match result_rx.await {
                     Ok(Err(err)) => Some(err),
                     _ => None,
@@ -209,11 +224,25 @@ pub(crate) async fn save_req_to_target(
             };
             break 'outcome (
                 SaveResult::Failed,
-                error.or(Some("Upload aborted".to_string())),
+                if cancel.is_cancelled() {
+                    Some("Upload cancelled by receiver".to_string())
+                } else {
+                    error.or(Some("Upload aborted".to_string()))
+                },
             );
         }
 
-        match result_rx.await {
+        let received = if app_outcome_tx.is_some() {
+            // Drain the internal writer before the app can retire its target.
+            result_rx.await
+        } else {
+            tokio::select! {
+                biased;
+                _ = cancel.cancelled() => break 'outcome (SaveResult::Failed, Some("Upload cancelled by receiver".to_string())),
+                result = result_rx => result,
+            }
+        };
+        match received {
             Ok(Ok(())) => (),
             Ok(Err(err)) => {
                 tracing::warn!("Failed to process file: {err}");
@@ -233,11 +262,17 @@ pub(crate) async fn save_req_to_target(
             }
         }
 
+        if cancel.is_cancelled() {
+            break 'outcome (
+                SaveResult::Failed,
+                Some("Upload cancelled by receiver".to_string()),
+            );
+        }
         (SaveResult::Success, None)
     };
 
-    if let Some(app_result_tx) = app_result_tx {
-        let _ = app_result_tx.send(match error {
+    if let Some(app_outcome_tx) = app_outcome_tx {
+        let _ = app_outcome_tx.send(match error {
             None => Ok(()),
             Some(err) => Err(err),
         });
@@ -248,15 +283,23 @@ pub(crate) async fn save_req_to_target(
 
 /// Spawns a task that writes incoming chunks to a file provided by `open`.
 ///
-/// Returns the sender for the binary chunks and a receiver for the final result.
+/// Returns the chunk sender, a writer result receiver, and a sender for
+/// the validated HTTP outcome. The writer owns the app result channel,
+/// including when the request handler is dropped while writing.
 fn spawn_file_writer(
     open: impl Future<Output = Result<tokio::fs::File, String>> + Send + 'static,
     expected_size: u64,
     progress_tx: Option<mpsc::Sender<u64>>,
     timestamps: FileTimestamps,
-) -> (mpsc::Sender<Bytes>, oneshot::Receiver<Result<(), String>>) {
+    app_result_tx: oneshot::Sender<Result<(), String>>,
+) -> (
+    mpsc::Sender<Bytes>,
+    oneshot::Receiver<Result<(), String>>,
+    oneshot::Sender<Result<(), String>>,
+) {
     let (binary_tx, mut binary_rx) = mpsc::channel::<Bytes>(UPLOAD_CHANNEL_CAPACITY);
     let (internal_tx, internal_rx) = oneshot::channel::<Result<(), String>>();
+    let (outcome_tx, outcome_rx) = oneshot::channel::<Result<(), String>>();
 
     tokio::spawn(async move {
         let result =
@@ -265,9 +308,16 @@ fn spawn_file_writer(
         // Unblock the request handler if it is still sending chunks.
         binary_rx.close();
         let _ = internal_tx.send(result);
+        // The file and descriptor have been released by the writer. Only now
+        // is it safe for the app to retire or retry its target. Dropping the
+        // HTTP request before validation is an abort, never a successful save.
+        let outcome = outcome_rx
+            .await
+            .unwrap_or_else(|_| Err("Upload aborted".to_string()));
+        let _ = app_result_tx.send(outcome);
     });
 
-    (binary_tx, internal_rx)
+    (binary_tx, internal_rx, outcome_tx)
 }
 
 /// Writes all chunks received on `rx` to the file provided by `open`.
@@ -292,50 +342,40 @@ async fn write_file_from_receiver(
 
     let mut file = tokio::io::BufWriter::with_capacity(WRITE_BUFFER_SIZE, open.await?);
     let mut written: u64 = 0;
-    while let Some(chunk) = rx.recv().await {
-        written += chunk.len() as u64;
-        if written > expected_size {
+    let result: Result<(), String> = async {
+        while let Some(chunk) = rx.recv().await {
+            written += chunk.len() as u64;
+            if written > expected_size {
+                return Err(format!(
+                    "Expected {expected_size} bytes, received at least {written}"
+                ));
+            }
+            file.write_all(&chunk)
+                .await
+                .map_err(|e| format!("Failed to write file: {e}"))?;
+            if let Some(progress_tx) = &progress_tx {
+                let _ = progress_tx.try_send(written);
+            }
+        }
+        file.flush()
+            .await
+            .map_err(|e| format!("Failed to flush file: {e}"))?;
+        if written != expected_size {
             return Err(format!(
-                "Expected {expected_size} bytes, received at least {written}"
+                "Expected {expected_size} bytes, received {written}"
             ));
         }
-        file.write_all(&chunk)
-            .await
-            .map_err(|e| format!("Failed to write file: {e}"))?;
-        if let Some(progress_tx) = &progress_tx {
-            // Progress is best-effort: drop the event when the consumer lags.
-            let _ = progress_tx.try_send(written);
+        // Best-effort truncation for providers which ignore the "wt" mode.
+        if let Err(e) = file.get_ref().set_len(written).await {
+            tracing::warn!("Could not truncate file to {written} bytes: {e}");
         }
+        Ok(())
     }
-    file.flush()
-        .await
-        .map_err(|e| format!("Failed to flush file: {e}"))?;
-    let file = file.into_inner();
-
-    if written != expected_size {
-        return Err(format!(
-            "Expected {expected_size} bytes, received {written}"
-        ));
-    }
-
-    // Drops content beyond the file that was just written, in case the target
-    // pointed at a longer, pre-existing file: opening truncates for paths and
-    // for descriptors opened with the SAF "wt" mode, but a document provider is
-    // free to ignore that mode. Retries of the same upload are covered by the
-    // exact size check above either way.
-    //
-    // Best-effort: a provider may back the descriptor by something that cannot
-    // be truncated (e.g. a pipe), which must not fail the completed transfer.
-    if let Err(e) = file.set_len(written).await {
-        tracing::warn!("Could not truncate file to {written} bytes: {e}");
-    }
-
-    // The timestamps are applied last because the writes and the truncation
-    // above update the modification time themselves.
-    //
-    // Best-effort: the provider backing an Android file descriptor may not
-    // support changing timestamps, which must not fail the completed transfer.
-    if !timestamps.is_empty() {
+    .await;
+    // Drain pending Tokio blocking I/O on errors as well as success. Drop
+    // unflushed BufWriter bytes deliberately when writing failed.
+    let file = file.into_inner().into_std().await;
+    if result.is_ok() && !timestamps.is_empty() {
         let mut times = std::fs::FileTimes::new();
         if let Some(modified) = timestamps.modified {
             times = times.set_modified(modified);
@@ -343,13 +383,60 @@ async fn write_file_from_receiver(
         if let Some(accessed) = timestamps.accessed {
             times = times.set_accessed(accessed);
         }
-        let file = file.into_std().await;
-        // Also closes the file, off the async runtime like tokio::fs does.
-        let result = tokio::task::spawn_blocking(move || file.set_times(times)).await;
-        if let Ok(Err(e)) = result {
+        let outcome = tokio::task::spawn_blocking(move || file.set_times(times)).await;
+        if let Ok(Err(e)) = outcome {
             tracing::warn!("Could not set file timestamps: {e}");
         }
+    } else {
+        drop(file);
     }
+    result
+}
 
-    Ok(())
+#[cfg(test)]
+mod writer_tests {
+    use super::*;
+    use std::time::Duration;
+
+    /// Dropping the HTTP task must not tell the application to delete or
+    /// reopen a destination whose writer has not even opened it yet.
+    #[tokio::test]
+    async fn handler_drop_reports_failure_only_after_writer_releases_target() {
+        let path = std::env::temp_dir().join(format!("kaze-writer-{}", uuid::Uuid::new_v4()));
+        let writer_path = path.clone();
+        let (opening_tx, opening_rx) = oneshot::channel::<()>();
+        let (gate_tx, gate_rx) = oneshot::channel::<()>();
+        let (app_tx, mut app_rx) = oneshot::channel::<Result<(), String>>();
+        let (binary, writer_result, validation) = spawn_file_writer(
+            async move {
+                let _ = opening_tx.send(());
+                gate_rx.await.map_err(|_| "test gate dropped".to_string())?;
+                tokio::fs::File::create(writer_path)
+                    .await
+                    .map_err(|e| e.to_string())
+            },
+            16,
+            None,
+            FileTimestamps::default(),
+            app_tx,
+        );
+        opening_rx.await.unwrap();
+        // Equivalent to the service future being dropped by Hyper.
+        drop(binary);
+        drop(writer_result);
+        drop(validation);
+        assert!(tokio::time::timeout(Duration::from_millis(50), &mut app_rx)
+            .await
+            .is_err());
+        gate_tx.send(()).unwrap();
+        let outcome = tokio::time::timeout(Duration::from_secs(5), app_rx)
+            .await
+            .unwrap()
+            .unwrap();
+        assert_eq!(outcome, Err("Upload aborted".to_string()));
+        // Once signalled, the target can be cleaned without a late writer
+        // reopening it. The gate prevents timing-dependent false passes.
+        tokio::fs::remove_file(&path).await.unwrap();
+        assert!(!path.exists());
+    }
 }

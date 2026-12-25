@@ -31,6 +31,7 @@ class DiscoveryService {
   bool _scanQueued = false;
   Completer<void> _retryCompleter = Completer();
   bool _listening = false;
+  bool _stopping = false;
 
   /// Whether the current discovery was stopped by [restartListener], as
   /// opposed to stopping itself because the multicast sockets failed.
@@ -44,6 +45,7 @@ class DiscoveryService {
   /// A [DiscoveryUnreachableEvent] carries a device that was only heard
   /// announcing itself and did not answer.
   Stream<DiscoveryEvent> startListener() {
+    if (_stopping) return const Stream.empty();
     if (_listening) {
       _logger.info('Already listening to discovery');
       return const Stream.empty();
@@ -93,13 +95,13 @@ class DiscoveryService {
   Future<void> _runListener(StreamController<DiscoveryEvent> events) async {
     // Announcements are only answered while the server runs: the answer would
     // advertise an HTTP port that nobody listens on otherwise.
-    _ref.stream(syncProvider).listen((event) {
+    final syncSubscription = _ref.stream(syncProvider).listen((event) {
       if (event.prev.serverRunning != event.next.serverRunning) {
         unawaited(_discovery?.setAnswerAnnouncements(answer: event.next.serverRunning));
       }
     });
 
-    while (true) {
+    while (!_stopping) {
       final syncState = _ref.read(syncProvider);
 
       _scanQueued = false;
@@ -110,14 +112,16 @@ class DiscoveryService {
       } catch (e) {
         _opening = null;
         _logger.warning('Could not start discovery (group: ${syncState.multicastGroup}, port: ${syncState.port})', e);
+        if (_stopping) break;
         // Wait for the next restart request instead of hot-looping
         _retryCompleter = Completer();
         await _retryCompleter.future;
         continue;
       }
 
-      _discovery = discovery;
       _opening = null;
+      if (_stopping) break;
+      _discovery = discovery;
       // A queued scan already includes the announcement burst.
       if (!_scanQueued) unawaited(discovery.announce());
 
@@ -128,6 +132,7 @@ class DiscoveryService {
       }
 
       _discovery = null;
+      if (_stopping) break;
 
       if (_restartRequested) {
         // The stream ended because [restartListener] stopped the discovery.
@@ -141,10 +146,29 @@ class DiscoveryService {
         await Future<void>.delayed(const Duration(seconds: 1));
       }
     }
+    await syncSubscription.cancel();
+    await events.close();
+  }
+
+  /// Permanently stops discovery before this engine is retired. When an open is
+  /// in flight, wait for its result so the native sockets can be released too.
+  Future<void> stopListener() async {
+    _stopping = true;
+    if (!_retryCompleter.isCompleted) _retryCompleter.complete();
+    var discovery = _discovery;
+    if (discovery == null) {
+      try {
+        discovery = await _opening;
+      } catch (_) {
+        // A failed bind owns no live discovery instance.
+      }
+    }
+    await discovery?.stop();
   }
 
   /// Restarts the discovery, e.g. after the port or the network settings changed.
   void restartListener() {
+    if (_stopping) return;
     final discovery = _discovery;
     if (discovery != null) {
       // Ends the listen stream, which makes [startListener] rebind.

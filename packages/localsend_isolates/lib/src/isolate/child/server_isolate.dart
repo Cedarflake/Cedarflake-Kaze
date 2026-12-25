@@ -14,7 +14,6 @@ import 'package:localsend_isolates/src/isolate/dto/send_to_isolate_data.dart';
 import 'package:localsend_isolates/src/task/server/file_saver.dart';
 import 'package:localsend_isolates/src/task/server/http_server.dart';
 import 'package:localsend_isolates/util/android_channel.dart';
-import 'package:localsend_isolates/util/content_uri_helper.dart';
 import 'package:localsend_isolates/util/rust.dart';
 import 'package:logging/logging.dart';
 import 'package:refena_flutter/refena_flutter.dart';
@@ -110,9 +109,9 @@ class HttpServerPrepareUploadDecisionTask implements BaseHttpServerTask {
 }
 
 /// Cancels the active upload session, e.g. because the user aborted the
-/// transfer on the receiving side. Uploads that are already in progress still
-/// run to completion, but new upload requests are rejected and a new session
-/// can be created. No [HttpServerSessionEndEvent] is emitted.
+/// transfer on the receiving side. In-flight uploads are stopped and their
+/// incomplete targets retired; new upload requests are rejected and a new
+/// session can be created. No [HttpServerSessionEndEvent] is emitted.
 class HttpServerCancelSessionTask implements BaseHttpServerTask {
   final String sessionId;
 
@@ -253,7 +252,8 @@ class HttpServerFileUploadResultEvent extends HttpServerEvent {
   final String fileId;
 
   /// The path or content URI the file has been saved to.
-  /// `null` when the file was saved to the gallery or on error.
+  /// `null` when the file was saved to the gallery or was not received.
+  /// A verified but unpublished copy can have a recovery path on error.
   final String? path;
 
   /// Whether the file ended up in the OS gallery.
@@ -375,15 +375,23 @@ final _receiveSessionProvider = Provider((ref) => _ReceiveSessionHolder());
 
 class _ReceiveSessionHolder {
   _ReceiveSession? _session;
+  final Set<Future<void>> _retirements = {};
+  bool stopping = false;
 
   _ReceiveSession? get session => _session;
+
+  Future<void> waitForRetirements() async {
+    await Future.wait(_retirements.toList());
+  }
 
   set session(_ReceiveSession? next) {
     final previous = _session;
     _session = next;
-    if (previous != null && ContentUriHelper.isDownloadsCollection(previous.config.destinationDirectory)) {
+    if (previous != null) {
       for (final queue in previous.uploads.values) {
-        queue.retire();
+        final retired = queue.retire();
+        _retirements.add(retired);
+        unawaited(retired.then<void>((_) => _retirements.remove(retired)));
       }
     }
   }
@@ -470,6 +478,14 @@ Future<void> setupHttpServerIsolate(
                   // The Rust server is the authority on the single-session
                   // invariant: a new request means the old session is over.
                   holder.session = null;
+                  if (holder.stopping) {
+                    try {
+                      await ref.read(httpServerProvider).respondPrepareUpload(acceptedFileIds: null);
+                    } catch (e) {
+                      _logger.warning('Could not decline a prepare-upload while stopping', e);
+                    }
+                    break;
+                  }
                   emit(
                     HttpServerPrepareUploadEvent(
                       sessionId: sessionId,
@@ -495,7 +511,14 @@ Future<void> setupHttpServerIsolate(
                     fileId,
                     () => FileSaveQueue(onError: (e, st) => _logger.severe('Unexpected error while receiving file $fileId', e, st)),
                   );
+                  // Previous sessions may still be removing their partials.
+                  // Snapshot those retirements before adding this action, so
+                  // cancellation of this very session cannot make it wait for
+                  // its own queue. A fresh transfer can reuse the freed name.
+                  final previousRetirements = holder.waitForRetirements();
                   queue.add(() async {
+                    await previousRetirements;
+                    if (holder.session != session) return;
                     emit(
                       HttpServerFileUploadEvent(
                         sessionId: sessionId,
@@ -569,8 +592,22 @@ Future<void> setupHttpServerIsolate(
           }
           return;
         case HttpServerStopTask _:
-          ref.read(_receiveSessionProvider).session = null;
-          await ref.read(httpServerProvider).stop();
+          final holder = ref.read(_receiveSessionProvider);
+          final server = ref.read(httpServerProvider);
+          final active = holder.session;
+          holder.stopping = true;
+          holder.session = null;
+          try {
+            if (active != null) {
+              // Cancel before stopping so an in-flight SAF preparation can
+              // still pass its owned descriptor to Rust, which will close it.
+              await server.cancelSession(sessionId: active.config.sessionId);
+            }
+            await holder.waitForRetirements();
+          } finally {
+            await server.stop();
+            holder.stopping = false;
+          }
           sendToMain(
             IsolateTaskStreamResult.done(
               id: task.id,
@@ -578,10 +615,12 @@ Future<void> setupHttpServerIsolate(
           );
           return;
         case HttpServerPrepareUploadDecisionTask decisionTask:
+          final holder = ref.read(_receiveSessionProvider);
+          if (holder.stopping) return;
           final config = decisionTask.config;
           // An empty fileNameMap accepts nothing: the Rust server responds
           // with 204 and creates no session.
-          ref.read(_receiveSessionProvider).session = config == null || config.fileNameMap.isEmpty ? null : _ReceiveSession(config);
+          holder.session = config == null || config.fileNameMap.isEmpty ? null : _ReceiveSession(config);
           await ref.read(httpServerProvider).respondPrepareUpload(acceptedFileIds: config?.fileNameMap.keys.toList());
           return;
         case HttpServerCancelSessionTask cancelTask:
@@ -642,14 +681,14 @@ Future<void> _handleFileUpload({
   final isImage = dartFile.fileType == FileType.image;
   final shouldSaveToGallery = config.saveToGallery && (isImage || dartFile.fileType == FileType.video);
 
-  void emitFailed(Object e) {
+  void emitFailed(Object e, {String? recoveredPath}) {
     emit(
       HttpServerFileUploadResultEvent(
         sessionId: sessionId,
         fileId: fileId,
-        path: null,
+        path: recoveredPath,
         savedToGallery: false,
-        error: e.humanErrorMessage,
+        error: recoveredPath == null ? e.humanErrorMessage : '${e.humanErrorMessage}\nVerified file retained at: $recoveredPath',
       ),
     );
   }
@@ -681,6 +720,7 @@ Future<void> _handleFileUpload({
     }
 
     emitFailed(e);
+    await queue.discardIncomplete();
     return;
   }
 
@@ -705,15 +745,19 @@ Future<void> _handleFileUpload({
       );
     }
   } catch (e, st) {
-    // A retry can still reopen this target until the session is retired.
     _logger.severe('Failed to save file', e, st);
     emitFailed(e);
+    // Rust permits another attempt only after a checksum mismatch. Keep that
+    // target for a retry; all other failures are terminal for this file.
+    if (e.humanErrorMessage != 'Checksum mismatch') {
+      await queue.discardIncomplete();
+    }
     return;
   }
 
   queue.markWritten();
+  String? filePath;
   try {
-    String? filePath;
     bool savedToGallery = false;
     if (target.mediaStoreGallery case final gallery?) {
       await publishMediaFile(target.displayPath);
@@ -721,20 +765,19 @@ Future<void> _handleFileUpload({
       filePath = target.displayPath;
     } else if (shouldSaveToGallery) {
       (savedToGallery, filePath) = await saveCachedFileToGallery(
-        cachedPath: target.displayPath,
+        target: target,
         destinationDirectory: config.destinationDirectory,
         fileName: desiredName,
         isImage: isImage,
         createdDirectories: session.createdDirectories,
       );
     } else {
-      filePath = target.displayPath;
-      final path = target.path;
-      if (Platform.isAndroid && path != null) {
+      filePath = publishFileSaveTarget(target);
+      if (Platform.isAndroid && target.path != null) {
         // Scan before reporting success so Android can handle the saved file correctly
         // when it is moved to Trash, allowing another file with the same name.
         // https://github.com/localsend/localsend/issues/2007
-        await scanFileAndroid(path: path);
+        await scanFileAndroid(path: filePath);
       }
     }
 
@@ -750,6 +793,6 @@ Future<void> _handleFileUpload({
     );
   } catch (e, st) {
     _logger.severe('Failed to post-process file', e, st);
-    emitFailed(e);
+    emitFailed(e, recoveredPath: filePath ?? target.recoverablePath);
   }
 }

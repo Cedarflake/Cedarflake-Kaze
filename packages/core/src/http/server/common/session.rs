@@ -1,6 +1,8 @@
 use crate::http::server::PeerIp;
 use crate::model::transfer::FileDto;
-use std::collections::HashMap;
+use sha2::{Digest, Sha256};
+use std::collections::{HashMap, HashSet};
+use std::time::{Duration, Instant};
 use tokio_util::sync::CancellationToken;
 
 /// State of the single v2 upload session slot.
@@ -35,6 +37,8 @@ pub(crate) struct UploadSessionV2 {
 
     /// The accepted files, mapped by file ID.
     pub(crate) files: HashMap<String, SessionFileV2>,
+    /// Stops already-running uploads when the session is cancelled.
+    pub(crate) cancel: CancellationToken,
 }
 
 impl UploadSessionV2 {
@@ -44,6 +48,51 @@ impl UploadSessionV2 {
             .values()
             .all(|file| matches!(file.status, FileStatusV2::Finished | FileStatusV2::Failed))
     }
+}
+
+/// Short-lived, bounded proof of accepted upload tokens for a locally
+/// cancelled session. Queued uploads can observe cancellation too.
+pub(crate) struct CancelledUploadSession {
+    sender_ip: PeerIp,
+    cancelled_at: Instant,
+    tokens: HashSet<[u8; 32]>,
+}
+
+impl CancelledUploadSession {
+    pub(crate) fn from_session(session: &UploadSessionV2) -> Self {
+        const MAX_CANCELLED_FILE_TOKENS: usize = 16_384;
+        let tokens = session
+            .files
+            .iter()
+            .filter(|(_, file)| {
+                matches!(
+                    file.status,
+                    FileStatusV2::Pending | FileStatusV2::InProgress
+                )
+            })
+            .take(MAX_CANCELLED_FILE_TOKENS)
+            .map(|(id, file)| upload_token_digest(id, &file.token))
+            .collect();
+        Self {
+            sender_ip: session.sender_ip,
+            cancelled_at: Instant::now(),
+            tokens,
+        }
+    }
+
+    pub(crate) fn matches(&self, ip: PeerIp, file_id: &str, token: &str) -> bool {
+        self.sender_ip == ip
+            && self.cancelled_at.elapsed() <= Duration::from_secs(30)
+            && self.tokens.contains(&upload_token_digest(file_id, token))
+    }
+}
+
+fn upload_token_digest(file_id: &str, token: &str) -> [u8; 32] {
+    let mut hash = Sha256::new();
+    hash.update((file_id.len() as u64).to_be_bytes());
+    hash.update(file_id.as_bytes());
+    hash.update(token.as_bytes());
+    hash.finalize().into()
 }
 
 pub(crate) struct SessionFileV2 {

@@ -2,7 +2,6 @@
 import 'package:localsend_app/gen/strings.g.dart';
 import 'package:localsend_app/util/device_type_ext.dart';
 import 'package:localsend_app/util/native/platform_check.dart';
-import 'package:localsend_app/widget/custom_progress_bar.dart';
 import 'package:localsend_app/widget/device_bage.dart';
 import 'package:localsend_app/widget/list_tile/custom_list_tile.dart';
 import 'package:localsend_app/widget/transfer_controls.dart';
@@ -171,7 +170,7 @@ class DeviceListTile extends StatelessWidget {
           else if (progress != null)
             Padding(
               padding: const EdgeInsets.symmetric(vertical: 5),
-              child: CustomProgressBar(progress: progress!),
+              child: LinearProgressIndicator(value: progress!),
             )
           else ...[
             if (device.ip != null)

@@ -1,23 +1,23 @@
 use crate::frb_generated::StreamSink;
 use flutter_rust_bridge::frb;
 pub use localsend::http::dto_v2::RegisterDtoV2;
-use localsend::http::server::ServerConfigV2;
-pub use localsend::http::server::TlsConfig;
 use localsend::http::server::common::save::FileUploadTarget;
 use localsend::http::server::internal::{InternalConfig, InternalEvent};
 pub use localsend::http::server::v2::SessionEndReasonV2;
 use localsend::http::server::v2::{PrepareUploadDecisionV2, ServerEventV2};
 use localsend::http::server::web::{
-    WebConfig, WebMode as CoreWebMode, WebDownloadConfig, WebDownloadEvent,
+    WebConfig, WebDownloadConfig, WebDownloadEvent, WebMode as CoreWebMode,
 };
 pub use localsend::http::server::web::{WebI18n, WebPages};
+use localsend::http::server::ServerConfigV2;
+pub use localsend::http::server::TlsConfig;
 use localsend::http::state::ClientInfo;
 use localsend::model::discovery::DeviceType;
 use localsend::model::discovery::ProtocolType;
 use localsend::model::transfer::{FileContent, FileDto};
 use std::collections::HashMap;
 use std::sync::Arc;
-use tokio::sync::{Mutex, mpsc, oneshot};
+use tokio::sync::{mpsc, oneshot, Mutex};
 
 /// Events emitted by the HTTP server that must be handled by the application.
 ///
@@ -528,15 +528,6 @@ impl RsHttpServer {
         file_size: u64,
     ) {
         let result = async {
-            let Some(target_tx) = self
-                .pending_uploads
-                .lock()
-                .await
-                .remove(&(session_id, file_id))
-            else {
-                return Err(anyhow::anyhow!("No pending file upload for this file"));
-            };
-
             let (progress_tx, mut progress_rx) = mpsc::channel::<u64>(16);
             let progress_sink = sink.clone();
             tokio::spawn(async move {
@@ -563,6 +554,16 @@ impl RsHttpServer {
 
             let (result_tx, result_rx) = oneshot::channel::<Result<(), String>>();
             let target = resolve_upload_target(path, file_descriptor, result_tx, progress_tx)?;
+            // Resolve into an owning target first. If cancellation removed the
+            // responder while Dart was preparing it, dropping the target closes its FD.
+            let Some(target_tx) = self
+                .pending_uploads
+                .lock()
+                .await
+                .remove(&(session_id, file_id))
+            else {
+                return Err(anyhow::anyhow!("No pending file upload for this file"));
+            };
 
             target_tx
                 .send(target)
@@ -663,8 +664,8 @@ impl RsHttpServer {
     /// Cancels the active upload session, e.g. because the user aborted the
     /// transfer on the receiving side.
     ///
-    /// Uploads that are already in progress still run to completion, but new
-    /// upload requests fail and a new session can be created.
+    /// In-flight uploads are signalled to stop; new uploads fail and
+    /// a new session can be created.
     /// No [RsServerEvent::SessionEnd] is emitted: the application initiated
     /// the cancellation itself.
     pub async fn cancel_session(&self, session_id: String) {
@@ -717,8 +718,11 @@ fn resolve_upload_target(
         (None, Some(file_descriptor)) => {
             #[cfg(target_os = "android")]
             {
+                use std::os::fd::FromRawFd;
+                // SAFETY: the platform channel transfers ownership of this descriptor.
+                let fd = unsafe { std::os::fd::OwnedFd::from_raw_fd(file_descriptor) };
                 Ok(FileUploadTarget::Fd {
-                    fd: file_descriptor,
+                    fd,
                     result_tx,
                     progress_tx: Some(progress_tx),
                 })

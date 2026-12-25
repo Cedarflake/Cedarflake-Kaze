@@ -6,16 +6,39 @@ Future<void> _scan(BuildContext context) async {
 
 class _Recipients extends ValueNotifier<List<Device>> {
   _Recipients() : super(const []);
+  bool _automatic = true;
 
-  bool contains(Device device) => value.any((other) => other.fingerprint == device.fingerprint);
+  @override
+  set value(List<Device> next) {
+    // A deliberate selection or deselection must not be overridden by discovery.
+    _automatic = false;
+    super.value = next;
+  }
+
+  void reset() {
+    _automatic = true;
+    super.value = const [];
+  }
+
+  void syncRemembered(RecipientSelection memory, Iterable<Device> live) {
+    if (!_automatic) return;
+    // Resolve only authenticated, currently discovered peers, never a stale IP.
+    final next = memory.fingerprints.length == 1 ? RecipientSelection(memory.fingerprints).resolve(live) : const <Device>[];
+    if (next.length == value.length && next.indexed.every((entry) => entry.$2 == value[entry.$1])) return;
+    super.value = next;
+  }
+
+  bool _same(Device a, Device b) => RecipientSelection.fromDevices([a]).contains(b);
+
+  bool contains(Device device) => value.any((other) => _same(other, device));
 
   void toggle(Device device) {
-    value = contains(device) ? value.where((d) => d.fingerprint != device.fingerprint).toList() : [...value, device];
+    value = contains(device) ? value.where((d) => !_same(d, device)).toList() : [...value, device];
   }
 
   void select(Device device) {
     value = [
-      for (final current in value) current.fingerprint == device.fingerprint ? device : current,
+      for (final current in value) _same(current, device) ? device : current,
       if (!contains(device)) device,
     ];
   }

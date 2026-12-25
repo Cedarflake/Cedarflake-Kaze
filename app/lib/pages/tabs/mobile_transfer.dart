@@ -3,6 +3,7 @@ import 'dart:math' as math;
 
 import 'package:localsend_app/gen/strings.g.dart';
 import 'package:localsend_app/model/cross_file.dart';
+import 'package:localsend_app/model/recipient_selection.dart';
 import 'package:localsend_app/model/state/send/send_session_state.dart';
 import 'package:localsend_app/pages/device_details_page.dart';
 import 'package:localsend_app/pages/home_page.dart';
@@ -15,6 +16,7 @@ import 'package:localsend_app/pages/web_share_page.dart';
 import 'package:localsend_app/provider/network/nearby_devices_provider.dart';
 import 'package:localsend_app/provider/network/scan_facade.dart';
 import 'package:localsend_app/provider/network/send_provider.dart';
+import 'package:localsend_app/provider/selection/desktop_recipient_provider.dart';
 import 'package:localsend_app/provider/selection/selected_sending_files_provider.dart';
 import 'package:localsend_app/util/favorites.dart';
 import 'package:localsend_app/util/message_preview.dart';
@@ -71,6 +73,7 @@ class _MobileDevicesPageState extends State<MobileDevicesPage> {
   final _targets = _Recipients();
   List<CrossFile>? _presented;
   bool _busy = false;
+  bool _pickerOpen = false;
 
   @override
   void dispose() {
@@ -83,7 +86,7 @@ class _MobileDevicesPageState extends State<MobileDevicesPage> {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.vm.selectedFiles.isNotEmpty && widget.vm.selectedFiles.isEmpty) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted && widget.vm.selectedFiles.isEmpty) _targets.value = [];
+        if (mounted && widget.vm.selectedFiles.isEmpty) _targets.reset();
       });
     }
   }
@@ -148,12 +151,20 @@ class _MobileDevicesPageState extends State<MobileDevicesPage> {
   }
 
   Future<void> _openPicker() async {
-    final confirmed = await showTransferSheet<bool>(context, _ContentSheet(targets: _targets));
+    _pickerOpen = true;
+    bool? confirmed;
+    try {
+      confirmed = await showTransferSheet<bool>(context, _ContentSheet(targets: _targets));
+    } finally {
+      _pickerOpen = false;
+    }
     if (!mounted) return;
     if (confirmed == true) {
       await _send();
-    } else if (widget.vm.selectedFiles.isEmpty) {
-      _targets.value = [];
+    } else if (context.read(sendTabVmProvider).selectedFiles.isEmpty) {
+      _targets.reset();
+    } else {
+      _targets.syncRemembered(context.read(desktopRecipientProvider), context.read(sendTabVmProvider).nearbyDevices);
     }
   }
 
@@ -182,6 +193,7 @@ class _MobileDevicesPageState extends State<MobileDevicesPage> {
   Future<void> _send() async {
     final files = context.read(sendTabVmProvider).selectedFiles;
     if (_busy || files.isEmpty) return;
+    _targets.syncRemembered(context.read(desktopRecipientProvider), context.read(sendTabVmProvider).nearbyDevices);
     if (_targets.value.isEmpty) {
       if (!WorkspaceSurface.usesTwoPanes(context)) return;
       final picked = await chooseRecipients(context, files: files, scanButton: widget.scanButton);
@@ -214,6 +226,19 @@ class _MobileDevicesPageState extends State<MobileDevicesPage> {
     final sending = context.watch(sendProvider).values;
     final idle = receiving == null && sending.isEmpty;
     final files = incoming == null && idle ? widget.vm.selectedFiles : const <CrossFile>[];
+    context.watch(desktopRecipientProvider);
+    if (files.isNotEmpty && !_pickerOpen && !_busy) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted ||
+            _pickerOpen ||
+            _busy ||
+            context.read(homePageControllerProvider).sharedFiles != null ||
+            context.read(sendTabVmProvider).selectedFiles.isEmpty) {
+          return;
+        }
+        _targets.syncRemembered(context.read(desktopRecipientProvider), context.read(sendTabVmProvider).nearbyDevices);
+      });
+    }
     if (incoming != null && Theme.of(context).platform == TargetPlatform.android) return const SizedBox.expand();
     final compact = WorkspaceSurface.isCompact(context);
     final split = WorkspaceSurface.usesTwoPanes(context);

@@ -339,10 +339,12 @@ Widget workspaceFixture(
   SendNotifier? sender,
   Future<void> Function(BuildContext, Device)? onSend,
   List<ReceiveHistoryEntry> history = const [],
+  List<String> rememberedRecipients = const [],
   String? destination,
 }) {
   final persistence = MockPersistenceService();
   when(persistence.getReceiveHistory()).thenReturn(history);
+  when(persistence.getDesktopRecipients()).thenReturn(rememberedRecipients);
   when(persistence.isSaveToHistory()).thenReturn(true);
   return RefenaScope(
     overrides: [
@@ -2700,6 +2702,40 @@ void main() {
     expect(send.hitTestable(), findsOneWidget);
   }, variant: phones);
 
+  testWidgets('device details distinguish HTTP and HTTPS, show direction states and open the modern sheet', (tester) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(360, 760);
+    addTearDown(tester.view.reset);
+    final secure = HttpChannel(host: 'fe80::1%3', port: 53317, https: true, outbound: ChannelOutbound.reachable, inbound: DateTime(2026, 12, 25));
+    const plain = HttpChannel(host: '192.168.1.2', port: 53318, https: false, outbound: ChannelOutbound.failed);
+    final peer = _peer.copyWith(channels: [secure, plain]);
+    await tester.pumpWidget(workspaceFixture(TargetPlatform.android, [], peers: [peer], scale: 1.25));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(peer.alias).first);
+    await tester.pumpAndSettle();
+    expect(find.byType(DeviceDetailsPage), findsOneWidget);
+    final httpsCard = find.byKey(const ValueKey('device_details.http_channels.HTTPS'));
+    final httpCard = find.byKey(const ValueKey('device_details.http_channels.HTTP'));
+    expect(find.descendant(of: httpsCard, matching: find.text(t.deviceDetailsPage.channels.works)), findsNWidgets(2));
+    expect(find.descendant(of: httpCard, matching: find.text(t.deviceDetailsPage.channels.failed)), findsOneWidget);
+    expect(find.descendant(of: httpCard, matching: find.text(t.deviceDetailsPage.channels.notSeen)), findsOneWidget);
+    await tester.ensureVisible(httpsCard);
+    await tester.tap(httpsCard);
+    await tester.pumpAndSettle();
+    final sheet = find.byType(BottomSheet);
+    expect(sheet, findsOneWidget);
+    expect(find.descendant(of: sheet, matching: find.text('HTTPS')), findsOneWidget);
+    expect(find.descendant(of: sheet, matching: find.textContaining('HTTPS · [fe80::1%3]:53317')), findsOneWidget);
+    expect(tester.widget<BottomSheet>(sheet).showDragHandle, isTrue);
+    expect(tester.takeException(), isNull);
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    final logError = find.text(t.general.error);
+    await tester.ensureVisible(logError);
+    expect(logError, findsOneWidget);
+    expect(find.text(t.deviceDetailsPage.logs.empty), findsNothing, reason: 'unavailable discovery is a failed read, not an empty log');
+  });
+
   testWidgets('device details rename a peer locally without changing favorites or send targets', (tester) async {
     tester.view.devicePixelRatio = 1;
     tester.view.physicalSize = const Size(390, 844);
@@ -2788,6 +2824,68 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text(t.sendTab.nearbyDevices), findsOneWidget);
     expect(ref.read(selectedSendingFilesProvider), isEmpty);
+  });
+
+  testWidgets('mobile remembered recipient follows live authenticated discovery and respects explicit deselection', (tester) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(390, 844);
+    addTearDown(tester.view.reset);
+    final peers = StateProvider<List<Device>>((_) => []);
+    final sent = <Device>[];
+    await tester.pumpWidget(
+      workspaceFixture(
+        TargetPlatform.android,
+        [],
+        liveSelection: true,
+        changingPeers: peers,
+        rememberedRecipients: ['peer'],
+        onSend: (_, device) async => sent.add(device),
+      ),
+    );
+    await tester.pumpAndSettle();
+    final ref = tester.element(find.byType(TransferWorkspace)).ref;
+    ref.redux(selectedSendingFilesProvider).dispatch(AddMessageAction(message: 'memory fixture'));
+    await tester.pumpAndSettle();
+    expect(find.widgetWithText(FilledButton, t.sendTab.chooseDevice), findsOneWidget);
+    ref.notifier(peers).setState((_) => [_peer.copyWith(https: false)]);
+    await tester.pumpAndSettle();
+    expect(find.widgetWithText(FilledButton, t.sendTab.chooseDevice), findsOneWidget);
+    final livePeer = _peer.copyWith(ip: '192.168.1.10');
+    ref.notifier(peers).setState((_) => [livePeer]);
+    await tester.pumpAndSettle();
+    final send = find.widgetWithText(FilledButton, t.sendTab.sendTo(device: livePeer.alias));
+    expect(send, findsOneWidget);
+    expect(sent, isEmpty);
+    await tester.tap(find.text(livePeer.alias));
+    await tester.pumpAndSettle();
+    ref.notifier(peers).setState((_) => [livePeer.copyWith(ip: '192.168.1.11')]);
+    await tester.pumpAndSettle();
+    expect(find.widgetWithText(FilledButton, t.sendTab.chooseDevice), findsOneWidget);
+    expect(sent, isEmpty);
+    await tester.tap(find.text(livePeer.alias));
+    await tester.pumpAndSettle();
+    await tester.tap(send);
+    await tester.pumpAndSettle();
+    expect(sent.single.ip, '192.168.1.11');
+  });
+
+  testWidgets('mobile external share uses the same remembered device without sending automatically', (tester) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(390, 844);
+    addTearDown(tester.view.reset);
+    final sender = _PhoneSender();
+    await tester.pumpWidget(workspaceFixture(TargetPlatform.android, [], sender: sender, rememberedRecipients: ['peer']));
+    await tester.pumpAndSettle();
+    final ref = tester.element(find.byType(TransferWorkspace)).ref;
+    await ref.global.dispatchAsync(HandleAndroidShareAction(AndroidShare.fromMap({'text': 'share fixture', 'files': [], 'skipped': 0})));
+    await tester.pumpAndSettle();
+    expect(find.byType(BottomSheet), findsOneWidget);
+    expect(find.widgetWithText(FilledButton, t.sendTab.sendTo(device: _peer.alias)), findsOneWidget);
+    expect(sender.batches, isEmpty);
+    await tester.tap(find.text(_peer.alias));
+    await tester.pumpAndSettle();
+    expect(find.widgetWithText(FilledButton, t.sendTab.chooseDevice), findsOneWidget);
+    expect(sender.batches, isEmpty);
   });
 
   testWidgets('mobile Back clears only the active draft and Undo restores the message and recipient', (tester) async {

@@ -380,6 +380,7 @@ pub(crate) async fn prepare_upload(
             session_id: session_id.clone(),
             sender_ip: client_info.ip,
             files,
+            cancel: CancellationToken::new(),
         }));
     }
     pending_guard.disarm();
@@ -416,13 +417,17 @@ pub(crate) async fn upload(
     };
 
     // Validate the request and mark the file as in progress.
-    let file_dto = {
+    let (file_dto, cancel) = {
         let mut slot = v2.session.lock().await;
         let Some(SessionStateV2::Active(session)) = slot.as_mut() else {
-            return Err(invalid_token_error());
+            return Err(
+                cancelled_or_invalid(&v2, session_id, client_info.ip, file_id, token).await,
+            );
         };
         if session.session_id != *session_id || session.sender_ip != client_info.ip {
-            return Err(invalid_token_error());
+            return Err(
+                cancelled_or_invalid(&v2, session_id, client_info.ip, file_id, token).await,
+            );
         }
         let Some(file) = session.files.get_mut(file_id) else {
             return Err(invalid_token_error());
@@ -432,7 +437,7 @@ pub(crate) async fn upload(
         }
         file.status = FileStatusV2::InProgress;
         file.attempts = file.attempts.saturating_add(1);
-        file.dto.clone()
+        (file.dto.clone(), session.cancel.clone())
     };
 
     // Marks the file as failed if this request is aborted mid-transfer.
@@ -458,14 +463,28 @@ pub(crate) async fn upload(
         file: file_dto,
         target_tx,
     };
-    if v2.event_tx.send(event).await.is_err() {
+    let sent = tokio::select! {
+        biased;
+        _ = cancel.cancelled() => return Err(cancelled_upload_error()),
+        sent = v2.event_tx.send(event) => sent,
+    };
+    if sent.is_err() {
         upload_guard.finish(SaveResult::Failed).await;
         return Err(AppError::Status(StatusCode::INTERNAL_SERVER_ERROR));
     }
 
-    let Ok(target) = target_rx.await else {
+    let target = tokio::select! {
+        biased;
+        target = target_rx => target,
+        _ = cancel.cancelled() => return Err(cancelled_upload_error()),
+    };
+    let Ok(target) = target else {
         upload_guard.finish(SaveResult::Failed).await;
-        return Err(AppError::Status(StatusCode::INTERNAL_SERVER_ERROR));
+        return Err(if cancel.is_cancelled() {
+            cancelled_upload_error()
+        } else {
+            AppError::Status(StatusCode::INTERNAL_SERVER_ERROR)
+        });
     };
 
     let result = common::save::save_req_to_target(
@@ -474,10 +493,14 @@ pub(crate) async fn upload(
         file_size,
         expected_sha256.as_deref(),
         timestamps,
+        &cancel,
     )
     .await;
 
     upload_guard.finish(result).await;
+    if cancel.is_cancelled() {
+        return Err(cancelled_upload_error());
+    }
 
     match result {
         SaveResult::Success => Ok(Response::new(empty_body())),
@@ -532,6 +555,7 @@ pub(crate) async fn cancel(
                 Some(SessionStateV2::Active(session))
                     if session.session_id == *session_id && session.sender_ip == client_info.ip =>
                 {
+                    session.cancel.cancel();
                     *slot = None;
                     true
                 }
@@ -569,6 +593,32 @@ fn require_v2(state: &AppState) -> Result<Arc<V2State>, AppError> {
         .v2
         .clone()
         .ok_or(AppError::Status(StatusCode::NOT_FOUND))
+}
+
+// The upload response also carries cancellation when the reverse notification
+// cannot reach the sender. Never return success for an aborted upload.
+fn cancelled_upload_error() -> AppError {
+    AppError::Message(StatusCode::GONE, "Upload cancelled by receiver".to_string())
+}
+
+async fn cancelled_or_invalid(
+    v2: &V2State,
+    session_id: &str,
+    ip: PeerIp,
+    file_id: &str,
+    token: &str,
+) -> AppError {
+    if v2
+        .cancelled_sessions
+        .lock()
+        .await
+        .peek(session_id)
+        .is_some_and(|session| session.matches(ip, file_id, token))
+    {
+        cancelled_upload_error()
+    } else {
+        invalid_token_error()
+    }
 }
 
 fn invalid_token_error() -> AppError {

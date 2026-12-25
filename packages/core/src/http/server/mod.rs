@@ -17,7 +17,7 @@ use common::client_cert_verifier::CustomClientCertVerifier;
 use common::error::AppError;
 use common::response;
 use common::response::BoxedBody;
-use common::session::SessionStateV2;
+use common::session::{CancelledUploadSession, SessionStateV2};
 use connection_limit::{ConnectionLimiter, LimitReached, MAX_CONNECTIONS, MAX_CONNECTIONS_PER_IP};
 use hyper::body::Incoming;
 use hyper::{Method, Request, Response, StatusCode};
@@ -63,6 +63,7 @@ pub(crate) struct V2State {
 
     /// The single upload session slot. Only one session can be active at a time.
     pub(crate) session: Mutex<Option<SessionStateV2>>,
+    pub(crate) cancelled_sessions: Mutex<LruCache<String, CancelledUploadSession>>,
 
     /// Maps client IPs to the number of failed PIN attempts.
     pub(crate) pin_attempts: Mutex<LruCache<IpAddr, u32>>,
@@ -105,6 +106,7 @@ impl AppState {
                 verify_checksums: config.verify_checksums,
                 event_tx: config.event_tx,
                 session: Mutex::new(None),
+                cancelled_sessions: Mutex::new(LruCache::new(NonZeroUsize::new(8).unwrap())),
                 pin_attempts: Mutex::new(LruCache::new(NonZeroUsize::new(200).unwrap())),
             })
         });
@@ -192,8 +194,8 @@ impl ServerHandle {
     /// Cancels the active v2 upload session if it matches `session_id`,
     /// e.g. because the user aborted the transfer on the receiving side.
     ///
-    /// Uploads that are already in progress still run to completion, but new
-    /// upload requests fail and a new session can be created.
+    /// Signals all in-flight uploads to stop, rejects new uploads, and frees
+    /// the session slot.
     /// No [ServerEventV2::SessionEnd] is emitted: the application initiated
     /// the cancellation itself.
     ///
@@ -205,6 +207,11 @@ impl ServerHandle {
         let mut slot = v2.session.lock().await;
         match slot.as_ref() {
             Some(SessionStateV2::Active(session)) if session.session_id == session_id => {
+                session.cancel.cancel();
+                v2.cancelled_sessions.lock().await.put(
+                    session.session_id.clone(),
+                    CancelledUploadSession::from_session(session),
+                );
                 *slot = None;
                 true
             }

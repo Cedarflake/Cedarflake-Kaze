@@ -45,6 +45,7 @@ import java.util.TimeZone
 
 
 private const val CHANNEL = "org.localsend.localsend_app/localsend"
+private const val ENGINE_LIFECYCLE_CHANNEL = "org.localsend.localsend_app/engine_lifecycle"
 private const val REQUEST_CODE_PICK_DIRECTORY = 1
 private const val REQUEST_CODE_PICK_DIRECTORY_PATH = 2
 private const val REQUEST_CODE_PICK_FILE = 3
@@ -52,6 +53,9 @@ private const val REQUEST_CODE_LOCAL_NETWORK = 4
 private const val REQUEST_CODE_PICK_MEDIA = 5
 private const val SHARE_RETURN_TIMEOUT_MS = 1200L
 private const val SHARE_PROMOTION_TIMEOUT_MS = 5000L
+// Dart has four seconds to retire its network workers, including file cleanup.
+// Leave time for the platform response before abandoning an unresponsive engine.
+private const val ENGINE_RELEASE_TIMEOUT_MS = 5000L
 
 // Not available as a constant in compileSdk 36.
 private const val PERMISSION_ACCESS_LOCAL_NETWORK = "android.permission.ACCESS_LOCAL_NETWORK"
@@ -70,6 +74,31 @@ private object KazeEngineHost {
     var eventChannelInstalled = false
     var promoting = false
     val retainedShareHosts = linkedSetOf<MainActivity>()
+    private val retiringEngines = linkedSetOf<FlutterEngine>()
+    private val retirementWaiters = mutableListOf<Pair<FlutterEngine, MethodChannel.Result>>()
+
+    // A new engine may initialize concurrently with retirement, but must not
+    // bind its server/discovery sockets until the old Dart workers have stopped.
+    // Do not block the Android main thread while waiting for a Dart response.
+    fun awaitPreviousRetirements(caller: FlutterEngine, result: MethodChannel.Result) {
+        if (caller !== engine) {
+            result.error("ENGINE_RETIRED", "Engine is being retired", null)
+        } else if (retiringEngines.isEmpty()) {
+            result.success(null)
+        } else {
+            retirementWaiters.add(caller to result)
+        }
+    }
+
+    private fun retirementComplete(retired: FlutterEngine) {
+        retiringEngines.remove(retired)
+        if (retiringEngines.isNotEmpty()) return
+        val waiters = retirementWaiters.toList()
+        retirementWaiters.clear()
+        for ((caller, result) in waiters) {
+            if (caller === engine) result.success(null)
+        }
+    }
 
     fun obtain(context: Context): FlutterEngine =
         engine ?: FlutterEngine(context.applicationContext).also { engine = it }
@@ -77,14 +106,51 @@ private object KazeEngineHost {
     fun release() {
         pendingPromotion?.result?.error("SHARE_PROMOTION_FAILED", "Workspace closed during share handoff", null)
         pendingPromotion = null
-        shares.close()
-        engine?.destroy()
+        // Retire this specific engine before asking Dart to stop. A new Activity
+        // may open while shutdown is in flight; it must obtain a fresh engine,
+        // and the old callback must never touch the new host's state.
+        val retiringEngine = engine
         engine = null
+        shares.close()
         shares = AndroidShares()
         owner = null
         eventChannelInstalled = false
         promoting = false
         retainedShareHosts.clear()
+        if (retiringEngine == null) return
+        retirementWaiters.removeAll { it.first === retiringEngine }
+        retiringEngines.add(retiringEngine)
+
+        var destroyed = false
+        val destroyRetiredEngine = Runnable {
+            if (!destroyed) {
+                destroyed = true
+                try {
+                    retiringEngine.destroy()
+                } finally {
+                    retirementComplete(retiringEngine)
+                }
+            }
+        }
+        fun complete() {
+            handler.removeCallbacks(destroyRetiredEngine)
+            handler.post(destroyRetiredEngine)
+        }
+        handler.postDelayed(destroyRetiredEngine, ENGINE_RELEASE_TIMEOUT_MS)
+        try {
+            MethodChannel(retiringEngine.dartExecutor.binaryMessenger, ENGINE_LIFECYCLE_CHANNEL)
+                .invokeMethod("disposeNetwork", null, object : MethodChannel.Result {
+                    override fun success(result: Any?) = complete()
+                    override fun error(code: String, message: String?, details: Any?) {
+                        Log.w("Kaze", "Network disposal failed: $code $message")
+                        complete()
+                    }
+                    override fun notImplemented() = complete()
+                })
+        } catch (e: Exception) {
+            Log.w("Kaze", "Could not request network disposal", e)
+            complete()
+        }
     }
 }
 
@@ -397,6 +463,14 @@ open class MainActivity : FlutterActivity() {
         KazeEngineHost.owner = this
         detachedFromEngine = false
         if (!KazeEngineHost.eventChannelInstalled) {
+            MethodChannel(flutterEngine.dartExecutor.binaryMessenger, ENGINE_LIFECYCLE_CHANNEL)
+                .setMethodCallHandler { call, result ->
+                    if (call.method == "awaitPreviousRetirements") {
+                        KazeEngineHost.awaitPreviousRetirements(flutterEngine, result)
+                    } else {
+                        result.notImplemented()
+                    }
+                }
             EventChannel(flutterEngine.dartExecutor.binaryMessenger, "$CHANNEL/shares")
                 .setStreamHandler(shares.handler(applicationContext))
             registerContentThumbnails(flutterEngine.dartExecutor.binaryMessenger, "$CHANNEL/thumbnails", applicationContext.contentResolver)

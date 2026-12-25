@@ -44,6 +44,9 @@ class DiscoveryAnnouncementTask implements DiscoveryTask {}
 /// Restarts the discovery, e.g. after the port or the network settings changed.
 class DiscoveryRestartTask implements DiscoveryTask {}
 
+/// Permanently stops discovery during engine retirement.
+class DiscoveryStopTask implements DiscoveryTask {}
+
 /// Scans the subnet of one network interface over HTTP.
 /// Completes (without events) when the scan is finished; the found devices
 /// arrive on the [DiscoveryListenTask] stream.
@@ -142,6 +145,14 @@ Future<void> setupDiscoveryIsolate(
           return;
         case DiscoveryAnnouncementTask():
           await ref.read(discoveryProvider).sendAnnouncement();
+          break;
+        case DiscoveryStopTask():
+          try {
+            await ref.read(discoveryProvider).stopListener();
+          } catch (e) {
+            sendToMain(IsolateTaskStreamResult.error(id: task.id, error: e.toString()));
+            return;
+          }
           break;
         case DiscoveryRestartTask():
           ref.read(discoveryProvider).restartListener();

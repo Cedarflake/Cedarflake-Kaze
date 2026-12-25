@@ -170,6 +170,17 @@ class IsolateDiscoveryAnnouncementAction extends ReduxAction<IsolateController, 
   }
 }
 
+/// Permanently stops discovery before the engine owning its Rust sockets exits.
+class IsolateDiscoveryStopAction extends AsyncReduxAction<IsolateController, ParentIsolateState> {
+  @override
+  Future<ParentIsolateState> reduce() async {
+    final connection = state.discovery;
+    if (connection == null) return state;
+    await connection.sendWrappedTaskAndListenStream(task: DiscoveryStopTask()).drain<void>();
+    return state;
+  }
+}
+
 /// Restarts the discovery, e.g. after the port or the network settings changed.
 class IsolateDiscoveryRestartAction extends ReduxAction<IsolateController, ParentIsolateState> {
   @override

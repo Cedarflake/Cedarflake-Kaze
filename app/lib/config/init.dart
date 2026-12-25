@@ -44,6 +44,7 @@ import 'package:localsend_app/util/notification_strings.dart';
 import 'package:localsend_app/util/ui/dynamic_colors.dart';
 import 'package:localsend_app/util/ui/snackbar.dart';
 import 'package:localsend_app/widget/dialogs/local_network_dialog.dart';
+import 'package:localsend_app/widget/dialogs/transfer_sheet.dart';
 import 'package:localsend_isolates/isolate.dart';
 import 'package:localsend_isolates/model/dto/file_dto.dart';
 import 'package:localsend_isolates/model/dto/multicast_dto.dart';
@@ -228,7 +229,7 @@ Future<void> postInit(BuildContext context, Ref ref, bool appStart) async {
     if (!localNetworkGranted) {
       _logger.warning('Local network permission denied. Discovery and transfers may not work.');
       if (context.mounted) {
-        await context.pushBottomSheet(() => const LocalNetworkDialog());
+        await showTransferSheet<void>(context, const LocalNetworkDialog());
       }
     }
   }

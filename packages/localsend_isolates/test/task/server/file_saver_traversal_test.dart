@@ -19,7 +19,7 @@ void main() {
   });
 
   setUp(() {
-    tempDir = Directory.systemTemp.createTempSync('file_saver_traversal');
+    tempDir = Directory(Directory.systemTemp.createTempSync('file_saver_traversal').resolveSymbolicLinksSync());
     destination = Directory(p.join(tempDir.path, 'downloads'))..createSync();
   });
 
@@ -50,6 +50,10 @@ void main() {
     '..',
     '/etc/passwd',
     '//tmp/absolute.txt',
+    '.. /escaped.txt',
+    '.../escaped.txt',
+    '.kaze-receive-forged/payload',
+    'a/.KAZE-RECEIVE-forged/payload',
   ];
 
   for (final fileName in escaping) {
@@ -63,6 +67,84 @@ void main() {
       );
     });
   }
+
+  Future<FileSaveTarget> prepare(String name) => prepareFileSaveTarget(
+    destinationDirectory: destination.path,
+    cacheDirectory: destination.path,
+    fileName: name,
+    saveToGallery: false,
+    createdDirectories: {},
+  );
+
+  // Windows junctions do not require the privilege to create a symlink. Both
+  // ends are in this test's private fixture; remove the alias non-recursively.
+  void makeDirectoryAlias(String alias, String target) {
+    if (Platform.isWindows) {
+      final result = Process.runSync('cmd.exe', ['/d', '/c', 'mklink', '/J', alias, target]);
+      expect(result.exitCode, 0, reason: result.stderr.toString());
+    } else {
+      Link(alias).createSync(target);
+    }
+  }
+
+  void removeDirectoryAlias(String alias) {
+    if (Platform.isWindows) {
+      Directory(alias).deleteSync();
+    } else {
+      Link(alias).deleteSync();
+    }
+  }
+
+  test('cannot reach a sibling directory through a peer-named link or junction', () async {
+    final outside = Directory(p.join(tempDir.path, 'outside'))..createSync();
+    final protected = File(p.join(outside.path, 'protected.txt'))..writeAsStringSync('original');
+    final alias = p.join(destination.path, 'redirect');
+    makeDirectoryAlias(alias, outside.path);
+    try {
+      await expectLater(prepare('redirect/protected.txt'), throwsA(isA<FileSystemException>()));
+      await expectLater(prepare('redirect/new/created.txt'), throwsA(isA<FileSystemException>()));
+      expect(protected.readAsStringSync(), 'original');
+      expect(outside.listSync(), hasLength(1));
+    } finally {
+      removeDirectoryAlias(alias);
+    }
+  });
+
+  test('a replaced work directory cannot redirect cancellation cleanup', () async {
+    final outside = Directory(p.join(tempDir.path, 'outside'))..createSync();
+    final queue = FileSaveQueue(onError: (error, stack) => fail('$error\n$stack'));
+    final target = await queue.prepare(() => prepare('protected.txt'));
+    final stage = p.dirname(target.path!);
+    final ownFile = File(target.path!)..writeAsStringSync('partial');
+    final moved = Directory(stage).renameSync(p.join(tempDir.path, 'moved'));
+    final protected = File(p.join(outside.path, p.basename(ownFile.path)))..writeAsStringSync('original');
+    makeDirectoryAlias(stage, outside.path);
+    try {
+      await expectLater(queue.discardIncomplete(), throwsA(isA<FileSystemException>()));
+      expect(protected.readAsStringSync(), 'original');
+      expect(File(p.join(moved.path, p.basename(ownFile.path))).readAsStringSync(), 'partial');
+    } finally {
+      removeDirectoryAlias(stage);
+    }
+  });
+
+  test('an existing hardlink name cannot cause the linked file to be overwritten', () async {
+    final original = File(p.join(tempDir.path, 'original.txt'))..writeAsStringSync('original');
+    final linked = p.join(destination.path, 'same.txt');
+    final result = Platform.isWindows
+        ? Process.runSync('cmd.exe', ['/d', '/c', 'mklink', '/H', linked, original.path])
+        : Process.runSync('ln', [original.path, linked]);
+    expect(result.exitCode, 0, reason: result.stderr.toString());
+    expect(FileSystemEntity.identicalSync(original.path, linked), isTrue);
+    final target = await prepare('same.txt');
+    final dirty = File(target.path!)..writeAsStringSync('received');
+    final published = publishFileSaveTarget(target);
+    expect(published, p.join(destination.path, 'same (2).txt'));
+    expect(File(published).readAsStringSync(), 'received');
+    expect(dirty.existsSync(), isFalse);
+    expect(original.readAsStringSync(), 'original');
+    expect(File(linked).readAsStringSync(), 'original');
+  });
 
   test('keeps a plain name', () async {
     expect(await digest('file.txt'), p.join(destination.path, 'file.txt'));

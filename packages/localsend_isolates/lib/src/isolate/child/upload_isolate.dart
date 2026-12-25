@@ -93,6 +93,11 @@ class HttpUploadFileFinishedEvent extends HttpUploadEvent {
   HttpUploadFileFinishedEvent({required super.fileId});
 }
 
+/// The receiving server explicitly cancelled the active upload (HTTP 410).
+class HttpUploadReceiverCanceledEvent extends HttpUploadEvent {
+  HttpUploadReceiverCanceledEvent({required super.fileId});
+}
+
 /// The upload of the file has failed. The next file is still uploaded.
 class HttpUploadFileFailedEvent extends HttpUploadEvent {
   final String error;
@@ -194,6 +199,17 @@ Future<void> setupHttpUploadIsolate(
                     );
                 break;
               } on RsHttpClientError_StatusCode catch (e) {
+                if (e.status == 410 && e.message == 'Upload cancelled by receiver') {
+                  cancelToken.cancel();
+                  ref.read(_cancelTokenProvider).remove(task.id);
+                  sendToMain(
+                    IsolateTaskStreamResult.event(
+                      id: task.id,
+                      data: HttpUploadReceiverCanceledEvent(fileId: file.fileId),
+                    ),
+                  );
+                  return;
+                }
                 if (e.status != 422 || attempt >= _maxUploadAttempts) {
                   rethrow;
                 }

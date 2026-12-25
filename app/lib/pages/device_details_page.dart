@@ -1,6 +1,5 @@
 // Modified by Cedarflake for Kaze: share device names and favorite actions with the desktop list.
 import 'package:flutter/services.dart';
-import 'package:localsend_app/config/theme.dart';
 import 'package:localsend_app/gen/strings.g.dart';
 import 'package:localsend_app/pages/verify_page.dart';
 import 'package:localsend_app/provider/favorites_provider.dart';
@@ -8,12 +7,13 @@ import 'package:localsend_app/util/favorites.dart';
 import 'package:localsend_app/util/system_date_time_formatter.dart';
 import 'package:localsend_app/util/ui/snackbar.dart';
 import 'package:localsend_app/widget/big_button.dart';
-import 'package:localsend_app/widget/dialogs/custom_bottom_sheet.dart';
 import 'package:localsend_app/widget/dialogs/favorite_delete_dialog.dart';
 import 'package:localsend_app/widget/dialogs/favorite_edit_dialog.dart';
+import 'package:localsend_app/widget/dialogs/transfer_sheet.dart';
 import 'package:localsend_app/widget/responsive_list_view.dart';
 import 'package:localsend_isolates/isolate.dart';
 import 'package:localsend_isolates/model/device.dart';
+import 'package:logging/logging.dart';
 import 'package:material_symbols_icons/symbols.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:refena_flutter/refena_flutter.dart';
@@ -54,20 +54,37 @@ class DeviceDetailsPage extends StatefulWidget {
 
 class _DeviceDetailsPageState extends State<DeviceDetailsPage> with Refena {
   List<DeviceLog> _logs = const [];
+  bool _logsLoading = true;
+  bool _logsFailed = false;
 
   @override
   void initState() {
     super.initState();
+    ensureRef(_loadLogs);
+  }
 
-    ensureRef((ref) async {
-      if (ref.read(parentIsolateProvider).discovery == null) return;
+  Future<void> _loadLogs(Ref ref) async {
+    if (!mounted) return;
+    setState(() {
+      _logsLoading = true;
+      _logsFailed = false;
+    });
+    try {
+      final discovery = ref.read(parentIsolateProvider).discovery;
+      if (discovery == null || discovery.isClosed) {
+        throw StateError('Discovery is unavailable');
+      }
       final logs = await ref
           .redux(parentIsolateProvider)
-          .dispatchAsyncTakeResult(IsolateDiscoveryDeviceLogsAction(fingerprint: widget.device.fingerprint));
-      if (mounted) {
-        setState(() => _logs = logs);
-      }
-    });
+          .dispatchAsyncTakeResult(IsolateDiscoveryDeviceLogsAction(fingerprint: widget.device.fingerprint))
+          .timeout(const Duration(seconds: 5));
+      if (mounted) setState(() => _logs = logs);
+    } catch (e, st) {
+      Logger('DeviceDetails').warning('Could not load device observations', e, st);
+      if (mounted) setState(() => _logsFailed = true);
+    } finally {
+      if (mounted) setState(() => _logsLoading = false);
+    }
   }
 
   Future<void> _editNickname(String? nickname) async {
@@ -176,12 +193,22 @@ class _DeviceDetailsPageState extends State<DeviceDetailsPage> with Refena {
             const SizedBox(height: 20),
             Text(t.deviceDetailsPage.channels.title, style: Theme.of(context).textTheme.titleMedium),
             const SizedBox(height: 10),
-            _HttpChannels(alias: device.alias, channels: httpChannels),
+            for (final group in [httpChannels.where((c) => c.https).toList(), httpChannels.where((c) => !c.https).toList()])
+              if (group.isNotEmpty)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 8),
+                  child: _HttpChannels(alias: name, channels: group),
+                ),
           ],
           const SizedBox(height: 20),
           Row(
             children: [
               Expanded(child: Text(t.deviceDetailsPage.logs.title, style: Theme.of(context).textTheme.titleMedium)),
+              IconButton(
+                tooltip: t.progressPage.retry,
+                icon: const Icon(Symbols.refresh_rounded),
+                onPressed: _logsLoading ? null : () => _loadLogs(ref),
+              ),
               IconButton(
                 tooltip: t.general.copy,
                 icon: const Icon(Icons.copy),
@@ -207,8 +234,19 @@ class _DeviceDetailsPageState extends State<DeviceDetailsPage> with Refena {
             ],
           ),
           const SizedBox(height: 10),
-          if (_logs.isEmpty)
-            Text(t.deviceDetailsPage.logs.empty, style: const TextStyle(color: Colors.grey))
+          if (_logsLoading && _logs.isEmpty)
+            const LinearProgressIndicator()
+          else if (_logsFailed && _logs.isEmpty)
+            Row(
+              children: [
+                Expanded(
+                  child: Text(t.general.error, style: TextStyle(color: Theme.of(context).colorScheme.error)),
+                ),
+                TextButton(onPressed: () => _loadLogs(ref), child: Text(t.progressPage.retry)),
+              ],
+            )
+          else if (_logs.isEmpty)
+            Text(t.deviceDetailsPage.logs.empty, style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant))
           else
             ..._logs.map(
               (log) => Padding(
@@ -231,78 +269,127 @@ class _DeviceDetailsPageState extends State<DeviceDetailsPage> with Refena {
   }
 }
 
-/// The HTTP channels of the device, condensed into one arrow per direction
-/// between this device and the peer.
+/// Transport groups reflect the security configured for each actual address.
 class _HttpChannels extends StatelessWidget {
   final String alias;
   final List<HttpChannel> channels;
-
   const _HttpChannels({required this.alias, required this.channels});
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
     final outgoing = _outgoingState(channels);
     final incoming = channels.any((c) => c.inbound != null) ? _ArrowState.works : _ArrowState.unknown;
-    // The row starts with this device, so in RTL the outgoing arrow points left.
-    final outgoingRightwards = Directionality.of(context) == TextDirection.ltr;
-    return Card(
+    final rightwards = Directionality.of(context) == TextDirection.ltr;
+    return Card.filled(
       margin: EdgeInsets.zero,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(10),
-      ),
-      color: Theme.of(context).colorScheme.secondaryContainerIfDark,
-      child: Padding(
-        padding: const EdgeInsets.all(15),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(TransmissionMethod.http.label, style: Theme.of(context).textTheme.titleSmall),
-            const SizedBox(height: 10),
-            Row(
-              children: [
-                Text(t.deviceDetailsPage.channels.you),
-                const SizedBox(width: 4),
-                InkWell(
-                  key: const ValueKey('device_details.http_channels'),
-                  borderRadius: BorderRadius.circular(8),
-                  onTap: () async => await context.pushBottomSheet(() => _HttpChannelsSheet(channels: channels)),
-                  child: Padding(
-                    padding: const EdgeInsets.all(8),
-                    // Stacked and shifted apart like a "swap" icon: each head reaches
-                    // past the tail of the other arrow.
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Padding(
-                          padding: const EdgeInsetsDirectional.only(start: _swapShift),
-                          child: _DirectionArrow(
-                            state: outgoing,
-                            rightwards: outgoingRightwards,
-                            tooltip:
-                                '${t.deviceDetailsPage.channels.outgoing}: ${switch (outgoing) {
-                                  _ArrowState.works => t.deviceDetailsPage.channels.works,
-                                  _ArrowState.unknown => t.deviceDetailsPage.channels.notTested,
-                                  _ArrowState.failed => t.deviceDetailsPage.channels.failed,
-                                }}',
-                          ),
-                        ),
-                        const SizedBox(height: 2),
-                        _DirectionArrow(
-                          state: incoming,
-                          rightwards: !outgoingRightwards,
-                          tooltip:
-                              '${t.deviceDetailsPage.channels.incoming}: ${incoming == _ArrowState.works ? t.deviceDetailsPage.channels.works : t.deviceDetailsPage.channels.notSeen}',
-                        ),
-                      ],
-                    ),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        key: ValueKey('device_details.http_channels.${channels.first.protocolLabel}'),
+        onTap: () async => await showTransferSheet<void>(context, _HttpChannelsSheet(channels: channels)),
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Row(
+                children: [
+                  Icon(channels.first.https ? Symbols.lock_rounded : Symbols.lan_rounded, size: 20, color: theme.colorScheme.primary),
+                  const SizedBox(width: 8),
+                  Expanded(child: Text(channels.first.protocolLabel, style: theme.textTheme.titleMedium)),
+                  const Icon(Symbols.chevron_right_rounded),
+                ],
+              ),
+              const SizedBox(height: 12),
+              Row(
+                children: [
+                  Expanded(child: Text(t.deviceDetailsPage.channels.you, style: theme.textTheme.bodyMedium)),
+                  const Padding(padding: EdgeInsets.symmetric(horizontal: 8), child: Icon(Symbols.swap_horiz_rounded, size: 20)),
+                  Expanded(
+                    child: Text(alias, textAlign: TextAlign.end, maxLines: 2, overflow: TextOverflow.ellipsis, style: theme.textTheme.bodyMedium),
                   ),
-                ),
-                const SizedBox(width: 4),
-                Flexible(
-                  child: Text(alias, overflow: TextOverflow.ellipsis),
-                ),
+                ],
+              ),
+              const SizedBox(height: 8),
+              _DirectionStatusRow(
+                label: t.deviceDetailsPage.channels.outgoing,
+                state: outgoing,
+                rightwards: rightwards,
+                status: _outgoingLabel(outgoing),
+              ),
+              const SizedBox(height: 4),
+              _DirectionStatusRow(
+                label: t.deviceDetailsPage.channels.incoming,
+                state: incoming,
+                rightwards: !rightwards,
+                status: incoming == _ArrowState.works ? t.deviceDetailsPage.channels.works : t.deviceDetailsPage.channels.notSeen,
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _HttpChannelsSheet extends StatelessWidget {
+  final List<HttpChannel> channels;
+  const _HttpChannelsSheet({required this.channels});
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
+    child: Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text(channels.first.protocolLabel, style: Theme.of(context).textTheme.titleLarge),
+        const SizedBox(height: 12),
+        Flexible(
+          child: SingleChildScrollView(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              spacing: 8,
+              children: [
+                for (final channel in channels) _ChannelInfo(channel),
               ],
+            ),
+          ),
+        ),
+      ],
+    ),
+  );
+}
+
+class _ChannelInfo extends StatelessWidget {
+  final HttpChannel channel;
+  const _ChannelInfo(this.channel);
+
+  @override
+  Widget build(BuildContext context) {
+    final rightwards = Directionality.of(context) == TextDirection.ltr;
+    final host = channel.host.contains(':') && !channel.host.startsWith('[') ? '[${channel.host}]' : channel.host;
+    return Card.filled(
+      margin: EdgeInsets.zero,
+      child: Padding(
+        padding: const EdgeInsets.all(12),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            SelectableText('${channel.protocolLabel} · $host:${channel.port}'),
+            const SizedBox(height: 8),
+            _DirectionStatusRow(
+              label: t.deviceDetailsPage.channels.outgoing,
+              state: _outgoingState([channel]),
+              rightwards: rightwards,
+              status: channel.outgoingStatus,
+            ),
+            const SizedBox(height: 4),
+            _DirectionStatusRow(
+              label: t.deviceDetailsPage.channels.incoming,
+              state: channel.inbound != null ? _ArrowState.works : _ArrowState.unknown,
+              rightwards: !rightwards,
+              status: channel.incomingStatus,
             ),
           ],
         ),
@@ -311,188 +398,67 @@ class _HttpChannels extends StatelessWidget {
   }
 }
 
-/// Every HTTP channel of the device with the status of each direction.
-class _HttpChannelsSheet extends StatelessWidget {
-  final List<HttpChannel> channels;
-
-  const _HttpChannelsSheet({required this.channels});
-
-  @override
-  Widget build(BuildContext context) {
-    return CustomBottomSheet(
-      title: TransmissionMethod.http.label,
-      description: null,
-      child: ConstrainedBox(
-        constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(context).height * 0.4),
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.only(top: 20),
-          child: SizedBox(
-            width: double.infinity,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                for (final channel in channels) _ChannelInfo(channel),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-/// One address of the device with the status of each direction as text.
-class _ChannelInfo extends StatelessWidget {
-  final HttpChannel channel;
-
-  const _ChannelInfo(this.channel);
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 10),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          SelectableText('${channel.host}:${channel.port}'),
-          const SizedBox(height: 5),
-          Table(
-            columnWidths: const {
-              0: IntrinsicColumnWidth(),
-              1: FlexColumnWidth(),
-            },
-            children: [
-              for (final entry in {
-                t.deviceDetailsPage.channels.outgoing: channel.outgoingStatus,
-                t.deviceDetailsPage.channels.incoming: channel.incomingStatus,
-              }.entries)
-                TableRow(
-                  children: [
-                    Padding(
-                      padding: const EdgeInsets.only(right: 15, bottom: 5),
-                      child: Text(entry.key, style: const TextStyle(color: Colors.grey)),
-                    ),
-                    Padding(
-                      padding: const EdgeInsets.only(bottom: 5),
-                      child: Text(entry.value),
-                    ),
-                  ],
-                ),
-            ],
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-/// How far the two arrows of the swap icon are shifted apart.
-const _swapShift = 10.0;
-
-/// This device → the peer: works as soon as one channel works, and only
-/// counts as failed when no channel works and at least one failed.
 _ArrowState _outgoingState(List<HttpChannel> channels) {
-  if (channels.any((c) => c.outbound == ChannelOutbound.reachable)) {
-    return _ArrowState.works;
-  }
-  if (channels.any((c) => c.outbound == ChannelOutbound.failed)) {
-    return _ArrowState.failed;
-  }
+  if (channels.any((c) => c.outbound == ChannelOutbound.reachable)) return _ArrowState.works;
+  if (channels.any((c) => c.outbound == ChannelOutbound.failed)) return _ArrowState.failed;
   return _ArrowState.unknown;
 }
 
-enum _ArrowState {
-  /// At least one channel works in this direction.
-  works,
+enum _ArrowState { works, unknown, failed }
 
-  /// Nothing is known about this direction.
-  unknown,
+String _outgoingLabel(_ArrowState state) => switch (state) {
+  _ArrowState.works => t.deviceDetailsPage.channels.works,
+  _ArrowState.unknown => t.deviceDetailsPage.channels.notTested,
+  _ArrowState.failed => t.deviceDetailsPage.channels.failed,
+};
 
-  /// Every tested channel failed in this direction.
-  failed,
-}
-
-class _DirectionArrow extends StatelessWidget {
+/// An accessible direction label and explicit status, not color alone.
+class _DirectionStatusRow extends StatelessWidget {
+  final String label;
   final _ArrowState state;
   final bool rightwards;
-  final String tooltip;
-
-  const _DirectionArrow({required this.state, required this.rightwards, required this.tooltip});
+  final String status;
+  const _DirectionStatusRow({required this.label, required this.state, required this.rightwards, required this.status});
 
   @override
   Widget build(BuildContext context) {
-    final colorScheme = Theme.of(context).colorScheme;
-    return Tooltip(
-      message: tooltip,
-      child: Semantics(
-        label: tooltip,
-        child: CustomPaint(
-          size: const Size(30, 12),
-          painter: _ArrowPainter(
-            state: state,
-            rightwards: rightwards,
-            color: switch (state) {
-              _ArrowState.works => colorScheme.primary,
-              _ArrowState.unknown => colorScheme.outline,
-              _ArrowState.failed => colorScheme.error,
-            },
+    final theme = Theme.of(context);
+    final color = switch (state) {
+      _ArrowState.works => theme.colorScheme.primary,
+      _ArrowState.unknown => theme.colorScheme.onSurfaceVariant,
+      _ArrowState.failed => theme.colorScheme.error,
+    };
+    return Row(
+      children: [
+        Icon(rightwards ? Symbols.arrow_forward_rounded : Symbols.arrow_back_rounded, color: color, size: 20),
+        const SizedBox(width: 8),
+        Expanded(child: Text(label, style: theme.textTheme.bodyMedium)),
+        Flexible(
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(
+                switch (state) {
+                  _ArrowState.works => Symbols.check_circle_rounded,
+                  _ArrowState.unknown => Symbols.info_rounded,
+                  _ArrowState.failed => Symbols.error_rounded,
+                },
+                color: color,
+                size: 18,
+              ),
+              const SizedBox(width: 4),
+              Flexible(
+                child: Text(
+                  status,
+                  style: theme.textTheme.bodySmall?.copyWith(color: color),
+                  textAlign: TextAlign.end,
+                ),
+              ),
+            ],
           ),
         ),
-      ),
+      ],
     );
-  }
-}
-
-/// A horizontal arrow with a triangular head: bold with a filled head when
-/// the direction works, thin with a hollow head when it is unknown, and
-/// thin, dashed with a hollow head when it failed.
-class _ArrowPainter extends CustomPainter {
-  final _ArrowState state;
-  final bool rightwards;
-  final Color color;
-
-  const _ArrowPainter({required this.state, required this.rightwards, required this.color});
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    if (!rightwards) {
-      canvas.translate(size.width, 0);
-      canvas.scale(-1, 1);
-    }
-
-    final bold = state == _ArrowState.works;
-    final strokeWidth = bold ? 2.5 : 1.5;
-    final y = size.height / 2;
-    final headLength = size.height * 0.6;
-    final headHalfHeight = size.height / 2 - (bold ? 0 : strokeWidth / 2);
-    final headStart = size.width - headLength;
-    final paint = Paint()
-      ..color = color
-      ..strokeWidth = strokeWidth
-      ..style = PaintingStyle.stroke
-      ..strokeJoin = StrokeJoin.round;
-
-    if (state == _ArrowState.failed) {
-      const dash = 3.0;
-      const gap = 2.0;
-      for (var x = 0.0; x < headStart; x += dash + gap) {
-        canvas.drawLine(Offset(x, y), Offset((x + dash).clamp(0.0, headStart), y), paint);
-      }
-    } else {
-      canvas.drawLine(Offset(0, y), Offset(headStart, y), paint);
-    }
-
-    final head = Path()
-      ..moveTo(headStart, y - headHalfHeight)
-      ..lineTo(size.width - (bold ? 0 : strokeWidth / 2), y)
-      ..lineTo(headStart, y + headHalfHeight)
-      ..close();
-    canvas.drawPath(head, bold ? (Paint()..color = color) : paint);
-  }
-
-  @override
-  bool shouldRepaint(_ArrowPainter oldDelegate) {
-    return state != oldDelegate.state || rightwards != oldDelegate.rightwards || color != oldDelegate.color;
   }
 }
 

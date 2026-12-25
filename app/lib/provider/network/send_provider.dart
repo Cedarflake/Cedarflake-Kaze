@@ -14,6 +14,7 @@ import 'package:localsend_app/provider/device_info_provider.dart';
 import 'package:localsend_app/provider/file_transfer_provider.dart';
 import 'package:localsend_app/provider/http_provider.dart';
 import 'package:localsend_app/provider/receive_history_provider.dart';
+import 'package:localsend_app/provider/selection/desktop_recipient_provider.dart';
 import 'package:localsend_app/provider/selection/selected_sending_files_provider.dart';
 import 'package:localsend_app/provider/settings_provider.dart';
 import 'package:localsend_app/provider/tv_provider.dart';
@@ -604,7 +605,14 @@ class SendNotifier extends Notifier<Map<String, SendSessionState>> {
       _logger.info('Transfer was canceled.');
       return false;
     } else {
-      final hasError = ref.read(fileTransferProvider).getStatuses(sessionId).any((status) => status == FileStatus.failed);
+      final statuses = ref.read(fileTransferProvider).getStatuses(sessionId);
+      final hasError = statuses.any((status) => status == FileStatus.failed);
+      if (!hasError &&
+          statuses.any((status) => status == FileStatus.finished) &&
+          checkPlatform([TargetPlatform.android, TargetPlatform.iOS]) &&
+          !ref.read(tvProvider)) {
+        unawaited(_rememberMobileDelivery(sessionState.target));
+      }
       if (!hasError && sessionState.background == true) {
         // close session because everything is fine and it is in background
         closeSession(sessionId);
@@ -626,6 +634,15 @@ class SendNotifier extends Notifier<Map<String, SendSessionState>> {
         }
       }
       return !hasError;
+    }
+  }
+
+  Future<void> _rememberMobileDelivery(Device target) async {
+    try {
+      await ref.notifier(desktopRecipientProvider).rememberDelivered(target);
+    } catch (e, st) {
+      // Remembering a peer must not invalidate a completed transfer.
+      _logger.warning('Could not remember the last mobile recipient', e, st);
     }
   }
 
@@ -781,6 +798,9 @@ class SendNotifier extends Notifier<Map<String, SendSessionState>> {
                 );
             _updateForegroundServiceProgress(sessionId);
             ref.notifier(fileTransferProvider).setStatus(sessionId: sessionId, fileId: event.fileId, status: FileStatus.finished);
+          case HttpUploadReceiverCanceledEvent():
+            _logger.info('Receiver cancelled the active upload through its HTTP response.');
+            cancelSessionByReceiver(sessionId);
           case HttpUploadFileFailedEvent():
             _logger.warning('Error while sending file ${state[sessionId]?.files[event.fileId]?.file.fileName}: ${event.error}');
             ref.notifier(fileTransferProvider).setStatus(sessionId: sessionId, fileId: event.fileId, status: FileStatus.failed);

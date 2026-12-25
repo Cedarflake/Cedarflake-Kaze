@@ -44,6 +44,9 @@ ThemeData _getLocalSendTheme(ColorMode colorMode, Color customColor, Brightness 
   return ThemeData(
     colorScheme: colorScheme,
     useMaterial3: true,
+    // Enable the updated M3 indicator tokens in the pinned Flutter SDK.
+    // ignore: deprecated_member_use
+    progressIndicatorTheme: const ProgressIndicatorThemeData(year2023: false),
     // same density on all platforms so desktop matches mobile (defaults to compact on desktop)
     visualDensity: VisualDensity.standard,
     navigationBarTheme: colorScheme.brightness == Brightness.dark

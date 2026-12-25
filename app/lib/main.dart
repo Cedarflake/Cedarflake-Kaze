@@ -35,14 +35,35 @@ import 'package:refena_flutter/refena_flutter.dart';
 import 'package:routerino/routerino.dart';
 import 'package:system_date_time_format/system_date_time_format.dart';
 
+const _androidEngineLifecycleChannel = MethodChannel('org.localsend.localsend_app/engine_lifecycle');
+
 Future<void> main(List<String> args) async {
   LicenseRegistry.addLicense(() async* {
     yield LicenseEntryWithLineBreaks(['LocalSend'], await rootBundle.loadString('assets/LocalSend-LICENSE.txt'));
     yield LicenseEntryWithLineBreaks(['zip', 'typed-path'], await rootBundle.loadString('assets/Archive-LICENSE.txt'));
   });
   final RefenaContainer container;
+  Future<void>? shutdown;
   try {
-    container = await preInit(args);
+    final initialization = preInit(args);
+    if (checkPlatform([TargetPlatform.android])) {
+      _androidEngineLifecycleChannel.setMethodCallHandler((call) async {
+        if (call.method != 'disposeNetwork') throw MissingPluginException();
+        await (shutdown ??= initialization.then(disposeAppNetwork));
+      });
+    }
+    container = await initialization;
+    if (shutdown != null) return;
+    if (checkPlatform([TargetPlatform.android])) {
+      // The cached engine may have been retired as we were initializing.
+      // Do not let its last server start race this application's postInit.
+      try {
+        await _androidEngineLifecycleChannel.invokeMethod<void>('awaitPreviousRetirements');
+      } on PlatformException catch (e) {
+        if (e.code == 'ENGINE_RETIRED') return;
+        rethrow;
+      }
+    }
   } catch (e, stackTrace) {
     showInitErrorApp(
       error: e,
@@ -51,6 +72,7 @@ Future<void> main(List<String> args) async {
     return;
   }
 
+  if (shutdown != null) return;
   if (defaultTargetPlatform.isKazeMobile) unawaited(prepareMobileFirstFrame(container, WidgetsBinding.instance));
   runApp(
     RefenaScope.withContainer(
@@ -77,6 +99,50 @@ Future<void> prepareMobileFirstFrame(Ref ref, RendererBinding binding) async {
   }
 }
 
+/// The native host invokes this only when it retires an Android engine, not
+/// when a different Activity temporarily owns it. Stop the Rust listener
+/// before terminating the Dart workers; both stops share one bounded budget.
+/// Slow/unresponsive storage may leave a partial staging file, but the original
+/// destination is not overwritten by an incomplete staged transfer.
+@visibleForTesting
+Future<void> disposeAppNetwork(Ref ref) async {
+  try {
+    await Future.wait([
+      ref.notifier(serverProvider).stopServer(),
+      ref.redux(parentIsolateProvider).dispatchAsync(IsolateDiscoveryStopAction()),
+    ]).timeout(const Duration(seconds: 4));
+  } finally {
+    ref.redux(parentIsolateProvider).dispatch(IsolateDisposeAction());
+  }
+}
+
+/// Drive network lifecycle from the application, not its temporary Android
+/// Activity host. Both MainActivity and ShareActivity share one FlutterEngine.
+@visibleForTesting
+void handleAppLifecycleState(Ref ref, AppLifecycleState state) {
+  switch (state) {
+    case AppLifecycleState.resumed:
+      ref.redux(localIpProvider).dispatch(InitLocalIpAction());
+      if (checkPlatform([TargetPlatform.iOS, TargetPlatform.android])) {
+        // The OS may silently invalidate sockets when an app is suspended.
+        // ignore: discarded_futures
+        ref.notifier(serverProvider).ensureRunning();
+      }
+      if (checkPlatform([TargetPlatform.iOS])) {
+        ref.redux(parentIsolateProvider).dispatch(IsolateDiscoveryRestartAction());
+      }
+    case AppLifecycleState.detached:
+      // Android's cached engine remains alive while the host view is detached
+      // during share promotion, return from share, or a host recreation.
+      // Native KazeEngineHost.release explicitly disposes the network on exit.
+      if (!checkPlatform([TargetPlatform.android])) {
+        ref.redux(parentIsolateProvider).dispatch(IsolateDisposeAction());
+      }
+    default:
+      break;
+  }
+}
+
 class LocalSendApp extends StatelessWidget {
   const LocalSendApp();
 
@@ -92,29 +158,7 @@ class LocalSendApp extends StatelessWidget {
     return TrayWatcher(
       child: WindowWatcher(
         child: LifeCycleWatcher(
-          onChangedState: (AppLifecycleState state) {
-            switch (state) {
-              case AppLifecycleState.resumed:
-                ref.redux(localIpProvider).dispatch(InitLocalIpAction());
-                if (checkPlatform([TargetPlatform.iOS, TargetPlatform.android])) {
-                  // The OS may have invalidated the sockets of the suspended app without any error ever reaching the accept loop.
-                  // ignore: discarded_futures
-                  ref.notifier(serverProvider).ensureRunning();
-                }
-                if (checkPlatform([TargetPlatform.iOS])) {
-                  // The multicast sockets die the same silent way but cannot be probed, so always rebind them.
-                  ref.redux(parentIsolateProvider).dispatch(IsolateDiscoveryRestartAction());
-                }
-                break;
-              case AppLifecycleState.detached:
-                // The main isolate is only exited when all child isolates are exited.
-                // https://github.com/localsend/localsend/issues/1568
-                ref.redux(parentIsolateProvider).dispatch(IsolateDisposeAction());
-                break;
-              default:
-                break;
-            }
-          },
+          onChangedState: (state) => handleAppLifecycleState(ref, state),
           child: ShortcutWatcher(
             child: MaterialApp(
               title: 'Cedarflake Kaze',
