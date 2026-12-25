@@ -204,20 +204,63 @@ class AddHistoryEntryAction extends _HistoryUpdate {
 /// Batch IDs are local session IDs; repeated saves replace the same batch.
 class AddOutgoingHistoryBatchAction extends _HistoryUpdate {
   final List<ReceiveHistoryEntry> entries;
-  AddOutgoingHistoryBatchAction(this.entries);
+
+  AddOutgoingHistoryBatchAction(List<ReceiveHistoryEntry> entries) : entries = List.unmodifiable(entries);
 
   @override
   Future<List<ReceiveHistoryEntry>> reduce() async {
     if (entries.isEmpty || !notifier._persistence.isSaveToHistory()) return state;
     final batchId = entries.first.batchId;
-    final updated = [
-      ...entries,
-      ...historyBatches(state).where((batch) => batch.first.batchId != batchId).take(_maxHistoryBatches - 1).expand((batch) => batch),
-      ...state.where((entry) => entry.batchId == null).take(_maxUnbatchedEntries),
-    ];
-    await notifier._persistence.setReceiveHistory(updated);
-    return updated;
+    if (batchId == null ||
+        entries.any((entry) => entry.batchId != batchId || !entry.isOutgoing) ||
+        entries.map((entry) => entry.id).toSet().length != entries.length) {
+      throw StateError('Invalid outgoing history batch identity');
+    }
+    final previous = state.where((entry) => entry.batchId == batchId).toList();
+    final timestamp = _latestTimestamp(entries);
+    final List<ReceiveHistoryEntry> updated;
+    if (previous.isNotEmpty) {
+      if (previous.any((entry) => !entry.isOutgoing)) throw StateError('History batch identity already belongs to a receive');
+      if (const ListEquality<ReceiveHistoryEntry>().equals(previous, entries) || !timestamp.isAfter(_latestTimestamp(previous))) {
+        return state;
+      }
+      final index = state.indexWhere((entry) => entry.batchId == batchId);
+      // Retried file statuses replace this batch at its previous position.
+      // Late/replayed snapshots cannot promote or regress history.
+      updated = [
+        ...state.take(index),
+        ...entries,
+        ...state.skip(index).where((entry) => entry.batchId != batchId),
+      ];
+    } else {
+      final batches = historyBatches(state).toList();
+      final index = batches.indexWhere((batch) => !timestamp.isBefore(_latestTimestamp(batch)));
+      batches.insert(index < 0 ? batches.length : index, entries);
+      updated = [
+        ...batches.take(_maxHistoryBatches).expand((batch) => batch),
+        ...state.where((entry) => entry.batchId == null).take(_maxUnbatchedEntries),
+      ];
+    }
+
+    // As with durable receive receipts, the action is serialized and each
+    // retry uses the same immutable snapshot. Failed writes do not mutate
+    // the committed history or the incoming batch preview.
+    const attempts = 3;
+    for (var attempt = 1; attempt <= attempts; attempt++) {
+      if (!notifier._persistence.isSaveToHistory()) return state;
+      try {
+        await notifier._persistence.setReceiveHistory(updated);
+        return updated;
+      } catch (e, st) {
+        _logger.warning('Could not persist outgoing transfer history (attempt $attempt/$attempts)', e, st);
+        if (attempt == attempts) rethrow;
+        await Future<void>.delayed(Duration(milliseconds: 50 * attempt));
+      }
+    }
+    return state;
   }
+
+  DateTime _latestTimestamp(List<ReceiveHistoryEntry> batch) => batch.map((entry) => entry.timestamp).reduce((a, b) => a.isAfter(b) ? a : b);
 }
 
 /// Removes a history entry.

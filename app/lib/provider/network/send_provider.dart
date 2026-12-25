@@ -188,7 +188,7 @@ class SendNotifier extends Notifier<Map<String, SendSessionState>> {
               bytes: file.bytes,
               cancellation: hashCancelToken,
               onProgress: (bytes) {
-                if (state[sessionId] == null) {
+                if (state[sessionId]?.status != SessionStatus.waiting) {
                   // session has been canceled while calculating the checksums
                   return;
                 }
@@ -272,6 +272,7 @@ class SendNotifier extends Notifier<Map<String, SendSessionState>> {
           // meantime (e.g. while the PIN dialog was open) must be overwritten.
           _reportOutbound(target);
         } on PeerStatusFailure catch (e) {
+          if (state[sessionId]?.status != SessionStatus.waiting) return;
           // Declined, busy, wrong PIN, ...: the peer answered, so it was reached.
           _reportOutbound(target);
           switch (e.statusCode) {
@@ -280,7 +281,7 @@ class SendNotifier extends Notifier<Map<String, SendSessionState>> {
 
               // wait until animation is finished
               await sleepAsync(500);
-              if (state[sessionId] == null) {
+              if (state[sessionId]?.status != SessionStatus.waiting) {
                 // session has been canceled in the meantime
                 return;
               }
@@ -289,53 +290,27 @@ class SendNotifier extends Notifier<Map<String, SendSessionState>> {
 
               pinFirstAttempt = false;
 
-              if (state[sessionId] == null) {
+              if (state[sessionId]?.status != SessionStatus.waiting) {
                 // session has been canceled while the dialog was open
                 return;
               }
 
               if (pin == null) {
-                state = state.updateSession(
-                  sessionId: sessionId,
-                  state: (s) => s?.copyWith(
-                    status: SessionStatus.canceledBySender,
-                  ),
-                );
+                _commitTerminal(sessionId, SessionStatus.canceledBySender, unfinished: FileStatus.canceled);
                 return;
               }
               break;
             case 403:
-              state = state.updateSession(
-                sessionId: sessionId,
-                state: (s) => s?.copyWith(
-                  status: SessionStatus.declined,
-                ),
-              );
+              _commitTerminal(sessionId, SessionStatus.declined, unfinished: FileStatus.skipped);
               return;
             case 409:
-              state = state.updateSession(
-                sessionId: sessionId,
-                state: (s) => s?.copyWith(
-                  status: SessionStatus.recipientBusy,
-                ),
-              );
+              _commitTerminal(sessionId, SessionStatus.recipientBusy, unfinished: FileStatus.skipped);
               return;
             case 429:
-              state = state.updateSession(
-                sessionId: sessionId,
-                state: (s) => s?.copyWith(
-                  status: SessionStatus.tooManyAttempts,
-                ),
-              );
+              _commitTerminal(sessionId, SessionStatus.tooManyAttempts, unfinished: FileStatus.skipped);
               return;
             default:
-              state = state.updateSession(
-                sessionId: sessionId,
-                state: (s) => s?.copyWith(
-                  status: SessionStatus.finishedWithErrors,
-                  errorMessage: peerErrorMessage(e),
-                ),
-              );
+              _commitTerminal(sessionId, SessionStatus.finishedWithErrors, unfinished: FileStatus.failed, errorMessage: peerErrorMessage(e));
               return;
           }
         } catch (e) {
@@ -348,13 +323,7 @@ class SendNotifier extends Notifier<Map<String, SendSessionState>> {
             // The peer answered, its response just could not be read.
             _reportOutbound(target);
           }
-          state = state.updateSession(
-            sessionId: sessionId,
-            state: (s) => s?.copyWith(
-              status: SessionStatus.finishedWithErrors,
-              errorMessage: peerErrorMessage(e),
-            ),
-          );
+          _commitTerminal(sessionId, SessionStatus.finishedWithErrors, unfinished: FileStatus.failed, errorMessage: peerErrorMessage(e));
           return;
         }
       } while (invalidPin);
@@ -366,11 +335,12 @@ class SendNotifier extends Notifier<Map<String, SendSessionState>> {
       return;
     }
 
-    if (state[sessionId] == null) {
-      // The session has been canceled locally while the response was on its way,
-      // so the session the receiver just created must be canceled as well.
+    final currentAfterPrepare = state[sessionId];
+    if (currentAfterPrepare?.status != SessionStatus.waiting) {
+      // A late response cannot revive a terminal session. For a local cancel,
+      // retire a remote session that arrived after our local result.
       final remoteSessionId = response.response?.sessionId;
-      if (remoteSessionId != null) {
+      if (remoteSessionId != null && (currentAfterPrepare == null || currentAfterPrepare.status == SessionStatus.canceledBySender)) {
         unawaited(_notifyReceiverCancel(target, remoteSessionId));
       }
       return;
@@ -397,25 +367,14 @@ class SendNotifier extends Notifier<Map<String, SendSessionState>> {
           ),
         );
       } catch (e) {
-        state = state.updateSession(
-          sessionId: sessionId,
-          state: (s) => s?.copyWith(
-            status: SessionStatus.finishedWithErrors,
-            errorMessage: peerErrorMessage(e),
-          ),
-        );
+        _commitTerminal(sessionId, SessionStatus.finishedWithErrors, unfinished: FileStatus.failed, errorMessage: peerErrorMessage(e));
         return;
       }
     }
 
     if (fileMap.isEmpty) {
       // receiver has nothing selected
-      state = state.updateSession(
-        sessionId: sessionId,
-        state: (s) => s?.copyWith(
-          status: SessionStatus.finished,
-        ),
-      );
+      _commitTerminal(sessionId, SessionStatus.finished);
 
       if (state[sessionId]?.background == false && !_inWorkspace) {
         _presentation.returnToSendHome(sessionId);
@@ -512,49 +471,68 @@ class SendNotifier extends Notifier<Map<String, SendSessionState>> {
     return _finish(sessionId: sessionId);
   }
 
+  /// Commit the semantic result first, including a stable end timestamp.
+  /// Capture history from the exact terminal session before any view can
+  /// retire its live progress map. Receipt writing never drives transfer state.
+  SendSessionState? _commitTerminal(String sessionId, SessionStatus status, {FileStatus? unfinished, String? errorMessage}) {
+    final current = state[sessionId];
+    if (current == null || (current.status != SessionStatus.waiting && current.status != SessionStatus.sending)) return null;
+    final terminal = current.copyWith(status: status, endTime: _nextEndTime(current), errorMessage: errorMessage);
+    state = state.updateSession(sessionId: sessionId, state: (_) => terminal);
+    if (unfinished != null) {
+      final progress = ref.notifier(fileTransferProvider);
+      final statuses = {
+        for (final file in terminal.files.values)
+          if (const {FileStatus.queue, FileStatus.sending}.contains(progress.getStatus(sessionId: sessionId, fileId: file.file.id)))
+            file.file.id: unfinished,
+      };
+      if (statuses.isNotEmpty) progress.setStatuses(sessionId: sessionId, statuses: statuses);
+    }
+    _recordTerminal(terminal);
+    return terminal;
+  }
+
+  int _nextEndTime(SendSessionState current) {
+    final now = DateTime.now().millisecondsSinceEpoch;
+    final previous = current.endTime;
+    return previous != null && previous >= now ? previous + 1 : now;
+  }
+
+  void _recordTerminal(SendSessionState session) {
+    unawaited(ref.read(transferHistoryRecorderProvider).recordOutgoing(session));
+  }
+
   bool _finish({required String sessionId}) {
     final sessionState = state[sessionId];
-    if (sessionState == null) {
-      return false;
-    }
+    if (sessionState == null) return false;
 
     // The transfer is over, the process no longer needs to be kept alive for it.
     ref.read(transferNotificationsProvider).stop(sessionId);
-
-    if (state[sessionId]!.status != SessionStatus.sending) {
+    if (sessionState.status != SessionStatus.sending) {
       _logger.info('Transfer was canceled.');
       return false;
-    } else {
-      final statuses = ref.read(fileTransferProvider).getStatuses(sessionId);
-      final hasError = statuses.any((status) => status == FileStatus.failed);
-      if (!hasError &&
-          statuses.any((status) => status == FileStatus.finished) &&
-          checkPlatform([TargetPlatform.android, TargetPlatform.iOS]) &&
-          !ref.read(tvProvider)) {
-        unawaited(_rememberMobileDelivery(sessionState.target));
-      }
-      if (!hasError && sessionState.background == true) {
-        // close session because everything is fine and it is in background
-        closeSession(sessionId);
-        _logger.info('Transfer finished and session removed.');
-      } else {
-        // keep session alive when there are errors or currently in foreground
-        state = state.updateSession(
-          sessionId: sessionId,
-          state: (s) => s?.copyWith(
-            status: hasError ? SessionStatus.finishedWithErrors : SessionStatus.finished,
-            endTime: DateTime.now().millisecondsSinceEpoch,
-          ),
-        );
-
-        if (hasError) {
-          _logger.info('Transfer finished with errors.');
-        } else {
-          _logger.info('Transfer finished successfully.');
-        }
-      }
-      return !hasError;
     }
+    final progress = ref.read(fileTransferProvider);
+    final statuses = sessionState.files.values.map((file) => progress.getStatus(sessionId: sessionId, fileId: file.file.id)).toList();
+    final hasFinished = statuses.any((status) => status == FileStatus.finished);
+    final hasError = !hasFinished || statuses.any((status) => status != FileStatus.finished && status != FileStatus.skipped);
+    final terminal = _commitTerminal(
+      sessionId,
+      hasError ? SessionStatus.finishedWithErrors : SessionStatus.finished,
+      unfinished: hasError ? FileStatus.failed : null,
+    );
+    if (terminal == null) return false;
+    if (!hasError && checkPlatform([TargetPlatform.android, TargetPlatform.iOS]) && !ref.read(tvProvider)) {
+      unawaited(_rememberMobileDelivery(terminal.target));
+    }
+    if (!hasError && terminal.background) {
+      // The terminal state and receipt already exist; the UI can now retire.
+      closeSession(sessionId);
+      _logger.info('Transfer finished and session removed.');
+    } else {
+      _logger.info(hasError ? 'Transfer finished with errors.' : 'Transfer finished successfully.');
+    }
+    return !hasError;
   }
 
   Future<void> _rememberMobileDelivery(Device target) async {
@@ -840,13 +818,15 @@ class SendNotifier extends Notifier<Map<String, SendSessionState>> {
       sessionId: session.sessionId,
       state: (s) => s?.copyWith(
         status: status,
-        endTime: DateTime.now().millisecondsSinceEpoch,
+        endTime: _nextEndTime(session),
         files: s.files.map((id, file) => MapEntry(id, canceledIds.contains(id) ? file.copyWith(errorMessage: null) : file)),
       ),
     );
     if (canceledIds.isNotEmpty) {
       progress.setStatuses(sessionId: session.sessionId, statuses: {for (final id in canceledIds) id: FileStatus.canceled});
     }
+    final terminal = state[session.sessionId];
+    if (terminal != null) _recordTerminal(terminal);
   }
 
   /// Retire previous terminal results without canceling genuinely active sends.
@@ -874,13 +854,11 @@ class SendNotifier extends Notifier<Map<String, SendSessionState>> {
 
   void _retireSession(String sessionId, {required bool preserveSelection}) {
     final sessionState = state[sessionId];
-    if (sessionState == null) {
-      return;
-    }
+    if (sessionState == null || sessionState.status == SessionStatus.waiting || sessionState.status == SessionStatus.sending) return;
     ref.read(transferNotificationsProvider).stop(sessionId);
     _hashCancelTokens.remove(sessionId)?.cancel();
     _prepareUploadCancelTokens.remove(sessionId)?.cancel();
-    unawaited(ref.read(transferHistoryRecorderProvider).recordOutgoing(sessionState));
+    _recordTerminal(sessionState);
     state = state.removeSession(ref, sessionId);
     ref.read(sourceReferencesProvider).releaseSession(sessionId);
     final draft = _drafts.remove(sessionId);

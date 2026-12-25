@@ -665,3 +665,21 @@ or the matching route has already gone, a brief passive completion
 notification exposes the original explicit open/gallery/folder action.
 No unrelated outgoing route or live transfer is retired or obscured by
 a new root page.
+
+
+The outgoing session owner now commits its semantic terminal status and a
+stable end time before any successful background retirement or foreground
+Done. History snapshots capture all exact per-file outcomes immediately
+at terminal transition, including early refusal, transport error and
+neutral cancellation; a later view close is only an idempotent replay.
+A new retry result has a later end timestamp for the same local batch,
+which replaces its prior snapshot in the same historical position. Older
+or identical snapshots never overwrite it. Outgoing writes use the same
+serialized history queue and bounded three attempts as receive receipts.
+An exhausted write retains the exact immutable snapshot in the recorder
+for explicit in-process retry and reports the write failure separately
+from the transfer result. This is not crash recovery; retention across
+restart and explicit history-clear recovery policy remain the separate
+durability audit. The unrelated prepare-response (204/accepted map) and
+native attempt/receipt protocol validation remain separate functional
+boundaries.

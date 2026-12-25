@@ -1,5 +1,7 @@
 import 'dart:convert';
 
+import 'package:collection/collection.dart';
+
 import 'package:localsend_app/model/persistence/receive_history_entry.dart';
 import 'package:localsend_app/model/state/send/send_session_state.dart';
 import 'package:localsend_app/model/state/server/receive_session_state.dart';
@@ -67,6 +69,14 @@ class ReceivedFileHistory {
   );
 }
 
+class _PendingOutgoingReceipt {
+  _PendingOutgoingReceipt(this.sessionId, List<ReceiveHistoryEntry> entries) : entries = List.unmodifiable(entries);
+  final String sessionId;
+  final List<ReceiveHistoryEntry> entries;
+  Future<void>? writing;
+  DateTime get timestamp => entries.first.timestamp;
+}
+
 /// Application history use case. Its injected persistence decisions remain
 /// separate from the live transfer owner and native publication result.
 /// Captures file status synchronously before retirement, then awaits history.
@@ -82,6 +92,7 @@ class TransferHistoryRecorder {
   final Future<void> Function(List<ReceiveHistoryEntry>) _persistOutgoing;
   final void Function(String sessionId, String localBatchId) _beginBatch;
   final FileTransferNotifier Function() _progress;
+  final _pendingOutgoing = <String, _PendingOutgoingReceipt>{};
 
   Future<void> recordReceived(ReceivedFileHistory history) async {
     final entry = history._entry;
@@ -106,31 +117,73 @@ class TransferHistoryRecorder {
     }
   }
 
+  /// Immutable terminal status and per-file state are captured synchronously
+  /// before any UI close or new transfer can remove the live progress.
   Future<void> recordOutgoing(SendSessionState session) async {
     if (session.status == SessionStatus.waiting || session.status == SessionStatus.sending) return;
+    final progress = _progress();
+    final timestamp = DateTime.fromMillisecondsSinceEpoch(session.endTime ?? DateTime.now().millisecondsSinceEpoch, isUtc: true);
+    final entries = [
+      for (final sending in session.files.values)
+        ReceiveHistoryEntry(
+          id: sending.file.id,
+          batchId: session.sessionId,
+          outgoingStatus: session.status.name,
+          outgoingFileStatus: progress.getStatus(sessionId: session.sessionId, fileId: sending.file.id).name,
+          fileName: sending.file.preview ?? sending.file.fileName,
+          fileType: sending.file.fileType,
+          path: null,
+          savedToGallery: false,
+          isMessage: sending.file.fileType == FileType.text && sending.file.preview != null,
+          fileSize: sending.file.size,
+          senderAlias: session.target.alias,
+          timestamp: timestamp,
+        ),
+    ];
+    if (entries.isEmpty) return;
+
+    final existing = _pendingOutgoing[session.sessionId];
+    if (existing != null) {
+      if (existing.timestamp.isAfter(timestamp)) return;
+      if (const ListEquality<ReceiveHistoryEntry>().equals(existing.entries, entries)) {
+        // A concurrent close and terminal notification share one bounded
+        // write. A later explicit Done can retry an exhausted receipt.
+        await _writeOutgoing(existing);
+        return;
+      }
+    }
+    final receipt = _PendingOutgoingReceipt(session.sessionId, entries);
+    _pendingOutgoing[session.sessionId] = receipt;
+    await _writeOutgoing(receipt);
+  }
+
+  /// Exhausted writes retain their exact snapshot independently of the
+  /// removed live/UI session. This is in-process recovery, not a durable
+  /// crash journal.
+  Set<String> get pendingOutgoingBatches => Set.unmodifiable(_pendingOutgoing.keys);
+
+  Future<void> retryPendingOutgoing() async {
+    for (final receipt in _pendingOutgoing.values.toList()) {
+      if (identical(_pendingOutgoing[receipt.sessionId], receipt)) await _writeOutgoing(receipt);
+    }
+  }
+
+  Future<void> _writeOutgoing(_PendingOutgoingReceipt receipt) {
+    final writing = receipt.writing;
+    if (writing != null) return writing;
+    final operation = _persistOutgoingReceipt(receipt);
+    receipt.writing = operation;
+    return operation;
+  }
+
+  Future<void> _persistOutgoingReceipt(_PendingOutgoingReceipt receipt) async {
     try {
-      final progress = _progress();
-      final timestamp = DateTime.fromMillisecondsSinceEpoch(session.endTime ?? DateTime.now().millisecondsSinceEpoch, isUtc: true);
-      final entries = [
-        for (final sending in session.files.values)
-          ReceiveHistoryEntry(
-            id: sending.file.id,
-            batchId: session.sessionId,
-            outgoingStatus: session.status.name,
-            outgoingFileStatus: progress.getStatus(sessionId: session.sessionId, fileId: sending.file.id).name,
-            fileName: sending.file.preview ?? sending.file.fileName,
-            fileType: sending.file.fileType,
-            path: null,
-            savedToGallery: false,
-            isMessage: sending.file.fileType == FileType.text && sending.file.preview != null,
-            fileSize: sending.file.size,
-            senderAlias: session.target.alias,
-            timestamp: timestamp,
-          ),
-      ];
-      await _persistOutgoing(entries);
+      await Future<void>.sync(() => _persistOutgoing(receipt.entries));
+      if (identical(_pendingOutgoing[receipt.sessionId], receipt)) _pendingOutgoing.remove(receipt.sessionId);
     } catch (e, st) {
-      _sendLogger.warning('Could not save outgoing transfer history', e, st);
+      _sendLogger.warning('Could not save outgoing transfer history; terminal receipt retained for retry', e, st);
+    } finally {
+      receipt.writing = null;
     }
   }
 
