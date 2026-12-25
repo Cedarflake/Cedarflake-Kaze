@@ -141,7 +141,7 @@ class _ReceiveRequest extends StatelessWidget {
         IconButton(
           tooltip: t.receiveOptionsPage.title,
           icon: const Icon(Symbols.tune_rounded),
-          onPressed: () => context.push(() => ReceiveOptionsPage(vm)),
+          onPressed: () => pushReceiveOptions(context, vm.sessionId, () => ReceiveOptionsPage(vm)),
         ),
       ],
     );

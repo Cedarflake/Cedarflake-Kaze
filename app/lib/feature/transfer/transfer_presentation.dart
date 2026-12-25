@@ -15,12 +15,12 @@ abstract interface class TransferPresentation {
   /// WebRTC currently uses the standalone receive surface.
   void showStandaloneReceivePrompt(ViewProvider<ReceivePageVm> prompt);
   void showAcceptedReceiveProgress(String sessionId, {required bool inWorkspace});
-  void closeReceiveOptions();
+  void closeReceiveOptions(String sessionId);
   void showReceiveCompletion(ReceiveCompletion completion);
 
   void showSendWaiting(String sessionId);
   Future<String?> promptSendPin({required bool showInvalidPin});
-  void returnToSendHome();
+  void returnToSendHome(String sessionId);
   void showSendProgress(String sessionId, {required bool background, required void Function() onClosed});
 
   void selectSendWorkspace();

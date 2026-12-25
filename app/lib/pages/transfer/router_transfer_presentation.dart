@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:localsend_app/feature/transfer/receive_prompt.dart';
+import 'package:localsend_app/feature/transfer/session_commands.dart';
 import 'package:localsend_app/feature/transfer/transfer_presentation.dart';
 import 'package:localsend_app/gen/strings.g.dart';
 import 'package:localsend_app/pages/home_page.dart';
@@ -13,6 +14,7 @@ import 'package:localsend_app/util/native/open_folder.dart';
 import 'package:localsend_app/util/native/platform_check.dart';
 import 'package:localsend_app/util/ui/open_file.dart';
 import 'package:localsend_app/util/ui/snackbar.dart';
+import 'package:localsend_app/util/ui/transfer_prompt_routes.dart';
 import 'package:localsend_app/widget/dialogs/loading_dialog.dart';
 import 'package:localsend_app/widget/dialogs/open_file_dialog.dart';
 import 'package:localsend_app/widget/dialogs/pin_dialog.dart';
@@ -35,7 +37,11 @@ class RouterTransferPresentation implements TransferPresentation {
 
   @override
   void showQuickReceiveProgress(String sessionId) {
-    unawaited(Routerino.context.pushImmediately(() => ProgressPage(showAppBar: false, closeSessionOnClose: true, sessionId: sessionId)));
+    unawaited(
+      Routerino.context.pushImmediately(
+        () => ProgressPage(showAppBar: false, closeSessionOnClose: true, sessionId: sessionId, direction: ProgressDirection.incoming),
+      ),
+    );
   }
 
   @override
@@ -45,14 +51,28 @@ class RouterTransferPresentation implements TransferPresentation {
     if (inWorkspace) {
       unawaited(showReceiveRequest(context, prompt, desktop: Theme.of(context).platform.isKazeDesktop));
     } else {
-      unawaited(context.push(() => ReceivePage(prompt)));
+      _showReceiveWaiting(context, prompt);
     }
     return true;
   }
 
   @override
   void showStandaloneReceivePrompt(ViewProvider<ReceivePageVm> prompt) {
-    unawaited(Routerino.context.push(() => ReceivePage(prompt)));
+    _showReceiveWaiting(Routerino.context, prompt);
+  }
+
+  void _showReceiveWaiting(BuildContext context, ViewProvider<ReceivePageVm> prompt) {
+    final sessionId = _ref.read(prompt).sessionId;
+    unawaited(
+      _ref
+          .read(transferPromptRoutesProvider)
+          .push(
+            context,
+            sessionId == null ? null : (direction: ProgressDirection.incoming, sessionId: sessionId),
+            TransferPromptRole.waiting,
+            () => ReceivePage(prompt),
+          ),
+    );
   }
 
   @override
@@ -60,18 +80,24 @@ class RouterTransferPresentation implements TransferPresentation {
     if (inWorkspace) {
       _ref.read(homePageControllerProvider).changeTab(HomeTab.send);
     } else {
+      final identity = (direction: ProgressDirection.incoming, sessionId: sessionId);
       unawaited(
-        Routerino.context.pushAndRemoveUntilImmediately(
-          removeUntil: ReceivePage,
-          builder: () => ProgressPage(showAppBar: false, closeSessionOnClose: true, sessionId: sessionId),
+        Routerino.context.pushImmediately(
+          () => ProgressPage(showAppBar: false, closeSessionOnClose: true, sessionId: sessionId, direction: ProgressDirection.incoming),
         ),
       );
+      final prompts = _ref.read(transferPromptRoutesProvider);
+      prompts.retire(identity, TransferPromptRole.receiveOptions);
+      prompts.retire(identity, TransferPromptRole.waiting);
     }
   }
 
   @override
-  void closeReceiveOptions() {
-    Routerino.context.popUntil(ReceivePage);
+  void closeReceiveOptions(String sessionId) {
+    _ref.read(transferPromptRoutesProvider).retire(
+      (direction: ProgressDirection.incoming, sessionId: sessionId),
+      TransferPromptRole.receiveOptions,
+    );
   }
 
   @override
@@ -119,10 +145,15 @@ class RouterTransferPresentation implements TransferPresentation {
   @override
   void showSendWaiting(String sessionId) {
     unawaited(
-      Routerino.context.push(
-        () => SendPage(showAppBar: false, closeSessionOnClose: true, sessionId: sessionId),
-        transition: RouterinoTransition.fade(),
-      ),
+      _ref
+          .read(transferPromptRoutesProvider)
+          .push(
+            Routerino.context,
+            (direction: ProgressDirection.outgoing, sessionId: sessionId),
+            TransferPromptRole.waiting,
+            () => SendPage(showAppBar: false, closeSessionOnClose: true, sessionId: sessionId),
+            transition: RouterinoTransition.fade(),
+          ),
     );
   }
 
@@ -135,27 +166,33 @@ class RouterTransferPresentation implements TransferPresentation {
   }
 
   @override
-  void returnToSendHome() {
-    // Keep the existing HomePage/PageController and any hero animation.
+  void returnToSendHome(String sessionId) {
+    // Keep the existing HomePage/PageController; do not pop another transfer.
     selectSendWorkspace();
-    _ref.global.dispatch(NavigateAction.popUntilRoot());
+    _ref.read(transferPromptRoutesProvider).retire(
+      (direction: ProgressDirection.outgoing, sessionId: sessionId),
+      TransferPromptRole.waiting,
+    );
   }
 
   @override
   void showSendProgress(String sessionId, {required bool background, required void Function() onClosed}) {
     unawaited(
       Routerino.context
-          .pushAndRemoveUntil(
-            removeUntil: HomePage,
-            transition: RouterinoTransition.fade(),
-            // Immediately is not possible: https://github.com/flutter/flutter/issues/121910
-            builder: () => ProgressPage(
+          .push(
+            () => ProgressPage(
               showAppBar: background,
               closeSessionOnClose: !background,
               sessionId: sessionId,
+              direction: ProgressDirection.outgoing,
             ),
+            transition: RouterinoTransition.fade(),
           )
           .then((_) => onClosed()),
+    );
+    _ref.read(transferPromptRoutesProvider).retire(
+      (direction: ProgressDirection.outgoing, sessionId: sessionId),
+      TransferPromptRole.waiting,
     );
   }
 

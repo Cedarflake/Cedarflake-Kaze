@@ -4,9 +4,8 @@ import 'dart:typed_data';
 
 import 'package:flutter/gestures.dart';
 import 'package:localsend_app/config/theme.dart';
+import 'package:localsend_app/feature/transfer/session_commands.dart';
 import 'package:localsend_app/gen/strings.g.dart';
-import 'package:localsend_app/model/state/server/receive_session_state.dart';
-import 'package:localsend_app/pages/web_share_page.dart';
 import 'package:localsend_app/provider/file_transfer_provider.dart';
 import 'package:localsend_app/provider/network/send_provider.dart';
 import 'package:localsend_app/provider/network/server/server_provider.dart';
@@ -23,14 +22,12 @@ import 'package:localsend_app/widget/dialogs/cancel_session_dialog.dart';
 import 'package:localsend_app/widget/dialogs/error_dialog.dart';
 import 'package:localsend_app/widget/dialogs/transfer_sheet.dart';
 import 'package:localsend_app/widget/file_thumbnail.dart';
-import 'package:localsend_isolates/model/dto/file_dto.dart';
 import 'package:localsend_isolates/model/file_status.dart';
 import 'package:localsend_isolates/model/session_status.dart';
 import 'package:localsend_isolates/util/file_size_helper.dart';
 import 'package:localsend_isolates/util/file_speed_helper.dart';
 import 'package:material_symbols_icons/symbols.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:refena_flutter/addons.dart';
 import 'package:refena_flutter/refena_flutter.dart';
 import 'package:wakelock_plus/wakelock_plus.dart';
 import 'package:wechat_assets_picker/wechat_assets_picker.dart';
@@ -42,11 +39,14 @@ class ProgressPage extends StatefulWidget {
   final bool showAppBar;
   final bool closeSessionOnClose;
   final String sessionId;
+  final ProgressDirection direction;
+  ProgressSessionRef get sessionRef => (direction: direction, sessionId: sessionId);
 
   const ProgressPage({
     required this.showAppBar,
     required this.closeSessionOnClose,
     required this.sessionId,
+    required this.direction,
   });
 
   @override
@@ -54,11 +54,8 @@ class ProgressPage extends StatefulWidget {
 }
 
 class _ProgressPageState extends State<ProgressPage> with Refena {
-  int _totalBytes = double.maxFinite.toInt();
   int _lastRemainingTimeUpdate = 0; // millis since epoch
   String? _remainingTime;
-  List<FileDto> _files = []; // also contains declined files (files without token)
-  Set<String> _selectedFiles = {};
   SessionStatus? _lastStatus;
 
   // If [autoFinish] is enabled, we wait a few seconds before automatically closing the session.
@@ -67,6 +64,8 @@ class _ProgressPageState extends State<ProgressPage> with Refena {
   Timer? _wakelockPlusTimer;
 
   bool _advanced = false;
+  bool _exiting = false;
+  bool _closingRoute = false;
 
   /// On Android the foreground service keeps the process and the connection alive,
   /// so there is no reason to also keep the screen on.
@@ -76,84 +75,83 @@ class _ProgressPageState extends State<ProgressPage> with Refena {
   void initState() {
     super.initState();
 
-    // init
     WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
       if (_useWakelock) {
         try {
           unawaited(WakelockPlus.enable());
         } catch (_) {}
 
-        // Poll for completion and disable the wakelock once.
-        // We must NOT call WakelockPlus.enable() repeatedly here: on Linux (FreeDesktop D-Bus ScreenSaver)
-        // each enable() acquires a new inhibit cookie while disable() only releases one, so re-calling
-        // enable() every 30s leaks inhibit locks that keep the screen awake indefinitely (issue #3209).
+        // Poll for completion and disable once. Do not repeatedly acquire
+        // Linux's D-Bus inhibitor (issue #3209).
         _wakelockPlusTimer = Timer.periodic(const Duration(seconds: 30), (timer) {
-          // an empty iterable (session already removed) also counts as finished
-          final finished = ref.read(fileTransferProvider).getStatuses(widget.sessionId).isFinishedOrError;
-          if (finished) {
-            timer.cancel();
-            try {
-              unawaited(WakelockPlus.disable());
-            } catch (_) {}
-          }
+          if (!mounted) return timer.cancel();
+          final status = ref.read(transferSessionCommandsProvider).progressSession(widget.sessionRef).state?.status;
+          if (status == SessionStatus.sending || status == SessionStatus.waiting) return;
+          timer.cancel();
+          try {
+            unawaited(WakelockPlus.disable());
+          } catch (_) {}
         });
       }
 
       if (ref.read(settingsProvider).autoFinish) {
         _finishTimer = Timer.periodic(const Duration(seconds: 1), (timer) {
-          // an empty iterable (session already removed) also counts as finished
-          final finished = ref.read(fileTransferProvider).getStatuses(widget.sessionId).isFinishedOrSkipped;
-          if (finished) {
-            if (_finishCounter == 1) {
-              timer.cancel();
-              _exit(closeSession: true);
-            } else {
-              setState(() {
-                _finishCounter--;
-              });
-            }
+          if (!mounted) return timer.cancel();
+          final actions = ref.read(transferSessionCommandsProvider);
+          final transfer = ref.read(fileTransferProvider);
+          final finished = actions.canAutoFinishProgress(
+            widget.sessionRef,
+            (id) => transfer.getStatus(sessionId: widget.sessionId, fileId: id),
+          );
+          if (!finished || _exiting || _closingRoute || ModalRoute.isCurrentOf(context) != true) {
+            if (_finishCounter != 3) setState(() => _finishCounter = 3);
+            return;
+          }
+          if (_finishCounter == 1) {
+            timer.cancel();
+            unawaited(_exit(closeSession: true));
+          } else {
+            setState(() => _finishCounter--);
           }
         });
       }
-
-      setState(() {
-        _files = ref.read(transferSessionCommandsProvider).legacyProgressFiles(widget.sessionId);
-
-        // We previously used f.token != null here, but this may not work on very fast networks.
-        final transferNotifier = ref.read(fileTransferProvider);
-        _selectedFiles = _files
-            .where((f) => transferNotifier.getStatus(sessionId: widget.sessionId, fileId: f.id) != FileStatus.skipped)
-            .map((f) => f.id)
-            .toSet();
-
-        _totalBytes = _files.where((f) => _selectedFiles.contains(f.id)).fold(0, (prev, curr) => prev + curr.size);
-      });
     });
   }
 
-  void _exit({required bool closeSession}) async {
-    final actions = ref.read(transferSessionCommandsProvider);
-    final plan = actions.legacyProgressExitPlan(widget.sessionId, closeSession: closeSession);
-    final status = plan.status;
-    final result = status == null || plan.keepSession || await _askCancelConfirmation(status);
-    if (result && mounted) {
-      if (ref.read(transferSessionCommandsProvider).showingWebUpload) {
-        context.global.dispatch(NavigateAction.popUntil<WebSharePage>());
-      } else {
-        context.global.dispatch(NavigateAction.popUntilRoot());
-      }
+  void _closeOwnRoute(ModalRoute<dynamic> route) {
+    if (_closingRoute || !route.isActive || route.isFirst) return;
+    final navigator = route.navigator;
+    if (navigator == null) return;
+    _closingRoute = true;
+    if (route.isCurrent) {
+      navigator.pop();
+    } else {
+      navigator.removeRoute(route);
     }
   }
 
-  Future<bool> _askCancelConfirmation(SessionStatus status) async {
-    final bool result = switch (status == SessionStatus.sending) {
-      true => (await showTransferSheet<bool>(context, const CancelSessionDialog())) == true,
-      false => true,
-    };
-    if (result) {
-      ref.read(transferSessionCommandsProvider).applyLegacyProgressExit(widget.sessionId);
+  Future<void> _exit({required bool closeSession}) async {
+    if (_exiting || _closingRoute || !mounted) return;
+    final route = ModalRoute.of(context);
+    if (route == null || !route.isCurrent) return;
+    final session = widget.sessionRef;
+    final actions = ref.read(transferSessionCommandsProvider);
+    final plan = actions.progressExitPlan(session, closeSession: closeSession);
+    _exiting = true;
+    try {
+      if (!plan.keepSession && (plan.status == SessionStatus.sending || plan.status == SessionStatus.waiting)) {
+        if (await showTransferSheet<bool>(context, const CancelSessionDialog()) != true) return;
+      }
+      if (!mounted || widget.sessionRef != session || !route.isActive) return;
+      if (actions.applyProgressExit(plan)) _closeOwnRoute(route);
+    } finally {
+      if (mounted && !_closingRoute) {
+        setState(() => _exiting = false);
+      } else {
+        _exiting = false;
+      }
     }
-    return result;
   }
 
   @override
@@ -172,55 +170,51 @@ class _ProgressPageState extends State<ProgressPage> with Refena {
   @override
   Widget build(BuildContext context) {
     final transferNotifier = ref.watch(fileTransferProvider);
-    final currBytes = _files.fold<int>(
+    // Keep all fields and file rows from the exact same directional snapshot.
+    // No select: comparing a deep file map on every state change is expensive.
+    final snapshot = selectProgressSession(widget.sessionRef, ref.watch(serverProvider), ref.watch(sendProvider));
+    final receiveSession = snapshot.receive;
+    final sendSession = snapshot.send;
+    final commonSessionState = snapshot.state;
+    if (commonSessionState == null) {
+      final route = ModalRoute.of(context);
+      final session = widget.sessionRef;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted || _exiting || _closingRoute || widget.sessionRef != session || route == null) return;
+        if (ref.read(transferSessionCommandsProvider).progressSession(session).state == null) _closeOwnRoute(route);
+      });
+      return const Scaffold(body: SizedBox());
+    }
+
+    final files = snapshot.files;
+    final selectedFiles = files
+        .where((f) => transferNotifier.getStatus(sessionId: widget.sessionId, fileId: f.id) != FileStatus.skipped)
+        .map((f) => f.id)
+        .toSet();
+    final totalBytes = files.where((f) => selectedFiles.contains(f.id)).fold<int>(0, (prev, curr) => prev + curr.size);
+    final currBytes = files.fold<int>(
       0,
       (prev, curr) => prev + ((transferNotifier.getProgress(sessionId: widget.sessionId, fileId: curr.id) * curr.size).round()),
     );
-
-    // No select: comparing the selected session runs the dart_mappable deep equality
-    // over the whole files map on every state change.
-    final receiveSession = ref.watch(serverProvider)?.session;
-    final sendSession = ref.watch(sendProvider)[widget.sessionId];
-
-    final SessionState? commonSessionState = receiveSession ?? sendSession;
-
-    if (commonSessionState == null) {
-      // The session no longer exists, e.g. a multi-send session that finished successfully
-      // in background gets removed while this page is still open.
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (!mounted) {
-          return;
-        }
-        if (ref.read(transferSessionCommandsProvider).showingWebUpload) {
-          context.global.dispatch(NavigateAction.popUntil<WebSharePage>());
-        } else {
-          context.global.dispatch(NavigateAction.popUntilRoot());
-        }
-      });
-      return Scaffold(
-        body: Container(),
-      );
-    }
-
     final status = commonSessionState.status;
 
     if (status == SessionStatus.sending) {
       // ignore: discarded_futures
-      TaskbarHelper.setProgressBar(currBytes, _totalBytes);
+      TaskbarHelper.setProgressBar(currBytes, totalBytes);
     } else if (status != _lastStatus) {
       _lastStatus = status;
       // ignore: discarded_futures
       TaskbarHelper.visualizeStatus(status);
     }
 
-    final title = receiveSession != null ? t.progressPage.titleReceiving : t.progressPage.titleSending;
+    final title = widget.direction == ProgressDirection.incoming ? t.progressPage.titleReceiving : t.progressPage.titleSending;
     final startTime = commonSessionState.startTime;
     final endTime = commonSessionState.endTime;
     final speedInBytes = measureSpeed(startTime: startTime, endTime: endTime, bytes: currBytes);
     if (speedInBytes != null) {
       final now = DateTime.now().millisecondsSinceEpoch;
       if (now - _lastRemainingTimeUpdate >= 1000) {
-        _remainingTime = getRemainingTime(bytesPerSeconds: speedInBytes, remainingBytes: _totalBytes - currBytes, strings: notificationStrings);
+        _remainingTime = getRemainingTime(bytesPerSeconds: speedInBytes, remainingBytes: totalBytes - currBytes, strings: notificationStrings);
         _lastRemainingTimeUpdate = now;
       }
     }
@@ -234,7 +228,7 @@ class _ProgressPageState extends State<ProgressPage> with Refena {
           // Because the user cannot pop this page, we can safely assume that all sessions are closed if they should be.
           return;
         }
-        _exit(closeSession: widget.closeSessionOnClose);
+        unawaited(_exit(closeSession: widget.closeSessionOnClose));
       },
       canPop: false,
       child: Scaffold(
@@ -252,7 +246,7 @@ class _ProgressPageState extends State<ProgressPage> with Refena {
                 left: 15,
                 right: 30,
               ),
-              itemCount: _files.length + 2,
+              itemCount: files.length + 2,
               itemBuilder: (context, index) {
                 if (index == 0) {
                   // title
@@ -307,7 +301,7 @@ class _ProgressPageState extends State<ProgressPage> with Refena {
                   return SelectableText(errorMessage, style: TextStyle(color: Theme.of(context).colorScheme.warning));
                 }
 
-                final file = _files[index - 2];
+                final file = files[index - 2];
                 final String fileName = receiveSession?.files[file.id]?.desiredName ?? file.fileName;
 
                 final fileStatus = transferNotifier.getStatus(sessionId: widget.sessionId, fileId: file.id);
@@ -315,18 +309,18 @@ class _ProgressPageState extends State<ProgressPage> with Refena {
 
                 final String? filePath;
                 if (receiveSession != null && fileStatus == FileStatus.finished && !savedToGallery) {
-                  filePath = receiveSession.files[file.id]!.path;
+                  filePath = receiveSession.files[file.id]?.path;
                 } else if (sendSession != null) {
-                  filePath = sendSession.files[file.id]!.path;
+                  filePath = sendSession.files[file.id]?.path;
                 } else {
                   filePath = null;
                 }
 
                 final String? errorMessage;
                 if (receiveSession != null) {
-                  errorMessage = receiveSession.files[file.id]!.errorMessage;
+                  errorMessage = receiveSession.files[file.id]?.errorMessage;
                 } else if (sendSession != null) {
-                  errorMessage = sendSession.files[file.id]!.errorMessage;
+                  errorMessage = sendSession.files[file.id]?.errorMessage;
                 } else {
                   errorMessage = null;
                 }
@@ -334,8 +328,8 @@ class _ProgressPageState extends State<ProgressPage> with Refena {
                 final Uint8List? thumbnail;
                 final AssetEntity? asset;
                 if (sendSession != null) {
-                  thumbnail = sendSession.files[file.id]!.thumbnail;
-                  asset = sendSession.files[file.id]!.asset;
+                  thumbnail = sendSession.files[file.id]?.thumbnail;
+                  asset = sendSession.files[file.id]?.asset;
                 } else {
                   thumbnail = null;
                   asset = null;
@@ -405,13 +399,9 @@ class _ProgressPageState extends State<ProgressPage> with Refena {
                           IconButton(
                             icon: const Icon(Symbols.refresh_rounded),
                             onPressed: () async {
-                              await ref
-                                  .notifier(sendProvider)
-                                  .sendFile(
-                                    sessionId: widget.sessionId,
-                                    file: sendSession.files[file.id]!,
-                                    isRetry: true,
-                                  );
+                              final current = ref.read(sendProvider)[widget.sessionId]?.files[file.id];
+                              if (current == null || current.token == null) return;
+                              await ref.notifier(sendProvider).sendFile(sessionId: widget.sessionId, file: current, isRetry: true);
                             },
                           ),
                       ],
@@ -440,7 +430,7 @@ class _ProgressPageState extends State<ProgressPage> with Refena {
                           ),
                           const SizedBox(height: 5),
                           TweenAnimationBuilder(
-                            tween: Tween<double>(begin: 0, end: _totalBytes == 0 ? 0 : currBytes / _totalBytes),
+                            tween: Tween<double>(begin: 0, end: totalBytes == 0 ? 0 : currBytes / totalBytes),
                             duration: const Duration(milliseconds: 200),
                             curve: Curves.easeOut,
                             builder: (context, value, child) {
@@ -460,13 +450,13 @@ class _ProgressPageState extends State<ProgressPage> with Refena {
                                   Text(
                                     t.progressPage.total.count(
                                       curr: finishedCount,
-                                      n: _selectedFiles.length,
+                                      n: selectedFiles.length,
                                     ),
                                   ),
                                   Text(
                                     t.progressPage.total.size(
                                       curr: currBytes.asReadableFileSize,
-                                      n: _totalBytes == double.maxFinite.toInt() ? '-' : _totalBytes.asReadableFileSize,
+                                      n: totalBytes.asReadableFileSize,
                                     ),
                                   ),
                                   if (speedInBytes != null)

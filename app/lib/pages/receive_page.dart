@@ -17,6 +17,7 @@ import 'package:localsend_app/util/file_type_ext.dart';
 import 'package:localsend_app/util/native/platform_check.dart';
 import 'package:localsend_app/util/native/taskbar_helper.dart';
 import 'package:localsend_app/util/ui/snackbar.dart';
+import 'package:localsend_app/util/ui/transfer_prompt_routes.dart';
 import 'package:localsend_app/widget/animations/kaze_motion.dart';
 import 'package:localsend_app/widget/device_bage.dart';
 import 'package:localsend_app/widget/dialogs/transfer_sheet.dart';
@@ -171,7 +172,7 @@ class _ReceivePageState extends State<ReceivePage> with Refena {
                                                     foregroundColor: Theme.of(context).colorScheme.onSurface,
                                                   ),
                                                   onPressed: () async {
-                                                    await context.push(() => ReceiveOptionsPage(vm));
+                                                    await pushReceiveOptions(context, vm.sessionId, () => ReceiveOptionsPage(vm));
                                                   },
                                                   icon: const Icon(Symbols.settings_rounded),
                                                   label: Text(t.receiveOptionsPage.title),

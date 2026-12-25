@@ -104,11 +104,12 @@ class IncomingReceiveWorkflow {
   /// The Rust server already checked the PIN and enforces that only one
   /// session can be active at a time.
   Future<void> onPrepareUpload(HttpServerPrepareUploadEvent event) async {
-    if (_owner.receiveSession != null) {
+    final previous = _owner.receiveSession;
+    if (previous != null) {
       // The Rust server is the authority on the single-session invariant:
       // a new request means the old session is over (e.g. finished but still
       // displayed, or aborted while waiting).
-      closeSession();
+      closeSession(previous.sessionId);
     }
 
     final sessionId = event.sessionId;
@@ -357,7 +358,7 @@ class IncomingReceiveWorkflow {
           Future.delayed(Duration.zero, () {
             if (_owner.receiveSession?.sessionId != session.sessionId) return;
             final inline = _inWorkspace;
-            closeSession();
+            closeSession(session.sessionId);
             if (!inline) _logger.info('Closing session');
             _presentation.showReceiveCompletion(
               ReceiveCompletion(
@@ -443,7 +444,7 @@ class IncomingReceiveWorkflow {
       // nothing selected, the Rust server responds with 204 and creates no session
       // This usually happens for message transfers
       _deps.serverTransport().decideUpload(sessionId, _buildReceiveConfig(session, {}));
-      closeSession();
+      closeSession(sessionId);
       return;
     }
 
@@ -505,7 +506,7 @@ class IncomingReceiveWorkflow {
     }
 
     _deps.serverTransport().decideUpload(sessionId, null);
-    closeSession();
+    closeSession(sessionId);
   }
 
   /// Updates the destination directory for the current session.
@@ -523,33 +524,28 @@ class IncomingReceiveWorkflow {
   /// In addition to [closeSession], this method also
   /// - cancels the session on the Rust server so that further uploads fail
   /// - notifies the sender that the session has been canceled
-  void cancelSession() async {
+  Future<void> cancelSession(String sessionId) async {
     final session = _owner.receiveSession;
-    if (session == null) {
-      // the server is not running
-      return;
-    }
+    if (session == null || session.sessionId != sessionId) return;
 
-    // fail further uploads
-    _deps.serverTransport().cancelReceive(session.sessionId);
-
-    // Close locally immediately, but await the outgoing notification so a
-    // transport failure is reported instead of becoming an unhandled Future.
-    final target = session.sender;
-    closeSession();
+    // Reject further uploads for this exact receive, but local state/notice
+    // retirement and reverse cancel are independent of a closed connector.
     try {
-      await _deps.peerTransport().pinnedTo(target).cancel(session.sessionId);
+      _deps.serverTransport().cancelReceive(sessionId);
+    } catch (e) {
+      _logger.warning('Failed to cancel receive transport', e);
+    } finally {
+      closeSession(sessionId);
+    }
+    try {
+      await _deps.peerTransport().pinnedTo(session.sender).cancel(sessionId);
     } catch (e) {
       _logger.warning('Failed to notify sender', e);
     }
   }
 
-  void closeSession() {
-    final sessionId = _owner.receiveSession?.sessionId;
-    if (sessionId == null) {
-      return;
-    }
-
+  void closeSession(String sessionId) {
+    if (_owner.receiveSession?.sessionId != sessionId) return;
     if (_pendingPrepareId == sessionId) _pendingPrepareId = null;
     _deps.notifications().stop(sessionId);
 
@@ -578,7 +574,7 @@ class IncomingReceiveWorkflow {
     if (receiveSession.status == SessionStatus.waiting) {
       // received cancel during accept/decline
       // pop just in case if user is in [ReceiveOptionsPage]
-      _deps.presentation().closeReceiveOptions();
+      _deps.presentation().closeReceiveOptions(receiveSession.sessionId);
     }
 
     _owner.finishReceive(receiveSession.sessionId, status: SessionStatus.canceledBySender, endTime: DateTime.now().millisecondsSinceEpoch);

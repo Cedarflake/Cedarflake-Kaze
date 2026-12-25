@@ -418,7 +418,7 @@ class SendNotifier extends Notifier<Map<String, SendSessionState>> {
       );
 
       if (state[sessionId]?.background == false && !_inWorkspace) {
-        _presentation.returnToSendHome();
+        _presentation.returnToSendHome(sessionId);
       }
 
       onDelivered?.call(sessionId);

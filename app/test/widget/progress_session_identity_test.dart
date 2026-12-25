@@ -1,0 +1,296 @@
+import 'package:flutter/foundation.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:localsend_app/feature/transfer/session_commands.dart';
+import 'package:localsend_app/gen/strings.g.dart';
+import 'package:localsend_app/model/state/send/send_session_state.dart';
+import 'package:localsend_app/model/state/send/sending_file.dart';
+import 'package:localsend_app/model/state/server/receive_session_state.dart';
+import 'package:localsend_app/model/state/server/receiving_file.dart';
+import 'package:localsend_app/model/state/server/server_state.dart';
+import 'package:localsend_app/model/state/settings_state.dart';
+import 'package:localsend_app/model/transport/worker_configuration.dart';
+import 'package:localsend_app/pages/progress_page.dart';
+import 'package:localsend_app/provider/file_transfer_provider.dart';
+import 'package:localsend_app/provider/network/send_provider.dart';
+import 'package:localsend_app/provider/network/server/server_provider.dart';
+import 'package:localsend_app/provider/settings_provider.dart';
+import 'package:localsend_app/provider/transport_provider.dart';
+import 'package:localsend_app/util/ui/transfer_prompt_routes.dart';
+import 'package:localsend_app/widget/dialogs/cancel_session_dialog.dart';
+import 'package:localsend_isolates/model/device.dart';
+import 'package:localsend_isolates/model/dto/file_dto.dart';
+import 'package:localsend_isolates/model/file_status.dart';
+import 'package:localsend_isolates/model/file_type.dart';
+import 'package:localsend_isolates/model/session_status.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:refena_flutter/addons.dart';
+import 'package:refena_flutter/refena_flutter.dart';
+
+import '../mocks.mocks.dart';
+
+FileDto _file(String name, String id) =>
+    FileDto(id: id, fileName: name, size: 1, fileType: FileType.other, hash: null, preview: null, metadata: null);
+
+ReceiveSessionState _incoming(String id, {String fileId = 'incoming-file', SessionStatus status = SessionStatus.sending}) {
+  final file = _file('$id.bin', fileId);
+  return ReceiveSessionState(
+    sessionId: id,
+    status: status,
+    sender: Device.empty,
+    senderAlias: id,
+    files: {file.id: ReceivingFile(file: file, token: 'fixture', desiredName: file.fileName, path: null, savedToGallery: false, errorMessage: null)},
+    startTime: null,
+    endTime: null,
+    destinationDirectory: 'fixture',
+    cacheDirectory: 'fixture-cache',
+    saveToGallery: false,
+    createdDirectories: {},
+  );
+}
+
+SendSessionState _outgoing(String id, {SessionStatus status = SessionStatus.sending}) {
+  final file = _file('$id.bin', 'outgoing-file');
+  return SendSessionState(
+    sessionId: id,
+    remoteSessionId: 'fixture-remote',
+    background: false,
+    status: status,
+    target: Device.empty,
+    files: {file.id: SendingFile(file: file, token: 'fixture', thumbnail: null, asset: null, path: null, bytes: null, errorMessage: null)},
+    hashedFileCount: 1,
+    startTime: null,
+    endTime: null,
+    sendingTasks: [],
+    errorMessage: null,
+  );
+}
+
+class _Settings extends Fake implements SettingsState {
+  _Settings(this.autoFinish);
+  @override
+  final bool autoFinish;
+  @override
+  String get alias => 'fixture';
+  @override
+  int get port => 53317;
+  @override
+  bool get https => true;
+}
+
+class _SettingsService extends SettingsService {
+  _SettingsService(this.autoFinish) : super(MockPersistenceService());
+  final bool autoFinish;
+  @override
+  SettingsState init() => _Settings(autoFinish);
+}
+
+class _Config extends Fake implements WorkerConfiguration {
+  @override
+  void updateServer({
+    required String alias,
+    required int port,
+    required bool https,
+    required bool serverRunning,
+    required bool download,
+    required bool ifChanged,
+  }) {}
+}
+
+class _Server extends ServerService {
+  _Server(this.initial);
+  final ReceiveSessionState? initial;
+  final canceled = <String>[];
+  final closed = <String>[];
+  @override
+  ServerState init() => ServerState(alias: 'fixture', port: 53317, https: true, session: initial, web: null);
+  void show(ReceiveSessionState? value) => state = state!.copyWith(session: value);
+  @override
+  void cancelSession(String sessionId) {
+    if (state?.session?.sessionId != sessionId) return;
+    canceled.add(state!.session!.sessionId);
+    show(null);
+  }
+
+  @override
+  void closeSession(String sessionId) {
+    if (state?.session?.sessionId != sessionId) return;
+    closed.add(state!.session!.sessionId);
+    show(null);
+  }
+}
+
+class _Sender extends SendNotifier {
+  _Sender(this.initial);
+  final Map<String, SendSessionState> initial;
+  final canceled = <String>[];
+  final closed = <String>[];
+  @override
+  Map<String, SendSessionState> init() => initial;
+  @override
+  void cancelSession(String sessionId) {
+    canceled.add(sessionId);
+    state = {...state}..remove(sessionId);
+  }
+
+  @override
+  void closeSession(String sessionId) {
+    closed.add(sessionId);
+    state = {...state}..remove(sessionId);
+  }
+}
+
+Future<RefenaContainer> _mount(
+  WidgetTester tester,
+  _Server server,
+  _Sender sender,
+  String id,
+  ProgressDirection direction, {
+  bool autoFinish = false,
+}) async {
+  debugDefaultTargetPlatformOverride = TargetPlatform.android;
+  addTearDown(() => debugDefaultTargetPlatformOverride = null);
+  final ref = RefenaContainer(
+    overrides: [
+      serverProvider.overrideWithNotifier((_) => server),
+      sendProvider.overrideWithNotifier((_) => sender),
+      settingsProvider.overrideWithNotifier((_) => _SettingsService(autoFinish)),
+      workerConfigurationProvider.overrideWithValue(_Config()),
+    ],
+  );
+  addTearDown(ref.disposeContainer);
+  ref.notifier(serverProvider);
+  ref.notifier(sendProvider);
+  await tester.pumpWidget(
+    RefenaScope.withContainer(
+      container: ref,
+      ownsContainer: false,
+      child: MaterialApp(
+        navigatorKey: ref.read(navigationProvider).key,
+        theme: ThemeData(platform: TargetPlatform.android),
+        home: Scaffold(
+          body: Builder(
+            builder: (context) => TextButton(
+              onPressed: () => Navigator.of(context).push(
+                MaterialPageRoute<void>(
+                  builder: (_) => ProgressPage(showAppBar: true, closeSessionOnClose: true, sessionId: id, direction: direction),
+                ),
+              ),
+              child: const Text('open progress'),
+            ),
+          ),
+        ),
+      ),
+    ),
+  );
+  await tester.tap(find.text('open progress'));
+  await tester.pumpAndSettle();
+  return ref;
+}
+
+void main() {
+  testWidgets('standalone outgoing route shows only its own file while another device sends incoming', (tester) async {
+    final server = _Server(_incoming('incoming-B'));
+    final sender = _Sender({'outgoing-A': _outgoing('outgoing-A')});
+    await _mount(tester, server, sender, 'outgoing-A', ProgressDirection.outgoing);
+    expect(find.text('outgoing-A.bin'), findsOneWidget);
+    expect(find.text('incoming-B.bin'), findsNothing);
+    expect(find.text(t.progressPage.titleSending), findsOneWidget);
+    expect(tester.takeException(), isNull);
+    await tester.tap(find.text(t.general.cancel));
+    await tester.pumpAndSettle();
+    await tester.tap(find.descendant(of: find.byType(CancelSessionDialog), matching: find.text(t.general.cancel)));
+    await tester.pumpAndSettle();
+    expect(sender.canceled, ['outgoing-A']);
+    expect(server.canceled, isEmpty);
+    expect(server.closed, isEmpty);
+  });
+
+  testWidgets('cancel confirmation opened for A cannot cancel incoming B after replacement', (tester) async {
+    final server = _Server(_incoming('incoming-A'));
+    final sender = _Sender({});
+    await _mount(tester, server, sender, 'incoming-A', ProgressDirection.incoming);
+    await tester.tap(find.text(t.general.cancel));
+    await tester.pumpAndSettle();
+    expect(find.byType(CancelSessionDialog), findsOneWidget);
+    server.show(_incoming('incoming-B'));
+    await tester.pump();
+    await tester.tap(find.descendant(of: find.byType(CancelSessionDialog), matching: find.text(t.general.cancel)));
+    await tester.pumpAndSettle();
+    expect(server.canceled, isEmpty);
+    expect(server.closed, isEmpty);
+    expect(tester.takeException(), isNull);
+  });
+  testWidgets('empty live progress never starts a cancellation or auto-finish timer result, and replacement preserves the upper route', (
+    tester,
+  ) async {
+    final server = _Server(_incoming('incoming-A'));
+    final sender = _Sender({'outgoing-B': _outgoing('outgoing-B')});
+    final ref = await _mount(tester, server, sender, 'incoming-A', ProgressDirection.incoming, autoFinish: true);
+    await tester.pump(const Duration(seconds: 4));
+    expect(find.byType(ProgressPage), findsOneWidget);
+    expect(find.byType(CancelSessionDialog), findsNothing);
+    expect(server.closed, isEmpty);
+    final navigator = ref.read(navigationProvider).key.currentState!;
+    navigator.push(
+      MaterialPageRoute<void>(
+        builder: (_) =>
+            const ProgressPage(showAppBar: true, closeSessionOnClose: true, sessionId: 'outgoing-B', direction: ProgressDirection.outgoing),
+      ),
+    );
+    server.show(_incoming('incoming-new', fileId: 'new-id'));
+    await tester.pumpAndSettle();
+    await tester.pump(const Duration(seconds: 4));
+    expect(find.text('outgoing-B.bin'), findsOneWidget);
+    expect(server.canceled, isEmpty);
+    expect(server.closed, isEmpty);
+    expect(sender.closed, isEmpty);
+    expect(sender.canceled, isEmpty);
+    expect(tester.takeException(), isNull);
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('only successful exact finished file can auto-finish its own route', (tester) async {
+    final server = _Server(_incoming('incoming-A', status: SessionStatus.finished));
+    final sender = _Sender({});
+    final ref = await _mount(tester, server, sender, 'incoming-A', ProgressDirection.incoming, autoFinish: true);
+    for (var i = 0; i < 4; i++) {
+      await tester.pump(const Duration(seconds: 1));
+    }
+    expect(server.closed, isEmpty);
+    ref.notifier(fileTransferProvider).setStatus(sessionId: 'incoming-A', fileId: 'incoming-file', status: FileStatus.finished);
+    for (var i = 0; i < 4; i++) {
+      await tester.pump(const Duration(seconds: 1));
+    }
+    await tester.pumpAndSettle();
+    expect(server.closed, ['incoming-A']);
+    expect(server.canceled, isEmpty);
+    expect(find.text('open progress'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('retiring a waiting route removes only the exact direction and ID below another session', (tester) async {
+    final routes = TransferPromptRoutes();
+    final navigatorKey = GlobalKey<NavigatorState>();
+    await tester.pumpWidget(
+      MaterialApp(
+        navigatorKey: navigatorKey,
+        home: const Scaffold(body: Text('root')),
+      ),
+    );
+    final context = navigatorKey.currentContext!;
+    const a = (direction: ProgressDirection.incoming, sessionId: 'same-id');
+    const b = (direction: ProgressDirection.outgoing, sessionId: 'same-id');
+    final first = routes.push(context, a, TransferPromptRole.waiting, () => const Scaffold(body: Text('prompt-A')));
+    await tester.pumpAndSettle();
+    final second = routes.push(context, b, TransferPromptRole.waiting, () => const Scaffold(body: Text('prompt-B')));
+    await tester.pumpAndSettle();
+    routes.retire(a, TransferPromptRole.waiting);
+    await tester.pumpAndSettle();
+    await first;
+    expect(find.text('prompt-B'), findsOneWidget);
+    navigatorKey.currentState!.pop();
+    await tester.pumpAndSettle();
+    await second;
+    expect(find.text('root'), findsOneWidget);
+  });
+}

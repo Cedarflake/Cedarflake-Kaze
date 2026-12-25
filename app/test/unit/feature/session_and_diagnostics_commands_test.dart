@@ -12,6 +12,7 @@ import 'package:localsend_app/model/state/server/receiving_file.dart';
 import 'package:localsend_app/model/state/server/server_state.dart';
 import 'package:localsend_isolates/model/device.dart';
 import 'package:localsend_isolates/model/dto/file_dto.dart';
+import 'package:localsend_isolates/model/file_status.dart';
 import 'package:localsend_isolates/model/file_type.dart';
 import 'package:localsend_isolates/model/session_status.dart';
 
@@ -53,8 +54,8 @@ class _Fixture {
   late final commands = TransferSessionCommands(
     serverState: () => server,
     sendStates: () => sends,
-    cancelIncoming: () => calls.add('cancel-incoming'),
-    closeIncoming: () => calls.add('close-incoming'),
+    cancelIncoming: (id) => calls.add('cancel-$id'),
+    closeIncoming: (id) => calls.add('close-$id'),
     cancelOutgoing: (id) => calls.add('cancel-$id'),
     closeOutgoing: (id) => calls.add('close-$id'),
     setBackground: (id, background) => calls.add('background-$id-$background'),
@@ -67,21 +68,47 @@ class _Fixture {
 }
 
 void main() {
-  test('legacy ProgressPage priority and re-read are explicit R1 follow-up behavior, not silently changed', () {
+  test('outgoing progress ignores simultaneous receiving files/status and cancels only its requested session', () {
     final fixture = _Fixture();
     final commands = fixture.commands;
-    expect(commands.legacyProgressFiles('outgoing'), [_file]);
-    expect(commands.legacyProgressExitPlan('outgoing', closeSession: false), (status: SessionStatus.sending, keepSession: true));
-    expect(commands.legacyProgressExitPlan('outgoing', closeSession: true), (status: SessionStatus.sending, keepSession: false));
-    // Known old behavior: a different receive session takes precedence even
-    // when the progress route ID is the outgoing session. R1 must fix it.
-    commands.applyLegacyProgressExit('outgoing');
-    expect(fixture.calls, ['cancel-incoming']);
-    fixture.server = null;
-    commands.applyLegacyProgressExit('outgoing');
-    expect(fixture.calls, ['cancel-incoming', 'cancel-outgoing']);
+    const session = (direction: ProgressDirection.outgoing, sessionId: 'outgoing');
+    fixture.server = fixture.server!.copyWith(session: _receive(SessionStatus.finished));
+    expect(commands.progressSession(session).files, isEmpty);
+    expect(commands.progressExitPlan(session, closeSession: false), (session: session, status: SessionStatus.sending, keepSession: true));
+    final confirmed = commands.progressExitPlan(session, closeSession: true);
+    expect(confirmed, (session: session, status: SessionStatus.sending, keepSession: false));
+    expect(commands.applyProgressExit(confirmed), isTrue);
+    expect(fixture.calls, ['cancel-outgoing']);
   });
 
+  test('confirmation for a previous incoming session cannot cancel its replacement', () {
+    final fixture = _Fixture();
+    final commands = fixture.commands;
+    const session = (direction: ProgressDirection.incoming, sessionId: 'incoming');
+    final confirmed = commands.progressExitPlan(session, closeSession: true);
+    expect(confirmed.status, SessionStatus.sending);
+    fixture.server = fixture.server!.copyWith(session: _receive(SessionStatus.sending).copyWith(sessionId: 'replacement'));
+    expect(commands.applyProgressExit(confirmed), isTrue);
+    expect(fixture.calls, isEmpty);
+    expect(commands.progressSession(session).state, isNull);
+  });
+
+  test('empty file state or another direction cannot auto-finish; a terminal confirmation cannot cancel a new retry', () {
+    final fixture = _Fixture();
+    final commands = fixture.commands;
+    const incoming = (direction: ProgressDirection.incoming, sessionId: 'incoming');
+    const outgoing = (direction: ProgressDirection.outgoing, sessionId: 'outgoing');
+    expect(commands.canAutoFinishProgress(incoming, (_) => FileStatus.finished), isFalse);
+    fixture.server = fixture.server!.copyWith(session: _receive(SessionStatus.finished));
+    expect(commands.canAutoFinishProgress(incoming, (_) => FileStatus.queue), isFalse);
+    expect(commands.canAutoFinishProgress(incoming, (_) => FileStatus.finished), isTrue);
+    fixture.sends['outgoing'] = _send(SessionStatus.finished);
+    expect(commands.canAutoFinishProgress(outgoing, (_) => FileStatus.finished), isFalse);
+    final completed = commands.progressExitPlan(outgoing, closeSession: true);
+    fixture.sends['outgoing'] = _send(SessionStatus.sending);
+    expect(commands.applyProgressExit(completed), isFalse);
+    expect(fixture.calls, isEmpty);
+  });
   test('summary/auto-finish check exact session and status before mutation; route commands maintain order', () async {
     final fixture = _Fixture();
     final commands = fixture.commands;

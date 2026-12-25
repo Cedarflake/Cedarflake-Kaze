@@ -6,19 +6,28 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:localsend_app/feature/transfer/receive_prompt.dart';
 import 'package:localsend_app/feature/transfer/server_session_owner.dart';
 import 'package:localsend_app/feature/transfer/transfer_presentation.dart';
+import 'package:localsend_app/model/state/server/receive_session_state.dart';
+import 'package:localsend_app/model/state/server/receiving_file.dart';
 import 'package:localsend_app/model/state/server/server_state.dart';
 import 'package:localsend_app/model/state/settings_state.dart';
+import 'package:localsend_app/model/transfer_notifications.dart';
+import 'package:localsend_app/model/transport/peer_transport.dart';
+import 'package:localsend_app/model/transport/server_transport.dart';
 import 'package:localsend_app/provider/device_info_provider.dart';
 import 'package:localsend_app/provider/file_transfer_provider.dart';
+import 'package:localsend_app/provider/http_provider.dart';
 import 'package:localsend_app/provider/network/server/server_provider.dart';
 import 'package:localsend_app/provider/persistence_provider.dart';
 import 'package:localsend_app/provider/settings_provider.dart';
+import 'package:localsend_app/provider/transfer_services_provider.dart';
+import 'package:localsend_app/provider/transport_provider.dart';
 import 'package:localsend_app/provider/tv_provider.dart';
 import 'package:localsend_app/util/notification_strings.dart';
 import 'package:localsend_isolates/isolate.dart';
 import 'package:localsend_isolates/model/device.dart';
 import 'package:localsend_isolates/model/device_info_result.dart';
 import 'package:localsend_isolates/model/dto/file_dto.dart';
+import 'package:localsend_isolates/model/file_status.dart';
 import 'package:localsend_isolates/model/file_type.dart';
 import 'package:localsend_isolates/model/session_status.dart';
 import 'package:localsend_isolates/util/transfer_notification.dart';
@@ -26,6 +35,40 @@ import 'package:mockito/mockito.dart';
 import 'package:refena_flutter/refena_flutter.dart';
 
 import '../../mocks.mocks.dart';
+
+class _ClosedServerTransport extends Fake implements ServerTransport {
+  final canceled = <String>[];
+  @override
+  void cancelReceive(String sessionId) {
+    canceled.add(sessionId);
+    throw StateError('synthetic closed connector');
+  }
+}
+
+class _PinnedCancel extends Fake implements PinnedPeerTransport {
+  final canceled = <String>[];
+  @override
+  Future<void> cancel(String id) async {
+    canceled.add(id);
+    throw StateError('synthetic offline peer');
+  }
+}
+
+class _PeerCancel extends Fake implements PeerTransport {
+  final pinned = _PinnedCancel();
+  final targets = <String>[];
+  @override
+  PinnedPeerTransport pinnedTo(Device target) {
+    targets.add(target.fingerprint);
+    return pinned;
+  }
+}
+
+class _Notifications extends Fake implements TransferNotifications {
+  final stopped = <String>[];
+  @override
+  void stop(String sessionId) => stopped.add(sessionId);
+}
 
 class _Sync extends Fake implements SyncState {}
 
@@ -142,7 +185,10 @@ void main() {
           return Future.value('/replacement');
         },
       );
-      addTearDown(receiver.closeSession);
+      addTearDown(() {
+        final id = state?.session?.sessionId;
+        if (id != null) receiver.closeSession(id);
+      });
 
       final a = receiver.onPrepareUpload(request('a'));
       await reached.future.timeout(const Duration(seconds: 1));
@@ -222,5 +268,62 @@ void main() {
     expect(presentation.prompts, hasLength(1));
     expect(presentation.destinationErrors, 1);
     expect(state?.session, isNull);
+  });
+  test('exact receive cancellation retires local A and notifies its peer even when the connector and peer are unavailable', () async {
+    final transport = _ClosedServerTransport();
+    final peer = _PeerCancel();
+    final notices = _Notifications();
+    final ref = RefenaContainer(
+      overrides: [
+        serverTransportProvider.overrideWithValue(transport),
+        httpProvider.overrideWithBuilder((_) => peer),
+        transferNotificationsProvider.overrideWithValue(notices),
+      ],
+    );
+    addTearDown(ref.disposeContainer);
+    final event = request('a');
+    final incoming = ReceiveSessionState(
+      sessionId: event.sessionId,
+      status: SessionStatus.sending,
+      sender: event.info,
+      senderAlias: 'a',
+      files: {
+        for (final entry in event.files.entries)
+          entry.key: ReceivingFile(
+            file: entry.value,
+            token: 'fixture',
+            desiredName: entry.value.fileName,
+            path: null,
+            savedToGallery: false,
+            errorMessage: null,
+          ),
+      },
+      startTime: null,
+      endTime: null,
+      destinationDirectory: 'fixture',
+      cacheDirectory: 'fixture-cache',
+      saveToGallery: false,
+      createdDirectories: {},
+    );
+    ServerState? state = ServerState(alias: 'fixture', port: 53317, https: true, session: incoming, web: null);
+    final workflow = bindIncomingReceiveWorkflow(
+      ref,
+      owner: ServerSessionStateOwner(readState: () => state, writeState: (next) => state = next),
+    );
+    final progress = ref.notifier(fileTransferProvider);
+    progress.setStatus(sessionId: 'a', fileId: 'same-file-id', status: FileStatus.sending);
+    progress.setStatus(sessionId: 'other', fileId: 'other-file', status: FileStatus.sending);
+    await workflow.cancelSession('stale');
+    workflow.closeSession('stale');
+    expect(state?.session, same(incoming));
+    expect(transport.canceled, isEmpty);
+    await workflow.cancelSession('a');
+    expect(state?.session, isNull);
+    expect(progress.getData().keys, ['other']);
+    expect(progress.getStatus(sessionId: 'other', fileId: 'other-file'), FileStatus.sending);
+    expect(notices.stopped, ['a']);
+    expect(transport.canceled, ['a']);
+    expect(peer.targets, ['a']);
+    expect(peer.pinned.canceled, ['a']);
   });
 }

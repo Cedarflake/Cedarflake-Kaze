@@ -619,3 +619,19 @@ stale async callback nor a previous sheet's detachment can consume or release
 a newer claim for the same draft. This does not change Android C promotion,
 the session/accepted criteria, the iOS foreground decision or the native
 reservation lifecycle.
+
+
+Standalone progress routes now bind both direction and exact session ID.
+Their files/status come from the same matching snapshot; an unrelated
+receive session never overrides an outgoing page. Confirmation captures
+the original identity and decision, rechecks it after the dialog, and can
+only cancel/close that session. An absent or incomplete progress map does
+not certify completion; automatic finish requires the exact successful
+terminal session and nonempty finished/skipped file state. Navigation
+retires only its own route. Prompt/options routes have presentation-only
+handles keyed by direction, session ID and role; replacing a waiting prompt
+or dismissing old receive options does not pop other sessions' routes.
+Incoming cancel/close also require the expected ID at the workflow owner;
+a failed transport cancel or reverse notification does not prevent the
+matching local notice/progress retirement. No cache or file cleanup policy
+is introduced.

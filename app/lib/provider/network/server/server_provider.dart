@@ -279,13 +279,13 @@ class ServerService extends Notifier<ServerState?> {
   }
 
   /// In addition to [closeSession], this method also cancels incoming requests.
-  void cancelSession() {
-    _receiveController.cancelSession();
+  void cancelSession(String sessionId) {
+    unawaited(_receiveController.cancelSession(sessionId));
   }
 
   /// Clears the session.
-  void closeSession() {
-    _receiveController.closeSession();
+  void closeSession(String sessionId) {
+    _receiveController.closeSession(sessionId);
   }
 
   /// Restarts the server with web download (the download API) enabled for [files].
@@ -481,7 +481,7 @@ ViewProvider<ReceivePageVm> _receivePrompt(String sessionId, String? message, bo
       if (ref.read(serverProvider)?.session?.sessionId == sessionId) ref.notifier(serverProvider).declineFileRequest(sessionId);
     },
     onClose: () {
-      if (ref.read(serverProvider)?.session?.sessionId == sessionId) ref.notifier(serverProvider).closeSession();
+      if (ref.read(serverProvider)?.session?.sessionId == sessionId) ref.notifier(serverProvider).closeSession(sessionId);
     },
   );
 });

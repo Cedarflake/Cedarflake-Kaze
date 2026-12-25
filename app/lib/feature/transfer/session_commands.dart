@@ -1,12 +1,38 @@
 import 'package:localsend_app/model/send_mode.dart';
 import 'package:localsend_app/model/state/send/send_session_state.dart';
+import 'package:localsend_app/model/state/server/receive_session_state.dart';
 import 'package:localsend_app/model/state/server/server_state.dart';
 import 'package:localsend_isolates/model/dto/file_dto.dart';
+import 'package:localsend_isolates/model/file_status.dart';
 import 'package:localsend_isolates/model/session_status.dart';
 
 bool canDismissSend(SendSessionState? send) => send != null && send.status != SessionStatus.waiting && send.status != SessionStatus.sending;
 
-typedef ProgressExitPlan = ({SessionStatus? status, bool keepSession});
+enum ProgressDirection { incoming, outgoing }
+
+typedef ProgressSessionRef = ({ProgressDirection direction, String sessionId});
+typedef ProgressExitPlan = ({ProgressSessionRef session, SessionStatus? status, bool keepSession});
+
+/// Select only the immutable route identity, never the current receive slot
+/// merely because it exists. The two directions can be live simultaneously.
+class ProgressSessionSnapshot {
+  const ProgressSessionSnapshot({this.receive, this.send});
+  final ReceiveSessionState? receive;
+  final SendSessionState? send;
+  SessionState? get state => receive ?? send;
+  List<FileDto> get files => receive?.files.values.map((f) => f.file).toList() ?? send?.files.values.map((f) => f.file).toList() ?? const [];
+}
+
+ProgressSessionSnapshot selectProgressSession(ProgressSessionRef session, ServerState? server, Map<String, SendSessionState> sends) {
+  if (session.direction == ProgressDirection.incoming) {
+    final receive = server?.session;
+    return ProgressSessionSnapshot(receive: receive?.sessionId == session.sessionId ? receive : null);
+  }
+  final send = sends[session.sessionId];
+  return ProgressSessionSnapshot(send: send?.sessionId == session.sessionId ? send : null);
+}
+
+bool _active(SessionStatus? status) => status == SessionStatus.waiting || status == SessionStatus.sending;
 
 /// Named application commands and read-only presentation decisions. Native
 /// transfer/state owners remain authoritative, and an exact session/status
@@ -26,49 +52,61 @@ class TransferSessionCommands {
 
   final ServerState? Function() _serverState;
   final Map<String, SendSessionState> Function() _sendStates;
-  final void Function() _cancelIncoming;
-  final void Function() _closeIncoming;
+  final void Function(String sessionId) _cancelIncoming;
+  final void Function(String sessionId) _closeIncoming;
   final void Function(String sessionId) _cancelOutgoing;
   final void Function(String sessionId) _closeOutgoing;
   final void Function(String sessionId, bool background) _setBackground;
   final Future<void> Function(SendMode mode) _changeSendMode;
   final void Function() _clearAllOutgoing;
 
-  bool get showingWebUpload => _serverState()?.webUpload == true;
+  ProgressSessionSnapshot progressSession(ProgressSessionRef session) => selectProgressSession(session, _serverState(), _sendStates());
 
-  /// Legacy progress route precedence is intentionally captured here:
-  /// any live receive session wins over the requested outgoing route.
-  /// R1's stale-route identity correction remains a separate functional fix;
-  /// this structural extraction does not silently change that policy.
-  List<FileDto> legacyProgressFiles(String requestedSessionId) {
-    final receive = _serverState()?.session;
-    if (receive != null) return receive.files.values.map((f) => f.file).toList();
-    return _sendStates()[requestedSessionId]?.files.values.map((f) => f.file).toList() ?? [];
+  ProgressExitPlan progressExitPlan(ProgressSessionRef session, {required bool closeSession}) {
+    final status = progressSession(session).state?.status;
+    return (
+      session: session,
+      status: status,
+      keepSession: !closeSession && (status == SessionStatus.sending || status == SessionStatus.finishedWithErrors),
+    );
   }
 
-  ProgressExitPlan legacyProgressExitPlan(String requestedSessionId, {required bool closeSession}) {
-    final status = _serverState()?.session?.status ?? _sendStates()[requestedSessionId]?.status;
-    return (status: status, keepSession: !closeSession && (status == SessionStatus.sending || status == SessionStatus.finishedWithErrors));
-  }
-
-  /// Called after the presentation confirms the legacy progress-route plan.
-  /// Keep its existing re-read of receive priority for the R1 follow-up.
-  void applyLegacyProgressExit(String requestedSessionId) {
-    final receive = _serverState()?.session;
-    final send = _sendStates()[requestedSessionId];
-    if (receive != null) {
-      if (receive.status == SessionStatus.sending) {
-        _cancelIncoming();
+  /// A successful exit may simply retire a disappeared route. It never
+  /// substitutes the new receive slot, nor cancels a newly active retry when
+  /// a non-active result was displayed and no cancellation was confirmed.
+  bool applyProgressExit(ProgressExitPlan plan) {
+    if (plan.keepSession || plan.status == null) return true;
+    final status = progressSession(plan.session).state?.status;
+    if (status == null) return true;
+    if (_active(status) && !_active(plan.status)) return false;
+    final id = plan.session.sessionId;
+    if (plan.session.direction == ProgressDirection.incoming) {
+      if (_active(status)) {
+        _cancelIncoming(id);
       } else {
-        _closeIncoming();
+        _closeIncoming(id);
       }
-    } else if (send != null) {
-      if (send.status == SessionStatus.sending) {
-        _cancelOutgoing(requestedSessionId);
+    } else {
+      if (_active(status)) {
+        _cancelOutgoing(id);
       } else {
-        _closeOutgoing(requestedSessionId);
+        _closeOutgoing(id);
       }
     }
+    return true;
+  }
+
+  /// An empty or incomplete progress map is not a success indication. The
+  /// matching semantic session must also have reached successful terminal.
+  bool canAutoFinishProgress(ProgressSessionRef session, FileStatus Function(String fileId) statusForFile) {
+    final snapshot = progressSession(session);
+    if (snapshot.state?.status != SessionStatus.finished) return false;
+    final files = snapshot.files;
+    return files.isNotEmpty &&
+        files.every((file) {
+          final status = statusForFile(file.id);
+          return status == FileStatus.finished || status == FileStatus.skipped;
+        });
   }
 
   void cancelOutgoing(String id) => _cancelOutgoing(id);
@@ -90,9 +128,9 @@ class TransferSessionCommands {
       final current = _serverState()?.session;
       if (current?.sessionId != sessionId || current?.status != status) return;
       if (active) {
-        _cancelIncoming();
+        _cancelIncoming(sessionId);
       } else {
-        _closeIncoming();
+        _closeIncoming(sessionId);
       }
     } else {
       final current = _sendStates()[sessionId];
@@ -109,7 +147,7 @@ class TransferSessionCommands {
   void autoFinish(String sessionId, {required bool incoming}) {
     if (incoming) {
       final current = _serverState()?.session;
-      if (current?.sessionId == sessionId && current?.status == SessionStatus.finished) _closeIncoming();
+      if (current?.sessionId == sessionId && current?.status == SessionStatus.finished) _closeIncoming(sessionId);
     } else if (_sendStates()[sessionId]?.status == SessionStatus.finished) {
       _closeOutgoing(sessionId);
     }

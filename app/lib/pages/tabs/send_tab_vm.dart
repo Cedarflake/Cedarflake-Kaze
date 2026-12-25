@@ -1,6 +1,7 @@
 // Modified by Cedarflake for Kaze: keep link sharing within the transfer workspace.
 
 import 'package:collection/collection.dart';
+import 'package:localsend_app/feature/transfer/session_commands.dart';
 import 'package:localsend_app/gen/strings.g.dart';
 import 'package:localsend_app/model/cross_file.dart';
 import 'package:localsend_app/model/persistence/favorite_device.dart';
@@ -22,6 +23,7 @@ import 'package:localsend_app/provider/transfer_session_commands_provider.dart';
 import 'package:localsend_app/provider/workspace_provider.dart';
 import 'package:localsend_app/util/native/platform_check.dart';
 import 'package:localsend_app/util/ui/snackbar.dart';
+import 'package:localsend_app/util/ui/transfer_prompt_routes.dart';
 import 'package:localsend_app/util/ui/workspace_presentation.dart';
 import 'package:localsend_app/widget/animations/kaze_motion.dart';
 import 'package:localsend_app/widget/dialogs/add_file_dialog.dart';
@@ -228,10 +230,15 @@ final sendTabVmProvider = ViewProvider((ref) {
         }
         if (session.status == SessionStatus.waiting) {
           ref.read(transferSessionCommandsProvider).setProgressRouteBackground(session.sessionId, false);
-          await context.push(
-            () => SendPage(showAppBar: true, closeSessionOnClose: false, sessionId: session.sessionId),
-            transition: RouterinoTransition.fade(),
-          );
+          await ref
+              .read(transferPromptRoutesProvider)
+              .push(
+                context,
+                (direction: ProgressDirection.outgoing, sessionId: session.sessionId),
+                TransferPromptRole.waiting,
+                () => SendPage(showAppBar: true, closeSessionOnClose: false, sessionId: session.sessionId),
+                transition: RouterinoTransition.fade(),
+              );
           // Only restore background mode if the user actually backed out.
           // When the receiver accepts, the provider replaces this page with the ProgressPage,
           // which also resolves this future; the ProgressPage then owns the background flag.
@@ -241,7 +248,9 @@ final sendTabVmProvider = ViewProvider((ref) {
           return;
         } else if (session.status == SessionStatus.sending || session.status == SessionStatus.finishedWithErrors) {
           ref.read(transferSessionCommandsProvider).setProgressRouteBackground(session.sessionId, false);
-          await context.push(() => ProgressPage(showAppBar: true, closeSessionOnClose: false, sessionId: session.sessionId));
+          await context.push(
+            () => ProgressPage(showAppBar: true, closeSessionOnClose: false, sessionId: session.sessionId, direction: ProgressDirection.outgoing),
+          );
           ref.read(transferSessionCommandsProvider).setProgressRouteBackground(session.sessionId, true);
           return;
         }
