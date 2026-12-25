@@ -1,6 +1,5 @@
 // Modified by Cedarflake for Kaze: retain complete receive batches.
 import 'dart:async';
-import 'dart:convert';
 
 import 'package:collection/collection.dart';
 import 'package:localsend_app/model/persistence/receive_history_entry.dart';
@@ -61,41 +60,6 @@ class CurrentReceiveBatch extends Notifier<List<ReceiveHistoryEntry>> {
 final receiveHistoryProvider = ReduxProvider<ReceiveHistoryService, List<ReceiveHistoryEntry>>((ref) {
   return ReceiveHistoryService(ref.read(persistenceProvider), ref.notifier(currentReceiveBatchProvider));
 });
-
-/// An inline message has already arrived in the prepare payload: bind its
-/// immutable receipt to a local batch before any slow persistence, so a
-/// previous file's late publication cannot take over the current preview.
-/// History failure is separate from actually receiving/displaying the text.
-Future<void> recordInlineReceivedMessage(
-  Ref ref, {
-  required String sessionId,
-  required String message,
-  required String senderAlias,
-}) async {
-  final localBatchId = const Uuid().v4();
-  ref.notifier(currentReceiveBatchProvider).beginSession(sessionId: sessionId, localBatchId: localBatchId);
-  try {
-    await ref
-        .redux(receiveHistoryProvider)
-        .dispatchAsync(
-          AddHistoryEntryAction(
-            sessionId: sessionId,
-            localBatchId: localBatchId,
-            entryId: const Uuid().v4(),
-            fileName: message,
-            fileType: FileType.text,
-            path: null,
-            savedToGallery: false,
-            isMessage: true,
-            fileSize: utf8.encode(message).length,
-            senderAlias: senderAlias,
-            timestamp: DateTime.now().toUtc(),
-          ),
-        );
-  } catch (e, st) {
-    _logger.warning('Received inline message could not be saved to history', e, st);
-  }
-}
 
 class ReceiveHistoryService extends ReduxNotifier<List<ReceiveHistoryEntry>> {
   final PersistenceService _persistence;

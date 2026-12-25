@@ -1,0 +1,192 @@
+import 'dart:async';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:localsend_app/model/state/send/send_session_state.dart';
+import 'package:localsend_app/model/state/send/sending_file.dart';
+import 'package:localsend_app/model/state/server/receive_session_state.dart';
+import 'package:localsend_app/model/state/server/receiving_file.dart';
+import 'package:localsend_app/provider/file_transfer_provider.dart';
+import 'package:localsend_app/provider/persistence_provider.dart';
+import 'package:localsend_app/provider/receive_history_provider.dart';
+import 'package:localsend_app/service/transfer/transfer_history_recorder.dart';
+import 'package:localsend_app/service/transfer/transfer_progress_reporter.dart';
+import 'package:localsend_isolates/isolate.dart';
+import 'package:localsend_isolates/model/device.dart';
+import 'package:localsend_isolates/model/dto/file_dto.dart';
+import 'package:localsend_isolates/model/file_status.dart';
+import 'package:localsend_isolates/model/file_type.dart';
+import 'package:localsend_isolates/model/session_status.dart';
+import 'package:mockito/mockito.dart';
+import 'package:refena_flutter/refena_flutter.dart';
+
+import '../../mocks.mocks.dart';
+
+void main() {
+  test('send progress counts only accepted files, rounds per file and ignores another session', () {
+    final ref = RefenaContainer();
+    addTearDown(ref.disposeContainer);
+    final progress = ref.read(fileTransferProvider);
+    final session = sendSession({
+      'a': sending(file('a', 3)),
+      'b': sending(file('b', 10)),
+      'skip': sending(file('skip', 1000)),
+      'queue': sending(file('queue', 7)),
+      'zero': sending(file('zero', 0)),
+    });
+    progress.setStatus(sessionId: session.sessionId, fileId: 'skip', status: FileStatus.skipped);
+    progress.setProgress(sessionId: session.sessionId, fileId: 'skip', progress: 1);
+    progress.setProgress(sessionId: session.sessionId, fileId: 'a', progress: 0.5);
+    progress.setProgress(sessionId: session.sessionId, fileId: 'b', progress: 0.26);
+    progress.setProgress(sessionId: 'another-session', fileId: 'queue', progress: 1);
+    expect(measureSendProgress(session, progress), (currentBytes: 5, totalBytes: 20));
+    expect(measureSendProgress(sendSession({}), progress), (currentBytes: 0, totalBytes: 0));
+  });
+
+  test('receive progress uses accepted desired names rather than send status and rounds per file', () {
+    final ref = RefenaContainer();
+    addTearDown(ref.disposeContainer);
+    final progress = ref.read(fileTransferProvider);
+    final session = receiveSession({
+      'a': receiving(file('a', 3), desiredName: 'renamed-a'),
+      'b': receiving(file('b', 10), desiredName: 'b'),
+      'skip': receiving(file('skip', 1000)),
+      'zero': receiving(file('zero', 0), desiredName: 'empty'),
+    });
+    progress.setStatus(sessionId: session.sessionId, fileId: 'a', status: FileStatus.skipped);
+    progress.setProgress(sessionId: session.sessionId, fileId: 'a', progress: 0.5);
+    progress.setProgress(sessionId: session.sessionId, fileId: 'b', progress: 0.26);
+    progress.setProgress(sessionId: session.sessionId, fileId: 'skip', progress: 1);
+    expect(measureReceiveProgress(session, progress), (currentBytes: 5, totalBytes: 13));
+    expect(measureReceiveProgress(receiveSession({'skip': receiving(file('skip', 1000))}), progress), (currentBytes: 0, totalBytes: 0));
+  });
+
+  test('outgoing history captures exact terminal file statuses before live session retirement', () async {
+    final persistence = MockPersistenceService();
+    when(persistence.getReceiveHistory()).thenReturn([]);
+    when(persistence.isSaveToHistory()).thenReturn(true);
+    final write = Completer<void>();
+    when(persistence.setReceiveHistory(any)).thenAnswer((_) => write.future);
+    final ref = RefenaContainer(overrides: [persistenceProvider.overrideWithValue(persistence)]);
+    addTearDown(ref.disposeContainer);
+    final session = sendSession({
+      'a': sending(file('a', 3)),
+      'b': sending(file('b', 10, preview: 'hello')),
+    }, status: SessionStatus.canceledByReceiver);
+    final progress = ref.read(fileTransferProvider);
+    progress.setStatus(sessionId: session.sessionId, fileId: 'a', status: FileStatus.finished);
+    progress.setStatus(sessionId: session.sessionId, fileId: 'b', status: FileStatus.canceled);
+    final recording = recordOutgoingHistory(ref, session);
+    progress.removeSession(session.sessionId);
+    write.complete();
+    await recording;
+    final entries = ref.read(receiveHistoryProvider);
+    expect(entries.map((entry) => entry.batchId).toSet(), {session.sessionId});
+    expect(entries.map((entry) => entry.outgoingStatus).toSet(), {SessionStatus.canceledByReceiver.name});
+    expect(entries.singleWhere((entry) => entry.id == 'a').outgoingFileStatus, FileStatus.finished.name);
+    final message = entries.singleWhere((entry) => entry.id == 'b');
+    expect(message.outgoingFileStatus, FileStatus.canceled.name);
+    expect(message.isMessage, true);
+    expect(message.fileName, 'hello');
+    expect(message.path, null);
+    expect(message.timestamp, DateTime.fromMillisecondsSinceEpoch(session.endTime!, isUtc: true));
+    expect(ref.read(currentReceiveBatchProvider), isEmpty);
+    await recordOutgoingHistory(ref, sendSession({'a': sending(file('a', 3))}, status: SessionStatus.sending));
+    verify(persistence.setReceiveHistory(any)).called(1);
+  });
+
+  test('receipt snapshot admits only successful publication and can replay exact batch idempotently', () async {
+    final persistence = MockPersistenceService();
+    when(persistence.getReceiveHistory()).thenReturn([]);
+    when(persistence.isSaveToHistory()).thenReturn(true);
+    final ref = RefenaContainer(overrides: [persistenceProvider.overrideWithValue(persistence)]);
+    addTearDown(ref.disposeContainer);
+    final receipt = HttpServerPublicationReceipt(
+      localBatchId: 'owned-batch',
+      senderAlias: 'remote',
+      fileName: 'published',
+      fileType: FileType.other,
+      fileSize: 3,
+      timestamp: DateTime.utc(2026),
+    );
+    HttpServerFileUploadResultEvent event({String? error, bool canceled = false, bool includeReceipt = true}) => HttpServerFileUploadResultEvent(
+      sessionId: 'old-session',
+      fileId: 'same-file-id',
+      path: '/published',
+      savedToGallery: false,
+      error: error,
+      receipt: includeReceipt ? receipt : null,
+      cancelled: canceled,
+    );
+    expect(ReceivedFileHistory.fromReceipt(event(error: 'failed')), isNull);
+    expect(ReceivedFileHistory.fromReceipt(event(canceled: true)), isNull);
+    expect(ReceivedFileHistory.fromReceipt(event(includeReceipt: false)), isNull);
+    final captured = ReceivedFileHistory.fromReceipt(event())!;
+    ref.notifier(currentReceiveBatchProvider).beginSession(sessionId: 'new-session', localBatchId: 'new-batch');
+    await captured.record(ref);
+    await captured.record(ref);
+    final entry = ref.read(receiveHistoryProvider).single;
+    expect(entry.batchId, 'owned-batch');
+    expect(entry.id, 'same-file-id');
+    expect(entry.path, '/published');
+    expect(entry.timestamp, receipt.timestamp);
+    expect(ref.read(currentReceiveBatchProvider), isEmpty);
+    verify(persistence.setReceiveHistory(any)).called(1);
+  });
+}
+
+FileDto file(String id, int size, {String? preview}) => FileDto(
+  id: id,
+  fileName: id,
+  size: size,
+  fileType: preview == null ? FileType.other : FileType.text,
+  hash: null,
+  preview: preview,
+  metadata: null,
+);
+
+SendingFile sending(FileDto file) => SendingFile(
+  file: file,
+  token: null,
+  thumbnail: null,
+  asset: null,
+  path: null,
+  bytes: null,
+  errorMessage: null,
+);
+
+ReceivingFile receiving(FileDto file, {String? desiredName}) => ReceivingFile(
+  file: file,
+  token: null,
+  desiredName: desiredName,
+  path: null,
+  savedToGallery: false,
+  errorMessage: null,
+);
+
+SendSessionState sendSession(Map<String, SendingFile> files, {SessionStatus status = SessionStatus.sending}) => SendSessionState(
+  sessionId: 'send-session',
+  remoteSessionId: 'remote',
+  background: false,
+  status: status,
+  target: Device.empty,
+  files: files,
+  hashedFileCount: 0,
+  startTime: 100,
+  endTime: 200,
+  sendingTasks: null,
+  errorMessage: null,
+);
+
+ReceiveSessionState receiveSession(Map<String, ReceivingFile> files) => ReceiveSessionState(
+  sessionId: 'receive-session',
+  status: SessionStatus.sending,
+  sender: Device.empty,
+  senderAlias: 'sender',
+  files: files,
+  startTime: 100,
+  endTime: 200,
+  destinationDirectory: '/fixture',
+  cacheDirectory: '/cache',
+  saveToGallery: false,
+  createdDirectories: {},
+);

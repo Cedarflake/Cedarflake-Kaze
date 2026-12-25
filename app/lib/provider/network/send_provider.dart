@@ -4,18 +4,18 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:localsend_app/feature/transfer/transfer_presentation.dart';
 import 'package:localsend_app/model/cross_file.dart';
-import 'package:localsend_app/model/persistence/receive_history_entry.dart';
 import 'package:localsend_app/model/send_mode.dart';
 import 'package:localsend_app/model/state/send/send_session_state.dart';
 import 'package:localsend_app/model/state/send/sending_file.dart';
 import 'package:localsend_app/provider/device_info_provider.dart';
 import 'package:localsend_app/provider/file_transfer_provider.dart';
 import 'package:localsend_app/provider/http_provider.dart';
-import 'package:localsend_app/provider/receive_history_provider.dart';
 import 'package:localsend_app/provider/selection/desktop_recipient_provider.dart';
 import 'package:localsend_app/provider/selection/selected_sending_files_provider.dart';
 import 'package:localsend_app/provider/settings_provider.dart';
 import 'package:localsend_app/provider/tv_provider.dart';
+import 'package:localsend_app/service/transfer/transfer_history_recorder.dart';
+import 'package:localsend_app/service/transfer/transfer_progress_reporter.dart';
 import 'package:localsend_app/util/message_preview.dart';
 import 'package:localsend_app/util/native/platform_check.dart';
 import 'package:localsend_app/util/upload_watchdog.dart';
@@ -519,41 +519,6 @@ class SendNotifier extends Notifier<Map<String, SendSessionState>> {
     }
   }
 
-  /// Reports the total session progress to the foreground service notification,
-  /// so that it stays up to date while the app is minimized.
-  void _updateForegroundServiceProgress(String sessionId) {
-    if (!TransferNotification.shouldUpdate) {
-      // Checked before the sum below because progress events arrive several times per second per file.
-      return;
-    }
-
-    final session = state[sessionId];
-    if (session == null) {
-      return;
-    }
-
-    final transferNotifier = ref.read(fileTransferProvider);
-    int currentBytes = 0;
-    int totalBytes = 0;
-    for (final sendingFile in session.files.values) {
-      if (transferNotifier.getStatus(sessionId: sessionId, fileId: sendingFile.file.id) == FileStatus.skipped) {
-        // not accepted by the receiver
-        continue;
-      }
-      final size = sendingFile.file.size;
-      totalBytes += size;
-      currentBytes += (transferNotifier.getProgress(sessionId: sessionId, fileId: sendingFile.file.id) * size).round();
-    }
-
-    TransferNotification.update(
-      sessionId: sessionId,
-      currentBytes: currentBytes,
-      totalBytes: totalBytes,
-      startTime: session.startTime,
-      endTime: session.endTime,
-    );
-  }
-
   Future<bool> _sendLoop(String sessionId, Map<String, SendingFile> files) async {
     state = state.updateSession(
       sessionId: sessionId,
@@ -761,7 +726,7 @@ class SendNotifier extends Notifier<Map<String, SendSessionState>> {
                   fileId: event.fileId,
                   progress: event.progress,
                 );
-            _updateForegroundServiceProgress(sessionId);
+            reportSendProgress(ref, state[sessionId]);
           case HttpUploadFileFinishedEvent():
             // set progress to 100% when successfully finished
             ref
@@ -771,7 +736,7 @@ class SendNotifier extends Notifier<Map<String, SendSessionState>> {
                   fileId: event.fileId,
                   progress: 1,
                 );
-            _updateForegroundServiceProgress(sessionId);
+            reportSendProgress(ref, state[sessionId]);
             ref.notifier(fileTransferProvider).setStatus(sessionId: sessionId, fileId: event.fileId, status: FileStatus.finished);
           case HttpUploadReceiverCanceledEvent():
             _logger.info('Receiver cancelled the active upload through its HTTP response.');
@@ -940,34 +905,6 @@ class SendNotifier extends Notifier<Map<String, SendSessionState>> {
     }
   }
 
-  Future<void> _recordHistory(SendSessionState session) async {
-    if (session.status == SessionStatus.waiting || session.status == SessionStatus.sending) return;
-    try {
-      final progress = ref.read(fileTransferProvider);
-      final timestamp = DateTime.fromMillisecondsSinceEpoch(session.endTime ?? DateTime.now().millisecondsSinceEpoch, isUtc: true);
-      final entries = [
-        for (final sending in session.files.values)
-          ReceiveHistoryEntry(
-            id: sending.file.id,
-            batchId: session.sessionId,
-            outgoingStatus: session.status.name,
-            outgoingFileStatus: progress.getStatus(sessionId: session.sessionId, fileId: sending.file.id).name,
-            fileName: sending.file.preview ?? sending.file.fileName,
-            fileType: sending.file.fileType,
-            path: null,
-            savedToGallery: false,
-            isMessage: sending.file.fileType == FileType.text && sending.file.preview != null,
-            fileSize: sending.file.size,
-            senderAlias: session.target.alias,
-            timestamp: timestamp,
-          ),
-      ];
-      await ref.redux(receiveHistoryProvider).dispatchAsync(AddOutgoingHistoryBatchAction(entries));
-    } catch (e, st) {
-      _logger.warning('Could not save outgoing transfer history', e, st);
-    }
-  }
-
   void _cancelRunningRequests(SendSessionState state) {
     _hashCancelTokens.remove(state.sessionId)?.cancel();
     _prepareUploadCancelTokens.remove(state.sessionId)?.cancel();
@@ -991,7 +928,7 @@ class SendNotifier extends Notifier<Map<String, SendSessionState>> {
     TransferNotification.stop(sessionId);
     _hashCancelTokens.remove(sessionId)?.cancel();
     _prepareUploadCancelTokens.remove(sessionId)?.cancel();
-    unawaited(_recordHistory(sessionState));
+    unawaited(recordOutgoingHistory(ref, sessionState));
     state = state.removeSession(ref, sessionId);
     final draft = _drafts.remove(sessionId);
     if (!sessionState.background &&

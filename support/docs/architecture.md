@@ -86,6 +86,15 @@ mappers mirror their sources; never hand-edit them to relocate an API.
   the page does not classify files or enumerate directories. Host diagnostics
   and command execution are called through native adapters; the presentation
   still displays the user's chosen troubleshoot operation before running it.
+- [Transfer history recording](../../app/lib/service/transfer/transfer_history_recorder.dart)
+  captures the immutable received publication or outgoing terminal file statuses,
+  before a newer session can replace the active state. The history Redux owner
+  retains exact receipt keys, serialized updates, bounded retry and the latest
+  accepted receive preview. The recorder logs failure independently of transfer
+  completion. [Notification progress reporting](../../app/lib/service/transfer/transfer_progress_reporter.dart)
+  measures accepted file bytes from the existing per-file progress state; the
+  isolate [notification service](../../packages/localsend_isolates/lib/util/transfer_notification.dart)
+  alone owns foreground-service registration, aggregation and lifetime.
 - [PersistenceService](../../app/lib/service/persistence/persistence_service.dart)
   owns the preference store, keys, migrations, serialization and initialization.
   The Refena [binding](../../app/lib/provider/persistence_provider.dart) injects

@@ -22,6 +22,8 @@ import 'package:localsend_app/provider/security_provider.dart';
 import 'package:localsend_app/provider/selection/selected_receiving_files_provider.dart';
 import 'package:localsend_app/provider/settings_provider.dart';
 import 'package:localsend_app/provider/tv_provider.dart';
+import 'package:localsend_app/service/transfer/transfer_history_recorder.dart';
+import 'package:localsend_app/service/transfer/transfer_progress_reporter.dart';
 import 'package:localsend_app/util/native/directories.dart';
 import 'package:localsend_app/util/native/platform_check.dart';
 import 'package:localsend_app/util/native/storage_permission.dart';
@@ -311,61 +313,12 @@ class ReceiveController {
           progress: event.progress,
         );
 
-    _updateForegroundServiceProgress(receiveState);
-  }
-
-  /// Reports the total session progress to the foreground service notification,
-  /// so that it stays up to date while the app is minimized.
-  void _updateForegroundServiceProgress(ReceiveSessionState session) {
-    if (!TransferNotification.shouldUpdate) {
-      // Checked before the sum below because progress events arrive several times per second per file.
-      return;
-    }
-
-    final transferNotifier = server.ref.read(fileTransferProvider);
-    int currentBytes = 0;
-    int totalBytes = 0;
-    for (final receivingFile in session.files.values) {
-      if (receivingFile.desiredName == null) {
-        // not accepted by the user
-        continue;
-      }
-      final size = receivingFile.file.size;
-      totalBytes += size;
-      currentBytes += (transferNotifier.getProgress(sessionId: session.sessionId, fileId: receivingFile.file.id) * size).round();
-    }
-
-    TransferNotification.update(
-      sessionId: session.sessionId,
-      currentBytes: currentBytes,
-      totalBytes: totalBytes,
-      startTime: session.startTime,
-      endTime: session.endTime,
-    );
+    reportReceiveProgress(server.ref, receiveState);
   }
 
   /// A file has been received completely (or failed) by the server isolate.
   Future<void> onFileUploadResult(HttpServerFileUploadResultEvent event) async {
-    // Build history from the immutable actual-publication receipt, not from
-    // the currently visible session. A newer batch can replace this one
-    // before the event is processed, without losing the received file.
-    AddHistoryEntryAction? history;
-    final receipt = event.receipt;
-    if (receipt != null && event.error == null && !event.cancelled) {
-      history = AddHistoryEntryAction(
-        sessionId: event.sessionId,
-        localBatchId: receipt.localBatchId,
-        entryId: event.fileId,
-        fileName: receipt.fileName,
-        fileType: receipt.fileType,
-        path: event.path,
-        savedToGallery: event.savedToGallery,
-        isMessage: false,
-        fileSize: receipt.fileSize,
-        senderAlias: receipt.senderAlias,
-        timestamp: receipt.timestamp,
-      );
-    }
+    var history = ReceivedFileHistory.fromReceipt(event);
 
     try {
       final receiveState = server.getStateOrNull()?.session;
@@ -406,18 +359,7 @@ class ReceiveController {
         );
 
         // Compatibility for synthetic/legacy events without the new receipt.
-        history ??= AddHistoryEntryAction(
-          sessionId: event.sessionId,
-          entryId: fileId,
-          fileName: fileName,
-          fileType: fileType,
-          path: filePath,
-          savedToGallery: event.savedToGallery,
-          isMessage: false,
-          fileSize: receivingFile.file.size,
-          senderAlias: receiveState.senderAlias,
-          timestamp: DateTime.now().toUtc(),
-        );
+        history ??= ReceivedFileHistory.fromAcceptedLegacyEvent(event, receiveState, receivingFile);
       } else {
         server.ref.notifier(fileTransferProvider).setStatus(sessionId: event.sessionId, fileId: fileId, status: FileStatus.failed);
         server.setState(
@@ -445,7 +387,7 @@ class ReceiveController {
         return;
       }
 
-      _updateForegroundServiceProgress(session);
+      reportReceiveProgress(server.ref, session);
 
       final statuses = server.ref.read(fileTransferProvider).getStatuses(session.sessionId);
       if (allowedStates.contains(session.status) && statuses.isFinishedOrError && !statuses.contains(FileStatus.canceled)) {
@@ -500,13 +442,7 @@ class ReceiveController {
       // No UI mutation after awaiting persistence: another session may start
       // during a DB write. Failure to persist cannot undo a real publication
       // or cause a false failed transfer.
-      if (history != null) {
-        try {
-          await server.ref.redux(receiveHistoryProvider).dispatchAsync(history);
-        } catch (e, st) {
-          _logger.warning('Published file could not be saved to history', e, st);
-        }
-      }
+      if (history != null) await history.record(server.ref);
     }
   }
 
