@@ -27,6 +27,100 @@ separately. The [Cargo workspace](../../Cargo.toml) shares the lockfile, target 
 root profiles across core, the plugin, CLI and server. Cargokit builds the plugin in a separate
 target directory for Flutter builds.
 
+## Dependency direction and responsibilities
+
+Choose a module by the responsibility it owns, not the screen from which it
+was first called. An abstraction owns its rules and exposes an operation; a
+caller supplies the necessary arguments and consumes the result. Moving a
+method behind a forwarding wrapper that still requires a page, a raw path
+and a transport token does not establish a boundary.
+
+| Layer | Location / owner | May depend on |
+| --- | --- | --- |
+| Presentation | `app/lib/pages/`, `app/lib/widget/` | State, application actions, and presentation effects; page-local layout, focus, navigation and user input |
+| Application / feature orchestration | `app/lib/provider/`, feature-specific use cases | Domain models, service contracts, immutable inputs and explicit effects; one owner of state and cancellation |
+| Application services | `app/lib/service/` for extracted services, existing host adapters in `app/lib/util/native/` | Models, storage, network and host adapters; not concrete pages, widgets or navigation contexts |
+| Domain state and contracts | `app/lib/model/`, isolate DTOs, protocol model crates | Value types, IDs, policies and result types; not presentation or platform I/O |
+| Isolate dispatch | `packages/localsend_isolates/lib/src/isolate/{parent,child}/` | Typed DTOs, task services and the child lifetime coordinator |
+| Task services | `packages/localsend_isolates/lib/src/task/`, shared utility adapters | Native bridge, storage and protocol APIs; no UI or isolate task/event dispatcher |
+| Native protocol and platform implementation | `packages/core/`, plugin Rust API, Android/iOS/desktop hosts | Protocol state, validated file targets and platform primitives; never Flutter presentation |
+
+Keep a stable composition point that injects services and effects rather than
+having lower layers import concrete pages. Refena providers may orchestrate
+multiple services and own UI-visible state; that is not a reason to move
+their state into a second controller. Presentation can select a destination,
+invoke a picker, render a thumbnail or ask the host to open a file. It must
+not synchronously enumerate directories, write receive data, construct
+transport requests, decide an upload grant or directly persist history.
+Keep presentation prompts and routing in an effect adapter; a service returns
+a typed result or requests an explicit decision, not a route or a snackbar.
+
+Do not introduce an interface for every pure utility. Keep pure value
+transformations near their models and physical file ownership, validation
+and deletion together. Introduce a service boundary where the caller should
+not know a platform API, protocol details, persistence or resource lifetime.
+Use stable public imports for consumers, narrow internal imports in
+implementation, and avoid circular dependencies. Generated bindings and
+mappers mirror their sources; never hand-edit them to relocate an API.
+
+### Transfer boundaries
+
+- The [HTTP isolate contract](../../packages/localsend_isolates/lib/src/isolate/dto/http_server_contract.dart)
+  contains only commands, events and immutable receipt metadata. Parent actions
+  consume the contract without importing the child execution entry point.
+- The [server isolate](../../packages/localsend_isolates/lib/src/isolate/child/server_isolate.dart)
+  binds the native listener, dispatches tasks and maps events. Its
+  [receive coordinator](../../packages/localsend_isolates/lib/src/isolate/child/server/receive_session_coordinator.dart)
+  owns the accepted receive configuration, per-file queues, outstanding
+  retirements and platform permits. It calls the HTTP service and storage
+  services but is not itself a file system or storage provider.
+- Under [receive storage](../../packages/localsend_isolates/lib/src/task/server/storage/),
+  `receive_name_policy.dart` validates peer-controlled components,
+  `receive_path_policy.dart` resolves directory containment and provider
+  locations, `file_save_target.dart` owns exclusive targets and their proof,
+  reopening, local publication and cleanup. `file_save_queue.dart` owns
+  sequential attempts and retirement; `platform_publication_limiter.dart`
+  bounds outstanding platform work. `file_publisher.dart` invokes the appropriate
+  platform publication and returns the actual result, including a path after
+  partial post-processing failure. The old `file_saver.dart` is only a
+  compatibility export, not another implementation. Only an owned target
+  can authorize cleanup; no caller can create an owned proof from a raw path.
+- The HTTP route handlers validate the wire request and produce its response.
+  Keep session claims, exact attempt transitions, cancellation, publication
+  grant, acknowledgement, idle expiry and terminal events in the session
+  runtime. The Rust native writer releases and validates its target before a
+  publication grant. HTTP success must follow the actual publication
+  acknowledgement when the caller publishes asynchronously. History observes
+  an immutable receipt; its failure cannot undo a verified publication.
+- Android's engine/activity lifecycle, share and picker workflow, SAF proof and
+  storage adapters are different responsibilities. A channel dispatcher should
+  decode the call and delegate to the appropriate adapter. Native callbacks
+  and writable descriptors have one owner. Keep the narrow Windows runner and
+  platform capability helpers separate from Flutter's UI layout.
+
+### Migration and verification
+
+Review actual dependencies before moving a responsibility. Existing direct
+page imports from receive/send providers, raw network calls in favorite
+dialogs, direct device-log requests in a detail page, and synchronous dropped
+directory inspection are migration targets, not precedents for new code.
+The communication contract and storage split must precede integration of a
+persistent crash journal; journal recovery must use exactly the same target
+ownership model. Split the v2 receive runtime from HTTP ingress/response
+mapping next; then separate application effect routing, history and
+notifications from send/receive state, moving direct UI I/O behind use cases.
+Inspect the host adapters, discovery, WebRTC, CLI and signaling service
+against the same rule; preserve already coherent boundaries rather than
+rewriting them only to change directory names.
+
+Migrate a complete responsibility at a time. Preserve external protocol,
+public actions, user-visible state, settings, and the exact cancellation and
+publication ordering. Keep one state owner and one implementation of each
+storage policy. Verify the affected callers, actual native loopback and
+failure paths before another migration. The final emulator/desktop transfer
+and restart checks are distinct from unit, widget, native loopback and static
+checks. Device-specific behavior that was not exercised remains unverified.
+
 ## App and host
 
 - [preInit](../../app/lib/config/init.dart) sets up logging, Rust, persistence, translations,
@@ -121,7 +215,8 @@ creates three child connections for discovery, HTTP upload and the HTTP server. 
 [parent actions](../../packages/localsend_isolates/lib/src/isolate/parent/actions.dart) and
 [sync actions](../../packages/localsend_isolates/lib/src/isolate/parent/actions_sync.dart).
 Publish `IsolateSyncServerStateAction` before the start task. Child entry points handle messages
-and isolate state. Keep [task helpers](../../packages/localsend_isolates/lib/src/task/README.md)
+and isolate state. Parent and child share the typed [HTTP server contract](../../packages/localsend_isolates/lib/src/isolate/dto/http_server_contract.dart),
+not each other's execution. Keep [task services](../../packages/localsend_isolates/lib/src/task/README.md)
 free of isolate coordination.
 
 Scope progress and results by session and file ID. Recheck ownership after asynchronous work,
@@ -177,15 +272,18 @@ observations of that fingerprint. A heard but unreachable device is not a transf
 ## Files and profiles
 
 - Treat filenames supplied by a peer as untrusted relative paths. Keep directory and filename validation,
-  link containment and collision handling together in the
-  [file saver](../../packages/localsend_isolates/lib/src/task/server/file_saver.dart).
+  link containment and collision handling in the
+  [receive storage policy](../../packages/localsend_isolates/lib/src/task/server/storage/receive_path_policy.dart)
+  and [owned target](../../packages/localsend_isolates/lib/src/task/server/storage/file_save_target.dart).
   A fresh transfer must not overwrite an unrelated file. Only retry the same file against
   its own validated target. Rust writes to the selected path or Android file descriptor.
   Android 10+ uses a pending MediaStore row for system Downloads or the corresponding media
   collection. Publish only after verification. A user-picked folder uses its document tree.
   Use `prepareFileSaveTarget` for a new file and `reopenFileSaveTarget` for a retry.
-  Queue cleanup behind the last write when a session ends. Discard only its unfinished,
-  app-owned pending MediaStore rows. Never remove a verified copy if publication fails.
+  Queue cleanup behind the last ungranted writer when a session ends. A granted or
+  durability-uncertain target is retained and its queue can retire without waiting for the
+  platform operation. Discard only incomplete, proven-owned work files or pending media rows.
+  Never remove a verified copy if publication fails.
   Preserve the received copy if gallery import fails and report the actual fallback destination.
 - The [one-shot folder](../../app/lib/provider/next_receive_folder_provider.dart) belongs to the
   matching accepted file batch. A decline, message, anonymous request or stale acceptance must
