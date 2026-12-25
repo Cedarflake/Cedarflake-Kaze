@@ -119,6 +119,18 @@ or real application settings.
   subscribes while the initial iOS attachments are processed, delivering
   later events only after them. The original FileInfo mapper was moved
   byte-for-byte with its pure value class, preserving native decode behavior.
+  The [share transfer coordinator](../../app/lib/feature/workspace/share_transfer_coordinator.dart)
+  owns one attempt per external draft identity, snapshots recipients/sources,
+  reserves and promotes the Android host before sending, accounts for
+  created/delivered session IDs and evaluates foreground/return behavior.
+  The [send batch workflow](../../app/lib/feature/transfer/send_batch_workflow.dart)
+  retains the original bounded four-recipient fan-out. Native host reservation,
+  promotion, release, return, background and foreground settling are hidden
+  behind the handoff port; widgets only render and apply navigation effects.
+  Preserve the existing Android C behavior (promote to the ordinary workspace
+  once the session is created) and iOS accepted/foreground return rule.
+  External shared draft references are owned with the HomePage workspace;
+  neither those references nor UI dismissal are proof of native grant release.
 
 - [Transfer history](../../app/lib/feature/transfer/transfer_history_recorder.dart)
   receives explicit incoming/outgoing history commands and batch/progress

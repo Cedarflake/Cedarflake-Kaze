@@ -1,13 +1,6 @@
 [
   {
     "rule": "raw-transport-import",
-    "source": "app/lib/pages/tabs/mobile_transfer.dart",
-    "detail": "packages/localsend_isolates/lib/util/foreground_service.dart",
-    "count": 1,
-    "reason": "Only a native/transport adapter or composition root may access raw worker/FRB/protocol implementation."
-  },
-  {
-    "rule": "raw-transport-import",
     "source": "app/lib/provider/network/webrtc/signaling_provider.dart",
     "detail": "packages/localsend_isolates/lib/rust/api/crypto.dart",
     "count": 1,
@@ -50,48 +43,6 @@
   },
   {
     "rule": "ui-host-lifecycle",
-    "source": "app/lib/pages/tabs/mobile_share.dart",
-    "detail": "AndroidShare.beginSend",
-    "count": 1,
-    "reason": "Share handoff, foreground-transfer lifetime and diagnostics are semantic application commands."
-  },
-  {
-    "rule": "ui-host-lifecycle",
-    "source": "app/lib/pages/tabs/mobile_share.dart",
-    "detail": "AndroidShare.endSend",
-    "count": 4,
-    "reason": "Share handoff, foreground-transfer lifetime and diagnostics are semantic application commands."
-  },
-  {
-    "rule": "ui-host-lifecycle",
-    "source": "app/lib/pages/tabs/mobile_share.dart",
-    "detail": "AndroidShare.promoteToHome",
-    "count": 1,
-    "reason": "Share handoff, foreground-transfer lifetime and diagnostics are semantic application commands."
-  },
-  {
-    "rule": "ui-host-lifecycle",
-    "source": "app/lib/pages/tabs/mobile_share.dart",
-    "detail": "ForegroundService.settleStart",
-    "count": 1,
-    "reason": "Share handoff, foreground-transfer lifetime and diagnostics are semantic application commands."
-  },
-  {
-    "rule": "ui-host-lifecycle",
-    "source": "app/lib/pages/tabs/mobile_transfer.dart",
-    "detail": "AndroidShare.backgroundTransfer",
-    "count": 1,
-    "reason": "Share handoff, foreground-transfer lifetime and diagnostics are semantic application commands."
-  },
-  {
-    "rule": "ui-host-lifecycle",
-    "source": "app/lib/pages/tabs/mobile_transfer.dart",
-    "detail": "AndroidShare.returnToSource",
-    "count": 1,
-    "reason": "Share handoff, foreground-transfer lifetime and diagnostics are semantic application commands."
-  },
-  {
-    "rule": "ui-host-lifecycle",
     "source": "app/lib/pages/troubleshoot_page.dart",
     "detail": "openFirewallSettings",
     "count": 1,
@@ -115,20 +66,6 @@
     "rule": "ui-session-lifecycle",
     "source": "app/lib/pages/send_page.dart",
     "detail": "cancelSession",
-    "count": 1,
-    "reason": "UI should request a session-bound action rather than control live sessions directly."
-  },
-  {
-    "rule": "ui-session-lifecycle",
-    "source": "app/lib/pages/tabs/mobile_share.dart",
-    "detail": "archiveCompletedSessions",
-    "count": 1,
-    "reason": "UI should request a session-bound action rather than control live sessions directly."
-  },
-  {
-    "rule": "ui-session-lifecycle",
-    "source": "app/lib/pages/tabs/mobile_transfer.dart",
-    "detail": "archiveCompletedSessions",
     "count": 1,
     "reason": "UI should request a session-bound action rather than control live sessions directly."
   },

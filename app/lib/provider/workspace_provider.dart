@@ -1,6 +1,8 @@
 // Modified by Cedarflake for Kaze: keep a single source of truth for the visible tab.
+import 'package:localsend_app/feature/selection/source_references.dart';
 import 'package:localsend_app/model/cross_file.dart';
 import 'package:localsend_app/model/workspace/home_tab.dart';
+import 'package:localsend_app/provider/selection/selection_services_provider.dart';
 import 'package:refena_flutter/refena_flutter.dart';
 
 enum TransferStartup { starting, discovering, ready }
@@ -17,11 +19,13 @@ class HomePageVm {
 }
 
 final homePageControllerProvider = ReduxProvider<HomePageController, HomePageVm>(
-  (ref) => HomePageController(),
+  (ref) => HomePageController(references: ref.read(sourceReferencesProvider)),
 );
 
 class HomePageController extends ReduxNotifier<HomePageVm> {
-  HomePageController({this.initialTab = HomeTab.send});
+  HomePageController({required this._references, this.initialTab = HomeTab.send});
+
+  final SourceReferences _references;
 
   final HomeTab initialTab;
 
@@ -39,7 +43,9 @@ class ChangeTabAction extends ReduxAction<HomePageController, HomePageVm> {
   ChangeTabAction(this.tab, {this.sharedFiles});
 
   @override
-  HomePageVm reduce() => state.currentTab == tab && state.sharedFiles == sharedFiles
-      ? state
-      : HomePageVm(currentTab: tab, sharedFiles: sharedFiles, changeTab: state.changeTab);
+  HomePageVm reduce() {
+    if (state.currentTab == tab && state.sharedFiles == sharedFiles) return state;
+    notifier._references.replaceSharedDraft(sharedFiles ?? const []);
+    return HomePageVm(currentTab: tab, sharedFiles: sharedFiles, changeTab: state.changeTab);
+  }
 }

@@ -14,6 +14,7 @@ import 'package:localsend_app/provider/animation_provider.dart';
 import 'package:localsend_app/provider/app_arguments_provider.dart';
 import 'package:localsend_app/provider/device_info_provider.dart';
 import 'package:localsend_app/provider/persistence_provider.dart';
+import 'package:localsend_app/provider/selection/selection_services_provider.dart';
 import 'package:localsend_app/provider/settings_provider.dart';
 import 'package:localsend_app/provider/tv_provider.dart';
 import 'package:localsend_app/provider/window_dimensions_provider.dart';
@@ -154,7 +155,10 @@ Future<RefenaContainer> preInit(List<String> args) async {
       tvProvider.overrideWithValue(isTv),
       if (mobile || defaultTargetPlatform.isKazeDesktop) transferStartupProvider.overrideWithInitialState((_) => TransferStartup.starting),
       if (openingShare) openingShareProvider.overrideWithInitialState((_) => true),
-      if (isTv) homePageControllerProvider.overrideWithNotifier((_) => HomePageController(initialTab: HomeTab.receive)),
+      if (isTv)
+        homePageControllerProvider.overrideWithNotifier(
+          (ref) => HomePageController(references: ref.read(sourceReferencesProvider), initialTab: HomeTab.receive),
+        ),
       dynamicColorsProvider.overrideWithValue(dynamicColors),
       sleepProvider.overrideWithInitialState((ref) => startupSleep.sleeping),
     ],

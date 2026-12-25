@@ -1,5 +1,4 @@
 // Modified by Cedarflake for Kaze: keep link sharing within the transfer workspace.
-import 'dart:math' as math;
 
 import 'package:collection/collection.dart';
 import 'package:localsend_app/gen/strings.g.dart';
@@ -14,6 +13,7 @@ import 'package:localsend_app/provider/favorites_provider.dart';
 import 'package:localsend_app/provider/local_ip_provider.dart';
 import 'package:localsend_app/provider/network/nearby_devices_provider.dart';
 import 'package:localsend_app/provider/network/scan_facade.dart';
+import 'package:localsend_app/provider/network/send_batch_provider.dart';
 import 'package:localsend_app/provider/network/send_provider.dart';
 import 'package:localsend_app/provider/selection/desktop_recipient_provider.dart';
 import 'package:localsend_app/provider/selection/selected_sending_files_provider.dart';
@@ -46,34 +46,17 @@ Future<void> sendBatch(
   ValueChanged<String>? onDelivered,
   bool background = true,
 }) async {
-  final sender = context.notifier(sendProvider);
-  final snapshot = List<CrossFile>.unmodifiable(files);
-  final delivered = <String>{};
-  final pending = targets.iterator;
-  Future<void> sendNext() async {
-    while (pending.moveNext()) {
-      final target = pending.current;
-      await sender.startSession(
-        target: target,
-        files: snapshot,
+  final sent = await context
+      .read(sendBatchWorkflowProvider)
+      .send(
+        files,
+        targets,
+        onCreated: onCreated,
+        onDelivered: onDelivered,
         background: background,
-        onSessionCreated: onCreated,
-        onDelivered: (id) {
-          delivered.add(id);
-          onDelivered?.call(id);
-        },
+        presentationActive: () => context.mounted,
       );
-    }
-  }
-
-  try {
-    await Future.wait(List.generate(math.min(targets.length, 4), (_) => sendNext()));
-    if (context.mounted && onCreated == null && delivered.length == targets.length && identical(context.read(selectedSendingFilesProvider), files)) {
-      context.redux(selectedSendingFilesProvider).dispatch(ClearSelectionAction());
-    }
-  } on Exception {
-    if (context.mounted) context.showSnackBar(t.general.error);
-  }
+  if (!sent && context.mounted) context.showSnackBar(t.general.error);
 }
 
 class SendTabVm {

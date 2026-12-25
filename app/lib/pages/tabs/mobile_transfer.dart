@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:math' as math;
 
+import 'package:localsend_app/feature/workspace/share_transfer_coordinator.dart';
 import 'package:localsend_app/gen/strings.g.dart';
 import 'package:localsend_app/model/cross_file.dart';
 import 'package:localsend_app/model/recipient_selection.dart';
@@ -17,10 +18,10 @@ import 'package:localsend_app/provider/network/scan_facade.dart';
 import 'package:localsend_app/provider/network/send_provider.dart';
 import 'package:localsend_app/provider/selection/desktop_recipient_provider.dart';
 import 'package:localsend_app/provider/selection/selected_sending_files_provider.dart';
+import 'package:localsend_app/provider/share_transfer_provider.dart';
 import 'package:localsend_app/provider/workspace_provider.dart';
 import 'package:localsend_app/util/favorites.dart';
 import 'package:localsend_app/util/message_preview.dart';
-import 'package:localsend_app/util/native/channel/android_channel.dart' show AndroidShare;
 import 'package:localsend_app/util/ui/file_picker.dart';
 import 'package:localsend_app/util/ui/snackbar.dart';
 import 'package:localsend_app/widget/animations/kaze_motion.dart';
@@ -37,9 +38,8 @@ import 'package:localsend_app/widget/transfer_controls.dart';
 import 'package:localsend_app/widget/workspace_surface.dart';
 import 'package:localsend_isolates/model/device.dart';
 import 'package:localsend_isolates/model/file_type.dart';
-import 'package:localsend_isolates/model/session_status.dart';
+
 import 'package:localsend_isolates/util/file_size_helper.dart';
-import 'package:localsend_isolates/util/foreground_service.dart';
 import 'package:material_symbols_icons/symbols.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:refena_flutter/refena_flutter.dart';
@@ -131,15 +131,18 @@ class _MobileDevicesPageState extends State<MobileDevicesPage> {
       unawaited(subscription.cancel());
     }
     if (!mounted || !_ownsShare(files)) return;
-    if (Theme.of(context).platform == TargetPlatform.android) {
-      // A committed Android send has already completed the native handoff.
-      if (startedTransfer != true && !Navigator.of(context, rootNavigator: true).canPop()) {
-        await AndroidShare.returnToSource();
-      }
-      if (!mounted || !_ownsShare(files)) return;
-    }
+    final coordinator = context.read(shareTransferCoordinatorProvider);
+    final result = coordinator.dismissSheet(
+      draft: files,
+      android: Theme.of(context).platform == TargetPlatform.android,
+      startedTransfer: startedTransfer,
+      rootCanPop: Navigator.of(context, rootNavigator: true).canPop(),
+      presentationActive: () => mounted,
+    );
+    final ended = result is Future<bool> ? await result : result;
+    if (!mounted || !ended || !coordinator.owns(files)) return;
     _presented = null;
-    context.read(homePageControllerProvider).changeTab(HomeTab.send);
+    coordinator.completePresentation(files);
   }
 
   // A dialog can outlive the tablet pane when the window switches to one column.
@@ -380,25 +383,30 @@ class _MobileDevicesPageState extends State<MobileDevicesPage> {
                 ),
             ],
           );
-    final dismissDraft = idle && draft && !_busy && incoming == null && home.currentTab == HomeTab.send;
-    final dismissTerminalSend =
-        receiving == null && sending.isNotEmpty && sending.every(canDismissSend) && incoming == null && home.currentTab == HomeTab.send;
-    final backgroundActiveTransfer =
-        Theme.of(context).platform == TargetPlatform.android &&
-        home.currentTab == HomeTab.send &&
-        incoming == null &&
-        (sending.any((session) => session.status == SessionStatus.waiting || session.status == SessionStatus.sending) ||
-            receiving?.status == SessionStatus.sending);
+    final backIntent = mobileBackIntent(
+      idle: idle,
+      hasDraft: draft,
+      busy: _busy,
+      hasIncoming: incoming != null,
+      sendTab: home.currentTab == HomeTab.send,
+      android: Theme.of(context).platform == TargetPlatform.android,
+      sending: sending,
+      receiving: receiving?.status,
+    );
     return PopScope<Object?>(
-      canPop: !dismissDraft && !dismissTerminalSend && !backgroundActiveTransfer,
+      canPop: backIntent == MobileBackIntent.none,
       onPopInvokedWithResult: (didPop, _) {
         if (didPop || !mounted) return;
-        if (dismissDraft) {
-          _clearDraft();
-        } else if (dismissTerminalSend) {
-          context.notifier(sendProvider).archiveCompletedSessions();
-        } else if (backgroundActiveTransfer) {
-          unawaited(AndroidShare.backgroundTransfer());
+        final coordinator = context.read(shareTransferCoordinatorProvider);
+        switch (backIntent) {
+          case MobileBackIntent.dismissDraft:
+            _clearDraft();
+          case MobileBackIntent.archiveTerminalSends:
+            coordinator.archiveTerminalSends();
+          case MobileBackIntent.backgroundTransfer:
+            unawaited(coordinator.backgroundActiveTransfer());
+          case MobileBackIntent.none:
+            break;
         }
       },
       child: Column(
