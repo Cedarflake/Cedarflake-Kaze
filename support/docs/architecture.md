@@ -156,19 +156,49 @@ mappers mirror their sources; never hand-edit them to relocate an API.
 
 ### Migration and verification
 
-Review actual dependencies before moving a responsibility. Address registration,
-device-log queries, dropped selection and native runtime diagnostics now have
-explicit boundaries, including the picker and opener's native operations separate
-from user-facing dialogs.
-The communication contract and storage split must precede integration of a
-persistent crash journal; journal recovery must use exactly the same target
-ownership model. The v2 receive runtime is now separate from HTTP ingress/response
-mapping. The application presentation port is now composed separately; next move
-direct UI I/O behind use cases and extract history and notification responsibilities
-from send/receive state.
-Inspect the host adapters, discovery, WebRTC, CLI and signaling service
-against the same rule; preserve already coherent boundaries rather than
-rewriting them only to change directory names.
+The application presentation, picker/openers, preference implementation, history
+recording, notification measurement and Android host responsibilities above are
+composed separately. [Restarting the configured listener](../../app/lib/service/network/restart_configured_server.dart)
+repairs settings, then refreshes discovery/IP state; the settings form receives
+bound values before persistence through its explicitly injected callback.
+[Reveal targets](../../app/lib/util/native/open_folder.dart) translate lexical
+local paths and Downloads content URIs once; history and the completion dialog
+select actions from that result, without opening or reading files to classify it.
+[History timestamp presentation](../../app/lib/util/ui/history_entry_presentation.dart)
+formats local dates from a UTC receipt; the persistence model has no UI context.
+
+Review dependency direction, not just whether a file moved:
+
+- Providers, services, feature use cases, domain models and native adapters
+  must not import/export concrete `pages/`, `widget/`, `util/ui/` or Routerino,
+  including relative imports. They do not own `BuildContext` or a `Widget`.
+- Pages invoke selection, open/reveal, restart and transfer actions. They
+  should not import native file, socket, HTTP, isolate-dispatch or generated
+  transport APIs. Thumbnail widgets may render `FileImage` or an asset handle;
+  this is presentation, not directory enumeration or receive storage. A progress
+  page may display an `AssetEntity`, and selection models retain that native
+  asset handle for thumbnails. Preference models retain `ThemeMode`/`Color`
+  value types; these are not widget dependencies. Filename prompts consume the
+  existing pure Rust filename validator, not a duplicated naming policy.
+- HTTP commands/events are physically separated from their dispatcher.
+  Discovery/upload typed contracts are still co-located with their child
+  dispatchers; parent actions consume those types, while the parent composition
+  point necessarily imports child entry points. DiscoveryService reads the
+  existing synchronized state from `sync_provider.dart` rather than maintaining
+  a second copy. These are localized remaining file-level couplings, not another
+  storage or routing implementation. If moved later, preserve the typed contracts
+  and single synchronized-state/worker owners.
+- Discovery, WebRTC, CLI and signaling already separate protocol/core or
+  service ownership from presentation. Avoid renaming or rewriting those
+  coherent boundaries just for a directory tree.
+
+Persistent crash-journal integration remains a separate change: recovery must
+use this exact target ownership model. Refactoring alone does not establish
+safety under a crash, a hostile/revoked document provider or a filesystem race.
+Audit the existing preference corruption recovery before treating repair as safe.
+Real Activity recreation, vendor-grant handoff and foreground service timing,
+large/repeated transfers, cancellation, device discovery and restart still
+require integration and emulator/desktop checks, not just mocked fixtures.
 
 Migrate a complete responsibility at a time. Preserve external protocol,
 public actions, user-visible state, settings, and the exact cancellation and

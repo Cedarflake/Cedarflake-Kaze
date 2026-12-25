@@ -1,6 +1,4 @@
 // Modified by Cedarflake for Kaze: keep the navigation rail stable on the history tab.
-import 'dart:io';
-
 import 'package:localsend_app/gen/strings.g.dart';
 import 'package:localsend_app/model/persistence/receive_history_entry.dart';
 import 'package:localsend_app/pages/home_page.dart';
@@ -10,6 +8,7 @@ import 'package:localsend_app/provider/settings_provider.dart';
 import 'package:localsend_app/util/native/directories.dart';
 import 'package:localsend_app/util/native/open_folder.dart';
 import 'package:localsend_app/util/native/platform_check.dart';
+import 'package:localsend_app/util/ui/history_entry_presentation.dart';
 import 'package:localsend_app/util/ui/open_file.dart';
 import 'package:localsend_app/util/ui/snackbar.dart';
 import 'package:localsend_app/widget/animations/kaze_motion.dart';
@@ -21,11 +20,9 @@ import 'package:localsend_app/widget/tv_focus_ring.dart';
 import 'package:localsend_app/widget/workspace_surface.dart';
 import 'package:localsend_isolates/model/device.dart';
 import 'package:localsend_isolates/model/session_status.dart';
-import 'package:localsend_isolates/util/content_uri_helper.dart';
 import 'package:localsend_isolates/util/file_size_helper.dart';
 import 'package:material_symbols_icons/symbols.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:path/path.dart' as path;
 import 'package:refena_flutter/refena_flutter.dart';
 import 'package:routerino/routerino.dart';
 
@@ -270,17 +267,8 @@ class _HistoryDetail extends StatelessWidget {
   }
 
   Widget _entry(BuildContext context, ReceiveHistoryEntry entry) {
-    final filePath = entry.path;
-    final parent = filePath == null
-        ? null
-        : filePath.startsWith('content://')
-        ? path.posix.dirname(filePath)
-        : File(filePath).parent.path;
-    final canReveal =
-        filePath != null &&
-        parent != null &&
-        !checkPlatform([TargetPlatform.iOS]) &&
-        (!filePath.startsWith('content://') || ContentUriHelper.isDownloadsCollection(parent));
+    final revealTarget = StoredFileRevealTarget.fromPath(entry.path);
+    final canReveal = revealTarget != null && !checkPlatform([TargetPlatform.iOS]);
     final caption = Theme.of(context).textTheme.bodySmall?.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant);
     return InkWell(
       onTap: !entry.isOutgoing && (entry.path != null || entry.isMessage)
@@ -367,7 +355,7 @@ class _HistoryDetail extends StatelessWidget {
                       break;
                     case _EntryOption.showInFolder:
                       if (canReveal) {
-                        await openFolder(folderPath: parent, fileName: path.basename(filePath));
+                        await revealTarget.open();
                       }
                       break;
                     case _EntryOption.info:

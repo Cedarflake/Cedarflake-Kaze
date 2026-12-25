@@ -55,6 +55,7 @@ import 'package:localsend_app/provider/selection/desktop_recipient_provider.dart
 import 'package:localsend_app/provider/selection/selected_sending_files_provider.dart';
 import 'package:localsend_app/provider/settings_provider.dart';
 import 'package:localsend_app/provider/tv_provider.dart';
+import 'package:localsend_app/service/network/restart_configured_server.dart';
 import 'package:localsend_app/util/i18n.dart';
 import 'package:localsend_app/util/native/cache_helper.dart';
 import 'package:localsend_app/util/native/channel/android_channel.dart';
@@ -170,8 +171,7 @@ class _SettingsController extends SettingsTabController {
     : super(
         settingsService: ref.notifier(settingsProvider),
         serverNotifier: ref.notifier(serverProvider),
-        isolateController: _Isolates(),
-        localIpService: ref.notifier(localIpProvider),
+        restartServer: (onBound) => restartConfiguredServer(ref, onBound: onBound),
         initialDeviceInfo: DeviceInfoResult(deviceType: DeviceType.desktop, deviceModel: 'Desktop', androidSdkInt: null),
         supportsDynamicColors: false,
       );

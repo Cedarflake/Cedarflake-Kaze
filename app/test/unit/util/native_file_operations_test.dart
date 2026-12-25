@@ -6,6 +6,7 @@ import 'package:localsend_app/feature/selection/restore_camera_selection.dart';
 import 'package:localsend_app/provider/selection/selected_sending_files_provider.dart';
 import 'package:localsend_app/util/native/file_picker.dart';
 import 'package:localsend_app/util/native/open_file.dart';
+import 'package:localsend_app/util/native/open_folder.dart';
 import 'package:localsend_app/util/native/storage_permission.dart';
 import 'package:localsend_isolates/model/file_type.dart';
 import 'package:localsend_isolates/rust/api/model.dart' as rust;
@@ -162,6 +163,25 @@ void main() {
     expect(await openStoredFile(FileType.other, uri), FileOpenOutcome.opened);
     messenger.setMockMethodCallHandler(documents, (call) async => throw PlatformException(code: 'missing'));
     expect(await openStoredFile(FileType.other, uri), FileOpenOutcome.unavailable);
+  });
+
+  test('file reveal gives one lexical target for local paths and Downloads but rejects opaque providers', () async {
+    final local = StoredFileRevealTarget.fromPath('fixture/file.txt')!;
+    expect(local.parent, 'fixture');
+    expect(local.fileName, 'file.txt');
+    expect(StoredFileRevealTarget.fromPath(null), isNull);
+    expect(StoredFileRevealTarget.fromPath('content://other.provider/tree/primary/document/opaque'), isNull);
+    final downloads = StoredFileRevealTarget.fromPath('content://media/external_primary/downloads/123')!;
+    expect(downloads.parent, 'content://media/external_primary/downloads');
+    expect(downloads.fileName, '123');
+    int opens = 0;
+    messenger.setMockMethodCallHandler(documents, (call) async {
+      expect(call.method, 'openDownloads');
+      opens++;
+      return null;
+    });
+    await downloads.open();
+    expect(opens, 1);
   });
 
   test('legacy permission adapter reports the host result without presentation', () async {

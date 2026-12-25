@@ -1,11 +1,12 @@
 import 'package:localsend_app/config/theme.dart';
 import 'package:localsend_app/model/persistence/color_mode.dart';
+import 'package:localsend_app/model/state/server/server_state.dart';
 import 'package:localsend_app/pages/language_page.dart';
 import 'package:localsend_app/pages/tabs/settings_tab_vm.dart';
 import 'package:localsend_app/provider/device_info_provider.dart';
-import 'package:localsend_app/provider/local_ip_provider.dart';
 import 'package:localsend_app/provider/network/server/server_provider.dart';
 import 'package:localsend_app/provider/settings_provider.dart';
+import 'package:localsend_app/service/network/restart_configured_server.dart';
 import 'package:localsend_app/util/native/autostart_helper.dart';
 import 'package:localsend_app/util/native/context_menu_helper.dart';
 import 'package:localsend_app/util/native/software_rendering_helper.dart';
@@ -13,7 +14,6 @@ import 'package:localsend_app/util/ui/dynamic_colors.dart';
 import 'package:localsend_app/util/ui/snackbar.dart';
 import 'package:localsend_app/widget/animations/kaze_motion.dart';
 import 'package:localsend_app/widget/dialogs/custom_color_dialog.dart';
-import 'package:localsend_isolates/isolate.dart';
 import 'package:localsend_isolates/model/device_info_result.dart';
 import 'package:localsend_isolates/util/sleep.dart';
 import 'package:material_ui/material_ui.dart';
@@ -23,16 +23,13 @@ import 'package:routerino/routerino.dart';
 final settingsTabControllerProvider = ReduxProvider<SettingsTabController, SettingsTabVm>((ref) {
   final settings = ref.notifier(settingsProvider);
   final server = ref.notifier(serverProvider);
-  final isolateController = ref.notifier(parentIsolateProvider);
-  final localIpService = ref.notifier(localIpProvider);
   final initialDeviceInfo = ref.read(deviceInfoProvider);
   final supportsDynamicColors = ref.read(dynamicColorsProvider) != null;
 
   return SettingsTabController(
     settingsService: settings,
     serverNotifier: server,
-    isolateController: isolateController,
-    localIpService: localIpService,
+    restartServer: (onBound) => restartConfiguredServer(ref, onBound: onBound),
     initialDeviceInfo: initialDeviceInfo,
     supportsDynamicColors: supportsDynamicColors,
   );
@@ -41,16 +38,14 @@ final settingsTabControllerProvider = ReduxProvider<SettingsTabController, Setti
 class SettingsTabController extends ReduxNotifier<SettingsTabVm> {
   final SettingsService _settingsService;
   final ServerService _serverService;
-  final IsolateController _isolateController;
-  final LocalIpService _localIpService;
+  final Future<void> Function(void Function(ServerState)) _restartServer;
   final DeviceInfoResult _initialDeviceInfo;
   final bool _supportsDynamicColors;
 
   SettingsTabController({
     required this._settingsService,
     required ServerService serverNotifier,
-    required this._isolateController,
-    required this._localIpService,
+    required this._restartServer,
     required this._initialDeviceInfo,
     required this._supportsDynamicColors,
   }) : _serverService = serverNotifier;
@@ -139,21 +134,12 @@ class SettingsTabController extends ReduxNotifier<SettingsTabVm> {
       },
       onTapRestartServer: (context) async {
         try {
-          final newServerState = await _serverService.restartServer(
-            alias: _settingsService.state.alias,
-            port: _settingsService.state.port,
-            https: _settingsService.state.https,
+          await _restartServer(
+            (newServerState) {
+              state.aliasController.text = newServerState.alias;
+              state.portController.text = newServerState.port.toString();
+            },
           );
-
-          if (newServerState != null) {
-            // the new state is always valid, so we can "repair" user's setting
-            state.aliasController.text = newServerState.alias;
-            state.portController.text = newServerState.port.toString();
-            await _settingsService.setAlias(newServerState.alias);
-            await _settingsService.setPort(newServerState.port);
-            external(_isolateController).dispatch(IsolateDiscoveryRestartAction());
-            external(_localIpService).dispatchAsync(FetchLocalIpAction()); // ignore: unawaited_futures
-          }
         } catch (e) {
           // ignore: use_build_context_synchronously
           context.showSnackBar(e.toString());
