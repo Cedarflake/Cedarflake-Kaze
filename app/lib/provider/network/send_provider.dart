@@ -8,6 +8,7 @@ import 'package:localsend_app/model/send_mode.dart';
 import 'package:localsend_app/model/state/send/send_session_state.dart';
 import 'package:localsend_app/model/state/send/sending_file.dart';
 import 'package:localsend_app/model/transport/peer_transport.dart';
+import 'package:localsend_app/model/transport/upload_transport.dart';
 import 'package:localsend_app/provider/device_info_provider.dart';
 import 'package:localsend_app/provider/file_transfer_provider.dart';
 import 'package:localsend_app/provider/http_provider.dart';
@@ -21,13 +22,12 @@ import 'package:localsend_app/service/transfer/transfer_progress_reporter.dart';
 import 'package:localsend_app/util/message_preview.dart';
 import 'package:localsend_app/util/native/platform_check.dart';
 import 'package:localsend_app/util/upload_watchdog.dart';
-import 'package:localsend_isolates/isolate.dart';
 import 'package:localsend_isolates/model/device.dart';
 import 'package:localsend_isolates/model/dto/file_dto.dart';
 import 'package:localsend_isolates/model/file_status.dart';
 import 'package:localsend_isolates/model/file_type.dart';
 import 'package:localsend_isolates/model/session_status.dart';
-import 'package:localsend_isolates/util/rust.dart';
+import 'package:localsend_isolates/upload_events.dart';
 import 'package:localsend_isolates/util/sleep.dart';
 import 'package:localsend_isolates/util/transfer_notification.dart';
 import 'package:logging/logging.dart';
@@ -55,8 +55,6 @@ class SendNotifier extends Notifier<Map<String, SendSessionState>> {
   final _drafts = <String, List<CrossFile>>{};
   final Duration uploadIdleTimeout;
   final Duration uploadPublicationTimeout;
-  bool _uploadWorkerUnhealthy = false;
-  Future<void>? _uploadRecovery;
 
   /// Cancel tokens of the running checksum calculations.
   /// Session ID -> Cancel token
@@ -630,7 +628,7 @@ class SendNotifier extends Notifier<Map<String, SendSessionState>> {
     final uploadFiles = [
       for (final file in files)
         if (file.token != null)
-          HttpUploadFile(
+          UploadFile(
             remoteFileToken: file.token!,
             fileId: file.file.id,
             filePath: file.path,
@@ -643,32 +641,15 @@ class SendNotifier extends Notifier<Map<String, SendSessionState>> {
       return;
     }
 
-    IsolateHttpUploadActionResult? taskResult;
+    final worker = ref.read(uploadTransportProvider);
+    UploadRun? taskResult;
     // If a previous task lost its worker, recover only between transfers.
     // Keep genuinely active jobs intact, and share one restart across callers.
     try {
-      if (_uploadRecovery != null) await _uploadRecovery;
-      final worker = ref.read(parentIsolateProvider).httpUpload;
-      if ((_uploadWorkerUnhealthy || (worker?.isClosed ?? false)) && state.values.every((s) => s.sendingTasks?.isEmpty ?? true)) {
-        final recovery = ref.redux(parentIsolateProvider).dispatchAsync(IsolateRestartUploadAction());
-        _uploadRecovery = recovery;
-        try {
-          await recovery;
-          _uploadWorkerUnhealthy = false;
-        } finally {
-          _uploadRecovery = null;
-        }
-      }
+      final recovery = worker.recoverIfNeeded(() => state.values.every((s) => s.sendingTasks?.isEmpty ?? true));
+      if (recovery != null) await recovery;
       if (state[sessionId]?.status != SessionStatus.sending) return;
-      final result = ref
-          .redux(parentIsolateProvider)
-          .dispatchTakeResult(
-            IsolateHttpUploadFilesAction(
-              remoteSessionId: sessionState.remoteSessionId,
-              files: uploadFiles,
-              device: sessionState.target,
-            ),
-          );
+      final result = worker.queue(remoteSessionId: sessionState.remoteSessionId, files: uploadFiles, device: sessionState.target);
 
       taskResult = result;
       _logger.info('Upload worker queued task ${result.taskId} (${uploadFiles.length} files)');
@@ -739,15 +720,14 @@ class SendNotifier extends Notifier<Map<String, SendSessionState>> {
       }
     } catch (e, st) {
       if (state[sessionId]?.status != SessionStatus.sending) return;
-      if (e is TimeoutException || taskResult == null || (ref.read(parentIsolateProvider).httpUpload?.isClosed ?? false)) {
-        _uploadWorkerUnhealthy = true;
+      if (worker.markUnhealthyIfNeeded(error: e, taskQueued: taskResult != null)) {
         _cancelRunningRequests(state[sessionId]!);
         final remoteId = state[sessionId]!.remoteSessionId;
         if (remoteId != null) unawaited(_notifyReceiverCancel(state[sessionId]!.target, remoteId));
       }
       // the whole task failed, mark all files of this task that did not finish as failed
       _logger.warning('Error while sending files', e, st);
-      final error = e.humanErrorMessage;
+      final error = peerErrorMessage(e);
       final transferNotifier = ref.notifier(fileTransferProvider);
       final failedFileIds = uploadFiles
           .map((file) => file.fileId)
@@ -882,9 +862,8 @@ class SendNotifier extends Notifier<Map<String, SendSessionState>> {
 
     for (final task in state.sendingTasks ?? <SendingTask>[]) {
       try {
-        ref.redux(parentIsolateProvider).dispatch(IsolateHttpUploadCancelAction(taskId: task.taskId));
+        ref.read(uploadTransportProvider).cancel(task.taskId);
       } catch (e, st) {
-        _uploadWorkerUnhealthy = true;
         _logger.warning('Could not cancel upload worker task', e, st);
       }
     }

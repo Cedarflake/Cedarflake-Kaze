@@ -129,7 +129,12 @@ or real application settings.
   [native adapter](../../app/lib/service/transport/native_peer_transport.dart)
   alone creates the Rust discovery or pinned clients, converts protocol
   DTOs, verifies the response fingerprint (including plaintext), and owns
-  native hash/prepare cancellation handles. The first-use TLS registration
+  native hash/prepare cancellation handles. The [upload worker port](../../app/lib/model/transport/upload_transport.dart)
+  queues accepted file tokens and borrowed sources, returning the original
+  task ID and a typed event stream. Its [adapter](../../app/lib/service/transport/isolate_upload_transport.dart)
+  owns worker health, exact-task cancellation and shared idle-only recovery;
+  the application owns the session state, active-job predicate, progress,
+  deadlines and history. It does not let a worker write an application provider. The first-use TLS registration
   trusts the certificate, not the body claim; known-peer prepare and cancel
   always use the client's pinned fingerprint. Dialogs receive a device or
   failure and only commit a favorite after validating their own presentation

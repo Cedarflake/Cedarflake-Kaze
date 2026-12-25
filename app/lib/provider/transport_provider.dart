@@ -1,6 +1,8 @@
 import 'package:localsend_app/model/transport/discovery_transport.dart';
+import 'package:localsend_app/model/transport/upload_transport.dart';
 import 'package:localsend_app/model/transport/worker_configuration.dart';
 import 'package:localsend_app/service/transport/isolate_discovery_transport.dart';
+import 'package:localsend_app/service/transport/isolate_upload_transport.dart';
 import 'package:localsend_app/service/transport/isolate_worker_configuration.dart';
 import 'package:localsend_isolates/isolate.dart' show parentIsolateProvider;
 import 'package:refena_flutter/refena_flutter.dart';
@@ -18,6 +20,13 @@ final discoveryTransportProvider = Provider<DiscoveryTransport>(
 
 final workerConfigurationProvider = Provider<WorkerConfiguration>(
   (ref) => IsolateWorkerConfiguration(
+    dispatcher: () => ref.redux(parentIsolateProvider),
+    workerState: () => ref.read(parentIsolateProvider),
+  ),
+);
+
+final uploadTransportProvider = Provider<UploadTransport>(
+  (ref) => IsolateUploadTransport(
     dispatcher: () => ref.redux(parentIsolateProvider),
     workerState: () => ref.read(parentIsolateProvider),
   ),
