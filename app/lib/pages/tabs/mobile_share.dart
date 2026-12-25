@@ -191,20 +191,39 @@ class _ShareTransfers extends StatelessWidget {
       child: LayoutBuilder(
         builder: (context, bounds) {
           final paired = sessions.length == 1 && CompactTransferColumns.fits(context, bounds.maxWidth);
+          final terminal = sessions.length == 1 && canDismissSend(sessions.single) ? sessions.single : null;
+          final completion = terminal == null ? null : TransferCompletionButton(send: terminal);
           final list = CustomScrollView(
             primary: false,
             shrinkWrap: !paired,
             scrollCacheExtent: const ScrollCacheExtent.pixels(80),
             slivers: [
               for (final session in sessions)
-                TransferSection(key: ValueKey(session.sessionId), send: session, showSummary: !paired, onCancel: onCancel),
+                TransferSection(
+                  key: ValueKey(session.sessionId),
+                  send: session,
+                  showSummary: !paired,
+                  completionPlacement: completion == null ? TransferCompletionPlacement.sectionEnd : TransferCompletionPlacement.external,
+                  onCancel: onCancel,
+                ),
             ],
           );
-          if (!paired) return list;
+          if (!paired) {
+            if (completion == null) return list;
+            return Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Flexible(child: list),
+                const SizedBox(height: 12),
+                completion,
+              ],
+            );
+          }
           return CompactTransferColumns(
             start: list,
-            end: SingleChildScrollView(
-              child: TransferSummary(send: sessions.single, onCancel: onCancel),
+            end: _RecipientColumn(
+              devices: TransferSummary(send: sessions.single, showCompletionAction: completion == null, onCancel: onCancel),
+              actions: completion,
             ),
           );
         },

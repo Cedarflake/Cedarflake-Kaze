@@ -73,13 +73,26 @@ class MainActivity : FlutterActivity() {
             intent = Intent(this, MainActivity::class.java).setAction(Intent.ACTION_MAIN)
         }
         super.onCreate(savedInstanceState)
+        // A cold-start share task is excluded by the manifest before Overview
+        // can capture it. A normal launch or a promoted transfer re-enables it.
+        updateRecents()
     }
 
     override fun onNewIntent(intent: Intent) {
         // Do not keep a translucent share tray as a recent-task preview.
         // Reopening Kaze or starting its transfer promotes it back to home.
+        val fromHistory = intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0
+        if (fromHistory && shareOnlyTask) {
+            // A vendor launcher may retain an outdated card after exclusion.
+            // Selecting such a card opens the workspace, not the external tray.
+            shareOnlyTask = false
+            shares.openHome()
+            updateRecents()
+            super.onNewIntent(Intent(this, MainActivity::class.java).setAction(Intent.ACTION_MAIN))
+            return
+        }
         if (shares.accept(intent)) {
-            if (intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY == 0) {
+            if (!fromHistory) {
                 shareOnlyTask = true
                 updateRecents()
             }
@@ -122,7 +135,19 @@ class MainActivity : FlutterActivity() {
         result.success(null)
     }
 
+    override fun onWindowFocusChanged(hasFocus: Boolean) {
+        super.onWindowFocusChanged(hasFocus)
+        if (!hasFocus && shareOnlyTask) updateRecents()
+    }
+
+    override fun onPause() {
+        // Reassert exclusion before Overview can take a task snapshot.
+        if (shareOnlyTask) updateRecents()
+        super.onPause()
+    }
+
     override fun onStop() {
+        if (shareOnlyTask) updateRecents()
         super.onStop()
         completeShareReturn()
     }

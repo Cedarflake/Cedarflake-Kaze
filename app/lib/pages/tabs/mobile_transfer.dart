@@ -221,7 +221,14 @@ class _MobileDevicesPageState extends State<MobileDevicesPage> {
     final usableWidth = MediaQuery.sizeOf(context).width - MediaQuery.paddingOf(context).horizontal - 32;
     // Keep each summary attached to its file list if several sessions are visible.
     final paired = CompactTransferColumns.fits(context, usableWidth) && sending.length + (receiving == null ? 0 : 1) <= 1;
-    final sideProgress = paired && !idle ? TransferSummary(receive: receiving, send: sending.firstOrNull) : null;
+    final terminalSend = receiving == null && sending.length == 1 && canDismissSend(sending.single) ? sending.single : null;
+    final completion = terminalSend == null ? null : TransferCompletionButton(send: terminalSend);
+    // A single completed send has a fixed footer; parallel sessions retain
+    // individually dismissible actions after their own file lists.
+    final completionPlacement = completion == null ? TransferCompletionPlacement.sectionEnd : TransferCompletionPlacement.external;
+    final sideProgress = paired && !idle
+        ? TransferSummary(receive: receiving, send: sending.firstOrNull, showCompletionAction: completion == null)
+        : null;
     final devices = _DeviceChoices(
       targets: _targets,
       vm: widget.vm,
@@ -243,7 +250,13 @@ class _MobileDevicesPageState extends State<MobileDevicesPage> {
             sliver: SliverMainAxisGroup(
               slivers: [
                 if (receiving != null) TransferSection(key: ValueKey(receiving.sessionId), receive: receiving, showSummary: sideProgress == null),
-                for (final session in sending) TransferSection(key: ValueKey(session.sessionId), send: session, showSummary: sideProgress == null),
+                for (final session in sending)
+                  TransferSection(
+                    key: ValueKey(session.sessionId),
+                    send: session,
+                    showSummary: sideProgress == null,
+                    completionPlacement: completionPlacement,
+                  ),
                 if (paired && draft) SliverToBoxAdapter(child: header),
                 if (idle && paired && !draft)
                   SliverFillRemaining(
@@ -305,7 +318,7 @@ class _MobileDevicesPageState extends State<MobileDevicesPage> {
                     ),
               end: _RecipientColumn(
                 devices: sideProgress ?? devices,
-                actions: draft ? actions : null,
+                actions: draft ? actions : completion,
                 onRefresh: () => _scan(context),
               ),
             ),
@@ -336,10 +349,10 @@ class _MobileDevicesPageState extends State<MobileDevicesPage> {
                       )
                     : scroll,
               ),
-              if (idle && (draft || compact))
+              if (completion != null || (idle && (draft || compact)))
                 Padding(
                   padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
-                  child: actions,
+                  child: completion ?? actions,
                 ),
             ],
           );

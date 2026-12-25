@@ -3387,9 +3387,22 @@ void main() {
     await tester.pump();
     expect(ref.read(sendProvider)['peer']?.status, SessionStatus.finished);
     expect(find.byType(BottomSheet), findsNothing);
+    final completion = find.widgetWithText(FilledButton, t.general.done);
+    expect(completion, findsOneWidget);
+    expect(find.ancestor(of: completion, matching: find.byType(CustomScrollView)), findsNothing);
+    final summary = find.byType(TransferSummary);
+    expect(find.descendant(of: summary, matching: completion), findsNothing);
+    expect(tester.getTopLeft(completion).dy, greaterThan(tester.getBottomLeft(summary).dy));
+    expect(tester.getSize(completion).width, greaterThan(300));
+    await tester.tap(completion);
+    await tester.pumpAndSettle();
+    expect(ref.read(sendProvider), isEmpty);
   });
 
   testWidgets('an Android share that finishes before the first transfer frame still opens Kaze', (tester) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(1000, 700);
+    addTearDown(tester.view.reset);
     const channel = MethodChannel('org.localsend.localsend_app/localsend');
     final calls = <String>[];
     tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(channel, (call) async {
@@ -3412,6 +3425,13 @@ void main() {
     expect(find.byType(TransferAppBar), findsOneWidget);
     expect(ref.read(homePageControllerProvider).sharedFiles, isNull);
     expect(sender.batches.keys, ['peer']);
+    final completion = find.widgetWithText(FilledButton, t.general.done);
+    expect(completion, findsOneWidget);
+    expect(find.ancestor(of: completion, matching: find.byType(CustomScrollView)), findsNothing);
+    expect(tester.getSize(completion).width, lessThanOrEqualTo(280));
+    await tester.tap(completion);
+    await tester.pumpAndSettle();
+    expect(ref.read(sendProvider), isEmpty);
   });
 
   testWidgets('the file list scrolls independently of the bottom avatar strip and trailing controls align', (tester) async {

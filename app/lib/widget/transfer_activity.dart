@@ -40,10 +40,53 @@ ReceiveSessionState? workspaceReceiveSession(BuildContext context) {
   return session;
 }
 
+enum TransferCompletionPlacement { header, sectionEnd, external }
+
+bool canDismissSend(SendSessionState? send) => send != null && send.status != SessionStatus.waiting && send.status != SessionStatus.sending;
+
+void _closeCompletedSend(BuildContext context, SendSessionState send) {
+  if (!canDismissSend(send) || context.read(sendProvider)[send.sessionId]?.status != send.status) return;
+  context.notifier(sendProvider).closeSession(send.sessionId);
+}
+
+/// A session-scoped completion action, outside the scrolling file list when possible.
+class TransferCompletionButton extends StatelessWidget {
+  const TransferCompletionButton({required this.send, super.key});
+
+  final SendSessionState send;
+
+  @override
+  Widget build(BuildContext context) {
+    final button = SizedBox(
+      width: double.infinity,
+      child: FilledButton(
+        style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(52)),
+        onPressed: () => _closeCompletedSend(context, send),
+        child: Text(t.general.done),
+      ),
+    );
+    // Match the phone's full-width send action and the tablet's bounded,
+    // trailing action without stretching across a wide content pane.
+    if (MediaQuery.sizeOf(context).shortestSide < 600) return button;
+    return Align(
+      alignment: AlignmentDirectional.centerEnd,
+      child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 280), child: button),
+    );
+  }
+}
+
 /// One section per session, in the workspace's existing scroll view.
 class TransferSection extends StatelessWidget {
-  const TransferSection({this.send, this.receive, this.showSummary = true, this.onCancel, super.key}) : assert((send == null) != (receive == null));
+  const TransferSection({
+    this.send,
+    this.receive,
+    this.showSummary = true,
+    this.completionPlacement = TransferCompletionPlacement.header,
+    this.onCancel,
+    super.key,
+  }) : assert((send == null) != (receive == null));
   final bool showSummary;
+  final TransferCompletionPlacement completionPlacement;
   final VoidCallback? onCancel;
   final SendSessionState? send;
   final ReceiveSessionState? receive;
@@ -61,7 +104,12 @@ class TransferSection extends StatelessWidget {
         slivers: [
           if (showSummary)
             SliverToBoxAdapter(
-              child: TransferSummary(send: outgoing, receive: incoming, onCancel: onCancel),
+              child: TransferSummary(
+                send: outgoing,
+                receive: incoming,
+                showCompletionAction: completionPlacement == TransferCompletionPlacement.header,
+                onCancel: onCancel,
+              ),
             ),
           SliverList.builder(
             itemCount: count,
@@ -83,6 +131,13 @@ class TransferSection extends StatelessWidget {
               ),
             ),
           ),
+          if (completionPlacement == TransferCompletionPlacement.sectionEnd && canDismissSend(outgoing))
+            SliverToBoxAdapter(
+              child: Padding(
+                padding: const EdgeInsets.only(top: 12),
+                child: TransferCompletionButton(send: outgoing!),
+              ),
+            ),
         ],
       ),
     );
@@ -90,7 +145,9 @@ class TransferSection extends StatelessWidget {
 }
 
 class TransferSummary extends StatelessWidget {
-  const TransferSummary({this.send, this.receive, this.onCancel, super.key}) : assert((send == null) != (receive == null));
+  const TransferSummary({this.send, this.receive, this.showCompletionAction = true, this.onCancel, super.key})
+    : assert((send == null) != (receive == null));
+  final bool showCompletionAction;
   final SendSessionState? send;
   final ReceiveSessionState? receive;
   final VoidCallback? onCancel;
@@ -130,7 +187,7 @@ class TransferSummary extends StatelessWidget {
         onCancel?.call();
         sender.cancelSession(id);
       } else {
-        sender.closeSession(id);
+        _closeCompletedSend(context, send!);
       }
     }
   }
@@ -182,7 +239,7 @@ class TransferSummary extends StatelessWidget {
             actions: [
               if (active)
                 TextButton(onPressed: () => _stop(context), child: Text(t.general.cancel))
-              else
+              else if (incoming != null || showCompletionAction)
                 FilledButton.tonal(onPressed: () => _stop(context), child: Text(t.general.done)),
             ],
           ),
