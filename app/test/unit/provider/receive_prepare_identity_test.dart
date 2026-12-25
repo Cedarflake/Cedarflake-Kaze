@@ -150,6 +150,64 @@ void main() {
     addTearDown(() => debugDefaultTargetPlatformOverride = null);
   });
 
+  test('prepare directory completion from retired generation cannot claim a new pending request even if IDs coincide', () async {
+    final persistence = MockPersistenceService();
+    when(persistence.getFavorites()).thenReturn([]);
+    when(persistence.getDeviceNicknames()).thenReturn({});
+    final observer = _DecisionObserver();
+    final ref = RefenaContainer(
+      observers: [observer],
+      overrides: [
+        persistenceProvider.overrideWithValue(persistence),
+        settingsProvider.overrideWithNotifier((_) => _TestSettings(persistence)),
+        deviceInfoProvider.overrideWithBuilder((_) => DeviceInfoResult(deviceType: DeviceType.desktop, deviceModel: 'test', androidSdkInt: null)),
+        parentIsolateProvider.overrideWithReducer(
+          notifier: (_) => IsolateController(initialState: ParentIsolateState.initial(_Sync())),
+          reducer: {IsolateHttpServerPrepareUploadDecisionAction: null},
+        ),
+      ],
+    );
+    addTearDown(ref.disposeContainer);
+    const emptyServer = ServerState(alias: 'receiver', port: 53317, https: false, session: null, web: null);
+    ServerState? state = emptyServer;
+    final old = Completer<String>();
+    final next = Completer<String>();
+    final oldReached = Completer<void>();
+    final nextReached = Completer<void>();
+    var calls = 0;
+    final receiver = bindIncomingReceiveWorkflow(
+      ref,
+      owner: ServerSessionStateOwner(readState: () => state, writeState: (value) => state = value),
+      resolveCacheDirectory: () async => '/cache',
+      resolveDestinationDirectory: () {
+        if (calls++ == 0) {
+          oldReached.complete();
+          return old.future;
+        }
+        nextReached.complete();
+        return next.future;
+      },
+    );
+    addTearDown(() {
+      final id = state?.session?.sessionId;
+      if (id != null) receiver.closeSession(id);
+    });
+    final first = receiver.onPrepareUpload(request('reused-id'));
+    await oldReached.future;
+    receiver.invalidatePendingPrepare();
+    state = emptyServer.copyWith(alias: 'new-generation');
+    final second = receiver.onPrepareUpload(request('reused-id'));
+    await nextReached.future;
+    old.complete('/old-generation');
+    await first;
+    expect(state?.session, isNull);
+    expect(observer.decisions, isEmpty);
+    next.complete('/new-generation');
+    await second;
+    expect(state?.session?.destinationDirectory, '/new-generation');
+    expect(observer.decisions, hasLength(1));
+    expect(observer.decisions.single.config?.destinationDirectory, '/new-generation');
+  });
   for (final (cacheDelay, lookupFails, replacement) in [(true, false, true), (false, true, true), (false, false, false)]) {
     test('aborted prepare cannot mutate a later request (cache delay $cacheDelay, failure $lookupFails, replacement $replacement)', () async {
       final persistence = MockPersistenceService();

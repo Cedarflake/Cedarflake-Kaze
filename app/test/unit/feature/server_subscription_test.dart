@@ -6,9 +6,13 @@ import 'package:localsend_app/model/state/settings_state.dart';
 import 'package:localsend_app/model/transport/server_transport.dart';
 import 'package:localsend_app/model/transport/worker_configuration.dart';
 import 'package:localsend_app/provider/network/server/server_provider.dart';
+import 'package:localsend_app/provider/persistence_provider.dart';
+import 'package:localsend_app/provider/receive_history_provider.dart';
 import 'package:localsend_app/provider/settings_provider.dart';
 import 'package:localsend_app/provider/transport_provider.dart';
+import 'package:localsend_isolates/model/file_type.dart';
 import 'package:localsend_isolates/server_events.dart';
+import 'package:mockito/mockito.dart';
 import 'package:refena_flutter/refena_flutter.dart';
 
 import '../../mocks.mocks.dart';
@@ -82,12 +86,280 @@ class _Transport extends Fake implements ServerTransport {
   @override
   Future<void> stop() async {
     events.add('stop-worker');
+    await stream.close();
   }
 }
 
+class _LifecycleTransport extends Fake implements ServerTransport {
+  final streams = <StreamController<HttpServerEvent>>[];
+  final startSlots = List.generate(4, (_) => Completer<void>());
+  final stopRequested = Completer<void>();
+  Completer<void>? stopGate;
+  int stops = 0;
+  bool failStop = false;
+
+  @override
+  Stream<HttpServerEvent> start(ServerStartOptions options) {
+    final slot = streams.length;
+    final stream = StreamController<HttpServerEvent>(onListen: () => startSlots[slot].complete());
+    streams.add(stream);
+    return stream.stream;
+  }
+
+  @override
+  Future<void> stop() async {
+    stops++;
+    if (!stopRequested.isCompleted) stopRequested.complete();
+    if (stopGate != null) await stopGate!.future;
+    if (failStop) throw StateError('synthetic stop failed');
+  }
+
+  void completeStarts() {
+    for (final stream in streams) {
+      if (!stream.isClosed) stream.add(HttpServerStartedEvent());
+    }
+  }
+
+  Future<void> dispose() async {
+    if (stopGate?.isCompleted == false) stopGate!.complete();
+    for (final stream in streams) {
+      if (!stream.isClosed) await stream.close();
+    }
+  }
+}
+
+({RefenaContainer ref, ServerService service, _LifecycleTransport transport}) _lifecycleFixture({
+  Duration startupTimeout = const Duration(seconds: 15),
+  Duration stopTimeout = const Duration(seconds: 15),
+  Future<void> Function(int)? listenerProbe,
+}) {
+  debugDefaultTargetPlatformOverride = TargetPlatform.android;
+  addTearDown(() => debugDefaultTargetPlatformOverride = null);
+  final transport = _LifecycleTransport();
+  final persistence = MockPersistenceService();
+  when(persistence.getReceiveHistory()).thenReturn([]);
+  when(persistence.isSaveToHistory()).thenReturn(true);
+  final ref = RefenaContainer(
+    observers: [_Observer()],
+    overrides: [
+      workerConfigurationProvider.overrideWithBuilder((_) => _Config([])),
+      serverTransportProvider.overrideWithBuilder((_) => transport),
+      settingsProvider.overrideWithNotifier((_) => _SettingsService()),
+      persistenceProvider.overrideWithValue(persistence),
+      serverProvider.overrideWithNotifier(
+        (_) => ServerService(
+          startupTimeout: startupTimeout,
+          stopTimeout: stopTimeout,
+          listenerProbe: listenerProbe ?? (_) async {},
+        ),
+      ),
+    ],
+  );
+  addTearDown(() async {
+    transport.failStop = false;
+    if (transport.stopGate?.isCompleted == false) transport.stopGate!.complete();
+    await ref.notifier(serverProvider).stopServer();
+    await transport.dispose();
+    ref.disposeContainer();
+  });
+  return (ref: ref, service: ref.notifier(serverProvider), transport: transport);
+}
+
+HttpServerFileUploadResultEvent _lateReceipt(String id) => HttpServerFileUploadResultEvent(
+  sessionId: id,
+  fileId: 'fixture-file',
+  path: 'synthetic-published-path',
+  savedToGallery: false,
+  error: null,
+  cancelled: false,
+  receipt: HttpServerPublicationReceipt(
+    localBatchId: id,
+    senderAlias: 'synthetic sender',
+    fileName: 'fixture.bin',
+    fileType: FileType.other,
+    fileSize: 1,
+    timestamp: DateTime.utc(2026),
+  ),
+);
 void main() {
+  test('concurrent start calls serialize to one native generation', () async {
+    final f = _lifecycleFixture();
+    final a = f.service.startServer(alias: 'A', port: 53317, https: true);
+    final b = f.service.startServer(alias: 'B', port: 53318, https: true);
+    try {
+      await f.transport.startSlots[0].future;
+      f.transport.streams[0].add(HttpServerStartedEvent());
+      expect((await a)?.alias, 'A');
+      expect(await b.timeout(const Duration(milliseconds: 200)), isNull);
+      expect(f.transport.streams.length, 1);
+      expect(f.ref.read(serverProvider)?.alias, 'A');
+    } finally {
+      f.transport.completeStarts();
+      await Future.wait([a, b]);
+    }
+  });
+
+  test('event stream closed before Started fails promptly rather than blocking the server lifecycle', () async {
+    final f = _lifecycleFixture();
+    final starting = f.service.startServer(alias: 'A', port: 53317, https: true);
+    await f.transport.startSlots[0].future;
+    final expected = expectLater(starting.timeout(const Duration(milliseconds: 200)), throwsStateError);
+    await f.transport.streams[0].close();
+    await expected;
+    expect(f.ref.read(serverProvider), isNull);
+  });
+
+  test('stop retains late granted receipt until native retirement acknowledges', () async {
+    final f = _lifecycleFixture();
+    final start = f.service.startServer(alias: 'A', port: 53317, https: true);
+    await f.transport.startSlots[0].future;
+    f.transport.streams[0].add(HttpServerStartedEvent());
+    await start;
+    f.transport.stopGate = Completer<void>();
+    final stop = f.service.stopServer();
+    try {
+      await f.transport.stopRequested.future;
+      final historyCommitted = f.ref.stream(receiveHistoryProvider).firstWhere((e) => e.next.any((entry) => entry.batchId == 'A-receipt'));
+      f.transport.streams[0].add(_lateReceipt('A-receipt'));
+      await historyCommitted.timeout(const Duration(milliseconds: 200));
+      expect(f.ref.read(receiveHistoryProvider).single.batchId, 'A-receipt');
+    } finally {
+      f.transport.stopGate!.complete();
+      await stop;
+    }
+    expect(f.ref.read(serverProvider), isNull);
+  });
+
+  test('retired generation carries only its durable receipt, never restarts or mutates new server B', () async {
+    final f = _lifecycleFixture();
+    final first = f.service.startServer(alias: 'A', port: 53317, https: true);
+    await f.transport.startSlots[0].future;
+    f.transport.streams[0].add(HttpServerStartedEvent());
+    await first;
+    final replacement = f.service.restartServer(alias: 'B', port: 53318, https: true);
+    await f.transport.startSlots[1].future;
+    f.transport.streams[1].add(HttpServerStartedEvent());
+    await replacement;
+    // Even if the last accepted preview still belongs to A, a retired-generation receipt is history-only.
+    f.ref.notifier(currentReceiveBatchProvider).beginSession(sessionId: 'late-A', localBatchId: 'late-A');
+    final committed = f.ref.stream(receiveHistoryProvider).firstWhere((e) => e.next.any((entry) => entry.batchId == 'late-A'));
+    f.transport.streams[0].add(HttpServerListenerFailedEvent(error: 'retired A socket'));
+    f.transport.streams[0].add(_lateReceipt('late-A'));
+    await committed.timeout(const Duration(milliseconds: 200));
+    expect(f.ref.read(currentReceiveBatchProvider), isEmpty);
+    final preview = f.ref.notifier(currentReceiveBatchProvider);
+    final bEntry = f.ref.read(receiveHistoryProvider).single.copyWith(batchId: 'current-B', id: 'current-file');
+    preview.beginSession(sessionId: 'B', localBatchId: 'current-B');
+    preview.record('B', bEntry, boundReceipt: true);
+    final secondReceipt = f.ref.stream(receiveHistoryProvider).firstWhere((e) => e.next.any((entry) => entry.batchId == 'another-late-A'));
+    f.transport.streams[0].add(_lateReceipt('another-late-A'));
+    await secondReceipt.timeout(const Duration(milliseconds: 200));
+    expect(f.ref.read(currentReceiveBatchProvider), [bEntry]);
+    expect(f.ref.read(serverProvider)?.alias, 'B');
+    expect(f.ref.read(serverProvider)?.port, 53318);
+    expect(f.transport.streams.length, 2);
+    expect(f.transport.stops, 1);
+  });
+
+  test('unacknowledged stop does not advertise online or allow a replacement until actual stop', () async {
+    final f = _lifecycleFixture();
+    final first = f.service.startServer(alias: 'A', port: 53317, https: true);
+    await f.transport.startSlots[0].future;
+    f.transport.streams[0].add(HttpServerStartedEvent());
+    await first;
+    f.transport.failStop = true;
+    await expectLater(f.service.stopServer(), throwsStateError);
+    expect(f.ref.read(serverProvider), isNull);
+    await expectLater(f.service.startServer(alias: 'B', port: 53318, https: true), throwsStateError);
+    expect(f.transport.streams.length, 1);
+
+    f.transport.failStop = false;
+    await f.service.stopServer();
+    final next = f.service.startServer(alias: 'B', port: 53318, https: true);
+    await f.transport.startSlots[1].future;
+    f.transport.streams[1].add(HttpServerStartedEvent());
+    expect((await next)?.alias, 'B');
+  });
+  test('startup deadline retires dispatched worker rather than hanging the queue', () async {
+    final f = _lifecycleFixture(startupTimeout: const Duration(milliseconds: 30));
+    final first = f.service.startServer(alias: 'A', port: 53317, https: true);
+    await f.transport.startSlots[0].future;
+    await expectLater(first, throwsA(isA<TimeoutException>()));
+    expect(f.transport.stops, 1);
+    expect(f.ref.read(serverProvider), isNull);
+    // A late Started from the timed-out generation cannot resurrect state.
+    f.transport.streams[0].add(HttpServerStartedEvent());
+    final next = f.service.startServer(alias: 'B', port: 53318, https: true);
+    await f.transport.startSlots[1].future;
+    f.transport.streams[1].add(HttpServerStartedEvent());
+    expect((await next)?.alias, 'B');
+  });
+
+  test('stop timeout retains one native retirement operation; later acknowledgement allows B', () async {
+    final f = _lifecycleFixture(stopTimeout: const Duration(milliseconds: 30));
+    final first = f.service.startServer(alias: 'A', port: 53317, https: true);
+    await f.transport.startSlots[0].future;
+    f.transport.streams[0].add(HttpServerStartedEvent());
+    await first;
+    f.transport.stopGate = Completer<void>();
+    await expectLater(f.service.stopServer(), throwsA(isA<TimeoutException>()));
+    expect(f.transport.stops, 1);
+    expect(f.ref.read(serverProvider), isNull);
+    await expectLater(f.service.startServer(alias: 'B', port: 53318, https: true), throwsStateError);
+    final rejoin = f.service.stopServer();
+    f.transport.stopGate!.complete();
+    await rejoin;
+    expect(f.transport.stops, 1);
+    final next = f.service.startServer(alias: 'B', port: 53318, https: true);
+    await f.transport.startSlots[1].future;
+    f.transport.streams[1].add(HttpServerStartedEvent());
+    expect((await next)?.alias, 'B');
+  });
+
+  test('stale listener probe failure from A cannot restart an already installed B', () async {
+    final probeStarted = Completer<void>();
+    final probe = Completer<void>();
+    final f = _lifecycleFixture(
+      listenerProbe: (_) {
+        probeStarted.complete();
+        return probe.future;
+      },
+    );
+    final first = f.service.startServer(alias: 'A', port: 53317, https: true);
+    await f.transport.startSlots[0].future;
+    f.transport.streams[0].add(HttpServerStartedEvent());
+    await first;
+    final checking = f.service.ensureRunning();
+    await probeStarted.future;
+    final replacement = f.service.restartServer(alias: 'B', port: 53318, https: true);
+    await f.transport.startSlots[1].future;
+    f.transport.streams[1].add(HttpServerStartedEvent());
+    await replacement;
+    probe.completeError(StateError('old A listener failed'));
+    await checking;
+    expect(f.transport.streams.length, 2);
+    expect(f.transport.stops, 1);
+    expect(f.ref.read(serverProvider)?.alias, 'B');
+  });
+  test('duplicate listener failure and stream end coalesce into one exact restart', () async {
+    final f = _lifecycleFixture();
+    final first = f.service.startServer(alias: 'A', port: 53317, https: true);
+    await f.transport.startSlots[0].future;
+    f.transport.streams[0].add(HttpServerStartedEvent());
+    final original = await first;
+    final recovered = f.ref.stream(serverProvider).firstWhere((event) => event.next != null && !identical(event.next, original));
+    f.transport.streams[0].add(HttpServerListenerFailedEvent(error: 'first failure'));
+    f.transport.streams[0].add(HttpServerListenerFailedEvent(error: 'duplicate failure'));
+    await f.transport.streams[0].close();
+    await f.transport.startSlots[1].future;
+    f.transport.streams[1].add(HttpServerStartedEvent());
+    await recovered.timeout(const Duration(seconds: 1));
+    expect(f.transport.streams.length, 2);
+    expect(f.transport.stops, 1);
+    expect(f.ref.read(serverProvider)?.alias, 'A');
+  });
   for (final fail in [false, true]) {
-    test('server sync precedes listen; subscription cleanup precedes worker state transition (failed start: $fail)', () async {
+    test('server sync precedes listen; native stop precedes subscription retirement (failed start: $fail)', () async {
       debugDefaultTargetPlatformOverride = TargetPlatform.android;
       addTearDown(() => debugDefaultTargetPlatformOverride = null);
       final events = <String>[];
@@ -111,14 +383,14 @@ void main() {
       if (fail) {
         transport.stream.addError(StateError('fixture bind failed'));
         await check;
-        expect(events, ['sync:true:false', 'start-worker', 'listen', 'cancel-subscription', 'sync:false:false']);
+        expect(events, ['sync:true:false', 'start-worker', 'listen', 'stop-worker', 'cancel-subscription', 'sync:false:false']);
         expect(ref.read(serverProvider), isNull);
       } else {
         transport.stream.add(HttpServerStartedEvent());
         await check;
         expect(ref.read(serverProvider)?.port, 53317);
         await server.stopServer();
-        expect(events, ['sync:true:false', 'start-worker', 'listen', 'sync:true:true', 'cancel-subscription', 'stop-worker', 'sync:false:true']);
+        expect(events, ['sync:true:false', 'start-worker', 'listen', 'sync:true:true', 'stop-worker', 'cancel-subscription', 'sync:false:true']);
         expect(ref.read(serverProvider), isNull);
       }
     });

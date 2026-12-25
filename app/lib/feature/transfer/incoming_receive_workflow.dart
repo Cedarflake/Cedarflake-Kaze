@@ -79,6 +79,7 @@ class IncomingReceiveWorkflow {
   final Future<String> Function() resolveCacheDirectory;
   final Future<String> Function() resolveDestinationDirectory;
   String? _pendingPrepareId;
+  int _prepareEpoch = 0;
 
   IncomingReceiveWorkflow({
     required this._owner,
@@ -86,14 +87,17 @@ class IncomingReceiveWorkflow {
     this.resolveCacheDirectory = getCacheDirectory,
     this.resolveDestinationDirectory = getDefaultDestinationDirectory,
   });
-  bool _isPending(String sessionId) => _pendingPrepareId == sessionId && _owner.running;
+  bool _isPending(String sessionId, [int? epoch]) => _pendingPrepareId == sessionId && _owner.running && (epoch == null || epoch == _prepareEpoch);
 
-  bool _isWaiting(String sessionId) {
+  bool _isWaiting(String sessionId, [int? epoch]) {
     final session = _owner.receiveSession;
-    return _isPending(sessionId) && session?.sessionId == sessionId && session?.status == SessionStatus.waiting;
+    return _isPending(sessionId, epoch) && session?.sessionId == sessionId && session?.status == SessionStatus.waiting;
   }
 
-  void invalidatePendingPrepare() => _pendingPrepareId = null;
+  void invalidatePendingPrepare() {
+    _pendingPrepareId = null;
+    _prepareEpoch++;
+  }
 
   TransferPresentation get _presentation => _deps.presentation();
 
@@ -126,6 +130,7 @@ class IncomingReceiveWorkflow {
 
     final sessionId = event.sessionId;
     _pendingPrepareId = sessionId;
+    final epoch = ++_prepareEpoch;
     final settings = _deps.settings();
     final files = event.files;
 
@@ -138,7 +143,7 @@ class IncomingReceiveWorkflow {
     final String cacheDir;
     try {
       cacheDir = await resolveCacheDirectory();
-      if (!_isPending(sessionId)) return;
+      if (!_isPending(sessionId, epoch)) return;
       final nextFolder = _deps.nextFolder().forRequest(
         sessionId: sessionId,
         files: files.values,
@@ -146,14 +151,14 @@ class IncomingReceiveWorkflow {
       );
       destinationDir = nextFolder ?? settings.destination ?? await resolveDestinationDirectory();
     } catch (error, stackTrace) {
-      if (!_isPending(sessionId)) return;
+      if (!_isPending(sessionId, epoch)) return;
       _pendingPrepareId = null;
       _logger.warning('Cannot resolve the receive folder', error, stackTrace);
       _deps.serverTransport().decideUpload(sessionId, null);
       _presentation.showReceiveDestinationError();
       return;
     }
-    if (!_isPending(sessionId)) return;
+    if (!_isPending(sessionId, epoch)) return;
     final senderFavorite = senderFingerprint != null && _deps.isFavorite(senderFingerprint);
 
     _logger.info('Session Id: $sessionId');
@@ -212,7 +217,7 @@ class IncomingReceiveWorkflow {
 
     if (checkPlatformHasTray()) await _deps.revealWindow();
 
-    if (!_isWaiting(sessionId)) return;
+    if (!_isWaiting(sessionId, epoch)) return;
     final message = _owner.receiveSession?.message;
     if (message != null) {
       // The inline message already arrived in prepare-upload. History must
@@ -226,7 +231,7 @@ class IncomingReceiveWorkflow {
       );
     }
 
-    if (!_isWaiting(sessionId)) return;
+    if (!_isWaiting(sessionId, epoch)) return;
     final receiveProvider = _deps.buildPrompt(sessionId, message, () => _inWorkspace);
     _deps.seedSelection(files.values.toList());
 
@@ -434,7 +439,7 @@ class IncomingReceiveWorkflow {
 
   /// The sender aborted the request while the user was still deciding.
   void onPrepareUploadAborted(HttpServerPrepareUploadAbortedEvent event) {
-    if (_pendingPrepareId == event.sessionId) _pendingPrepareId = null;
+    if (_pendingPrepareId == event.sessionId) invalidatePendingPrepare();
     final receiveSession = _owner.receiveSession;
     if (receiveSession == null ||
         receiveSession.sessionId != event.sessionId ||
@@ -447,6 +452,7 @@ class IncomingReceiveWorkflow {
 
   /// Accepts the file request with the given [fileNameMap] (file id -> desired file name).
   Future<void> acceptFileRequest(String sessionId, Map<String, String> fileNameMap) async {
+    final epoch = _prepareEpoch;
     final session = _owner.receiveSession;
     if (session == null || !_isWaiting(sessionId)) {
       return;
@@ -490,7 +496,10 @@ class IncomingReceiveWorkflow {
     // From here on, the server isolate receives all accepted files on its own
     // and reports back via upload progress/result events.
     final updatedSession = _owner.receiveSession;
-    if (updatedSession == null || !_isPending(sessionId) || updatedSession.sessionId != sessionId || updatedSession.status != SessionStatus.sending) {
+    if (updatedSession == null ||
+        !_isPending(sessionId, epoch) ||
+        updatedSession.sessionId != sessionId ||
+        updatedSession.status != SessionStatus.sending) {
       return;
     }
     _deps.notifications().start(sessionId: sessionId, receiving: true);
@@ -559,7 +568,7 @@ class IncomingReceiveWorkflow {
 
   void closeSession(String sessionId) {
     if (_owner.receiveSession?.sessionId != sessionId) return;
-    if (_pendingPrepareId == sessionId) _pendingPrepareId = null;
+    if (_pendingPrepareId == sessionId) invalidatePendingPrepare();
     _deps.notifications().stop(sessionId);
 
     _owner.clearReceive(sessionId);

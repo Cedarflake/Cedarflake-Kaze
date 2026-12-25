@@ -102,12 +102,18 @@ class TransferHistoryRecorder {
   final _lastCapturedOutgoing = <String, DateTime>{};
   final _legacyEndTimes = <String, int>{};
 
-  Future<void> recordReceived(ReceivedFileHistory history) async {
+  Future<void> recordReceived(ReceivedFileHistory history) => _recordReceived(history, includePreview: true);
+
+  /// A verified file from a retired server generation is durable history,
+  /// never a new event for the current receive preview.
+  Future<void> recordRetiredPublication(ReceivedFileHistory history) => _recordReceived(history, includePreview: false);
+
+  Future<void> _recordReceived(ReceivedFileHistory history, {required bool includePreview}) async {
     final entry = history._entry;
     try {
       await _persistIncoming(
         AddHistoryEntryAction(
-          sessionId: history._sessionId,
+          sessionId: includePreview ? history._sessionId : null,
           localBatchId: entry.batchId,
           entryId: entry.id,
           fileName: entry.fileName,
