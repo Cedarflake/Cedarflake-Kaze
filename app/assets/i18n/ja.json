@@ -193,7 +193,9 @@
     "title": "履歴",
     "openFolder": "フォルダを開く",
     "deleteHistory": "履歴を消去",
-    "empty": "履歴には何もありません。",
+    "empty": "転送履歴はまだありません",
+    "hint": "送受信したファイルやメッセージがここに表示されます。",
+    "disabledHint": "設定で「履歴に保存」を有効にすると、新しい転送の履歴が残ります。",
     "entryActions": {
       "open": "ファイルを開く",
       "showInFolder": "フォルダーに表示",

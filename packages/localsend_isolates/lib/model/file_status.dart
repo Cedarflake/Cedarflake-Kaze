@@ -5,10 +5,12 @@ enum FileStatus {
   skipped,
   sending,
   failed,
+  canceled,
   finished,
 }
 
 extension FileStatusIterable on Iterable<FileStatus> {
-  bool get isFinishedOrError => every((status) => const {FileStatus.skipped, FileStatus.failed, FileStatus.finished}.contains(status));
+  bool get isFinishedOrError =>
+      every((status) => const {FileStatus.skipped, FileStatus.failed, FileStatus.canceled, FileStatus.finished}.contains(status));
   bool get isFinishedOrSkipped => every((status) => const {FileStatus.skipped, FileStatus.finished}.contains(status));
 }

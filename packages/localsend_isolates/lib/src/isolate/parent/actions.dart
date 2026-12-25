@@ -613,16 +613,9 @@ extension _WrappedTaskConnector<R, T> on IsolateConnector<IsolateTaskStreamResul
       data: task,
     );
 
-    // ignore: discarded_futures
-    Future.microtask(() {
-      sendToIsolate(
-        SendToIsolateData(
-          syncState: null,
-          data: wrappedTask,
-        ),
-      );
-    });
-
-    return convertResponseToStream(taskId: wrappedTask.id);
+    return convertResponseToStream(
+      taskId: wrappedTask.id,
+      send: () => sendToIsolate(SendToIsolateData(syncState: null, data: wrappedTask)),
+    );
   }
 }

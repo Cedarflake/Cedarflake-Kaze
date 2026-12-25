@@ -7,6 +7,7 @@
 import 'package:flutter/widgets.dart';
 import 'package:intl/intl.dart';
 import 'package:slang/generated.dart';
+
 import 'strings.g.dart';
 
 // Path: <root>
@@ -311,7 +312,11 @@ class _Translations$receiveHistoryPage$ja extends Translations$receiveHistoryPag
   @override
   String get deleteHistory => '履歴を消去';
   @override
-  String get empty => '履歴には何もありません。';
+  String get empty => '転送履歴はまだありません';
+  @override
+  String get hint => '送受信したファイルやメッセージがここに表示されます。';
+  @override
+  String get disabledHint => '設定で「履歴に保存」を有効にすると、新しい転送の履歴が残ります。';
   @override
   late final _Translations$receiveHistoryPage$entryActions$ja entryActions = _Translations$receiveHistoryPage$entryActions$ja._(_root);
 }

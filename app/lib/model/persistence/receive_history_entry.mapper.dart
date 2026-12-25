@@ -31,6 +31,19 @@ class ReceiveHistoryEntryMapper extends ClassMapperBase<ReceiveHistoryEntry> {
     _$batchId,
     opt: true,
   );
+  static String? _$outgoingStatus(ReceiveHistoryEntry v) => v.outgoingStatus;
+  static const Field<ReceiveHistoryEntry, String> _f$outgoingStatus = Field(
+    'outgoingStatus',
+    _$outgoingStatus,
+    opt: true,
+  );
+  static String? _$outgoingFileStatus(ReceiveHistoryEntry v) =>
+      v.outgoingFileStatus;
+  static const Field<ReceiveHistoryEntry, String> _f$outgoingFileStatus = Field(
+    'outgoingFileStatus',
+    _$outgoingFileStatus,
+    opt: true,
+  );
   static String _$fileName(ReceiveHistoryEntry v) => v.fileName;
   static const Field<ReceiveHistoryEntry, String> _f$fileName = Field(
     'fileName',
@@ -77,6 +90,8 @@ class ReceiveHistoryEntryMapper extends ClassMapperBase<ReceiveHistoryEntry> {
   final MappableFields<ReceiveHistoryEntry> fields = const {
     #id: _f$id,
     #batchId: _f$batchId,
+    #outgoingStatus: _f$outgoingStatus,
+    #outgoingFileStatus: _f$outgoingFileStatus,
     #fileName: _f$fileName,
     #fileType: _f$fileType,
     #path: _f$path,
@@ -91,6 +106,8 @@ class ReceiveHistoryEntryMapper extends ClassMapperBase<ReceiveHistoryEntry> {
     return ReceiveHistoryEntry(
       id: data.dec(_f$id),
       batchId: data.dec(_f$batchId),
+      outgoingStatus: data.dec(_f$outgoingStatus),
+      outgoingFileStatus: data.dec(_f$outgoingFileStatus),
       fileName: data.dec(_f$fileName),
       fileType: data.dec(_f$fileType),
       path: data.dec(_f$path),
@@ -175,6 +192,8 @@ abstract class ReceiveHistoryEntryCopyWith<
   $R call({
     String? id,
     String? batchId,
+    String? outgoingStatus,
+    String? outgoingFileStatus,
     String? fileName,
     FileType? fileType,
     String? path,
@@ -201,6 +220,8 @@ class _ReceiveHistoryEntryCopyWithImpl<$R, $Out>
   $R call({
     String? id,
     Object? batchId = $none,
+    Object? outgoingStatus = $none,
+    Object? outgoingFileStatus = $none,
     String? fileName,
     FileType? fileType,
     Object? path = $none,
@@ -213,6 +234,8 @@ class _ReceiveHistoryEntryCopyWithImpl<$R, $Out>
     FieldCopyWithData({
       if (id != null) #id: id,
       if (batchId != $none) #batchId: batchId,
+      if (outgoingStatus != $none) #outgoingStatus: outgoingStatus,
+      if (outgoingFileStatus != $none) #outgoingFileStatus: outgoingFileStatus,
       if (fileName != null) #fileName: fileName,
       if (fileType != null) #fileType: fileType,
       if (path != $none) #path: path,
@@ -227,6 +250,11 @@ class _ReceiveHistoryEntryCopyWithImpl<$R, $Out>
   ReceiveHistoryEntry $make(CopyWithData data) => ReceiveHistoryEntry(
     id: data.get(#id, or: $value.id),
     batchId: data.get(#batchId, or: $value.batchId),
+    outgoingStatus: data.get(#outgoingStatus, or: $value.outgoingStatus),
+    outgoingFileStatus: data.get(
+      #outgoingFileStatus,
+      or: $value.outgoingFileStatus,
+    ),
     fileName: data.get(#fileName, or: $value.fileName),
     fileType: data.get(#fileType, or: $value.fileType),
     path: data.get(#path, or: $value.path),

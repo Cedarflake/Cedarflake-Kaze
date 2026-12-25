@@ -378,11 +378,11 @@ class Translations$receiveHistoryPage$zh_CN extends Translations$receiveHistoryP
   @override
   String get deleteHistory => '删除历史记录';
   @override
-  String get empty => '还没有接收记录';
+  String get empty => '还没有传输记录';
   @override
-  String get hint => '收到的文件和消息会显示在这里';
+  String get hint => '发送和接收的文件、消息将显示在这里';
   @override
-  String get disabledHint => '在设置的「接收」中开启「保存到历史记录」，即可记录之后收到的内容';
+  String get disabledHint => '在设置中开启“保存到历史记录”，即可保留后续的传输记录。';
   @override
   late final Translations$receiveHistoryPage$entryActions$zh_CN entryActions = Translations$receiveHistoryPage$entryActions$zh_CN.internal(_root);
 }

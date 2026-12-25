@@ -376,11 +376,11 @@ class Translations$receiveHistoryPage$zh_TW extends Translations$receiveHistoryP
   @override
   String get deleteHistory => '刪除歷史記錄';
   @override
-  String get empty => '還沒有接收紀錄';
+  String get empty => '尚無傳輸記錄';
   @override
-  String get hint => '收到的檔案和訊息會顯示在這裡';
+  String get hint => '傳送和接收的檔案、訊息會顯示在這裡';
   @override
-  String get disabledHint => '在設定的「接收」中開啟「儲存至歷史記錄」，即可記錄之後收到的內容。';
+  String get disabledHint => '在設定中開啟「儲存到歷史記錄」，即可保留後續的傳輸記錄。';
   @override
   late final Translations$receiveHistoryPage$entryActions$zh_TW entryActions = Translations$receiveHistoryPage$entryActions$zh_TW.internal(_root);
 }

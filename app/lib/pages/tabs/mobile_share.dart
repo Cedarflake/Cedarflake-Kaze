@@ -63,6 +63,7 @@ class _SharePanelState extends State<_SharePanel> {
       return;
     }
     try {
+      context.notifier(sendProvider).archiveCompletedSessions();
       await sendBatch(
         context,
         files,

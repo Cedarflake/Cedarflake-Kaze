@@ -356,6 +356,8 @@ class _MobileDevicesPageState extends State<MobileDevicesPage> {
             ],
           );
     final dismissDraft = idle && draft && !_busy && incoming == null && home.currentTab == HomeTab.send;
+    final dismissTerminalSend =
+        receiving == null && sending.isNotEmpty && sending.every(canDismissSend) && incoming == null && home.currentTab == HomeTab.send;
     final backgroundActiveTransfer =
         Theme.of(context).platform == TargetPlatform.android &&
         home.currentTab == HomeTab.send &&
@@ -363,11 +365,13 @@ class _MobileDevicesPageState extends State<MobileDevicesPage> {
         (sending.any((session) => session.status == SessionStatus.waiting || session.status == SessionStatus.sending) ||
             receiving?.status == SessionStatus.sending);
     return PopScope<Object?>(
-      canPop: !dismissDraft && !backgroundActiveTransfer,
+      canPop: !dismissDraft && !dismissTerminalSend && !backgroundActiveTransfer,
       onPopInvokedWithResult: (didPop, _) {
         if (didPop || !mounted) return;
         if (dismissDraft) {
           _clearDraft();
+        } else if (dismissTerminalSend) {
+          context.notifier(sendProvider).archiveCompletedSessions();
         } else if (backgroundActiveTransfer) {
           unawaited(AndroidShare.backgroundTransfer());
         }

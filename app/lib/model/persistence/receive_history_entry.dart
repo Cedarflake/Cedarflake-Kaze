@@ -11,6 +11,11 @@ class ReceiveHistoryEntry with ReceiveHistoryEntryMappable {
   final String id;
   final String? batchId;
 
+  /// Present only for outgoing transfers (old received entries remain compatible).
+  final String? outgoingStatus;
+  final String? outgoingFileStatus;
+  bool get isOutgoing => outgoingStatus != null;
+
   /// The name of the file.
   /// If [isMessage] is true, this is the message content.
   final String fileName;
@@ -29,6 +34,8 @@ class ReceiveHistoryEntry with ReceiveHistoryEntryMappable {
   const ReceiveHistoryEntry({
     required this.id,
     this.batchId,
+    this.outgoingStatus,
+    this.outgoingFileStatus,
     required this.fileName,
     required this.fileType,
     required this.path,

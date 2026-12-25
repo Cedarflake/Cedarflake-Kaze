@@ -12,23 +12,36 @@ extension IsolateTaskStreamConnector<R, S> on IsolateConnector<IsolateTaskStream
   /// transforms the [IsolateTaskStreamResult]s into a plain [Stream].
   Stream<R> convertResponseToStream({
     required int taskId,
+    void Function()? send,
   }) {
     late StreamSubscription subscription;
     final controller = StreamController<R>(onCancel: () => subscription.cancel());
-    subscription = receiveFromIsolate.listen((result) {
-      if (result.id == taskId) {
+    void finish([Object? error, StackTrace? stack]) {
+      if (controller.isClosed) return;
+      if (error != null) controller.addError(error, stack);
+      unawaited(subscription.cancel());
+      unawaited(controller.close());
+    }
+
+    subscription = receiveFromIsolate.listen(
+      (result) {
+        if (controller.isClosed || result.id != taskId) return;
         if (result.data != null) {
           controller.add(result.data as R);
         } else if (result.done) {
-          if (result.error != null) {
-            controller.addError(result.error!);
-          }
-          subscription.cancel(); // ignore: discarded_futures
-          controller.close(); // ignore: discarded_futures
+          finish(result.error);
         }
-      }
-    });
-
+      },
+      onError: (Object e, StackTrace st) => finish(e, st),
+      onDone: () => finish(StateError('Isolate closed before task $taskId completed')),
+    );
+    // Subscribe first, then send synchronously. An exception sending the task
+    // must reach its own stream instead of escaping a detached microtask.
+    try {
+      send?.call();
+    } catch (e, st) {
+      finish(e, st);
+    }
     return controller.stream;
   }
 }
@@ -52,11 +65,6 @@ extension IsolateTaskConnector<R, T> on IsolateConnector<IsolateTaskStreamResult
       data: task,
     );
 
-    // ignore: discarded_futures
-    Future.microtask(() {
-      sendToIsolate(isolateTask);
-    });
-
-    return convertResponseToStream(taskId: isolateTask.id);
+    return convertResponseToStream(taskId: isolateTask.id, send: () => sendToIsolate(isolateTask));
   }
 }

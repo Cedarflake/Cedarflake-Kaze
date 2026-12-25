@@ -265,9 +265,9 @@
     "title": "历史",
     "openFolder": "打开目录",
     "deleteHistory": "删除历史记录",
-    "empty": "还没有接收记录",
-    "hint": "收到的文件和消息会显示在这里",
-    "disabledHint": "在设置的「接收」中开启「保存到历史记录」，即可记录之后收到的内容",
+    "empty": "还没有传输记录",
+    "hint": "发送和接收的文件、消息将显示在这里",
+    "disabledHint": "在设置中开启“保存到历史记录”，即可保留后续的传输记录。",
     "entryActions": {
       "open": "打开文件",
       "showInFolder": "在文件管理器中显示",

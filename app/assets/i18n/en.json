@@ -265,8 +265,8 @@
     "title": "History",
     "openFolder": "Open folder",
     "deleteHistory": "Delete history",
-    "empty": "Nothing received yet",
-    "hint": "Files and messages you receive will appear here.",
+    "empty": "No transfers yet",
+    "hint": "Sent and received files and messages will appear here.",
     "disabledHint": "Turn on “Save to history” in Settings to keep a record of new transfers.",
     "entryActions": {
       "open": "Open file",

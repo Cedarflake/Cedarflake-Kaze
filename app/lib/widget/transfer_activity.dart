@@ -358,6 +358,8 @@ class _FileRow extends StatelessWidget {
       FileStatus.skipped => t.general.skipped,
       FileStatus.finished when gallery => t.progressPage.savedToGallery,
       FileStatus.failed => t.general.error,
+      FileStatus.canceled =>
+        status == SessionStatus.canceledByReceiver ? t.progressPage.total.title.canceledReceiver : t.progressPage.total.title.canceledSender,
       FileStatus.sending when running => '${(notifier.getProgress(sessionId: id, fileId: file.id) * 100).floor()}%',
       FileStatus.queue when running => t.general.queue,
       _ => null,
@@ -388,7 +390,7 @@ class _FileRow extends StatelessWidget {
                     ),
                     icon: const Icon(Symbols.info_rounded),
                   ),
-                if (send != null && (running || status == SessionStatus.finishedWithErrors))
+                if (send?.token != null && (running || status == SessionStatus.finishedWithErrors))
                   IconButton(
                     tooltip: t.progressPage.retry,
                     onPressed: () => context.notifier(sendProvider).sendFile(sessionId: id, file: send!, isRetry: true),

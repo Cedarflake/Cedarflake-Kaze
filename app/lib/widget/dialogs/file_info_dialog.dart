@@ -36,13 +36,14 @@ class FileInfoDialog extends StatelessWidget {
                         SelectableText(entry.fileName),
                       ],
                     ),
-                    TableRow(
-                      children: [
-                        Text(t.dialogs.fileInfo.path),
-                        const SizedBox(width: 10),
-                        SelectableText(entry.savedToGallery ? t.progressPage.savedToGallery : (entry.path ?? '')),
-                      ],
-                    ),
+                    if (!entry.isOutgoing)
+                      TableRow(
+                        children: [
+                          Text(t.dialogs.fileInfo.path),
+                          const SizedBox(width: 10),
+                          SelectableText(entry.savedToGallery ? t.progressPage.savedToGallery : (entry.path ?? '')),
+                        ],
+                      ),
                   ],
                   TableRow(
                     children: [
@@ -53,7 +54,7 @@ class FileInfoDialog extends StatelessWidget {
                   ),
                   TableRow(
                     children: [
-                      Text(t.dialogs.fileInfo.sender),
+                      Text(entry.isOutgoing ? t.settingsTab.network.alias : t.dialogs.fileInfo.sender),
                       const SizedBox(width: 10),
                       SelectableText(entry.senderAlias),
                     ],

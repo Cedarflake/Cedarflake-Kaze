@@ -12,15 +12,19 @@ class IsolateConnector<R, S> {
 
   /// The isolate that this connector is connected to.
   final Isolate isolate;
+  final bool Function() _isClosed;
+  bool get isClosed => _isClosed();
 
   IsolateConnector._(
     this.receiveFromIsolate,
     this._sendToIsolate,
     this.isolate,
+    this._isClosed,
   );
 
   /// Sends a message to the isolate.
   void sendToIsolate(S message) {
+    if (isClosed) throw StateError('Isolate is closed');
     _sendToIsolate.send(message);
   }
 }
@@ -37,13 +41,35 @@ class TypedIsolates {
     required P param,
   }) async {
     final receivePort = ReceivePort();
+    final lifecyclePort = ReceivePort();
     final isolate = await Isolate.spawn(
       (param) => _isolateRunner<R, S, P>(param),
       _IsolateParam<R, S, P>(receivePort.sendPort, task, param),
+      onExit: lifecyclePort.sendPort,
+      onError: lifecyclePort.sendPort,
     );
 
     final receiveFromIsolateController = StreamController<R>();
     final sendToIsolateCompleter = Completer<SendPort>();
+    var closed = false;
+    lifecyclePort.listen((message) {
+      if (message is List && message.length == 2) {
+        final error = StateError('Child isolate failed: ${message[0]}');
+        if (!sendToIsolateCompleter.isCompleted) {
+          sendToIsolateCompleter.completeError(error);
+        } else if (!receiveFromIsolateController.isClosed) {
+          receiveFromIsolateController.addError(error, StackTrace.fromString('${message[1]}'));
+        }
+      } else if (message == null) {
+        closed = true;
+        if (!sendToIsolateCompleter.isCompleted) {
+          sendToIsolateCompleter.completeError(StateError('Child isolate exited during setup'));
+        }
+        receivePort.close();
+        lifecyclePort.close();
+        unawaited(receiveFromIsolateController.close());
+      }
+    });
     receivePort.listen((message) {
       switch (message) {
         case R():
@@ -65,6 +91,7 @@ class TypedIsolates {
       receiveFromIsolateController.stream.asBroadcastStream(),
       sendToIsolate,
       isolate,
+      () => closed,
     );
   }
 }

@@ -118,7 +118,7 @@ class AddHistoryEntryAction extends _HistoryUpdate {
     }
 
     final batchId = notifier._batchFor(sessionId);
-    final sameBatch = batchId != null && state.firstOrNull?.batchId == batchId;
+    final sameBatch = batchId != null && state.any((entry) => entry.batchId == batchId);
     final updated = [
       ReceiveHistoryEntry(
         id: entryId,
@@ -132,8 +132,9 @@ class AddHistoryEntryAction extends _HistoryUpdate {
         senderAlias: senderAlias,
         timestamp: timestamp,
       ),
+      if (sameBatch) ...state.where((e) => e.batchId == batchId && e.id != entryId),
       if (sameBatch)
-        ...state.where((e) => e.batchId != batchId || e.id != entryId)
+        ...state.where((e) => e.batchId != batchId)
       else ...[
         ...historyBatches(state).take(batchId == null ? _maxHistoryBatches : _maxHistoryBatches - 1).expand((batch) => batch),
         ...state.where((entry) => entry.batchId == null).take(batchId == null ? _maxUnbatchedEntries - 1 : _maxUnbatchedEntries),
@@ -141,6 +142,26 @@ class AddHistoryEntryAction extends _HistoryUpdate {
     ];
     await notifier._persistence.setReceiveHistory(updated);
     if (sessionId != null) notifier._batch?.record(sessionId!, updated.first);
+    return updated;
+  }
+}
+
+/// Saves one complete outgoing batch without changing the current received batch.
+/// Batch IDs are local session IDs; repeated saves replace the same batch.
+class AddOutgoingHistoryBatchAction extends _HistoryUpdate {
+  final List<ReceiveHistoryEntry> entries;
+  AddOutgoingHistoryBatchAction(this.entries);
+
+  @override
+  Future<List<ReceiveHistoryEntry>> reduce() async {
+    if (entries.isEmpty || !notifier._persistence.isSaveToHistory()) return state;
+    final batchId = entries.first.batchId;
+    final updated = [
+      ...entries,
+      ...historyBatches(state).where((batch) => batch.first.batchId != batchId).take(_maxHistoryBatches - 1).expand((batch) => batch),
+      ...state.where((entry) => entry.batchId == null).take(_maxUnbatchedEntries),
+    ];
+    await notifier._persistence.setReceiveHistory(updated);
     return updated;
   }
 }

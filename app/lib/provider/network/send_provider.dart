@@ -2,6 +2,7 @@
 import 'dart:async';
 
 import 'package:localsend_app/model/cross_file.dart';
+import 'package:localsend_app/model/persistence/receive_history_entry.dart';
 import 'package:localsend_app/model/send_mode.dart';
 import 'package:localsend_app/model/state/send/send_session_state.dart';
 import 'package:localsend_app/model/state/send/sending_file.dart';
@@ -12,6 +13,7 @@ import 'package:localsend_app/pages/send_page.dart';
 import 'package:localsend_app/provider/device_info_provider.dart';
 import 'package:localsend_app/provider/file_transfer_provider.dart';
 import 'package:localsend_app/provider/http_provider.dart';
+import 'package:localsend_app/provider/receive_history_provider.dart';
 import 'package:localsend_app/provider/selection/selected_sending_files_provider.dart';
 import 'package:localsend_app/provider/settings_provider.dart';
 import 'package:localsend_app/provider/tv_provider.dart';
@@ -51,10 +53,13 @@ final sendProvider = NotifierProvider<SendNotifier, Map<String, SendSessionState
 });
 
 class SendNotifier extends Notifier<Map<String, SendSessionState>> {
-  SendNotifier();
+  SendNotifier({this.uploadIdleTimeout = const Duration(seconds: 90)});
 
   // Explorer and paste can replace the draft while its previous batch is still in flight.
   final _drafts = <String, List<CrossFile>>{};
+  final Duration uploadIdleTimeout;
+  bool _uploadWorkerUnhealthy = false;
+  Future<void>? _uploadRecovery;
 
   /// Cancel tokens of the running checksum calculations.
   /// Session ID -> Cancel token
@@ -361,6 +366,7 @@ class SendNotifier extends Notifier<Map<String, SendSessionState>> {
               return;
           }
         } catch (e) {
+          if (state[sessionId]?.status != SessionStatus.waiting) return;
           if (e is rust_http.RsHttpClientError_Unreachable) {
             // Only a request without any response says that the address
             // cannot be dialed; a canceled request does not.
@@ -501,7 +507,11 @@ class SendNotifier extends Notifier<Map<String, SendSessionState>> {
 
     // Keep the process alive for the whole transfer. Started here, while the app is still in the
     // foreground, because Android 12+ rejects starting a foreground service from the background.
-    TransferNotification.start(sessionId: sessionId, receiving: false);
+    try {
+      TransferNotification.start(sessionId: sessionId, receiving: false);
+    } catch (e, st) {
+      _logger.warning('Could not start transfer notification', e, st);
+    }
 
     if (await _sendLoop(sessionId, sendingFiles)) onDelivered?.call(sessionId);
   }
@@ -696,30 +706,57 @@ class SendNotifier extends Notifier<Map<String, SendSessionState>> {
       return;
     }
 
-    final taskResult = ref
-        .redux(parentIsolateProvider)
-        .dispatchTakeResult(
-          IsolateHttpUploadFilesAction(
-            remoteSessionId: sessionState.remoteSessionId,
-            files: uploadFiles,
-            device: sessionState.target,
-          ),
-        );
-
-    state = state.updateSession(
-      sessionId: sessionId,
-      state: (s) => s?.copyWith(
-        sendingTasks: [
-          ...?s.sendingTasks,
-          SendingTask(
-            taskId: taskResult.taskId,
-          ),
-        ],
-      ),
-    );
-
+    IsolateHttpUploadActionResult? taskResult;
+    // If a previous task lost its worker, recover only between transfers.
+    // Keep genuinely active jobs intact, and share one restart across callers.
     try {
-      await for (final event in taskResult.events) {
+      if (_uploadRecovery != null) await _uploadRecovery;
+      final worker = ref.read(parentIsolateProvider).httpUpload;
+      if ((_uploadWorkerUnhealthy || (worker?.isClosed ?? false)) && state.values.every((s) => s.sendingTasks?.isEmpty ?? true)) {
+        final recovery = ref.redux(parentIsolateProvider).dispatchAsync(IsolateRestartUploadAction());
+        _uploadRecovery = recovery;
+        try {
+          await recovery;
+          _uploadWorkerUnhealthy = false;
+        } finally {
+          _uploadRecovery = null;
+        }
+      }
+      if (state[sessionId]?.status != SessionStatus.sending) return;
+      final result = ref
+          .redux(parentIsolateProvider)
+          .dispatchTakeResult(
+            IsolateHttpUploadFilesAction(
+              remoteSessionId: sessionState.remoteSessionId,
+              files: uploadFiles,
+              device: sessionState.target,
+            ),
+          );
+
+      taskResult = result;
+      _logger.info('Upload worker queued task ${result.taskId} (${uploadFiles.length} files)');
+      state = state.updateSession(
+        sessionId: sessionId,
+        state: (s) => s?.copyWith(
+          sendingTasks: [
+            ...?s.sendingTasks,
+            SendingTask(
+              taskId: result.taskId,
+            ),
+          ],
+        ),
+      );
+
+      await for (final event in result.events.timeout(
+        uploadIdleTimeout,
+        onTimeout: (sink) {
+          sink.addError(TimeoutException('Upload worker stopped responding'));
+          sink.close();
+        },
+      )) {
+        // A late event from a canceled or dismissed session must not recreate
+        // its progress map or change its terminal status back to failure.
+        if (state[sessionId]?.status != SessionStatus.sending) break;
         switch (event) {
           case HttpUploadFileStartedEvent():
             _logger.info('Sending ${state[sessionId]?.files[event.fileId]?.file.fileName}');
@@ -753,7 +790,22 @@ class SendNotifier extends Notifier<Map<String, SendSessionState>> {
             );
         }
       }
+      if (state[sessionId]?.status == SessionStatus.sending &&
+          uploadFiles.any(
+            (file) => const {FileStatus.queue, FileStatus.sending}.contains(
+              ref.read(fileTransferProvider).getStatus(sessionId: sessionId, fileId: file.fileId),
+            ),
+          )) {
+        throw StateError('Upload worker ended before all files completed');
+      }
     } catch (e, st) {
+      if (state[sessionId]?.status != SessionStatus.sending) return;
+      if (e is TimeoutException || taskResult == null || (ref.read(parentIsolateProvider).httpUpload?.isClosed ?? false)) {
+        _uploadWorkerUnhealthy = true;
+        _cancelRunningRequests(state[sessionId]!);
+        final remoteId = state[sessionId]!.remoteSessionId;
+        if (remoteId != null) unawaited(_notifyReceiverCancel(state[sessionId]!.target, remoteId));
+      }
       // the whole task failed, mark all files of this task that did not finish as failed
       _logger.warning('Error while sending files', e, st);
       final error = e.humanErrorMessage;
@@ -771,7 +823,7 @@ class SendNotifier extends Notifier<Map<String, SendSessionState>> {
         state: (s) => s?.copyWith(
           files: s.files.map((key, value) {
             if (failedFileIds.contains(key)) {
-              return MapEntry(key, value.copyWith(errorMessage: error));
+              return MapEntry(key, value.copyWith(errorMessage: error, token: (e is TimeoutException || taskResult == null) ? null : value.token));
             }
             return MapEntry(key, value);
           }),
@@ -781,7 +833,7 @@ class SendNotifier extends Notifier<Map<String, SendSessionState>> {
       state = state.updateSession(
         sessionId: sessionId,
         state: (s) => s?.copyWith(
-          sendingTasks: s.sendingTasks?.where((task) => task.taskId != taskResult.taskId).toList(),
+          sendingTasks: s.sendingTasks?.where((task) => task.taskId != taskResult?.taskId).toList(),
         ),
       );
     }
@@ -795,6 +847,9 @@ class SendNotifier extends Notifier<Map<String, SendSessionState>> {
     }
     final remoteSessionId = sessionState.remoteSessionId;
 
+    if (sessionState.status == SessionStatus.waiting || sessionState.status == SessionStatus.sending) {
+      _markCanceled(sessionState, SessionStatus.canceledBySender);
+    }
     _cancelRunningRequests(sessionState);
 
     if (remoteSessionId == null) {
@@ -853,16 +908,69 @@ class SendNotifier extends Notifier<Map<String, SendSessionState>> {
     if (sessionState == null || (sessionState.status != SessionStatus.waiting && sessionState.status != SessionStatus.sending)) {
       return;
     }
+    _markCanceled(sessionState, SessionStatus.canceledByReceiver);
     TransferNotification.stop(sessionId);
     _cancelRunningRequests(sessionState);
+  }
 
+  void _markCanceled(SendSessionState session, SessionStatus status) {
+    final progress = ref.notifier(fileTransferProvider);
+    final canceledIds = session.files.values
+        .where((file) {
+          final fileStatus = progress.getStatus(sessionId: session.sessionId, fileId: file.file.id);
+          return fileStatus == FileStatus.queue ||
+              fileStatus == FileStatus.sending ||
+              (fileStatus == FileStatus.failed && (file.errorMessage?.toLowerCase().contains('cancel') ?? false));
+        })
+        .map((file) => file.file.id)
+        .toSet();
+    // Commit the terminal session first: worker callbacks can arrive after cancellation.
     state = state.updateSession(
-      sessionId: sessionId,
+      sessionId: session.sessionId,
       state: (s) => s?.copyWith(
-        status: SessionStatus.canceledByReceiver,
+        status: status,
         endTime: DateTime.now().millisecondsSinceEpoch,
+        files: s.files.map((id, file) => MapEntry(id, canceledIds.contains(id) ? file.copyWith(errorMessage: null) : file)),
       ),
     );
+    if (canceledIds.isNotEmpty) {
+      progress.setStatuses(sessionId: session.sessionId, statuses: {for (final id in canceledIds) id: FileStatus.canceled});
+    }
+  }
+
+  /// Retire previous terminal results without canceling genuinely active sends.
+  void archiveCompletedSessions() {
+    for (final session in state.values.toList()) {
+      if (session.status != SessionStatus.waiting && session.status != SessionStatus.sending) closeSession(session.sessionId);
+    }
+  }
+
+  Future<void> _recordHistory(SendSessionState session) async {
+    if (session.status == SessionStatus.waiting || session.status == SessionStatus.sending) return;
+    try {
+      final progress = ref.read(fileTransferProvider);
+      final timestamp = DateTime.fromMillisecondsSinceEpoch(session.endTime ?? DateTime.now().millisecondsSinceEpoch, isUtc: true);
+      final entries = [
+        for (final sending in session.files.values)
+          ReceiveHistoryEntry(
+            id: sending.file.id,
+            batchId: session.sessionId,
+            outgoingStatus: session.status.name,
+            outgoingFileStatus: progress.getStatus(sessionId: session.sessionId, fileId: sending.file.id).name,
+            fileName: sending.file.preview ?? sending.file.fileName,
+            fileType: sending.file.fileType,
+            path: null,
+            savedToGallery: false,
+            isMessage: sending.file.fileType == FileType.text && sending.file.preview != null,
+            fileSize: sending.file.size,
+            senderAlias: session.target.alias,
+            timestamp: timestamp,
+          ),
+      ];
+      await ref.redux(receiveHistoryProvider).dispatchAsync(AddOutgoingHistoryBatchAction(entries));
+    } catch (e, st) {
+      _logger.warning('Could not save outgoing transfer history', e, st);
+    }
   }
 
   void _cancelRunningRequests(SendSessionState state) {
@@ -870,13 +978,12 @@ class SendNotifier extends Notifier<Map<String, SendSessionState>> {
     _prepareUploadCancelTokens.remove(state.sessionId)?.cancel();
 
     for (final task in state.sendingTasks ?? <SendingTask>[]) {
-      ref
-          .redux(parentIsolateProvider)
-          .dispatch(
-            IsolateHttpUploadCancelAction(
-              taskId: task.taskId,
-            ),
-          );
+      try {
+        ref.redux(parentIsolateProvider).dispatch(IsolateHttpUploadCancelAction(taskId: task.taskId));
+      } catch (e, st) {
+        _uploadWorkerUnhealthy = true;
+        _logger.warning('Could not cancel upload worker task', e, st);
+      }
     }
   }
 
@@ -889,13 +996,14 @@ class SendNotifier extends Notifier<Map<String, SendSessionState>> {
     TransferNotification.stop(sessionId);
     _hashCancelTokens.remove(sessionId)?.cancel();
     _prepareUploadCancelTokens.remove(sessionId)?.cancel();
+    unawaited(_recordHistory(sessionState));
     state = state.removeSession(ref, sessionId);
     final draft = _drafts.remove(sessionId);
     if (!sessionState.background &&
-        sessionState.status == SessionStatus.finished &&
-        ref.read(settingsProvider).sendMode == SendMode.single &&
+        const {SessionStatus.finished, SessionStatus.canceledByReceiver, SessionStatus.canceledBySender}.contains(sessionState.status) &&
+        (ref.read(settingsProvider).sendMode == SendMode.single || (_inWorkspace && checkPlatform([TargetPlatform.android, TargetPlatform.iOS]))) &&
         identical(ref.read(selectedSendingFilesProvider), draft)) {
-      ref.redux(selectedSendingFilesProvider).dispatch(ClearSelectionAction());
+      ref.redux(selectedSendingFilesProvider).dispatch(ClearSelectionAction(allowUndo: true));
     }
   }
 

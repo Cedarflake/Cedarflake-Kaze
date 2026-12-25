@@ -96,6 +96,23 @@ class IsolateSetupAction extends AsyncReduxAction<IsolateController, ParentIsola
   }
 }
 
+/// Replaces only the upload worker after a confirmed failed/idle task.
+/// Callers ensure that no other upload is active.
+class IsolateRestartUploadAction extends AsyncReduxAction<IsolateController, ParentIsolateState> {
+  @override
+  Future<ParentIsolateState> reduce() async {
+    final old = state.httpUpload;
+    final replacement =
+        await TypedIsolates.startIsolate<IsolateTaskStreamResult<HttpUploadEvent>, SendToIsolateData<IsolateTask<BaseHttpUploadTask>>, InitialData>(
+          task: setupHttpUploadIsolate,
+          param: InitialData(syncState: state.syncState, logLevel: Logger.root.level),
+        );
+    replacement.sendToIsolate(SendToIsolateData(syncState: state.syncState, data: null));
+    old?.isolate.kill();
+    return state.copyWith(httpUpload: replacement);
+  }
+}
+
 class IsolateDisposeAction extends ReduxAction<IsolateController, ParentIsolateState> {
   @override
   ParentIsolateState reduce() {

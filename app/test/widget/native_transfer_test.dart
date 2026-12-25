@@ -3445,6 +3445,44 @@ void main() {
     expect(ref.read(sendProvider), isEmpty);
   });
 
+  testWidgets('receiver cancellation Back retires the share and displays neutral outgoing history', (tester) async {
+    await prepareHistory(tester);
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(390, 844);
+    addTearDown(tester.view.reset);
+    const channel = MethodChannel('org.localsend.localsend_app/localsend');
+    final messenger = tester.binding.defaultBinaryMessenger;
+    messenger.setMockMethodCallHandler(channel, (_) async => null);
+    addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
+    final sender = _PhoneSender();
+    await tester.pumpWidget(SDTFScope(child: workspaceFixture(TargetPlatform.android, [], liveSelection: true, sender: sender)));
+    await tester.pumpAndSettle();
+    final ref = tester.element(find.byType(TransferWorkspace)).ref;
+    await ref.global.dispatchAsync(HandleAndroidShareAction(AndroidShare.fromMap({'text': 'canceled share', 'files': [], 'skipped': 0})));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(_peer.alias));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(t.sendTab.sendTo(device: _peer.alias)));
+    await tester.pumpAndSettle();
+    sender.respond('peer', SessionStatus.sending);
+    ref.notifier(fileTransferProvider).setStatus(sessionId: 'peer', fileId: '0', status: FileStatus.canceled);
+    sender.respond('peer', SessionStatus.canceledByReceiver);
+    await tester.pumpAndSettle();
+    expect(find.text(t.progressPage.total.title.canceledReceiver), findsOneWidget);
+    expect(find.textContaining(t.general.error), findsNothing);
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(ref.read(sendProvider), isEmpty);
+    expect(ref.read(homePageControllerProvider).sharedFiles, isNull);
+    expect(find.byType(BottomSheet), findsNothing);
+    expect(find.text(t.sendTab.mobile.chooseContent), findsOneWidget);
+    await tester.tap(find.byTooltip(t.receiveHistoryPage.title));
+    await tester.pumpAndSettle();
+    expect(find.text(_peer.alias), findsOneWidget);
+    expect(find.textContaining(t.progressPage.total.title.canceledReceiver), findsOneWidget);
+    expect(ref.read(receiveHistoryProvider).single.outgoingFileStatus, 'canceled');
+  });
+
   testWidgets('an Android share that finishes before the first transfer frame still opens Kaze', (tester) async {
     tester.view.devicePixelRatio = 1;
     tester.view.physicalSize = const Size(1000, 700);

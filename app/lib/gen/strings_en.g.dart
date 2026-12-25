@@ -437,11 +437,11 @@ class Translations$receiveHistoryPage$en {
   /// en: 'Delete history'
   String get deleteHistory => 'Delete history';
 
-  /// en: 'Nothing received yet'
-  String get empty => 'Nothing received yet';
+  /// en: 'No transfers yet'
+  String get empty => 'No transfers yet';
 
-  /// en: 'Files and messages you receive will appear here.'
-  String get hint => 'Files and messages you receive will appear here.';
+  /// en: 'Sent and received files and messages will appear here.'
+  String get hint => 'Sent and received files and messages will appear here.';
 
   /// en: 'Turn on “Save to history” in Settings to keep a record of new transfers.'
   String get disabledHint => 'Turn on “Save to history” in Settings to keep a record of new transfers.';

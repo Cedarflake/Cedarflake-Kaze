@@ -426,7 +426,7 @@ class _ProgressPageState extends State<ProgressPage> with Refena {
                             ],
                           ),
                         ),
-                        if (sendSession != null && fileStatus == FileStatus.failed)
+                        if (sendSession != null && sendSession.files[file.id]?.token != null && fileStatus == FileStatus.failed)
                           IconButton(
                             icon: const Icon(Symbols.refresh_rounded),
                             onPressed: () async {
@@ -558,6 +558,8 @@ extension on FileStatus {
         return ''; // progress bar will be showed here
       case FileStatus.failed:
         return t.general.error;
+      case FileStatus.canceled:
+        return t.general.cancel;
       case FileStatus.finished:
         return t.general.done;
     }
@@ -568,6 +570,7 @@ extension on FileStatus {
       case FileStatus.queue:
         return Theme.of(context).colorScheme.primary;
       case FileStatus.skipped:
+      case FileStatus.canceled:
         return Colors.grey;
       case FileStatus.sending:
         return Theme.of(context).colorScheme.primary;

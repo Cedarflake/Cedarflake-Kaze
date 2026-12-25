@@ -148,6 +148,8 @@ class _HistoryList extends StatelessWidget {
       leading: Icon(
         earlier
             ? Symbols.history_rounded
+            : latest.isOutgoing
+            ? Symbols.north_east_rounded
             : latest.isMessage
             ? Symbols.chat_rounded
             : Symbols.south_west_rounded,
@@ -173,8 +175,26 @@ String _batchSummary(BuildContext context, List<ReceiveHistoryEntry> batch) {
   final total = batch.fold<int>(0, (sum, item) => sum + item.fileSize);
   if (latest.batchId == null) return '${t.receiveHistoryPage.itemCount(n: batch.length)} · ${total.asReadableFileSize}';
   final kind = latest.isMessage ? t.sendTab.picker.text : t.progressPage.fileCount(n: batch.length);
-  return [kind, total.asReadableFileSize, latest.timestampString(context)].join(' · ');
+  return [kind, total.asReadableFileSize, if (latest.isOutgoing) _outgoingStatus(latest.outgoingStatus), latest.timestampString(context)].join(' · ');
 }
+
+String _outgoingStatus(String? status) => switch (status) {
+  'finished' => t.progressPage.sent,
+  'canceledBySender' => t.progressPage.total.title.canceledSender,
+  'canceledByReceiver' => t.progressPage.total.title.canceledReceiver,
+  'declined' => t.sendPage.rejected,
+  'recipientBusy' => t.sendPage.busy,
+  'tooManyAttempts' => t.sendPage.tooManyAttempts,
+  'finishedWithErrors' => t.progressPage.total.title.finishedError,
+  _ => t.general.unknown,
+};
+
+String _outgoingFileStatus(ReceiveHistoryEntry entry) => switch (entry.outgoingFileStatus) {
+  'finished' => t.general.finished,
+  'skipped' => t.general.skipped,
+  'failed' => t.general.error,
+  _ => _outgoingStatus(entry.outgoingStatus),
+};
 
 class _HistoryDetail extends StatelessWidget {
   const _HistoryDetail({required this.receipt});
@@ -263,7 +283,7 @@ class _HistoryDetail extends StatelessWidget {
         (!filePath.startsWith('content://') || ContentUriHelper.isDownloadsCollection(parent));
     final caption = Theme.of(context).textTheme.bodySmall?.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant);
     return InkWell(
-      onTap: entry.path != null || entry.isMessage
+      onTap: !entry.isOutgoing && (entry.path != null || entry.isMessage)
           ? () async {
               if (entry.isMessage) {
                 final vm = ViewProvider((ref) {
@@ -326,6 +346,7 @@ class _HistoryDetail extends StatelessWidget {
                         [
                           if (entry.batchId == null) entry.senderAlias,
                           entry.fileSize.asReadableFileSize,
+                          if (entry.isOutgoing) _outgoingFileStatus(entry),
                           if (entry.batchId == null) entry.timestampString(context),
                         ].join(' · '),
                         isMessage: entry.isMessage,

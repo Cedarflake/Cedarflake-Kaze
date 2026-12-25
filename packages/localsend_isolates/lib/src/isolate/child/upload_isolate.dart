@@ -9,12 +9,14 @@ import 'package:localsend_isolates/src/isolate/dto/send_to_isolate_data.dart';
 import 'package:localsend_isolates/src/task/upload/http_upload.dart';
 import 'package:localsend_isolates/util/android_channel.dart';
 import 'package:localsend_isolates/util/rust.dart';
+import 'package:logging/logging.dart';
 import 'package:pool/pool.dart';
 import 'package:refena_flutter/refena_flutter.dart';
 import 'package:typed_isolates/typed_isolates.dart';
 
 /// How many files of a [HttpUploadFilesTask] are uploaded in parallel.
 const _concurrency = 2;
+final _logger = Logger('HttpUploadWorker');
 
 /// How often a single file is uploaded at most when the receiver keeps
 /// rejecting it with a checksum mismatch (HTTP 422).
@@ -135,14 +137,13 @@ Future<void> setupHttpUploadIsolate(
           return;
       }
 
-      // One client for the whole task: pinned to the receiver, so no file
-      // content can be streamed to a different peer, and shared by all files
-      // of the task so the connection is reused.
-      final client = ref.read(httpProvider).pinnedTo(uploadTask.device.fingerprint);
-
-      final cancelToken = createCancellationToken();
-      ref.read(_cancelTokenProvider).putIfAbsent(task.id, () => cancelToken);
+      _logger.info('Received upload task ${task.id} (${uploadTask.files.length} files)');
       try {
+        // Client acquisition and token creation can themselves fail. Always
+        // return a terminal response to the parent, rather than leave it queued.
+        final client = ref.read(httpProvider).pinnedTo(uploadTask.device.fingerprint);
+        final cancelToken = createCancellationToken();
+        ref.read(_cancelTokenProvider).putIfAbsent(task.id, () => cancelToken);
         await Pool(_concurrency).forEach<HttpUploadFile, void>(uploadTask.files, (file) async {
           if (!ref.read(_cancelTokenProvider).containsKey(task.id)) {
             // the task was canceled, do not upload the remaining files
@@ -225,6 +226,8 @@ Future<void> setupHttpUploadIsolate(
             id: task.id,
           ),
         );
+      } catch (e) {
+        sendToMain(IsolateTaskStreamResult.error(id: task.id, error: e.humanErrorMessage));
       } finally {
         ref.read(_cancelTokenProvider).remove(task.id);
       }
