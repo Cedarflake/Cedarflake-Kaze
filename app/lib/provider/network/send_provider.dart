@@ -14,6 +14,7 @@ import 'package:localsend_app/provider/file_transfer_provider.dart';
 import 'package:localsend_app/provider/http_provider.dart';
 import 'package:localsend_app/provider/selection/desktop_recipient_provider.dart';
 import 'package:localsend_app/provider/selection/selected_sending_files_provider.dart';
+import 'package:localsend_app/provider/selection/selection_services_provider.dart';
 import 'package:localsend_app/provider/settings_provider.dart';
 import 'package:localsend_app/provider/transfer_services_provider.dart';
 import 'package:localsend_app/provider/transport_provider.dart';
@@ -167,6 +168,7 @@ class SendNotifier extends Notifier<Map<String, SendSessionState>> {
           statuses: {for (final f in selectedFiles) f.id: FileStatus.queue},
         );
 
+    ref.read(sourceReferencesProvider).retainSession(sessionId, files);
     onSessionCreated?.call(sessionId);
     if (!background && !_inWorkspace) {
       _presentation.showSendWaiting(sessionId);
@@ -878,6 +880,7 @@ class SendNotifier extends Notifier<Map<String, SendSessionState>> {
     _prepareUploadCancelTokens.remove(sessionId)?.cancel();
     unawaited(ref.read(transferHistoryRecorderProvider).recordOutgoing(sessionState));
     state = state.removeSession(ref, sessionId);
+    ref.read(sourceReferencesProvider).releaseSession(sessionId);
     final draft = _drafts.remove(sessionId);
     if (!sessionState.background &&
         const {SessionStatus.finished, SessionStatus.canceledByReceiver, SessionStatus.canceledBySender}.contains(sessionState.status) &&
@@ -905,6 +908,7 @@ class SendNotifier extends Notifier<Map<String, SendSessionState>> {
     final progress = ref.notifier(fileTransferProvider);
     for (final id in ids) {
       progress.removeSession(id);
+      ref.read(sourceReferencesProvider).releaseSession(id);
     }
   }
 

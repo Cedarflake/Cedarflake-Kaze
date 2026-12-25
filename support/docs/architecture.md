@@ -495,6 +495,20 @@ observations of that fingerprint. A heard but unreachable device is not a transf
 
 ## Files and profiles
 
+[Selection sources](../../app/lib/model/selection_source.dart) return common
+CrossFile values. Native directory traversal, original metadata, launch/share
+argument parsing, dropped-path classification and installed APK queries live
+in the host adapters. The reducer combines and deduplicates selection only;
+the [workspace coordinator](../../app/lib/feature/selection/workspace_selection_coordinator.dart)
+explicitly handles successful nonempty replacement of the current receive
+preview and preserves existing Undo and legacy cache scheduling. A separate
+[source reference owner](../../app/lib/feature/selection/source_references.dart)
+tracks draft and session paths, including distinct sessions referencing the
+same source. These application references are not native writer-retirement
+proof or authorization to delete any file. The existing cache policy has not
+been corrected in this structural step; active native sources, URIs, leases
+and durability-uncertain publication remain separate safety work.
+
 The native host owns directory validation and directory-picker capability
 selection, the actual Rust filename and identity policy, loopback probes,
 network interface enumeration and the optional Wi-Fi address query, and

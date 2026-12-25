@@ -1,9 +1,9 @@
 // Modified by Cedarflake for Kaze: use the gallery timestamp, not the exported copy's.
 import 'dart:io';
 
-import 'package:device_apps/device_apps.dart';
 import 'package:flutter/foundation.dart';
 import 'package:image_picker/image_picker.dart';
+import 'package:localsend_app/model/apk_source.dart';
 import 'package:localsend_app/model/cross_file.dart';
 import 'package:localsend_app/util/native/channel/android_channel.dart' as android_channel;
 import 'package:localsend_isolates/model/file_type.dart';
@@ -98,12 +98,12 @@ class CrossFileConverters {
     );
   }
 
-  static Future<CrossFile> convertApplication(Application app) async {
+  static Future<CrossFile> convertApplication(ApkSource app) async {
     final file = File(app.apkFilePath);
     return CrossFile(
       name: '${app.appName.trim()} - v${app.versionName}.apk',
       fileType: FileType.apk,
-      thumbnail: app is ApplicationWithIcon ? app.icon : null,
+      thumbnail: app.icon,
       size: await file.length(),
       asset: null,
       path: app.apkFilePath,
@@ -111,12 +111,5 @@ class CrossFileConverters {
       lastModified: null,
       lastAccessed: null,
     );
-  }
-}
-
-extension CompareFile on CrossFile {
-  bool isSameFile({required CrossFile otherFile}) {
-    if (asset != null && otherFile.asset != null) return asset!.id == otherFile.asset!.id;
-    return path != null && path == otherFile.path;
   }
 }

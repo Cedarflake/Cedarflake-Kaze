@@ -4,6 +4,7 @@ import 'package:file_selector/file_selector.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:localsend_app/feature/selection/dropped_selection.dart';
 import 'package:localsend_app/provider/selection/selected_sending_files_provider.dart';
+import 'package:localsend_app/util/native/selection_source.dart';
 import 'package:localsend_isolates/rust/api/model.dart' as rust;
 import 'package:localsend_isolates/rust/frb_generated.dart';
 import 'package:path/path.dart' as p;
@@ -34,7 +35,7 @@ void main() {
     ref.redux(selectedSendingFilesProvider).dispatch(AddMessageAction(message: 'existing'));
     final original = ref.read(selectedSendingFilesProvider).single;
 
-    expect(await importDroppedSelection(ref, [XFile(item.path), XFile(nested.path)], replace: false), true);
+    expect(await importDroppedSelection(ref, captureDroppedSources([XFile(item.path), XFile(nested.path)]), replace: false), true);
     final combined = ref.read(selectedSendingFilesProvider);
     expect(combined.first, original);
     expect(combined.skip(1).map((file) => file.name), ['album/track.bin', 'other.bin']);
@@ -42,7 +43,7 @@ void main() {
 
     expect(await importDroppedSelection(ref, [], replace: true), false);
     expect(ref.read(selectedSendingFilesProvider), combined);
-    expect(await importDroppedSelection(ref, [XFile(item.path)], replace: true), true);
+    expect(await importDroppedSelection(ref, captureDroppedSources([XFile(item.path)]), replace: true), true);
     expect(ref.read(selectedSendingFilesProvider).single.name, 'other.bin');
   });
 }

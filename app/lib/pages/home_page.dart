@@ -12,6 +12,7 @@ import 'package:localsend_app/pages/tabs/settings_tab.dart';
 import 'package:localsend_app/provider/tv_provider.dart';
 import 'package:localsend_app/provider/workspace_provider.dart';
 import 'package:localsend_app/util/native/platform_check.dart';
+import 'package:localsend_app/util/native/selection_source.dart';
 import 'package:localsend_app/util/ui/workspace_mount.dart';
 import 'package:localsend_app/util/ui/workspace_presentation.dart';
 import 'package:localsend_app/widget/animations/kaze_motion.dart';
@@ -76,7 +77,7 @@ class _HomePageState extends State<HomePage> with Refena {
         });
       },
       onDragDone: (event) async {
-        final picked = await importDroppedSelection(ref, event.files, replace: Theme.of(context).platform.isKazeDesktop);
+        final picked = await importDroppedSelection(ref, captureDroppedSources(event.files), replace: Theme.of(context).platform.isKazeDesktop);
         if (picked) vm.changeTab(HomeTab.send);
       },
       child: HomeShell(vm: vm, initialTab: widget.initialTab, dragging: _dragAndDropIndicator),

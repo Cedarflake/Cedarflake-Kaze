@@ -1,33 +1,5 @@
 [
   {
-    "rule": "app-raw-io",
-    "source": "app/lib/feature/selection/dropped_selection.dart",
-    "detail": "File/Directory/Socket/HttpClient constructors",
-    "count": 1,
-    "reason": "Application workflow must not perform raw file/socket operations."
-  },
-  {
-    "rule": "app-raw-io",
-    "source": "app/lib/provider/apk_provider.dart",
-    "detail": "File/Directory/Socket/HttpClient constructors",
-    "count": 1,
-    "reason": "Application workflow must not perform raw file/socket operations."
-  },
-  {
-    "rule": "app-raw-io",
-    "source": "app/lib/provider/selection/selected_sending_files_provider.dart",
-    "detail": "File/Directory/Socket/HttpClient constructors",
-    "count": 3,
-    "reason": "Application workflow must not perform raw file/socket operations."
-  },
-  {
-    "rule": "platform-plugin-import",
-    "source": "app/lib/feature/selection/dropped_selection.dart",
-    "detail": "package:file_selector/file_selector.dart",
-    "count": 1,
-    "reason": "Raw platform/file/network/storage operation belongs behind an adapter."
-  },
-  {
     "rule": "raw-transport-import",
     "source": "app/lib/pages/tabs/mobile_transfer.dart",
     "detail": "packages/localsend_isolates/lib/util/foreground_service.dart",
@@ -68,20 +40,6 @@
     "detail": "packages/localsend_isolates/lib/rust/api/webrtc.dart",
     "count": 1,
     "reason": "Only a native/transport adapter or composition root may access raw worker/FRB/protocol implementation."
-  },
-  {
-    "rule": "raw-transport-import",
-    "source": "app/lib/provider/selection/selected_sending_files_provider.dart",
-    "detail": "packages/localsend_isolates/lib/rust/api/metadata.dart",
-    "count": 1,
-    "reason": "Only a native/transport adapter or composition root may access raw worker/FRB/protocol implementation."
-  },
-  {
-    "rule": "selection-cross-owner",
-    "source": "app/lib/provider/selection/selected_sending_files_provider.dart",
-    "detail": "app/lib/provider/receive_history_provider.dart",
-    "count": 1,
-    "reason": "Outbound selection must not directly mutate current receive preview."
   },
   {
     "rule": "ui-critical-reset",
