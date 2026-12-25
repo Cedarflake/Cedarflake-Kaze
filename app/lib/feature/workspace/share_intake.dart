@@ -5,6 +5,8 @@ import 'package:localsend_app/feature/selection/restore_camera_selection.dart';
 import 'package:localsend_app/feature/window/tray_window_controller.dart';
 import 'package:localsend_app/feature/workspace/cache_maintenance.dart';
 import 'package:localsend_app/model/cross_file.dart';
+import 'package:localsend_app/model/share/android_channel.dart';
+import 'package:localsend_app/model/share/share_intake_port.dart';
 import 'package:localsend_app/model/workspace/home_tab.dart';
 import 'package:localsend_app/provider/app_arguments_provider.dart';
 import 'package:localsend_app/provider/network/send_provider.dart';
@@ -12,14 +14,12 @@ import 'package:localsend_app/provider/network/server/server_provider.dart';
 import 'package:localsend_app/provider/selection/selected_sending_files_provider.dart';
 import 'package:localsend_app/provider/tv_provider.dart';
 import 'package:localsend_app/provider/workspace_provider.dart';
-import 'package:localsend_app/util/native/channel/android_channel.dart';
 import 'package:localsend_app/util/native/cross_file_converters.dart';
-import 'package:localsend_app/util/native/macos_channel.dart';
 import 'package:localsend_app/util/native/platform_check.dart';
+import 'package:localsend_app/util/native/share_intake.dart';
 import 'package:localsend_isolates/model/session_status.dart';
 import 'package:logging/logging.dart';
 import 'package:refena_flutter/refena_flutter.dart';
-import 'package:share_handler/share_handler.dart';
 
 final _logger = Logger('Init');
 
@@ -32,21 +32,21 @@ final workspaceShareIntakeProvider = Provider<WorkspaceShareIntake>((ref) => Wor
 class WorkspaceShareIntake {
   WorkspaceShareIntake(
     Ref ref, {
-    Stream<AndroidShareEvent> Function()? listenAndroid,
+    ShareIntakePort? intake,
     Future<bool> Function(Ref)? restoreCamera,
-    ShareHandlerPlatform Function()? iosHandler,
-    Future<void> Function(SharedMedia)? dispatchIos,
+
+    Future<void> Function(IosSharePayload)? dispatchIos,
   }) : _ref = ref,
-       _listenAndroid = listenAndroid ?? AndroidShare.listen,
+       _intake = intake ?? NativeShareIntake(),
        _restoreCamera = restoreCamera ?? restoreCameraSelection,
-       _iosHandler = iosHandler ?? (() => ShareHandlerPlatform.instance),
+
        _dispatchIos = dispatchIos ?? ((payload) => ref.global.dispatchAsync(HandleIosShareAction(payload)));
 
   final Ref _ref;
-  final Stream<AndroidShareEvent> Function() _listenAndroid;
+  final ShareIntakePort _intake;
   final Future<bool> Function(Ref) _restoreCamera;
-  final ShareHandlerPlatform Function() _iosHandler;
-  final Future<void> Function(SharedMedia) _dispatchIos;
+
+  final Future<void> Function(IosSharePayload) _dispatchIos;
   StreamSubscription<void>? _sharedMediaSubscription;
   StreamSubscription<List<String>>? _macFiles;
   StreamSubscription<List<String>>? _macStrings;
@@ -56,7 +56,7 @@ class WorkspaceShareIntake {
     if (appStart) {
       if (defaultTargetPlatform == TargetPlatform.macOS) {
         // handle dropped files
-        _macFiles ??= pendingFilesStream.listen((files) async {
+        _macFiles ??= _intake.macFiles.listen((files) async {
           await ref.global.dispatchAsync(
             HandleAppStartArgumentsAction(
               args: files,
@@ -65,14 +65,14 @@ class WorkspaceShareIntake {
         });
 
         // handle dropped strings
-        _macStrings ??= pendingStringsStream.listen((pendingStrings) {
+        _macStrings ??= _intake.macStrings.listen((pendingStrings) {
           for (final string in pendingStrings) {
             ref.redux(selectedSendingFilesProvider).dispatch(AddMessageAction(message: string));
           }
           ref.redux(homePageControllerProvider).dispatch(ChangeTabAction(HomeTab.send));
         });
 
-        await setupMethodCallHandler(onShowWindow: () => showDesktopWindow(ref));
+        await _intake.setupMacActivation(onShowWindow: () => showDesktopWindow(ref));
       } else {
         final args = ref.read(appArgumentsProvider);
         await ref.global.dispatchAsync(
@@ -92,10 +92,11 @@ class WorkspaceShareIntake {
         }
       }
       await _sharedMediaSubscription?.cancel();
-      _sharedMediaSubscription = _listenAndroid()
+      _sharedMediaSubscription = _intake
+          .listenAndroid()
           .asyncMap((event) async {
             await handleAndroidShareEvent(ref, event);
-            if (event is AndroidShare && event.skipped > 0) {
+            if (event is AndroidSharePayload && event.skipped > 0) {
               onShareFailed();
             }
           })
@@ -108,17 +109,17 @@ class WorkspaceShareIntake {
             },
           );
     } else if (checkPlatformCanReceiveShareIntent()) {
-      final shareHandler = _iosHandler();
+      final shareHandler = _intake.openIosFeed();
 
       await _sharedMediaSubscription?.cancel();
-      final initial = appStart ? await shareHandler.getInitialSharedMedia() : null;
+      final initial = appStart ? await shareHandler.initialMedia() : null;
       if (appStart && initial == null) await ref.global.dispatchAsync(ClearCacheAction());
       void reportFailure(Object error, StackTrace stack) {
         _logger.warning('Could not read shared items', error, stack);
         onShareFailed();
       }
 
-      Future<void> readAttachments(SharedMedia payload) async {
+      Future<void> readAttachments(IosSharePayload payload) async {
         ref.notifier(openingShareProvider).setState((_) => true);
         try {
           await _dispatchIos(payload);
@@ -129,7 +130,7 @@ class WorkspaceShareIntake {
 
       // Subscribe while the initial attachments are being read, but preserve delivery order.
       final first = initial == null ? null : readAttachments(initial).catchError(reportFailure);
-      _sharedMediaSubscription = shareHandler.sharedMediaStream
+      _sharedMediaSubscription = shareHandler.liveMedia
           .asyncMap((payload) async {
             await first;
             await readAttachments(payload);
@@ -163,14 +164,14 @@ Future<void> handleAndroidShareEvent(Ref ref, AndroidShareEvent event) async {
           .any((session) => session.status == SessionStatus.waiting || session.status == SessionStatus.sending);
       final receiving = ref.read(serverProvider)?.session?.status == SessionStatus.sending;
       if (home.sharedFiles != null || sending || receiving) home.changeTab(HomeTab.send);
-    case AndroidShare():
+    case AndroidSharePayload():
       await ref.global.dispatchAsync(HandleAndroidShareAction(event, asSheet: !ref.read(tvProvider)));
   }
   ref.notifier(openingShareProvider).setState((_) => false);
 }
 
 class HandleAndroidShareAction extends AsyncGlobalAction {
-  final AndroidShare share;
+  final AndroidSharePayload share;
 
   final bool asSheet;
 
@@ -205,7 +206,7 @@ class HandleAndroidShareAction extends AsyncGlobalAction {
 }
 
 class HandleIosShareAction extends AsyncGlobalAction {
-  final SharedMedia payload;
+  final IosSharePayload payload;
 
   HandleIosShareAction(this.payload);
 
@@ -215,8 +216,8 @@ class HandleIosShareAction extends AsyncGlobalAction {
     final seen = <String>{};
     final files = <CrossFile>[
       if (message != null && message.trim().isNotEmpty) messageFile(message),
-      for (final attachment in payload.attachments?.whereType<SharedAttachment>() ?? const <SharedAttachment>[])
-        if (seen.add(attachment.path)) await CrossFileConverters.convertSharedAttachment(attachment),
+      for (final path in payload.attachmentPaths)
+        if (seen.add(path)) await CrossFileConverters.convertSharedPath(path),
     ];
     if (files.isNotEmpty) {
       ref.redux(homePageControllerProvider).dispatch(ChangeTabAction(HomeTab.send, sharedFiles: List.unmodifiable(files)));

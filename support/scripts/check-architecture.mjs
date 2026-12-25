@@ -198,7 +198,7 @@ export function scan(sources) {
         'package:permission_handler/','package:shared_preferences/',
         'package:uri_content/','package:network_info_plus/','package:http/',
         'package:file_picker/','package:file_selector/','package:path_provider/',
-        'package:connectivity_plus/',
+        'package:connectivity_plus/','package:share_handler/','package:device_apps/',
       ])) hit('platform-plugin-import',file,target);
       if (ownerLayer==='isolate-task' && targetLayer==='isolate-dispatch') hit('task-to-dispatch',file,target);
       if (library===app+'provider/selection/selected_sending_files_provider.dart' && target===app+'provider/receive_history_provider.dart')

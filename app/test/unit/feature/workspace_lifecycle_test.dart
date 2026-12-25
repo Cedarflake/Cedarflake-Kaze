@@ -19,6 +19,7 @@ import 'package:localsend_app/provider/tv_provider.dart';
 import 'package:localsend_app/provider/version_provider.dart';
 import 'package:localsend_app/provider/workspace_provider.dart';
 import 'package:localsend_app/util/native/channel/android_channel.dart';
+import 'package:localsend_app/util/native/share_intake.dart';
 import 'package:mockito/mockito.dart';
 import 'package:refena_flutter/refena_flutter.dart';
 
@@ -124,7 +125,7 @@ void main() {
         workspaceShareIntakeProvider.overrideWithBuilder(
           (ref) => WorkspaceShareIntake(
             ref,
-            listenAndroid: () => stream.stream,
+            intake: NativeShareIntake(listenAndroid: () => stream.stream),
             restoreCamera: (_) async {
               events.add('camera');
               return false;

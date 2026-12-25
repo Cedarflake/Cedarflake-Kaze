@@ -81,9 +81,11 @@ class CrossFileConverters {
     );
   }
 
-  static Future<CrossFile> convertSharedAttachment(SharedAttachment attachment) async {
-    final file = File(attachment.path);
-    final fileName = attachment.path.fileName;
+  static Future<CrossFile> convertSharedAttachment(SharedAttachment attachment) => convertSharedPath(attachment.path);
+
+  static Future<CrossFile> convertSharedPath(String path) async {
+    final file = File(path);
+    final fileName = path.fileName;
     final metadata = await readFileMetadata(path: file.path);
     return CrossFile(
       name: fileName,

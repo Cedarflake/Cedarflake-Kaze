@@ -101,3 +101,11 @@ test('new semantic workflows cannot reintroduce application Ref or universal sta
     ['generic-server-locator','Ref/global locator'],
   ]);
 });
+test('share and installed-application plugins stay behind host adapters', () => {
+  const result=sites({
+    [app+'feature/workspace/share.dart']: "import 'package:share_handler/share_handler.dart';",
+    [app+'pages/apk.dart']: "import 'package:device_apps/device_apps.dart';",
+    [app+'util/native/share.dart']: "import 'package:share_handler/share_handler.dart';",
+  });
+  assert.deepEqual(result.map(x=>x.rule), ['platform-plugin-import','platform-plugin-import']);
+});

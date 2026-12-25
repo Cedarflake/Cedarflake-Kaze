@@ -8,6 +8,7 @@ import 'package:localsend_app/provider/app_arguments_provider.dart';
 import 'package:localsend_app/provider/tv_provider.dart';
 import 'package:localsend_app/provider/workspace_provider.dart';
 import 'package:localsend_app/util/native/channel/android_channel.dart';
+import 'package:localsend_app/util/native/share_intake.dart';
 import 'package:refena_flutter/refena_flutter.dart';
 import 'package:share_handler/share_handler.dart';
 
@@ -61,6 +62,49 @@ Future<void> until(bool Function() ready) async {
 AndroidShare shared(String message, {int skipped = 0}) => AndroidShare.fromMap({'text': message, 'files': <Object?>[], 'skipped': skipped});
 
 void main() {
+  test('native intake projects plugin payloads without losing attachment paths, order, Android URIs or timestamps', () async {
+    final initial = SharedMedia(
+      content: 'initial message',
+      attachments: [
+        SharedAttachment(path: 'fixture-a.jpg', type: SharedAttachmentType.image),
+        null,
+        SharedAttachment(path: 'fixture-b.bin', type: SharedAttachmentType.file),
+      ],
+    );
+    final calls = <String>[];
+    final intake = NativeShareIntake(
+      iosHandler: () => _Ios(
+        initial,
+        Stream.value(
+          SharedMedia(
+            content: 'live',
+            attachments: [SharedAttachment(path: 'fixture-live.bin', type: SharedAttachmentType.file)],
+          ),
+        ),
+        calls,
+      ),
+    );
+    final feed = intake.openIosFeed();
+    final payload = (await feed.initialMedia())!;
+    expect(payload.content, 'initial message');
+    expect(payload.attachmentPaths, ['fixture-a.jpg', 'fixture-b.bin']);
+    expect(calls, ['initial']);
+    final live = await feed.liveMedia.single;
+    expect(live.content, 'live');
+    expect(live.attachmentPaths, ['fixture-live.bin']);
+    final android = AndroidShare.fromMap({
+      'text': 'fixture share',
+      'files': [
+        {'name': 'fixture.jpg', 'size': 100, 'uri': 'content://fixture/document/1', 'lastModified': '2020-01-02T03:04:05Z'},
+      ],
+      'skipped': 2,
+    });
+    expect((android.text, android.skipped), ('fixture share', 2));
+    expect(
+      (android.files.single.uri, android.files.single.size, android.files.single.lastModified),
+      ('content://fixture/document/1', 100, '2020-01-02T03:04:05Z'),
+    );
+  });
   tearDown(() => debugDefaultTargetPlatformOverride = null);
 
   test('Android first mount cleans after camera recovery and waits old subscription cancellation before a new mount', () async {
@@ -87,7 +131,7 @@ void main() {
         events.add('camera');
         return false;
       },
-      listenAndroid: () => streams++ == 0 ? first.stream : second.stream,
+      intake: NativeShareIntake(listenAndroid: () => streams++ == 0 ? first.stream : second.stream),
     );
     addTearDown(() async {
       if (!cancelDone.isCompleted) cancelDone.complete();
@@ -149,7 +193,7 @@ void main() {
         events.add('camera recovered');
         return true;
       },
-      listenAndroid: () => controller.stream,
+      intake: NativeShareIntake(listenAndroid: () => controller.stream),
     );
     addTearDown(() async {
       await intake.close();
@@ -176,7 +220,7 @@ void main() {
     final handler = _Ios(SharedMedia(content: 'first'), controller.stream, events);
     final intake = WorkspaceShareIntake(
       ref,
-      iosHandler: () => handler,
+      intake: NativeShareIntake(iosHandler: () => handler),
       dispatchIos: (payload) async {
         events.add('read:${payload.content}');
         if (payload.content == 'first') await initialDone.future;
@@ -207,7 +251,7 @@ void main() {
     final ref = fixture(events);
     addTearDown(ref.disposeContainer);
     final controller = StreamController<SharedMedia>.broadcast(onListen: () => events.add('listen'), onCancel: () => events.add('cancel'));
-    final intake = WorkspaceShareIntake(ref, iosHandler: () => _Ios(null, controller.stream, events));
+    final intake = WorkspaceShareIntake(ref, intake: NativeShareIntake(iosHandler: () => _Ios(null, controller.stream, events)));
     addTearDown(() async {
       await intake.close();
       await controller.close();
@@ -233,12 +277,12 @@ void main() {
     final newFinish = Completer<void>();
     final oldIntake = WorkspaceShareIntake(
       oldRef,
-      iosHandler: () => _Ios(SharedMedia(content: 'old'), oldController.stream, oldEvents),
+      intake: NativeShareIntake(iosHandler: () => _Ios(SharedMedia(content: 'old'), oldController.stream, oldEvents)),
       dispatchIos: (_) => oldFinish.future,
     );
     final newIntake = WorkspaceShareIntake(
       newRef,
-      iosHandler: () => _Ios(SharedMedia(content: 'new'), newController.stream, newEvents),
+      intake: NativeShareIntake(iosHandler: () => _Ios(SharedMedia(content: 'new'), newController.stream, newEvents)),
       dispatchIos: (_) => newFinish.future,
     );
     addTearDown(() async {

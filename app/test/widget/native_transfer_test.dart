@@ -20,6 +20,7 @@ import 'package:localsend_app/model/persistence/quick_save_mode.dart';
 import 'package:localsend_app/model/persistence/receive_history_entry.dart';
 import 'package:localsend_app/model/recipient_selection.dart';
 import 'package:localsend_app/model/send_mode.dart';
+import 'package:localsend_app/model/share/share_intake_port.dart';
 import 'package:localsend_app/model/state/nearby_devices_state.dart';
 import 'package:localsend_app/model/state/network_state.dart';
 import 'package:localsend_app/model/state/send/send_session_state.dart';
@@ -93,7 +94,6 @@ import 'package:mockito/mockito.dart';
 import 'package:refena_flutter/addons.dart';
 import 'package:refena_flutter/refena_flutter.dart';
 import 'package:routerino/routerino.dart';
-import 'package:share_handler/share_handler.dart';
 import 'package:system_date_time_format/system_date_time_format.dart';
 
 import '../mocks.mocks.dart';
@@ -2674,7 +2674,7 @@ void main() {
     await tester.tap(find.descendant(of: find.byKey(const ValueKey('devices-surface')), matching: find.byType(Checkbox)));
     await tester.pumpAndSettle();
     if (platform == TargetPlatform.iOS) {
-      await ref.global.dispatchAsync(HandleIosShareAction(SharedMedia(content: 'shared text')));
+      await ref.global.dispatchAsync(HandleIosShareAction(IosSharePayload(content: 'shared text', attachmentPaths: const [])));
     } else {
       await ref.global.dispatchAsync(HandleAndroidShareAction(AndroidShare.fromMap({'text': 'shared text', 'files': [], 'skipped': 0})));
     }
@@ -3035,7 +3035,7 @@ void main() {
     ref.redux(selectedSendingFilesProvider).dispatch(AddMessageAction(message: 'private draft'));
     for (final text in ['one', 'two']) {
       if (platform == TargetPlatform.iOS) {
-        await ref.global.dispatchAsync(HandleIosShareAction(SharedMedia(content: text)));
+        await ref.global.dispatchAsync(HandleIosShareAction(IosSharePayload(content: text, attachmentPaths: const [])));
       } else {
         await ref.global.dispatchAsync(HandleAndroidShareAction(AndroidShare.fromMap({'text': text, 'files': [], 'skipped': 0})));
       }

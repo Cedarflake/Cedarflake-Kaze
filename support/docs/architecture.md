@@ -110,6 +110,16 @@ or real application settings.
 
 ### Transfer boundaries
 
+- [Share intake](../../app/lib/model/share/share_intake_port.dart) supplies
+  pure Android payload/URI metadata and iOS attachment paths, with the native
+  plugin and Mac activation streams bound by the
+  [host adapter](../../app/lib/util/native/share_intake.dart). The app engine's
+  [workspace intake owner](../../app/lib/feature/workspace/share_intake.dart)
+  still cancels the previous subscription before mounting a new one and
+  subscribes while the initial iOS attachments are processed, delivering
+  later events only after them. The original FileInfo mapper was moved
+  byte-for-byte with its pure value class, preserving native decode behavior.
+
 - [Transfer history](../../app/lib/feature/transfer/transfer_history_recorder.dart)
   receives explicit incoming/outgoing history commands and batch/progress
   callbacks from the application binding. It snapshots terminal state before
