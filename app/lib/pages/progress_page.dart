@@ -11,6 +11,7 @@ import 'package:localsend_app/provider/file_transfer_provider.dart';
 import 'package:localsend_app/provider/network/send_provider.dart';
 import 'package:localsend_app/provider/network/server/server_provider.dart';
 import 'package:localsend_app/provider/settings_provider.dart';
+import 'package:localsend_app/provider/transfer_session_commands_provider.dart';
 import 'package:localsend_app/util/native/directories.dart';
 import 'package:localsend_app/util/native/open_folder.dart';
 import 'package:localsend_app/util/native/platform_check.dart';
@@ -116,15 +117,7 @@ class _ProgressPageState extends State<ProgressPage> with Refena {
       }
 
       setState(() {
-        final receiveSession = ref.read(serverProvider)?.session;
-        if (receiveSession != null) {
-          _files = receiveSession.files.values.map((f) => f.file).toList();
-        } else {
-          final sendSession = ref.read(sendProvider)[widget.sessionId];
-          if (sendSession != null) {
-            _files = sendSession.files.values.map((f) => f.file).toList();
-          }
-        }
+        _files = ref.read(transferSessionCommandsProvider).legacyProgressFiles(widget.sessionId);
 
         // We previously used f.token != null here, but this may not work on very fast networks.
         final transferNotifier = ref.read(fileTransferProvider);
@@ -139,14 +132,12 @@ class _ProgressPageState extends State<ProgressPage> with Refena {
   }
 
   void _exit({required bool closeSession}) async {
-    final receiveSession = ref.read(serverProvider.select((s) => s?.session));
-    final sendSession = ref.read(sendProvider)[widget.sessionId];
-    final SessionStatus? status = receiveSession?.status ?? sendSession?.status;
-    final keepSession = !closeSession && (status == SessionStatus.sending || status == SessionStatus.finishedWithErrors);
-    final result = status == null || keepSession || await _askCancelConfirmation(status);
-
+    final actions = ref.read(transferSessionCommandsProvider);
+    final plan = actions.legacyProgressExitPlan(widget.sessionId, closeSession: closeSession);
+    final status = plan.status;
+    final result = status == null || plan.keepSession || await _askCancelConfirmation(status);
     if (result && mounted) {
-      if (ref.read(serverProvider)?.webUpload == true) {
+      if (ref.read(transferSessionCommandsProvider).showingWebUpload) {
         context.global.dispatch(NavigateAction.popUntil<WebSharePage>());
       } else {
         context.global.dispatch(NavigateAction.popUntilRoot());
@@ -160,22 +151,7 @@ class _ProgressPageState extends State<ProgressPage> with Refena {
       false => true,
     };
     if (result) {
-      final receiveSession = ref.read(serverProvider)?.session;
-      final sendState = ref.read(sendProvider)[widget.sessionId];
-
-      if (receiveSession != null) {
-        if (receiveSession.status == SessionStatus.sending) {
-          ref.notifier(serverProvider).cancelSession();
-        } else {
-          ref.notifier(serverProvider).closeSession();
-        }
-      } else if (sendState != null) {
-        if (sendState.status == SessionStatus.sending) {
-          ref.notifier(sendProvider).cancelSession(widget.sessionId);
-        } else {
-          ref.notifier(sendProvider).closeSession(widget.sessionId);
-        }
-      }
+      ref.read(transferSessionCommandsProvider).applyLegacyProgressExit(widget.sessionId);
     }
     return result;
   }
@@ -215,7 +191,7 @@ class _ProgressPageState extends State<ProgressPage> with Refena {
         if (!mounted) {
           return;
         }
-        if (ref.read(serverProvider)?.webUpload == true) {
+        if (ref.read(transferSessionCommandsProvider).showingWebUpload) {
           context.global.dispatch(NavigateAction.popUntil<WebSharePage>());
         } else {
           context.global.dispatch(NavigateAction.popUntilRoot());

@@ -110,6 +110,17 @@ or real application settings.
 
 ### Transfer boundaries
 
+- Presentation invokes [named transfer session commands](../../app/lib/feature/transfer/session_commands.dart),
+  rather than canceling or closing arbitrary application state itself. The
+  workspace and auto-finish commands check exact session identity and current
+  status. The legacy standalone ProgressPage receive-priority/re-read behavior
+  is explicitly isolated as a legacy policy and documented for R1 correction;
+  it has intentionally not been changed in this structural migration.
+  Diagnostic settings reset is a local explicitly confirmed intent, with
+  runtime reconciliation pending its separate R3 audit. Firewall commands are
+  explicit support plans with visible command text; they execute only after
+  the user requests the particular action, not on page construction.
+
 - [Share intake](../../app/lib/model/share/share_intake_port.dart) supplies
   pure Android payload/URI metadata and iOS attachment paths, with the native
   plugin and Mac activation streams bound by the

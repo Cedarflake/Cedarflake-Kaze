@@ -18,6 +18,7 @@ import 'package:localsend_app/provider/network/send_provider.dart';
 import 'package:localsend_app/provider/selection/desktop_recipient_provider.dart';
 import 'package:localsend_app/provider/selection/selected_sending_files_provider.dart';
 import 'package:localsend_app/provider/settings_provider.dart';
+import 'package:localsend_app/provider/transfer_session_commands_provider.dart';
 import 'package:localsend_app/provider/workspace_provider.dart';
 import 'package:localsend_app/util/native/platform_check.dart';
 import 'package:localsend_app/util/ui/snackbar.dart';
@@ -190,10 +191,7 @@ final sendTabVmProvider = ViewProvider((ref) {
         return;
       }
 
-      await ref.notifier(settingsProvider).setSendMode(mode);
-      if (mode != SendMode.multiple) {
-        ref.notifier(sendProvider).clearAllSessions();
-      }
+      await ref.read(transferSessionCommandsProvider).selectSendMode(mode);
     },
     onTapDevice: (context, device) async {
       var files = selectedFiles;
@@ -225,11 +223,11 @@ final sendTabVmProvider = ViewProvider((ref) {
             (session.status == SessionStatus.waiting ||
                 session.status == SessionStatus.sending ||
                 session.status == SessionStatus.finishedWithErrors)) {
-          ref.notifier(sendProvider).setBackground(session.sessionId, false);
+          ref.read(transferSessionCommandsProvider).setProgressRouteBackground(session.sessionId, false);
           return;
         }
         if (session.status == SessionStatus.waiting) {
-          ref.notifier(sendProvider).setBackground(session.sessionId, false);
+          ref.read(transferSessionCommandsProvider).setProgressRouteBackground(session.sessionId, false);
           await context.push(
             () => SendPage(showAppBar: true, closeSessionOnClose: false, sessionId: session.sessionId),
             transition: RouterinoTransition.fade(),
@@ -238,13 +236,13 @@ final sendTabVmProvider = ViewProvider((ref) {
           // When the receiver accepts, the provider replaces this page with the ProgressPage,
           // which also resolves this future; the ProgressPage then owns the background flag.
           if (ref.read(sendProvider)[session.sessionId]?.status == SessionStatus.waiting) {
-            ref.notifier(sendProvider).setBackground(session.sessionId, true);
+            ref.read(transferSessionCommandsProvider).setProgressRouteBackground(session.sessionId, true);
           }
           return;
         } else if (session.status == SessionStatus.sending || session.status == SessionStatus.finishedWithErrors) {
-          ref.notifier(sendProvider).setBackground(session.sessionId, false);
+          ref.read(transferSessionCommandsProvider).setProgressRouteBackground(session.sessionId, false);
           await context.push(() => ProgressPage(showAppBar: true, closeSessionOnClose: false, sessionId: session.sessionId));
-          ref.notifier(sendProvider).setBackground(session.sessionId, true);
+          ref.read(transferSessionCommandsProvider).setProgressRouteBackground(session.sessionId, true);
           return;
         }
       }
@@ -266,7 +264,7 @@ final sendTabVmProvider = ViewProvider((ref) {
 
       if (session != null) {
         // close old session
-        ref.notifier(sendProvider).closeSession(session.sessionId);
+        ref.read(transferSessionCommandsProvider).retireOutgoing(session.sessionId);
       }
 
       await ref

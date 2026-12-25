@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:localsend_app/feature/transfer/session_commands.dart';
 import 'package:localsend_app/gen/strings.g.dart';
 import 'package:localsend_app/model/state/send/send_session_state.dart';
 import 'package:localsend_app/model/state/send/sending_file.dart';
@@ -11,6 +12,7 @@ import 'package:localsend_app/provider/file_transfer_provider.dart';
 import 'package:localsend_app/provider/network/send_provider.dart';
 import 'package:localsend_app/provider/network/server/server_provider.dart';
 import 'package:localsend_app/provider/settings_provider.dart';
+import 'package:localsend_app/provider/transfer_session_commands_provider.dart';
 import 'package:localsend_app/util/native/directories.dart';
 import 'package:localsend_app/util/native/open_folder.dart';
 import 'package:localsend_app/util/native/platform_check.dart';
@@ -33,6 +35,8 @@ import 'package:refena_flutter/refena_flutter.dart';
 import 'package:routerino/routerino.dart';
 import 'package:wakelock_plus/wakelock_plus.dart';
 
+export 'package:localsend_app/feature/transfer/session_commands.dart' show canDismissSend;
+
 ReceiveSessionState? workspaceReceiveSession(BuildContext context) {
   final server = context.watch(serverProvider);
   final session = server?.session;
@@ -42,11 +46,8 @@ ReceiveSessionState? workspaceReceiveSession(BuildContext context) {
 
 enum TransferCompletionPlacement { header, sectionEnd, external }
 
-bool canDismissSend(SendSessionState? send) => send != null && send.status != SessionStatus.waiting && send.status != SessionStatus.sending;
-
 void _closeCompletedSend(BuildContext context, SendSessionState send) {
-  if (!canDismissSend(send) || context.read(sendProvider)[send.sessionId]?.status != send.status) return;
-  context.notifier(sendProvider).closeSession(send.sessionId);
+  context.read(transferSessionCommandsProvider).completeOutgoing(send);
 }
 
 /// A session-scoped completion action, outside the scrolling file list when possible.
@@ -170,26 +171,14 @@ class TransferSummary extends StatelessWidget {
       );
       if (!context.mounted || cancel != true) return;
     }
-    final active = status == SessionStatus.waiting || status == SessionStatus.sending;
-    if (receive != null) {
-      final current = context.read(serverProvider)?.session;
-      if (current?.sessionId != id || current?.status != status) return;
-      final server = context.notifier(serverProvider);
-      if (active) {
-        server.cancelSession();
-      } else {
-        server.closeSession();
-      }
-    } else {
-      if (context.read(sendProvider)[id]?.status != status) return;
-      final sender = context.notifier(sendProvider);
-      if (active) {
-        onCancel?.call();
-        sender.cancelSession(id);
-      } else {
-        _closeCompletedSend(context, send!);
-      }
-    }
+    context
+        .read(transferSessionCommandsProvider)
+        .stopFromSummary(
+          sessionId: id,
+          status: status,
+          incoming: receive != null,
+          onCancelOutgoing: onCancel,
+        );
   }
 
   @override
@@ -460,12 +449,7 @@ class _TransferMonitorState extends State<TransferMonitor> {
           key,
           () => Timer(const Duration(seconds: 3), () {
             _timers.remove(key);
-            if (value is ReceiveSessionState) {
-              final current = context.read(serverProvider)?.session;
-              if (current?.sessionId == key && current?.status == SessionStatus.finished) context.notifier(serverProvider).closeSession();
-            } else if (context.read(sendProvider)[key]?.status == SessionStatus.finished) {
-              context.notifier(sendProvider).closeSession(key);
-            }
+            context.read(transferSessionCommandsProvider).autoFinish(key, incoming: value is ReceiveSessionState);
           }),
         );
       }

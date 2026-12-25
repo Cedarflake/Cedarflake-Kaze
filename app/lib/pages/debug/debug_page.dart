@@ -3,6 +3,7 @@ import 'package:localsend_app/pages/debug/discovery_debug_page.dart';
 import 'package:localsend_app/pages/debug/http_logs_page.dart';
 import 'package:localsend_app/pages/debug/security_debug_page.dart';
 import 'package:localsend_app/provider/app_arguments_provider.dart';
+import 'package:localsend_app/provider/diagnostics_provider.dart';
 import 'package:localsend_app/provider/persistence_provider.dart';
 import 'package:localsend_app/util/native/runtime_diagnostics.dart';
 import 'package:localsend_app/widget/debug_entry.dart';
@@ -80,7 +81,28 @@ class DebugPage extends StatelessWidget {
                   child: const Text('Refena Tracing'),
                 ),
               FilledButton(
-                onPressed: () async => await context.ref.read(persistenceProvider).clear(),
+                onPressed: () async {
+                  await context
+                      .read(settingsResetProvider)
+                      .request(
+                        confirm: () async {
+                          final confirmed = await showDialog<bool>(
+                            context: context,
+                            builder: (dialog) => AlertDialog(
+                              title: const Text('Clear settings?'),
+                              content: const Text(
+                                'This clears saved preferences, favorites, history and device identity. Restart the app afterward.',
+                              ),
+                              actions: [
+                                TextButton(onPressed: () => Navigator.pop(dialog, false), child: const Text('Cancel')),
+                                FilledButton(onPressed: () => Navigator.pop(dialog, true), child: const Text('Clear settings')),
+                              ],
+                            ),
+                          );
+                          return context.mounted && confirmed == true;
+                        },
+                      );
+                },
                 child: const Text('Clear settings'),
               ),
             ],
