@@ -86,6 +86,18 @@ pub fn progress_bar(fraction: f64, width: usize) -> String {
     format!("{}{}", "#".repeat(filled), "-".repeat(width - filled))
 }
 
+/// Windows reports opening an existing directory with create_new as
+/// PermissionDenied. Treat that as a name collision only if non-following
+/// metadata proves the exact entry is already occupied. Do not swallow
+/// permission failures when the candidate is missing or cannot be inspected.
+fn is_name_collision(path: &Path, error: &std::io::Error) -> bool {
+    match error.kind() {
+        std::io::ErrorKind::AlreadyExists => true,
+        std::io::ErrorKind::PermissionDenied => std::fs::symlink_metadata(path).is_ok(),
+        _ => false,
+    }
+}
+
 /// Creates an empty file in `dir` for `file_name`, appending ` (1)`, ` (2)`, …
 /// before the extension on collisions, and returns its path.
 ///
@@ -106,7 +118,7 @@ pub fn create_unique(dir: &Path, file_name: &str) -> std::io::Result<PathBuf> {
     let mut i = 0;
     loop {
         match std::fs::File::create_new(&path) {
-            Err(err) if err.kind() == std::io::ErrorKind::AlreadyExists => {
+            Err(err) if is_name_collision(&path, &err) => {
                 i += 1;
                 path = dir.join(format!("{stem} ({i}){extension}"));
             }
@@ -151,7 +163,7 @@ impl SpeedMeter {
 
 #[cfg(test)]
 mod tests {
-    use super::create_unique;
+    use super::{create_unique, is_name_collision};
     use std::path::PathBuf;
 
     fn temp_dir() -> PathBuf {
@@ -184,11 +196,56 @@ mod tests {
     fn existing_files_and_directories_are_left_alone() {
         let dir = temp_dir();
         std::fs::write(dir.join("a.txt"), "content").unwrap();
-        std::fs::create_dir(dir.join("a (1).txt")).unwrap();
+        let occupied_directory = dir.join("a (1).txt");
+        std::fs::create_dir(&occupied_directory).unwrap();
+        let sentinel = occupied_directory.join("keep.txt");
+        std::fs::write(&sentinel, "directory contents").unwrap();
 
         assert_eq!(create_unique(&dir, "a.txt").unwrap(), dir.join("a (2).txt"));
         assert_eq!(std::fs::read(dir.join("a.txt")).unwrap(), b"content");
+        assert!(
+            std::fs::symlink_metadata(&occupied_directory)
+                .unwrap()
+                .is_dir()
+        );
+        assert_eq!(std::fs::read(&sentinel).unwrap(), b"directory contents");
 
+        std::fs::remove_dir_all(dir).unwrap();
+    }
+
+    #[test]
+    fn permission_denied_is_a_collision_only_for_a_proven_existing_entry() {
+        let dir = temp_dir();
+        let occupied = dir.join("occupied");
+        std::fs::create_dir(&occupied).unwrap();
+        let denied = std::io::Error::from(std::io::ErrorKind::PermissionDenied);
+        assert!(is_name_collision(&occupied, &denied));
+        assert!(!is_name_collision(&dir.join("missing"), &denied));
+        let not_found = std::io::Error::from(std::io::ErrorKind::NotFound);
+        assert!(!is_name_collision(&occupied, &not_found));
+        std::fs::remove_dir_all(dir).unwrap();
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn a_dangling_symlink_is_occupied_without_following_it() {
+        let dir = temp_dir();
+        let link = dir.join("name.txt");
+        let missing = dir.join("missing-target");
+        std::os::unix::fs::symlink(&missing, &link).unwrap();
+        let denied = std::io::Error::from(std::io::ErrorKind::PermissionDenied);
+        assert!(is_name_collision(&link, &denied));
+        assert_eq!(
+            create_unique(&dir, "name.txt").unwrap(),
+            dir.join("name (1).txt")
+        );
+        assert!(
+            std::fs::symlink_metadata(&link)
+                .unwrap()
+                .file_type()
+                .is_symlink()
+        );
+        assert!(!missing.exists());
         std::fs::remove_dir_all(dir).unwrap();
     }
 
