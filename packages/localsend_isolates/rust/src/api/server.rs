@@ -1,5 +1,6 @@
 use super::receive_journal::{self, JournalStage};
 use crate::frb_generated::StreamSink;
+use bytes::Bytes;
 use flutter_rust_bridge::frb;
 pub use localsend::http::dto_v2::RegisterDtoV2;
 use localsend::http::server::ServerConfigV2;
@@ -137,6 +138,7 @@ pub struct RsHttpServer {
     pending_publications:
         Mutex<HashMap<(String, String, String), oneshot::Sender<Result<(), String>>>>,
     web_event_rx: Mutex<Option<mpsc::Receiver<WebDownloadEvent>>>,
+    inline_downloads: HashMap<String, Bytes>,
     pending_download_decisions: Mutex<HashMap<String, oneshot::Sender<bool>>>,
     pending_downloads: Mutex<HashMap<(String, String), oneshot::Sender<FileContent>>>,
     internal_event_rx: Mutex<Option<mpsc::Receiver<InternalEvent>>>,
@@ -182,6 +184,9 @@ static RUNNING_SERVER: Mutex<Option<Arc<ServerInstance>>> = Mutex::const_new(Non
 pub struct WebParams {
     /// What is served at `/` and which browser-facing API is active.
     pub mode: WebMode,
+
+    /// Memory-only sources keyed by offered file ID. Never sent as metadata.
+    pub inline_downloads: Option<HashMap<String, Vec<u8>>>,
 
     /// Translations for the web pages, served via `/i18n.json`.
     pub i18n: WebI18n,
@@ -244,6 +249,20 @@ pub async fn start_server(
     show_token: Option<String>,
     loopback_only: Option<bool>,
 ) -> anyhow::Result<RsHttpServer> {
+    let mut inline_downloads = HashMap::new();
+    for (id, data) in web.inline_downloads.unwrap_or_default() {
+        let WebMode::Download { files, .. } = &web.mode else {
+            anyhow::bail!("Inline content requires a download offer");
+        };
+        let Some(file) = files.get(&id) else {
+            anyhow::bail!("Inline content is not part of the offer");
+        };
+        if file.id != id || file.size != data.len() as u64 {
+            anyhow::bail!("Inline content does not match the offered file");
+        }
+        inline_downloads.insert(id, Bytes::from(data));
+    }
+
     // Stop a server left over from before a hot restart (its Dart owner died
     // without calling stop)
     let mut running_server = RUNNING_SERVER.lock().await;
@@ -300,12 +319,24 @@ pub async fn start_server(
     });
     let handle = if loopback_only == Some(true) {
         localsend::http::server::start_loopback(
-            port, tls, info, internal_config, config, web_config, stop_rx,
+            port,
+            tls,
+            info,
+            internal_config,
+            config,
+            web_config,
+            stop_rx,
         )
         .await?
     } else {
         localsend::http::server::start_with_port(
-            port, tls, info, internal_config, config, web_config, stop_rx,
+            port,
+            tls,
+            info,
+            internal_config,
+            config,
+            web_config,
+            stop_rx,
         )
         .await?
     };
@@ -326,6 +357,7 @@ pub async fn start_server(
         pending_uploads: Mutex::new(HashMap::new()),
         pending_publications: Mutex::new(HashMap::new()),
         web_event_rx: Mutex::new(web_event_rx),
+        inline_downloads,
         pending_download_decisions: Mutex::new(HashMap::new()),
         pending_downloads: Mutex::new(HashMap::new()),
         internal_event_rx: Mutex::new(internal_event_rx),
@@ -774,6 +806,15 @@ impl RsHttpServer {
                 file,
                 content_tx,
             } => {
+                if let Some(bytes) = self.inline_downloads.get(&file_id) {
+                    // Each accepted download borrows the server's immutable buffer.
+                    // A disconnected browser must not terminate the event loop.
+                    let (tx, rx) = mpsc::channel(1);
+                    let _ = tx.try_send(bytes.clone());
+                    drop(tx);
+                    let _ = content_tx.send(FileContent::Stream(rx));
+                    return true;
+                }
                 self.pending_downloads
                     .lock()
                     .await

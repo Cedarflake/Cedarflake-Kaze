@@ -68,7 +68,7 @@ void main() {
     for (final mode in [
       const BrowserDisabled(),
       const BrowserUpload(),
-      BrowserDownload(files: {'file': _file}, pin: 'web-pin'),
+      BrowserDownload(files: {'file': _file}, pin: 'web-pin', inlineFiles: {'file': 'file content'.codeUnits}),
     ]) {
       final options = ServerStartOptions(
         pin: 'receive-pin',
@@ -94,6 +94,8 @@ void main() {
     expect(actions[1].web.mode, const WebMode.upload());
     final download = actions[2].web.mode as WebMode_Download;
     expect(download.pin, 'web-pin');
+    expect(actions[0].web.inlineDownloads, isNull);
+    expect(actions[2].web.inlineDownloads?['file'], 'file content'.codeUnits);
     final file = download.files['file']!;
     expect((file.id, file.fileName, file.size, file.sha256, file.preview), ('file', 'fixture.txt', BigInt.from(12), 'hash', 'preview'));
     expect(file.metadata?.modified, '2020-01-01T01:02:03.123456789Z');

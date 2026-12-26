@@ -224,6 +224,8 @@ cancellation requires a matching peer and session.
 ### Browser and signaling
 
 Browser uploads use v2. Download requests require the accepted session and peer IP.
+The server holds memory-only sources for the lifetime of the offer. File paths
+and Android descriptors resolve on demand.
 The [archive endpoint](../../packages/core/src/http/server/web/archive.rs)
 `POST /api/localsend/v2/download-archive` resolves repeated `fileId` fields against
 the offer and streams one source at a time until completion or disconnect.

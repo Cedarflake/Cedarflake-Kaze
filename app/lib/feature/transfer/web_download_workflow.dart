@@ -5,7 +5,6 @@ import 'package:localsend_app/model/state/send/web/web_download_session.dart';
 import 'package:localsend_app/model/state/send/web/web_download_state.dart';
 import 'package:localsend_app/model/transport/server_transport.dart';
 import 'package:localsend_app/util/message_preview.dart';
-import 'package:localsend_app/util/native/web_download_source.dart';
 import 'package:localsend_app/util/user_agent_analyzer.dart';
 import 'package:localsend_isolates/model/dto/file_dto.dart';
 import 'package:localsend_isolates/model/file_type.dart';
@@ -24,50 +23,36 @@ class WebDownloadWorkflow {
 
   WebDownloadWorkflow({required this._owner, required this._transport, required this._autoAccept});
 
-  /// Builds the [WebDownloadState] for the given [files].
-  /// Files that only exist in memory (e.g. text messages) are materialized
-  /// to the cache directory so the Rust server can stream them.
-  Future<WebDownloadState> buildWebDownloadState({required List<CrossFile> files}) async {
+  WebDownloadState buildWebDownloadState({required List<CrossFile> files}) {
     final currentWebDownloadState = _owner.webDownload;
-
     return WebDownloadState(
       sessions: {},
       files: Map.fromEntries(
-        await Future.wait(
-          files.map((file) async {
-            final id = _uuid.v4();
-
-            String? path = file.path;
-            if (path == null && file.bytes != null) {
-              // The Rust server streams file content from disk, so in-memory
-              // bytes (text messages, clipboard content) are written to a temp file.
-              path = await materializeWebDownloadSource(id, file.bytes!);
-            }
-
-            return MapEntry(
-              id,
-              WebDownloadFile(
-                file: FileDto(
-                  id: id,
-                  fileName: file.name,
-                  size: file.size,
-                  fileType: file.fileType,
-                  hash: null,
-                  preview: files.length == 1 && file.fileType == FileType.text ? createMessagePreview(file.bytes) : null,
-                  metadata: file.lastModified != null || file.lastAccessed != null
-                      ? FileMetadata(
-                          lastModified: file.lastModified,
-                          lastAccessed: file.lastAccessed,
-                        )
-                      : null,
-                ),
-                asset: file.asset,
-                path: path,
-                bytes: file.bytes,
+        files.map((file) {
+          final id = _uuid.v4();
+          return MapEntry(
+            id,
+            WebDownloadFile(
+              file: FileDto(
+                id: id,
+                fileName: file.name,
+                size: file.size,
+                fileType: file.fileType,
+                hash: null,
+                preview: files.length == 1 && file.fileType == FileType.text ? createMessagePreview(file.bytes) : null,
+                metadata: file.lastModified != null || file.lastAccessed != null
+                    ? FileMetadata(
+                        lastModified: file.lastModified,
+                        lastAccessed: file.lastAccessed,
+                      )
+                    : null,
               ),
-            );
-          }),
-        ),
+              asset: file.asset,
+              path: file.path,
+              bytes: file.bytes,
+            ),
+          );
+        }),
       ),
       autoAccept: currentWebDownloadState?.autoAccept ?? _autoAccept(),
     );

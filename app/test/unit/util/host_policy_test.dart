@@ -8,7 +8,6 @@ import 'package:localsend_app/util/native/filename_policy.dart';
 import 'package:localsend_app/util/native/loopback_probe.dart';
 import 'package:localsend_app/util/native/pick_directory_path.dart';
 import 'package:localsend_app/util/native/security_helper.dart';
-import 'package:localsend_app/util/native/web_download_source.dart';
 import 'package:localsend_isolates/rust/api/filename.dart' as rust;
 import 'package:localsend_isolates/util/rust_init.dart';
 import 'package:path/path.dart' as p;
@@ -60,18 +59,15 @@ void main() {
     expect(calls, 2);
   });
 
-  test('directory validation and web materialization operate only on their synthetic fixture', () async {
+  test('directory validation rejects missing paths and regular files', () async {
     final dir = await Directory.systemTemp.createTemp('kaze-host-policy-test-');
     addTearDown(() => dir.delete(recursive: true));
     final normalized = p.normalize(dir.path).replaceAll('\\', '/');
     expect(await existingAbsoluteDirectory(dir.path), normalized);
     expect(await existingAbsoluteDirectory('relative-no-fixture'), isNull);
     expect(await existingAbsoluteDirectory(p.join(dir.path, 'missing')), isNull);
-    final bytes = [1, 2, 3, 4];
-    final file = await materializeWebDownloadSource('fixture', bytes, resolveCacheDirectory: () async => dir.path);
-    expect(file, p.join(dir.path, 'web-download-fixture'));
-    expect(await File(file).readAsBytes(), bytes);
-    expect(await existingAbsoluteDirectory(file), isNull);
+    final file = await File(p.join(dir.path, 'fixture')).create();
+    expect(await existingAbsoluteDirectory(file.path), isNull);
   });
 
   test('loopback probe closes the connection and reports a missing listener as a failure', () async {

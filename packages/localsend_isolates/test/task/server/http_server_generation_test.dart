@@ -4,6 +4,7 @@
 library;
 
 import 'dart:async';
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -62,6 +63,57 @@ void main() {
   setUpAll(() async {
     if (hasLibrary) await initRustLib(nativeLibraryPath: library!.path);
   });
+
+  test('an accepted browser can read the same memory source twice without a disk callback', () async {
+    final port = await _unusedPort();
+    final service = HttpServerService(loopbackOnly: true);
+    final bytes = utf8.encode('Kaze · memory-only message');
+    final events = await service.start(
+      port: port,
+      tls: null,
+      alias: 'web fixture',
+      version: '2.2',
+      deviceModel: null,
+      deviceType: null,
+      fingerprint: 'web fixture',
+      pin: null,
+      verifyChecksums: false,
+      web: WebParams(
+        mode: WebMode.download(
+          files: {
+            'file': FileDto(id: 'file', fileName: 'message.txt', size: BigInt.from(bytes.length), fileType: 'text/plain'),
+          },
+        ),
+        inlineDownloads: {'file': bytes},
+        i18N: _web.i18N,
+        pages: _web.pages,
+      ),
+      showToken: null,
+    );
+    final subscription = events.listen((event) async {
+      if (event case RsServerEvent_WebPrepareDownload(:final sessionId)) {
+        await service.respondPrepareDownload(sessionId: sessionId, accept: true);
+      } else if (event is RsServerEvent_WebFileDownload) {
+        fail('Memory-only files must not ask the host to open a path');
+      }
+    });
+    addTearDown(subscription.cancel);
+    addTearDown(service.stop);
+    final client = HttpClient();
+    addTearDown(() => client.close(force: true));
+    final api = Uri.parse('http://127.0.0.1:$port/api/localsend/v2/');
+    final prepare = await client.postUrl(api.resolve('prepare-download'));
+    final offer = await prepare.close().timeout(const Duration(seconds: 5));
+    expect(offer.statusCode, HttpStatus.ok);
+    final body = jsonDecode(await utf8.decodeStream(offer)) as Map<String, dynamic>;
+    final url = api.resolve('download').replace(queryParameters: {'sessionId': body['sessionId'] as String, 'fileId': 'file'});
+    for (var i = 0; i < 2; i++) {
+      final request = await client.getUrl(url);
+      final response = await request.close().timeout(const Duration(seconds: 5));
+      expect(response.statusCode, HttpStatus.ok);
+      expect(await response.expand((chunk) => chunk).toList(), bytes);
+    }
+  }, skip: !hasLibrary);
 
   test('idle native TLS stop closes its own event stream, not only its port', () async {
     final identity = await generateSecurityContext();

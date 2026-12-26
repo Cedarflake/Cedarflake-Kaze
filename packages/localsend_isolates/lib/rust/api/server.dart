@@ -425,6 +425,9 @@ class WebParams {
   /// What is served at `/` and which browser-facing API is active.
   final WebMode mode;
 
+  /// Memory-only sources keyed by offered file ID. Never sent as metadata.
+  final Map<String, Uint8List>? inlineDownloads;
+
   /// Translations for the web pages, served via `/i18n.json`.
   final WebI18n i18N;
 
@@ -434,15 +437,21 @@ class WebParams {
 
   const WebParams({
     required this.mode,
+    this.inlineDownloads,
     required this.i18N,
     required this.pages,
   });
 
   @override
-  int get hashCode => mode.hashCode ^ i18N.hashCode ^ pages.hashCode;
+  int get hashCode => mode.hashCode ^ inlineDownloads.hashCode ^ i18N.hashCode ^ pages.hashCode;
 
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
-      other is WebParams && runtimeType == other.runtimeType && mode == other.mode && i18N == other.i18N && pages == other.pages;
+      other is WebParams &&
+          runtimeType == other.runtimeType &&
+          mode == other.mode &&
+          inlineDownloads == other.inlineDownloads &&
+          i18N == other.i18N &&
+          pages == other.pages;
 }

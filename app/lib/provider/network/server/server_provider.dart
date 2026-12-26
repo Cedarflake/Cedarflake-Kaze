@@ -220,6 +220,10 @@ class ServerService extends Notifier<ServerState?> {
               mode: switch (web) {
                 WebShareDownload(:final state, :final pin) => BrowserDownload(
                   files: {for (final entry in state.files.entries) entry.key: entry.value.file},
+                  inlineFiles: {
+                    for (final entry in state.files.entries)
+                      if (entry.value.path == null && entry.value.bytes != null) entry.key: entry.value.bytes!,
+                  },
                   pin: pin,
                 ),
                 WebShareUpload() => const BrowserUpload(),
@@ -410,7 +414,7 @@ class ServerService extends Notifier<ServerState?> {
     required List<CrossFile> files,
     String? pin,
   }) async {
-    final webDownloadState = await _sendController.buildWebDownloadState(files: files);
+    final webDownloadState = _sendController.buildWebDownloadState(files: files);
     await restartServer(
       alias: alias,
       port: port,

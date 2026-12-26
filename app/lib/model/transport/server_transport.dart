@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:localsend_isolates/model/dto/file_dto.dart';
 import 'package:localsend_isolates/server_events.dart';
 
@@ -14,8 +16,13 @@ class BrowserUpload extends BrowserMode {
 }
 
 class BrowserDownload extends BrowserMode {
-  BrowserDownload({required Map<String, FileDto> files, required this.pin}) : files = Map.unmodifiable(files);
+  BrowserDownload({required Map<String, FileDto> files, required this.pin, Map<String, List<int>> inlineFiles = const {}})
+    : files = Map.unmodifiable(files),
+      inlineFiles = Map.unmodifiable({
+        for (final entry in inlineFiles.entries) entry.key: Uint8List.fromList(entry.value).asUnmodifiableView(),
+      });
   final Map<String, FileDto> files;
+  final Map<String, Uint8List> inlineFiles;
   final String? pin;
 }
 

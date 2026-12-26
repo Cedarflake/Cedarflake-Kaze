@@ -62,6 +62,7 @@ async fn fixture_on_port(port: u16) -> Fixture {
         pending_publications: Mutex::new(HashMap::new()),
         web_event_rx: Mutex::new(None),
         pending_download_decisions: Mutex::new(HashMap::new()),
+        inline_downloads: HashMap::new(),
         pending_downloads: Mutex::new(HashMap::new()),
         internal_event_rx: Mutex::new(None),
     });

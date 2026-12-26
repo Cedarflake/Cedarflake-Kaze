@@ -4071,6 +4071,14 @@ impl SseDecode for std::collections::HashMap<String, crate::api::model::FileDto>
     }
 }
 
+impl SseDecode for std::collections::HashMap<String, Vec<u8>> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut inner = <Vec<(String, Vec<u8>)>>::sse_decode(deserializer);
+        return inner.into_iter().collect();
+    }
+}
+
 impl SseDecode
     for RustOpaqueMoi<
         flutter_rust_bridge::for_generated::RustAutoOpaqueInner<Dart2RustStreamReceiver>,
@@ -4547,6 +4555,18 @@ impl SseDecode for Vec<(String, crate::api::model::FileDto)> {
     }
 }
 
+impl SseDecode for Vec<(String, Vec<u8>)> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut len_ = <i32>::sse_decode(deserializer);
+        let mut ans_ = Vec::with_capacity(len_ as usize);
+        for idx_ in 0..len_ {
+            ans_.push(<(String, Vec<u8>)>::sse_decode(deserializer));
+        }
+        return ans_;
+    }
+}
+
 impl SseDecode for Vec<(String, String)> {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
@@ -4610,6 +4630,19 @@ impl SseDecode for crate::api::http::LsHttpClientVersion {
             1 => crate::api::http::LsHttpClientVersion::V3,
             _ => unreachable!("Invalid variant for LsHttpClientVersion: {}", inner),
         };
+    }
+}
+
+impl SseDecode for Option<std::collections::HashMap<String, Vec<u8>>> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        if (<bool>::sse_decode(deserializer)) {
+            return Some(<std::collections::HashMap<String, Vec<u8>>>::sse_decode(
+                deserializer,
+            ));
+        } else {
+            return None;
+        }
     }
 }
 
@@ -4878,6 +4911,15 @@ impl SseDecode for (String, crate::api::model::FileDto) {
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
         let mut var_field0 = <String>::sse_decode(deserializer);
         let mut var_field1 = <crate::api::model::FileDto>::sse_decode(deserializer);
+        return (var_field0, var_field1);
+    }
+}
+
+impl SseDecode for (String, Vec<u8>) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_field0 = <String>::sse_decode(deserializer);
+        let mut var_field1 = <Vec<u8>>::sse_decode(deserializer);
         return (var_field0, var_field1);
     }
 }
@@ -5559,10 +5601,13 @@ impl SseDecode for crate::api::server::WebParams {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
         let mut var_mode = <crate::api::server::WebMode>::sse_decode(deserializer);
+        let mut var_inlineDownloads =
+            <Option<std::collections::HashMap<String, Vec<u8>>>>::sse_decode(deserializer);
         let mut var_i18N = <crate::api::server::WebI18n>::sse_decode(deserializer);
         let mut var_pages = <crate::api::server::WebPages>::sse_decode(deserializer);
         return crate::api::server::WebParams {
             mode: var_mode,
+            inline_downloads: var_inlineDownloads,
             i18n: var_i18N,
             pages: var_pages,
         };
@@ -7216,6 +7261,7 @@ impl flutter_rust_bridge::IntoDart for crate::api::server::WebParams {
     fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
         [
             self.mode.into_into_dart().into_dart(),
+            self.inline_downloads.into_into_dart().into_dart(),
             self.i18n.into_into_dart().into_dart(),
             self.pages.into_into_dart().into_dart(),
         ]
@@ -7418,6 +7464,13 @@ impl SseEncode for std::collections::HashMap<String, crate::api::model::FileDto>
             self.into_iter().collect(),
             serializer,
         );
+    }
+}
+
+impl SseEncode for std::collections::HashMap<String, Vec<u8>> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <Vec<(String, Vec<u8>)>>::sse_encode(self.into_iter().collect(), serializer);
     }
 }
 
@@ -7841,6 +7894,16 @@ impl SseEncode for Vec<(String, crate::api::model::FileDto)> {
     }
 }
 
+impl SseEncode for Vec<(String, Vec<u8>)> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <i32>::sse_encode(self.len() as _, serializer);
+        for item in self {
+            <(String, Vec<u8>)>::sse_encode(item, serializer);
+        }
+    }
+}
+
 impl SseEncode for Vec<(String, String)> {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
@@ -7894,6 +7957,16 @@ impl SseEncode for crate::api::http::LsHttpClientVersion {
             },
             serializer,
         );
+    }
+}
+
+impl SseEncode for Option<std::collections::HashMap<String, Vec<u8>>> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <bool>::sse_encode(self.is_some(), serializer);
+        if let Some(value) = self {
+            <std::collections::HashMap<String, Vec<u8>>>::sse_encode(value, serializer);
+        }
     }
 }
 
@@ -8123,6 +8196,14 @@ impl SseEncode for (String, crate::api::model::FileDto) {
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
         <String>::sse_encode(self.0, serializer);
         <crate::api::model::FileDto>::sse_encode(self.1, serializer);
+    }
+}
+
+impl SseEncode for (String, Vec<u8>) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <String>::sse_encode(self.0, serializer);
+        <Vec<u8>>::sse_encode(self.1, serializer);
     }
 }
 
@@ -8659,6 +8740,10 @@ impl SseEncode for crate::api::server::WebParams {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
         <crate::api::server::WebMode>::sse_encode(self.mode, serializer);
+        <Option<std::collections::HashMap<String, Vec<u8>>>>::sse_encode(
+            self.inline_downloads,
+            serializer,
+        );
         <crate::api::server::WebI18n>::sse_encode(self.i18n, serializer);
         <crate::api::server::WebPages>::sse_encode(self.pages, serializer);
     }

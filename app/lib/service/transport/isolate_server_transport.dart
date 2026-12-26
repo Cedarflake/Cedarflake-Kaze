@@ -36,6 +36,10 @@ class IsolateServerTransport implements ServerTransport {
               pin: pin,
             ),
           },
+          inlineDownloads: switch (options.mode) {
+            BrowserDownload(:final inlineFiles) when inlineFiles.isNotEmpty => inlineFiles,
+            _ => null,
+          },
           i18N: WebI18n(
             waiting: labels.waiting,
             enterPin: labels.enterPin,

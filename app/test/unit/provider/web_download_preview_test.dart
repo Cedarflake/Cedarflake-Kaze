@@ -17,7 +17,7 @@ CrossFile _file(String name, String contents, {FileType type = FileType.text}) {
     size: bytes.length,
     thumbnail: null,
     asset: null,
-    path: '/cache/$name',
+    path: type == FileType.text ? null : '/cache/$name',
     bytes: bytes,
     lastModified: null,
     lastAccessed: null,
@@ -44,13 +44,13 @@ void main() {
     autoAccept: () => throw StateError('An existing share must retain its settings'),
   );
 
-  test('a single shared text file embeds its own preview', () async {
-    final result = await controller.buildWebDownloadState(files: [_file('message.txt', 'First message')]);
+  test('a single shared text file embeds its own preview', () {
+    final result = controller.buildWebDownloadState(files: [_file('message.txt', 'First message')]);
     expect(result.files.values.single.file.preview, 'First message');
   });
 
-  test('multi-file shares embed no previews', () async {
-    final result = await controller.buildWebDownloadState(
+  test('multi-file shares embed no previews', () {
+    final result = controller.buildWebDownloadState(
       files: [
         _file('first.txt', 'First message'),
         _file('second.txt', 'Second message'),
@@ -60,13 +60,13 @@ void main() {
     expect(result.files.values.map((f) => f.file.preview), everyElement(isNull));
   });
 
-  test('large browser shares retain the file contents without embedding a preview', () async {
+  test('large browser shares retain the file contents without embedding a preview', () {
     final source = _file('long.txt', 'a' * 105000);
-    final result = await controller.buildWebDownloadState(files: [source]);
+    final result = controller.buildWebDownloadState(files: [source]);
     final file = result.files.values.single;
     expect(file.file.preview, isNull);
     expect(file.bytes, source.bytes);
-    expect(file.path, source.path);
+    expect(file.path, isNull, reason: 'Memory-only sources must not create cache files');
     expect(file.file.size, source.size);
   });
 }
