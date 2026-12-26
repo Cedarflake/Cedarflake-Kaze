@@ -107,6 +107,9 @@ class SendNotifier extends Notifier<Map<String, SendSessionState>> {
 
   bool get _inWorkspace => checkPlatformIsDesktop() || (checkPlatform([TargetPlatform.android, TargetPlatform.iOS]) && !ref.read(tvProvider));
 
+  bool syncsClipboard(Device target, List<CrossFile> files) =>
+      files.isNotEmpty && files.first.fromClipboard && ref.notifier(clipboardPeersProvider).sync.shouldMark(target, files);
+
   /// If [background] is true, then the session closes itself on success and no pages will be open
   /// If [background] is false, the workspace or a standalone page keeps the result visible until dismissed.
   Future<void> startSession({
@@ -116,9 +119,11 @@ class SendNotifier extends Notifier<Map<String, SendSessionState>> {
     ValueChanged<String>? onSessionCreated,
     ValueChanged<String>? onDelivered,
   }) async {
-    if (files.any((item) => item.fromClipboard && item.path != null) && !await ref.notifier(clipboardPeersProvider).validate(files)) return;
     if (disposed) return;
-    final clipboard = files.isNotEmpty && files.first.fromClipboard && ref.notifier(clipboardPeersProvider).sync.shouldMark(target, files);
+    final hasClipboardPaths = files.any((item) => item.fromClipboard && item.path != null);
+    if (hasClipboardPaths && state.values.any((s) => s.status == SessionStatus.waiting && sameTransferPeer(s.target, target))) return;
+    // Capture the user's choice and publish the waiting session before any source I/O.
+    final clipboard = syncsClipboard(target, files);
     // Pinned to the device the user picked, so the request is not sent at all
     // if someone else answers on that address.
     final transport = ref.read(httpProvider);
@@ -159,6 +164,7 @@ class SendNotifier extends Notifier<Map<String, SendSessionState>> {
                     : null,
               ),
               token: null,
+              clipboardSource: file.fromClipboard ? file : null,
               thumbnail: file.thumbnail,
               asset: file.asset,
               path: file.path,
@@ -186,6 +192,21 @@ class SendNotifier extends Notifier<Map<String, SendSessionState>> {
     onSessionCreated?.call(sessionId);
     if (!background && !_inWorkspace) {
       _presentation.showSendWaiting(sessionId);
+    }
+
+    if (hasClipboardPaths) {
+      bool waiting() => !disposed && state[sessionId]?.status == SessionStatus.waiting;
+      if (!waiting()) return;
+      final valid = await ref.notifier(clipboardPeersProvider).validate(files, active: waiting);
+      if (!waiting()) return;
+      if (!valid) {
+        _failMissingSource(sessionId);
+        return;
+      }
+      if (clipboard && !_clipboardAllowed(target, files)) {
+        cancelSession(sessionId);
+        return;
+      }
     }
 
     // Calculate the checksums which are part of the request.
@@ -640,8 +661,7 @@ class SendNotifier extends Notifier<Map<String, SendSessionState>> {
     final progress = ref.notifier(fileTransferProvider);
     if (progress.getStatus(sessionId: sessionId, fileId: id) != FileStatus.failed) return;
 
-    final clipboard = file.clipboardSource;
-    if (clipboard != null && !_clipboardAllowed(current.target, [clipboard])) return;
+    if (file.file.metadata?.kazeClipboard == true && !_clipboardAllowed(current.target, [?file.clipboardSource])) return;
 
     final attempt = current.copyWith(
       attemptId: _uuid.v4(),
@@ -655,7 +675,7 @@ class SendNotifier extends Notifier<Map<String, SendSessionState>> {
       ..setStatus(sessionId: sessionId, fileId: id, status: FileStatus.queue)
       ..setProgress(sessionId: sessionId, fileId: id, progress: 0);
     _startNotification(sessionId);
-    await _sendFiles(sessionId: sessionId, files: [file], clipboardRetry: clipboard);
+    await _sendFiles(sessionId: sessionId, files: [file], retry: true);
     final result = disposed ? null : state[sessionId];
     if (result == null || !attempt.ownsUpload(result) || (result.sendingTasks?.isNotEmpty ?? false)) return;
     if (progress.getStatus(sessionId: sessionId, fileId: id) == FileStatus.queue && !identical(result.files, attempt.files)) return;
@@ -663,9 +683,14 @@ class SendNotifier extends Notifier<Map<String, SendSessionState>> {
   }
 
   bool _clipboardAllowed(Device target, List<CrossFile> sources) {
-    if (ref.notifier(clipboardPeersProvider).sync.shouldMark(target, sources)) return true;
+    if (syncsClipboard(target, sources)) return true;
     _presentation.showClipboardRevoked();
     return false;
+  }
+
+  void _failMissingSource(String sessionId) {
+    _commitTerminal(sessionId, SessionStatus.finishedWithErrors, unfinished: FileStatus.failed, issue: TransferIssue.unreadable);
+    _retireSession(sessionId, preserveSelection: true);
   }
 
   /// Sends the given [files] as one isolate task.
@@ -675,7 +700,7 @@ class SendNotifier extends Notifier<Map<String, SendSessionState>> {
   Future<void> _sendFiles({
     required String sessionId,
     required List<SendingFile> files,
-    CrossFile? clipboardRetry,
+    bool retry = false,
   }) async {
     final sessionState = state[sessionId];
     if (sessionState == null) {
@@ -714,22 +739,29 @@ class SendNotifier extends Notifier<Map<String, SendSessionState>> {
       final recovery = worker.recoverIfNeeded(() => state.values.every((s) => s.sendingTasks?.isEmpty ?? true));
       if (recovery != null) await recovery;
       if (!ownsAttempt()) return;
-      if (clipboardRetry == null) {
-        // The peer may have accepted the offer after consent was withdrawn.
-        final clipboard = files.first.clipboardSource;
-        if (clipboard != null && !_clipboardAllowed(sessionState.target, [clipboard])) {
-          cancelSession(sessionId);
-          return;
-        }
-      } else {
-        // Recovery can take time. Inspect only the source bound to this token,
-        // once the worker is ready, and never the user's current selection.
-        final snapshot = [clipboardRetry];
-        if (recovery != null && !_clipboardAllowed(sessionState.target, snapshot)) return;
-        final missing = await ref.notifier(clipboardPeersProvider).sync.missingFiles(snapshot);
-        if (!ownsAttempt() || !_clipboardAllowed(sessionState.target, snapshot)) return;
+      // A PIN, recipient decision or worker recovery can outlive both the
+      // permission and the original file. Check only sources with a token.
+      final sources = [
+        for (final file in files)
+          if (file.token != null) ?file.clipboardSource,
+      ];
+      final sync = files.any((file) => file.token != null && file.file.metadata?.kazeClipboard == true);
+      bool authorized() {
+        if (!sync || _clipboardAllowed(sessionState.target, sources)) return true;
+        if (!retry) cancelSession(sessionId);
+        return false;
+      }
+
+      if (!authorized()) return;
+      if (sources.any((source) => source.path != null)) {
+        final missing = await ref.notifier(clipboardPeersProvider).sync.missingFiles(sources);
+        if (!ownsAttempt() || !authorized()) return;
         if (missing.isNotEmpty) {
           _presentation.showMissingClipboardFile();
+          if (!retry) {
+            ref.redux(selectedSendingFilesProvider).dispatch(RemoveStaleClipboardFiles(missing));
+            _failMissingSource(sessionId);
+          }
           return;
         }
       }
@@ -1055,25 +1087,6 @@ extension on SendSessionState {
             errorMessage: errorMessage,
           ),
         ),
-    );
-  }
-}
-
-extension on SendingFile {
-  CrossFile? get clipboardSource {
-    final metadata = file.metadata;
-    if (metadata == null || metadata.kazeClipboard != true) return null;
-    return CrossFile(
-      name: file.fileName,
-      fileType: file.fileType,
-      size: file.size,
-      thumbnail: thumbnail,
-      asset: asset,
-      path: path,
-      bytes: bytes,
-      fromClipboard: true,
-      lastModified: metadata.lastModified,
-      lastAccessed: metadata.lastAccessed,
     );
   }
 }

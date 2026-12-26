@@ -26,13 +26,15 @@ class SendBatchWorkflow {
     final sender = _sender();
     final snapshot = List<CrossFile>.unmodifiable(files);
     final delivered = <String>{};
-    final pending = List<Device>.unmodifiable(targets).iterator;
+    // Later recipients can wait behind the first four transfers. A setting
+    // change must not silently turn a queued ordinary send into a sync.
+    final pending = [for (final target in targets) (device: target, sync: sender.syncsClipboard(target, snapshot))].iterator;
     var unavailable = false;
     Future<void> sendNext() async {
       while (pending.moveNext()) {
         // Discovery may change during Android handoff or while waiting for a slot.
-        final target = RecipientSelection.fromDevices([pending.current]).resolve(_liveDevices()).singleOrNull;
-        if (target == null) {
+        final target = RecipientSelection.fromDevices([pending.current.device]).resolve(_liveDevices()).singleOrNull;
+        if (target == null || pending.current.sync != sender.syncsClipboard(target, snapshot)) {
           unavailable = true;
           continue;
         }

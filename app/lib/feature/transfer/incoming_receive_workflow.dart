@@ -186,6 +186,12 @@ class IncomingReceiveWorkflow {
       destinationDir = '';
     } else {
       try {
+        if (syncClipboard && files.values.any((file) => !ClipboardSync.canReserveFile(file.fileName))) {
+          _invalidatePendingDecision();
+          _rejectPrepare(sessionId);
+          _presentation.showInvalidReceiveSelection();
+          return;
+        }
         cacheDir = await resolveCacheDirectory();
         if (!_isPending(sessionId, epoch)) return;
         if (syncClipboard) {

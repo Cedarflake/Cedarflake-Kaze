@@ -48,11 +48,16 @@ import '../../mocks.mocks.dart';
 class _Clipboard extends Fake implements ClipboardHost {
   final writes = <Object>[];
   final checked = <Map<String, String>>[];
+  final reservations = <String>[];
   bool held = false;
   @override
   bool get supportsFiles => true;
   @override
-  Future<String> reserve(String localBatchId) async => '/managed/$localBatchId';
+  Future<String> reserve(String localBatchId) async {
+    reservations.add(localBatchId);
+    return '/managed/$localBatchId';
+  }
+
   @override
   Future<void> writeText(String text) async => writes.add(text);
   @override
@@ -677,6 +682,17 @@ void main() {
     expect(host.writes, ['text']);
     expect(presentation.prompts, isEmpty);
 
+    // A valid POSIX name can still be ineligible for the retention receipt.
+    await workflow.onPrepareUpload(
+      offer({
+        'bad': const FileDto(id: 'bad', fileName: 'draft?.pdf', size: 23, fileType: FileType.other, hash: null, preview: null, metadata: metadata),
+      }),
+    );
+    expect(observer.decisions.last.config, isNull);
+    expect(presentation.invalidSelections, 1);
+    expect(host.reservations, isEmpty);
+    expect(ref.read(nextReceiveFolderProvider), next);
+
     final files = {
       for (final id in ['a', 'b'])
         id: FileDto(id: id, fileName: '$id.pdf', size: 23, fileType: FileType.other, hash: null, preview: null, metadata: metadata),
@@ -684,6 +700,7 @@ void main() {
     await workflow.onPrepareUpload(offer(files));
     final cfg = observer.decisions.last.config!;
     expect(cfg.clipboardFiles, isTrue);
+    expect(host.reservations, [cfg.localBatchId]);
     expect(cfg.saveToGallery, isFalse);
     expect(cfg.destinationDirectory, '/managed/${cfg.localBatchId}');
     final paths = [for (final file in files.values) '${cfg.destinationDirectory}/${file.fileName}'];

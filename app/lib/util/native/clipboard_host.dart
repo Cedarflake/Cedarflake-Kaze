@@ -42,8 +42,8 @@ class NativeClipboardHost implements ClipboardHost {
     }
     final info = await FileStat.stat(path);
     if (info.type != FileSystemEntityType.file || info.size != file.size) return false;
-    final modified = DateTime.tryParse(file.lastModified ?? '');
-    return modified == null || modified.millisecondsSinceEpoch == info.modified.millisecondsSinceEpoch;
+    final expected = file.cachedModifiedMs ?? DateTime.tryParse(file.lastModified ?? '')?.millisecondsSinceEpoch;
+    return expected == null || expected == info.modified.millisecondsSinceEpoch;
   }
 
   static final _batch = RegExp(r'^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$');

@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:localsend_app/feature/transfer/clipboard_retention.dart';
@@ -6,8 +7,11 @@ import 'package:localsend_app/feature/transfer/clipboard_sync.dart';
 import 'package:localsend_app/model/clipboard_host.dart';
 import 'package:localsend_app/model/cross_file.dart';
 import 'package:localsend_app/model/cross_file_message.dart';
+import 'package:localsend_app/model/share/android_channel.dart';
 import 'package:localsend_app/provider/clipboard_provider.dart';
 import 'package:localsend_app/provider/persistence_provider.dart';
+import 'package:localsend_app/util/native/clipboard_host.dart';
+import 'package:localsend_app/util/native/cross_file_converters.dart';
 import 'package:localsend_isolates/model/device.dart';
 import 'package:localsend_isolates/model/dto/file_dto.dart';
 import 'package:localsend_isolates/model/file_type.dart';
@@ -47,6 +51,25 @@ class _Host extends Fake implements ClipboardHost {
 }
 
 void main() {
+  test('materialized Android streams keep the provider timestamp and validate their own local copy', () async {
+    final directory = await Directory.systemTemp.createTemp('kaze-clip-stat-');
+    final copy = File('${directory.path}/share-test.tmp');
+    addTearDown(() async {
+      if (await copy.exists()) await copy.delete();
+      await directory.delete();
+    });
+    await copy.writeAsString('abc');
+    const original = '2025-02-03T13:00:00Z';
+    final info = FileInfo(name: 'note.txt', uri: copy.path, size: 3, lastModified: original);
+    final source = (await CrossFileConverters.convertFileInfo(info)).copyWith(fromClipboard: true);
+    final host = NativeClipboardHost();
+    expect(source.lastModified, original);
+    expect(await host.stillReadable(source), isTrue);
+    await copy.writeAsString('xyz');
+    await copy.setLastModified(DateTime.utc(2024));
+    expect(await host.stillReadable(source), isFalse);
+  });
+
   test('failed revocation blocks writes immediately and stays visible until saved', () async {
     final storage = MockPersistenceService();
     when(storage.getClipboardPeers()).thenReturn({'known'});
@@ -69,6 +92,10 @@ void main() {
     expect(ref.read(clipboardPeersProvider).enabled, isEmpty);
   });
   test('only explicit clipboard batches to authorized peers qualify, and the receiver checks the verified transport', () async {
+    expect(ClipboardSync.canReserveFile('工作 2026 (2).pdf'), isTrue);
+    for (final name in ['Q&A?.txt', ' report.txt', 'CON .txt', 'lpt².pdf', 'file*.jpg', 'folder/name.png', '.kaze-receive-file.txt']) {
+      expect(ClipboardSync.canReserveFile(name), isFalse, reason: name);
+    }
     final host = _Host();
     final sync = ClipboardSync(host: host, enabled: (peer) => peer == 'known');
     final device = Device.empty.copyWith(https: true, fingerprint: 'known');

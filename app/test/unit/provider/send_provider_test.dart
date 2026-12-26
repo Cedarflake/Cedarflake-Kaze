@@ -1121,10 +1121,102 @@ void main() {
       failed = ref.read(sendProvider).values.single;
       expect(failed.status, SessionStatus.finishedWithErrors);
       expect(failed.files.values.single.file.metadata?.kazeClipboard, isTrue);
-      expect(host.checks, [source]);
+      expect(host.checks, [source, source]);
     }
 
     Future<void> retry() => sender.retryFile(sessionId: failed.sessionId, file: failed.files.values.single);
+
+    test('a late preflight failure affects only recipients still waiting on the shared selection', () async {
+      final draft = [source];
+      ref.redux(selectedSendingFilesProvider).dispatch(RestoreSelectionAction(draft));
+      Future<void> submit(String peer) => ref
+          .notifier(sendProvider)
+          .startSession(
+            target: _createDevice(fingerprint: peer),
+            files: draft,
+            background: true,
+          );
+
+      for (final keepSecond in [false, true]) {
+        final gate = Completer<bool>();
+        host.onCheck = (_) => gate.future;
+        final pending = [submit('peer'), submit('second')];
+        final ids = ref.read(sendProvider).keys.toList();
+        expect(ids, hasLength(2));
+        sender.cancelSession(ids.first);
+        if (!keepSecond) sender.cancelSession(ids.last);
+        gate.complete(false);
+        await Future.wait(pending);
+        expect(ref.read(sendProvider), isEmpty);
+        expect(feedback.missing, keepSecond ? 1 : 0);
+        expect(ref.read(selectedSendingFilesProvider), keepSecond ? isEmpty : [source]);
+      }
+      expect(client.prepares, 0);
+      expect(host.checks, [source, source]);
+    });
+
+    test('one submission owns preflight and revocation cannot turn sync into a regular send', () async {
+      final gate = Completer<bool>();
+      host.onCheck = (_) => gate.future;
+      final first = send();
+      final duplicate = send();
+      expect(ref.read(sendProvider), hasLength(1));
+      await ref.notifier(clipboardPeersProvider).setEnabled('peer', false);
+      gate.complete(true);
+      await Future.wait([first, duplicate]).timeout(const Duration(seconds: 2));
+      expect(host.checks, [source]);
+      expect(client.prepares, 0);
+      expect(feedback.revoked, 1);
+      expect(ref.read(sendProvider), isEmpty);
+    });
+
+    test('enabling sync during preflight cannot change an ordinary send or bypass retry validation', () async {
+      final peers = ref.notifier(clipboardPeersProvider);
+      await peers.setEnabled('peer', false);
+      final gate = Completer<bool>();
+      host.onCheck = (_) => gate.future;
+      final pending = send();
+      await peers.setEnabled('peer', true);
+      gate.complete(true);
+      client.firstResponse.complete();
+      await pending;
+      expect(client.lastOffer!.files.values.single.metadata?.kazeClipboard, isNot(true));
+      expect(worker.queued, hasLength(1));
+      final session = ref.read(sendProvider).values.single;
+      host.onCheck = (_) async => false;
+      await sender.retryFile(sessionId: session.sessionId, file: session.files.values.single);
+      expect(worker.queued, hasLength(1));
+      expect(feedback.missing, 1);
+    });
+
+    for (final mixed in [false, true]) {
+      test('a clipboard replacement while waiting for acceptance cannot reach the worker (mixed: $mixed)', () async {
+        final draft = [if (mixed) _retireSource, source];
+        ref.redux(selectedSendingFilesProvider).dispatch(RestoreSelectionAction(draft));
+        final pending = ref
+            .notifier(sendProvider)
+            .startSession(
+              target: _createDevice(fingerprint: 'peer'),
+              files: draft,
+              background: true,
+            );
+        await client.firstPrepare.future.timeout(const Duration(seconds: 2));
+        final newer = source.copyWith(lastModified: '2026-11-12T10:09:00Z');
+        ref.redux(selectedSendingFilesProvider).dispatch(ClearSelectionAction());
+        ref.redux(selectedSendingFilesProvider).dispatch(RestoreSelectionAction([newer]));
+        expect(ref.read(selectedSendingFilesProvider).single, same(newer));
+        host.onCheck = (file) async => file.lastModified == newer.lastModified;
+        client.cancelGate.complete();
+        client.firstResponse.complete();
+        await pending;
+        expect(host.checks, [source, source]);
+        expect(worker.queued, isEmpty);
+        expect(client.canceled, ['remote-1']);
+        expect(feedback.missing, 1);
+        expect(ref.read(selectedSendingFilesProvider).single, same(newer));
+        expect(ref.read(sendProvider), isEmpty);
+      });
+    }
 
     test('revocation while the peer considers the first offer retires its slot without an upload or a second read', () async {
       final pending = send();
@@ -1140,13 +1232,13 @@ void main() {
       expect(ref.read(sendProvider), isEmpty);
     });
 
-    test('checks the original timestamps once, rejects replacement, then sends the restored source with its original token', () async {
+    test('each retry checks the original timestamps and sends only the restored source with its original token', () async {
       await failFirstUpload();
       final replacement = source.copyWith(lastModified: '2026-11-12T10:09:00Z');
       ref.redux(selectedSendingFilesProvider).dispatch(RestoreSelectionAction([replacement]));
       host.onCheck = (file) async => file.lastModified == replacement.lastModified;
       await retry();
-      expect(host.checks, [source, source]);
+      expect(host.checks, [source, source, source]);
       expect(worker.queued, hasLength(1));
       expect(feedback.missing, 1);
       expect(ref.read(selectedSendingFilesProvider).single, same(replacement));
@@ -1155,7 +1247,7 @@ void main() {
       expect(next.status, SessionStatus.finishedWithErrors);
       host.onCheck = (file) async => file.lastModified == source.lastModified;
       await sender.retryFile(sessionId: next.sessionId, file: next.files.values.single);
-      expect(host.checks, [source, source, source]);
+      expect(host.checks, [source, source, source, source]);
       expect(worker.queued, hasLength(2));
       expect(worker.queued.last.remoteFileToken, worker.queued.first.remoteFileToken);
       expect(worker.queued.last.filePath, source.path);
@@ -1170,7 +1262,7 @@ void main() {
       recovery.complete();
       await pending;
       expect(worker.queued, hasLength(1));
-      expect(host.checks, [source]);
+      expect(host.checks, [source, source]);
       expect(feedback.revoked, 1);
     });
 
@@ -1183,12 +1275,12 @@ void main() {
       await ref.notifier(clipboardPeersProvider).setEnabled('peer', false);
       gate.complete(true);
       await Future.wait([pending, duplicate]);
-      expect(host.checks, [source, source]);
+      expect(host.checks, [source, source, source]);
       expect(worker.queued, hasLength(1));
       expect(feedback.revoked, 1);
       final next = ref.read(sendProvider).values.single;
       await sender.retryFile(sessionId: next.sessionId, file: next.files.values.single);
-      expect(host.checks, hasLength(2));
+      expect(host.checks, hasLength(3));
       expect(feedback.revoked, 2);
       expect(ref.read(sendProvider).values.single, same(next));
     });

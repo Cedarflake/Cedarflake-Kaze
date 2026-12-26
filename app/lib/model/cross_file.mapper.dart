@@ -50,6 +50,12 @@ class CrossFileMapper extends ClassMapperBase<CrossFile> {
     opt: true,
     def: false,
   );
+  static int? _$cachedModifiedMs(CrossFile v) => v.cachedModifiedMs;
+  static const Field<CrossFile, int> _f$cachedModifiedMs = Field(
+    'cachedModifiedMs',
+    _$cachedModifiedMs,
+    opt: true,
+  );
   static String? _$lastModified(CrossFile v) => v.lastModified;
   static const Field<CrossFile, String> _f$lastModified = Field(
     'lastModified',
@@ -71,6 +77,7 @@ class CrossFileMapper extends ClassMapperBase<CrossFile> {
     #path: _f$path,
     #bytes: _f$bytes,
     #fromClipboard: _f$fromClipboard,
+    #cachedModifiedMs: _f$cachedModifiedMs,
     #lastModified: _f$lastModified,
     #lastAccessed: _f$lastAccessed,
   };
@@ -85,6 +92,7 @@ class CrossFileMapper extends ClassMapperBase<CrossFile> {
       path: data.dec(_f$path),
       bytes: data.dec(_f$bytes),
       fromClipboard: data.dec(_f$fromClipboard),
+      cachedModifiedMs: data.dec(_f$cachedModifiedMs),
       lastModified: data.dec(_f$lastModified),
       lastAccessed: data.dec(_f$lastAccessed),
     );
@@ -159,6 +167,7 @@ abstract class CrossFileCopyWith<$R, $In extends CrossFile, $Out>
     String? path,
     List<int>? bytes,
     bool? fromClipboard,
+    int? cachedModifiedMs,
     String? lastModified,
     String? lastAccessed,
   });
@@ -192,6 +201,7 @@ class _CrossFileCopyWithImpl<$R, $Out>
     Object? path = $none,
     Object? bytes = $none,
     bool? fromClipboard,
+    Object? cachedModifiedMs = $none,
     Object? lastModified = $none,
     Object? lastAccessed = $none,
   }) => $apply(
@@ -204,6 +214,7 @@ class _CrossFileCopyWithImpl<$R, $Out>
       if (path != $none) #path: path,
       if (bytes != $none) #bytes: bytes,
       if (fromClipboard != null) #fromClipboard: fromClipboard,
+      if (cachedModifiedMs != $none) #cachedModifiedMs: cachedModifiedMs,
       if (lastModified != $none) #lastModified: lastModified,
       if (lastAccessed != $none) #lastAccessed: lastAccessed,
     }),
@@ -218,6 +229,7 @@ class _CrossFileCopyWithImpl<$R, $Out>
     path: data.get(#path, or: $value.path),
     bytes: data.get(#bytes, or: $value.bytes),
     fromClipboard: data.get(#fromClipboard, or: $value.fromClipboard),
+    cachedModifiedMs: data.get(#cachedModifiedMs, or: $value.cachedModifiedMs),
     lastModified: data.get(#lastModified, or: $value.lastModified),
     lastAccessed: data.get(#lastAccessed, or: $value.lastAccessed),
   );

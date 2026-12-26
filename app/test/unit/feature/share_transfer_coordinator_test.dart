@@ -74,9 +74,13 @@ class _Host extends Fake implements ShareHandoffPort {
 class _Sender extends SendNotifier {
   final started = <(Device, List<CrossFile>, bool)>[];
   final states = <String, SendSessionState>{};
+  final syncedPeers = <String>{};
   Completer<void>? gate;
   final created = Completer<void>();
   int nextId = 1;
+
+  @override
+  bool syncsClipboard(Device target, List<CrossFile> files) => files.every((file) => file.fromClipboard) && syncedPeers.contains(target.fingerprint);
 
   @override
   Future<void> startSession({
@@ -174,6 +178,30 @@ void main() {
     expect(await sending, ShareSendResult.failed);
     expect(fixture.sender.started, hasLength(4));
     expect(fixture.cleared, 0);
+  });
+
+  test('queued recipients keep the original clipboard decision while unrelated sends continue', () async {
+    final fixture = _Fixture();
+    final peers = [for (var i = 0; i < 7; i++) _device.copyWith(fingerprint: 'peer-$i', https: true, ip: '192.0.2.${i + 1}')];
+    fixture.live = peers;
+    fixture.sender.syncedPeers.add('peer-4');
+    fixture.sender.gate = Completer<void>();
+    final draft = [_file.copyWith(fromClipboard: true)];
+    final workflow = SendBatchWorkflow(
+      sender: () => fixture.sender,
+      liveDevices: () => fixture.live,
+      currentDraft: () => draft,
+      clearDraft: () => fail('partial delivery must preserve the draft'),
+    );
+    final sending = workflow.send(draft, peers, presentationActive: () => true);
+    await fixture.sender.created.future;
+    expect(fixture.sender.started, hasLength(4));
+    fixture.sender.syncedPeers
+      ..remove('peer-4')
+      ..add('peer-5');
+    fixture.sender.gate!.complete();
+    expect(await sending, isFalse);
+    expect(fixture.sender.started.map((entry) => entry.$1), [...peers.take(4), peers.last]);
   });
 
   test('Android C promotion returns workspace on session creation before delivery and leaves active transfer alive', () async {

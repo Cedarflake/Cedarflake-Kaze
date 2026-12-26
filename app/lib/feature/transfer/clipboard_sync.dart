@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:localsend_app/model/clipboard_host.dart';
 import 'package:localsend_app/model/cross_file.dart';
@@ -27,6 +28,21 @@ class ClipboardSync {
 
   bool shouldMark(Device device, List<CrossFile> items) =>
       device.https && items.isNotEmpty && items.every((file) => file.fromClipboard) && _allows(device.fingerprint);
+
+  // A private copy must be eligible for its retention receipt on every
+  // platform, even when the local filesystem allows additional characters.
+  static final _invalidLeaf = RegExp(r'[\x00-\x1f\x7f-\x9f/\\:<>"|?*]');
+  static final _deviceStem = RegExp(r'^(CON|PRN|AUX|NUL|CONIN\$|CONOUT\$|(?:COM|LPT)[1-9¹²³])$');
+
+  static bool canReserveFile(String name) =>
+      name.isNotEmpty &&
+      !name.startsWith(' ') &&
+      !name.startsWith('.') &&
+      !name.endsWith(' ') &&
+      !name.endsWith('.') &&
+      !_invalidLeaf.hasMatch(name) &&
+      !_deviceStem.hasMatch(name.split('.').first.trimRight().toUpperCase()) &&
+      utf8.encode(name).length <= 255;
 
   bool accepts(String? verifiedPeer, Iterable<FileDto> files) {
     if (files.isEmpty || files.length > 64 || !files.every((f) => f.metadata?.kazeClipboard == true) || !_allows(verifiedPeer)) return false;

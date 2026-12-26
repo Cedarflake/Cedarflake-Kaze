@@ -19,6 +19,9 @@ class CrossFile with CrossFileMappable {
   final List<int>? bytes; // if type message, then UTF-8 encoded
   /// Set only by the clipboard picker, never inferred from the path or name.
   final bool fromClipboard;
+
+  /// Local timestamp of a materialized stream. The peer still gets the document timestamp.
+  final int? cachedModifiedMs;
   final String? lastModified; // RFC 3339; a string because DateTime would truncate to microseconds
   final String? lastAccessed; // RFC 3339
 
@@ -31,6 +34,7 @@ class CrossFile with CrossFileMappable {
     required this.path,
     required this.bytes,
     this.fromClipboard = false,
+    this.cachedModifiedMs,
     required this.lastModified,
     required this.lastAccessed,
   });

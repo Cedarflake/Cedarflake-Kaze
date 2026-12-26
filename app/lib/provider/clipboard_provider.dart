@@ -52,20 +52,31 @@ class ClipboardPeers extends Notifier<ClipboardPeerState> {
     }
   }
 
-  final _validating = Map<List<CrossFile>, Future<bool>>.identity();
+  final _validating = Map<List<CrossFile>, ({List<bool Function()> owners, Future<bool> result})>.identity();
 
-  Future<bool> validate(List<CrossFile> snapshot) => _validating.putIfAbsent(snapshot, () async {
+  // A multi-recipient send shares one check and one warning. Cancelling the
+  // first recipient must not silence a failure for the remaining recipients.
+  Future<bool> validate(List<CrossFile> snapshot, {required bool Function() active}) {
+    final check = _validating.putIfAbsent(snapshot, () {
+      final owners = <bool Function()>[];
+      return (owners: owners, result: _validate(snapshot, owners));
+    });
+    check.owners.add(active);
+    return check.result;
+  }
+
+  Future<bool> _validate(List<CrossFile> snapshot, List<bool Function()> owners) async {
     try {
       final missing = await sync.missingFiles(snapshot);
-      if (disposed) return false;
+      if (disposed || !owners.any((active) => active())) return false;
       if (missing.isEmpty) return true;
       ref.redux(selectedSendingFilesProvider).dispatch(RemoveStaleClipboardFiles(missing));
       ref.read(transferPresentationProvider).showMissingClipboardFile();
       return false;
     } finally {
-      _validating.remove(snapshot)?.ignore();
+      _validating.remove(snapshot);
     }
-  });
+  }
 
   Future<void> startRetention(Set<String> Function() activePaths) async {
     final host = _host;

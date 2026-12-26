@@ -67,6 +67,11 @@ class CrossFileConverters {
   }
 
   static Future<CrossFile> convertFileInfo(android_channel.FileInfo file) async {
+    // Providers with no known stream length are copied to a local file by AndroidShares.
+    final cached = File(file.uri).isAbsolute ? await FileStat.stat(file.uri) : null;
+    if (cached != null && (cached.type != FileSystemEntityType.file || cached.size != file.size)) {
+      throw const FileSystemException('Shared file is no longer available');
+    }
     return CrossFile(
       name: file.name,
       fileType: file.name.guessFileType(),
@@ -75,6 +80,7 @@ class CrossFileConverters {
       asset: null,
       path: file.uri,
       bytes: null,
+      cachedModifiedMs: cached?.modified.millisecondsSinceEpoch,
       // SAF only provides milliseconds, so there is no point statting in Rust.
       lastModified: file.lastModified,
       lastAccessed: null,
