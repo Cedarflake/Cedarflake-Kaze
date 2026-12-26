@@ -172,7 +172,7 @@ class LocalSendApp extends StatelessWidget {
               scrollBehavior: const KazeScrollBehavior(),
               builder: (context, child) => KazeMotionScope(
                 enabled: animations,
-                child: withPluginMaterial(WindowBrightnessWatcher(child: TvTextFieldShortcuts(child: child!))),
+                child: withKazeSnackBars(context, withPluginMaterial(WindowBrightnessWatcher(child: TvTextFieldShortcuts(child: child!)))),
               ),
               navigatorKey: context.read(navigationProvider).key,
               home: RouterinoHome(

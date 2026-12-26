@@ -105,6 +105,7 @@ Future<RefenaContainer> _mountPages(WidgetTester tester) async {
   await tester.pumpWidget(
     MaterialApp(
       navigatorKey: ref.read(navigationProvider).key,
+      builder: (context, child) => withKazeSnackBars(context, child!),
       home: const Scaffold(),
     ),
   );
@@ -375,7 +376,7 @@ Widget workspaceFixture(
     child: TranslationProvider(
       child: MaterialApp(
         scrollBehavior: const KazeScrollBehavior(),
-        builder: (context, child) => KazeMotionScope(enabled: animations, child: withPluginMaterial(child!)),
+        builder: (context, child) => KazeMotionScope(enabled: animations, child: withKazeSnackBars(context, withPluginMaterial(child!))),
         theme: getTheme(ColorMode.localsend, Colors.blue, brightness, null, isTv: false).copyWith(platform: platform),
         home: Builder(
           builder: (context) => MediaQuery(
@@ -1995,7 +1996,7 @@ void main() {
     expect(ref.read(selectedSendingFilesProvider), isEmpty);
     final notice = find.byType(SnackBar);
     final bar = tester.widget<SnackBar>(notice);
-    expect(bar.behavior, SnackBarBehavior.floating);
+    expect(SnackBarTheme.of(tester.element(notice)).behavior, SnackBarBehavior.floating);
     expect(bar.persist, isFalse);
     final surface = find.descendant(of: notice, matching: find.byType(Material)).first;
     expect(tester.getSize(surface).width, 480);
@@ -2947,6 +2948,11 @@ void main() {
     final undoBar = find.descendant(of: find.byType(SnackBar), matching: find.byType(Material)).first;
     expect(tester.getSize(undoBar).width, 480);
     expect(tester.getCenter(undoBar).dx, 422);
+    tester.view.physicalSize = const Size(390, 844);
+    await tester.pumpAndSettle();
+    expect(tester.getSize(undoBar).width, 358);
+    expect(tester.getCenter(undoBar).dx, 195);
+    expect(tester.takeException(), isNull);
     ref.redux(selectedSendingFilesProvider).dispatch(AddMessageAction(message: 'new draft'));
     await tester.pumpAndSettle();
     await tester.tap(find.text(t.sendTab.mobile.undo));

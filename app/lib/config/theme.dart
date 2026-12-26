@@ -10,6 +10,16 @@ import 'package:material_ui/material_ui.dart';
 import 'package:refena_flutter/refena_flutter.dart';
 import 'package:yaru/yaru.dart' as yaru;
 
+Widget withKazeSnackBars(BuildContext context, Widget child) {
+  final size = MediaQuery.sizeOf(context);
+  final base = SnackBarTheme.of(context);
+  final wide = Theme.of(context).platform.isKazeDesktop || size.width > size.height || size.width >= 600;
+  return SnackBarTheme(
+    data: wide ? base.copyWith(behavior: SnackBarBehavior.floating, width: (size.width - 32).clamp(0.0, 480.0)) : base,
+    child: child,
+  );
+}
+
 ThemeData getTheme(ColorMode colorMode, Color customColor, Brightness brightness, DynamicColors? dynamicColors, {required bool isTv}) {
   final theme = _getLocalSendTheme(colorMode, customColor, brightness, dynamicColors);
   final themed = theme.copyWith(iconTheme: theme.iconTheme.copyWith(weight: 300, opticalSize: 24));

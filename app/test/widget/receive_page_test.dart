@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:localsend_app/config/theme.dart';
 import 'package:localsend_app/feature/transfer/session_commands.dart';
 import 'package:localsend_app/gen/strings.g.dart';
 import 'package:localsend_app/model/persistence/color_mode.dart';
@@ -145,6 +146,7 @@ void main() {
           selectedReceivingFilesProvider.overrideWithNotifier((_) => _TestSelection(fileSelected ? {_file.id: _file.fileName} : {})),
         ],
         child: MaterialApp(
+          builder: (context, child) => withKazeSnackBars(context, child!),
           home: ReceivePage(
             ViewProvider(
               (_) => ReceivePageVm(
@@ -1268,6 +1270,7 @@ void main() {
     expect(accepted, 0);
     expect(declined, 0);
     expect(find.byType(ReceivePage), findsOneWidget);
+    expect(tester.getBottomLeft(find.byType(SnackBar)).dy, lessThanOrEqualTo(tester.getTopLeft(find.text(t.general.accept)).dy));
     selection.unselect('old-id');
     await tester.pumpAndSettle();
     await tester.tap(find.text(t.general.accept));
