@@ -4,11 +4,12 @@ on:
   workflow_dispatch:
     inputs:
       target:
-        description: Build all packages, desktop CLIs, or one Android APK (publishing requires all)
+        description: Build all packages, desktop CLIs, a Windows/Android test pair, or one Android ABI
         type: choice
         options:
           - all
           - cli
+          - device-check
           - arm64-v8a
           - armeabi-v7a
           - x86_64
@@ -42,7 +43,7 @@ concurrency:
 
 env:
   VERSION: '0.1.0-alpha.7'
-  ANDROID_ABIS: ${{ inputs.target == 'all' && 'arm64-v8a armeabi-v7a x86_64' || inputs.target }}
+  ANDROID_ABIS: ${{ inputs.target == 'all' && 'arm64-v8a armeabi-v7a x86_64' || inputs.target == 'device-check' && 'x86_64' || inputs.target }}
   FLUTTER_SUPPRESS_ANALYTICS: 'true'
 
 jobs:
@@ -86,7 +87,10 @@ jobs:
           compression-level: 0
 
   windows:
-    if: github.repository == 'Cedarflake/Cedarflake-Kaze' && github.ref == 'refs/heads/main' && inputs.target == 'all' && !inputs.package_tag && !inputs.retry_macos_from
+    if: >-
+      github.repository == 'Cedarflake/Cedarflake-Kaze' && !inputs.package_tag && !inputs.retry_macos_from &&
+      ((github.ref == 'refs/heads/main' && inputs.target == 'all') ||
+       (github.ref_type == 'branch' && inputs.target == 'device-check' && !inputs.publish))
     runs-on: windows-2022
     timeout-minutes: 50
     steps:
@@ -109,7 +113,12 @@ jobs:
         working-directory: app
         run: flutter build windows --release --no-pub
       - name: Package and verify unsigned installer and portable ZIP
-        run: ./support/scripts/package-kaze-windows.ps1 -Version $env:VERSION
+        env:
+          TEST_PAIR: ${{ inputs.target == 'device-check' }}
+        run: |
+          $version = $env:VERSION
+          if ($env:TEST_PAIR -eq 'true') { $version = ($version -split '-')[0] + "-check.$env:GITHUB_RUN_NUMBER" }
+          ./support/scripts/package-kaze-windows.ps1 -Version $version
       - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
         with:
           name: kaze-windows
@@ -118,7 +127,11 @@ jobs:
           compression-level: 0
 
   android:
-    if: github.repository == 'Cedarflake/Cedarflake-Kaze' && github.ref == 'refs/heads/main' && inputs.target != 'cli' && (inputs.target != 'all' || (!inputs.package_tag && !inputs.retry_macos_from))
+    if: >-
+      github.repository == 'Cedarflake/Cedarflake-Kaze' &&
+      ((github.ref_type == 'branch' && inputs.target == 'device-check' && !inputs.publish && !inputs.package_tag && !inputs.retry_macos_from) ||
+       (github.ref == 'refs/heads/main' && inputs.target != 'cli' && inputs.target != 'device-check' &&
+        (inputs.target != 'all' || (!inputs.package_tag && !inputs.retry_macos_from))))
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     steps:
@@ -159,7 +172,27 @@ jobs:
           (cd app && flutter pub get --enforce-lockfile)
           sh support/scripts/remove_proprietary_dependencies.sh
           (cd app && flutter pub get --offline)
+      - name: Build the isolated emulator app
+        if: inputs.target == 'device-check'
+        working-directory: app
+        run: |
+          flutter build apk --debug --no-pub --target-platform=android-x64
+          apk=build/app/outputs/flutter-apk/app-debug.apk
+          tools="$ANDROID_HOME/build-tools/36.0.0"
+          "$tools/apksigner" verify "$apk"
+          "$tools/aapt" dump badging "$apk" > "$RUNNER_TEMP/kaze-debug.txt"
+          grep -F "package: name='com.cedarflake.kaze.debug'" "$RUNNER_TEMP/kaze-debug.txt"
+          unzip -tq "$apk" 'lib/x86_64/librust_lib_localsend_app.so'
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        if: inputs.target == 'device-check'
+        with:
+          name: kaze-emulator
+          path: app/build/app/outputs/flutter-apk/app-debug.apk
+          retention-days: 2
+          if-no-files-found: error
+          compression-level: 0
       - name: Build and inspect one standalone APK per ABI
+        if: inputs.target != 'device-check'
         run: |
           set -euo pipefail
           log="$RUNNER_TEMP/kaze-android-build.log"
@@ -176,6 +209,7 @@ jobs:
           fi
           bash support/scripts/package-kaze-android.sh "$VERSION" $ANDROID_ABIS
       - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        if: inputs.target != 'device-check'
         with:
           name: kaze-unsigned-input
           path: app/build/app/outputs/flutter-apk/app-*-release.apk
@@ -184,6 +218,7 @@ jobs:
           compression-level: 0
 
   sign-android:
+    if: github.ref == 'refs/heads/main' && inputs.target != 'device-check'
     needs: android
     runs-on: ubuntu-24.04
     timeout-minutes: 10

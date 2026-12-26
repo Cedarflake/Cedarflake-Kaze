@@ -159,6 +159,7 @@ An authorized `publish=true` run publishes all eleven files and checksums after 
 | Mode | Inputs and constraints |
 | --- | --- |
 | CLI only | `target=cli`, `publish=false`, no recovery inputs. Any branch can build the three archives for verification |
+| Windows and emulator | `target=device-check`, `publish=false`, no recovery inputs. Build the Windows installer and portable ZIP with a check version and an x86_64 debug APK with a separate application ID. Release signing stays disabled |
 | Single Android ABI | `publish=false` and `target` set to `arm64-v8a`, `armeabi-v7a` or `x86_64` per `adb shell getprop ro.product.cpu.abilist` |
 | Retry macOS before publication | `target=all`, `retry_macos_from` set to the failed run ID, empty `package_tag`. Reuse successful app and CLI jobs from `main` only if changes are limited to the two Kaze workflows and this guide |
 | Recover missing archives | `target=all`, existing `package_tag` and `publish=false`. Build macOS, Linux and iOS artifacts only. Verify the tag commit and preserve existing assets |
