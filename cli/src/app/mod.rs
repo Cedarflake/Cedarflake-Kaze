@@ -408,12 +408,51 @@ async fn run_interactive(
         discovery_stop_tx,
     )
     .await;
-    app.uploads.close();
-    let _ = tokio::time::timeout(Duration::from_secs(1), app.uploads.wait()).await;
+    drain_receive_results(
+        app.uploads.clone(),
+        &mut events_rx,
+        |session_id, file_id, attempt_id, result| {
+            app.receive_file_result(session_id, file_id, attempt_id, result)
+        },
+    )
+    .await;
     match app.exit_error.take() {
         Some(error) => Err(error),
         None => Ok(()),
     }
+}
+
+/// A second Ctrl+C can quit with writers still settling. Keep consuming
+/// their bounded result queue during the existing exit grace.
+async fn drain_receive_results(
+    uploads: TaskTracker,
+    events: &mut mpsc::Receiver<AppEvent>,
+    mut account: impl FnMut(String, String, String, Result<(), String>),
+) {
+    uploads.close();
+    let _ = tokio::time::timeout(Duration::from_secs(1), async {
+        loop {
+            let event = tokio::select! {
+                biased;
+                _ = uploads.wait() => {
+                    events.close();
+                    events.try_recv().ok()
+                }
+                event = events.recv() => event,
+            };
+            match event {
+                Some(AppEvent::ReceiveFileResult {
+                    session_id,
+                    file_id,
+                    attempt_id,
+                    result,
+                }) => account(session_id, file_id, attempt_id, result),
+                None => break,
+                _ => {}
+            }
+        }
+    })
+    .await;
 }
 
 impl App {
@@ -485,7 +524,7 @@ impl App {
     /// quit.
     async fn handle_intent(&mut self, intent: Intent) -> bool {
         match intent {
-            Intent::Cancel => return self.handle_ctrl_c(),
+            Intent::Cancel => return self.handle_ctrl_c().await,
             Intent::Overlay(key) => {
                 return match &self.overlay {
                     Overlay::Picker(_) => {
@@ -508,7 +547,7 @@ impl App {
     /// Cancels the current activity: the open overlay, the pending request and
     /// the active transfers. Returns `true` (quit) only when there was
     /// nothing to cancel.
-    fn handle_ctrl_c(&mut self) -> bool {
+    async fn handle_ctrl_c(&mut self) -> bool {
         match &self.overlay {
             Overlay::Picker(_) => {
                 self.close_overlay();
@@ -533,7 +572,7 @@ impl App {
             cancelled = true;
         }
         if self.receive.active.is_some() {
-            self.cancel_receive();
+            self.cancel_receive().await;
             cancelled = true;
         }
         !cancelled

@@ -8,6 +8,7 @@ use crate::sanitize;
 use crate::ui::Category;
 use crate::util::{self, SpeedMeter};
 use localsend::http::client::v2::LsHttpClientV2;
+use localsend::http::server::ServerHandle;
 use localsend::http::server::common::save::FileUploadTarget;
 use localsend::http::server::v2::{
     ActiveSessionLifecycle, ActiveSessionOutcome, PrepareLifecycle, PrepareOutcome,
@@ -123,6 +124,12 @@ enum ReceiveSessionEndEffect {
     Ignored,
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum ReceiveEnd {
+    Native(SessionEndReasonV2),
+    CancelledLocally,
+}
+
 fn apply_receive_session_end(
     pending: &mut Option<PendingReceive>,
     active: &mut Option<ReceiveSession>,
@@ -138,39 +145,11 @@ fn apply_receive_session_end(
         .as_mut()
         .filter(|session| session.session_id == session_id)
     {
-        session.ended = Some(reason);
+        session.ended = Some(ReceiveEnd::Native(reason));
         ReceiveSessionEndEffect::ActiveEnded
     } else {
         ReceiveSessionEndEffect::Ignored
     }
-}
-
-/// Take the active receive for a locally reported cancellation. If its
-/// provisional decision has already settled, reconcile that exact result
-/// before deciding whether any active receive remains.
-fn take_receive_for_local_cancel(
-    active: &mut Option<ReceiveSession>,
-    observation: &mut Option<PrepareObservation>,
-) -> Option<ReceiveSession> {
-    let session = active.as_ref()?;
-    if session.ended.is_some()
-        || session
-            .lifecycle
-            .as_ref()
-            .is_some_and(|lifecycle| lifecycle.outcome() != ActiveSessionOutcome::Receiving)
-    {
-        return None;
-    }
-    if let Some(observed) = observation
-        .as_mut()
-        .filter(|request| request.session_id == session.session_id)
-    {
-        if observed.lifecycle.outcome() != PrepareOutcome::AwaitingDecision {
-            return None;
-        }
-        observed.local_cancel_reported = true;
-    }
-    active.take()
 }
 
 /// Exact UI reconciliation for a shown pending decision's terminal authority.
@@ -258,9 +237,8 @@ pub(super) struct ReceiveSession {
     pub(super) started: Instant,
     pub(super) speed: SpeedMeter,
 
-    /// Set when the server reported the end of the session. The summary is
-    /// deferred until the in-flight per-file results have all arrived.
-    pub(super) ended: Option<SessionEndReasonV2>,
+    /// Local and remote cancellations both wait for every started writer.
+    ended: Option<ReceiveEnd>,
 }
 
 impl ReceiveSession {
@@ -308,7 +286,7 @@ impl ReceiveSession {
         };
         let mut applied = false;
         lifecycle.deliver_terminal_once(|| {
-            self.ended = Some(reason);
+            self.ended = Some(ReceiveEnd::Native(reason));
             applied = true;
             true
         });
@@ -371,6 +349,22 @@ impl ReceiveSession {
             .values()
             .any(|attempt| attempt.outcome.is_none())
     }
+
+    fn summary(&self) -> String {
+        let reason = match self.ended.expect("settled receive") {
+            ReceiveEnd::Native(SessionEndReasonV2::Finished) => return self.finished_summary(),
+            ReceiveEnd::Native(SessionEndReasonV2::Expired) => "Upload session expired",
+            ReceiveEnd::Native(SessionEndReasonV2::Cancelled) => "Cancelled by sender",
+            ReceiveEnd::CancelledLocally => "You cancelled",
+        };
+        format!(
+            "{}: {reason} ({} of {} files received)",
+            self.alias,
+            self.finished_files,
+            self.files.len()
+        )
+    }
+
     fn finished_summary(&self) -> String {
         let mut text = format!(
             "{}: Received {} file{} ({}, took {})",
@@ -423,6 +417,34 @@ pub(super) struct Receives {
 impl Receives {
     fn can_start(&self) -> bool {
         self.active.is_none() && self.settling.len() < MAX_SETTLING_RECEIVES
+    }
+
+    /// Only the native slot can decide whether local cancellation won. A
+    /// finished or remotely cancelled session keeps its authoritative result.
+    async fn cancel_active(
+        &mut self,
+        server: &ServerHandle,
+        observation: &mut Option<PrepareObservation>,
+    ) -> Result<Option<(String, SenderTarget)>, tokio::time::error::Elapsed> {
+        let Some(session) = self.active.as_mut().filter(|s| s.ended.is_none()) else {
+            return Ok(None);
+        };
+        let cancelled = tokio::time::timeout(
+            Duration::from_secs(1),
+            server.cancel_v2_session(&session.session_id),
+        )
+        .await?;
+        if !cancelled {
+            return Ok(None);
+        }
+        if let Some(request) = observation.as_mut().filter(|request| {
+            request.session_id == session.session_id
+                && request.lifecycle.outcome() != PrepareOutcome::Accepted
+        }) {
+            request.local_cancel_reported = true;
+        }
+        session.ended = Some(ReceiveEnd::CancelledLocally);
+        Ok(Some((session.session_id.clone(), session.sender.clone())))
     }
 
     fn account(
@@ -850,7 +872,10 @@ impl App {
         else {
             return;
         };
-        if let Err(err) = result {
+        if let Err(err) = result
+            && err != "Upload cancelled by receiver"
+            && !(session.ended == Some(ReceiveEnd::CancelledLocally) && err == "Upload aborted")
+        {
             let name = session
                 .files
                 .get(&file_id)
@@ -865,66 +890,49 @@ impl App {
         self.finish_receive_if_done();
     }
 
-    /// Prints the session summary and clears the session once the server
-    /// reported its end and no per-file result is outstanding.
+    /// Retire an ended session immediately, but report it only after the
+    /// started attempts have settled, even if a new receive has started.
     fn finish_receive_if_done(&mut self) {
-        let Some(session) = self.receive.take_finished() else {
-            return;
-        };
-        match session.ended.unwrap() {
-            SessionEndReasonV2::Finished => {
-                self.ui.log(Category::Receive, &session.finished_summary())
-            }
-            SessionEndReasonV2::Expired => {
-                self.ui.log(
-                    Category::Receive,
-                    &format!(
-                        "{}: Upload session expired ({} of {} files received)",
-                        session.alias,
-                        session.finished_files,
-                        session.files.len()
-                    ),
-                );
-            }
-            SessionEndReasonV2::Cancelled => {
-                self.ui.log(
-                    Category::Receive,
-                    &format!(
-                        "{}: Cancelled by sender ({} of {} files received)",
-                        session.alias,
-                        session.finished_files,
-                        session.files.len(),
-                    ),
-                );
-            }
+        let had_active = self.receive.active.is_some();
+        if let Some(session) = self.receive.take_finished() {
+            self.ui.log(Category::Receive, &session.summary());
         }
-        self.render_status();
+        if had_active && self.receive.active.is_none() {
+            self.render_status();
+        }
     }
 
-    /// Cancels the active receive session: rejects further uploads on the
-    /// server, notifies the sender and prints the summary. Late per-file
-    /// results are dropped by the session-id filters.
-    pub(super) fn cancel_receive(&mut self) {
+    pub(super) async fn cancel_receive(&mut self) {
         self.reconcile_prepare_observation();
-        let mut session =
-            take_receive_for_local_cancel(&mut self.receive.active, &mut self.observed_prepare);
-        if session.is_none() {
-            // Native may have settled between reconciliation and this
-            // local action. Honor the actual result before retrying.
-            self.reconcile_prepare_observation();
-            session =
-                take_receive_for_local_cancel(&mut self.receive.active, &mut self.observed_prepare);
-        }
-        let Some(session) = session else {
-            return;
+        let result = self
+            .receive
+            .cancel_active(&self.server, &mut self.observed_prepare)
+            .await;
+        // Acceptance, expiry or a terminal result may have won the slot
+        // between the first observation and the cancellation request.
+        self.reconcile_prepare_observation();
+        let (session_id, sender) = match result {
+            Ok(Some(target)) => target,
+            Ok(None) => return,
+            Err(_) => {
+                if self.receive.active.is_some() {
+                    self.ui.log(
+                        Category::Receive,
+                        "Could not stop receiving. Press Ctrl+C to retry.",
+                    );
+                }
+                return;
+            }
         };
-        let server = self.server.clone();
+        if let Some(session) = &self.receive.active
+            && session.has_unsettled_attempts()
+        {
+            self.ui
+                .log(Category::Receive, &format!("{}: Cancelling", session.alias));
+        }
+        self.finish_receive_if_done();
         let identity = self.storage.identity.clone();
-        let sender = session.sender.clone();
-        let session_id = session.session_id.clone();
         tokio::spawn(async move {
-            server.cancel_v2_session(&session_id).await;
-
             // Best effort: without it the sender only notices through its
             // failing upload requests.
             let expected_fingerprint = match sender.protocol {
@@ -947,16 +955,6 @@ impl App {
                 .cancel(protocol, &sender.host, sender.port, &session_id)
                 .await;
         });
-        self.ui.log(
-            Category::Receive,
-            &format!(
-                "{}: cancelled ({} of {} files received)",
-                session.alias,
-                session.finished_files,
-                session.files.len(),
-            ),
-        );
-        self.render_status();
     }
 
     pub(super) fn answer_pending(&mut self, answer: Answer) {
@@ -1005,8 +1003,8 @@ impl App {
 #[cfg(test)]
 mod tests {
     use super::{
-        MAX_MESSAGE_BYTES, PendingReceive, ReceiveSession, ReceiveSessionEndEffect, SenderTarget,
-        apply_receive_session_end, message_of, receive_into,
+        MAX_MESSAGE_BYTES, PendingReceive, ReceiveEnd, ReceiveSession, ReceiveSessionEndEffect,
+        Receives, SenderTarget, apply_receive_session_end, message_of, receive_into,
     };
     use localsend::http::server::common::save::FileUploadTarget;
     use localsend::http::server::v2::SessionEndReasonV2;
@@ -1110,6 +1108,18 @@ mod tests {
             Arc<super::PrepareLifecycle>,
             ActualPrepareRequest,
         ) {
+            self.prepare_files(alias, &["file"]).await
+        }
+
+        async fn prepare_files(
+            &mut self,
+            alias: &str,
+            ids: &[&str],
+        ) -> (
+            PendingReceive,
+            Arc<super::PrepareLifecycle>,
+            ActualPrepareRequest,
+        ) {
             use localsend::http::dto_v2::{PrepareUploadRequestDtoV2, RegisterDtoV2};
             let offer = PrepareUploadRequestDtoV2 {
                 info: RegisterDtoV2 {
@@ -1122,18 +1132,21 @@ mod tests {
                     protocol: ProtocolType::Https,
                     download: false,
                 },
-                files: HashMap::from([(
-                    "file".into(),
-                    FileDto {
-                        id: "file".into(),
-                        file_name: "synthetic.bin".into(),
-                        size: 1,
-                        file_type: "application/octet-stream".into(),
-                        sha256: None,
-                        preview: None,
-                        metadata: None,
-                    },
-                )]),
+                files: ids
+                    .iter()
+                    .map(|&id| {
+                        let file = FileDto {
+                            id: id.into(),
+                            file_name: format!("{id}.bin"),
+                            size: 1,
+                            file_type: "application/octet-stream".into(),
+                            sha256: None,
+                            preview: None,
+                            metadata: None,
+                        };
+                        (file.id.clone(), file)
+                    })
+                    .collect(),
             };
             let client = self.client.clone();
             let port = self.server.port();
@@ -1185,6 +1198,83 @@ mod tests {
                 request,
             )
         }
+
+        async fn accept_files(
+            &mut self,
+            alias: &str,
+            ids: &[&str],
+        ) -> (ReceiveSession, HashMap<String, String>) {
+            let (pending, lifecycle, request) = self.prepare_files(alias, ids).await;
+            let answer = super::submit_pending_answer(pending, super::Answer::Accept).unwrap();
+            let accepted = tokio::time::timeout(Duration::from_secs(2), request)
+                .await
+                .unwrap()
+                .unwrap()
+                .unwrap()
+                .response
+                .unwrap();
+            assert_eq!(accepted.session_id, answer.session_id);
+            let mut session =
+                ReceiveSession::new(answer.session_id, answer.alias, answer.sender, answer.files);
+            session.lifecycle = Some(lifecycle.active_session().unwrap());
+            (session, accepted.files)
+        }
+
+        /// Wait for the actual HTTP success and writer release but withhold
+        /// the corresponding CLI result, as if it were queued behind Ctrl+C.
+        async fn upload_before_dispatch(
+            &mut self,
+            session: &mut ReceiveSession,
+            token: String,
+        ) -> (String, Result<(), String>) {
+            let client = self.client.clone();
+            let port = self.server.port();
+            let id = session.session_id.clone();
+            let upload = tokio::spawn(async move {
+                client
+                    .upload(
+                        ProtocolType::Https,
+                        "127.0.0.1",
+                        port,
+                        None,
+                        &id,
+                        "file",
+                        &token,
+                        localsend::reqwest::Body::from("x"),
+                        tokio_util::sync::CancellationToken::new(),
+                    )
+                    .await
+            });
+            let super::ServerEventV2::FileUpload {
+                session_id,
+                file_id,
+                attempt_id,
+                target_tx,
+                ..
+            } = self.next_event().await
+            else {
+                panic!("expected a file target request")
+            };
+            assert_eq!(session_id, session.session_id);
+            let progress = Arc::new(AtomicU64::new(0));
+            assert!(session.begin_file_attempt(&file_id, &attempt_id, progress.clone()));
+            let reservation = crate::util::create_unique(
+                &std::env::temp_dir(),
+                &format!("kaze-cli-{}", uuid::Uuid::new_v4()),
+            )
+            .unwrap();
+            let path = reservation.path.clone();
+            let writer = tokio::spawn(receive_into(reservation, progress, target_tx));
+            let result = tokio::time::timeout(Duration::from_secs(2), async {
+                upload.await.unwrap().unwrap();
+                writer.await.unwrap()
+            })
+            .await
+            .unwrap();
+            assert_eq!(std::fs::read(&path).unwrap(), b"x");
+            std::fs::remove_file(path).unwrap();
+            (attempt_id, result)
+        }
     }
 
     async fn expect_prepare_status(request: ActualPrepareRequest, expected: u16) {
@@ -1219,28 +1309,33 @@ mod tests {
             local_cancel_reported: false,
             intent: Some(answer.intent),
         };
-        let mut active = Some(ReceiveSession::new(
+        let active = Some(ReceiveSession::new(
             answer.session_id,
             answer.alias,
             answer.sender,
             answer.files,
         ));
 
-        // Exact synchronous local retirement matches production cancel_receive.
         // Current-thread scheduling and the ready exact slot lock let local
         // cancellation win over the already enqueued accept without sleeping.
         assert_eq!(lifecycle.outcome(), PrepareOutcome::AwaitingDecision);
         let mut observed = Some(observation);
-        let cancelled_locally =
-            super::take_receive_for_local_cancel(&mut active, &mut observed).unwrap();
+        let mut receives = Receives {
+            active,
+            ..Default::default()
+        };
+        let (id, _) = receives
+            .cancel_active(&fixture.server, &mut observed)
+            .await
+            .unwrap()
+            .unwrap();
+        let cancelled_locally = receives.take_finished().unwrap();
+        assert_eq!(id, cancelled_locally.session_id);
+        assert_eq!(cancelled_locally.ended, Some(ReceiveEnd::CancelledLocally));
+        assert!(receives.take_finished().is_none());
+        let mut active = receives.active;
         let mut observation = observed.take().unwrap();
         assert!(observation.local_cancel_reported);
-        assert!(
-            fixture
-                .server
-                .cancel_v2_session(&cancelled_locally.session_id)
-                .await
-        );
         expect_prepare_status(request, 403).await;
         let event = fixture.next_event().await;
         let super::ServerEventV2::PrepareUploadAborted {
@@ -1294,7 +1389,6 @@ mod tests {
     async fn remote_prepare_abort_remains_visible_after_cancelling_an_unrelated_active_receive() {
         use super::{
             PrepareObservation, PrepareOutcome, PrepareTerminalEffect, reconcile_prepare_terminal,
-            take_receive_for_local_cancel,
         };
         let mut fixture = ActualPrepareFixture::start(Duration::from_secs(2)).await;
         let (pending, lifecycle, request) = fixture.prepare("remote A").await;
@@ -1310,8 +1404,24 @@ mod tests {
 
         // A separate old receive is being retired; it cannot mark A as
         // locally cancelled merely because A is currently being observed.
-        let mut active = Some(accounting_fixture());
-        assert!(take_receive_for_local_cancel(&mut active, &mut observation).is_some());
+        let mut old = ActualPrepareFixture::start(Duration::from_secs(2)).await;
+        let (session, _) = old.accept_files("old", &["file"]).await;
+        let mut receives = Receives {
+            active: Some(session),
+            ..Default::default()
+        };
+        assert!(
+            receives
+                .cancel_active(&old.server, &mut observation)
+                .await
+                .unwrap()
+                .is_some()
+        );
+        assert_eq!(
+            receives.take_finished().unwrap().ended,
+            Some(ReceiveEnd::CancelledLocally)
+        );
+        let mut active = receives.active;
         let observation = observation.unwrap();
         assert!(!observation.local_cancel_reported);
         fixture
@@ -1356,16 +1466,15 @@ mod tests {
     }
 
     #[tokio::test(flavor = "current_thread")]
-    async fn native_expiry_remains_visible_even_after_an_exact_local_report() {
+    async fn native_expiry_wins_before_local_cancellation() {
         use super::{
             PrepareObservation, PrepareOutcome, PrepareTerminalEffect, reconcile_prepare_terminal,
-            take_receive_for_local_cancel,
         };
         let mut fixture = ActualPrepareFixture::start(Duration::from_millis(120)).await;
         let (pending, lifecycle, request) = fixture.prepare("expiring A").await;
-        // Hold the real native decision to force expiry independently of
-        // the UI. This models a delayed local network cancel after reporting.
-        let mut active = Some(ReceiveSession::new(
+        // Hold the decision until the native slot expires, before the CLI
+        // has processed its terminal notification.
+        let active = Some(ReceiveSession::new(
             pending.session_id.clone(),
             pending.alias.clone(),
             pending.sender.clone(),
@@ -1379,10 +1488,21 @@ mod tests {
             local_cancel_reported: false,
             intent: None,
         });
-        assert!(take_receive_for_local_cancel(&mut active, &mut observation).is_some());
-        let observation = observation.unwrap();
-        assert!(observation.local_cancel_reported);
         expect_prepare_status(request, 408).await;
+        let mut receives = Receives {
+            active,
+            ..Default::default()
+        };
+        assert!(
+            receives
+                .cancel_active(&fixture.server, &mut observation)
+                .await
+                .unwrap()
+                .is_none()
+        );
+        let mut active = receives.active;
+        let observation = observation.unwrap();
+        assert!(!observation.local_cancel_reported);
         let event = fixture.next_event().await;
         assert!(
             matches!(event, super::ServerEventV2::SessionEnd { reason: SessionEndReasonV2::Expired, session_id, .. } if session_id == pending.session_id)
@@ -1408,12 +1528,12 @@ mod tests {
     async fn settled_accept_is_reconciled_before_local_cancel_and_retains_verified_pair_intent() {
         use super::{
             Answer, DecisionIntent, PrepareObservation, PrepareOutcome, confirm_decision_intent,
-            submit_pending_answer, take_receive_for_local_cancel,
+            submit_pending_answer,
         };
         let mut fixture = ActualPrepareFixture::start(Duration::from_secs(2)).await;
         let (pending, lifecycle, request) = fixture.prepare("accepted A").await;
         let answer = submit_pending_answer(pending, Answer::AcceptAndPair).unwrap();
-        let mut active = Some(ReceiveSession::new(
+        let active = Some(ReceiveSession::new(
             answer.session_id.clone(),
             answer.alias.clone(),
             answer.sender,
@@ -1434,10 +1554,23 @@ mod tests {
             .unwrap();
         assert_eq!(accepted.status_code, 200);
         assert_eq!(lifecycle.outcome(), PrepareOutcome::Accepted);
-        // The real local-cancel entry point reconciles first. If settlement
-        // races its first read, the ownership helper refuses premature take.
-        assert!(take_receive_for_local_cancel(&mut active, &mut observation).is_none());
-        assert!(active.is_some());
+        // The native acceptance won before the CLI observed it. Its pairing
+        // decision remains available even when local cancellation follows.
+        let mut receives = Receives {
+            active,
+            ..Default::default()
+        };
+        assert!(
+            receives
+                .cancel_active(&fixture.server, &mut observation)
+                .await
+                .unwrap()
+                .is_some()
+        );
+        assert_eq!(
+            receives.take_finished().unwrap().ended,
+            Some(ReceiveEnd::CancelledLocally)
+        );
         let observed = observation.take().unwrap();
         assert!(!observed.local_cancel_reported);
         assert_eq!(
@@ -1446,25 +1579,17 @@ mod tests {
                 pair_fingerprint: Some(fixture.fingerprint.clone())
             }),
         );
-        let cancelled = take_receive_for_local_cancel(&mut active, &mut observation).unwrap();
-        assert!(
-            fixture
-                .server
-                .cancel_v2_session(&cancelled.session_id)
-                .await
-        );
     }
 
     #[tokio::test(flavor = "current_thread")]
     async fn already_settled_abort_cannot_be_overwritten_by_new_local_report() {
         use super::{
             PrepareObservation, PrepareOutcome, PrepareTerminalEffect, reconcile_prepare_terminal,
-            take_receive_for_local_cancel,
         };
         let mut fixture = ActualPrepareFixture::start(Duration::from_secs(2)).await;
         let (pending, lifecycle, request) = fixture.prepare("remote settled A").await;
         let session_id = pending.session_id.clone();
-        let mut active = Some(ReceiveSession::new(
+        let active = Some(ReceiveSession::new(
             session_id.clone(),
             pending.alias.clone(),
             pending.sender.clone(),
@@ -1496,7 +1621,18 @@ mod tests {
         assert_eq!(lifecycle.outcome(), PrepareOutcome::Aborted);
         // An already-visible provisional progress for A must be reconciled
         // as cancelled by the peer; local cancel may not steal its ending.
-        assert!(take_receive_for_local_cancel(&mut active, &mut observation).is_none());
+        let mut receives = Receives {
+            active,
+            ..Default::default()
+        };
+        assert!(
+            receives
+                .cancel_active(&fixture.server, &mut observation)
+                .await
+                .unwrap()
+                .is_none()
+        );
+        let mut active = receives.active;
         let observed = observation.take().unwrap();
         assert!(!observed.local_cancel_reported);
         let mut pending = None;
@@ -1506,9 +1642,154 @@ mod tests {
         );
         assert!(matches!(
             active.unwrap().ended,
-            Some(SessionEndReasonV2::Cancelled)
+            Some(ReceiveEnd::Native(SessionEndReasonV2::Cancelled))
         ));
         assert!(pending.is_none());
+    }
+
+    #[tokio::test(flavor = "current_thread")]
+    async fn local_cancel_counts_late_writer_once_and_keeps_replacement_independent() {
+        let mut fixture = ActualPrepareFixture::start(Duration::from_secs(2)).await;
+        let (mut a, mut tokens) = fixture.accept_files("A", &["file", "other"]).await;
+        let (attempt, result) = fixture
+            .upload_before_dispatch(&mut a, tokens.remove("file").unwrap())
+            .await;
+        let id = a.session_id.clone();
+        let mut receives = Receives {
+            active: Some(a),
+            ..Default::default()
+        };
+        let mut observed = None;
+        let (cancelled, _) = receives
+            .cancel_active(&fixture.server, &mut observed)
+            .await
+            .unwrap()
+            .unwrap();
+        assert_eq!(cancelled, id);
+        assert!(
+            receives
+                .cancel_active(&fixture.server, &mut observed)
+                .await
+                .unwrap()
+                .is_none()
+        );
+        assert!(receives.take_finished().is_none());
+        assert!(receives.can_start());
+        assert_eq!(receives.settling.len(), 1);
+
+        let (mut b, _) = fixture.accept_files("B", &["file"]).await;
+        assert!(begin_accounting(&mut b, "file", "new"));
+        receives.active = Some(b);
+        assert!(receives.account(&id, "file", "new", true).is_none());
+        assert!(
+            receives
+                .account(&id, "file", &attempt, result.is_ok())
+                .is_some()
+        );
+        let completed = receives.take_finished().unwrap();
+        assert_eq!(
+            completed.summary(),
+            "A: You cancelled (1 of 2 files received)"
+        );
+        assert_eq!(completed.finalized_bytes, 1);
+        assert!(receives.account(&id, "file", &attempt, false).is_none());
+        assert!(receives.take_finished().is_none());
+        let b = receives.active.as_ref().unwrap();
+        assert_eq!(b.finished_files, 0);
+        assert!(b.has_unsettled_attempts());
+        assert!(fixture.server.cancel_v2_session(&b.session_id).await);
+    }
+
+    #[tokio::test(flavor = "current_thread")]
+    async fn completed_upload_wins_before_local_cancel_even_with_queued_result() {
+        let mut fixture = ActualPrepareFixture::start(Duration::from_secs(2)).await;
+        let (mut a, mut tokens) = fixture.accept_files("A", &["file"]).await;
+        let (attempt, result) = fixture
+            .upload_before_dispatch(&mut a, tokens.remove("file").unwrap())
+            .await;
+        let id = a.session_id.clone();
+        let mut receives = Receives {
+            active: Some(a),
+            ..Default::default()
+        };
+        assert!(
+            receives
+                .cancel_active(&fixture.server, &mut None)
+                .await
+                .unwrap()
+                .is_none()
+        );
+        assert!(receives.active.as_mut().unwrap().reconcile_terminal());
+        assert!(receives.take_finished().is_none());
+        assert!(
+            receives
+                .account(&id, "file", &attempt, result.is_ok())
+                .is_some()
+        );
+        let completed = receives.take_finished().unwrap();
+        assert_eq!(
+            completed.ended,
+            Some(ReceiveEnd::Native(SessionEndReasonV2::Finished))
+        );
+        assert!(completed.summary().starts_with("A: Received 1 file ("));
+        assert!(receives.take_finished().is_none());
+    }
+
+    #[tokio::test(flavor = "current_thread")]
+    async fn cancelled_receives_share_the_settlement_limit_and_drain_on_exit() {
+        use super::super::{AppEvent, drain_receive_results};
+        let mut fixture = ActualPrepareFixture::start(Duration::from_secs(2)).await;
+        let mut receives = Receives::default();
+        let uploads = tokio_util::task::TaskTracker::new();
+        let (tx, mut rx) = mpsc::channel(1);
+        assert!(tx.try_send(AppEvent::Tick).is_ok());
+        for n in 0..super::MAX_SETTLING_RECEIVES {
+            assert!(receives.can_start());
+            let (mut session, _) = fixture.accept_files("old", &["file"]).await;
+            let attempt_id = n.to_string();
+            assert!(begin_accounting(&mut session, "file", &attempt_id));
+            receives.active = Some(session);
+            let (session_id, _) = receives
+                .cancel_active(&fixture.server, &mut None)
+                .await
+                .unwrap()
+                .unwrap();
+            assert!(receives.take_finished().is_none());
+            let results = tx.clone();
+            uploads.spawn(async move {
+                assert!(
+                    results
+                        .send(AppEvent::ReceiveFileResult {
+                            session_id,
+                            file_id: "file".into(),
+                            attempt_id,
+                            result: Err("Upload cancelled by receiver".into()),
+                        })
+                        .await
+                        .is_ok()
+                );
+            });
+        }
+        assert!(!receives.can_start());
+        let mut summaries = 0;
+        drain_receive_results(uploads, &mut rx, |session, file, attempt, result| {
+            assert!(
+                receives
+                    .account(&session, &file, &attempt, result.is_ok())
+                    .is_some()
+            );
+            let ended = receives.take_finished().unwrap();
+            assert_eq!(ended.session_id, session);
+            assert_eq!(
+                ended.summary(),
+                "old: You cancelled (0 of 1 files received)"
+            );
+            summaries += 1;
+        })
+        .await;
+        assert_eq!(summaries, super::MAX_SETTLING_RECEIVES);
+        assert!(receives.can_start());
+        assert!(receives.settling.is_empty());
     }
 
     #[tokio::test(flavor = "current_thread")]
@@ -1569,7 +1850,10 @@ mod tests {
         ));
         assert!(begin_accounting(&mut a, "file", "old-attempt"));
         assert!(a.reconcile_terminal());
-        assert!(matches!(a.ended, Some(SessionEndReasonV2::Cancelled)));
+        assert_eq!(
+            a.ended,
+            Some(ReceiveEnd::Native(SessionEndReasonV2::Cancelled))
+        );
         assert!(!a.reconcile_terminal());
         let old_id = a.session_id.clone();
         let mut receives = super::Receives {
@@ -1613,7 +1897,14 @@ mod tests {
         let completed = receives.take_finished().unwrap();
         assert_eq!(completed.session_id, old_id);
         assert_eq!(completed.finished_files, 1);
-        assert_eq!(completed.ended, Some(SessionEndReasonV2::Cancelled));
+        assert_eq!(
+            completed.ended,
+            Some(ReceiveEnd::Native(SessionEndReasonV2::Cancelled))
+        );
+        assert_eq!(
+            completed.summary(),
+            "accepted A: Cancelled by sender (1 of 1 files received)"
+        );
         assert!(
             receives
                 .account(&old_id, "file", "old-attempt", true)
@@ -1754,7 +2045,7 @@ mod tests {
             assert!(receives.can_start());
             let mut a = accounting_fixture();
             assert!(begin_accounting(&mut a, "id", &n.to_string()));
-            a.ended = Some(SessionEndReasonV2::Finished);
+            a.ended = Some(ReceiveEnd::Native(SessionEndReasonV2::Finished));
             receives.active = Some(a);
             assert!(receives.take_finished().is_none());
         }
@@ -1912,7 +2203,7 @@ mod tests {
         ));
         assert!(matches!(
             active.as_ref().unwrap().ended,
-            Some(SessionEndReasonV2::Expired)
+            Some(ReceiveEnd::Native(SessionEndReasonV2::Expired))
         ));
         assert_eq!(pending.as_ref().unwrap().session_id, "new-c");
         assert!(matches!(
