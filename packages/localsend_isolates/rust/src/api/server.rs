@@ -545,6 +545,18 @@ impl RsHttpServer {
                     session_id: session_id.clone(),
                     lifecycle,
                 });
+            } else {
+                // The slot committed a complete inline message (HTTP 204).
+                // No file upload follows it. Settle before presenting another
+                // offer, using this exact observation even under backpressure.
+                if emit(RsServerEvent::SessionEnd {
+                    session_id: session_id.clone(),
+                    reason: SessionEndReasonV2::Finished,
+                })
+                .is_err()
+                {
+                    return false;
+                }
             }
         }
         *observed = None;

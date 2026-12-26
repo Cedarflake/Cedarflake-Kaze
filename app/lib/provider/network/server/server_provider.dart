@@ -279,6 +279,8 @@ class ServerService extends Notifier<ServerState?> {
       if (event is HttpServerFileUploadResultEvent) {
         final receipt = ReceivedFileHistory.fromReceipt(event);
         if (receipt != null) unawaited(ref.read(transferHistoryRecorderProvider).recordRetiredPublication(receipt));
+      } else if (event is HttpServerSessionEndEvent && event.inlineReceipt != null) {
+        unawaited(ref.read(transferHistoryRecorderProvider).recordDeliveredMessage(event, includePreview: false));
       }
       return;
     }
@@ -600,6 +602,27 @@ ViewProvider<ReceivePageVm> _receivePrompt(
     return isCurrentGeneration() && live?.sessionId == sessionId ? live?.status : null;
   }
 
+  if (message != null) {
+    // The peer already has its response. As in history, this prompt is only
+    // waiting for a local action. Dismissal cannot decide another transfer.
+    void closeReceipt() {
+      if (isCurrentRequest() && readCurrentStatus() == SessionStatus.finished) ref.notifier(serverProvider).closeSession(sessionId);
+    }
+
+    return ReceivePageVm(
+      sessionId: sessionId,
+      status: session?.status == SessionStatus.finished ? SessionStatus.waiting : null,
+      sender: session?.sender ?? Device.empty,
+      showSenderInfo: session?.sender.fingerprint.isNotEmpty ?? false,
+      files: session?.files.values.map((f) => f.file).toList() ?? [],
+      message: message,
+      isCurrentRequest: () => isCurrentRequest() && readCurrentStatus() == SessionStatus.finished,
+      onAccept: closeReceipt,
+      onDecline: closeReceipt,
+      onClose: closeReceipt,
+    );
+  }
+
   bool validateLiveSelection(Map<String, String> selected) {
     final live = ref.read(serverProvider)?.session;
     if (!isCurrentGeneration() || live == null || live.sessionId != sessionId || live.status != SessionStatus.waiting) return false;
@@ -617,9 +640,7 @@ ViewProvider<ReceivePageVm> _receivePrompt(
     // generation must not receive an old decision, and this exact captured
     // selection must not be rebuilt from a newly changed UI map.
     if (!isCurrentRequest() || ref.read(serverProvider)?.session?.status != SessionStatus.waiting) return true;
-    if (message == null) {
-      ref.read(transferPresentationProvider).showAcceptedReceiveProgress(sessionId, inWorkspace: inWorkspace());
-    }
+    ref.read(transferPresentationProvider).showAcceptedReceiveProgress(sessionId, inWorkspace: inWorkspace());
     if (!isCurrentRequest() || ref.read(serverProvider)?.session?.status != SessionStatus.waiting) return true;
     unawaited(ref.notifier(serverProvider).acceptFileRequest(sessionId, selected));
     return true;
@@ -631,8 +652,8 @@ ViewProvider<ReceivePageVm> _receivePrompt(
     sender: session?.sender ?? Device.empty,
     showSenderInfo: session == null || session.sender.fingerprint.isNotEmpty,
     files: session?.files.values.map((f) => f.file).toList() ?? [],
-    message: message,
-    destinationDirectory: message == null ? session?.destinationDirectory : null,
+    message: null,
+    destinationDirectory: session?.destinationDirectory,
     restoreDefaultFolder:
         folder != null &&
             session?.status == SessionStatus.waiting &&
@@ -647,7 +668,7 @@ ViewProvider<ReceivePageVm> _receivePrompt(
     readCurrentStatus: readCurrentStatus,
     acceptLiveSelection: acceptLiveSelection,
     onAccept: () {
-      final selectedFiles = message != null ? const <String, String>{} : Map<String, String>.unmodifiable(ref.read(selectedReceivingFilesProvider));
+      final selectedFiles = Map<String, String>.unmodifiable(ref.read(selectedReceivingFilesProvider));
       acceptLiveSelection(selectedFiles, () {});
     },
     onDecline: () {

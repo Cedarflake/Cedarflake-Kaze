@@ -80,20 +80,29 @@ void main() {
     }
 
     var autoAccept = false;
-    HttpServerPrepareUploadDecisionTask accept(HttpServerPrepareUploadEvent event, {String? name, bool saveToGallery = false, String? destination}) =>
-        HttpServerPrepareUploadDecisionTask(
-          sessionId: event.sessionId,
-          config: HttpServerReceiveConfig(
-            sessionId: event.sessionId,
-            localBatchId: 'batch-${event.sessionId}',
-            senderAlias: event.info.alias,
-            fileNameMap: {for (final entry in event.files.entries) entry.key: name ?? entry.value.fileName},
-            destinationDirectory: destination ?? directory.path,
-            cacheDirectory: directory.path,
-            saveToGallery: saveToGallery,
-            androidSdkInt: null,
-          ),
-        );
+    HttpServerPrepareUploadDecisionTask accept(
+      HttpServerPrepareUploadEvent event, {
+      String? name,
+      bool saveToGallery = false,
+      String? destination,
+      String? message,
+    }) => HttpServerPrepareUploadDecisionTask(
+      sessionId: event.sessionId,
+      config: HttpServerReceiveConfig(
+        sessionId: event.sessionId,
+        localBatchId: 'batch-${event.sessionId}',
+        senderAlias: event.info.alias,
+        inlineMessage: message,
+        fileNameMap: {
+          if (message == null)
+            for (final entry in event.files.entries) entry.key: name ?? entry.value.fileName,
+        },
+        destinationDirectory: destination ?? directory.path,
+        cacheDirectory: directory.path,
+        saveToGallery: saveToGallery,
+        androidSdkInt: null,
+      ),
+    );
     final messages = <HttpServerEvent>[];
     final results = <IsolateTaskStreamResult<HttpServerEvent>>[];
     final errors = <Object>[];
@@ -158,7 +167,7 @@ void main() {
     Uri url(String endpoint, [Map<String, String>? query]) =>
         Uri(scheme: 'http', host: '127.0.0.1', port: port, path: '/api/localsend/v2/$endpoint', queryParameters: query);
 
-    Future<(int, String)> prepareRaw(Map<String, (String, int, String?)> offered) async {
+    Future<(int, String)> prepareRaw(Map<String, (String, int, String?)> offered, {String? message}) async {
       final request = await client.postUrl(url('prepare-upload'));
       request.headers.contentType = ContentType.json;
       request.write(
@@ -177,7 +186,12 @@ void main() {
                 'id': entry.key,
                 'fileName': entry.value.$1,
                 'size': entry.value.$2,
-                'fileType': entry.value.$1.endsWith('.png') ? 'image/png' : 'application/octet-stream',
+                'fileType': message != null
+                    ? 'text/plain'
+                    : entry.value.$1.endsWith('.png')
+                    ? 'image/png'
+                    : 'application/octet-stream',
+                if (message != null) 'preview': message,
                 if (entry.value.$3 != null) 'sha256': entry.value.$3,
               },
           },
@@ -187,6 +201,17 @@ void main() {
       final body = await utf8.decodeStream(response);
       return (response.statusCode, body);
     }
+
+    const text = '消息\nhttps://example.org';
+    final delivery = prepareRaw({'inline': ('Kaze.txt', utf8.encode(text).length, null)}, message: text);
+    final incoming = await received<HttpServerPrepareUploadEvent>((e) => e.files.containsKey('inline'));
+    send(accept(incoming, message: incoming.files['inline']!.preview));
+    expect((await delivery).$1, HttpStatus.noContent);
+    final delivered = await received<HttpServerSessionEndEvent>((e) => e.sessionId == incoming.sessionId);
+    expect(delivered.reason, ServerSessionEndReason.finished);
+    expect(delivered.inlineReceipt, (message: text, senderAlias: 'Sender'));
+    expect(delivered.localBatchId, 'batch-${incoming.sessionId}');
+    expect(await directory.list().isEmpty, isTrue);
 
     Future<(String, Map<String, String>)> prepare(Map<String, (String, int, String?)> offered) async {
       final (status, body) = await prepareRaw(offered);

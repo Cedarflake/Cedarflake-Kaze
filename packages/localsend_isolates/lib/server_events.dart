@@ -23,6 +23,9 @@ class HttpServerReceiveConfig {
   /// (may contain a relative directory prefix).
   final Map<String, String> fileNameMap;
 
+  /// Complete text offered for inline delivery. No file target is allocated.
+  final String? inlineMessage;
+
   final String destinationDirectory;
 
   /// Used as intermediate storage when [saveToGallery] is enabled.
@@ -41,6 +44,7 @@ class HttpServerReceiveConfig {
     required this.localBatchId,
     required this.senderAlias,
     required this.fileNameMap,
+    this.inlineMessage,
     required this.destinationDirectory,
     required this.cacheDirectory,
     required this.saveToGallery,
@@ -185,6 +189,9 @@ class HttpServerSessionEndEvent extends HttpServerEvent {
   final ServerSessionEndReason reason;
   final String? localBatchId;
 
+  /// Present only after the native receiver committed the complete text.
+  final ({String message, String senderAlias})? inlineReceipt;
+
   /// Uploads whose input closed early before the sender's cancel arrived.
   final Set<String> interruptedFileIds;
 
@@ -192,6 +199,7 @@ class HttpServerSessionEndEvent extends HttpServerEvent {
     required this.sessionId,
     required this.reason,
     this.localBatchId,
+    this.inlineReceipt,
     this.interruptedFileIds = const {},
   });
 }

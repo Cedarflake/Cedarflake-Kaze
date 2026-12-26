@@ -564,7 +564,15 @@ void main() {
         ),
       );
       expect(state?.session?.message, complete ? 'hello' : null);
-      await receiver.acceptFileRequest('a', {});
+      if (complete) {
+        expect(presentation.prompts, isEmpty);
+        expect(observer.decisions.single.config?.inlineMessage, 'hello');
+        receiver.onPrepareUploadAborted(HttpServerPrepareUploadAbortedEvent(sessionId: 'a'));
+        expect(ref.read(currentReceiveBatchProvider), isEmpty);
+        expect(presentation.prompts, isEmpty);
+      } else {
+        await receiver.acceptFileRequest('a', {});
+      }
       expect(observer.decisions.single.sessionId, 'a');
       expect(observer.decisions.single.config?.fileNameMap, complete ? isEmpty : isNull);
       expect(presentation.invalidSelections, complete ? 0 : 1);
@@ -637,6 +645,23 @@ void main() {
         ),
       );
       expect(server.fixtureState?.session?.message, expectedMessage);
+      if (expectedMessage != null) {
+        expect(presentation.prompts, isEmpty);
+        expect(ref.read(receiveHistoryProvider), isEmpty);
+        final config = observer.decisions.single.config!;
+        expect(config.fileNameMap, isEmpty);
+        expect(config.inlineMessage, expectedMessage);
+        expect(config.destinationDirectory, isEmpty);
+        receiver.onSessionEnd(
+          HttpServerSessionEndEvent(
+            sessionId: 'a',
+            reason: ServerSessionEndReason.finished,
+            localBatchId: config.localBatchId,
+            inlineReceipt: (message: expectedMessage, senderAlias: config.senderAlias),
+          ),
+        );
+        expect(server.fixtureState?.session?.status, SessionStatus.finished);
+      }
       final prompt = ref.read(presentation.prompts.single);
       expect(prompt.status, SessionStatus.waiting);
       expect(prompt.message, expectedMessage);
@@ -654,9 +679,9 @@ void main() {
         expect(recorded.fileSize, size);
         expect(ref.read(currentReceiveBatchProvider).single, recorded);
         verify(persistence.setReceiveHistory(any)).called(1);
-        await receiver.acceptFileRequest('a', {});
+        expect(prompt.tryAccept({}), isTrue);
         expect(observer.decisions.single.config?.fileNameMap, isEmpty);
-        expect(server.fixtureState?.session, isNull);
+        expect(server.closed, ['a']);
       } else {
         // Truncated and unknown previews are ordinary files, not history
         // entries or empty inline delivery. A real selected file is accepted.
@@ -1023,7 +1048,6 @@ void main() {
         files: {'text': FileDto(id: 'text', fileName: 'hello.txt', size: 5, fileType: FileType.text, hash: null, preview: 'hello', metadata: null)},
       ),
     );
-    await receiver.acceptFileRequest('message', {});
     expect(state?.session, isNull);
     expect(ref.read(fileTransferProvider).getData(), isEmpty);
     expect(presentation.confirmationFailures, 2);

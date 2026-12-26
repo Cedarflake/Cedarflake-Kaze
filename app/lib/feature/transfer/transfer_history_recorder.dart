@@ -244,16 +244,36 @@ class TransferHistoryRecorder {
     }
   }
 
+  /// A previous listener can finish while its replacement already has a new batch.
+  Future<void> recordDeliveredMessage(HttpServerSessionEndEvent event, {required bool includePreview}) async {
+    final receipt = event.inlineReceipt;
+    final batch = event.localBatchId;
+    if (event.reason != ServerSessionEndReason.finished || receipt == null || batch == null) return;
+    await recordInlineMessage(
+      sessionId: event.sessionId,
+      localBatchId: batch,
+      includePreview: includePreview,
+      message: receipt.message,
+      senderAlias: receipt.senderAlias,
+    );
+  }
+
   /// Bind an inline message's immutable receipt before slow persistence.
-  Future<void> recordInlineMessage({required String sessionId, required String message, required String senderAlias}) async {
-    final localBatchId = const Uuid().v4();
-    _beginBatch(sessionId, localBatchId);
+  Future<void> recordInlineMessage({
+    required String sessionId,
+    required String message,
+    required String senderAlias,
+    String? localBatchId,
+    bool includePreview = true,
+  }) async {
+    localBatchId ??= const Uuid().v4();
+    if (includePreview) _beginBatch(sessionId, localBatchId);
     try {
       await _persistIncoming(
         AddHistoryEntryAction(
-          sessionId: sessionId,
+          sessionId: includePreview ? sessionId : null,
           localBatchId: localBatchId,
-          entryId: const Uuid().v4(),
+          entryId: localBatchId,
           fileName: message,
           fileType: FileType.text,
           path: null,

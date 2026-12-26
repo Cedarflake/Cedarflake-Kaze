@@ -15,6 +15,7 @@ import 'package:localsend_app/model/transport/peer_transport.dart';
 import 'package:localsend_app/model/transport/server_transport.dart';
 import 'package:localsend_app/provider/file_transfer_provider.dart';
 import 'package:localsend_app/provider/next_receive_folder_provider.dart';
+import 'package:localsend_app/util/message_preview.dart';
 import 'package:localsend_app/util/native/directories.dart';
 import 'package:localsend_app/util/native/platform_check.dart';
 import 'package:localsend_app/util/native/storage_permission.dart';
@@ -157,6 +158,7 @@ class IncomingReceiveWorkflow {
     _activeLocalBatchId = null;
     final settings = _deps.settings();
     final files = event.files;
+    final message = extractMessagePreview(files.values);
 
     // Anonymous requests can be accepted manually, but never inherit a
     // nickname, one-shot folder or automatic acceptance from a body claim.
@@ -164,22 +166,30 @@ class IncomingReceiveWorkflow {
     final String? nextFolder;
     final String destinationDir;
     final String cacheDir;
-    try {
-      cacheDir = await resolveCacheDirectory();
-      if (!_isPending(sessionId, epoch)) return;
-      nextFolder = _deps.nextFolder().forRequest(
-        sessionId: sessionId,
-        files: files.values,
-        senderFingerprint: senderFingerprint,
-      );
-      destinationDir = nextFolder ?? settings.destination ?? await resolveDestinationDirectory();
-    } catch (error, stackTrace) {
-      if (!_isPending(sessionId, epoch)) return;
-      _pendingPrepareId = null;
-      _logger.warning('Cannot resolve the receive folder', error, stackTrace);
-      _rejectPrepare(sessionId);
-      if (epoch == _prepareEpoch) _presentation.showReceiveDestinationError();
-      return;
+    if (message != null) {
+      // A complete preview needs no writable folder, grant or file picker.
+      // The sender is waiting only for the native acknowledgement.
+      cacheDir = '';
+      nextFolder = null;
+      destinationDir = '';
+    } else {
+      try {
+        cacheDir = await resolveCacheDirectory();
+        if (!_isPending(sessionId, epoch)) return;
+        nextFolder = _deps.nextFolder().forRequest(
+          sessionId: sessionId,
+          files: files.values,
+          senderFingerprint: senderFingerprint,
+        );
+        destinationDir = nextFolder ?? settings.destination ?? await resolveDestinationDirectory();
+      } catch (error, stackTrace) {
+        if (!_isPending(sessionId, epoch)) return;
+        _pendingPrepareId = null;
+        _logger.warning('Cannot resolve the receive folder', error, stackTrace);
+        _rejectPrepare(sessionId);
+        if (epoch == _prepareEpoch) _presentation.showReceiveDestinationError();
+        return;
+      }
     }
     if (!_isPending(sessionId, epoch)) return;
     final senderFavorite = senderFingerprint != null && _deps.isFavorite(senderFingerprint);
@@ -213,6 +223,13 @@ class IncomingReceiveWorkflow {
       ),
     );
 
+    if (!_isWaiting(sessionId, epoch)) return;
+    if (message != null) {
+      final config = _buildReceiveConfig(_owner.receiveSession!, const {});
+      _activeLocalBatchId = config.localBatchId;
+      _confirmReceive(config, epoch);
+      return;
+    }
     _deps.fileTransfer().beginReceive(sessionId: sessionId, fileIds: files.keys);
 
     final canAutoAccept =
@@ -233,23 +250,9 @@ class IncomingReceiveWorkflow {
     if (checkPlatformHasTray()) await _deps.revealWindow();
 
     if (!_isWaiting(sessionId, epoch)) return;
-    final message = _owner.receiveSession?.message;
-    if (message != null) {
-      // The inline message already arrived in prepare-upload. History must
-      // not block the confirmation/display UI, even if storage is unavailable.
-      unawaited(
-        _deps.history().recordInlineMessage(
-          sessionId: sessionId,
-          message: message,
-          senderAlias: _owner.receiveSession!.senderAlias,
-        ),
-      );
-    }
-
-    if (!_isWaiting(sessionId, epoch)) return;
     final receiveProvider = _deps.buildPrompt(
       sessionId,
-      message,
+      null,
       () => _inWorkspace,
       () => _viewEpoch == viewEpoch,
       nextFolder == null ? null : (path: nextFolder, restore: () => _restoreDefaultFolder(sessionId, epoch, destinationDir)),
@@ -452,15 +455,42 @@ class IncomingReceiveWorkflow {
     }
   }
 
+  Future<void> _showDeliveredMessage(ReceiveSessionState session) async {
+    final epoch = _viewEpoch;
+    if (checkPlatformHasTray()) await _deps.revealWindow();
+    if (_viewEpoch != epoch || !identical(_owner.receiveSession, session)) return;
+    final prompt = _deps.buildPrompt(session.sessionId, session.message, () => _inWorkspace, () => _viewEpoch == epoch, null);
+    if (!_presentation.showReceivePrompt(prompt, inWorkspace: _inWorkspace) && _viewEpoch == epoch) closeSession(session.sessionId);
+  }
+
   /// An upload session ended on the Rust server.
   void onSessionEnd(HttpServerSessionEndEvent event) {
-    if (_retiredBatch(event.localBatchId)) return;
     final receiveSession = _owner.receiveSession;
+    if (event.inlineReceipt case final receipt?) {
+      if (event.reason != ServerSessionEndReason.finished || event.localBatchId == null) return;
+      if (receiveSession == null || !_isWaiting(event.sessionId) || event.localBatchId != _activeLocalBatchId) {
+        unawaited(_deps.history().recordDeliveredMessage(event, includePreview: false));
+        return;
+      }
+      if (receiveSession.message != receipt.message) return;
+      _invalidatePendingDecision();
+      _owner.finishReceive(event.sessionId, status: SessionStatus.finished, endTime: DateTime.now().millisecondsSinceEpoch);
+      final delivered = _owner.receiveSession;
+      final current = delivered != null && delivered.attemptId == receiveSession.attemptId;
+      unawaited(_deps.history().recordDeliveredMessage(event, includePreview: current));
+      if (current) unawaited(_showDeliveredMessage(delivered));
+      return;
+    }
+    if (_retiredBatch(event.localBatchId)) return;
     if (event.reason == ServerSessionEndReason.expired && _pendingPrepareId == event.sessionId) {
       // Expiry can occur before destination lookup even finishes, or while
       // an Android permission request still owns the pending decision.
       _invalidatePendingDecision();
       if (receiveSession == null || receiveSession.sessionId != event.sessionId) return;
+      if (receiveSession.message != null) {
+        closeSession(event.sessionId);
+        return;
+      }
       const error = 'Receive request expired while waiting for a decision';
       if (receiveSession.status == SessionStatus.waiting) {
         _presentation.closeReceiveOptions(event.sessionId);
@@ -517,6 +547,10 @@ class IncomingReceiveWorkflow {
       return;
     }
 
+    if (receiveSession.message != null) {
+      closeSession(event.sessionId);
+      return;
+    }
     _cancelBySender();
   }
 
@@ -524,11 +558,11 @@ class IncomingReceiveWorkflow {
   Future<void> acceptFileRequest(String sessionId, Map<String, String> fileNameMap) async {
     final epoch = _prepareEpoch;
     final session = _owner.receiveSession;
-    if (session == null || !_isWaiting(sessionId)) {
+    if (session == null || !_isWaiting(sessionId) || session.message != null) {
       return;
     }
 
-    if (!isValidReceiveSelection(offeredIds: session.files.keys, selection: fileNameMap, inline: session.message != null)) {
+    if (!isValidReceiveSelection(offeredIds: session.files.keys, selection: fileNameMap, inline: false)) {
       // Interactive prompts preflight and permit reselection. A malformed
       // decision reaching this boundary has no reliable pending UI: reject
       // exactly this request rather than leave its slot waiting or report
@@ -540,14 +574,6 @@ class IncomingReceiveWorkflow {
       _presentation.showInvalidReceiveSelection();
       return;
     }
-    if (fileNameMap.isEmpty) {
-      // Only a complete inline message may settle without an upload body.
-      // The Rust server responds with 204 and creates no upload session.
-      _confirmReceive(_buildReceiveConfig(session, {}), epoch);
-      if (_isWaiting(sessionId, epoch)) closeSession(sessionId);
-      return;
-    }
-
     _owner.acceptReceive(sessionId, fileNameMap);
 
     _deps.fileTransfer().setStatuses(
@@ -608,8 +634,9 @@ class IncomingReceiveWorkflow {
   HttpServerReceiveConfig _buildReceiveConfig(ReceiveSessionState session, Map<String, String> fileNameMap) {
     return HttpServerReceiveConfig(
       sessionId: session.sessionId,
-      localBatchId: const Uuid().v4(),
+      localBatchId: session.attemptId,
       senderAlias: session.senderAlias,
+      inlineMessage: session.message,
       fileNameMap: fileNameMap,
       destinationDirectory: session.destinationDirectory,
       cacheDirectory: session.cacheDirectory,

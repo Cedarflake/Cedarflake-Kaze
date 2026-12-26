@@ -170,6 +170,18 @@ class ReceiveSessionCoordinator {
     if (_pendingSessionId == event.sessionId) _pendingSessionId = null;
     final session = _session?.config.sessionId == event.sessionId ? _session : null;
     if (session != null) _replaceSession(null);
+    final config = session?.config;
+    if (config != null && config.inlineMessage != null && config.fileNameMap.isEmpty && event.reason == SessionEndReasonV2.finished) {
+      emit(
+        HttpServerSessionEndEvent(
+          sessionId: event.sessionId,
+          reason: ServerSessionEndReason.finished,
+          localBatchId: config.localBatchId,
+          inlineReceipt: (message: config.inlineMessage!, senderAlias: config.senderAlias),
+        ),
+      );
+      return;
+    }
     emit(
       projectServerEvent(
         event,
@@ -205,7 +217,9 @@ class ReceiveSessionCoordinator {
     final clock = Stopwatch()..start();
     _stopping = true;
     _pendingSessionId = null;
-    _replaceSession(null);
+    // An already committed inline receipt may still be queued on the old
+    // generation. It has no writers and can survive until its terminal event.
+    if (_session?.config.inlineMessage == null) _replaceSession(null);
     if (activeId != null) {
       // Cancel before port release so an in-flight preparation can still
       // hand its owned descriptor to the exact stopped native handle.
@@ -229,7 +243,7 @@ class ReceiveSessionCoordinator {
     // Claim this request once. Install the transfer configuration before
     // sending the Rust decision because an upload may arrive immediately.
     _pendingSessionId = null;
-    final accepted = config == null || config.fileNameMap.isEmpty ? null : _ReceiveSession(config);
+    final accepted = config == null ? null : _ReceiveSession(config);
     _replaceSession(accepted);
     try {
       await _server.respondPrepareUpload(sessionId: decision.sessionId, acceptedFileIds: config?.fileNameMap.keys.toList());

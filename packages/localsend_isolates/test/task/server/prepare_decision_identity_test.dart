@@ -194,6 +194,9 @@ void main() {
     expect(inlineEvent.sessionId, isNot(incompleteEvent.sessionId));
     await server.respondPrepareUpload(sessionId: inlineEvent.sessionId, acceptedFileIds: []);
     expect((await inline).$1, 204);
+    final delivered = await next<RsServerEvent_SessionEnd>();
+    expect(delivered.sessionId, inlineEvent.sessionId);
+    expect(delivered.reason, SessionEndReasonV2.finished);
 
     // Real events must pass through the same RustFileDtoExt adapter used by
     // the receive isolate. Only exact legacy "text" joins modern text MIME;
