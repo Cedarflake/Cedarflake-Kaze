@@ -211,21 +211,17 @@ ReceiveSessionState _incomingFile(SessionStatus status, {String id = 'receive'})
 
 class _Server extends ServerService {
   Duration prepareTime = const Duration(milliseconds: 100);
+  late final WebDownloadOwner requests = ServerSessionStateOwner(readState: () => state, writeState: (next) => state = next);
 
   void requestDownload() {
-    const request = WebDownloadSession(sessionId: 'web', pending: true, ip: '192.0.2.42', deviceInfo: 'Safari (macOS)');
-    state = state!.updateWebDownloadState((web) => web.copyWith(sessions: {request.sessionId: request}));
+    requests.addWebRequest(const WebDownloadSession(sessionId: 'web', pending: true, ip: '192.0.2.42', deviceInfo: 'Safari (macOS)'));
   }
 
   @override
-  void acceptWebDownloadRequest(String sessionId) {
-    state = state!.updateWebDownloadState((web) => web.copyWith(sessions: {sessionId: web.sessions[sessionId]!.copyWith(pending: false)}));
-  }
+  void acceptWebDownloadRequest(String sessionId) => requests.acceptWebRequest(sessionId);
 
   @override
-  void declineWebDownloadRequest(String sessionId) {
-    state = state!.updateWebDownloadState((web) => web.copyWith(sessions: {...web.sessions}..remove(sessionId)));
-  }
+  void declineWebDownloadRequest(String sessionId) => requests.declineWebRequest(sessionId);
 
   void show(ReceiveSessionState session) => state = state!.copyWith(session: session);
 
@@ -2004,9 +2000,17 @@ void main() {
         host.requestDownload();
         await tester.pumpAndSettle();
         expect(find.text(t.general.accept).hitTestable(), findsOneWidget);
+        host.requests.addWebRequest(const WebDownloadSession(sessionId: 'other', pending: true, ip: '192.0.2.43', deviceInfo: 'Chrome (Android)'));
+        await tester.pumpAndSettle();
+        expect(find.text(t.webSharePage.pendingRequests(n: 2)), findsOneWidget);
+        await tester.tap(find.text(t.general.accept).first);
+        await tester.pumpAndSettle();
+        expect(find.text('192.0.2.43'), findsOneWidget);
+        expect(find.text(t.webSharePage.pendingRequests(n: 1)), findsOneWidget);
         await tester.tap(find.text(t.general.decline));
         await tester.pumpAndSettle();
-        expect(find.text('192.0.2.42'), findsNothing);
+        expect(find.text('192.0.2.43'), findsNothing);
+        expect(find.textContaining('192.0.2.42 · ${t.general.accepted}'), findsOneWidget);
         await tester.tap(find.byTooltip(t.general.settings).last);
         await tester.pumpAndSettle();
         expect(find.byType(CheckboxMenuButton), findsNWidgets(3));
