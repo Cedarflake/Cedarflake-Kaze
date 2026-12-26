@@ -8,6 +8,7 @@ import android.util.Log
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.EventChannel
 import io.flutter.plugin.common.MethodChannel
+import java.lang.ref.WeakReference
 
 internal const val CHANNEL = "org.localsend.localsend_app/localsend"
 private const val ENGINE_LIFECYCLE_CHANNEL = "org.localsend.localsend_app/engine_lifecycle"
@@ -25,6 +26,7 @@ internal object KazeEngineHost {
     var engine: FlutterEngine? = null
     var shares = AndroidShares()
     var owner: MainActivity? = null
+    var displacedWorkspace: WeakReference<MainActivity>? = null
     private var eventChannelInstalled = false
     var promoting = false
     val retainedShareHosts = linkedSetOf<MainActivity>()
@@ -97,6 +99,7 @@ internal object KazeEngineHost {
         shares.close()
         shares = AndroidShares()
         owner = null
+        displacedWorkspace = null
         eventChannelInstalled = false
         promoting = false
         retainedShareHosts.clear()

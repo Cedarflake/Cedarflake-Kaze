@@ -18,6 +18,7 @@ import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.android.FlutterActivityLaunchConfigs.BackgroundMode
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
+import java.lang.ref.WeakReference
 
 private const val REQUEST_CODE_LOCAL_NETWORK = 4
 private const val SHARE_RETURN_TIMEOUT_MS = 1200L
@@ -115,7 +116,7 @@ open class MainActivity : FlutterActivity() {
     }
 
     private fun reattachWorkspace() {
-        if (recreateRequested || isFinishing) return
+        if (recreateRequested || isFinishing || isDestroyed || isChangingConfigurations) return
         recreateRequested = true
         recreate()
     }
@@ -300,6 +301,7 @@ open class MainActivity : FlutterActivity() {
 
     override fun detachFromFlutterEngine() {
         detachedFromEngine = true
+        if (!isShareHost) KazeEngineHost.displacedWorkspace = WeakReference(this)
         super.detachFromFlutterEngine()
     }
 
@@ -311,8 +313,21 @@ open class MainActivity : FlutterActivity() {
         KazeEngineHost.retainedShareHosts.remove(this)
         if (wasOwner && KazeEngineHost.owner === this) KazeEngineHost.owner = null
         if (release) KazeEngineHost.release()
-        else if (isShareHost) KazeEngineHost.handler.post {
-            KazeEngineHost.owner?.completePromotionRequestWhenReady()
+        else if (isShareHost) {
+            val displaced = KazeEngineHost.displacedWorkspace
+            KazeEngineHost.handler.post {
+                KazeEngineHost.owner?.completePromotionRequestWhenReady()
+                // Multi-resume can keep the launcher RESUMED across a share
+                // on another display. It will not receive a second onResume.
+                if (wasOwner && isFinishing && !isChangingConfigurations && !KazeEngineHost.promoting &&
+                    KazeEngineHost.owner == null && displaced === KazeEngineHost.displacedWorkspace
+                ) {
+                    val workspace = displaced?.get()
+                    if (workspace != null && workspace.detachedFromEngine &&
+                        workspace.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)
+                    ) workspace.reattachWorkspace()
+                }
+            }
         }
     }
 
@@ -335,6 +350,7 @@ open class MainActivity : FlutterActivity() {
         detachedFromEngine = false
         KazeEngineHost.installChannels(applicationContext, flutterEngine)
         if (!isShareHost) {
+            KazeEngineHost.displacedWorkspace = null
             val priorShare = previous?.takeIf { it !== this && it.isShareHost }
             if (KazeEngineHost.promoting) {
                 // The Activity has received the Intent's temporary grants.
