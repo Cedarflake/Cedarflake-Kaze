@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:flutter/foundation.dart' show TargetPlatform, debugDefaultTargetPlatformOverride;
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:localsend_app/feature/selection/restore_camera_selection.dart';
@@ -70,10 +71,13 @@ void main() {
     expect(calls.map((call) => call.arguments), VisualMedia.values.map((source) => source.name));
   });
 
-  test('clipboard gives text priority and distinguishes files from empty without accessing the host clipboard', () async {
-    String? text = 'synthetic text';
+  test('native file lists take priority without treating clipboard text or web links as files', () async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.windows;
+    addTearDown(() => debugDefaultTargetPlatformOverride = null);
+    final path = File('fixture.txt').absolute.path;
+    String? text = path;
     final attempted = <String>[];
-    List<String> files = ['fixture.txt'];
+    List<String> files = [path];
     messenger.setMockMethodCallHandler(SystemChannels.platform, (call) async {
       expect(call.method, 'Clipboard.getData');
       return text == null ? null : {'text': text};
@@ -85,17 +89,18 @@ void main() {
       return files;
     });
     final first = await readClipboardSelection();
-    expect(first, isA<ClipboardTextSelection>().having((value) => value.text, 'text', text));
-    expect(attempted, isEmpty);
-    text = null;
+    expect(first, isA<ClipboardFileSelection>().having((value) => value.files.single.path, 'file', path));
+    expect(attempted, ['files']);
+    files = ['https://example.org/file', 'relative.txt'];
     final second = await readClipboardSelection();
-    expect(second, isA<ClipboardFileSelection>().having((value) => value.files.single.path, 'file', 'fixture.txt'));
-    expect(attempted, ['image', 'files']);
+    expect(second, isA<ClipboardTextSelection>().having((value) => value.text, 'text', path));
+    expect(attempted, ['files', 'files']);
+    text = null;
     files = [];
     expect(await readClipboardSelection(), isA<EmptyClipboardSelection>());
   });
 
-  test('clipboard image uses typed bytes before files using only synthetic fixture', () async {
+  test('clipboard bitmap without a file item uses typed bytes from a synthetic fixture', () async {
     final dir = await Directory.systemTemp.createTemp('kaze-clipboard-fixture-');
     final file = File('${dir.path}${Platform.pathSeparator}fixture.png');
     final image = Uint8List.fromList([137, 80, 78, 71, 13, 10, 26, 10, 1]);
@@ -106,6 +111,7 @@ void main() {
     });
     messenger.setMockMethodCallHandler(SystemChannels.platform, (call) async => null);
     messenger.setMockMethodCallHandler(pasteboard, (call) async {
+      if (call.method == 'files') return <String>[];
       expect(call.method, 'image');
       return Platform.isWindows ? file.path : image;
     });
