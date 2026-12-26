@@ -46,6 +46,7 @@ class Translations with BaseTranslations<AppLocale, Translations> {
   /// en: 'Kaze'
   String get appName => 'Kaze';
 
+  late final Translations$safety$en safety = Translations$safety$en.internal(_root);
   late final Translations$failures$en failures = Translations$failures$en.internal(_root);
   late final Translations$general$en general = Translations$general$en.internal(_root);
   late final Translations$receiveTab$en receiveTab = Translations$receiveTab$en.internal(_root);
@@ -74,6 +75,27 @@ class Translations with BaseTranslations<AppLocale, Translations> {
   late final Translations$tray$en tray = Translations$tray$en.internal(_root);
   late final Translations$web$en web = Translations$web$en.internal(_root);
   late final Translations$assetPicker$en assetPicker = Translations$assetPicker$en.internal(_root);
+}
+
+// Path: safety
+class Translations$safety$en {
+  Translations$safety$en.internal(this._root);
+
+  final Translations _root; // ignore: unused_field
+
+  // Translations
+
+  /// en: 'Unverified device'
+  String get unverified => 'Unverified device';
+
+  /// en: 'Check the source before accepting'
+  String get review => 'Check the source before accepting';
+
+  /// en: 'Open from your file manager'
+  String get manual => 'Open from your file manager';
+
+  /// en: 'Kaze saved this file but won’t launch it. Check its name and source before opening it.'
+  String get manualHint => 'Kaze saved this file but won’t launch it. Check its name and source before opening it.';
 }
 
 // Path: failures

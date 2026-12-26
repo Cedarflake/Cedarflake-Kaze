@@ -79,7 +79,7 @@ class SelectedFilesPage extends StatelessWidget {
                       splashFactory: NoSplash.splashFactory,
                       highlightColor: Colors.transparent,
                       hoverColor: Colors.transparent,
-                      onTap: file.path != null ? () => openFile(context, file.fileType, file.path!, fileName: file.name) : null,
+                      onTap: file.path != null ? () => openFile(context, file.fileType, file.path!, fileName: file.name, received: false) : null,
                       child: Card(
                         child: Padding(
                           padding: const EdgeInsets.all(10),

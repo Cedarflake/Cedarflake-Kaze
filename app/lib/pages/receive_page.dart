@@ -6,6 +6,7 @@ import 'package:localsend_app/config/theme.dart';
 import 'package:localsend_app/feature/transfer/receive_prompt.dart';
 import 'package:localsend_app/gen/strings.g.dart';
 import 'package:localsend_app/model/persistence/color_mode.dart';
+import 'package:localsend_app/model/received_content.dart';
 import 'package:localsend_app/pages/receive_options_page.dart';
 import 'package:localsend_app/pages/verify_page.dart';
 import 'package:localsend_app/provider/favorites_provider.dart';
@@ -260,7 +261,7 @@ class _ReceivePageState extends State<ReceivePage> with Refena {
                                       ),
                                     Builder(
                                       builder: (context) {
-                                        final alias = nickname ?? vm.sender.alias;
+                                        final alias = ReceivedContent.displayName(nickname ?? vm.sender.alias);
                                         if (alias.isEmpty) {
                                           return Text('', style: TextStyle(fontSize: smallUi ? 32 : 48));
                                         }

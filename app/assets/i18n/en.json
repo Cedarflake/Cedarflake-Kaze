@@ -1,5 +1,11 @@
 {
   "appName": "Kaze",
+  "safety": {
+    "unverified": "Unverified device",
+    "review": "Check the source before accepting",
+    "manual": "Open from your file manager",
+    "manualHint": "Kaze saved this file but won’t launch it. Check its name and source before opening it."
+  },
   "failures": {
     "unreachable": "Can’t reach the receiving device",
     "unreachableHint": "Connect both devices to the same network. Open Kaze on the other device and turn on receiving.",

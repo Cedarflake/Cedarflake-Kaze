@@ -236,8 +236,12 @@ class _ReceiveRequest extends StatelessWidget {
       leading: TransferTileSlot(
         child: Center(child: DeviceAvatar(device: device)),
       ),
-      title: Text(nickname ?? device.alias, maxLines: 2, overflow: TextOverflow.ellipsis),
-      subtitle: device.deviceModel == null || !vm.showSenderInfo ? null : Text(device.deviceModel!, maxLines: 1, overflow: TextOverflow.ellipsis),
+      title: Text(ReceivedContent.displayName(nickname ?? device.alias), maxLines: 2, overflow: TextOverflow.ellipsis),
+      subtitle: !vm.showSenderInfo
+          ? Text(t.safety.unverified)
+          : device.deviceModel == null
+          ? null
+          : Text(ReceivedContent.displayName(device.deviceModel!), maxLines: 1, overflow: TextOverflow.ellipsis),
       trailing: vm.showSenderInfo && device.https
           ? TransferTileSlot(
               child: IconButton(
@@ -279,14 +283,19 @@ class _ReceiveRequest extends StatelessWidget {
     Widget fileRow(BuildContext context, int index) {
       final file = vm.files[index];
       final name = selected[file.id] ?? file.fileName;
+      final review = ReceivedContent.needsReview(name, file.fileType);
       return CheckboxListTile(
         shape: transferTileShape,
         contentPadding: EdgeInsets.zero,
         horizontalTitleGap: 12,
         materialTapTargetSize: MaterialTapTargetSize.padded,
         title: TransferFileName(name),
-        subtitle: Text(transferFileDetails(name, file.size.asReadableFileSize), maxLines: 1, overflow: TextOverflow.ellipsis),
-        secondary: TransferTileSlot(child: Icon(file.fileType.icon)),
+        subtitle: Text(
+          review ? '${t.safety.review} · ${file.size.asReadableFileSize}' : transferFileDetails(name, file.size.asReadableFileSize),
+          maxLines: review ? 2 : 1,
+          overflow: TextOverflow.ellipsis,
+        ),
+        secondary: TransferTileSlot(child: Icon(review ? Symbols.warning_rounded : file.fileType.icon)),
         value: selected.containsKey(file.id),
         onChanged: (checked) {
           if (!canAct() || vm.status != SessionStatus.waiting) return;

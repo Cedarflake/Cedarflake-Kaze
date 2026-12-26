@@ -43,6 +43,8 @@ class TranslationsZhCn extends Translations with BaseTranslations<AppLocale, Tra
   @override
   String get appName => 'Kaze';
   @override
+  late final Translations$safety$zh_CN safety = Translations$safety$zh_CN.internal(_root);
+  @override
   late final Translations$failures$zh_CN failures = Translations$failures$zh_CN.internal(_root);
   @override
   late final Translations$general$zh_CN general = Translations$general$zh_CN.internal(_root);
@@ -98,6 +100,23 @@ class TranslationsZhCn extends Translations with BaseTranslations<AppLocale, Tra
   late final Translations$web$zh_CN web = Translations$web$zh_CN.internal(_root);
   @override
   late final Translations$assetPicker$zh_CN assetPicker = Translations$assetPicker$zh_CN.internal(_root);
+}
+
+// Path: safety
+class Translations$safety$zh_CN extends Translations$safety$en {
+  Translations$safety$zh_CN.internal(TranslationsZhCn root) : this._root = root, super.internal(root);
+
+  final TranslationsZhCn _root; // ignore: unused_field
+
+  // Translations
+  @override
+  String get unverified => '身份未验证';
+  @override
+  String get review => '请确认来源后再接收';
+  @override
+  String get manual => '请从文件管理器打开';
+  @override
+  String get manualHint => '文件已保存。打开前，请核对文件名和来源。';
 }
 
 // Path: failures

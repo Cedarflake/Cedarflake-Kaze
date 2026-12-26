@@ -1,3 +1,4 @@
+import 'package:localsend_app/model/received_content.dart';
 import 'package:localsend_isolates/model/device.dart';
 import 'package:localsend_isolates/model/dto/file_dto.dart';
 import 'package:localsend_isolates/model/session_status.dart';
@@ -67,14 +68,7 @@ class ReceivePageVm {
              onAccept();
              return true;
            }),
-       link = _messageLink(message);
-
-  static Uri? _messageLink(String? message) {
-    final text = message?.trim();
-    if (text == null || text.contains(RegExp(r'\s'))) return null;
-    final uri = Uri.tryParse(text);
-    return uri != null && uri.isAbsolute ? uri : null;
-  }
+       link = ReceivedContent.webLink(message);
 
   bool get isCurrentRequest => _isCurrentRequest();
 

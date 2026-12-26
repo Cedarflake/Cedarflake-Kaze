@@ -43,6 +43,8 @@ class TranslationsZhTw extends Translations with BaseTranslations<AppLocale, Tra
   @override
   String get appName => 'Kaze';
   @override
+  late final Translations$safety$zh_TW safety = Translations$safety$zh_TW.internal(_root);
+  @override
   late final Translations$failures$zh_TW failures = Translations$failures$zh_TW.internal(_root);
   @override
   late final Translations$general$zh_TW general = Translations$general$zh_TW.internal(_root);
@@ -96,6 +98,23 @@ class TranslationsZhTw extends Translations with BaseTranslations<AppLocale, Tra
   late final Translations$web$zh_TW web = Translations$web$zh_TW.internal(_root);
   @override
   late final Translations$assetPicker$zh_TW assetPicker = Translations$assetPicker$zh_TW.internal(_root);
+}
+
+// Path: safety
+class Translations$safety$zh_TW extends Translations$safety$en {
+  Translations$safety$zh_TW.internal(TranslationsZhTw root) : this._root = root, super.internal(root);
+
+  final TranslationsZhTw _root; // ignore: unused_field
+
+  // Translations
+  @override
+  String get unverified => '身分未驗證';
+  @override
+  String get review => '請確認來源後再接收';
+  @override
+  String get manual => '請從檔案管理員開啟';
+  @override
+  String get manualHint => '檔案已儲存。開啟前，請確認檔名和來源。';
 }
 
 // Path: failures

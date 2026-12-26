@@ -6,6 +6,7 @@ import 'package:localsend_app/feature/transfer/server_session_owner.dart';
 import 'package:localsend_app/feature/transfer/transfer_history_recorder.dart';
 import 'package:localsend_app/feature/transfer/transfer_presentation.dart';
 import 'package:localsend_app/feature/transfer/transfer_progress_reporter.dart';
+import 'package:localsend_app/model/received_content.dart';
 import 'package:localsend_app/model/state/server/receive_session_state.dart';
 import 'package:localsend_app/model/state/server/receiving_file.dart';
 import 'package:localsend_app/model/state/settings_state.dart';
@@ -214,17 +215,12 @@ class IncomingReceiveWorkflow {
 
     _deps.fileTransfer().beginReceive(sessionId: sessionId, fileIds: files.keys);
 
-    bool quickSave = settings.quickSave && _owner.receiveSession?.isMessageRequest != true;
-    final quickSaveFromFavorites = settings.quickSaveFromFavorites && _owner.receiveSession?.isMessageRequest != true;
-    if (quickSaveFromFavorites && senderFavorite) {
-      quickSave = true;
-    }
-    if (_owner.webUpload && settings.receiveViaLinkAutoAccept && _owner.receiveSession?.isMessageRequest != true) {
-      // The upload page (receive via link) is being served and requests should be accepted automatically.
-      quickSave = true;
-    }
+    final canAutoAccept =
+        _owner.receiveSession?.isMessageRequest == false &&
+        (settings.quickSave || (settings.quickSaveFromFavorites && senderFavorite) || (_owner.webUpload && settings.receiveViaLinkAutoAccept)) &&
+        !files.values.any((file) => ReceivedContent.needsReview(file.fileName, file.fileType));
 
-    if (quickSave) {
+    if (canAutoAccept) {
       if (!_inWorkspace) {
         _presentation.showQuickReceiveProgress(sessionId);
       }

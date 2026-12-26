@@ -204,7 +204,7 @@ class _DecisionObserver extends RefenaObserver {
   }
 }
 
-HttpServerPrepareUploadEvent request(String id) => HttpServerPrepareUploadEvent(
+HttpServerPrepareUploadEvent request(String id, {String? name, FileType type = FileType.other}) => HttpServerPrepareUploadEvent(
   sessionId: id,
   ip: '127.0.0.1',
   info: Device.empty.copyWith(
@@ -219,7 +219,7 @@ HttpServerPrepareUploadEvent request(String id) => HttpServerPrepareUploadEvent(
   ),
   senderFingerprint: id,
   files: {
-    'same-file-id': FileDto(id: 'same-file-id', fileName: '$id.bin', size: 1, fileType: FileType.other, hash: null, preview: null, metadata: null),
+    'same-file-id': FileDto(id: 'same-file-id', fileName: name ?? '$id.bin', size: 1, fileType: type, hash: null, preview: null, metadata: null),
   },
 );
 
@@ -396,7 +396,7 @@ void main() {
     expect(server.closed, ['same-id']);
   });
 
-  test('an exact receive prompt retains valid renames and does not navigate or accept a stale selection', () async {
+  test('an executable labeled as a photo requires review and retains only explicit file selections', () async {
     debugDefaultTargetPlatformOverride = TargetPlatform.android;
     final persistence = MockPersistenceService();
     when(persistence.getFavorites()).thenReturn([]);
@@ -406,7 +406,7 @@ void main() {
     final ref = RefenaContainer(
       overrides: [
         persistenceProvider.overrideWithValue(persistence),
-        settingsProvider.overrideWithNotifier((_) => _TestSettings(persistence, autoAccept: false)),
+        settingsProvider.overrideWithNotifier((_) => _TestSettings(persistence)),
         transferPresentationProvider.overrideWithValue(presentation),
         transferNotificationsProvider.overrideWithValue(_ExactNotices()),
         tvProvider.overrideWithValue(false),
@@ -423,7 +423,8 @@ void main() {
       resolveCacheDirectory: () async => '/cache',
       resolveDestinationDirectory: () async => '/destination',
     );
-    await receiver.onPrepareUpload(request('a'));
+    await receiver.onPrepareUpload(request('a', name: 'photo.jpg.exe', type: FileType.image));
+    expect(server.accepted, isEmpty);
     final prompt = ref.read(presentation.prompts.single);
     final selection = ref.notifier(selectedReceivingFilesProvider);
     selection.rename('same-file-id', 'my-renamed.bin');

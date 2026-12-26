@@ -1506,7 +1506,15 @@ void main() {
     });
 
     testWidgets('a link opens only on request and can be copied from the ${desktop ? 'dialog' : 'sheet'}', (tester) async {
-      const url = 'https://example.org/item';
+      for (final content in ['example-app:document', 'file:///sample.txt', 'https://name@example.org/']) {
+        await openRequest(tester, desktop: desktop, message: content);
+        expect(find.text(t.general.open), findsNothing);
+        expect(find.text(t.general.copy), findsOneWidget);
+        await tester.tap(find.text(t.general.close));
+        await tester.pumpAndSettle();
+      }
+      accepted = 0;
+      const url = 'https://example.org/item#receipts';
       String? copied;
       tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(SystemChannels.platform, (call) async {
         if (call.method == 'Clipboard.setData') copied = (call.arguments as Map)['text'] as String;

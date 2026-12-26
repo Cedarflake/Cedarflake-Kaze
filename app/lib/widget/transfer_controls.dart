@@ -1,3 +1,4 @@
+import 'package:localsend_app/model/received_content.dart';
 import 'package:localsend_app/util/ui/file_picker.dart';
 import 'package:material_symbols_icons/symbols.dart';
 import 'package:material_ui/material_ui.dart';
@@ -53,13 +54,14 @@ class TransferPlaceholder extends StatelessWidget {
 String transferFileDetails(String name, String details, {bool isMessage = false}) {
   if (isMessage) return details;
   final separator = name.lastIndexOf('/');
-  return separator <= 0 ? details : '$details · ${name.substring(0, separator)}';
+  return separator <= 0 ? details : '$details · ${ReceivedContent.displayName(name.substring(0, separator))}';
 }
 
 Widget transferItemTitle(String name, {required TextStyle? style, bool isMessage = false, bool tooltip = false}) {
   if (!isMessage && name.contains('/')) return TransferFileName(name, style: style);
-  final title = Text(name, maxLines: 1, overflow: TextOverflow.ellipsis, style: style);
-  return tooltip ? Tooltip(message: name, child: title) : title;
+  final label = isMessage ? name : ReceivedContent.displayName(name);
+  final title = Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: style);
+  return tooltip ? Tooltip(message: label, child: title) : title;
 }
 
 class TransferFileName extends StatelessWidget {
@@ -70,14 +72,15 @@ class TransferFileName extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final filename = p.posix.basename(name);
+    final label = ReceivedContent.displayName(name);
+    final filename = p.posix.basename(label);
     final extension = p.posix.extension(filename);
     final stem = filename.substring(0, filename.length - extension.length);
     return Tooltip(
-      message: name,
+      message: label,
       excludeFromSemantics: true,
       child: Semantics(
-        label: name,
+        label: label,
         excludeSemantics: true,
         child: extension.isEmpty || stem.isEmpty
             ? Text(filename, style: style, maxLines: 1, overflow: TextOverflow.ellipsis)

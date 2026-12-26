@@ -1,5 +1,11 @@
 {
   "appName": "Kaze",
+  "safety": {
+    "unverified": "身份未验证",
+    "review": "请确认来源后再接收",
+    "manual": "请从文件管理器打开",
+    "manualHint": "文件已保存。打开前，请核对文件名和来源。"
+  },
   "failures": {
     "unreachable": "无法连接到接收设备",
     "unreachableHint": "请确认两台设备在同一网络，并在接收设备上打开 Kaze、开启接收。",

@@ -151,7 +151,11 @@ void main() {
       expect(call.arguments['file_path'], 'fixture.pdf');
       return '{"type":0,"message":"done"}';
     });
-    expect(await openStoredFile(FileType.other, 'fixture.pdf'), FileOpenOutcome.opened);
+    expect(await openStoredFile(FileType.other, 'fixture.pdf', receivedName: 'fixture.pdf'), FileOpenOutcome.opened);
+    for (final path in ['report.jpg.exe', 'document.lnk', 'installer.apk', 'foo\u202e.jpg', 'workspace/notes.cmd']) {
+      expect(await openStoredFile(FileType.image, path, receivedName: 'photo.jpg'), FileOpenOutcome.manual);
+    }
+    expect(await openStoredFile(FileType.image, 'content://example/item/1', receivedName: 'report.pdf.exe'), FileOpenOutcome.manual);
     messenger.setMockMethodCallHandler(opener, (call) async => '{"type":-2,"message":"missing"}');
     expect(await openStoredFile(FileType.other, 'fixture.pdf'), FileOpenOutcome.unavailable);
     const uri = 'content://fixture/documents/1';
