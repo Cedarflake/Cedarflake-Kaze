@@ -44,7 +44,6 @@ SendSessionState _send(SessionStatus status) => SendSessionState(
   startTime: null,
   endTime: null,
   sendingTasks: [],
-  errorMessage: null,
 );
 
 class _Fixture {

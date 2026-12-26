@@ -100,7 +100,6 @@ class _Sender extends SendNotifier {
       startTime: null,
       endTime: null,
       sendingTasks: [],
-      errorMessage: null,
     );
     onSessionCreated?.call(id);
     if (!created.isCompleted) created.complete();
