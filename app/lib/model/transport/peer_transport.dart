@@ -84,6 +84,9 @@ abstract interface class PinnedPeerTransport {
 /// Application-facing peer transport contract. The adapter alone decides
 /// native certificate pinning, protocol DTOs and cancellation handles.
 abstract interface class PeerTransport {
+  /// Confirm an already discovered address without publishing a new registration.
+  Future<bool> isReachable(String fingerprint, HttpChannel address);
+
   Future<Device> register({
     required Device sender,
     required String ip,

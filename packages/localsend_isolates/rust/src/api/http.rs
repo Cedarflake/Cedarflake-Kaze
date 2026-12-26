@@ -41,6 +41,22 @@ pub fn create_client(
 }
 
 impl RsHttpClient {
+    /// Read the advertised V2 identity without announcing this device. Use a
+    /// pinned client for HTTPS. The deadline includes the response body.
+    pub async fn probe_info(&self, protocol: ProtocolType, ip: &str, port: u16) -> Option<String> {
+        let localsend::http::client::LsHttpClient::V2(client) = &self.inner else {
+            return None;
+        };
+        tokio::time::timeout(
+            std::time::Duration::from_secs(2),
+            client.info(protocol, ip, port),
+        )
+        .await
+        .ok()?
+        .ok()
+        .map(|info| info.fingerprint)
+    }
+
     pub async fn register(
         &self,
         protocol: ProtocolType,

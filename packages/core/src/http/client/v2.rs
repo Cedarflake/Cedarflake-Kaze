@@ -23,6 +23,7 @@ pub struct LsHttpClientV2 {
 // bodies and exact cancel requests, not an overall transfer deadline.
 const PREPARE_BODY_TIMEOUT: Duration = Duration::from_secs(30);
 const CANCEL_TIMEOUT: Duration = Duration::from_secs(5);
+const INFO_RESPONSE_LIMIT: usize = 64 * 1024;
 const PREPARE_RESPONSE_LIMIT: usize = 64 * 1024 * 1024;
 fn invalid_prepare(status: u16) -> ClientError {
     ClientError::StatusCode(StatusCodeError {
@@ -433,9 +434,8 @@ impl LsHttpClientV2 {
             return res.into_error().await;
         }
 
-        let body = res.json::<InfoResponseDtoV2>().await?;
-
-        Ok(body)
+        let body = super::read_bounded_body(res, INFO_RESPONSE_LIMIT).await?;
+        Ok(serde_json::from_slice(&body)?)
     }
 
     /// Prepares to download files from a sender (Download API).

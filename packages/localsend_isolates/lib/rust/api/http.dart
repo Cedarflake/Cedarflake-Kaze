@@ -49,6 +49,10 @@ abstract class RsHttpClient implements RustOpaqueInterface {
     required RsCancellationToken cancelToken,
   });
 
+  /// Read the advertised V2 identity without announcing this device. Use a
+  /// pinned client for HTTPS. The deadline includes the response body.
+  Future<String?> probeInfo({required ProtocolType protocol, required String ip, required int port});
+
   Future<ResultWithPublicKeyRegisterResponseDto> register({
     required ProtocolType protocol,
     required String ip,

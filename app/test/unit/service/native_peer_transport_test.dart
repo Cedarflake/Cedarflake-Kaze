@@ -94,7 +94,12 @@ void main() {
     final server = await startStub((request) async {
       calls++;
       presented = request.certificate;
-      requestBody = jsonDecode(await utf8.decodeStream(request)) as Map<String, dynamic>;
+      if (request.uri.path == '/api/localsend/v2/info') {
+        expect(request.method, 'GET');
+        expect(await request.isEmpty, isTrue);
+      } else {
+        requestBody = jsonDecode(await utf8.decodeStream(request)) as Map<String, dynamic>;
+      }
       await reply(request, 200, {'alias': 'synthetic peer', 'version': '2.2', 'fingerprint': 'untrusted-claim'});
     });
     Future<Device> register(String? expected) => transport.register(
@@ -116,7 +121,19 @@ void main() {
 
     // A wrongly pinned certificate must fail before any request reaches this peer.
     await expectLater(register('0000' * 16), throwsA(isA<PeerTransportFailure>()));
-    expect(calls, 2);
+    final address = HttpChannel(host: '127.0.0.1', port: server.port, https: true);
+    expect(await transport.isReachable(first.fingerprint, address), isTrue);
+    expect(await transport.isReachable('0000' * 16, address), isFalse);
+    expect(calls, 3);
+
+    final plain = await startStub((request) async {
+      await reply(request, 200, {'alias': 'plain', 'version': '2.2', 'fingerprint': 'plain-claim'});
+    }, https: false);
+    final unencrypted = HttpChannel(host: address.host, port: plain.port, https: false);
+    expect(await transport.isReachable('plain-claim', unencrypted), isTrue);
+    expect(await transport.isReachable('different', unencrypted), isFalse);
+    await plain.close(force: true);
+    expect(await transport.isReachable('plain-claim', unencrypted), isFalse);
   }, skip: library.existsSync() ? false : missingLibrary);
 
   test('TLS upload preserves offer fields, token response, PIN, cancellation endpoint and 204', () async {

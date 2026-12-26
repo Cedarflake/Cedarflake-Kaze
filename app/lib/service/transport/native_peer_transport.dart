@@ -67,6 +67,24 @@ class NativePeerTransport implements PeerTransport {
   final HttpClientCollection _clients;
 
   @override
+  Future<bool> isReachable(String fingerprint, HttpChannel address) async {
+    if (fingerprint.trim().isEmpty) return false;
+    final client = _clients.pinnedTo(fingerprint);
+    try {
+      final claim = await client.probeInfo(
+        protocol: address.https ? rust.ProtocolType.https : rust.ProtocolType.http,
+        ip: address.host,
+        port: address.port,
+      );
+      // With TLS the verified certificate is authoritative, even for peers
+      // advertising a different token. Plain HTTP has only the body claim.
+      return claim != null && (address.https || claim == fingerprint);
+    } finally {
+      client.dispose();
+    }
+  }
+
+  @override
   Future<Device> register({
     required Device sender,
     required String ip,
