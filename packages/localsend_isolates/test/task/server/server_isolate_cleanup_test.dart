@@ -347,7 +347,10 @@ void main() {
     final cancelled = await cancel.close().timeout(const Duration(seconds: 10));
     await cancelled.drain<void>();
     expect(cancelled.statusCode, 200);
-    await received<HttpServerSessionEndEvent>((event) => event.sessionId == disconnectSession);
+    final end = await received<HttpServerSessionEndEvent>((event) => event.sessionId == disconnectSession);
+    expect(end.reason, ServerSessionEndReason.cancelled);
+    expect(end.localBatchId, 'batch-$disconnectSession');
+    expect(end.interruptedFileIds, {'disconnect'});
     expect(directory.listSync(), hasLength(4));
 
     // Force the real isolate down gallery publication on a host with no

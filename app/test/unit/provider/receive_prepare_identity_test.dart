@@ -223,6 +223,30 @@ HttpServerPrepareUploadEvent request(String id) => HttpServerPrepareUploadEvent(
   },
 );
 
+ReceiveSessionState _receivingFiles(List<String> ids) => ReceiveSessionState(
+  sessionId: 'a',
+  status: SessionStatus.sending,
+  sender: request('a').info,
+  senderAlias: 'a',
+  files: {
+    for (final id in ids)
+      id: ReceivingFile(
+        file: FileDto(id: id, fileName: '$id.bin', size: 4, fileType: FileType.other, hash: null, preview: null, metadata: null),
+        token: 'fixture',
+        desiredName: '$id.bin',
+        path: null,
+        savedToGallery: false,
+        errorMessage: null,
+      ),
+  },
+  startTime: null,
+  endTime: null,
+  destinationDirectory: 'fixture',
+  cacheDirectory: 'fixture-cache',
+  saveToGallery: false,
+  createdDirectories: {},
+);
+
 void main() {
   setUp(() {
     debugDefaultTargetPlatformOverride = TargetPlatform.windows;
@@ -799,6 +823,14 @@ void main() {
         );
         expect(transfer.getStatus(sessionId: 'same-id', fileId: 'same-file-id'), FileStatus.queue);
       }
+      receiver.onSessionEnd(
+        HttpServerSessionEndEvent(
+          sessionId: 'same-id',
+          reason: ServerSessionEndReason.cancelled,
+          localBatchId: aBatch,
+          interruptedFileIds: const {'same-file-id'},
+        ),
+      );
       if (latePublication) {
         await receiver.onFileUploadResult(oldResult);
       } else {
@@ -996,6 +1028,54 @@ void main() {
     expect(presentation.confirmationFailures, 2);
     expect(presentation.completions, isEmpty);
   });
+  test('sender cancellation reconciles only a short stream and preserves real errors and published files', () async {
+    final ref = RefenaContainer(
+      overrides: [
+        transferNotificationsProvider.overrideWithValue(_ExactNotices()),
+        settingsProvider.overrideWithNotifier((_) => _TestSettings(MockPersistenceService(), autoAccept: false)),
+      ],
+    );
+    addTearDown(ref.disposeContainer);
+    final incoming = _receivingFiles(['stream', 'storage', 'saved']);
+    ServerState? state = ServerState(alias: 'fixture', port: 53317, https: true, session: incoming, web: null);
+    final workflow = bindIncomingReceiveWorkflow(
+      ref,
+      owner: ServerSessionStateOwner(readState: () => state, writeState: (next) => state = next),
+    );
+    final progress = ref.notifier(fileTransferProvider);
+    progress.beginReceive(sessionId: 'a', fileIds: incoming.files.keys);
+    FileStatus status(String id) => progress.getStatus(sessionId: 'a', fileId: id);
+    progress.setStatus(sessionId: 'a', fileId: 'saved', status: FileStatus.finished);
+    progress.setProgress(sessionId: 'a', fileId: 'stream', progress: .25);
+    for (final (id, error) in [('stream', 'Expected 4 bytes, received 1'), ('storage', 'Disk full')]) {
+      await workflow.onFileUploadResult(
+        HttpServerFileUploadResultEvent(
+          sessionId: 'a',
+          fileId: id,
+          path: null,
+          savedToGallery: false,
+          error: error,
+        ),
+      );
+    }
+    expect(state?.session?.status, SessionStatus.finishedWithErrors);
+    expect(status('stream'), FileStatus.failed);
+    expect(progress.getProgress(sessionId: 'a', fileId: 'stream'), .25);
+    workflow.onSessionEnd(
+      HttpServerSessionEndEvent(
+        sessionId: 'a',
+        reason: ServerSessionEndReason.cancelled,
+        interruptedFileIds: const {'stream'},
+      ),
+    );
+    expect(state?.session?.status, SessionStatus.canceledBySender);
+    expect(status('stream'), FileStatus.canceled);
+    expect(state?.session?.files['stream']?.errorMessage, isNull);
+    expect(status('storage'), FileStatus.failed);
+    expect(state?.session?.files['storage']?.errorMessage, 'Disk full');
+    expect(status('saved'), FileStatus.finished);
+  });
+
   test('exact receive cancellation retires local A and notifies its peer even when the connector and peer are unavailable', () async {
     final transport = _ClosedServerTransport();
     final peer = _PeerCancel();
@@ -1008,30 +1088,7 @@ void main() {
       ],
     );
     addTearDown(ref.disposeContainer);
-    final event = request('a');
-    final incoming = ReceiveSessionState(
-      sessionId: event.sessionId,
-      status: SessionStatus.sending,
-      sender: event.info,
-      senderAlias: 'a',
-      files: {
-        for (final entry in event.files.entries)
-          entry.key: ReceivingFile(
-            file: entry.value,
-            token: 'fixture',
-            desiredName: entry.value.fileName,
-            path: null,
-            savedToGallery: false,
-            errorMessage: null,
-          ),
-      },
-      startTime: null,
-      endTime: null,
-      destinationDirectory: 'fixture',
-      cacheDirectory: 'fixture-cache',
-      saveToGallery: false,
-      createdDirectories: {},
-    );
+    final incoming = _receivingFiles(['same-file-id']);
     ServerState? state = ServerState(alias: 'fixture', port: 53317, https: true, session: incoming, web: null);
     final workflow = bindIncomingReceiveWorkflow(
       ref,

@@ -35,6 +35,9 @@ class _ReceiveSession {
   /// Each file has its own queue and reuses its destination for retries.
   final Map<String, FileSaveQueue> uploads = {};
 
+  // EOF can race ahead of the sender's separate cancellation request.
+  final Set<String> interruptedFileIds = {};
+
   _ReceiveSession(this.config);
 }
 
@@ -165,10 +168,15 @@ class ReceiveSessionCoordinator {
 
   void onSessionEnd(RsServerEvent_SessionEnd event, void Function(HttpServerEvent) emit) {
     if (_pendingSessionId == event.sessionId) _pendingSessionId = null;
-    if (_session?.config.sessionId == event.sessionId) {
-      _replaceSession(null);
-    }
-    emit(projectServerEvent(event));
+    final session = _session?.config.sessionId == event.sessionId ? _session : null;
+    if (session != null) _replaceSession(null);
+    emit(
+      projectServerEvent(
+        event,
+        localBatchId: session?.config.localBatchId,
+        interruptedFileIds: session != null && event.reason == SessionEndReasonV2.cancelled ? Set.unmodifiable(session.interruptedFileIds) : const {},
+      ),
+    );
   }
 
   void onPrepareUploadAborted(RsServerEvent_PrepareUploadAborted event, void Function(HttpServerEvent) emit) {
@@ -277,6 +285,7 @@ class ReceiveSessionCoordinator {
 
     _logger.info('Saving a received file');
 
+    session.interruptedFileIds.remove(fileId);
     final queue = session.uploads[fileId]!;
     final requiresPlatformPublication = shouldSaveToGallery || config.destinationDirectory.startsWith('content://');
     try {
@@ -345,8 +354,14 @@ class ReceiveSessionCoordinator {
           );
         }
       } catch (e, st) {
-        _logger.severe('Failed to save file', e, st);
-        if (e.humanErrorMessage.startsWith('Receive work durability uncertain:')) {
+        final error = e.humanErrorMessage;
+        if (_interruptedBody(error, dartFile.size)) {
+          session.interruptedFileIds.add(fileId);
+          _logger.fine('Upload stream interrupted', e, st);
+        } else if (error != 'Upload cancelled by receiver') {
+          _logger.severe('Failed to save file', e, st);
+        }
+        if (error.startsWith('Receive work durability uncertain:')) {
           // A full close/sync could not be established. Preserve the ambiguous
           // work for inspection rather than deleting or publishing it.
           queue.markWritten();
@@ -355,7 +370,7 @@ class ReceiveSessionCoordinator {
           emitFailed(e);
           // Rust permits another attempt only after a checksum mismatch. Keep
           // that target for a retry; other ungranted writes can be discarded.
-          if (e.humanErrorMessage != 'Checksum mismatch') {
+          if (error != 'Checksum mismatch') {
             await queue.discardIncomplete();
           }
         }
@@ -426,4 +441,14 @@ class ReceiveSessionCoordinator {
       queue.releaseCompletedWork();
     }
   }
+}
+
+// Only the native stream's short-read diagnostics qualify. Preserve oversized
+// bodies and writer, checksum or publication errors even on a later cancel.
+bool _interruptedBody(String message, int expected) {
+  if (message == 'Upload aborted') return true;
+  final prefix = 'Expected $expected bytes, received ';
+  if (!message.startsWith(prefix)) return false;
+  final received = int.tryParse(message.substring(prefix.length));
+  return received != null && received >= 0 && received < expected;
 }

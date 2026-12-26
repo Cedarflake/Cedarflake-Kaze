@@ -381,7 +381,9 @@ class IncomingReceiveWorkflow {
         return;
       }
       if (error == null) {
-        _deps.fileTransfer().setStatus(sessionId: event.sessionId, fileId: fileId, status: FileStatus.finished);
+        _deps.fileTransfer()
+          ..setStatus(sessionId: event.sessionId, fileId: fileId, status: FileStatus.finished)
+          ..setProgress(sessionId: event.sessionId, fileId: fileId, progress: 1);
         _owner.recordFileResult(event.sessionId, fileId: fileId, path: filePath, savedToGallery: event.savedToGallery, errorMessage: null);
 
         // Compatibility for synthetic/legacy events without the new receipt.
@@ -390,12 +392,6 @@ class IncomingReceiveWorkflow {
         _deps.fileTransfer().setStatus(sessionId: event.sessionId, fileId: fileId, status: FileStatus.failed);
         _owner.recordFileResult(event.sessionId, fileId: fileId, path: null, savedToGallery: false, errorMessage: error);
       }
-
-      _deps.fileTransfer().setProgress(
-        sessionId: receiveState.sessionId,
-        fileId: fileId,
-        progress: 1,
-      );
 
       final session = _owner.receiveSession;
       if (session == null || session.sessionId != event.sessionId) {
@@ -464,6 +460,7 @@ class IncomingReceiveWorkflow {
 
   /// An upload session ended on the Rust server.
   void onSessionEnd(HttpServerSessionEndEvent event) {
+    if (_retiredBatch(event.localBatchId)) return;
     final receiveSession = _owner.receiveSession;
     if (event.reason == ServerSessionEndReason.expired && _pendingPrepareId == event.sessionId) {
       // Expiry can occur before destination lookup even finishes, or while
@@ -497,7 +494,7 @@ class IncomingReceiveWorkflow {
       case ServerSessionEndReason.expired:
         _finishUnreportedFiles(receiveSession, 'Upload session expired while waiting for a file');
       case ServerSessionEndReason.cancelled:
-        _cancelBySender();
+        _cancelBySender(event.interruptedFileIds);
     }
   }
 
@@ -701,23 +698,26 @@ class IncomingReceiveWorkflow {
     _deps.fileTransfer().removeSession(sessionId);
   }
 
-  void _cancelBySender() {
+  void _cancelBySender([Set<String> interrupted = const {}]) {
     final receiveSession = _owner.receiveSession;
-    if (receiveSession == null) {
-      return;
-    }
+    if (receiveSession == null || receiveSession.status == SessionStatus.finished) return;
 
-    _deps.notifications().stop(receiveSession.sessionId);
+    final id = receiveSession.sessionId;
     final transfer = _deps.fileTransfer();
-    transfer.setStatuses(
-      sessionId: receiveSession.sessionId,
-      statuses: {
-        for (final file in receiveSession.files.values)
-          if (file.desiredName != null &&
-              const {FileStatus.queue, FileStatus.sending}.contains(transfer.getStatus(sessionId: receiveSession.sessionId, fileId: file.file.id)))
-            file.file.id: FileStatus.canceled,
-      },
-    );
+    final canceled = <String, FileStatus>{};
+    final clearErrorsFor = <String>{};
+    for (final file in receiveSession.files.values) {
+      if (file.desiredName == null) continue;
+      final fileId = file.file.id;
+      final status = transfer.getStatus(sessionId: id, fileId: fileId);
+      if (status == FileStatus.queue || status == FileStatus.sending || (status == FileStatus.failed && interrupted.contains(fileId))) {
+        canceled[fileId] = FileStatus.canceled;
+        if (file.errorMessage != null) clearErrorsFor.add(fileId);
+      }
+    }
+    if (canceled.isEmpty && receiveSession.status == SessionStatus.finishedWithErrors) return;
+    _deps.notifications().stop(id);
+    if (canceled.isNotEmpty) transfer.setStatuses(sessionId: id, statuses: canceled);
 
     if (receiveSession.status == SessionStatus.waiting) {
       // received cancel during accept/decline
@@ -725,6 +725,11 @@ class IncomingReceiveWorkflow {
       _deps.presentation().closeReceiveOptions(receiveSession.sessionId);
     }
 
-    _owner.finishReceive(receiveSession.sessionId, status: SessionStatus.canceledBySender, endTime: DateTime.now().millisecondsSinceEpoch);
+    _owner.finishReceive(
+      id,
+      status: SessionStatus.canceledBySender,
+      endTime: DateTime.now().millisecondsSinceEpoch,
+      clearErrorsFor: clearErrorsFor,
+    );
   }
 }

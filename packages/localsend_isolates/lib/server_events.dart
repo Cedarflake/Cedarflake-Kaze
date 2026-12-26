@@ -192,10 +192,16 @@ class HttpServerFileUploadResultEvent extends HttpServerEvent {
 class HttpServerSessionEndEvent extends HttpServerEvent {
   final String sessionId;
   final ServerSessionEndReason reason;
+  final String? localBatchId;
+
+  /// Uploads whose input closed early before the sender's cancel arrived.
+  final Set<String> interruptedFileIds;
 
   HttpServerSessionEndEvent({
     required this.sessionId,
     required this.reason,
+    this.localBatchId,
+    this.interruptedFileIds = const {},
   });
 }
 

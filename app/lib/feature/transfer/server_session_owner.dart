@@ -24,7 +24,7 @@ abstract interface class ReceiveSessionOwner {
     required bool savedToGallery,
     required String? errorMessage,
   });
-  void finishReceive(String sessionId, {required SessionStatus status, required int endTime});
+  void finishReceive(String sessionId, {required SessionStatus status, required int endTime, Set<String> clearErrorsFor = const {}});
   void finishUnreportedFiles(ReceiveSessionState session, Set<String> unfinished, String error, int endTime);
   void selectDestination(String sessionId, String directory);
   void selectGallery(String sessionId, bool saveToGallery);
@@ -117,8 +117,17 @@ class ServerSessionStateOwner implements ReceiveSessionOwner, WebDownloadOwner {
   );
 
   @override
-  void finishReceive(String sessionId, {required SessionStatus status, required int endTime}) =>
-      _updateReceive(sessionId, (session) => session.copyWith(status: status, endTime: endTime));
+  void finishReceive(String sessionId, {required SessionStatus status, required int endTime, Set<String> clearErrorsFor = const {}}) =>
+      _updateReceive(
+        sessionId,
+        (session) => session.copyWith(
+          status: status,
+          endTime: endTime,
+          files: clearErrorsFor.isEmpty
+              ? session.files
+              : session.files.map((id, file) => MapEntry(id, clearErrorsFor.contains(id) ? file.copyWith(errorMessage: null) : file)),
+        ),
+      );
 
   @override
   void finishUnreportedFiles(ReceiveSessionState session, Set<String> unfinished, String error, int endTime) {
