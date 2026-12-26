@@ -16,7 +16,7 @@
     "timeout": "Connection timed out",
     "timeoutHint": "Check the connection on both devices and try again.",
     "interrupted": "Transfer interrupted",
-    "interruptedHint": "Check the receiving device’s history. Reconnect and send only the missing files.",
+    "interruptedHint": "Check which files arrived. After reconnecting, the sender can resend the missing files.",
     "busy": "The last transfer is still ending",
     "busyHint": "Try again in a moment.",
     "expired": "Request expired",

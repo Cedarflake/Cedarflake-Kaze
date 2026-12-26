@@ -143,7 +143,7 @@ class Translations$failures$zh_TW extends Translations$failures$en {
   @override
   String get interrupted => '傳輸中斷';
   @override
-  String get interruptedHint => '請檢查接收紀錄，重新連線後再傳送缺少的檔案。';
+  String get interruptedHint => '請先確認已收到的檔案，重新連線後由傳送端補傳缺少的檔案。';
   @override
   String get busy => '上一次傳輸尚未結束';
   @override

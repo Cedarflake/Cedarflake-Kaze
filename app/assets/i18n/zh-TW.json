@@ -16,7 +16,7 @@
     "timeout": "連線逾時",
     "timeoutHint": "請檢查兩台裝置的網路連線後再試一次。",
     "interrupted": "傳輸中斷",
-    "interruptedHint": "請檢查接收紀錄，重新連線後再傳送缺少的檔案。",
+    "interruptedHint": "請先確認已收到的檔案，重新連線後由傳送端補傳缺少的檔案。",
     "busy": "上一次傳輸尚未結束",
     "busyHint": "請稍後再試。",
     "expired": "接收要求已過期",

@@ -133,8 +133,8 @@ class Translations$failures$en {
   /// en: 'Transfer interrupted'
   String get interrupted => 'Transfer interrupted';
 
-  /// en: 'Check the receiving device’s history. Reconnect and send only the missing files.'
-  String get interruptedHint => 'Check the receiving device’s history. Reconnect and send only the missing files.';
+  /// en: 'Check which files arrived. After reconnecting, the sender can resend the missing files.'
+  String get interruptedHint => 'Check which files arrived. After reconnecting, the sender can resend the missing files.';
 
   /// en: 'The last transfer is still ending'
   String get busy => 'The last transfer is still ending';

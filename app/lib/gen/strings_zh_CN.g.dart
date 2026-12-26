@@ -145,7 +145,7 @@ class Translations$failures$zh_CN extends Translations$failures$en {
   @override
   String get interrupted => '传输中断';
   @override
-  String get interruptedHint => '请检查接收记录，重新连接后再发送缺少的文件。';
+  String get interruptedHint => '请先核对已收到的文件，重新连接后由发送方补发缺少的文件。';
   @override
   String get busy => '上一次传输还未结束';
   @override

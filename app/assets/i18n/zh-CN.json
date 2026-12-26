@@ -16,7 +16,7 @@
     "timeout": "连接超时",
     "timeoutHint": "请检查两台设备的网络连接后重试。",
     "interrupted": "传输中断",
-    "interruptedHint": "请检查接收记录，重新连接后再发送缺少的文件。",
+    "interruptedHint": "请先核对已收到的文件，重新连接后由发送方补发缺少的文件。",
     "busy": "上一次传输还未结束",
     "busyHint": "请稍后再试。",
     "expired": "接收请求已过期",
