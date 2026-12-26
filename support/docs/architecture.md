@@ -220,8 +220,9 @@ Remote cancellation requires a matching peer and session.
 3. The [receive runtime](../../packages/core/src/http/server/v2/receive_session.rs)
    validates each attempt. The writer releases its target before publication.
    [Publication](../../packages/localsend_isolates/lib/src/task/server/storage/file_publisher.dart)
-   must acknowledge the actual saved result before HTTP success. History writes
-   have independent outcomes.
+   must acknowledge the actual saved result before HTTP success. A checksum
+   mismatch retains the target only while the token has attempts left. History
+   writes have independent outcomes.
 
 ### Browser and signaling
 
@@ -268,6 +269,10 @@ HTTPS sender sets `metadata.kazeClipboard` only for an entirely marked batch
 and an enabled peer. The receiver requires a matching authenticated client,
 local permission and a complete inline message or eligible file list. Ordinary
 messages, mixed selections and browser shares cannot write to the clipboard.
+Senders snapshot the sync decision before fan-out and recheck authorization
+after asynchronous work. Even an ordinary or mixed send revalidates clipboard
+files before the offer and before queuing accepted files. Android cache times
+are local checks only. The offer retains the original modification time.
 Pending writes recheck permission and coalesce to the most recent delivery.
 
 File sync accepts at most 64 safe leaf names and 128 MiB per batch. The receiver
@@ -284,7 +289,8 @@ bind the local batch, directory, file identity, size and change time. Expiry is
 loads receipts on startup and schedules the next deadline. Busy entries retry
 once after 30 minutes, then wait for a supported clipboard change event or next
 startup. History removal never deletes files. Expiry clears only the reference
-to a confirmed retired copy.
+to a confirmed retired copy. Startup can reclaim an empty reservation only
+with a matching signed directory identity and an exclusive publisher lease.
 
 ### Destinations and ownership
 
@@ -308,14 +314,19 @@ the actual fallback location.
   dead processes only. An interrupted write requires a durable writer contract
   and a size below the expected length, or an explicit failure after release.
   Unknown entries, changed identities, extra links, live leases and ambiguous
-  results are retained. Recovery never scans destination folders. Other volumes skip crash cleanup.
+  results are retained. Empty journals require matching directory, manifest
+  and lease identities before removal. Recovery never scans destination
+  folders. Other volumes skip crash cleanup.
 - **Android.** Android 10+ uses pending MediaStore rows for Downloads, photos and
   videos. A user-selected folder uses its document tree.
   [Document identity checks](../../app/android/app/src/main/kotlin/org/localsend/localsend_app/SafDocumentProof.kt)
-  precede destructive opens. Document IDs remain opaque.
+  precede destructive opens. Receipts use the verified provider name after
+  collision handling. Retries retain the same opaque document URI.
 - **CLI.** The receiver holds the exclusive destination handle through validation.
   Windows cleanup acts on that handle. Unix cleanup also checks the name against
-  the open file and refuses changed or multiply linked targets.
+  the open file and refuses changed or multiply linked targets. Local
+  cancellation releases the active slot and waits for started writers in the
+  bounded settlement queue before reporting the received count.
 
 ### History and settings
 
@@ -325,9 +336,10 @@ undelivered message stores the outcome without its body.
 A retry replaces the prior result in place only when its end time is newer.
 [History state](../../app/lib/provider/receive_history_provider.dart) serializes
 updates, retains 30 batches and counts up to 30 ungrouped legacy items separately.
-Batched writes have three attempts. Failed outgoing snapshots remain available
-for in-process retry. Dismissing a preview preserves history. Removing a record
-preserves its file.
+Batched writes have three attempts. The recorder retries pending outgoing
+snapshots on resume or after a successful outgoing write. Clearing history
+also retires pending generations. Dismissing a preview preserves history.
+Removing a record preserves its file.
 
 [PersistenceService](../../app/lib/service/persistence/persistence_service.dart)
 owns settings, serialization and migrations. Kaze profiles, identity, favorites,
