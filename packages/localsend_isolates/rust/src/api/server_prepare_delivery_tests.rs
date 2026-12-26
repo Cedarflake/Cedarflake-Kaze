@@ -20,7 +20,7 @@ async fn fixture() -> Fixture {
 async fn fixture_on_port(port: u16) -> Fixture {
     let (event_tx, event_rx) = mpsc::channel(1);
     let (stop_tx, stop_rx) = oneshot::channel();
-    let handle = localsend::http::server::start_with_port(
+    let handle = localsend::http::server::start_loopback(
         port,
         None,
         ClientInfo {

@@ -168,8 +168,9 @@ pub struct ServerHandle {
     /// The port the listeners are bound to.
     port: u16,
 
-    /// Whether the IPv6 wildcard listener could be bound.
+    /// Whether the IPv6 listener could be bound.
     ipv6_bound: bool,
+    loopback_only: bool,
 
     /// The task running the accept loops. Completes after a stop has been
     /// requested, the listeners have been dropped and all connections have
@@ -192,8 +193,11 @@ impl ServerHandle {
     /// Link-local IPv6 addresses are skipped: peers can only use them together
     /// with their own scope, which this device cannot know.
     ///
-    /// Empty when the interfaces cannot be enumerated.
+    /// Empty for a loopback-only listener or when interfaces cannot be enumerated.
     pub fn local_addresses(&self) -> Vec<SocketAddr> {
+        if self.loopback_only {
+            return Vec::new();
+        }
         let Ok(interfaces) = if_addrs::get_if_addrs() else {
             return Vec::new();
         };
@@ -249,18 +253,70 @@ pub async fn start_with_port(
     web_config: WebConfig,
     stop_rx: oneshot::Receiver<()>,
 ) -> anyhow::Result<ServerHandle> {
+    start_bound(
+        BindAddress::Network(port),
+        tls_config,
+        info,
+        internal_config,
+        v2_config,
+        web_config,
+        stop_rx,
+    )
+    .await
+}
+
+/// Run real HTTP and TLS exchanges without exposing a listener on the LAN.
+pub async fn start_loopback(
+    port: u16,
+    tls_config: Option<TlsConfig>,
+    info: ClientInfo,
+    internal_config: Option<InternalConfig>,
+    v2_config: Option<ServerConfigV2>,
+    web_config: WebConfig,
+    stop_rx: oneshot::Receiver<()>,
+) -> anyhow::Result<ServerHandle> {
+    start_bound(
+        BindAddress::Local(port),
+        tls_config,
+        info,
+        internal_config,
+        v2_config,
+        web_config,
+        stop_rx,
+    )
+    .await
+}
+
+enum BindAddress {
+    Network(u16),
+    Local(u16),
+}
+
+async fn start_bound(
+    bind: BindAddress,
+    tls_config: Option<TlsConfig>,
+    info: ClientInfo,
+    internal_config: Option<InternalConfig>,
+    v2_config: Option<ServerConfigV2>,
+    web_config: WebConfig,
+    stop_rx: oneshot::Receiver<()>,
+) -> anyhow::Result<ServerHandle> {
     // Installed before returning, so that a client built right after (which
     // skips the install when a provider exists) does not race the accept task.
     let _ = rustls::crypto::ring::default_provider().install_default();
 
-    let ipv4_socket_addr = SocketAddr::new(Ipv4Addr::UNSPECIFIED.into(), port);
+    let (v4, v6, port) = match bind {
+        BindAddress::Network(port) => (Ipv4Addr::UNSPECIFIED, Ipv6Addr::UNSPECIFIED, port),
+        BindAddress::Local(port) => (Ipv4Addr::LOCALHOST, Ipv6Addr::LOCALHOST, port),
+    };
+    let ipv4_socket_addr = SocketAddr::new(v4.into(), port);
     let info = Arc::new(Mutex::new(info));
     let state = AppState::new(info.clone(), internal_config, v2_config, web_config);
 
     let ipv4_listener = tokio::net::TcpListener::bind(ipv4_socket_addr).await?;
     // With port 0, the IPv6 listener must reuse the port the IPv4 listener got.
     let bound_port = ipv4_listener.local_addr()?.port();
-    let ipv6_socket_addr = SocketAddr::new(Ipv6Addr::UNSPECIFIED.into(), bound_port);
+    let ipv6_socket_addr = SocketAddr::new(v6.into(), bound_port);
     let ipv6_listener = match bind_ipv6_only(ipv6_socket_addr) {
         Ok(listener) => Some(listener),
         Err(err) => {
@@ -324,6 +380,7 @@ pub async fn start_with_port(
         v2: state.v2.clone(),
         port: bound_port,
         ipv6_bound,
+        loopback_only: v4.is_loopback(),
         task: Mutex::new(Some(task)),
     })
 }

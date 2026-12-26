@@ -123,6 +123,14 @@ cargo test -p server
 cargo check -p rust_lib_localsend_app -p kaze-cli
 ```
 
+For local Windows iterations, use the relevant loopback-only targets, for
+example `cargo test -p localsend --features full --lib --test connections
+--test v2_receive_deadlines --test v2_server`. Ordinary transfer fixtures use
+`start_loopback` on IPv4 and IPv6, without advertising LAN addresses. Use the
+full CI suite for multicast and interface discovery. Those tests open network
+listeners as separate executables and may prompt Windows Firewall. An installed
+app transfer on the LAN still needs its own connectivity check.
+
 Use rustfmt on affected handwritten Rust. Avoid reformatting generated bindings or unrelated
 upstream files. Check a reported failure at its owner before changing the assertion or scope.
 

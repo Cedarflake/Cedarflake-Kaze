@@ -1,7 +1,7 @@
 #![cfg(feature = "http")]
 //! How the server admits connections and which protocol they may speak.
 
-use localsend::http::server::start_with_port;
+use localsend::http::server::start_loopback;
 use localsend::http::server::web::WebConfig;
 use localsend::http::state::ClientInfo;
 use std::time::Duration;
@@ -18,7 +18,7 @@ async fn start_test_server() -> (u16, oneshot::Sender<()>) {
     let (stop_tx, stop_rx) = oneshot::channel::<()>();
 
     // Port 0 lets the OS pick a free port, avoiding collisions between tests.
-    let handle = start_with_port(
+    let handle = start_loopback(
         0,
         None,
         ClientInfo {
@@ -36,6 +36,7 @@ async fn start_test_server() -> (u16, oneshot::Sender<()>) {
     .await
     .expect("Failed to start server");
 
+    assert!(handle.local_addresses().is_empty());
     (handle.port(), stop_tx)
 }
 

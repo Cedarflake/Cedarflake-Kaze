@@ -5,7 +5,7 @@ use localsend::http::client::{ClientError, LsHttpClientV2};
 use localsend::http::server::v2::ServerEventV2;
 use localsend::http::server::web::WebDownloadConfig;
 use localsend::http::server::web::{WebConfig, WebDownloadEvent, WebMode, WebPages};
-use localsend::http::server::{start_with_port, ServerConfigV2};
+use localsend::http::server::{start_loopback, ServerConfigV2};
 use localsend::http::state::ClientInfo;
 use localsend::model::discovery::ProtocolType;
 use localsend::model::transfer::{FileContent, FileDto};
@@ -128,7 +128,7 @@ async fn start_test_server(
     };
 
     // Port 0 lets the OS pick a free port, avoiding collisions between tests.
-    let handle = start_with_port(
+    let handle = start_loopback(
         0,
         None, // plain HTTP
         ClientInfo {
@@ -301,7 +301,7 @@ async fn test_upload_page() {
     let (v2_event_tx, _v2_event_rx) = mpsc::channel::<ServerEventV2>(16);
     let (_stop_tx, stop_rx) = oneshot::channel::<()>();
 
-    let handle = start_with_port(
+    let handle = start_loopback(
         0,
         None, // plain HTTP
         ClientInfo {
@@ -357,7 +357,7 @@ async fn test_custom_web_pages() {
     let (v2_event_tx, _v2_event_rx) = mpsc::channel::<ServerEventV2>(16);
     let (_stop_tx, stop_rx) = oneshot::channel::<()>();
 
-    let handle = start_with_port(
+    let handle = start_loopback(
         0,
         None, // plain HTTP
         ClientInfo {

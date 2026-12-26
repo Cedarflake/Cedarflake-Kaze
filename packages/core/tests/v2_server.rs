@@ -9,7 +9,7 @@ use localsend::http::dto_v2::{PrepareUploadRequestDtoV2, RegisterDtoV2};
 use localsend::http::server::common::save::FileUploadTarget;
 use localsend::http::server::v2::{PrepareUploadDecisionV2, ServerEventV2, SessionEndReasonV2};
 use localsend::http::server::web::WebConfig;
-use localsend::http::server::{ServerConfigV2, ServerHandle, start_with_port};
+use localsend::http::server::{ServerConfigV2, ServerHandle, start_loopback};
 use localsend::http::state::ClientInfo;
 use localsend::model::discovery::ProtocolType;
 use localsend::model::transfer::{FileContent, FileDto, FileMetadata};
@@ -129,7 +129,7 @@ async fn start_test_server_with_verification(
     let (stop_tx, stop_rx) = oneshot::channel::<()>();
 
     // Port 0 lets the OS pick a free port, avoiding collisions between tests.
-    let handle = start_with_port(
+    let handle = start_loopback(
         0,
         None, // plain HTTP
         ClientInfo {
@@ -1290,7 +1290,7 @@ async fn test_prepare_upload_aborted_by_sender_disconnect() {
     });
 
     let (stop_tx, stop_rx) = oneshot::channel::<()>();
-    let handle = start_with_port(
+    let handle = start_loopback(
         0,
         None, // plain HTTP
         ClientInfo {
@@ -1393,7 +1393,7 @@ async fn test_prepare_upload_cancelled_by_session_less_cancel() {
     });
 
     let (stop_tx, stop_rx) = oneshot::channel::<()>();
-    let handle = start_with_port(
+    let handle = start_loopback(
         0,
         None, // plain HTTP
         ClientInfo {
@@ -1526,7 +1526,7 @@ async fn test_prepare_upload_aborted_by_sender_disconnect_tls() {
     });
 
     let (stop_tx, stop_rx) = oneshot::channel::<()>();
-    let handle = start_with_port(
+    let handle = start_loopback(
         0,
         Some(localsend::http::server::TlsConfig {
             cert: server_cert.pem(),
@@ -1651,7 +1651,7 @@ async fn test_prepare_upload_declined() {
 async fn test_prepare_upload_normalizes_file_names_to_nfc() {
     let (event_tx, mut event_rx) = mpsc::channel::<ServerEventV2>(16);
     let (_stop_tx, stop_rx) = oneshot::channel::<()>();
-    let handle = start_with_port(
+    let handle = start_loopback(
         0,
         None,
         ClientInfo {
@@ -1832,7 +1832,7 @@ impl PublicationTestServer {
     async fn start() -> Self {
         let (event_tx, events) = mpsc::channel(16);
         let (stop, stop_rx) = oneshot::channel();
-        let handle = start_with_port(
+        let handle = start_loopback(
             0,
             None,
             ClientInfo {
@@ -2227,7 +2227,7 @@ async fn test_prepare_protocol_rejects_noncanonical_and_duplicate_file_ids() {
 async fn test_empty_prepare_acceptance_requires_complete_bounded_text_preview() {
     let (event_tx, mut events) = mpsc::channel::<ServerEventV2>(16);
     let (_stop_tx, stop_rx) = oneshot::channel();
-    let handle = start_with_port(
+    let handle = start_loopback(
         0,
         None,
         ClientInfo {
@@ -2476,7 +2476,7 @@ async fn test_prepare_protocol_invalid_decision_is_not_empty_or_partial_success(
     let (event_tx, mut event_rx) = mpsc::channel::<ServerEventV2>(16);
     let (_stop_tx, stop_rx) = oneshot::channel::<()>();
     let (aborted_tx, mut aborted_rx) = mpsc::channel::<String>(8);
-    let handle = start_with_port(
+    let handle = start_loopback(
         0,
         None,
         ClientInfo {

@@ -1033,7 +1033,7 @@ mod tests {
             use localsend::crypto::cert::generate_self_signed;
             use localsend::http::server::web::WebConfig;
             use localsend::http::server::{
-                ReceivePhaseTimeouts, ServerConfigV2, TlsConfig, start_with_port,
+                ReceivePhaseTimeouts, ServerConfigV2, TlsConfig, start_loopback,
             };
             use localsend::http::state::ClientInfo;
             let sender = generate_self_signed().unwrap();
@@ -1049,7 +1049,7 @@ mod tests {
             );
             let (event_tx, events) = mpsc::channel(8);
             let (stop, stop_rx) = oneshot::channel();
-            let server = start_with_port(
+            let server = start_loopback(
                 0,
                 Some(TlsConfig {
                     cert: receiver.certificate_pem,

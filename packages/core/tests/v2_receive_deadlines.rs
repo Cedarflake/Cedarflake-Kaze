@@ -9,7 +9,7 @@ use localsend::http::server::common::save::FileUploadTarget;
 use localsend::http::server::v2::{PrepareUploadDecisionV2, ServerEventV2, SessionEndReasonV2};
 use localsend::http::server::web::WebConfig;
 use localsend::http::server::{
-    start_with_port, ReceivePhaseTimeouts, ServerConfigV2, ServerHandle, TlsConfig,
+    start_loopback, ReceivePhaseTimeouts, ServerConfigV2, ServerHandle, TlsConfig,
 };
 use localsend::http::state::ClientInfo;
 use localsend::model::discovery::ProtocolType;
@@ -43,7 +43,7 @@ async fn start(capacity: usize) -> Fixture {
     .unwrap();
     let (event_tx, events) = mpsc::channel(capacity);
     let (stop_tx, stop_rx) = oneshot::channel();
-    let handle = start_with_port(
+    let handle = start_loopback(
         0,
         Some(TlsConfig {
             cert: receiver.certificate_pem,

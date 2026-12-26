@@ -10,7 +10,7 @@ use localsend::http::dto_v2::{PrepareUploadRequestDtoV2, RegisterDtoV2};
 use localsend::http::server::common::save::FileUploadTarget;
 use localsend::http::server::v2::{PrepareUploadDecisionV2, ServerEventV2};
 use localsend::http::server::web::{WebConfig, WebMode};
-use localsend::http::server::{start_with_port, ServerConfigV2, TlsConfig};
+use localsend::http::server::{start_loopback, ServerConfigV2, TlsConfig};
 use localsend::http::state::ClientInfo;
 use localsend::model::discovery::ProtocolType;
 use localsend::model::transfer::FileDto;
@@ -121,7 +121,7 @@ async fn start_tls_server_with_web(identity: &Identity, web: WebConfig) -> TestS
     let (stop_tx, stop_rx) = oneshot::channel::<()>();
 
     // Port 0 lets the OS pick a free port, avoiding collisions between tests.
-    let handle = start_with_port(
+    let handle = start_loopback(
         0,
         Some(TlsConfig {
             cert: identity.cert.clone(),
@@ -587,7 +587,7 @@ async fn test_complete_inline_checksum_is_validated_before_any_prepare_event() {
     for verify_checksums in [true, false] {
         let (event_tx, mut events) = mpsc::channel::<ServerEventV2>(8);
         let (_stop, stop_rx) = oneshot::channel();
-        let handle = start_with_port(
+        let handle = start_loopback(
             0,
             Some(TlsConfig {
                 cert: receiver.cert.clone(),
