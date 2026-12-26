@@ -1,11 +1,13 @@
 // Modified by Cedarflake for Kaze: share device names and favorite actions with the desktop list.
 import 'package:localsend_app/gen/strings.g.dart';
 import 'package:localsend_app/pages/verify_page.dart';
+import 'package:localsend_app/provider/clipboard_provider.dart';
 import 'package:localsend_app/provider/favorites_provider.dart';
 import 'package:localsend_app/provider/transport_provider.dart';
 import 'package:localsend_app/util/favorites.dart';
 import 'package:localsend_app/util/system_date_time_formatter.dart';
 import 'package:localsend_app/util/ui/clipboard.dart';
+import 'package:localsend_app/util/ui/snackbar.dart';
 import 'package:localsend_app/util/ui/transfer_feedback.dart';
 import 'package:localsend_app/widget/big_button.dart';
 import 'package:localsend_app/widget/dialogs/favorite_delete_dialog.dart';
@@ -118,6 +120,8 @@ class _DeviceDetailsPageState extends State<DeviceDetailsPage> with Refena {
     final name = deviceLabel(device, nickname);
     final favoriteEntry = ref.watch(favoritesProvider).findDevice(device);
     final httpChannels = device.channels.whereType<HttpChannel>().toList();
+    final syncEnabled = ref.watch(clipboardPeersProvider.select((peers) => peers.contains(device.fingerprint)));
+    final canSync = device.https && device.fingerprint.trim().isNotEmpty;
     return Scaffold(
       appBar: AppBar(
         title: Text(t.deviceDetailsPage.title),
@@ -188,6 +192,21 @@ class _DeviceDetailsPageState extends State<DeviceDetailsPage> with Refena {
                   ],
                 ),
             ],
+          ),
+          const SizedBox(height: 8),
+          SwitchListTile(
+            key: const ValueKey('device_details.clipboard'),
+            shape: transferTileShape,
+            contentPadding: EdgeInsets.zero,
+            title: Text(t.deviceDetailsPage.clipboardSync),
+            subtitle: Text(canSync ? t.deviceDetailsPage.clipboardSyncHint : t.deviceDetailsPage.clipboardUnavailable),
+            value: syncEnabled,
+            onChanged: canSync || syncEnabled
+                ? (enabled) async {
+                    final saved = await ref.notifier(clipboardPeersProvider).setEnabled(device.fingerprint, enabled);
+                    if (!saved && context.mounted) context.showSnackBar(t.failures.clipboardWrite);
+                  }
+                : null,
           ),
           if (httpChannels.isNotEmpty) ...[
             const SizedBox(height: 24),

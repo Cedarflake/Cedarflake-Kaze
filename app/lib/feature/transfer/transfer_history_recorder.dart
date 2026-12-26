@@ -34,6 +34,7 @@ class ReceivedFileHistory {
       ReceiveHistoryEntry(
         id: event.fileId,
         batchId: receipt.localBatchId,
+        clipboardFile: receipt.clipboard != null,
         fileName: receipt.fileName,
         fileType: receipt.fileType,
         path: event.path,
@@ -118,6 +119,7 @@ class TransferHistoryRecorder {
           fileName: entry.fileName,
           fileType: entry.fileType,
           path: entry.path,
+          clipboardFile: entry.clipboardFile,
           savedToGallery: entry.savedToGallery,
           isMessage: entry.isMessage,
           fileSize: entry.fileSize,

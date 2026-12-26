@@ -32,6 +32,7 @@ internal object KazeEngineHost {
     val retainedShareHosts = linkedSetOf<MainActivity>()
     private val retiringEngines = linkedSetOf<FlutterEngine>()
     private val retirementWaiters = mutableListOf<Pair<FlutterEngine, MethodChannel.Result>>()
+    private var clipboard: KazeClipboard? = null
     private var safWorker: AndroidSafReceiver? = null
 
     fun safReceiver(context: Context): AndroidSafReceiver =
@@ -78,6 +79,7 @@ internal object KazeEngineHost {
             EventChannel(flutterEngine.dartExecutor.binaryMessenger, "$CHANNEL/shares")
                 .setStreamHandler(shares.handler(context))
             registerContentThumbnails(flutterEngine.dartExecutor.binaryMessenger, "$CHANNEL/thumbnails", context.contentResolver)
+            clipboard = KazeClipboard(context.applicationContext, flutterEngine.dartExecutor.binaryMessenger)
             registerDocumentReader(flutterEngine.dartExecutor.binaryMessenger, "$CHANNEL/documents", context)
             if (Build.VERSION.SDK_INT >= 29) {
                 registerMediaStore(flutterEngine.dartExecutor.binaryMessenger, "$CHANNEL/media", context.contentResolver, context.packageName)
@@ -96,6 +98,8 @@ internal object KazeEngineHost {
         engine = null
         safWorker?.retire()
         safWorker = null
+        clipboard?.close()
+        clipboard = null
         shares.close()
         shares = AndroidShares()
         owner = null

@@ -12,6 +12,7 @@ import 'package:localsend_app/model/state/send/sending_file.dart';
 import 'package:localsend_app/model/transfer_issue.dart';
 import 'package:localsend_app/model/transport/peer_transport.dart';
 import 'package:localsend_app/model/transport/upload_transport.dart';
+import 'package:localsend_app/provider/clipboard_provider.dart';
 import 'package:localsend_app/provider/device_info_provider.dart';
 import 'package:localsend_app/provider/file_transfer_provider.dart';
 import 'package:localsend_app/provider/http_provider.dart';
@@ -115,6 +116,9 @@ class SendNotifier extends Notifier<Map<String, SendSessionState>> {
     ValueChanged<String>? onSessionCreated,
     ValueChanged<String>? onDelivered,
   }) async {
+    if (files.any((item) => item.fromClipboard && item.path != null) && !await ref.notifier(clipboardPeersProvider).validate(files)) return;
+    if (disposed) return;
+    final clipboard = files.isNotEmpty && files.first.fromClipboard && ref.notifier(clipboardPeersProvider).sync.shouldMark(target, files);
     // Pinned to the device the user picked, so the request is not sent at all
     // if someone else answers on that address.
     final transport = ref.read(httpProvider);
@@ -146,8 +150,9 @@ class SendNotifier extends Notifier<Map<String, SendSessionState>> {
                 hash: null,
                 // calculated below
                 preview: files.length == 1 && file.fileType == FileType.text ? createMessagePreview(file.bytes) : null,
-                metadata: file.lastModified != null || file.lastAccessed != null
+                metadata: clipboard || file.lastModified != null || file.lastAccessed != null
                     ? FileMetadata(
+                        kazeClipboard: clipboard ? true : null,
                         lastModified: file.lastModified,
                         lastAccessed: file.lastAccessed,
                       )
@@ -297,6 +302,11 @@ class SendNotifier extends Notifier<Map<String, SendSessionState>> {
         do {
           invalidPin = false;
           try {
+            // An intervening hash calculation or PIN prompt may outlive consent.
+            if (clipboard && !ref.notifier(clipboardPeersProvider).sync.shouldMark(target, files)) {
+              cancelSession(sessionId);
+              return;
+            }
             response = await client.prepareUpload(
               offer: requestDto,
               pin: pin,

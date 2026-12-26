@@ -83,6 +83,13 @@ class ReceiveSessionStateMapper extends ClassMapperBase<ReceiveSessionState> {
     'saveToGallery',
     _$saveToGallery,
   );
+  static bool _$syncClipboard(ReceiveSessionState v) => v.syncClipboard;
+  static const Field<ReceiveSessionState, bool> _f$syncClipboard = Field(
+    'syncClipboard',
+    _$syncClipboard,
+    opt: true,
+    def: false,
+  );
   static Set<String> _$createdDirectories(ReceiveSessionState v) =>
       v.createdDirectories;
   static const Field<ReceiveSessionState, Set<String>> _f$createdDirectories =
@@ -102,6 +109,7 @@ class ReceiveSessionStateMapper extends ClassMapperBase<ReceiveSessionState> {
     #destinationDirectory: _f$destinationDirectory,
     #cacheDirectory: _f$cacheDirectory,
     #saveToGallery: _f$saveToGallery,
+    #syncClipboard: _f$syncClipboard,
     #createdDirectories: _f$createdDirectories,
   };
 
@@ -119,6 +127,7 @@ class ReceiveSessionStateMapper extends ClassMapperBase<ReceiveSessionState> {
       destinationDirectory: data.dec(_f$destinationDirectory),
       cacheDirectory: data.dec(_f$cacheDirectory),
       saveToGallery: data.dec(_f$saveToGallery),
+      syncClipboard: data.dec(_f$syncClipboard),
       createdDirectories: data.dec(_f$createdDirectories),
     );
   }
@@ -214,6 +223,7 @@ abstract class ReceiveSessionStateCopyWith<
     String? destinationDirectory,
     String? cacheDirectory,
     bool? saveToGallery,
+    bool? syncClipboard,
     Set<String>? createdDirectories,
   });
   ReceiveSessionStateCopyWith<$R2, $In, $Out2> $chain<$R2, $Out2>(
@@ -258,6 +268,7 @@ class _ReceiveSessionStateCopyWithImpl<$R, $Out>
     String? destinationDirectory,
     String? cacheDirectory,
     bool? saveToGallery,
+    bool? syncClipboard,
     Set<String>? createdDirectories,
   }) => $apply(
     FieldCopyWithData({
@@ -274,6 +285,7 @@ class _ReceiveSessionStateCopyWithImpl<$R, $Out>
         #destinationDirectory: destinationDirectory,
       if (cacheDirectory != null) #cacheDirectory: cacheDirectory,
       if (saveToGallery != null) #saveToGallery: saveToGallery,
+      if (syncClipboard != null) #syncClipboard: syncClipboard,
       if (createdDirectories != null) #createdDirectories: createdDirectories,
     }),
   );
@@ -294,6 +306,7 @@ class _ReceiveSessionStateCopyWithImpl<$R, $Out>
     ),
     cacheDirectory: data.get(#cacheDirectory, or: $value.cacheDirectory),
     saveToGallery: data.get(#saveToGallery, or: $value.saveToGallery),
+    syncClipboard: data.get(#syncClipboard, or: $value.syncClipboard),
     createdDirectories: data.get(
       #createdDirectories,
       or: $value.createdDirectories,

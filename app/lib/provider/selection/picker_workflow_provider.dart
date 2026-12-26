@@ -27,8 +27,10 @@ final selectionPickerWorkflowProvider = Provider(
     commitDirectory: (path, {required replace}) async {
       await ref.redux(selectedSendingFilesProvider).dispatchAsync(AddDirectoryAction(path, replace: replace));
     },
-    commitText: (text, {required replace}) => ref.redux(selectedSendingFilesProvider).dispatch(AddMessageAction(message: text, replace: replace)),
-    commitClipboardImage: (bytes, name, {required replace}) =>
-        ref.redux(selectedSendingFilesProvider).dispatch(AddBinaryAction(bytes: bytes, fileType: FileType.image, fileName: name, replace: replace)),
+    commitText: (text, {required replace, required fromClipboard}) =>
+        ref.redux(selectedSendingFilesProvider).dispatch(AddMessageAction(message: text, replace: replace, fromClipboard: fromClipboard)),
+    commitClipboardImage: (bytes, name, {required replace}) => ref
+        .redux(selectedSendingFilesProvider)
+        .dispatch(AddBinaryAction(fromClipboard: true, bytes: bytes, fileType: FileType.image, fileName: name, replace: replace)),
   ),
 );

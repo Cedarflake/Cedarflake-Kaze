@@ -6,6 +6,8 @@ import 'package:refena_flutter/refena_flutter.dart';
 /// binds a presentation implementation; test containers can bind a fake.
 /// Session owners retain all decisions and identity checks.
 abstract interface class TransferPresentation {
+  void showClipboardUnavailable();
+  void showMissingClipboardFile();
   void showReceiveDestinationError();
   void showReceiveConfirmationFailure();
   void showInvalidReceiveSelection();

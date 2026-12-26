@@ -5,10 +5,11 @@ import 'package:localsend_isolates/model/file_type.dart';
 
 const _textName = 'Kaze.txt';
 
-CrossFile messageFile(String message) {
+CrossFile messageFile(String message, {bool fromClipboard = false}) {
   final List<int> bytes = utf8.encode(message);
   return CrossFile(
     name: _textName,
+    fromClipboard: fromClipboard,
     fileType: FileType.text,
     size: bytes.length,
     thumbnail: null,

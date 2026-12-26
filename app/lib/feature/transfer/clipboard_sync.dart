@@ -1,0 +1,109 @@
+import 'dart:async';
+
+import 'package:localsend_app/model/clipboard_host.dart';
+import 'package:localsend_app/model/cross_file.dart';
+import 'package:localsend_app/model/received_content.dart';
+import 'package:localsend_app/util/message_preview.dart';
+import 'package:localsend_isolates/model/device.dart';
+import 'package:localsend_isolates/model/dto/file_dto.dart';
+import 'package:logging/logging.dart';
+
+final _log = Logger('ClipboardSync');
+
+enum ClipboardDelivery { copied, skipped, unavailable }
+
+/// Local opt-in is keyed by certificate identity. Neither a discovery alias
+/// nor an ordinary text/file request conveys clipboard authority.
+class ClipboardSync {
+  ClipboardSync({required this.host, required this.enabled});
+
+  final ClipboardHost host;
+  final bool Function(String fingerprint) enabled;
+  bool _disposed = false;
+  bool _writing = false;
+  ({String peer, Future<void> Function() write, Completer<ClipboardDelivery> result})? _next;
+
+  bool _allows(String? peer) => !_disposed && peer != null && peer.trim().isNotEmpty && enabled(peer);
+
+  bool shouldMark(Device device, List<CrossFile> items) =>
+      device.https && items.isNotEmpty && items.every((file) => file.fromClipboard) && _allows(device.fingerprint);
+
+  bool accepts(String? verifiedPeer, Iterable<FileDto> files) {
+    if (files.isEmpty || files.length > 64 || !files.every((f) => f.metadata?.kazeClipboard == true) || !_allows(verifiedPeer)) return false;
+    if (isMessageRequestOf(files)) return extractMessagePreview(files) != null;
+    if (!host.supportsFiles) return false;
+
+    var bytes = 0;
+    for (final file in files) {
+      final name = file.fileName;
+      if (file.preview != null ||
+          file.size < 0 ||
+          name.contains('/') ||
+          name.contains(r'\') ||
+          name.contains(':') ||
+          ReceivedContent.needsReview(name, file.fileType)) {
+        return false;
+      }
+      bytes += file.size;
+      if (bytes > 128 * 1024 * 1024) return false;
+    }
+    return true;
+  }
+
+  Future<Set<CrossFile>> missingFiles(Iterable<CrossFile> files) async {
+    final missing = Set<CrossFile>.identity();
+    for (final file in files) {
+      if (!file.fromClipboard || file.path == null) continue;
+      try {
+        if (!await host.stillReadable(file)) missing.add(file);
+      } catch (_) {
+        missing.add(file);
+      }
+    }
+    return missing;
+  }
+
+  Future<ClipboardDelivery> text(String peer, String value) => _submit(peer, () => host.writeText(value));
+
+  Future<ClipboardDelivery> files(String peer, List<String> paths) => _submit(peer, () => host.writeFiles(List.unmodifiable(paths)));
+
+  // The native clipboard is a single slot. Keep at most one pending write,
+  // and recheck permission after the previous write finishes.
+  Future<ClipboardDelivery> _submit(String peer, Future<void> Function() write) {
+    if (!_allows(peer)) return Future.value(ClipboardDelivery.skipped);
+    final result = Completer<ClipboardDelivery>();
+    _next?.result.complete(ClipboardDelivery.skipped);
+    _next = (peer: peer, write: write, result: result);
+    if (!_writing) unawaited(_drain());
+    return result.future;
+  }
+
+  Future<void> _drain() async {
+    _writing = true;
+    try {
+      while (_next != null) {
+        final action = _next!;
+        _next = null;
+        try {
+          if (!_allows(action.peer)) {
+            action.result.complete(ClipboardDelivery.skipped);
+            continue;
+          }
+          await action.write();
+          action.result.complete(ClipboardDelivery.copied);
+        } catch (e, st) {
+          _log.warning('Could not publish to the system clipboard', e, st);
+          action.result.complete(ClipboardDelivery.unavailable);
+        }
+      }
+    } finally {
+      _writing = false;
+    }
+  }
+
+  void dispose() {
+    _disposed = true;
+    _next?.result.complete(ClipboardDelivery.skipped);
+    _next = null;
+  }
+}

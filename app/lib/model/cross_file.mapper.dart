@@ -43,6 +43,13 @@ class CrossFileMapper extends ClassMapperBase<CrossFile> {
   static const Field<CrossFile, String> _f$path = Field('path', _$path);
   static List<int>? _$bytes(CrossFile v) => v.bytes;
   static const Field<CrossFile, List<int>> _f$bytes = Field('bytes', _$bytes);
+  static bool _$fromClipboard(CrossFile v) => v.fromClipboard;
+  static const Field<CrossFile, bool> _f$fromClipboard = Field(
+    'fromClipboard',
+    _$fromClipboard,
+    opt: true,
+    def: false,
+  );
   static String? _$lastModified(CrossFile v) => v.lastModified;
   static const Field<CrossFile, String> _f$lastModified = Field(
     'lastModified',
@@ -63,6 +70,7 @@ class CrossFileMapper extends ClassMapperBase<CrossFile> {
     #asset: _f$asset,
     #path: _f$path,
     #bytes: _f$bytes,
+    #fromClipboard: _f$fromClipboard,
     #lastModified: _f$lastModified,
     #lastAccessed: _f$lastAccessed,
   };
@@ -76,6 +84,7 @@ class CrossFileMapper extends ClassMapperBase<CrossFile> {
       asset: data.dec(_f$asset),
       path: data.dec(_f$path),
       bytes: data.dec(_f$bytes),
+      fromClipboard: data.dec(_f$fromClipboard),
       lastModified: data.dec(_f$lastModified),
       lastAccessed: data.dec(_f$lastAccessed),
     );
@@ -149,6 +158,7 @@ abstract class CrossFileCopyWith<$R, $In extends CrossFile, $Out>
     AssetEntity? asset,
     String? path,
     List<int>? bytes,
+    bool? fromClipboard,
     String? lastModified,
     String? lastAccessed,
   });
@@ -181,6 +191,7 @@ class _CrossFileCopyWithImpl<$R, $Out>
     Object? asset = $none,
     Object? path = $none,
     Object? bytes = $none,
+    bool? fromClipboard,
     Object? lastModified = $none,
     Object? lastAccessed = $none,
   }) => $apply(
@@ -192,6 +203,7 @@ class _CrossFileCopyWithImpl<$R, $Out>
       if (asset != $none) #asset: asset,
       if (path != $none) #path: path,
       if (bytes != $none) #bytes: bytes,
+      if (fromClipboard != null) #fromClipboard: fromClipboard,
       if (lastModified != $none) #lastModified: lastModified,
       if (lastAccessed != $none) #lastAccessed: lastAccessed,
     }),
@@ -205,6 +217,7 @@ class _CrossFileCopyWithImpl<$R, $Out>
     asset: data.get(#asset, or: $value.asset),
     path: data.get(#path, or: $value.path),
     bytes: data.get(#bytes, or: $value.bytes),
+    fromClipboard: data.get(#fromClipboard, or: $value.fromClipboard),
     lastModified: data.get(#lastModified, or: $value.lastModified),
     lastAccessed: data.get(#lastAccessed, or: $value.lastAccessed),
   );

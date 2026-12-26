@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
+import 'package:localsend_app/feature/transfer/clipboard_sync.dart';
 import 'package:localsend_app/feature/transfer/receive_prompt.dart';
 import 'package:localsend_app/feature/transfer/server_session_owner.dart';
 import 'package:localsend_app/feature/transfer/transfer_history_recorder.dart';
@@ -39,6 +40,8 @@ class IncomingReceiveDependencies {
     required this.isTv,
     required this.isFavorite,
     required this.nickname,
+    required this.clipboard,
+    required this.trackClipboard,
     required this.nextFolder,
     required this.beginBatch,
     required this.seedSelection,
@@ -58,6 +61,8 @@ class IncomingReceiveDependencies {
   final bool Function() isTv;
   final bool Function(String fingerprint) isFavorite;
   final String? Function(String? fingerprint) nickname;
+  final ClipboardSync Function() clipboard;
+  final void Function(ClipboardRetention receipt) trackClipboard;
   final NextReceiveFolder Function() nextFolder;
   final void Function(String sessionId, String localBatchId) beginBatch;
   final void Function(List<FileDto> files) seedSelection;
@@ -164,6 +169,12 @@ class IncomingReceiveWorkflow {
     // Anonymous requests can be accepted manually, but never inherit a
     // nickname, one-shot folder or automatic acceptance from a body claim.
     final senderFingerprint = event.senderFingerprint;
+    final localId = const Uuid().v4();
+    final syncClipboard =
+        !_owner.webUpload &&
+        files.isNotEmpty &&
+        files.values.first.metadata?.kazeClipboard == true &&
+        _deps.clipboard().accepts(senderFingerprint, files.values);
     final String? nextFolder;
     final String destinationDir;
     final String cacheDir;
@@ -177,12 +188,23 @@ class IncomingReceiveWorkflow {
       try {
         cacheDir = await resolveCacheDirectory();
         if (!_isPending(sessionId, epoch)) return;
-        nextFolder = _deps.nextFolder().forRequest(
-          sessionId: sessionId,
-          files: files.values,
-          senderFingerprint: senderFingerprint,
-        );
-        destinationDir = nextFolder ?? settings.destination ?? await resolveDestinationDirectory();
+        if (syncClipboard) {
+          nextFolder = null;
+          destinationDir = await _deps.clipboard().host.reserve(localId);
+          if (!_isPending(sessionId, epoch)) return;
+          if (!_deps.clipboard().accepts(senderFingerprint, files.values)) {
+            _pendingPrepareId = null;
+            _rejectPrepare(sessionId);
+            return;
+          }
+        } else {
+          nextFolder = _deps.nextFolder().forRequest(
+            sessionId: sessionId,
+            files: files.values,
+            senderFingerprint: senderFingerprint,
+          );
+          destinationDir = nextFolder ?? settings.destination ?? await resolveDestinationDirectory();
+        }
       } catch (error, stackTrace) {
         if (!_isPending(sessionId, epoch)) return;
         _pendingPrepareId = null;
@@ -200,7 +222,8 @@ class IncomingReceiveWorkflow {
     _owner.beginReceive(
       ReceiveSessionState(
         sessionId: sessionId,
-        attemptId: const Uuid().v4(),
+        attemptId: localId,
+        syncClipboard: syncClipboard,
         status: SessionStatus.waiting,
         sender: event.info.copyWith(fingerprint: senderFingerprint ?? ''),
         senderAlias: _deps.nickname(senderFingerprint) ?? event.info.alias,
@@ -219,7 +242,7 @@ class IncomingReceiveWorkflow {
         endTime: null,
         destinationDirectory: destinationDir,
         cacheDirectory: cacheDir,
-        saveToGallery: checkPlatformWithGallery() && settings.saveToGallery && files.values.every((f) => !f.fileName.contains('/')),
+        saveToGallery: !syncClipboard && checkPlatformWithGallery() && settings.saveToGallery && files.values.every((f) => !f.fileName.contains('/')),
         createdDirectories: {},
       ),
     );
@@ -235,7 +258,10 @@ class IncomingReceiveWorkflow {
 
     final canAutoAccept =
         _owner.receiveSession?.isMessageRequest == false &&
-        (settings.quickSave || (settings.quickSaveFromFavorites && senderFavorite) || (_owner.webUpload && settings.receiveViaLinkAutoAccept)) &&
+        (syncClipboard ||
+            settings.quickSave ||
+            (settings.quickSaveFromFavorites && senderFavorite) ||
+            (_owner.webUpload && settings.receiveViaLinkAutoAccept)) &&
         !files.values.any((file) => ReceivedContent.needsReview(file.fileName, file.fileType));
 
     if (canAutoAccept) {
@@ -308,7 +334,9 @@ class IncomingReceiveWorkflow {
     // earlier: an aborted/stale acceptance or lost response has no transfer.
     // Choosing another folder since prepare resets that provider's pending ID.
     if (event.localBatchId case final localBatchId?) {
-      _deps.nextFolder().consumeForRequest(sessionId: receiveState.sessionId, directory: receiveState.destinationDirectory);
+      if (!receiveState.syncClipboard) {
+        _deps.nextFolder().consumeForRequest(sessionId: receiveState.sessionId, directory: receiveState.destinationDirectory);
+      }
       _deps.beginBatch(event.sessionId, localBatchId);
     }
 
@@ -348,6 +376,8 @@ class IncomingReceiveWorkflow {
   /// A file has been received completely (or failed) by the server isolate.
   Future<void> onFileUploadResult(HttpServerFileUploadResultEvent event) async {
     var history = ReceivedFileHistory.fromReceipt(event);
+    final retained = event.receipt?.clipboard;
+    if (history != null && retained != null) _deps.trackClipboard(retained);
     if (_retiredBatch(event.localBatchId)) {
       if (history != null) await _deps.history().recordRetiredPublication(history);
       return;
@@ -424,7 +454,9 @@ class IncomingReceiveWorkflow {
         }
         final terminal = _owner.receiveSession;
         final completionEpoch = _viewEpoch;
-        if (quickSave && terminal != null) {
+        if (!hasError && terminal != null && terminal.syncClipboard) {
+          unawaited(_deliverClipboardFiles(terminal));
+        } else if (quickSave && terminal != null) {
           // Only the same terminal generation can close its own route after
           // the response. Another receive may reuse the session ID meanwhile.
           Future.delayed(Duration.zero, () {
@@ -457,8 +489,26 @@ class IncomingReceiveWorkflow {
     }
   }
 
+  Future<void> _deliverClipboardFiles(ReceiveSessionState session) async {
+    final paths = session.files.values.map((file) => file.path).whereType<String>().toList();
+    if (paths.isEmpty || paths.length != session.files.length) return;
+    final result = await _deps.clipboard().files(session.sender.fingerprint, paths);
+    if (!identical(_owner.receiveSession, session)) return;
+    if (result == ClipboardDelivery.unavailable) _presentation.showClipboardUnavailable();
+    if (result == ClipboardDelivery.copied) closeSession(session.sessionId);
+  }
+
   Future<void> _showDeliveredMessage(ReceiveSessionState session) async {
     final epoch = _viewEpoch;
+    if (session.syncClipboard) {
+      final result = await _deps.clipboard().text(session.sender.fingerprint, session.message!);
+      if (_viewEpoch != epoch || !identical(_owner.receiveSession, session)) return;
+      if (result == ClipboardDelivery.copied) {
+        closeSession(session.sessionId);
+        return;
+      }
+      if (result == ClipboardDelivery.unavailable) _presentation.showClipboardUnavailable();
+    }
     if (checkPlatformHasTray()) await _deps.revealWindow();
     if (_viewEpoch != epoch || !identical(_owner.receiveSession, session)) return;
     final prompt = _deps.buildPrompt(session.sessionId, session.message, () => _inWorkspace, () => _viewEpoch == epoch, null);
@@ -590,7 +640,7 @@ class IncomingReceiveWorkflow {
     // Only legacy shared paths require the storage permission. MediaStore owns
     // new rows and document trees already carry the user's write grant.
     final androidSdkInt = _deps.androidSdkInt();
-    if (checkPlatform([TargetPlatform.android]) && androidSdkInt != null && androidSdkInt < 29) {
+    if (!session.syncClipboard && checkPlatform([TargetPlatform.android]) && androidSdkInt != null && androidSdkInt < 29) {
       try {
         final result = await requestLegacyStoragePermission();
         _logger.info('storage permission: $result');
@@ -641,6 +691,7 @@ class IncomingReceiveWorkflow {
       localBatchId: session.batchId,
       senderAlias: session.senderAlias,
       inlineMessage: session.message,
+      clipboardFiles: session.syncClipboard && session.message == null,
       fileNameMap: fileNameMap,
       destinationDirectory: session.destinationDirectory,
       cacheDirectory: session.cacheDirectory,

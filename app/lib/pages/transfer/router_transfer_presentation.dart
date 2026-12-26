@@ -32,6 +32,16 @@ class RouterTransferPresentation implements TransferPresentation {
   RouterTransferPresentation(this._ref);
 
   @override
+  void showClipboardUnavailable() {
+    Routerino.navigatorKey.currentContext?.showSnackBar('${t.failures.clipboardWrite} · ${t.failures.clipboardWriteHint}');
+  }
+
+  @override
+  void showMissingClipboardFile() {
+    Routerino.navigatorKey.currentContext?.showSnackBar(t.failures.clipboardMissing);
+  }
+
+  @override
   void showReceiveDestinationError() {
     Routerino.navigatorKey.currentContext?.showSnackBar(t.failures.destination);
   }

@@ -6,6 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:localsend_app/feature/transfer/receive_prompt.dart';
 import 'package:localsend_app/feature/transfer/server_session_owner.dart';
 import 'package:localsend_app/feature/transfer/transfer_presentation.dart';
+import 'package:localsend_app/model/clipboard_host.dart';
 import 'package:localsend_app/model/persistence/receive_history_entry.dart';
 import 'package:localsend_app/model/state/server/receive_session_state.dart';
 import 'package:localsend_app/model/state/server/receiving_file.dart';
@@ -15,6 +16,7 @@ import 'package:localsend_app/model/transfer_notifications.dart';
 import 'package:localsend_app/model/transport/peer_transport.dart';
 import 'package:localsend_app/model/transport/server_transport.dart';
 import 'package:localsend_app/model/transport/worker_configuration.dart';
+import 'package:localsend_app/provider/clipboard_provider.dart';
 import 'package:localsend_app/provider/device_info_provider.dart';
 import 'package:localsend_app/provider/file_transfer_provider.dart';
 import 'package:localsend_app/provider/http_provider.dart';
@@ -42,6 +44,18 @@ import 'package:mockito/mockito.dart';
 import 'package:refena_flutter/refena_flutter.dart';
 
 import '../../mocks.mocks.dart';
+
+class _Clipboard extends Fake implements ClipboardHost {
+  final writes = <Object>[];
+  @override
+  bool get supportsFiles => true;
+  @override
+  Future<String> reserve(String localBatchId) async => '/managed/$localBatchId';
+  @override
+  Future<void> writeText(String text) async => writes.add(text);
+  @override
+  Future<void> writeFiles(List<String> paths) async => writes.add(paths);
+}
 
 class _PrepareDecisions extends Fake implements ServerTransport {
   final rejected = <String>[];
@@ -122,6 +136,8 @@ class _RecordingPresentation extends Fake implements TransferPresentation {
 
   @override
   void showReceiveCompletion(ReceiveCompletion completion) => completions.add(completion);
+  @override
+  void showQuickReceiveProgress(String sessionId) => progress.add(sessionId);
   @override
   void showAcceptedReceiveProgress(String sessionId, {required bool inWorkspace}) => progress.add(sessionId);
   @override
@@ -588,6 +604,110 @@ void main() {
       expect(state?.session, isNull);
     });
   }
+
+  test('clipboard completion tracks original batch, does not consume next folder or write a partial list', () async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.android;
+    final host = _Clipboard();
+    final persistence = MockPersistenceService();
+    when(persistence.isSaveToHistory()).thenReturn(true);
+    when(persistence.getClipboardPeers()).thenReturn({'known'});
+    final presentation = _RecordingPresentation();
+    final observer = _DecisionObserver();
+    final ref = RefenaContainer(
+      observers: [observer],
+      overrides: [
+        clipboardHostProvider.overrideWithValue(host),
+        persistenceProvider.overrideWithValue(persistence),
+        transferPresentationProvider.overrideWithValue(presentation),
+        transferNotificationsProvider.overrideWithValue(_ExactNotices()),
+        tvProvider.overrideWithValue(false),
+        settingsProvider.overrideWithNotifier((_) => _TestSettings(persistence, autoAccept: false)),
+        deviceInfoProvider.overrideWithBuilder((_) => DeviceInfoResult(deviceType: DeviceType.mobile, deviceModel: 'test', androidSdkInt: 33)),
+        parentIsolateProvider.overrideWithReducer(
+          notifier: (_) => IsolateController(initialState: ParentIsolateState.initial(_Sync())),
+          reducer: {IsolateHttpServerPrepareUploadDecisionAction: null},
+        ),
+      ],
+    );
+    addTearDown(ref.disposeContainer);
+    ServerState? state = const ServerState(alias: 'Kaze', port: 53317, https: true, session: null, web: null);
+    final workflow = bindIncomingReceiveWorkflow(
+      ref,
+      owner: ServerSessionStateOwner(readState: () => state, writeState: (v) => state = v),
+      resolveCacheDirectory: () async => '/cache',
+      resolveDestinationDirectory: () async => throw StateError('Unexpected ordinary destination'),
+    );
+    final next = await ref.notifier(nextReceiveFolderProvider).choose(Directory.current.path);
+    const metadata = FileMetadata(lastModified: null, lastAccessed: null, kazeClipboard: true);
+    HttpServerPrepareUploadEvent offer(Map<String, FileDto> files) => HttpServerPrepareUploadEvent(
+      sessionId: 'same',
+      info: Device.empty.copyWith(alias: 'Sender', fingerprint: 'body', https: true),
+      ip: '127.0.0.1',
+      senderFingerprint: 'known',
+      files: files,
+    );
+    await workflow.onPrepareUpload(
+      offer({
+        'm': const FileDto(id: 'm', fileName: 'note.txt', size: 4, fileType: FileType.text, hash: null, preview: 'text', metadata: metadata),
+      }),
+    );
+    final inline = observer.decisions.single.config!;
+    expect(host.writes, isEmpty);
+    workflow.onSessionEnd(
+      HttpServerSessionEndEvent(
+        sessionId: 'same',
+        localBatchId: inline.localBatchId,
+        reason: ServerSessionEndReason.finished,
+        inlineReceipt: (message: 'text', senderAlias: 'Sender'),
+      ),
+    );
+    await Future<void>.delayed(Duration.zero);
+    expect(host.writes, ['text']);
+    expect(presentation.prompts, isEmpty);
+
+    final files = {
+      for (final id in ['a', 'b'])
+        id: FileDto(id: id, fileName: '$id.pdf', size: 23, fileType: FileType.other, hash: null, preview: null, metadata: metadata),
+    };
+    await workflow.onPrepareUpload(offer(files));
+    final cfg = observer.decisions.last.config!;
+    expect(cfg.clipboardFiles, isTrue);
+    expect(cfg.saveToGallery, isFalse);
+    expect(cfg.destinationDirectory, '/managed/${cfg.localBatchId}');
+    final paths = [for (final file in files.values) '${cfg.destinationDirectory}/${file.fileName}'];
+    for (final file in files.values.toList().reversed) {
+      workflow.onFileUpload(HttpServerFileUploadEvent(sessionId: 'same', fileId: file.id, file: file, localBatchId: cfg.localBatchId));
+      final path = '${cfg.destinationDirectory}/${file.fileName}';
+      await workflow.onFileUploadResult(
+        HttpServerFileUploadResultEvent(
+          sessionId: 'same',
+          fileId: file.id,
+          path: path,
+          savedToGallery: false,
+          error: null,
+          receipt: HttpServerPublicationReceipt(
+            localBatchId: cfg.localBatchId,
+            senderAlias: 'Sender',
+            fileName: file.fileName,
+            fileSize: file.size,
+            fileType: file.fileType,
+            timestamp: DateTime.now(),
+            clipboard: (id: file.id, path: path, expiresAt: DateTime.now().add(const Duration(hours: 24))),
+          ),
+        ),
+      );
+      if (file.id == 'b') expect(host.writes, ['text']);
+    }
+    expect(host.writes, ['text', paths]);
+    expect(ref.read(nextReceiveFolderProvider), next);
+    await ref.redux(receiveHistoryProvider).dispatchAsync(ExpireClipboardFilesAction({paths.first}));
+    final history = ref.read(receiveHistoryProvider);
+    expect(history, hasLength(3));
+    expect(history.singleWhere((e) => e.id == 'a').path, isNull);
+    expect(history.singleWhere((e) => e.id == 'b').path, paths.last);
+    expect(ref.read(currentReceiveBatchProvider).singleWhere((e) => e.id == 'a').path, isNull);
+    expect(history.where((e) => e.clipboardFile && e.received), hasLength(2));
+  });
 
   for (final (label, mime, size, preview, expectedType, expectedMessage) in <(String, String, int, String, FileType, String?)>[
     ('legacy complete', 'text', 6, '你好', FileType.text, '你好'),

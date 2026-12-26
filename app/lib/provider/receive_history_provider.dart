@@ -47,6 +47,10 @@ class CurrentReceiveBatch extends Notifier<List<ReceiveHistoryEntry>> {
     state = [entry, ...previous.where((item) => item.id != entry.id).take(_maxPreviewEntries - 1)];
   }
 
+  void expireClipboard(Set<String> paths) {
+    if (state.any((e) => e.clipboardFile && paths.contains(e.path))) state = _expireClipboard(state, paths);
+  }
+
   void remove(ReceiveHistoryEntry entry) => state = state.where((e) => e.batchId != entry.batchId || e.id != entry.id).toList();
 
   void clear() {
@@ -207,6 +211,7 @@ class AddHistoryEntryAction extends HistoryUpdate {
   final String fileName;
   final FileType fileType;
   final String? path;
+  final bool clipboardFile;
   final bool savedToGallery;
   final bool isMessage;
   final int fileSize;
@@ -214,6 +219,7 @@ class AddHistoryEntryAction extends HistoryUpdate {
   final DateTime timestamp;
 
   AddHistoryEntryAction({
+    this.clipboardFile = false,
     this.sessionId,
     this.localBatchId,
     required this.entryId,
@@ -241,6 +247,7 @@ class AddHistoryEntryAction extends HistoryUpdate {
       fileType: fileType,
       path: path,
       savedToGallery: savedToGallery,
+      clipboardFile: clipboardFile,
       isMessage: isMessage,
       fileSize: fileSize,
       senderAlias: senderAlias,
@@ -399,6 +406,25 @@ class AddOutgoingHistoryBatchAction extends HistoryUpdate {
       }
     }
     return state;
+  }
+}
+
+List<ReceiveHistoryEntry> _expireClipboard(List<ReceiveHistoryEntry> history, Set<String> paths) => [
+  for (final entry in history) entry.clipboardFile && paths.contains(entry.path) ? entry.copyWith(path: null) : entry,
+];
+
+/// Expiry changes availability only. Keep the original batch and outcome.
+class ExpireClipboardFilesAction extends HistoryUpdate {
+  final Set<String> paths;
+  ExpireClipboardFilesAction(this.paths);
+
+  @override
+  Future<List<ReceiveHistoryEntry>> reduce() async {
+    notifier._batch?.expireClipboard(paths);
+    if (!state.any((e) => e.clipboardFile && paths.contains(e.path))) return state;
+    final updated = _expireClipboard(state, paths);
+    await notifier._persistence.setReceiveHistory(updated);
+    return updated;
   }
 }
 

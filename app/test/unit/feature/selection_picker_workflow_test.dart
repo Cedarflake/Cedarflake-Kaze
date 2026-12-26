@@ -189,7 +189,7 @@ class _Fixture {
       commitDirectory: (path, {required replace}) async {
         calls.add(('commit-directory', path, replace));
       },
-      commitText: (text, {required replace}) => calls.add(('commit-text', text, replace)),
+      commitText: (text, {required replace, required fromClipboard}) => calls.add(('commit-text', text, replace, fromClipboard)),
       commitClipboardImage: (bytes, name, {required replace}) => calls.add(('commit-image', bytes, name, replace)),
     );
   }
@@ -335,11 +335,11 @@ void main() {
     expect(f.calls, [('media', PickerMediaKind.video), ('commit-files', false), 'read:video']);
     f.ui.message = 'message';
     await f.pick(PickerSourceKind.text);
-    expect(f.calls.last, ('commit-text', 'message', false));
+    expect(f.calls.last, ('commit-text', 'message', false, false));
     f.desktop = true;
     f.host.clipboard = const PickedClipboardText('clip');
     await f.pick(PickerSourceKind.clipboard);
-    expect(f.calls.last, ('commit-text', 'clip', true));
+    expect(f.calls.last, ('commit-text', 'clip', true, true));
     final bytes = Uint8List.fromList([1, 2]);
     f.host.clipboard = PickedClipboardImage(bytes, 'image.png');
     await f.pick(PickerSourceKind.clipboard);

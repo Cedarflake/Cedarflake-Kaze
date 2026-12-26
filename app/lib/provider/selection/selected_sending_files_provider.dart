@@ -59,7 +59,10 @@ class AddMessageAction extends ReduxAction<SelectedSendingFilesNotifier, List<Cr
   final int? index;
   final bool replace;
 
+  final bool fromClipboard;
+
   AddMessageAction({
+    this.fromClipboard = false,
     this.replace = false,
     required this.message,
     this.index,
@@ -67,7 +70,7 @@ class AddMessageAction extends ReduxAction<SelectedSendingFilesNotifier, List<Cr
 
   @override
   List<CrossFile> reduce() {
-    final file = messageFile(message);
+    final file = messageFile(message, fromClipboard: fromClipboard);
     if (replace) return notifier.commit([file], replace: true);
     final result = List<CrossFile>.unmodifiable([...state]..insert(index ?? state.length, file));
     notifier._workspace.updateDraft(result);
@@ -102,7 +105,10 @@ class AddBinaryAction extends ReduxAction<SelectedSendingFilesNotifier, List<Cro
 
   final bool replace;
 
+  final bool fromClipboard;
+
   AddBinaryAction({
+    this.fromClipboard = false,
     this.replace = false,
     required this.bytes,
     required this.fileType,
@@ -113,6 +119,7 @@ class AddBinaryAction extends ReduxAction<SelectedSendingFilesNotifier, List<Cro
   List<CrossFile> reduce() {
     final file = CrossFile(
       name: fileName,
+      fromClipboard: fromClipboard,
       fileType: fileType,
       size: bytes.length,
       thumbnail: fileType == FileType.image ? bytes : null,
@@ -163,6 +170,21 @@ class AddDirectoryAction extends AsyncReduxAction<SelectedSendingFilesNotifier, 
   Future<List<CrossFile>> reduce() async {
     final files = await notifier._source.readDirectory(directoryPath);
     return notifier.commit(files, replace: replace);
+  }
+}
+
+/// A newer selection can contain a replacement with the same name and size.
+class RemoveStaleClipboardFiles extends ReduxAction<SelectedSendingFilesNotifier, List<CrossFile>> {
+  final Set<CrossFile> missing;
+  RemoveStaleClipboardFiles(this.missing);
+
+  @override
+  List<CrossFile> reduce() {
+    final kept = state.where((file) => !file.fromClipboard || !missing.contains(file)).toList();
+    if (kept.length == state.length) return state;
+    final result = List<CrossFile>.unmodifiable(kept);
+    notifier._workspace.updateDraft(result);
+    return result;
   }
 }
 

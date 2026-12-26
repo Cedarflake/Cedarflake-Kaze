@@ -14,6 +14,7 @@ import 'package:localsend_app/model/state/server/server_state.dart';
 import 'package:localsend_app/model/state/server/web_share_state.dart';
 import 'package:localsend_app/model/transport/server_transport.dart';
 import 'package:localsend_app/provider/app_arguments_provider.dart';
+import 'package:localsend_app/provider/clipboard_provider.dart';
 import 'package:localsend_app/provider/device_info_provider.dart';
 import 'package:localsend_app/provider/favorites_provider.dart';
 import 'package:localsend_app/provider/file_transfer_provider.dart';
@@ -567,6 +568,8 @@ IncomingReceiveWorkflow bindIncomingReceiveWorkflow(
     isTv: () => ref.read(tvProvider),
     isFavorite: (fingerprint) => ref.read(favoritesProvider).any((e) => e.fingerprint == fingerprint),
     nickname: (fingerprint) => ref.read(deviceNicknamesProvider)[fingerprint],
+    clipboard: () => ref.notifier(clipboardPeersProvider).sync,
+    trackClipboard: (receipt) => ref.notifier(clipboardPeersProvider).track(receipt),
     nextFolder: () => ref.notifier(nextReceiveFolderProvider),
     beginBatch: (sessionId, localBatchId) => ref.notifier(currentReceiveBatchProvider).beginSession(sessionId: sessionId, localBatchId: localBatchId),
     seedSelection: (files) => ref.notifier(selectedReceivingFilesProvider).setFiles(files),

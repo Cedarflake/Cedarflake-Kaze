@@ -1,0 +1,152 @@
+import 'dart:async';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:localsend_app/feature/transfer/clipboard_retention.dart';
+import 'package:localsend_app/feature/transfer/clipboard_sync.dart';
+import 'package:localsend_app/model/clipboard_host.dart';
+import 'package:localsend_app/model/cross_file.dart';
+import 'package:localsend_app/model/cross_file_message.dart';
+import 'package:localsend_isolates/model/device.dart';
+import 'package:localsend_isolates/model/dto/file_dto.dart';
+import 'package:localsend_isolates/model/file_type.dart';
+
+class _Host extends Fake implements ClipboardHost {
+  final first = Completer<void>();
+  final calls = <String>[];
+  @override
+  bool get supportsFiles => true;
+  @override
+  Future<void> writeText(String text) async {
+    calls.add(text);
+    if (calls.length == 1) await first.future;
+  }
+
+  @override
+  Future<bool> stillReadable(CrossFile file) async => false;
+}
+
+void main() {
+  test('only explicit clipboard batches to authorized peers qualify, and the receiver checks the verified transport', () async {
+    final host = _Host();
+    final sync = ClipboardSync(host: host, enabled: (peer) => peer == 'known');
+    final device = Device.empty.copyWith(https: true, fingerprint: 'known');
+    const path = r'C:\user\document.pdf';
+    final picked = messageFile(path, fromClipboard: true);
+    final typed = messageFile(path);
+    expect(sync.shouldMark(device, [picked]), isTrue);
+    expect(sync.shouldMark(device.copyWith(fingerprint: 'other'), [picked]), isFalse);
+    expect(sync.shouldMark(device.copyWith(https: false), [picked]), isFalse);
+    expect(sync.shouldMark(device, [picked, typed]), isFalse);
+    final old = picked.copyWith(path: path, bytes: null);
+    final replacement = old.copyWith();
+    final stale = await sync.missingFiles([old, picked, typed]);
+    expect(stale.single, same(old));
+    expect(stale.contains(replacement), isFalse);
+
+    FileDto item(String name, {bool marked = true, int size = 1}) => FileDto(
+      id: name,
+      fileName: name,
+      size: size,
+      fileType: FileType.other,
+      hash: null,
+      preview: null,
+      metadata: marked ? const FileMetadata(lastModified: null, lastAccessed: null, kazeClipboard: true) : null,
+    );
+    final file = item('receipt.pdf');
+    expect(sync.accepts('known', [file]), isTrue);
+    expect(sync.accepts(null, [file]), isFalse);
+    expect(sync.accepts('other', [file]), isFalse);
+    for (final other in [item('file.txt', marked: false), item('app.exe'), item('folder/file.txt'), item('huge.bin', size: 1 << 30)]) {
+      expect(sync.accepts('known', [file, other]), isFalse);
+    }
+    expect(host.calls, isEmpty);
+  });
+
+  test('busy clipboard coalesces writes and rechecks revocation without replay', () async {
+    final host = _Host();
+    final peers = {'one', 'two'};
+    final sync = ClipboardSync(host: host, enabled: peers.contains);
+    final first = sync.text('one', 'A');
+    final old = sync.text('one', 'B');
+    final pending = sync.text('two', 'C');
+    peers.remove('two');
+    host.first.complete();
+    expect(await first, ClipboardDelivery.copied);
+    expect(await old, ClipboardDelivery.skipped);
+    expect(await pending, ClipboardDelivery.skipped);
+    expect(host.calls, ['A']);
+    expect(await sync.text('one', 'D'), ClipboardDelivery.copied);
+    expect(host.calls, ['A', 'D']);
+    sync.dispose();
+    expect(await sync.text('one', 'E'), ClipboardDelivery.skipped);
+  });
+
+  testWidgets('expiry is single-flight and parks busy copies after one retry until a change', (tester) async {
+    final now = tester.binding.clock.now;
+    final first = (id: 'busy', path: '/cache/first', expiresAt: now().add(const Duration(hours: 24)));
+    final second = (id: 'new', path: '/cache/second', expiresAt: now().add(const Duration(hours: 25)));
+    final changes = StreamController<void>.broadcast();
+    final busy = Completer<Set<String>>();
+    final calls = <List<String>>[];
+    final deleted = <String>{};
+    var loads = 0;
+    final queue = ClipboardRetentionQueue(
+      now: now,
+      restore: () async {
+        loads++;
+        return [first];
+      },
+      changes: () => changes.stream,
+      expire: (items) async {
+        calls.add([for (final item in items) item.id]);
+        if (calls.length == 1) return busy.future;
+        return {
+          for (final item in items)
+            if (item.id != 'busy' || calls.length == 4) item.id,
+        };
+      },
+      onRemoved: (paths) async => deleted.addAll(paths),
+    );
+    addTearDown(queue.dispose);
+    addTearDown(changes.close);
+    await queue.start();
+    await queue.start();
+    expect(loads, 1);
+    await tester.pump(const Duration(hours: 23, minutes: 59, seconds: 59));
+    expect(calls, isEmpty);
+    await tester.pump(const Duration(seconds: 1));
+    queue.track(second);
+    await tester.pump(const Duration(minutes: 12));
+    expect(calls, [
+      ['busy'],
+    ]);
+    busy.complete({});
+    await tester.pump();
+    await tester.pump(const Duration(minutes: 29, seconds: 59));
+    expect(calls, hasLength(1));
+    await tester.pump(const Duration(seconds: 1));
+    expect(calls, [
+      ['busy'],
+      ['busy'],
+    ]);
+    await tester.pump(const Duration(minutes: 18));
+    expect(deleted, {second.path});
+    await tester.pump(const Duration(days: 60));
+    expect(calls, [
+      ['busy'],
+      ['busy'],
+      ['new'],
+    ]);
+    changes.add(null);
+    changes.add(null);
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+    expect(calls, hasLength(4));
+    expect(deleted, {first.path, second.path});
+    expect(changes.hasListener, isFalse);
+    queue.track(first);
+    queue.dispose();
+    await tester.pump(const Duration(days: 1));
+    expect(calls, hasLength(4));
+  });
+}

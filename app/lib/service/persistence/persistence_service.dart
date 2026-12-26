@@ -55,6 +55,7 @@ const _receiveHistory = 'ls_receive_history';
 
 // Favorites
 const _favorites = 'ls_favorites';
+const _clipboardPeers = 'kaze_clipboard_peers';
 const _nicknames = 'kaze_device_nicknames';
 
 // App Window Offset and Size info
@@ -240,6 +241,14 @@ class PersistenceService {
     final historyRaw = entries.map((entry) => jsonEncode(entry.toJson())).toList();
     if (!await _prefs.setStringList(_receiveHistory, historyRaw)) {
       throw StateError('Could not persist receive history');
+    }
+  }
+
+  Set<String> getClipboardPeers() => {...?_prefs.getStringList(_clipboardPeers)}..remove('');
+
+  Future<void> setClipboardPeers(Set<String> peers) async {
+    if (!await _prefs.setStringList(_clipboardPeers, peers.toList())) {
+      throw StateError('Could not persist clipboard preferences');
     }
   }
 

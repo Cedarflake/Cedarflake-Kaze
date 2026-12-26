@@ -8,14 +8,11 @@ import 'package:localsend_app/util/determine_image_type.dart';
 import 'package:localsend_app/util/image_converter.dart';
 import 'package:localsend_app/util/native/channel/android_channel.dart' as android;
 import 'package:localsend_app/util/native/cross_file_converters.dart';
-import 'package:localsend_isolates/util/file_path_helper.dart';
 import 'package:pasteboard/pasteboard.dart';
-import 'package:uri_content/uri_content.dart';
+import 'package:path/path.dart' as p;
 
 export 'package:localsend_app/util/native/channel/android_channel.dart'
     show VisualMedia, contentUriMinSdk, pickDirectoryAndroid, readDirectoryAndroid, readFilesAndroid;
-
-final _uriContent = UriContent();
 
 Future<XFile?> captureCameraPhoto() => ImagePicker().pickImage(source: ImageSource.camera);
 
@@ -75,6 +72,18 @@ final class EmptyClipboardSelection extends ClipboardSelection {
 }
 
 Future<ClipboardSelection> readClipboardSelection() async {
+  // A file list may also advertise a text description or image preview.
+  // Treat only native file items as paths, never plaintext or web URLs.
+  if (!kIsWeb && defaultTargetPlatform != TargetPlatform.iOS) {
+    try {
+      final files = await Pasteboard.files();
+      final android = defaultTargetPlatform == TargetPlatform.android;
+      final paths = files.where((item) => android ? item.startsWith('content://') : p.isAbsolute(item));
+      if (paths.isNotEmpty) return ClipboardFileSelection(paths.map((file) => XFile(file)).toList());
+    } on MissingPluginException {
+      // Older platform implementations may support only text and images.
+    }
+  }
   final data = await Clipboard.getData(Clipboard.kTextPlain);
   if (data?.text != null) return ClipboardTextSelection(data!.text!);
 
@@ -98,25 +107,14 @@ Future<ClipboardSelection> readClipboardSelection() async {
     return ClipboardImageSelection(currImage, fileName);
   }
 
-  final files = await Pasteboard.files();
-  if (files.isNotEmpty) return ClipboardFileSelection(files.map((e) => XFile(e)).toList());
   return const EmptyClipboardSelection();
 }
 
 Future<CrossFile> convertClipboardFile(XFile file) async {
-  if (!file.path.startsWith('content://')) return CrossFileConverters.convertXFile(file);
-  // Android clipboard content URI is resolved by its own provider.
-  return CrossFile(
-    name: file.name,
-    fileType: file.name.guessFileType(),
-    size: await _uriContent.getContentLength(Uri.parse(file.path)) ?? -1,
-    path: file.path,
-    thumbnail: null,
-    asset: null,
-    bytes: null,
-    lastModified: null,
-    lastAccessed: null,
-  );
+  final selected = file.path.startsWith('content://')
+      ? await CrossFileConverters.convertFileInfo((await android.readFilesAndroid([file.path])).single)
+      : await CrossFileConverters.convertXFile(file);
+  return selected.copyWith(fromClipboard: true);
 }
 
 extension on int {

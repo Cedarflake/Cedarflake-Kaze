@@ -44,7 +44,7 @@ class SelectionPickerWorkflow {
   final int? Function() rawAndroidSdk;
   final Future<void> Function(List<PickedFile> files, {required bool replace}) commitFiles;
   final Future<void> Function(String path, {required bool replace}) commitDirectory;
-  final void Function(String text, {required bool replace}) commitText;
+  final void Function(String text, {required bool replace, required bool fromClipboard}) commitText;
   final void Function(Uint8List bytes, String name, {required bool replace}) commitClipboardImage;
 
   Future<void> pick(PickerSourceKind source, PickerPresentation presentation) async {
@@ -77,7 +77,7 @@ class SelectionPickerWorkflow {
         }
       case PickerSourceKind.text:
         final message = await presentation.promptText();
-        if (message != null) commitText(message, replace: replaceDesktop());
+        if (message != null) commitText(message, replace: replaceDesktop(), fromClipboard: false);
       case PickerSourceKind.clipboard:
         await _pickClipboard(presentation);
       case PickerSourceKind.app:
@@ -180,7 +180,7 @@ class SelectionPickerWorkflow {
   Future<void> _pickClipboard(PickerPresentation presentation) async {
     switch (await host.readClipboard()) {
       case PickedClipboardText(:final text):
-        commitText(text, replace: replaceDesktop());
+        commitText(text, replace: replaceDesktop(), fromClipboard: true);
       case PickedClipboardImage(:final bytes, :final name):
         commitClipboardImage(bytes, name, replace: replaceDesktop());
       case PickedClipboardFiles(:final files):
