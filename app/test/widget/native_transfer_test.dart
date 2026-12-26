@@ -10,7 +10,6 @@ import 'package:localsend_app/config/theme.dart';
 import 'package:localsend_app/feature/network/restart_configured_server.dart';
 import 'package:localsend_app/feature/transfer/server_session_owner.dart';
 import 'package:localsend_app/feature/transfer/transfer_presentation.dart';
-import 'package:localsend_app/feature/workspace/cache_maintenance.dart';
 import 'package:localsend_app/gen/strings.g.dart';
 import 'package:localsend_app/main.dart' show prepareMobileFirstFrame;
 import 'package:localsend_app/model/cross_file.dart';
@@ -351,7 +350,6 @@ Widget workspaceFixture(
   return RefenaScope(
     overrides: [
       transferPresentationProvider.overrideWithBuilder((ref) => RouterTransferPresentation(ref)),
-      globalReduxProvider.overrideWithGlobalReducer(reducer: {ClearCacheAction: null}),
       parentIsolateProvider.overrideWithNotifier((_) => IsolateController(initialState: ParentIsolateState.initial(_SyncState()))),
       persistenceProvider.overrideWithValue(persistence),
       tvProvider.overrideWithValue(false),

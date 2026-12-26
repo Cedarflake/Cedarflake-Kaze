@@ -45,7 +45,6 @@ void main() {
     final source = _Source();
     final references = SourceReferences();
     var previewClears = 0;
-    var cleanupRequests = 0;
     final ref = RefenaContainer(
       overrides: [
         selectionSourceProvider.overrideWithValue(source),
@@ -53,7 +52,6 @@ void main() {
           (_) => WorkspaceSelectionCoordinator(
             references: references,
             clearReceivePreview: () => previewClears++,
-            scheduleCacheCleanup: () => cleanupRequests++,
           ),
         ),
       ],
@@ -78,17 +76,18 @@ void main() {
     references.retainSession('first', [file]);
     references.retainSession('second', [file, _file('second-source')]);
     ref.redux(selectedSendingFilesProvider).dispatch(ClearSelectionAction(allowUndo: true));
-    expect(cleanupRequests, 0);
     expect(references.retainedPaths, {'fixture-source', 'second-source'});
+    references.replaceSharedDraft([_file('shared-source')]);
     references.releaseSession('first');
-    expect(references.retainedPaths, {'fixture-source', 'second-source'});
+    expect(references.retainedPaths, {'fixture-source', 'second-source', 'shared-source'});
     references.releaseSession('second');
+    expect(references.retainedPaths, {'shared-source'});
+    references.replaceSharedDraft([]);
     expect(references.retainedPaths, isEmpty);
     ref.redux(selectedSendingFilesProvider).dispatch(RestoreSelectionAction([file]));
     expect(references.retainedPaths, {'fixture-source'});
     ref.redux(selectedSendingFilesProvider).dispatch(RemoveSelectedFileAction(0));
     expect(references.retainedPaths, isEmpty);
-    expect(cleanupRequests, 1, reason: 'old cleanup scheduling remains unchanged');
   });
 
   final library = _nativeLibrary();

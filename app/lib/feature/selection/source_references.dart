@@ -1,10 +1,7 @@
 import 'package:localsend_app/model/cross_file.dart';
 
 /// References retained by the application draft and send-session owners.
-/// A path may be retained by several sessions. This is the ownership input
-/// for cache-maintenance policy; it is not proof that a native writer has
-/// retired. The existing legacy cleanup policy remains unchanged until its
-/// separate durability/active-source audit.
+/// Dropping a reference does not grant permission to delete the underlying file.
 class SourceReferences {
   final Map<String, Set<String>> _sessions = {};
   Set<String> _draft = const {};

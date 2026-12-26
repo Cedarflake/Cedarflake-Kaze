@@ -3,7 +3,6 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:localsend_app/feature/selection/restore_camera_selection.dart';
 import 'package:localsend_app/feature/window/tray_window_controller.dart';
-import 'package:localsend_app/feature/workspace/cache_maintenance.dart';
 import 'package:localsend_app/model/cross_file.dart';
 import 'package:localsend_app/model/share/android_channel.dart';
 import 'package:localsend_app/model/share/share_intake_port.dart';
@@ -84,13 +83,7 @@ class WorkspaceShareIntake {
     }
 
     if (checkPlatform([TargetPlatform.android])) {
-      if (appStart) {
-        // A restored camera result or an unsized shared stream may live in the cache.
-        // Finish cleaning old files before allowing the first incoming share through.
-        if (!await _restoreCamera(ref)) {
-          await ref.global.dispatchAsync(ClearCacheAction());
-        }
-      }
+      if (appStart) await _restoreCamera(ref);
       await _sharedMediaSubscription?.cancel();
       _sharedMediaSubscription = _intake
           .listenAndroid()
@@ -113,7 +106,7 @@ class WorkspaceShareIntake {
 
       await _sharedMediaSubscription?.cancel();
       final initial = appStart ? await shareHandler.initialMedia() : null;
-      if (appStart && initial == null) await ref.global.dispatchAsync(ClearCacheAction());
+
       void reportFailure(Object error, StackTrace stack) {
         _logger.warning('Could not read shared items', error, stack);
         onShareFailed();

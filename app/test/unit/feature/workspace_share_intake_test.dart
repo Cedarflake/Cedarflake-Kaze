@@ -2,7 +2,6 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:localsend_app/feature/workspace/cache_maintenance.dart';
 import 'package:localsend_app/feature/workspace/share_intake.dart';
 import 'package:localsend_app/provider/app_arguments_provider.dart';
 import 'package:localsend_app/provider/tv_provider.dart';
@@ -35,7 +34,6 @@ class _Observer extends RefenaObserver {
   @override
   void handleEvent(RefenaEvent event) {
     if (event case ActionDispatchedEvent(action: HandleAppStartArgumentsAction())) events.add('args');
-    if (event case ActionDispatchedEvent(action: ClearCacheAction())) events.add('cache');
   }
 }
 
@@ -46,7 +44,6 @@ RefenaContainer fixture(List<String> events) => RefenaContainer(
     globalReduxProvider.overrideWithGlobalReducer(
       reducer: {
         HandleAppStartArgumentsAction: null,
-        ClearCacheAction: null,
       },
     ),
   ],
@@ -107,7 +104,7 @@ void main() {
   });
   tearDown(() => debugDefaultTargetPlatformOverride = null);
 
-  test('Android first mount cleans after camera recovery and waits old subscription cancellation before a new mount', () async {
+  test('Android restores the camera once and waits for the old subscription before remounting', () async {
     debugDefaultTargetPlatformOverride = TargetPlatform.android;
     final events = <String>[];
     final ref = fixture(events);
@@ -148,7 +145,7 @@ void main() {
       }
     });
     await intake.start(appStart: true, onShareFailed: () => events.add('failure-first'));
-    expect(events, ['args', 'camera', 'cache', 'listen-first']);
+    expect(events, ['args', 'camera', 'listen-first']);
 
     first.add(AndroidShareSignal.reading);
     await until(() => ref.read(openingShareProvider));
@@ -160,7 +157,7 @@ void main() {
     final remount = intake.start(appStart: false, onShareFailed: () => events.add('failure-second'));
     await until(() => events.contains('cancel-first'));
     expect(streams, 1);
-    expect(events, ['args', 'camera', 'cache', 'listen-first', 'failure-first', 'cancel-first']);
+    expect(events, ['args', 'camera', 'listen-first', 'failure-first', 'cancel-first']);
     cancelDone.complete();
     await remount;
     expect(streams, 2);
@@ -177,11 +174,11 @@ void main() {
     second.addError(StateError('share provider unavailable'));
     await until(() => events.contains('failure-second'));
     expect(ref.read(openingShareProvider), false);
-    expect(events.where((event) => event == 'cache').length, 1);
+    expect(events.where((event) => event == 'camera').length, 1);
     expect(events.where((event) => event == 'args').length, 1);
   });
 
-  test('Android restored camera data avoids clearing its cache before subscribing', () async {
+  test('Android restores camera data before receiving subsequent shares', () async {
     debugDefaultTargetPlatformOverride = TargetPlatform.android;
     final events = <String>[];
     final ref = fixture(events);
@@ -245,7 +242,7 @@ void main() {
     expect(events, ['args', 'initial', 'read:first', 'listen', 'read:next', 'cancel', 'listen']);
   });
 
-  test('iOS no initial payload clears cache before listening only on first mount', () async {
+  test('iOS checks for the initial attachment only on first mount', () async {
     debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
     final events = <String>[];
     final ref = fixture(events);
@@ -257,9 +254,9 @@ void main() {
       await controller.close();
     });
     await intake.start(appStart: true, onShareFailed: () => fail('Unexpected failure'));
-    expect(events, ['args', 'initial', 'cache', 'listen']);
+    expect(events, ['args', 'initial', 'listen']);
     await intake.start(appStart: false, onShareFailed: () => fail('Unexpected failure'));
-    expect(events, ['args', 'initial', 'cache', 'listen', 'cancel', 'listen']);
+    expect(events, ['args', 'initial', 'listen', 'cancel', 'listen']);
   });
 
   test('late iOS completion from the retiring owner updates only its own container', () async {

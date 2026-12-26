@@ -70,7 +70,7 @@ class AddMessageAction extends ReduxAction<SelectedSendingFilesNotifier, List<Cr
     final file = messageFile(message);
     if (replace) return notifier.commit([file], replace: true);
     final result = List<CrossFile>.unmodifiable([...state]..insert(index ?? state.length, file));
-    notifier._workspace.restored(result);
+    notifier._workspace.updateDraft(result);
     return result;
   }
 }
@@ -179,7 +179,7 @@ class RemoveSelectedFileAction extends ReduxAction<SelectedSendingFilesNotifier,
 
   @override
   void after() {
-    notifier._workspace.removed(state);
+    notifier._workspace.updateDraft(state);
   }
 }
 
@@ -212,9 +212,7 @@ class ClearSelectionAction extends ReduxAction<SelectedSendingFilesNotifier, Lis
 
   @override
   void after() {
-    // A dismissed draft can contain a camera or picker cache file. Leave it
-    // for normal cache cleanup so Undo cannot restore a deleted selection.
-    notifier._workspace.cleared(state, allowUndo: allowUndo);
+    notifier._workspace.updateDraft(state);
   }
 }
 
@@ -225,7 +223,7 @@ class RestoreSelectionAction extends ReduxAction<SelectedSendingFilesNotifier, L
   @override
   List<CrossFile> reduce() {
     final result = state.isEmpty ? files : state;
-    notifier._workspace.restored(result);
+    notifier._workspace.updateDraft(result);
     return result;
   }
 }

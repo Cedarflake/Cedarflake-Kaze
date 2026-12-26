@@ -3,7 +3,6 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:localsend_app/feature/workspace/cache_maintenance.dart';
 import 'package:localsend_app/feature/workspace/share_intake.dart';
 import 'package:localsend_app/feature/workspace/workspace_lifecycle.dart';
 import 'package:localsend_app/model/state/server/server_state.dart';
@@ -68,7 +67,6 @@ class _Observer extends RefenaObserver {
     if (event case ActionDispatchedEvent(action: StartDiscoveryListener())) events.add('discovery');
     if (event case ActionDispatchedEvent(action: StartSmartScan())) events.add('scan');
     if (event case ActionDispatchedEvent(action: HandleAppStartArgumentsAction())) events.add('args');
-    if (event case ActionDispatchedEvent(action: ClearCacheAction())) events.add('cache');
   }
 }
 
@@ -118,7 +116,6 @@ void main() {
         globalReduxProvider.overrideWithGlobalReducer(
           reducer: {
             HandleAppStartArgumentsAction: null,
-            ClearCacheAction: null,
             StartSmartScan: null,
           },
         ),
@@ -164,7 +161,6 @@ void main() {
       'scan',
       'args',
       'camera',
-      'cache',
       'share-listen',
       'version-written',
     ]);
