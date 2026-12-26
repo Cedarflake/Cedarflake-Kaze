@@ -6,26 +6,20 @@ library;
 
 import 'dart:convert';
 import 'dart:io';
-import 'dart:ui' show RootIsolateToken;
 
 import 'package:flutter_rust_bridge/flutter_rust_bridge.dart' show AnyhowException;
-import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart' show ExternalLibrary;
 import 'package:flutter_test/flutter_test.dart';
-import 'package:localsend_isolates/model/device.dart';
-import 'package:localsend_isolates/model/device_info_result.dart';
-import 'package:localsend_isolates/model/dto/multicast_dto.dart';
 import 'package:localsend_isolates/model/stored_security_context.dart';
 import 'package:localsend_isolates/rust/api/receive_journal/clipboard_cache.dart';
 import 'package:localsend_isolates/rust/api/server.dart';
-import 'package:localsend_isolates/rust/frb_generated.dart';
 import 'package:localsend_isolates/src/isolate/child/main.dart';
 import 'package:localsend_isolates/src/isolate/child/server_isolate.dart';
-import 'package:localsend_isolates/src/isolate/child/sync_provider.dart';
 import 'package:localsend_isolates/src/isolate/dto/http_server_contract.dart';
 import 'package:localsend_isolates/src/isolate/dto/send_to_isolate_data.dart';
-import 'package:logging/logging.dart';
 import 'package:path/path.dart' as p;
 import 'package:typed_isolates/typed_isolates.dart';
+
+import '../http_isolate_fixture.dart';
 
 Future<void> until(bool Function() predicate, String reason) async {
   final deadline = DateTime.now().add(const Duration(seconds: 10));
@@ -37,18 +31,7 @@ Future<void> until(bool Function() predicate, String reason) async {
 
 void main() {
   test('real receive isolate cleans a cancelled file and retains completed and retried files', () async {
-    final libraryDirectory = Platform.environment['FRB_DART_LOAD_EXTERNAL_LIBRARY_NATIVE_LIB_DIR'];
-    final libraryName = Platform.isWindows
-        ? 'rust_lib_localsend_app.dll'
-        : Platform.isLinux
-        ? 'librust_lib_localsend_app.so'
-        : 'librust_lib_localsend_app.dylib';
-    if (libraryDirectory == null || !File(p.join(libraryDirectory, libraryName)).existsSync()) {
-      markTestSkipped('Set FRB_DART_LOAD_EXTERNAL_LIBRARY_NATIVE_LIB_DIR to the built native library directory.');
-      return;
-    }
-
-    await RustLib.init(externalLibrary: ExternalLibrary.open(p.join(libraryDirectory, libraryName)));
+    if (!await initHttpIsolateTest()) return;
     final directory = Directory((await Directory.systemTemp.createTemp('receive_cleanup')).resolveSymbolicLinksSync());
     addTearDown(() => directory.delete(recursive: true));
     final listener = await ServerSocket.bind(InternetAddress.loopbackIPv4, 0);
@@ -58,22 +41,10 @@ void main() {
     final connector =
         await TypedIsolates.startIsolate<IsolateTaskStreamResult<HttpServerEvent>, SendToIsolateData<IsolateTask<BaseHttpServerTask>>, InitialData>(
           task: setupHttpServerIsolate,
-          param: InitialData(
-            logLevel: Level.WARNING,
-            syncState: SyncState(
-              rootIsolateToken: RootIsolateToken.instance!,
-              securityContext: const StoredSecurityContext(privateKey: '', publicKey: '', certificate: '', certificateHash: 'receiver'),
-              deviceInfo: DeviceInfoResult(deviceType: DeviceType.desktop, deviceModel: 'test', androidSdkInt: null),
-              alias: 'Receiver',
-              port: port,
-              networkWhitelist: null,
-              networkBlacklist: null,
-              protocol: ProtocolType.http,
-              multicastGroup: '224.0.0.167',
-              discoveryTimeout: 1000,
-              serverRunning: false,
-              download: false,
-            ),
+          param: httpIsolateData(
+            port: port,
+            alias: 'Receiver',
+            identity: const StoredSecurityContext(privateKey: '', publicKey: '', certificate: '', certificateHash: 'receiver'),
           ),
         );
     addTearDown(() => connector.isolate.kill());

@@ -11,6 +11,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:localsend_isolates/rust/api/cancel.dart';
 import 'package:localsend_isolates/rust/api/crypto.dart';
 import 'package:localsend_isolates/rust/api/http.dart';
+import 'package:localsend_isolates/rust/api/metadata.dart';
 import 'package:localsend_isolates/rust/api/model.dart';
 import 'package:localsend_isolates/rust/api/server.dart';
 import 'package:localsend_isolates/src/task/server/file_saver.dart';
@@ -237,7 +238,7 @@ void main() {
       await service.respondPrepareUpload(sessionId: request.sessionId, acceptedFileIds: ['file']);
       final response = await prepared.timeout(const Duration(seconds: 5));
       expect(response.statusCode, 200);
-      final result = client
+      Future<List<RsUploadEvent>> attemptUpload(RsClipboardSource? stamp) => client
           .upload(
             protocol: ProtocolType.https,
             ip: '127.0.0.1',
@@ -246,10 +247,30 @@ void main() {
             fileId: 'file',
             token: response.response!.files['file']!,
             path: source.path,
+            clipboardSource: stamp,
             contentLength: BigInt.one,
             cancelToken: createCancellationToken(),
           )
           .toList();
+      RsClipboardSource? stamp;
+      if (destination == destinationA) {
+        // A queued path changed after acceptance. Reject it before claiming
+        // the remote token, then use that same token with the restored file.
+        final metadata = await readFileMetadata(path: source.path);
+        expect(metadata?.modified, isNotNull);
+        stamp = RsClipboardSource(modified: metadata!.modified);
+        final parked = await source.rename(p.join(directory.path, 'original.bin'));
+        try {
+          await source.writeAsBytes([43]);
+          await source.setLastModified(DateTime.utc(2003, 1, 2));
+          final rejected = await attemptUpload(stamp).timeout(const Duration(seconds: 5));
+          expect(rejected.single, isA<RsUploadEvent_Failed>().having((event) => event.error, 'source', isA<RsHttpClientError_Io>()));
+        } finally {
+          if (await source.exists()) await source.delete();
+          await parked.rename(source.path);
+        }
+      }
+      final result = attemptUpload(stamp);
       final upload = await _next<RsServerEvent_FileUpload>(events);
       final useJournal = journal != null && destination == destinationA;
       final stage = useJournal

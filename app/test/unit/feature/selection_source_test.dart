@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:file_selector/file_selector.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:localsend_app/feature/selection/source_references.dart';
 import 'package:localsend_app/feature/selection/workspace_selection_coordinator.dart';
@@ -7,6 +8,8 @@ import 'package:localsend_app/model/cross_file.dart';
 import 'package:localsend_app/model/selection_source.dart';
 import 'package:localsend_app/provider/selection/selected_sending_files_provider.dart';
 import 'package:localsend_app/provider/selection/selection_services_provider.dart';
+import 'package:localsend_app/util/native/clipboard_host.dart';
+import 'package:localsend_app/util/native/file_picker.dart' show convertClipboardFile;
 import 'package:localsend_app/util/native/selection_source.dart';
 import 'package:localsend_isolates/model/file_type.dart';
 import 'package:localsend_isolates/util/rust_init.dart';
@@ -84,8 +87,29 @@ void main() {
   });
 
   final library = nativeTestLibrary();
+  final skipNative = library.existsSync() ? false : 'Rust dylib not built';
+  setUpAll(() async {
+    if (library.existsSync()) await initRustLib(nativeLibraryPath: library.path);
+  });
+  test('clipboard selection notices a different file at the same path despite equal length and timestamp', () async {
+    final root = await Directory.systemTemp.createTemp('kaze-clipboard-source-');
+    addTearDown(() => root.delete(recursive: true));
+    final file = await File(p.join(root.path, 'source.txt')).writeAsString('one');
+    final time = DateTime.utc(2025, 2, 1);
+    await file.setLastModified(time);
+    final selection = await convertClipboardFile(XFile(file.path));
+    final host = NativeClipboardHost();
+    expect(selection.fromClipboard, isTrue);
+    expect(selection.clipboardIdentity, isNotNull);
+    expect(await host.stillReadable(selection), isTrue);
+    await file.rename(p.join(root.path, 'original.txt'));
+    await file.writeAsString('two');
+    await file.setLastModified(time);
+    expect(await host.stillReadable(selection), isFalse);
+    expect(await host.stillReadable(await convertClipboardFile(XFile(file.path))), isTrue);
+  }, skip: skipNative);
+
   test('directory and launch selections skip linked sources and preserve file metadata', () async {
-    await initRustLib(nativeLibraryPath: library.path);
     final root = await Directory.systemTemp.createTemp('kaze-native-source-fixture-');
     addTearDown(() => root.delete(recursive: true));
     final album = await Directory(p.join(root.path, 'album')).create();
@@ -108,5 +132,5 @@ void main() {
     final missing = await source.readArguments([p.join(root.path, 'not-present')]);
     expect(missing.filesAdded, isFalse);
     expect(missing.files, isEmpty);
-  }, skip: library.existsSync() ? false : 'Rust dylib not built');
+  }, skip: skipNative);
 }

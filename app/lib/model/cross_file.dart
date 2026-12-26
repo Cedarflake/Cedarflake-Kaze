@@ -20,6 +20,9 @@ class CrossFile with CrossFileMappable {
   /// Set only by the clipboard picker, never inferred from the path or name.
   final bool fromClipboard;
 
+  /// Local filesystem identity, kept out of transfer offers and history.
+  final String? clipboardIdentity;
+
   /// Local timestamp of a materialized stream. The peer still gets the document timestamp.
   final int? cachedModifiedMs;
   final String? lastModified; // RFC 3339; a string because DateTime would truncate to microseconds
@@ -34,6 +37,7 @@ class CrossFile with CrossFileMappable {
     required this.path,
     required this.bytes,
     this.fromClipboard = false,
+    this.clipboardIdentity,
     this.cachedModifiedMs,
     required this.lastModified,
     required this.lastAccessed,

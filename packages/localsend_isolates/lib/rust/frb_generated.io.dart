@@ -268,6 +268,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   int dco_decode_box_autoadd_i_32(dynamic raw);
 
   @protected
+  PlatformInt64 dco_decode_box_autoadd_i_64(dynamic raw);
+
+  @protected
   JournalStage dco_decode_box_autoadd_journal_stage(dynamic raw);
 
   @protected
@@ -287,6 +290,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   RegisterDtoV2 dco_decode_box_autoadd_register_dto_v_2(dynamic raw);
+
+  @protected
+  RsClipboardMetadata dco_decode_box_autoadd_rs_clipboard_metadata(dynamic raw);
+
+  @protected
+  RsClipboardSource dco_decode_box_autoadd_rs_clipboard_source(dynamic raw);
 
   @protected
   RsDeviceChannel dco_decode_box_autoadd_rs_device_channel(dynamic raw);
@@ -344,6 +353,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   int dco_decode_i_32(dynamic raw);
+
+  @protected
+  PlatformInt64 dco_decode_i_64(dynamic raw);
 
   @protected
   PlatformInt64 dco_decode_isize(dynamic raw);
@@ -422,6 +434,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   int? dco_decode_opt_box_autoadd_i_32(dynamic raw);
 
   @protected
+  PlatformInt64? dco_decode_opt_box_autoadd_i_64(dynamic raw);
+
+  @protected
   JournalStage? dco_decode_opt_box_autoadd_journal_stage(dynamic raw);
 
   @protected
@@ -429,6 +444,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   PrepareUploadResponseDto? dco_decode_opt_box_autoadd_prepare_upload_response_dto(dynamic raw);
+
+  @protected
+  RsClipboardMetadata? dco_decode_opt_box_autoadd_rs_clipboard_metadata(dynamic raw);
+
+  @protected
+  RsClipboardSource? dco_decode_opt_box_autoadd_rs_clipboard_source(dynamic raw);
 
   @protected
   TlsConfig? dco_decode_opt_box_autoadd_tls_config(dynamic raw);
@@ -489,6 +510,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   ResultWithPublicKeyRegisterResponseDto dco_decode_result_with_public_key_register_response_dto(dynamic raw);
+
+  @protected
+  RsClipboardMetadata dco_decode_rs_clipboard_metadata(dynamic raw);
+
+  @protected
+  RsClipboardSource dco_decode_rs_clipboard_source(dynamic raw);
 
   @protected
   RsDeviceChannel dco_decode_rs_device_channel(dynamic raw);
@@ -798,6 +825,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   int sse_decode_box_autoadd_i_32(SseDeserializer deserializer);
 
   @protected
+  PlatformInt64 sse_decode_box_autoadd_i_64(SseDeserializer deserializer);
+
+  @protected
   JournalStage sse_decode_box_autoadd_journal_stage(SseDeserializer deserializer);
 
   @protected
@@ -817,6 +847,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   RegisterDtoV2 sse_decode_box_autoadd_register_dto_v_2(SseDeserializer deserializer);
+
+  @protected
+  RsClipboardMetadata sse_decode_box_autoadd_rs_clipboard_metadata(SseDeserializer deserializer);
+
+  @protected
+  RsClipboardSource sse_decode_box_autoadd_rs_clipboard_source(SseDeserializer deserializer);
 
   @protected
   RsDeviceChannel sse_decode_box_autoadd_rs_device_channel(SseDeserializer deserializer);
@@ -874,6 +910,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   int sse_decode_i_32(SseDeserializer deserializer);
+
+  @protected
+  PlatformInt64 sse_decode_i_64(SseDeserializer deserializer);
 
   @protected
   PlatformInt64 sse_decode_isize(SseDeserializer deserializer);
@@ -954,6 +993,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   int? sse_decode_opt_box_autoadd_i_32(SseDeserializer deserializer);
 
   @protected
+  PlatformInt64? sse_decode_opt_box_autoadd_i_64(SseDeserializer deserializer);
+
+  @protected
   JournalStage? sse_decode_opt_box_autoadd_journal_stage(SseDeserializer deserializer);
 
   @protected
@@ -961,6 +1003,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   PrepareUploadResponseDto? sse_decode_opt_box_autoadd_prepare_upload_response_dto(SseDeserializer deserializer);
+
+  @protected
+  RsClipboardMetadata? sse_decode_opt_box_autoadd_rs_clipboard_metadata(SseDeserializer deserializer);
+
+  @protected
+  RsClipboardSource? sse_decode_opt_box_autoadd_rs_clipboard_source(SseDeserializer deserializer);
 
   @protected
   TlsConfig? sse_decode_opt_box_autoadd_tls_config(SseDeserializer deserializer);
@@ -1021,6 +1069,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   ResultWithPublicKeyRegisterResponseDto sse_decode_result_with_public_key_register_response_dto(SseDeserializer deserializer);
+
+  @protected
+  RsClipboardMetadata sse_decode_rs_clipboard_metadata(SseDeserializer deserializer);
+
+  @protected
+  RsClipboardSource sse_decode_rs_clipboard_source(SseDeserializer deserializer);
 
   @protected
   RsDeviceChannel sse_decode_rs_device_channel(SseDeserializer deserializer);
@@ -1378,6 +1432,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_box_autoadd_i_32(int self, SseSerializer serializer);
 
   @protected
+  void sse_encode_box_autoadd_i_64(PlatformInt64 self, SseSerializer serializer);
+
+  @protected
   void sse_encode_box_autoadd_journal_stage(JournalStage self, SseSerializer serializer);
 
   @protected
@@ -1397,6 +1454,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_box_autoadd_register_dto_v_2(RegisterDtoV2 self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_box_autoadd_rs_clipboard_metadata(RsClipboardMetadata self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_box_autoadd_rs_clipboard_source(RsClipboardSource self, SseSerializer serializer);
 
   @protected
   void sse_encode_box_autoadd_rs_device_channel(RsDeviceChannel self, SseSerializer serializer);
@@ -1454,6 +1517,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_i_32(int self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_i_64(PlatformInt64 self, SseSerializer serializer);
 
   @protected
   void sse_encode_isize(PlatformInt64 self, SseSerializer serializer);
@@ -1534,6 +1600,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_opt_box_autoadd_i_32(int? self, SseSerializer serializer);
 
   @protected
+  void sse_encode_opt_box_autoadd_i_64(PlatformInt64? self, SseSerializer serializer);
+
+  @protected
   void sse_encode_opt_box_autoadd_journal_stage(JournalStage? self, SseSerializer serializer);
 
   @protected
@@ -1541,6 +1610,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_opt_box_autoadd_prepare_upload_response_dto(PrepareUploadResponseDto? self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_opt_box_autoadd_rs_clipboard_metadata(RsClipboardMetadata? self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_opt_box_autoadd_rs_clipboard_source(RsClipboardSource? self, SseSerializer serializer);
 
   @protected
   void sse_encode_opt_box_autoadd_tls_config(TlsConfig? self, SseSerializer serializer);
@@ -1602,6 +1677,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_result_with_public_key_register_response_dto(ResultWithPublicKeyRegisterResponseDto self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_rs_clipboard_metadata(RsClipboardMetadata self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_rs_clipboard_source(RsClipboardSource self, SseSerializer serializer);
 
   @protected
   void sse_encode_rs_device_channel(RsDeviceChannel self, SseSerializer serializer);

@@ -59,6 +59,9 @@ pub async fn sha256_file_content(
             let file = tokio::fs::File::open(&path).await?;
             read_and_hash_from_file(&mut hasher, file, cancel_token, progress).await?;
         }
+        FileContent::Opened(file) => {
+            read_and_hash_from_file(&mut hasher, file, cancel_token, progress).await?;
+        }
         #[cfg(target_os = "android")]
         FileContent::Fd(fd) => {
             use std::os::fd::FromRawFd;

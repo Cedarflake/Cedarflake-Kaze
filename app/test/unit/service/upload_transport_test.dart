@@ -70,12 +70,20 @@ void main() {
     addTearDown(ref.disposeContainer);
     final port = ref.read(uploadTransportProvider);
     final bytes = [1, 2, 3];
+    const stamp = (modified: '2026-02-03T12:34:56Z', cachedModifiedMs: 1765000000000, identity: 'volume:source');
     final device = Device.empty.copyWith(fingerprint: 'synthetic peer', ip: '192.0.2.2');
     final run = port.queue(
       remoteSessionId: 'remote',
       files: [
         UploadFile(remoteFileToken: 'token', fileId: 'file-a', filePath: null, fileBytes: bytes, fileSize: 3),
-        const UploadFile(remoteFileToken: 'second-token', fileId: 'file-b', filePath: 'fixture-file', fileBytes: null, fileSize: 123),
+        const UploadFile(
+          remoteFileToken: 'second-token',
+          fileId: 'file-b',
+          filePath: 'fixture-file',
+          fileBytes: null,
+          fileSize: 123,
+          clipboardSource: stamp,
+        ),
       ],
       device: device,
     );
@@ -83,6 +91,8 @@ void main() {
     expect(queued.remoteSessionId, 'remote');
     expect(queued.device, same(device));
     expect(queued.files[0].fileBytes, same(bytes));
+    expect(queued.files[0].clipboardSource, isNull);
+    expect(queued.files[1].clipboardSource, stamp);
     expect((queued.files[0].fileId, queued.files[0].remoteFileToken, queued.files[0].fileSize), ('file-a', 'token', 3));
     expect((queued.files[1].filePath, queued.files[1].remoteFileToken, queued.files[1].fileSize), ('fixture-file', 'second-token', 123));
     expect(run.taskId, 42);

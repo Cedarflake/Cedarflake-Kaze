@@ -61,6 +61,9 @@ internal fun handleGetFileDescriptor(context: Context, call: MethodCall, result:
         // Ownership of the detached descriptor is transferred to the caller. It must be
         // closed by Rust (or whichever native consumer receives it) after use.
         parcelFileDescriptor.use {
+            call.argument<Number>("expectedSize")?.let { size ->
+                verifyClipboardSource(context, uri, parcelFileDescriptor, size.toLong(), call.argument<String>("expectedModified"))
+            }
             result.success(it.detachFd())
         }
     } catch (e: SecurityException) {

@@ -739,6 +739,14 @@ class SendNotifier extends Notifier<Map<String, SendSessionState>> {
             filePath: file.path,
             fileBytes: file.bytes,
             fileSize: file.file.size,
+            clipboardSource: switch (file.clipboardSource) {
+              CrossFile(:final path?, :final lastModified, :final cachedModifiedMs, :final clipboardIdentity) when path.isNotEmpty => (
+                modified: lastModified,
+                cachedModifiedMs: cachedModifiedMs,
+                identity: clipboardIdentity,
+              ),
+              _ => null,
+            },
           ),
     ];
 

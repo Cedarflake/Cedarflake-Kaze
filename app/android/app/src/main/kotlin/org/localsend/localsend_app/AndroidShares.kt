@@ -137,7 +137,19 @@ internal fun readSelectedFiles(context: Context, uris: List<Uri>) =
         }
     }
 
-private fun readSharedFile(context: Context, uri: Uri, index: Int): FileInfo {
+private class SharedMetadata(val name: String?, var size: Long?, var modified: Long?) {
+    fun inspect(fd: ParcelFileDescriptor) {
+        val stat = runCatching { Os.fstat(fd.fileDescriptor) }.getOrNull() ?: return
+        if (!OsConstants.S_ISREG(stat.st_mode)) return
+        if (size == null) size = stat.st_size
+        if (modified == null) {
+            val nanos = if (Build.VERSION.SDK_INT >= 27) stat.st_mtim.tv_nsec else 0L
+            modified = secondsToMillis(stat.st_mtime)?.plus(nanos / 1_000_000)
+        }
+    }
+}
+
+private fun sharedMetadata(context: Context, uri: Uri): SharedMetadata {
     val resolver = context.contentResolver
     var name: String? = null
     var size: Long? = null
@@ -153,7 +165,23 @@ private fun readSharedFile(context: Context, uri: Uri, index: Int): FileInfo {
         }
     }
     if (modified == null) modified = querySharedModificationTime(context, uri)
-    val displayName = name?.substringAfterLast('/')?.substringAfterLast('\\')
+    return SharedMetadata(name, size, modified)
+}
+
+internal fun verifyClipboardSource(context: Context, uri: Uri, fd: ParcelFileDescriptor, expectedSize: Long, expectedModified: String?) {
+    val metadata = sharedMetadata(context, uri)
+    metadata.inspect(fd)
+    val descriptorSize = fd.statSize
+    check(metadata.size == expectedSize && (descriptorSize < 0 || descriptorSize == expectedSize) &&
+        (expectedModified == null || metadata.modified?.toRfc3339() == expectedModified)) {
+        "Clipboard source unavailable or changed"
+    }
+}
+
+private fun readSharedFile(context: Context, uri: Uri, index: Int): FileInfo {
+    val resolver = context.contentResolver
+    val metadata = sharedMetadata(context, uri)
+    val displayName = metadata.name?.substringAfterLast('/')?.substringAfterLast('\\')
         ?.takeIf { it.isNotBlank() && it != "." && it != ".." && '\u0000' !in it }
         ?: "file-${index + 1}"
     val fileName = if ('.' in displayName) displayName else {
@@ -161,26 +189,19 @@ private fun readSharedFile(context: Context, uri: Uri, index: Int): FileInfo {
         if (extension == null) displayName else "$displayName.$extension"
     }
 
-    if (size == null || modified == null) {
+    if (metadata.size == null || metadata.modified == null) {
         val descriptor = runCatching { resolver.openFileDescriptor(uri, "r") }.getOrNull()
         // Some providers support streams but not a separate descriptor for stat.
         descriptor?.use { fd ->
-            val stat = runCatching { Os.fstat(fd.fileDescriptor) }.getOrNull()
-            if (stat != null && OsConstants.S_ISREG(stat.st_mode)) {
-                if (size == null) size = stat.st_size
-                if (modified == null) {
-                    val nanos = if (Build.VERSION.SDK_INT >= 27) stat.st_mtim.tv_nsec else 0L
-                    modified = secondsToMillis(stat.st_mtime)?.plus(nanos / 1_000_000)
-                }
-            }
-            if (size == null) {
+            metadata.inspect(fd)
+            if (metadata.size == null) {
                 // A pipe with unknown length cannot be announced to a LocalSend peer.
                 val cache = File.createTempFile("share-", ".tmp", context.cacheDir)
                 try {
                     val length = ParcelFileDescriptor.AutoCloseInputStream(fd).use { input ->
                         cache.outputStream().use { out -> input.copyTo(out) }
                     }
-                    return FileInfo(fileName, length, cache.path, modified?.toRfc3339())
+                    return FileInfo(fileName, length, cache.path, metadata.modified?.toRfc3339())
                 } catch (e: Exception) {
                     cache.delete()
                     throw e
@@ -188,7 +209,7 @@ private fun readSharedFile(context: Context, uri: Uri, index: Int): FileInfo {
             }
         }
     }
-    return FileInfo(fileName, requireNotNull(size), uri.toString(), modified?.toRfc3339())
+    return FileInfo(fileName, requireNotNull(metadata.size), uri.toString(), metadata.modified?.toRfc3339())
 }
 
 private fun Cursor.number(column: String): Long? = runCatching {

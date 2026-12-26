@@ -88,7 +88,13 @@ Future<void> setupHttpUploadIsolate(
               );
               // The file descriptor is consumed by the upload, so a fresh one
               // is needed for every attempt.
-              final fileDescriptor = isContentUri ? await getFileDescriptorAndroid(uri: filePath!) : null;
+              final fileDescriptor = isContentUri
+                  ? await getFileDescriptorAndroid(
+                      uri: filePath!,
+                      expectedSize: file.clipboardSource != null ? file.fileSize : null,
+                      expectedModified: file.clipboardSource?.modified,
+                    )
+                  : null;
 
               try {
                 await ref
@@ -98,6 +104,7 @@ Future<void> setupHttpUploadIsolate(
                       stream: filePath == null && file.fileBytes != null ? Stream.value(file.fileBytes!) : null,
                       path: !isContentUri ? filePath : null,
                       fileDescriptor: fileDescriptor,
+                      clipboardSource: file.clipboardSource,
                       contentLength: file.fileSize,
                       target: uploadTask.device,
                       remoteSessionId: uploadTask.remoteSessionId,

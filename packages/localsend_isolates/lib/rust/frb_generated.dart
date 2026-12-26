@@ -78,7 +78,7 @@ class RustLib extends BaseEntrypoint<RustLibApi, RustLibApiImpl, RustLibWire> {
   String get codegenVersion => '2.12.0';
 
   @override
-  int get rustContentHash => 1378621689;
+  int get rustContentHash => -847584490;
 
   static const kDefaultExternalLibraryLoaderConfig = ExternalLibraryLoaderConfig(
     stem: 'rust_lib_localsend_app',
@@ -199,6 +199,7 @@ abstract class RustLibApi extends BaseApi {
     Dart2RustStreamReceiver? binary,
     String? path,
     int? fileDescriptor,
+    RsClipboardSource? clipboardSource,
     required BigInt contentLength,
     required RsCancellationToken cancelToken,
   });
@@ -345,6 +346,8 @@ abstract class RustLibApi extends BaseApi {
     required String filename,
     required BigInt expectedSize,
   });
+
+  Future<RsClipboardMetadata?> crateApiMetadataReadClipboardMetadata({required String path});
 
   Future<FileMetadata?> crateApiMetadataReadFileMetadata({required String path});
 
@@ -1086,6 +1089,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     Dart2RustStreamReceiver? binary,
     String? path,
     int? fileDescriptor,
+    RsClipboardSource? clipboardSource,
     required BigInt contentLength,
     required RsCancellationToken cancelToken,
   }) {
@@ -1110,6 +1114,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
             );
             sse_encode_opt_String(path, serializer);
             sse_encode_opt_box_autoadd_i_32(fileDescriptor, serializer);
+            sse_encode_opt_box_autoadd_rs_clipboard_source(clipboardSource, serializer);
             sse_encode_u_64(contentLength, serializer);
             sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRsCancellationToken(cancelToken, serializer);
             pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 21, port: port_);
@@ -1119,7 +1124,23 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
             decodeErrorData: null,
           ),
           constMeta: kCrateApiHttpRsHttpClientUploadConstMeta,
-          argValues: [that, sink, protocol, ip, port, publicKey, sessionId, fileId, token, binary, path, fileDescriptor, contentLength, cancelToken],
+          argValues: [
+            that,
+            sink,
+            protocol,
+            ip,
+            port,
+            publicKey,
+            sessionId,
+            fileId,
+            token,
+            binary,
+            path,
+            fileDescriptor,
+            clipboardSource,
+            contentLength,
+            cancelToken,
+          ],
           apiImpl: this,
         ),
       ),
@@ -1142,6 +1163,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       'binary',
       'path',
       'fileDescriptor',
+      'clipboardSource',
       'contentLength',
       'cancelToken',
     ],
@@ -2453,13 +2475,38 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   );
 
   @override
-  Future<FileMetadata?> crateApiMetadataReadFileMetadata({required String path}) {
+  Future<RsClipboardMetadata?> crateApiMetadataReadClipboardMetadata({required String path}) {
     return handler.executeNormal(
       NormalTask(
         callFfi: (port_) {
           final serializer = SseSerializer(generalizedFrbRustBinding);
           sse_encode_String(path, serializer);
           pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 68, port: port_);
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_opt_box_autoadd_rs_clipboard_metadata,
+          decodeErrorData: null,
+        ),
+        constMeta: kCrateApiMetadataReadClipboardMetadataConstMeta,
+        argValues: [path],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiMetadataReadClipboardMetadataConstMeta => const TaskConstMeta(
+    debugName: 'read_clipboard_metadata',
+    argNames: ['path'],
+  );
+
+  @override
+  Future<FileMetadata?> crateApiMetadataReadFileMetadata({required String path}) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_String(path, serializer);
+          pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 69, port: port_);
         },
         codec: SseCodec(
           decodeSuccessData: sse_decode_opt_box_autoadd_file_metadata,
@@ -2484,7 +2531,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
         callFfi: () {
           final serializer = SseSerializer(generalizedFrbRustBinding);
           sse_encode_String(name, serializer);
-          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 69)!;
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 70)!;
         },
         codec: SseCodec(
           decodeSuccessData: sse_decode_String,
@@ -2537,7 +2584,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           sse_encode_String(certPem, serializer);
           sse_encode_String(privateKeyPem, serializer);
           sse_encode_u_64(timeoutMs, serializer);
-          pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 70, port: port_);
+          pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 71, port: port_);
         },
         codec: SseCodec(
           decodeSuccessData: sse_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRsDiscovery,
@@ -2616,7 +2663,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           sse_encode_box_autoadd_web_params(web, serializer);
           sse_encode_opt_String(showToken, serializer);
           sse_encode_opt_box_autoadd_bool(loopbackOnly, serializer);
-          pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 71, port: port_);
+          pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 72, port: port_);
         },
         codec: SseCodec(
           decodeSuccessData: sse_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRsHttpServer,
@@ -2655,7 +2702,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           final serializer = SseSerializer(generalizedFrbRustBinding);
           sse_encode_String(cert, serializer);
           sse_encode_String(publicKey, serializer);
-          pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 72, port: port_);
+          pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 73, port: port_);
         },
         codec: SseCodec(
           decodeSuccessData: sse_decode_unit,
@@ -3167,6 +3214,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  PlatformInt64 dco_decode_box_autoadd_i_64(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return dco_decode_i_64(raw);
+  }
+
+  @protected
   JournalStage dco_decode_box_autoadd_journal_stage(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return dco_decode_journal_stage(raw);
@@ -3206,6 +3259,18 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   RegisterDtoV2 dco_decode_box_autoadd_register_dto_v_2(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return dco_decode_register_dto_v_2(raw);
+  }
+
+  @protected
+  RsClipboardMetadata dco_decode_box_autoadd_rs_clipboard_metadata(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return dco_decode_rs_clipboard_metadata(raw);
+  }
+
+  @protected
+  RsClipboardSource dco_decode_box_autoadd_rs_clipboard_source(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return dco_decode_rs_clipboard_source(raw);
   }
 
   @protected
@@ -3364,6 +3429,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   int dco_decode_i_32(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return raw as int;
+  }
+
+  @protected
+  PlatformInt64 dco_decode_i_64(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return dcoDecodeI64(raw);
   }
 
   @protected
@@ -3540,6 +3611,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  PlatformInt64? dco_decode_opt_box_autoadd_i_64(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return raw == null ? null : dco_decode_box_autoadd_i_64(raw);
+  }
+
+  @protected
   JournalStage? dco_decode_opt_box_autoadd_journal_stage(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return raw == null ? null : dco_decode_box_autoadd_journal_stage(raw);
@@ -3555,6 +3632,18 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   PrepareUploadResponseDto? dco_decode_opt_box_autoadd_prepare_upload_response_dto(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return raw == null ? null : dco_decode_box_autoadd_prepare_upload_response_dto(raw);
+  }
+
+  @protected
+  RsClipboardMetadata? dco_decode_opt_box_autoadd_rs_clipboard_metadata(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return raw == null ? null : dco_decode_box_autoadd_rs_clipboard_metadata(raw);
+  }
+
+  @protected
+  RsClipboardSource? dco_decode_opt_box_autoadd_rs_clipboard_source(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return raw == null ? null : dco_decode_box_autoadd_rs_clipboard_source(raw);
   }
 
   @protected
@@ -3763,6 +3852,31 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       publicKey: dco_decode_opt_String(arr[0]),
       certFingerprint: dco_decode_opt_String(arr[1]),
       body: dco_decode_register_response_dto(arr[2]),
+    );
+  }
+
+  @protected
+  RsClipboardMetadata dco_decode_rs_clipboard_metadata(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 4) throw Exception('unexpected arr length: expect 4 but see ${arr.length}');
+    return RsClipboardMetadata(
+      size: dco_decode_u_64(arr[0]),
+      modified: dco_decode_opt_String(arr[1]),
+      accessed: dco_decode_opt_String(arr[2]),
+      identity: dco_decode_opt_String(arr[3]),
+    );
+  }
+
+  @protected
+  RsClipboardSource dco_decode_rs_clipboard_source(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 3) throw Exception('unexpected arr length: expect 3 but see ${arr.length}');
+    return RsClipboardSource(
+      modified: dco_decode_opt_String(arr[0]),
+      cachedModifiedMs: dco_decode_opt_box_autoadd_i_64(arr[1]),
+      identity: dco_decode_opt_String(arr[2]),
     );
   }
 
@@ -4674,6 +4788,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  PlatformInt64 sse_decode_box_autoadd_i_64(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return (sse_decode_i_64(deserializer));
+  }
+
+  @protected
   JournalStage sse_decode_box_autoadd_journal_stage(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     return (sse_decode_journal_stage(deserializer));
@@ -4713,6 +4833,18 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   RegisterDtoV2 sse_decode_box_autoadd_register_dto_v_2(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     return (sse_decode_register_dto_v_2(deserializer));
+  }
+
+  @protected
+  RsClipboardMetadata sse_decode_box_autoadd_rs_clipboard_metadata(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return (sse_decode_rs_clipboard_metadata(deserializer));
+  }
+
+  @protected
+  RsClipboardSource sse_decode_box_autoadd_rs_clipboard_source(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return (sse_decode_rs_clipboard_source(deserializer));
   }
 
   @protected
@@ -4862,6 +4994,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   int sse_decode_i_32(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     return deserializer.buffer.getInt32();
+  }
+
+  @protected
+  PlatformInt64 sse_decode_i_64(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return deserializer.buffer.getPlatformInt64();
   }
 
   @protected
@@ -5139,6 +5277,17 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  PlatformInt64? sse_decode_opt_box_autoadd_i_64(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    if (sse_decode_bool(deserializer)) {
+      return (sse_decode_box_autoadd_i_64(deserializer));
+    } else {
+      return null;
+    }
+  }
+
+  @protected
   JournalStage? sse_decode_opt_box_autoadd_journal_stage(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
 
@@ -5166,6 +5315,28 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
 
     if (sse_decode_bool(deserializer)) {
       return (sse_decode_box_autoadd_prepare_upload_response_dto(deserializer));
+    } else {
+      return null;
+    }
+  }
+
+  @protected
+  RsClipboardMetadata? sse_decode_opt_box_autoadd_rs_clipboard_metadata(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    if (sse_decode_bool(deserializer)) {
+      return (sse_decode_box_autoadd_rs_clipboard_metadata(deserializer));
+    } else {
+      return null;
+    }
+  }
+
+  @protected
+  RsClipboardSource? sse_decode_opt_box_autoadd_rs_clipboard_source(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    if (sse_decode_bool(deserializer)) {
+      return (sse_decode_box_autoadd_rs_clipboard_source(deserializer));
     } else {
       return null;
     }
@@ -5382,6 +5553,25 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     var var_certFingerprint = sse_decode_opt_String(deserializer);
     var var_body = sse_decode_register_response_dto(deserializer);
     return ResultWithPublicKeyRegisterResponseDto(publicKey: var_publicKey, certFingerprint: var_certFingerprint, body: var_body);
+  }
+
+  @protected
+  RsClipboardMetadata sse_decode_rs_clipboard_metadata(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_size = sse_decode_u_64(deserializer);
+    var var_modified = sse_decode_opt_String(deserializer);
+    var var_accessed = sse_decode_opt_String(deserializer);
+    var var_identity = sse_decode_opt_String(deserializer);
+    return RsClipboardMetadata(size: var_size, modified: var_modified, accessed: var_accessed, identity: var_identity);
+  }
+
+  @protected
+  RsClipboardSource sse_decode_rs_clipboard_source(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_modified = sse_decode_opt_String(deserializer);
+    var var_cachedModifiedMs = sse_decode_opt_box_autoadd_i_64(deserializer);
+    var var_identity = sse_decode_opt_String(deserializer);
+    return RsClipboardSource(modified: var_modified, cachedModifiedMs: var_cachedModifiedMs, identity: var_identity);
   }
 
   @protected
@@ -6404,6 +6594,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  void sse_encode_box_autoadd_i_64(PlatformInt64 self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_64(self, serializer);
+  }
+
+  @protected
   void sse_encode_box_autoadd_journal_stage(JournalStage self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_journal_stage(self, serializer);
@@ -6443,6 +6639,18 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   void sse_encode_box_autoadd_register_dto_v_2(RegisterDtoV2 self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_register_dto_v_2(self, serializer);
+  }
+
+  @protected
+  void sse_encode_box_autoadd_rs_clipboard_metadata(RsClipboardMetadata self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_rs_clipboard_metadata(self, serializer);
+  }
+
+  @protected
+  void sse_encode_box_autoadd_rs_clipboard_source(RsClipboardSource self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_rs_clipboard_source(self, serializer);
   }
 
   @protected
@@ -6577,6 +6785,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   void sse_encode_i_32(int self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     serializer.buffer.putInt32(self);
+  }
+
+  @protected
+  void sse_encode_i_64(PlatformInt64 self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    serializer.buffer.putPlatformInt64(self);
   }
 
   @protected
@@ -6805,6 +7019,16 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  void sse_encode_opt_box_autoadd_i_64(PlatformInt64? self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    sse_encode_bool(self != null, serializer);
+    if (self != null) {
+      sse_encode_box_autoadd_i_64(self, serializer);
+    }
+  }
+
+  @protected
   void sse_encode_opt_box_autoadd_journal_stage(JournalStage? self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
 
@@ -6831,6 +7055,26 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_bool(self != null, serializer);
     if (self != null) {
       sse_encode_box_autoadd_prepare_upload_response_dto(self, serializer);
+    }
+  }
+
+  @protected
+  void sse_encode_opt_box_autoadd_rs_clipboard_metadata(RsClipboardMetadata? self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    sse_encode_bool(self != null, serializer);
+    if (self != null) {
+      sse_encode_box_autoadd_rs_clipboard_metadata(self, serializer);
+    }
+  }
+
+  @protected
+  void sse_encode_opt_box_autoadd_rs_clipboard_source(RsClipboardSource? self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    sse_encode_bool(self != null, serializer);
+    if (self != null) {
+      sse_encode_box_autoadd_rs_clipboard_source(self, serializer);
     }
   }
 
@@ -7002,6 +7246,23 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_opt_String(self.publicKey, serializer);
     sse_encode_opt_String(self.certFingerprint, serializer);
     sse_encode_register_response_dto(self.body, serializer);
+  }
+
+  @protected
+  void sse_encode_rs_clipboard_metadata(RsClipboardMetadata self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_u_64(self.size, serializer);
+    sse_encode_opt_String(self.modified, serializer);
+    sse_encode_opt_String(self.accessed, serializer);
+    sse_encode_opt_String(self.identity, serializer);
+  }
+
+  @protected
+  void sse_encode_rs_clipboard_source(RsClipboardSource self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_opt_String(self.modified, serializer);
+    sse_encode_opt_box_autoadd_i_64(self.cachedModifiedMs, serializer);
+    sse_encode_opt_String(self.identity, serializer);
   }
 
   @protected
@@ -7715,6 +7976,7 @@ class RsHttpClientImpl extends RustOpaque implements RsHttpClient {
     Dart2RustStreamReceiver? binary,
     String? path,
     int? fileDescriptor,
+    RsClipboardSource? clipboardSource,
     required BigInt contentLength,
     required RsCancellationToken cancelToken,
   }) => RustLib.instance.api.crateApiHttpRsHttpClientUpload(
@@ -7729,6 +7991,7 @@ class RsHttpClientImpl extends RustOpaque implements RsHttpClient {
     binary: binary,
     path: path,
     fileDescriptor: fileDescriptor,
+    clipboardSource: clipboardSource,
     contentLength: contentLength,
     cancelToken: cancelToken,
   );

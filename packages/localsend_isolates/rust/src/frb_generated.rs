@@ -45,7 +45,7 @@ flutter_rust_bridge::frb_generated_boilerplate!(
     default_rust_auto_opaque = RustAutoOpaqueMoi,
 );
 pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_VERSION: &str = "2.12.0";
-pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 = 1378621689;
+pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 = -847584490;
 
 // Section: executor
 
@@ -1325,6 +1325,8 @@ fn wire__crate__api__http__RsHttpClient_upload_impl(
             let api_binary = <Option<Dart2RustStreamReceiver>>::sse_decode(&mut deserializer);
             let api_path = <Option<String>>::sse_decode(&mut deserializer);
             let api_file_descriptor = <Option<i32>>::sse_decode(&mut deserializer);
+            let api_clipboard_source =
+                <Option<crate::api::http::RsClipboardSource>>::sse_decode(&mut deserializer);
             let api_content_length = <u64>::sse_decode(&mut deserializer);
             let api_cancel_token = <RustOpaqueMoi<
                 flutter_rust_bridge::for_generated::RustAutoOpaqueInner<RsCancellationToken>,
@@ -1377,6 +1379,7 @@ fn wire__crate__api__http__RsHttpClient_upload_impl(
                                 api_binary,
                                 api_path,
                                 api_file_descriptor,
+                                api_clipboard_source,
                                 api_content_length,
                                 &*api_cancel_token_guard,
                             )
@@ -3767,6 +3770,44 @@ fn wire__crate__api__receive_journal__journal_reserve_impl(
         },
     )
 }
+fn wire__crate__api__metadata__read_clipboard_metadata_impl(
+    port_: flutter_rust_bridge::for_generated::MessagePort,
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_async::<flutter_rust_bridge::for_generated::SseCodec, _, _, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "read_clipboard_metadata",
+            port: Some(port_),
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_path = <String>::sse_decode(&mut deserializer);
+            deserializer.end();
+            move |context| async move {
+                transform_result_sse::<_, ()>(
+                    (move || async move {
+                        let output_ok = Result::<_, ()>::Ok(
+                            crate::api::metadata::read_clipboard_metadata(api_path).await,
+                        )?;
+                        Ok(output_ok)
+                    })()
+                    .await,
+                )
+            }
+        },
+    )
+}
 fn wire__crate__api__metadata__read_file_metadata_impl(
     port_: flutter_rust_bridge::for_generated::MessagePort,
     ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
@@ -4790,6 +4831,13 @@ impl SseDecode for i32 {
     }
 }
 
+impl SseDecode for i64 {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        deserializer.cursor.read_i64::<NativeEndian>().unwrap()
+    }
+}
+
 impl SseDecode for isize {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
@@ -5091,6 +5139,17 @@ impl SseDecode for Option<i32> {
     }
 }
 
+impl SseDecode for Option<i64> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        if (<bool>::sse_decode(deserializer)) {
+            return Some(<i64>::sse_decode(deserializer));
+        } else {
+            return None;
+        }
+    }
+}
+
 impl SseDecode for Option<crate::api::receive_journal::JournalStage> {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
@@ -5120,6 +5179,32 @@ impl SseDecode for Option<crate::api::model::PrepareUploadResponseDto> {
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
         if (<bool>::sse_decode(deserializer)) {
             return Some(<crate::api::model::PrepareUploadResponseDto>::sse_decode(
+                deserializer,
+            ));
+        } else {
+            return None;
+        }
+    }
+}
+
+impl SseDecode for Option<crate::api::metadata::RsClipboardMetadata> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        if (<bool>::sse_decode(deserializer)) {
+            return Some(<crate::api::metadata::RsClipboardMetadata>::sse_decode(
+                deserializer,
+            ));
+        } else {
+            return None;
+        }
+    }
+}
+
+impl SseDecode for Option<crate::api::http::RsClipboardSource> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        if (<bool>::sse_decode(deserializer)) {
+            return Some(<crate::api::http::RsClipboardSource>::sse_decode(
                 deserializer,
             ));
         } else {
@@ -5377,6 +5462,36 @@ impl SseDecode for crate::api::http::ResultWithPublicKeyRegisterResponseDto {
             public_key: var_publicKey,
             cert_fingerprint: var_certFingerprint,
             body: var_body,
+        };
+    }
+}
+
+impl SseDecode for crate::api::metadata::RsClipboardMetadata {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_size = <u64>::sse_decode(deserializer);
+        let mut var_modified = <Option<String>>::sse_decode(deserializer);
+        let mut var_accessed = <Option<String>>::sse_decode(deserializer);
+        let mut var_identity = <Option<String>>::sse_decode(deserializer);
+        return crate::api::metadata::RsClipboardMetadata {
+            size: var_size,
+            modified: var_modified,
+            accessed: var_accessed,
+            identity: var_identity,
+        };
+    }
+}
+
+impl SseDecode for crate::api::http::RsClipboardSource {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_modified = <Option<String>>::sse_decode(deserializer);
+        let mut var_cachedModifiedMs = <Option<i64>>::sse_decode(deserializer);
+        let mut var_identity = <Option<String>>::sse_decode(deserializer);
+        return crate::api::http::RsClipboardSource {
+            modified: var_modified,
+            cached_modified_ms: var_cachedModifiedMs,
+            identity: var_identity,
         };
     }
 }
@@ -6365,12 +6480,18 @@ fn pde_ffi_dispatcher_primary_impl(
             rust_vec_len,
             data_len,
         ),
-        68 => {
+        68 => wire__crate__api__metadata__read_clipboard_metadata_impl(
+            port,
+            ptr,
+            rust_vec_len,
+            data_len,
+        ),
+        69 => {
             wire__crate__api__metadata__read_file_metadata_impl(port, ptr, rust_vec_len, data_len)
         }
-        70 => wire__crate__api__discovery__start_discovery_impl(port, ptr, rust_vec_len, data_len),
-        71 => wire__crate__api__server__start_server_impl(port, ptr, rust_vec_len, data_len),
-        72 => wire__crate__api__crypto__verify_cert_impl(port, ptr, rust_vec_len, data_len),
+        71 => wire__crate__api__discovery__start_discovery_impl(port, ptr, rust_vec_len, data_len),
+        72 => wire__crate__api__server__start_server_impl(port, ptr, rust_vec_len, data_len),
+        73 => wire__crate__api__crypto__verify_cert_impl(port, ptr, rust_vec_len, data_len),
         _ => unreachable!(),
     }
 }
@@ -6388,7 +6509,7 @@ fn pde_ffi_dispatcher_sync_impl(
         55 => wire__crate__api__cancel__create_cancellation_token_impl(ptr, rust_vec_len, data_len),
         56 => wire__crate__api__http__create_client_impl(ptr, rust_vec_len, data_len),
         62 => wire__crate__api__filename__is_valid_file_name_impl(ptr, rust_vec_len, data_len),
-        69 => wire__crate__api__filename__sanitize_file_name_impl(ptr, rust_vec_len, data_len),
+        70 => wire__crate__api__filename__sanitize_file_name_impl(ptr, rust_vec_len, data_len),
         _ => unreachable!(),
     }
 }
@@ -7074,6 +7195,51 @@ impl flutter_rust_bridge::IntoIntoDart<crate::api::http::ResultWithPublicKeyRegi
     for crate::api::http::ResultWithPublicKeyRegisterResponseDto
 {
     fn into_into_dart(self) -> crate::api::http::ResultWithPublicKeyRegisterResponseDto {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::metadata::RsClipboardMetadata {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.size.into_into_dart().into_dart(),
+            self.modified.into_into_dart().into_dart(),
+            self.accessed.into_into_dart().into_dart(),
+            self.identity.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::api::metadata::RsClipboardMetadata
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::metadata::RsClipboardMetadata>
+    for crate::api::metadata::RsClipboardMetadata
+{
+    fn into_into_dart(self) -> crate::api::metadata::RsClipboardMetadata {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::http::RsClipboardSource {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.modified.into_into_dart().into_dart(),
+            self.cached_modified_ms.into_into_dart().into_dart(),
+            self.identity.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::api::http::RsClipboardSource
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::http::RsClipboardSource>
+    for crate::api::http::RsClipboardSource
+{
+    fn into_into_dart(self) -> crate::api::http::RsClipboardSource {
         self
     }
 }
@@ -8289,6 +8455,13 @@ impl SseEncode for i32 {
     }
 }
 
+impl SseEncode for i64 {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        serializer.cursor.write_i64::<NativeEndian>(self).unwrap();
+    }
+}
+
 impl SseEncode for isize {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
@@ -8536,6 +8709,16 @@ impl SseEncode for Option<i32> {
     }
 }
 
+impl SseEncode for Option<i64> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <bool>::sse_encode(self.is_some(), serializer);
+        if let Some(value) = self {
+            <i64>::sse_encode(value, serializer);
+        }
+    }
+}
+
 impl SseEncode for Option<crate::api::receive_journal::JournalStage> {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
@@ -8562,6 +8745,26 @@ impl SseEncode for Option<crate::api::model::PrepareUploadResponseDto> {
         <bool>::sse_encode(self.is_some(), serializer);
         if let Some(value) = self {
             <crate::api::model::PrepareUploadResponseDto>::sse_encode(value, serializer);
+        }
+    }
+}
+
+impl SseEncode for Option<crate::api::metadata::RsClipboardMetadata> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <bool>::sse_encode(self.is_some(), serializer);
+        if let Some(value) = self {
+            <crate::api::metadata::RsClipboardMetadata>::sse_encode(value, serializer);
+        }
+    }
+}
+
+impl SseEncode for Option<crate::api::http::RsClipboardSource> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <bool>::sse_encode(self.is_some(), serializer);
+        if let Some(value) = self {
+            <crate::api::http::RsClipboardSource>::sse_encode(value, serializer);
         }
     }
 }
@@ -8757,6 +8960,25 @@ impl SseEncode for crate::api::http::ResultWithPublicKeyRegisterResponseDto {
         <Option<String>>::sse_encode(self.public_key, serializer);
         <Option<String>>::sse_encode(self.cert_fingerprint, serializer);
         <crate::api::model::RegisterResponseDto>::sse_encode(self.body, serializer);
+    }
+}
+
+impl SseEncode for crate::api::metadata::RsClipboardMetadata {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <u64>::sse_encode(self.size, serializer);
+        <Option<String>>::sse_encode(self.modified, serializer);
+        <Option<String>>::sse_encode(self.accessed, serializer);
+        <Option<String>>::sse_encode(self.identity, serializer);
+    }
+}
+
+impl SseEncode for crate::api::http::RsClipboardSource {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <Option<String>>::sse_encode(self.modified, serializer);
+        <Option<i64>>::sse_encode(self.cached_modified_ms, serializer);
+        <Option<String>>::sse_encode(self.identity, serializer);
     }
 }
 

@@ -10,12 +10,14 @@ class UploadFile {
     required this.filePath,
     required this.fileBytes,
     required this.fileSize,
+    this.clipboardSource,
   });
   final String remoteFileToken;
   final String fileId;
   final String? filePath;
   final List<int>? fileBytes;
   final int fileSize;
+  final ClipboardSourceStamp? clipboardSource;
 }
 
 class UploadRun {

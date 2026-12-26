@@ -1071,6 +1071,7 @@ void main() {
       path: '/clipboard/fixture.bin',
       bytes: null,
       fromClipboard: true,
+      clipboardIdentity: 'volume:source',
       lastModified: '2026-11-12T10:08:09.123456789Z',
       lastAccessed: '2026-11-12T10:08:10.987654321Z',
     );
@@ -1122,6 +1123,7 @@ void main() {
       expect(failed.status, SessionStatus.finishedWithErrors);
       expect(failed.files.values.single.file.metadata?.kazeClipboard, isTrue);
       expect(host.checks, [source, source]);
+      expect(worker.queued.single.clipboardSource, (modified: source.lastModified, cachedModifiedMs: null, identity: 'volume:source'));
     }
 
     Future<void> retry() => sender.retryFile(sessionId: failed.sessionId, file: failed.files.values.single);

@@ -2,6 +2,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:localsend_isolates/rust/frb_generated.dart';
 import 'package:localsend_isolates/src/task/server/file_saver.dart';
+import 'package:localsend_isolates/util/android_channel.dart' show getFileDescriptorAndroid;
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -16,6 +17,24 @@ void main() {
   setUpAll(() => RustLib.initMock(api: _MockRustLibApi()));
   setUp(() => calls.clear());
   tearDown(() => messenger.setMockMethodCallHandler(platform, null));
+
+  test('clipboard descriptor checks use the document worker on each attempt and never fall back on failure', () async {
+    const documents = MethodChannel('org.localsend.localsend_app/localsend/documents');
+    const time = '2026-01-15T01:02:03.456Z';
+    addTearDown(() => messenger.setMockMethodCallHandler(documents, null));
+    messenger.setMockMethodCallHandler(platform, (call) async => fail('unchecked source open'));
+    messenger.setMockMethodCallHandler(documents, (call) async {
+      calls.add(call);
+      expect(call.method, 'getFileDescriptor');
+      expect(call.arguments, {'uri': fileUri, 'expectedSize': 5, 'expectedModified': time});
+      if (calls.length > 1) throw PlatformException(code: 'OPEN_FAILED');
+      return 17;
+    });
+    Future<int> open() => getFileDescriptorAndroid(uri: fileUri, expectedSize: 5, expectedModified: time);
+    expect(await open(), 17);
+    await expectLater(open(), throwsA(isA<PlatformException>()));
+    expect(calls, hasLength(2));
+  });
 
   Future<FileSaveTarget> prepare(String fileName, {String destination = root, Set<String>? names}) => prepareFileSaveTarget(
     destinationDirectory: destination,

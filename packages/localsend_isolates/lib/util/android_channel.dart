@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:logging/logging.dart';
 
 const _methodChannel = MethodChannel('org.localsend.localsend_app/localsend');
+const _documentsChannel = MethodChannel('org.localsend.localsend_app/localsend/documents');
 const _mediaChannel = MethodChannel('org.localsend.localsend_app/localsend/media');
 final _logger = Logger('AndroidSaf');
 
@@ -40,9 +41,12 @@ Future<void> scanFileAndroid({required String path}) async {
 ///
 /// The descriptor stays open after this call and must be closed by the native
 /// consumer it is passed to.
-Future<int> getFileDescriptorAndroid({required String uri}) async {
-  final fileDescriptor = await _methodChannel.invokeMethod<int>('getFileDescriptor', {
+Future<int> getFileDescriptorAndroid({required String uri, int? expectedSize, String? expectedModified}) async {
+  final channel = expectedSize == null ? _methodChannel : _documentsChannel;
+  final fileDescriptor = await channel.invokeMethod<int>('getFileDescriptor', {
     'uri': uri,
+    'expectedSize': ?expectedSize,
+    'expectedModified': ?expectedModified,
   });
   if (fileDescriptor == null) {
     throw StateError('Android returned no file descriptor for $uri');

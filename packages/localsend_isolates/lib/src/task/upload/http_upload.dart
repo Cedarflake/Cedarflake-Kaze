@@ -2,6 +2,7 @@ import 'package:localsend_isolates/model/device.dart';
 import 'package:localsend_isolates/rust/api/cancel.dart';
 import 'package:localsend_isolates/rust/api/http.dart';
 import 'package:localsend_isolates/rust/api/stream.dart';
+import 'package:localsend_isolates/upload_events.dart';
 import 'package:localsend_isolates/util/rust.dart';
 import 'package:refena_flutter/refena_flutter.dart';
 
@@ -21,6 +22,7 @@ class HttpUploadService {
     required Stream<List<int>>? stream,
     required String? path,
     required int? fileDescriptor,
+    ClipboardSourceStamp? clipboardSource,
     required int contentLength,
     required Device target,
     required String? remoteSessionId,
@@ -45,6 +47,13 @@ class HttpUploadService {
           binary: receiver,
           path: path,
           fileDescriptor: fileDescriptor,
+          clipboardSource: clipboardSource == null || path == null
+              ? null
+              : RsClipboardSource(
+                  modified: clipboardSource.modified,
+                  cachedModifiedMs: clipboardSource.cachedModifiedMs,
+                  identity: clipboardSource.identity,
+                ),
           contentLength: BigInt.from(contentLength),
           cancelToken: cancelToken,
         )

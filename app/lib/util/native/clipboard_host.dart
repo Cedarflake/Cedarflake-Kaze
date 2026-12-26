@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:localsend_app/model/clipboard_host.dart';
 import 'package:localsend_app/model/cross_file.dart';
 import 'package:localsend_app/util/native/channel/android_channel.dart';
+import 'package:localsend_isolates/rust/api/metadata.dart';
 import 'package:localsend_isolates/rust/api/receive_journal/clipboard_cache.dart';
 import 'package:localsend_isolates/server_events.dart' show ClipboardRetention;
 import 'package:pasteboard/pasteboard.dart';
@@ -39,6 +40,10 @@ class NativeClipboardHost implements ClipboardHost {
     if (Platform.isAndroid && path.startsWith('content://')) {
       final info = (await readFilesAndroid([path])).singleOrNull;
       return info != null && info.size == file.size && (file.lastModified == null || file.lastModified == info.lastModified);
+    }
+    if (file.clipboardIdentity != null) {
+      final info = await readClipboardMetadata(path: path);
+      return info != null && info.identity == file.clipboardIdentity && info.size.toInt() == file.size && info.modified == file.lastModified;
     }
     final info = await FileStat.stat(path);
     if (info.type != FileSystemEntityType.file || info.size != file.size) return false;

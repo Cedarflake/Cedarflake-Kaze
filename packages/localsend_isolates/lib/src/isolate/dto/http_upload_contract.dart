@@ -2,12 +2,16 @@ import 'package:localsend_isolates/model/device.dart';
 
 sealed class BaseHttpUploadTask {}
 
+/// Selection-time metadata for reopening a clipboard source. Never serialized on the wire.
+typedef ClipboardSourceStamp = ({String? modified, int? cachedModifiedMs, String? identity});
+
 class HttpUploadFile {
   final String remoteFileToken;
   final String fileId;
   final String? filePath;
   final List<int>? fileBytes;
   final int fileSize;
+  final ClipboardSourceStamp? clipboardSource;
 
   HttpUploadFile({
     required this.remoteFileToken,
@@ -15,6 +19,7 @@ class HttpUploadFile {
     required this.filePath,
     required this.fileBytes,
     required this.fileSize,
+    this.clipboardSource,
   });
 }
 

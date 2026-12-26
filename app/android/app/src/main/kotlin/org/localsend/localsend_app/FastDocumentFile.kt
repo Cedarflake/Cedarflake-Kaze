@@ -18,6 +18,7 @@ internal fun registerDocumentReader(messenger: BinaryMessenger, channel: String,
         .setMethodCallHandler { call, result ->
             try {
                 when (call.method) {
+                    "getFileDescriptor" -> handleGetFileDescriptor(app, call, result)
                     "readDirectory" -> {
                         val tree = Uri.parse(call.arguments as String)
                         require(tree.scheme == ContentResolver.SCHEME_CONTENT && DocumentsContract.isTreeUri(tree))

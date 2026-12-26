@@ -67,6 +67,7 @@ class IsolateUploadTransport implements UploadTransport {
                 filePath: file.filePath,
                 fileBytes: file.fileBytes,
                 fileSize: file.fileSize,
+                clipboardSource: file.clipboardSource,
               ),
           ],
           device: device,

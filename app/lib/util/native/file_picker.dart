@@ -120,9 +120,8 @@ Future<ClipboardSelection> readClipboardSelection() async {
 }
 
 Future<CrossFile> convertClipboardFile(XFile file) async {
-  final selected = file.path.startsWith('content://')
-      ? await CrossFileConverters.convertFileInfo((await android.readFilesAndroid([file.path])).single)
-      : await CrossFileConverters.convertXFile(file);
+  if (!file.path.startsWith('content://')) return CrossFileConverters.convertXFile(file, fromClipboard: true);
+  final selected = await CrossFileConverters.convertFileInfo((await android.readFilesAndroid([file.path])).single);
   return selected.copyWith(fromClipboard: true);
 }
 

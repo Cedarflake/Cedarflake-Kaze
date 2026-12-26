@@ -36,18 +36,22 @@ class CrossFileConverters {
     );
   }
 
-  static Future<CrossFile> convertXFile(XFile file) async {
-    final metadata = kIsWeb ? null : await readFileMetadata(path: file.path);
+  static Future<CrossFile> convertXFile(XFile file, {bool fromClipboard = false}) async {
+    final metadata = kIsWeb || fromClipboard ? null : await readFileMetadata(path: file.path);
+    final clipboard = !kIsWeb && fromClipboard ? await readClipboardMetadata(path: file.path) : null;
+    if (!kIsWeb && fromClipboard && clipboard == null) throw const FileSystemException('Clipboard source unavailable or changed');
     return CrossFile(
       name: file.name,
       fileType: file.name.guessFileType(),
-      size: await file.length(),
+      size: clipboard?.size.toInt() ?? await file.length(),
       thumbnail: null,
       asset: null,
       path: kIsWeb ? null : file.path,
       bytes: kIsWeb ? await file.readAsBytes() : null, // we can fetch it now because in Web it is already there
-      lastModified: metadata?.modified,
-      lastAccessed: metadata?.accessed,
+      fromClipboard: fromClipboard,
+      clipboardIdentity: clipboard?.identity,
+      lastModified: clipboard?.modified ?? metadata?.modified,
+      lastAccessed: clipboard?.accessed ?? metadata?.accessed,
     );
   }
 

@@ -7,7 +7,39 @@ import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 import 'package:localsend_isolates/rust/api/model.dart';
 import 'package:localsend_isolates/rust/frb_generated.dart';
 
+// These functions are ignored because they are not marked as `pub`: `open_clipboard_file`, `source_identity`
+
 /// Reads the timestamps of the file at `path` in the protocol's RFC 3339
 /// format with nanosecond precision, which Dart's `DateTime` cannot express.
 /// `None` when the file cannot be inspected or provides no timestamps.
 Future<FileMetadata?> readFileMetadata({required String path}) => RustLib.instance.api.crateApiMetadataReadFileMetadata(path: path);
+
+Future<RsClipboardMetadata?> readClipboardMetadata({required String path}) => RustLib.instance.api.crateApiMetadataReadClipboardMetadata(path: path);
+
+/// Local selection data. Only timestamps and length belong in the transfer offer.
+class RsClipboardMetadata {
+  final BigInt size;
+  final String? modified;
+  final String? accessed;
+  final String? identity;
+
+  const RsClipboardMetadata({
+    required this.size,
+    this.modified,
+    this.accessed,
+    this.identity,
+  });
+
+  @override
+  int get hashCode => size.hashCode ^ modified.hashCode ^ accessed.hashCode ^ identity.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is RsClipboardMetadata &&
+          runtimeType == other.runtimeType &&
+          size == other.size &&
+          modified == other.modified &&
+          accessed == other.accessed &&
+          identity == other.identity;
+}

@@ -35,6 +35,9 @@ pub enum FileContent {
     /// A path to a regular file the content is read from.
     Path(PathBuf),
 
+    /// A source whose metadata was verified on this exact handle before upload.
+    Opened(tokio::fs::File),
+
     /// A raw file descriptor the content is read from (Android only).
     #[cfg(target_os = "android")]
     Fd(std::os::fd::RawFd),
@@ -80,18 +83,21 @@ impl FileContent {
                 });
                 Box::pin(ReceiverStream::new(rx))
             }
+            FileContent::Opened(file) => {
+                let (tx, rx) = mpsc::channel(FILE_CHANNEL_CAPACITY);
+                tokio::spawn(read_file_into_sender(file, tx));
+                Box::pin(ReceiverStream::new(rx))
+            }
             #[cfg(target_os = "android")]
             FileContent::Fd(fd) => {
                 use std::os::fd::FromRawFd;
 
                 tracing::info!("Reading file content from file descriptor: {fd}");
-                let (tx, rx) = mpsc::channel(FILE_CHANNEL_CAPACITY);
                 // SAFETY: the descriptor is owned by this transfer; wrapping it in
                 // a File transfers that ownership so it is closed once reading finishes.
                 let std_file = unsafe { std::fs::File::from_raw_fd(fd) };
                 let file = tokio::fs::File::from_std(std_file);
-                tokio::spawn(read_file_into_sender(file, tx));
-                Box::pin(ReceiverStream::new(rx))
+                FileContent::Opened(file).into_stream()
             }
         }
     }

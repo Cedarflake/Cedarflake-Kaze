@@ -6,8 +6,8 @@
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 import 'package:localsend_isolates/rust/frb_generated.dart';
 
-// These functions are ignored because they are not marked as `pub`: `batch`, `cache`, `contents`, `directory`, `display`, `expire`, `finish_pending`, `hold`, `leaf`, `modified`, `new`, `open_copy`, `read_marker`, `read_receipt`, `record`, `reservation`, `retire`
-// These types are ignored because they are neither used by any `pub` functions nor (for structs and enums) marked `#[frb(unignore)]`: `Receipt`
+// These functions are ignored because they are not marked as `pub`: `batch`, `cache`, `contents`, `directory`, `display`, `expire`, `finish_pending`, `hold`, `leaf`, `modified`, `new`, `open_copy`, `publisher_identity`, `read_marker`, `read_receipt`, `reap_empty_reservations`, `record`, `reservation`, `reserve`, `retire`, `verify_reservation`
+// These types are ignored because they are neither used by any `pub` functions nor (for structs and enums) marked `#[frb(unignore)]`: `Publisher`, `Receipt`
 
 /// One fresh directory per locally generated receive batch.
 Future<String> clipboardReserve({required String root, required String batchId}) =>
@@ -21,8 +21,8 @@ Future<Uint8List> clipboardStageProof({required String path}) =>
 Future<ClipboardDeadline> clipboardRecord({required String root, required String batchId, required String path, required List<int> stageProof}) =>
     RustLib.instance.api.crateApiReceiveJournalClipboardCacheClipboardRecord(root: root, batchId: batchId, path: path, stageProof: stageProof);
 
-/// Read only the local receipt index on startup. Timers target specific
-/// entries thereafter, without enumerating the cache or user folders.
+/// Read the local receipt and reservation indexes on startup. Timers
+/// thereafter target specific receipts without enumerating user folders.
 Future<List<ClipboardDeadline>> clipboardDeadlines({required String root}) =>
     RustLib.instance.api.crateApiReceiveJournalClipboardCacheClipboardDeadlines(root: root);
 

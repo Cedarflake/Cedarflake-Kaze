@@ -269,10 +269,12 @@ HTTPS sender sets `metadata.kazeClipboard` only for an entirely marked batch
 and an enabled peer. The receiver requires a matching authenticated client,
 local permission and a complete inline message or eligible file list. Ordinary
 messages, mixed selections and browser shares cannot write to the clipboard.
-Senders snapshot the sync decision before fan-out and recheck authorization
-after asynchronous work. Even an ordinary or mixed send revalidates clipboard
-files before the offer and before queuing accepted files. Android cache times
-are local checks only. The offer retains the original modification time.
+Senders snapshot the sync decision before fan-out. Each recipient can stop
+waiting for shared file checks independently. Ordinary and mixed sends also
+revalidate clipboard sources before the offer and before queuing uploads.
+Each attempt checks the open file or Android descriptor before sending. Local
+files also retain the volume and file ID where the filesystem provides them.
+IDs and cache times stay local. Offers retain the original modification time.
 Pending writes recheck permission and coalesce to the most recent delivery.
 
 File sync accepts at most 64 safe leaf names and 128 MiB per batch. The receiver
