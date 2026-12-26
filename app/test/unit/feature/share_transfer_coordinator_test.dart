@@ -112,6 +112,7 @@ class _Sender extends SendNotifier {
 class _Fixture {
   final host = _Host();
   final sender = _Sender();
+  List<Device> live = [_device];
   final draft = <CrossFile>[_file];
   late List<CrossFile>? current = draft;
   int archived = 0;
@@ -120,6 +121,7 @@ class _Fixture {
     handoff: () => host,
     batch: () => SendBatchWorkflow(
       sender: () => sender,
+      liveDevices: () => live,
       currentDraft: () => throw StateError('share send must not inspect primary draft'),
       clearDraft: () => fail('share send must not clear primary draft'),
     ),
@@ -152,6 +154,27 @@ void main() {
     expect(fixture.host.events, ['reserve', 'reserve', 'release']);
     expect(fixture.sender.started, isEmpty);
     expect(fixture.archived, 0);
+  });
+
+  test('handoff and queued sends resolve live verified identities without reusing an HTTP address', () async {
+    final fixture = _Fixture();
+    final recipients = [for (var i = 0; i < 5; i++) _device.copyWith(fingerprint: 'peer-$i', https: i != 4, ip: '192.0.2.${i + 1}')];
+    fixture.live = recipients;
+    fixture.host.promoteGate = Completer<bool>();
+    fixture.sender.gate = Completer<void>();
+    final attempt = fixture.coordinator.forDraft(fixture.draft);
+    final sending = attempt.send(fixture.draft, recipients, android: true, presentationActive: () => true);
+    final moved = recipients.first.copyWith(ip: '192.0.2.72');
+    fixture.live = [moved, ...recipients.skip(1)];
+    fixture.host.promoteGate!.complete(true);
+    await fixture.sender.created.future;
+    expect(fixture.sender.started, hasLength(4));
+    expect(fixture.sender.started.first.$1, same(moved));
+    fixture.live = [...fixture.live.take(4), recipients.last.copyWith(alias: 'Replacement')];
+    fixture.sender.gate!.complete();
+    expect(await sending, ShareSendResult.failed);
+    expect(fixture.sender.started, hasLength(4));
+    expect(fixture.cleared, 0);
   });
 
   test('Android C promotion returns workspace on session creation before delivery and leaves active transfer alive', () async {

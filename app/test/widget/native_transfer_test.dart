@@ -301,10 +301,12 @@ class _PhoneSender extends SendNotifier {
 }
 
 class _Nearby extends NearbyDevicesService {
-  _Nearby(FavoritesService favorites) : super(discovery: _Discovery(), favoriteService: favorites, discoveryLogs: DiscoveryLogger());
+  _Nearby(FavoritesService favorites, this.peers) : super(discovery: _Discovery(), favoriteService: favorites, discoveryLogs: DiscoveryLogger());
+
+  final List<Device> peers;
 
   @override
-  NearbyDevicesState init() => super.init().copyWith(devices: {'peer': _peer});
+  NearbyDevicesState init() => super.init().copyWith(devices: {for (final peer in peers) peer.fingerprint: peer});
 }
 
 SendTabVm _viewModel(
@@ -362,7 +364,7 @@ Widget workspaceFixture(
       settingsProvider.overrideWithNotifier((_) => _SettingsService(persistence, destination)),
       localIpProvider.overrideWithNotifier((ref) => _Ips(ref.notifier(settingsProvider))),
       settingsTabControllerProvider.overrideWithNotifier((ref) => _SettingsController(ref)),
-      nearbyDevicesProvider.overrideWithNotifier((ref) => _Nearby(ref.notifier(favoritesProvider))),
+      nearbyDevicesProvider.overrideWithNotifier((ref) => _Nearby(ref.notifier(favoritesProvider), peers ?? [_peer])),
       sendTabVmProvider.overrideWithBuilder(
         (ref) => _viewModel(
           liveSelection ? ref.watch(selectedSendingFilesProvider) : files,

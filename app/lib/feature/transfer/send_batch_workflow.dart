@@ -2,13 +2,15 @@ import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
 import 'package:localsend_app/model/cross_file.dart';
+import 'package:localsend_app/model/recipient_selection.dart';
 import 'package:localsend_app/provider/network/send_provider.dart';
 import 'package:localsend_isolates/model/device.dart';
 
 /// Application owns the bounded fan-out, immutable source snapshot and
 /// delivery accounting. A presentation may request a batch and render errors.
 class SendBatchWorkflow {
-  SendBatchWorkflow({required this._sender, required this._currentDraft, required this._clearDraft});
+  SendBatchWorkflow({required this._sender, required this._liveDevices, required this._currentDraft, required this._clearDraft});
+  final Iterable<Device> Function() _liveDevices;
   final SendNotifier Function() _sender;
   final List<CrossFile> Function() _currentDraft;
   final void Function() _clearDraft;
@@ -24,10 +26,16 @@ class SendBatchWorkflow {
     final sender = _sender();
     final snapshot = List<CrossFile>.unmodifiable(files);
     final delivered = <String>{};
-    final pending = targets.iterator;
+    final pending = List<Device>.unmodifiable(targets).iterator;
+    var unavailable = false;
     Future<void> sendNext() async {
       while (pending.moveNext()) {
-        final target = pending.current;
+        // Discovery may change during Android handoff or while waiting for a slot.
+        final target = RecipientSelection.fromDevices([pending.current]).resolve(_liveDevices()).singleOrNull;
+        if (target == null) {
+          unavailable = true;
+          continue;
+        }
         await sender.startSession(
           target: target,
           files: snapshot,
@@ -43,6 +51,7 @@ class SendBatchWorkflow {
 
     try {
       await Future.wait(List.generate(math.min(targets.length, 4), (_) => sendNext()));
+      if (unavailable) return false;
       if (presentationActive() && onCreated == null && delivered.length == targets.length && identical(_currentDraft(), files)) {
         _clearDraft();
       }
