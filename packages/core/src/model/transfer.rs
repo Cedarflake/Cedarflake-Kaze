@@ -258,8 +258,36 @@ mod tests {
     fn formats_nanosecond_timestamp() {
         let time = SystemTime::UNIX_EPOCH + Duration::from_nanos(123_456_789);
         let formatted = format_timestamp(time).unwrap();
-        assert_eq!(formatted, "1970-01-01T00:00:00.123456789Z");
+        // Windows SystemTime stores FILETIME's 100 ns ticks; the fixture's
+        // last 89 ns are already truncated before the formatter sees them.
+        #[cfg(windows)]
+        {
+            assert_eq!(
+                time.duration_since(SystemTime::UNIX_EPOCH)
+                    .unwrap()
+                    .subsec_nanos(),
+                123_456_700
+            );
+            assert_eq!(formatted, "1970-01-01T00:00:00.1234567Z");
+        }
+        #[cfg(not(windows))]
+        {
+            assert_eq!(
+                time.duration_since(SystemTime::UNIX_EPOCH)
+                    .unwrap()
+                    .subsec_nanos(),
+                123_456_789
+            );
+            assert_eq!(formatted, "1970-01-01T00:00:00.123456789Z");
+        }
         assert_eq!(parse_timestamp(&formatted), Some(time));
+
+        // A representation exactly supported by both platforms must format
+        // identically and round-trip without losing any representable ticks.
+        let aligned = SystemTime::UNIX_EPOCH + Duration::from_nanos(123_456_700);
+        let formatted = format_timestamp(aligned).unwrap();
+        assert_eq!(formatted, "1970-01-01T00:00:00.1234567Z");
+        assert_eq!(parse_timestamp(&formatted), Some(aligned));
     }
 
     #[test]
