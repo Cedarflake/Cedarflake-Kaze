@@ -120,7 +120,7 @@ cargo test -p localsend --features full --test v2_server
 cargo test -p localsend --features full
 cargo clippy -p localsend --features full --all-targets
 cargo test -p server
-cargo check -p rust_lib_localsend_app -p localsend-cli
+cargo check -p rust_lib_localsend_app -p kaze-cli
 ```
 
 Use rustfmt on affected handwritten Rust. Avoid reformatting generated bindings or unrelated

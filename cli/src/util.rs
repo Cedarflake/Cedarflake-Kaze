@@ -167,7 +167,7 @@ mod tests {
     use std::path::PathBuf;
 
     fn temp_dir() -> PathBuf {
-        let dir = std::env::temp_dir().join(format!("localsend-{}", uuid::Uuid::new_v4()));
+        let dir = std::env::temp_dir().join(format!("kaze-cli-{}", uuid::Uuid::new_v4()));
         std::fs::create_dir(&dir).unwrap();
         dir
     }
@@ -251,7 +251,7 @@ mod tests {
 
     #[test]
     fn a_missing_directory_is_an_error() {
-        let dir = std::env::temp_dir().join(format!("localsend-{}", uuid::Uuid::new_v4()));
+        let dir = std::env::temp_dir().join(format!("kaze-cli-{}", uuid::Uuid::new_v4()));
 
         let err = create_unique(&dir, "a.txt").unwrap_err();
 

@@ -3,45 +3,24 @@ use crossterm::style::Stylize;
 use localsend::http::server::ServerHandle;
 use std::net::SocketAddr;
 
-#[rustfmt::skip]
-const LOGO: [&str; 4] = [
-    " ▄▀ ▀ ▀▄ ",
-    "▄ ▄███▄ ▄",
-    "▀ ▀███▀ ▀",
-    " ▀▄ ▄ ▄▀ ",
-];
-
 pub fn render(storage: &Repository, server: &ServerHandle) -> String {
-    let logo = LOGO
-        .iter()
-        .enumerate()
-        .map(|(i, line)| {
-            let right = match i {
-                1 => "  LocalSend CLI",
-                2 => concat!("  v", env!("CARGO_PKG_VERSION")),
-                _ => "",
-            };
-            format!("{}{right}", line.green())
-        })
-        .collect::<Vec<_>>()
-        .join("\n");
-
+    let title = concat!("Kaze CLI v", env!("CARGO_PKG_VERSION")).bold();
     let listening = match listening_lines(&server.local_addresses(), "https") {
         lines if lines.is_empty() => " - (no network interface found)".to_string(),
         lines => lines.join("\n"),
     };
 
     format!(
-        "{logo}\n\n{} {}\n{} {}\n{} {}\n{} {}\n{}\n{listening}\n\nReady to accept requests.\n\n",
-        "Alias:".green(),
+        "{title}\n\n{} {}\n{} {}\n{} {}\n{} {}\n{}\n{listening}\n\nReady to accept requests.\n\n",
+        "Alias:".dark_yellow(),
         storage.identity.alias,
-        "Port:".green(),
+        "Port:".dark_yellow(),
         storage.identity.port,
-        "Destination:".green(),
+        "Destination:".dark_yellow(),
         storage.destination.display(),
-        "Config:".green(),
+        "Config:".dark_yellow(),
         storage.dir.display(),
-        "Listening on:".green(),
+        "Listening on:".dark_yellow(),
     )
 }
 

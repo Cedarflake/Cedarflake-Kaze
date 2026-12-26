@@ -30,20 +30,20 @@ pub enum Command {
     },
 }
 
-/// LocalSend CLI
+/// Kaze CLI
 #[derive(Parser)]
-#[command(name = "localsend-cli", version, about, after_help = HELP_SECTIONS)]
+#[command(version, about, after_help = HELP_SECTIONS)]
 pub struct Args {
     /// Device name shown to other devices [default: config.toml, else the hostname]
-    #[arg(long, env = "LOCALSEND_ALIAS")]
+    #[arg(long, env = "KAZE_ALIAS")]
     pub alias: Option<String>,
 
     /// Port of the HTTP server [default: config.toml, else 53317]
-    #[arg(long, env = "LOCALSEND_PORT")]
+    #[arg(long, env = "KAZE_PORT")]
     pub port: Option<u16>,
 
     /// Directory where received files are saved [default: config.toml, else the Downloads folder]
-    #[arg(long, env = "LOCALSEND_DESTINATION")]
+    #[arg(long, env = "KAZE_DESTINATION")]
     pub destination: Option<PathBuf>,
 
     #[command(subcommand)]
@@ -62,7 +62,7 @@ const HELP_SECTIONS: &str = "Events:\n  \
                              Y/N/P  Accept / Decline / Accept-and-Pair an incoming request\n  \
                              Ctrl+C Cancel the current transfer or request, or quit when idle\n \
                              \nEnvironment Variables:\n  \
-                             XDG_CONFIG_HOME, LOCALSEND_ALIAS, LOCALSEND_PORT, LOCALSEND_DESTINATION";
+                             XDG_CONFIG_HOME, KAZE_ALIAS, KAZE_PORT, KAZE_DESTINATION";
 
 fn main() -> anyhow::Result<()> {
     let args = Args::parse();
@@ -77,8 +77,8 @@ mod tests {
 
     #[test]
     fn accepts_mixed_send_paths() {
-        let args = Args::try_parse_from(["localsend-cli", "send", "one.txt", "two.txt", "backup"])
-            .unwrap();
+        let args =
+            Args::try_parse_from(["kaze-cli", "send", "one.txt", "two.txt", "backup"]).unwrap();
 
         let Some(Command::Send { to, paths, .. }) = args.command else {
             panic!("expected the send command");
@@ -97,8 +97,7 @@ mod tests {
     #[test]
     fn accepts_a_destination_alias() {
         let args =
-            Args::try_parse_from(["localsend-cli", "send", "--to", "Cute Tomato", "one.txt"])
-                .unwrap();
+            Args::try_parse_from(["kaze-cli", "send", "--to", "Cute Tomato", "one.txt"]).unwrap();
 
         let Some(Command::Send { to, paths, .. }) = args.command else {
             panic!("expected the send command");
@@ -110,8 +109,7 @@ mod tests {
     #[test]
     fn accepts_a_destination_ip() {
         let args =
-            Args::try_parse_from(["localsend-cli", "send", "--to", "192.168.27.26", "one.txt"])
-                .unwrap();
+            Args::try_parse_from(["kaze-cli", "send", "--to", "192.168.27.26", "one.txt"]).unwrap();
 
         let Some(Command::Send { to, paths, .. }) = args.command else {
             panic!("expected the send command");
@@ -122,14 +120,13 @@ mod tests {
 
     #[test]
     fn requires_at_least_one_send_path() {
-        assert!(Args::try_parse_from(["localsend-cli", "send"]).is_err());
+        assert!(Args::try_parse_from(["kaze-cli", "send"]).is_err());
     }
 
     #[test]
     fn accepts_a_text_message() {
         let args =
-            Args::try_parse_from(["localsend-cli", "send", "--to", "Phone", "--text", "hello"])
-                .unwrap();
+            Args::try_parse_from(["kaze-cli", "send", "--to", "Phone", "--text", "hello"]).unwrap();
 
         let Some(Command::Send { to, text, paths }) = args.command else {
             panic!("expected the send command");
@@ -143,13 +140,7 @@ mod tests {
     fn rejects_text_together_with_paths() {
         assert!(
             Args::try_parse_from([
-                "localsend-cli",
-                "send",
-                "--to",
-                "Phone",
-                "--text",
-                "hello",
-                "one.txt"
+                "kaze-cli", "send", "--to", "Phone", "--text", "hello", "one.txt"
             ])
             .is_err()
         );
@@ -157,12 +148,12 @@ mod tests {
 
     #[test]
     fn requires_a_destination_for_text() {
-        assert!(Args::try_parse_from(["localsend-cli", "send", "--text", "hello"]).is_err());
+        assert!(Args::try_parse_from(["kaze-cli", "send", "--text", "hello"]).is_err());
     }
 
     #[test]
     fn accepts_interactive_mode_without_a_command() {
-        let args = Args::try_parse_from(["localsend-cli"]).unwrap();
+        let args = Args::try_parse_from(["kaze-cli"]).unwrap();
 
         assert!(args.command.is_none());
     }

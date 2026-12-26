@@ -1835,7 +1835,7 @@ mod tests {
     }
 
     fn temp_file() -> PathBuf {
-        let path = std::env::temp_dir().join(format!("localsend-{}", uuid::Uuid::new_v4()));
+        let path = std::env::temp_dir().join(format!("kaze-cli-{}", uuid::Uuid::new_v4()));
         std::fs::write(&path, "first bytes").unwrap();
         path
     }
