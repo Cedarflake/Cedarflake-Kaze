@@ -1,7 +1,6 @@
 package org.localsend.localsend_app
 
 import android.content.ContentResolver
-import android.content.ContentUris
 import android.content.Context
 import android.net.Uri
 import android.os.Build
@@ -147,7 +146,7 @@ internal class AndroidSafReceiver(context: Context) {
         if (Build.VERSION.SDK_INT >= 29 && uri.authority == MediaStore.AUTHORITY) {
             // MediaStore retries keep their established (app-owned pending
             // row) path. Refuse any published or foreign row.
-            verifyPendingMedia(uri, signal)
+            requirePendingMedia(resolver, uri, ownerPackage, signal)
         } else {
             val retry = checkNotNull(retries[uriString]) { "Unowned receive document" }
             val parent = parent(retry.parent.uri, signal)
@@ -272,27 +271,6 @@ internal class AndroidSafReceiver(context: Context) {
         check(!cursor.extras.getBoolean(DocumentsContract.EXTRA_LOADING, false) &&
             cursor.extras.getString(DocumentsContract.EXTRA_ERROR).isNullOrEmpty()) {
             "Document provider returned an incomplete listing"
-        }
-    }
-
-    @android.annotation.TargetApi(29)
-    private fun verifyPendingMedia(uri: Uri, signal: CancellationSignal) {
-        val id = ContentUris.parseId(uri)
-        val volume = MediaStore.VOLUME_EXTERNAL_PRIMARY
-        val collections = listOf(
-            MediaStore.Downloads.getContentUri(volume),
-            MediaStore.Images.Media.getContentUri(volume),
-            MediaStore.Video.Media.getContentUri(volume)
-        )
-        check(id > 0 && collections.any { ContentUris.withAppendedId(it, id) == uri }) {
-            "Unowned receive media URI"
-        }
-        val columns = arrayOf(MediaStore.MediaColumns.IS_PENDING, MediaStore.MediaColumns.OWNER_PACKAGE_NAME)
-        checkNotNull(resolver.query(uri, columns, null, null, null, signal)).use { cursor ->
-            check(cursor.moveToFirst() && cursor.getInt(cursor.getColumnIndexOrThrow(columns[0])) == 1 &&
-                cursor.getString(cursor.getColumnIndexOrThrow(columns[1])) == ownerPackage && !cursor.moveToNext()) {
-                "Receive media item is not owned and pending"
-            }
         }
     }
 
