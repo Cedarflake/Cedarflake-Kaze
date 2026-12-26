@@ -40,14 +40,20 @@ Drag files or folders into Kaze and click **Send**. Choose one or more devices b
 
 Check the IP address under a device name to tell similar devices apart. Click the star to manage favorites or the info button to view details and set a nickname.
 
-You can also paste an image, text or a link with **Ctrl + V**. With the File Explorer menus enabled, right-click your selection and choose **Send to → Kaze**.
+You can also paste copied files, images, text or links with **Ctrl + V**. With the File Explorer menus enabled, right-click your selection and choose **Send to → Kaze**.
 
 On your phone, turn on **Settings → Receive → Save media to gallery** to see incoming photos and videos in your gallery. Media sent inside a folder stays with the folder.
+
+## Paste on another device
+
+Open the other device’s details on both ends and turn on **Sync clipboard**. In Kaze, choose **Clipboard**, select the device and send. You can then paste the text or supported files there. Copying something on its own never sends it.
+
+Kaze keeps temporary file copies for 24 hours and waits to remove copies still in use. Files you paste into a folder stay there.
 
 ## Find a transfer
 
 - **Can’t see the other device?** Tap the receiving status in Kaze to see its IP address. Choose **Connect by IP** on your computer or **+ → Connect by IP** on your phone.
-- **Looking for a file?** On your computer, click the folder icon beside a file under **Last received**. With **Save to history** enabled, open **History** and select one of the last 30 transfers to see its files.
+- **Looking for a file?** On your computer, click the folder icon beside a file under **Last received**. With **Save to history** enabled, open **History** and select one of the last 30 transfers to see its files and delivery status.
 - **Which date is kept?** Kaze preserves the original modification time when both devices can read and write it. The creation time may change.
 
 <sub>Screenshots show Kaze with sample files and devices. Cedarflake maintains Kaze independently, based on [LocalSend](https://github.com/localsend/localsend) © 2022–2026 Tien Nam Do. [Apache License 2.0](LICENSE)</sub>

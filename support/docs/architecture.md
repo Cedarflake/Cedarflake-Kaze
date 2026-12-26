@@ -214,7 +214,9 @@ Remote cancellation requires a matching peer and session.
 2. HTTP 200 requires a session ID and a nonempty subset of offered IDs with
    nonempty tokens. Unaccepted files are skipped. HTTP 204 confirms delivery only
    for a single complete inline text item matching its declared UTF-8 byte length.
-   Other 204 responses leave the draft and recipient memory unchanged.
+   Other 204 responses leave the draft and recipient memory unchanged. The
+   matching native receipt completes delivery before the reader opens, copies
+   or dismisses the message. Opening a link always requires a separate action.
 3. The [receive runtime](../../packages/core/src/http/server/v2/receive_session.rs)
    validates each attempt. The writer releases its target before publication.
    [Publication](../../packages/localsend_isolates/lib/src/task/server/storage/file_publisher.dart)
@@ -258,6 +260,29 @@ invalidate outstanding checks. Favorites and active sessions remain independent.
 
 ## Files and profiles
 
+### Clipboard delivery
+
+[Clipboard sync](../../app/lib/feature/transfer/clipboard_sync.dart) is opt-in per
+certificate fingerprint. The picker marks explicit clipboard items. A pinned
+HTTPS sender sets `metadata.kazeClipboard` only for an entirely marked batch
+and an enabled peer. The receiver requires a matching authenticated client,
+local permission and a complete inline message or eligible file list. Ordinary
+messages, mixed selections and browser shares cannot write to the clipboard.
+Pending writes recheck permission and coalesce to the most recent delivery.
+
+File sync accepts at most 64 safe leaf names and 128 MiB per batch. The receiver
+allocates a private directory and registers each verified file before acknowledging
+publication. Only a complete batch can replace the clipboard. One-shot receive
+folders and gallery destinations remain available for ordinary transfers.
+
+[Retention receipts](../../packages/localsend_isolates/rust/src/api/receive_journal/clipboard_cache.rs)
+bind the local batch, directory, file identity, size and change time. Expiry is
+24 hours from publication. The [queue](../../app/lib/feature/transfer/clipboard_retention.dart)
+loads receipts on startup and schedules the next deadline. Busy entries retry
+once after 30 minutes, then wait for a supported clipboard change event or next
+startup. History removal never deletes files. Expiry clears only the reference
+to a confirmed retired copy.
+
 ### Destinations and ownership
 
 [Source references](../../app/lib/feature/selection/source_references.dart) track
@@ -292,7 +317,8 @@ the actual fallback location.
 ### History and settings
 
 The [history recorder](../../app/lib/feature/transfer/transfer_history_recorder.dart)
-captures published receipts and terminal send outcomes before session retirement.
+captures published receipts and terminal outcomes in both directions. An
+undelivered message stores the outcome without its body.
 A retry replaces the prior result in place only when its end time is newer.
 [History state](../../app/lib/provider/receive_history_provider.dart) serializes
 updates, retains 30 batches and counts up to 30 ungrouped legacy items separately.

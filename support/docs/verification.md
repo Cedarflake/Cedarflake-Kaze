@@ -118,6 +118,7 @@ removing test data.
 | Flow | Checks |
 | --- | --- |
 | Transfer | Accept, decline, cancel mid-stream, retry and start a new batch. Compare bytes, modification time, destination and history. Include duplicate names, nested folders and lost permissions |
+| Clipboard | Use isolated clipboards. Verify opt-in on both peers, mixed selection, revoked consent, blocked formats, incomplete batches, source timestamps and expiry after restart. Retain in-use, replaced and untracked files. Check that a busy item stops retrying. |
 | One-shot receive | Message, refusal, replacement and acceptance. Verify the following batch uses the default folder and the current preview stays independent of history |
 | Desktop | Minimum size, maximize, restore, saved placement, rail and both panes. Check progress, keyboard focus, cancellation and reduced motion |
 | Windows | Fresh portable launch, discovery without a location prompt and excluded interfaces. Exercise both Explorer actions with Kaze stopped and running |
