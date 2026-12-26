@@ -1835,7 +1835,8 @@ void main() {
         final corners = firstRow.borderRadius.resolve(TextDirection.ltr);
         expect(corners.topLeft, const Radius.circular(16));
         expect(corners.bottomLeft, const Radius.circular(4));
-        expect(find.text(path), findsOneWidget);
+        final folderLabel = find.text(desktop ? r'D:\Photos\Projects\Graduation\2026\Field Work\Original Photos\Camera' : path);
+        expect(folderLabel, findsOneWidget);
         final themeRow = find.byType(SettingsChoice<ThemeMode>);
         final themeButton = find.descendant(of: themeRow, matching: find.bySubtype<TextButton>());
         await tester.tap(find.text(t.settingsTab.general.brightness));
@@ -1875,10 +1876,10 @@ void main() {
         await tester.pumpAndSettle();
         expect(search, findsNothing);
         expect(find.byType(desktop ? nav.NavigationRail : SliverAppBar), findsOneWidget);
-        await tester.ensureVisible(find.text(path));
+        await tester.ensureVisible(folderLabel);
         await tester.pumpAndSettle();
         expect(find.byTooltip(t.general.reset), findsOneWidget);
-        expect(Scrollable.of(tester.element(find.text(path))).position.pixels, greaterThan(0));
+        expect(Scrollable.of(tester.element(folderLabel)).position.pixels, greaterThan(0));
         final switches = find.byType(Switch);
         expect(tester.getCenter(switches.first).dx, tester.getCenter(switches.last).dx);
         if (desktop) {
