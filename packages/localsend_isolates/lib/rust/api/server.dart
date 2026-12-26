@@ -254,6 +254,11 @@ sealed class RsServerEvent with _$RsServerEvent {
     String? userAgent,
   }) = RsServerEvent_WebPrepareDownload;
 
+  /// The browser is no longer waiting for this decision.
+  const factory RsServerEvent.webPrepareDownloadAborted({
+    required String sessionId,
+  }) = RsServerEvent_WebPrepareDownloadAborted;
+
   /// A web client downloads an offered file via `GET /api/localsend/v2/download`.
   ///
   /// Must be answered with [RsHttpServer::respond_file_download].

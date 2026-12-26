@@ -243,11 +243,12 @@ impl App {
                     &format!("Web: {ip} opened the shared link{agent}"),
                 );
             }
+            WebDownloadEvent::PrepareDownloadAborted { .. } => {}
             WebDownloadEvent::FileDownload {
-                session_id,
                 file_id,
                 file,
                 content_tx,
+                ..
             } => {
                 let path = match &self.web {
                     Some(WebMode::Share { paths }) => paths.get(&file_id),
@@ -260,7 +261,7 @@ impl App {
                 let _ = content_tx.send(FileContent::Path(path.clone()));
                 self.ui.log(
                     Category::Send,
-                    &format!("Web: {session_id} downloads {}", file.file_name),
+                    &format!("Web: downloading {}", file.file_name),
                 );
             }
         }

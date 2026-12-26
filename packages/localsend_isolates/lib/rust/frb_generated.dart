@@ -3728,16 +3728,20 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           userAgent: dco_decode_opt_String(raw[3]),
         );
       case 7:
+        return RsServerEvent_WebPrepareDownloadAborted(
+          sessionId: dco_decode_String(raw[1]),
+        );
+      case 8:
         return RsServerEvent_WebFileDownload(
           sessionId: dco_decode_String(raw[1]),
           fileId: dco_decode_String(raw[2]),
           file: dco_decode_box_autoadd_file_dto(raw[3]),
         );
-      case 8:
+      case 9:
         return RsServerEvent_Show(
           args: dco_decode_list_String(raw[1]),
         );
-      case 9:
+      case 10:
         return RsServerEvent_ListenerFailed(
           error: dco_decode_String(raw[1]),
         );
@@ -5309,13 +5313,16 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
         return RsServerEvent_WebPrepareDownload(ip: var_ip, sessionId: var_sessionId, userAgent: var_userAgent);
       case 7:
         var var_sessionId = sse_decode_String(deserializer);
+        return RsServerEvent_WebPrepareDownloadAborted(sessionId: var_sessionId);
+      case 8:
+        var var_sessionId = sse_decode_String(deserializer);
         var var_fileId = sse_decode_String(deserializer);
         var var_file = sse_decode_box_autoadd_file_dto(deserializer);
         return RsServerEvent_WebFileDownload(sessionId: var_sessionId, fileId: var_fileId, file: var_file);
-      case 8:
+      case 9:
         var var_args = sse_decode_list_String(deserializer);
         return RsServerEvent_Show(args: var_args);
-      case 9:
+      case 10:
         var var_error = sse_decode_String(deserializer);
         return RsServerEvent_ListenerFailed(error: var_error);
       default:
@@ -6859,16 +6866,19 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
         sse_encode_String(ip, serializer);
         sse_encode_String(sessionId, serializer);
         sse_encode_opt_String(userAgent, serializer);
-      case RsServerEvent_WebFileDownload(sessionId: final sessionId, fileId: final fileId, file: final file):
+      case RsServerEvent_WebPrepareDownloadAborted(sessionId: final sessionId):
         sse_encode_i_32(7, serializer);
+        sse_encode_String(sessionId, serializer);
+      case RsServerEvent_WebFileDownload(sessionId: final sessionId, fileId: final fileId, file: final file):
+        sse_encode_i_32(8, serializer);
         sse_encode_String(sessionId, serializer);
         sse_encode_String(fileId, serializer);
         sse_encode_box_autoadd_file_dto(file, serializer);
       case RsServerEvent_Show(args: final args):
-        sse_encode_i_32(8, serializer);
+        sse_encode_i_32(9, serializer);
         sse_encode_list_String(args, serializer);
       case RsServerEvent_ListenerFailed(error: final error):
-        sse_encode_i_32(9, serializer);
+        sse_encode_i_32(10, serializer);
         sse_encode_String(error, serializer);
     }
   }

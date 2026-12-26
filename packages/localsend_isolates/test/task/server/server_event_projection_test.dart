@@ -83,6 +83,8 @@ void main() {
     }
     final abort = projectServerEvent(const RsServerEvent.prepareUploadAborted(sessionId: 'aborted')) as HttpServerPrepareUploadAbortedEvent;
     expect(abort.sessionId, 'aborted');
+    final closed = projectServerEvent(const RsServerEvent.webPrepareDownloadAborted(sessionId: 'closed')) as HttpServerWebPrepareDownloadAbortedEvent;
+    expect(closed.sessionId, 'closed');
     final remote = projectServerEvent(const RsServerEvent.cancelReceived(ip: _ip, sessionId: 'remote')) as HttpServerCancelReceivedEvent;
     expect((remote.ip, remote.sessionId), (_ip, 'remote'));
     for (final agent in <String?>['synthetic browser', null]) {

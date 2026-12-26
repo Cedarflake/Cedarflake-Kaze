@@ -21,6 +21,7 @@ class HttpLogsService extends BoundedLog {
       HttpServerSessionEndEvent(:final reason) => 'Receive session ended (${reason.name})',
       HttpServerCancelReceivedEvent() => 'Cancellation requested',
       HttpServerWebPrepareDownloadEvent() => 'Browser access requested',
+      HttpServerWebPrepareDownloadAbortedEvent() => 'Browser request withdrawn',
       HttpServerWebFileDownloadEvent() => 'Browser requested a file',
       HttpServerShowEvent() => null,
       HttpServerListenerFailedEvent() => 'Listener failed',

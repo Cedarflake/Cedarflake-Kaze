@@ -84,6 +84,14 @@ class WebDownloadWorkflow {
     }
   }
 
+  void onPrepareDownloadAborted(HttpServerWebPrepareDownloadAbortedEvent event) {
+    // The native responder is already gone. A late tap may have marked
+    // this row accepted before the disconnect reached the app.
+    if (_owner.webDownload?.sessions.containsKey(event.sessionId) == true) {
+      _owner.declineWebRequest(event.sessionId);
+    }
+  }
+
   /// A web client downloads an offered file.
   /// The Rust server already validated the session; it streams the content
   /// from the source resolved here.

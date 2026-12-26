@@ -60,6 +60,8 @@ class AppServerEventRouter {
         _onShow(event);
       case HttpServerWebPrepareDownloadEvent():
         _web.onPrepareDownload(event);
+      case HttpServerWebPrepareDownloadAbortedEvent():
+        _web.onPrepareDownloadAborted(event);
       case HttpServerWebFileDownloadEvent():
         unawaited(_web.onFileDownload(event));
       case HttpServerListenerFailedEvent():

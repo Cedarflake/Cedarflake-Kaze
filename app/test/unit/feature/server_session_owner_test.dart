@@ -55,6 +55,8 @@ class _Web extends Fake implements WebDownloadWorkflow {
   @override
   void onPrepareDownload(HttpServerWebPrepareDownloadEvent event) => events.add(event);
   @override
+  void onPrepareDownloadAborted(HttpServerWebPrepareDownloadAbortedEvent event) => events.add(event);
+  @override
   Future<void> onFileDownload(HttpServerWebFileDownloadEvent event) async => events.add(event);
 }
 
@@ -100,6 +102,16 @@ void main() {
     web.addWebRequest(const WebDownloadSession(sessionId: 'web', pending: true, ip: '192.0.2.2', deviceInfo: 'browser'));
     web.acceptWebRequest('web');
     expect(web.webDownload?.sessions['web']?.pending, isFalse);
+    final workflow = WebDownloadWorkflow(
+      owner: web,
+      transport: () => throw StateError('Aborted requests have no responder'),
+      autoAccept: () => false,
+    );
+    workflow.onPrepareDownload(HttpServerWebPrepareDownloadEvent(ip: '192.0.2.2', sessionId: 'tab', userAgent: null));
+    final closed = HttpServerWebPrepareDownloadAbortedEvent(sessionId: 'tab');
+    workflow.onPrepareDownloadAborted(closed);
+    workflow.acceptRequest('tab');
+    expect(web.webDownload?.sessions.keys, ['web']);
     expect(receive.receiveSession, same(before));
     receive.recordFileResult('receive-a', fileId: 'file', path: 'verified-copy', savedToGallery: true, errorMessage: null);
     receive.finishReceive('receive-a', status: SessionStatus.finished, endTime: 300);
@@ -110,7 +122,7 @@ void main() {
     receive.finishReceive('receive-a', status: SessionStatus.canceledBySender, endTime: 400);
     receive.clearReceive('receive-a');
     expect(receive.receiveSession, same(replacement));
-    web.declineWebRequest('web');
+    workflow.onPrepareDownloadAborted(HttpServerWebPrepareDownloadAbortedEvent(sessionId: 'web'));
     expect(web.webDownload?.sessions, isEmpty);
     expect(receive.receiveSession, same(replacement));
     receive.clearReceive('receive-b');
@@ -157,6 +169,7 @@ void main() {
     ];
     final webEvents = <HttpServerEvent>[
       HttpServerWebPrepareDownloadEvent(ip: '192.0.2.2', sessionId: 'browser', userAgent: 'fixture'),
+      HttpServerWebPrepareDownloadAbortedEvent(sessionId: 'previous'),
       HttpServerWebFileDownloadEvent(sessionId: 'browser', fileId: 'file', file: _file),
     ];
     router.route(HttpServerStartedEvent());

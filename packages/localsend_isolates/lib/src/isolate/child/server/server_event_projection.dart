@@ -37,6 +37,7 @@ HttpServerEvent projectServerEvent(RsServerEvent event, {String? localBatchId, S
     sessionId: sessionId,
     userAgent: userAgent,
   ),
+  RsServerEvent_WebPrepareDownloadAborted(:final sessionId) => HttpServerWebPrepareDownloadAbortedEvent(sessionId: sessionId),
   RsServerEvent_WebFileDownload(:final sessionId, :final fileId, :final file) => HttpServerWebFileDownloadEvent(
     sessionId: sessionId,
     fileId: fileId,

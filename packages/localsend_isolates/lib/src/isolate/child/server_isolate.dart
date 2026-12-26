@@ -104,6 +104,7 @@ Future<void> setupHttpServerIsolate(
                   receive.onPrepareUploadAborted(event, emit);
                 case RsServerEvent_CancelReceived():
                 case RsServerEvent_WebPrepareDownload():
+                case RsServerEvent_WebPrepareDownloadAborted():
                 case RsServerEvent_WebFileDownload():
                 case RsServerEvent_Show():
                   emit(projectServerEvent(event));

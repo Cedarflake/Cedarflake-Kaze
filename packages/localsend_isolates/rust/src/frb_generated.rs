@@ -5360,6 +5360,12 @@ impl SseDecode for crate::api::server::RsServerEvent {
             }
             7 => {
                 let mut var_sessionId = <String>::sse_decode(deserializer);
+                return crate::api::server::RsServerEvent::WebPrepareDownloadAborted {
+                    session_id: var_sessionId,
+                };
+            }
+            8 => {
+                let mut var_sessionId = <String>::sse_decode(deserializer);
                 let mut var_fileId = <String>::sse_decode(deserializer);
                 let mut var_file = <crate::api::model::FileDto>::sse_decode(deserializer);
                 return crate::api::server::RsServerEvent::WebFileDownload {
@@ -5368,11 +5374,11 @@ impl SseDecode for crate::api::server::RsServerEvent {
                     file: var_file,
                 };
             }
-            8 => {
+            9 => {
                 let mut var_args = <Vec<String>>::sse_decode(deserializer);
                 return crate::api::server::RsServerEvent::Show { args: var_args };
             }
-            9 => {
+            10 => {
                 let mut var_error = <String>::sse_decode(deserializer);
                 return crate::api::server::RsServerEvent::ListenerFailed { error: var_error };
             }
@@ -6996,22 +7002,25 @@ impl flutter_rust_bridge::IntoDart for crate::api::server::RsServerEvent {
                 user_agent.into_into_dart().into_dart(),
             ]
             .into_dart(),
+            crate::api::server::RsServerEvent::WebPrepareDownloadAborted { session_id } => {
+                [7.into_dart(), session_id.into_into_dart().into_dart()].into_dart()
+            }
             crate::api::server::RsServerEvent::WebFileDownload {
                 session_id,
                 file_id,
                 file,
             } => [
-                7.into_dart(),
+                8.into_dart(),
                 session_id.into_into_dart().into_dart(),
                 file_id.into_into_dart().into_dart(),
                 file.into_into_dart().into_dart(),
             ]
             .into_dart(),
             crate::api::server::RsServerEvent::Show { args } => {
-                [8.into_dart(), args.into_into_dart().into_dart()].into_dart()
+                [9.into_dart(), args.into_into_dart().into_dart()].into_dart()
             }
             crate::api::server::RsServerEvent::ListenerFailed { error } => {
-                [9.into_dart(), error.into_into_dart().into_dart()].into_dart()
+                [10.into_dart(), error.into_into_dart().into_dart()].into_dart()
             }
             _ => {
                 unimplemented!("");
@@ -8556,22 +8565,26 @@ impl SseEncode for crate::api::server::RsServerEvent {
                 <String>::sse_encode(session_id, serializer);
                 <Option<String>>::sse_encode(user_agent, serializer);
             }
+            crate::api::server::RsServerEvent::WebPrepareDownloadAborted { session_id } => {
+                <i32>::sse_encode(7, serializer);
+                <String>::sse_encode(session_id, serializer);
+            }
             crate::api::server::RsServerEvent::WebFileDownload {
                 session_id,
                 file_id,
                 file,
             } => {
-                <i32>::sse_encode(7, serializer);
+                <i32>::sse_encode(8, serializer);
                 <String>::sse_encode(session_id, serializer);
                 <String>::sse_encode(file_id, serializer);
                 <crate::api::model::FileDto>::sse_encode(file, serializer);
             }
             crate::api::server::RsServerEvent::Show { args } => {
-                <i32>::sse_encode(8, serializer);
+                <i32>::sse_encode(9, serializer);
                 <Vec<String>>::sse_encode(args, serializer);
             }
             crate::api::server::RsServerEvent::ListenerFailed { error } => {
-                <i32>::sse_encode(9, serializer);
+                <i32>::sse_encode(10, serializer);
                 <String>::sse_encode(error, serializer);
             }
             _ => {

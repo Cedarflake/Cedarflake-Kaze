@@ -10,17 +10,14 @@ use localsend::http::state::ClientInfo;
 use localsend::model::discovery::ProtocolType;
 use localsend::model::transfer::{FileContent, FileDto};
 use std::collections::HashMap;
-use std::net::IpAddr;
 use std::path::PathBuf;
-use std::sync::atomic::{AtomicU32, Ordering};
-use std::sync::Arc;
+use std::sync::{Arc, Mutex};
 use tokio::io::AsyncReadExt;
 use tokio::sync::{mpsc, oneshot};
 
 struct TestServer {
     port: u16,
-    /// Number of `PrepareDownload` events received.
-    prepare_download_events: Arc<AtomicU32>,
+    prepare_download_events: Arc<Mutex<Vec<String>>>,
     _stop_tx: oneshot::Sender<()>,
 }
 
@@ -68,7 +65,7 @@ async fn start_test_server(
     accept: bool,
 ) -> TestServer {
     let _ = tracing_subscriber::fmt().with_test_writer().try_init();
-    let prepare_download_events = Arc::new(AtomicU32::new(0));
+    let prepare_download_events = Arc::new(Mutex::new(Vec::new()));
 
     let (web_download, contents) = match web_download {
         Some((config, contents)) => (Some(config), contents),
@@ -83,10 +80,15 @@ async fn start_test_server(
         async move {
             while let Some(event) = web_event_rx.recv().await {
                 match event {
-                    WebDownloadEvent::PrepareDownload { decision_tx, .. } => {
-                        prepare_download_events.fetch_add(1, Ordering::SeqCst);
+                    WebDownloadEvent::PrepareDownload {
+                        session_id,
+                        decision_tx,
+                        ..
+                    } => {
+                        prepare_download_events.lock().unwrap().push(session_id);
                         let _ = decision_tx.send(accept);
                     }
+                    WebDownloadEvent::PrepareDownloadAborted { .. } => {}
                     WebDownloadEvent::FileDownload {
                         file_id,
                         content_tx,
@@ -494,7 +496,14 @@ async fn test_full_download_flow() {
     assert_eq!(response.info.alias, "Test Server");
     assert_eq!(response.files.len(), 2);
     assert_eq!(response.files["file-text"].file_name, "message.txt");
-    assert_eq!(server.prepare_download_events.load(Ordering::SeqCst), 1);
+    assert_eq!(server.prepare_download_events.lock().unwrap().len(), 1);
+
+    // A second browser on the same machine needs an independent decision.
+    let other = client
+        .prepare_download(ProtocolType::Http, "127.0.0.1", server.port, None, None)
+        .await
+        .unwrap();
+    assert_ne!(response.session_id, other.session_id);
 
     // Download the in-memory file.
     let mut bytes = Vec::new();
@@ -547,7 +556,7 @@ async fn test_full_download_flow() {
         .await
         .unwrap();
     assert_eq!(reused.session_id, response.session_id);
-    assert_eq!(server.prepare_download_events.load(Ordering::SeqCst), 1);
+    assert_eq!(server.prepare_download_events.lock().unwrap().len(), 2);
 
     let _ = std::fs::remove_file(disk_path);
 }
@@ -564,13 +573,13 @@ async fn test_prepare_download_rejected() {
     assert_status(result, 403);
 
     // The rejected session must not allow downloads.
-    let local_ip: IpAddr = "127.0.0.1".parse().unwrap();
+    let rejected = server.prepare_download_events.lock().unwrap()[0].clone();
     let result = client
         .download(
             ProtocolType::Http,
             "127.0.0.1",
             server.port,
-            &local_ip.to_string(),
+            &rejected,
             "file-text",
         )
         .await;

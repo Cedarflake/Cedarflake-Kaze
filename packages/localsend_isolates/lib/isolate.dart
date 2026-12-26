@@ -15,6 +15,7 @@ export 'package:localsend_isolates/server_events.dart'
         HttpServerShowEvent,
         HttpServerStartedEvent,
         HttpServerWebFileDownloadEvent,
+        HttpServerWebPrepareDownloadAbortedEvent,
         HttpServerWebPrepareDownloadEvent,
         ServerSessionEndReason;
 export 'package:localsend_isolates/src/isolate/child/sync_provider.dart';

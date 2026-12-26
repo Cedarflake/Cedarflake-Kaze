@@ -64,7 +64,7 @@ void main() {
     if (hasLibrary) await initRustLib(nativeLibraryPath: library!.path);
   });
 
-  test('an accepted browser can read the same memory source twice without a disk callback', () async {
+  test('same-address browsers keep separate prompts and grants for a memory-only download', () async {
     final port = await _unusedPort();
     final service = HttpServerService(loopbackOnly: true);
     final bytes = utf8.encode('Kaze · memory-only message');
@@ -90,26 +90,44 @@ void main() {
       ),
       showToken: null,
     );
-    final subscription = events.listen((event) async {
-      if (event case RsServerEvent_WebPrepareDownload(:final sessionId)) {
-        await service.respondPrepareDownload(sessionId: sessionId, accept: true);
-      } else if (event is RsServerEvent_WebFileDownload) {
-        fail('Memory-only files must not ask the host to open a path');
-      }
-    });
-    addTearDown(subscription.cancel);
+    final prompts = StreamIterator(events);
+    addTearDown(prompts.cancel);
     addTearDown(service.stop);
     final client = HttpClient();
     addTearDown(() => client.close(force: true));
     final api = Uri.parse('http://127.0.0.1:$port/api/localsend/v2/');
-    final prepare = await client.postUrl(api.resolve('prepare-download'));
-    final offer = await prepare.close().timeout(const Duration(seconds: 5));
+    final prepare = api.resolve('prepare-download');
+    final first = (await client.postUrl(prepare)).close();
+    final accepted = await _next<RsServerEvent_WebPrepareDownload>(prompts);
+    final second = (await client.postUrl(prepare)).close();
+    final declined = await _next<RsServerEvent_WebPrepareDownload>(prompts);
+    expect(accepted.sessionId, isNot(declined.sessionId));
+    await service.respondPrepareDownload(sessionId: declined.sessionId, accept: false);
+    final denied = await second.timeout(const Duration(seconds: 5));
+    expect(denied.statusCode, HttpStatus.forbidden);
+    await denied.drain<void>();
+
+    final tab = HttpClient();
+    addTearDown(() => tab.close(force: true));
+    final closed = expectLater((await tab.postUrl(prepare)).close(), throwsA(isA<Exception>()));
+    final abandoned = await _next<RsServerEvent_WebPrepareDownload>(prompts);
+    tab.close(force: true);
+    await closed;
+    final aborted = await _next<RsServerEvent_WebPrepareDownloadAborted>(prompts);
+    expect(aborted.sessionId, abandoned.sessionId);
+    await service.respondPrepareDownload(sessionId: abandoned.sessionId, accept: true);
+    await service.respondPrepareDownload(sessionId: accepted.sessionId, accept: true);
+    final offer = await first.timeout(const Duration(seconds: 5));
     expect(offer.statusCode, HttpStatus.ok);
     final body = jsonDecode(await utf8.decodeStream(offer)) as Map<String, dynamic>;
+    expect(body['sessionId'], accepted.sessionId);
     final url = api.resolve('download').replace(queryParameters: {'sessionId': body['sessionId'] as String, 'fileId': 'file'});
     for (var i = 0; i < 2; i++) {
       final request = await client.getUrl(url);
-      final response = await request.close().timeout(const Duration(seconds: 5));
+      final response = await request.close().timeout(
+        const Duration(seconds: 5),
+        onTimeout: () => fail('Memory-only downloads must not wait for a disk callback'),
+      );
       expect(response.statusCode, HttpStatus.ok);
       expect(await response.expand((chunk) => chunk).toList(), bytes);
     }

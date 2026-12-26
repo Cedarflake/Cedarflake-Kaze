@@ -223,7 +223,11 @@ Remote cancellation requires a matching peer and session.
 
 ### Browser and signaling
 
-Browser uploads use v2. Download requests require the accepted session and peer IP.
+Browser uploads use v2. Each new browser request has a separate random identifier,
+including requests from the same IP address. A reload or download must present
+the accepted identifier from that address. A disconnect or decision timeout
+retires only its pending prompt. Each offer bounds pending and accepted sessions
+by the server's total and per-address connection limits.
 The server holds memory-only sources for the lifetime of the offer. File paths
 and Android descriptors resolve on demand.
 The [archive endpoint](../../packages/core/src/http/server/web/archive.rs)

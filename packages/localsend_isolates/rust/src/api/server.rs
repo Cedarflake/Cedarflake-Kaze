@@ -87,6 +87,9 @@ pub enum RsServerEvent {
         user_agent: Option<String>,
     },
 
+    /// The browser is no longer waiting for this decision.
+    WebPrepareDownloadAborted { session_id: String },
+
     /// A web client downloads an offered file via `GET /api/localsend/v2/download`.
     ///
     /// Must be answered with [RsHttpServer::respond_file_download].
@@ -795,6 +798,13 @@ impl RsHttpServer {
                 })
                 .is_ok()
             }
+            WebDownloadEvent::PrepareDownloadAborted { session_id } => {
+                self.pending_download_decisions
+                    .lock()
+                    .await
+                    .remove(&session_id);
+                emit(RsServerEvent::WebPrepareDownloadAborted { session_id }).is_ok()
+            }
             WebDownloadEvent::FileDownload {
                 session_id,
                 file_id,
@@ -1014,19 +1024,16 @@ impl RsHttpServer {
         session_id: String,
         accept: bool,
     ) -> anyhow::Result<()> {
-        let Some(decision_tx) = self
+        // A tap can cross the browser disconnect or the deadline. In either
+        // case the abort event retires this prompt, even after a late tap.
+        if let Some(decision_tx) = self
             .pending_download_decisions
             .lock()
             .await
             .remove(&session_id)
-        else {
-            return Err(anyhow::anyhow!("No pending prepare-download request"));
-        };
-
-        decision_tx
-            .send(accept)
-            .map_err(|_| anyhow::anyhow!("Prepare-download request already ended"))?;
-
+        {
+            let _ = decision_tx.send(accept);
+        }
         Ok(())
     }
 

@@ -234,6 +234,13 @@ class HttpServerWebPrepareDownloadEvent extends HttpServerEvent {
   });
 }
 
+/// A browser stopped waiting for permission before the download was granted.
+class HttpServerWebPrepareDownloadAbortedEvent extends HttpServerEvent {
+  final String sessionId;
+
+  HttpServerWebPrepareDownloadAbortedEvent({required this.sessionId});
+}
+
 /// A web client downloads an offered file.
 /// Must be answered with a the download-source command.
 class HttpServerWebFileDownloadEvent extends HttpServerEvent {
