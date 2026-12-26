@@ -18,6 +18,7 @@ import 'package:localsend_app/provider/device_info_provider.dart';
 import 'package:localsend_app/provider/file_transfer_provider.dart';
 import 'package:localsend_app/provider/http_provider.dart';
 import 'package:localsend_app/provider/network/server/server_provider.dart';
+import 'package:localsend_app/provider/next_receive_folder_provider.dart';
 import 'package:localsend_app/provider/persistence_provider.dart';
 import 'package:localsend_app/provider/receive_history_provider.dart';
 import 'package:localsend_app/provider/selection/selected_receiving_files_provider.dart';
@@ -310,20 +311,29 @@ void main() {
     ref.notifier(serverProvider);
     const empty = ServerState(alias: 'A', port: 53317, https: false, session: null, web: null);
     server.replace(empty);
+    final folder = ref.notifier(nextReceiveFolderProvider);
+    final initial = await folder.choose(Directory.current.path);
+    final resolving = Completer<String>();
     final receiver = bindIncomingReceiveWorkflow(
       ref,
       owner: ServerSessionStateOwner(readState: () => server.fixtureState, writeState: server.replace),
       resolveCacheDirectory: () async => '/cache',
-      resolveDestinationDirectory: () async => '/destination',
+      resolveDestinationDirectory: () => resolving.future,
     );
     await receiver.onPrepareUpload(request('same-id'));
     final oldProvider = presentation.prompts.single;
     final old = ref.read(oldProvider);
     expect(old.status, SessionStatus.waiting);
+    expect(old.destinationDirectory, initial.path);
+    final pendingRestore = old.restoreDefaultFolder!();
     receiver.invalidatePendingPrepare();
     server.replace(empty.copyWith(alias: 'B'));
     await receiver.onPrepareUpload(request('same-id'));
     expect(presentation.prompts, hasLength(2));
+    resolving.complete('/destination');
+    await pendingRestore;
+    expect(server.fixtureState?.session?.destinationDirectory, initial.path);
+    expect(ref.read(nextReceiveFolderProvider), initial);
     old.onAccept();
     old.onDecline();
     old.onClose();
@@ -339,6 +349,11 @@ void main() {
     expect(oldDismissed, isFalse);
     final current = ref.read(presentation.prompts.last);
     expect(current.isCurrentRequest, isTrue);
+    // A new choice for the very same directory belongs to a later offer.
+    final subsequent = await folder.choose(Directory.current.path);
+    await current.restoreDefaultFolder!();
+    expect(server.fixtureState?.session?.destinationDirectory, '/destination');
+    expect(ref.read(nextReceiveFolderProvider), subsequent);
     current.onDecline();
     expect(server.declined, ['same-id']);
 

@@ -66,7 +66,13 @@ class IncomingReceiveDependencies {
   final PeerTransport Function() peerTransport;
   final TransferPresentation Function() presentation;
   final Future<void> Function() revealWindow;
-  final ViewProvider<ReceivePageVm> Function(String sessionId, String? message, bool Function() inWorkspace, bool Function() isCurrentGeneration)
+  final ViewProvider<ReceivePageVm> Function(
+    String sessionId,
+    String? message,
+    bool Function() inWorkspace,
+    bool Function() isCurrentGeneration,
+    ReceiveFolderOverride? folder,
+  )
   buildPrompt;
 }
 
@@ -156,12 +162,13 @@ class IncomingReceiveWorkflow {
     // self-reported one). It is null for an anonymous sender (e.g. a browser on the
     // receive-via-link page), which must never be treated as a favorite.
     final senderFingerprint = event.senderFingerprint;
+    final String? nextFolder;
     final String destinationDir;
     final String cacheDir;
     try {
       cacheDir = await resolveCacheDirectory();
       if (!_isPending(sessionId, epoch)) return;
-      final nextFolder = _deps.nextFolder().forRequest(
+      nextFolder = _deps.nextFolder().forRequest(
         sessionId: sessionId,
         files: files.values,
         senderFingerprint: senderFingerprint,
@@ -246,7 +253,13 @@ class IncomingReceiveWorkflow {
     }
 
     if (!_isWaiting(sessionId, epoch)) return;
-    final receiveProvider = _deps.buildPrompt(sessionId, message, () => _inWorkspace, () => _viewEpoch == viewEpoch);
+    final receiveProvider = _deps.buildPrompt(
+      sessionId,
+      message,
+      () => _inWorkspace,
+      () => _viewEpoch == viewEpoch,
+      nextFolder == null ? null : (path: nextFolder, restore: () => _restoreDefaultFolder(sessionId, epoch, destinationDir)),
+    );
     _deps.seedSelection(files.values.toList());
 
     if (!_presentation.showReceivePrompt(receiveProvider, inWorkspace: _inWorkspace)) {
@@ -297,7 +310,7 @@ class IncomingReceiveWorkflow {
     // earlier: an aborted/stale acceptance or lost response has no transfer.
     // Choosing another folder since prepare resets that provider's pending ID.
     if (event.localBatchId case final localBatchId?) {
-      _deps.nextFolder().accepted(sessionId: receiveState.sessionId, directory: receiveState.destinationDirectory);
+      _deps.nextFolder().consumeForRequest(sessionId: receiveState.sessionId, directory: receiveState.destinationDirectory);
       _deps.beginBatch(event.sessionId, localBatchId);
     }
 
@@ -623,6 +636,25 @@ class IncomingReceiveWorkflow {
     final epoch = _prepareEpoch;
     _rejectPrepare(sessionId);
     if (_isWaiting(sessionId, epoch)) closeSession(sessionId);
+  }
+
+  Future<void> _restoreDefaultFolder(String sessionId, int epoch, String expected) async {
+    bool ownsOffer() => _isWaiting(sessionId, epoch) && _owner.receiveSession?.destinationDirectory == expected;
+    if (!ownsOffer()) return;
+    final String directory;
+    try {
+      directory = _deps.settings().destination ?? await resolveDestinationDirectory();
+    } catch (error, stackTrace) {
+      if (!ownsOffer()) return;
+      _logger.warning('Cannot restore the receive folder', error, stackTrace);
+      _presentation.showReceiveDestinationError();
+      return;
+    }
+    if (!ownsOffer()) return;
+    _owner.selectDestination(sessionId, directory);
+    if (_isWaiting(sessionId, epoch)) {
+      _deps.nextFolder().consumeForRequest(sessionId: sessionId, directory: expected);
+    }
   }
 
   /// Updates the destination directory for the current session.

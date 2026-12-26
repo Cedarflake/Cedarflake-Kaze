@@ -576,7 +576,7 @@ IncomingReceiveWorkflow bindIncomingReceiveWorkflow(
     peerTransport: () => ref.read(httpProvider),
     presentation: () => ref.read(transferPresentationProvider),
     revealWindow: () => revealDesktopWindowForIncomingRequest(ref),
-    buildPrompt: (sessionId, message, inWorkspace, isCurrentGeneration) => _receivePrompt(sessionId, message, inWorkspace, isCurrentGeneration),
+    buildPrompt: _receivePrompt,
   ),
   resolveCacheDirectory: resolveCacheDirectory,
   resolveDestinationDirectory: resolveDestinationDirectory,
@@ -584,71 +584,82 @@ IncomingReceiveWorkflow bindIncomingReceiveWorkflow(
 
 /// One session-bound presentation model; selection and all actions retain
 /// the exact request identity even after another request arrives.
-ViewProvider<ReceivePageVm> _receivePrompt(String sessionId, String? message, bool Function() inWorkspace, bool Function() isCurrentGeneration) =>
-    ViewProvider((ref) {
-      // No select: comparing the session deeply walks the full files map.
-      final current = ref.watch(serverProvider)?.session;
-      final session = isCurrentGeneration() && current?.sessionId == sessionId ? current : null;
-      bool isCurrentRequest() => isCurrentGeneration() && ref.read(serverProvider)?.session?.sessionId == sessionId;
-      SessionStatus? readCurrentStatus() {
-        final live = ref.read(serverProvider)?.session;
-        return isCurrentGeneration() && live?.sessionId == sessionId ? live?.status : null;
-      }
+ViewProvider<ReceivePageVm> _receivePrompt(
+  String sessionId,
+  String? message,
+  bool Function() inWorkspace,
+  bool Function() isCurrentGeneration,
+  ReceiveFolderOverride? folder,
+) => ViewProvider((ref) {
+  // No select: comparing the session deeply walks the full files map.
+  final current = ref.watch(serverProvider)?.session;
+  final session = isCurrentGeneration() && current?.sessionId == sessionId ? current : null;
+  bool isCurrentRequest() => isCurrentGeneration() && ref.read(serverProvider)?.session?.sessionId == sessionId;
+  SessionStatus? readCurrentStatus() {
+    final live = ref.read(serverProvider)?.session;
+    return isCurrentGeneration() && live?.sessionId == sessionId ? live?.status : null;
+  }
 
-      bool validateLiveSelection(Map<String, String> selected) {
-        final live = ref.read(serverProvider)?.session;
-        if (!isCurrentGeneration() || live == null || live.sessionId != sessionId || live.status != SessionStatus.waiting) return false;
-        if (isValidReceiveSelection(offeredIds: live.files.keys, selection: selected, inline: live.message != null)) return true;
-        // Keep the request interactive. Never discard a valid rename and
-        // never edit another generation's selection.
-        ref.notifier(selectedReceivingFilesProvider).retainOffered(live.files.keys);
-        return false;
-      }
+  bool validateLiveSelection(Map<String, String> selected) {
+    final live = ref.read(serverProvider)?.session;
+    if (!isCurrentGeneration() || live == null || live.sessionId != sessionId || live.status != SessionStatus.waiting) return false;
+    if (isValidReceiveSelection(offeredIds: live.files.keys, selection: selected, inline: live.message != null)) return true;
+    // Keep the request interactive. Never discard a valid rename and
+    // never edit another generation's selection.
+    ref.notifier(selectedReceivingFilesProvider).retainOffered(live.files.keys);
+    return false;
+  }
 
-      bool acceptLiveSelection(Map<String, String> selected, void Function() beforeAccept) {
-        if (!validateLiveSelection(selected)) return false;
-        beforeAccept();
-        // Dismissing a route can invoke a synchronous observer. A replacement
-        // generation must not receive an old decision, and this exact captured
-        // selection must not be rebuilt from a newly changed UI map.
-        if (!isCurrentRequest() || ref.read(serverProvider)?.session?.status != SessionStatus.waiting) return true;
-        if (message == null) {
-          ref.read(transferPresentationProvider).showAcceptedReceiveProgress(sessionId, inWorkspace: inWorkspace());
-        }
-        if (!isCurrentRequest() || ref.read(serverProvider)?.session?.status != SessionStatus.waiting) return true;
-        unawaited(ref.notifier(serverProvider).acceptFileRequest(sessionId, selected));
-        return true;
-      }
+  bool acceptLiveSelection(Map<String, String> selected, void Function() beforeAccept) {
+    if (!validateLiveSelection(selected)) return false;
+    beforeAccept();
+    // Dismissing a route can invoke a synchronous observer. A replacement
+    // generation must not receive an old decision, and this exact captured
+    // selection must not be rebuilt from a newly changed UI map.
+    if (!isCurrentRequest() || ref.read(serverProvider)?.session?.status != SessionStatus.waiting) return true;
+    if (message == null) {
+      ref.read(transferPresentationProvider).showAcceptedReceiveProgress(sessionId, inWorkspace: inWorkspace());
+    }
+    if (!isCurrentRequest() || ref.read(serverProvider)?.session?.status != SessionStatus.waiting) return true;
+    unawaited(ref.notifier(serverProvider).acceptFileRequest(sessionId, selected));
+    return true;
+  }
 
-      return ReceivePageVm(
-        sessionId: sessionId,
-        status: session?.status,
-        sender: session?.sender ?? Device.empty,
-        showSenderInfo: session == null || session.sender.fingerprint.isNotEmpty,
-        files: session?.files.values.map((f) => f.file).toList() ?? [],
-        message: message,
-        terminalError: session?.status == SessionStatus.finishedWithErrors
-            ? session?.files.values.map((file) => file.errorMessage).whereType<String>().firstOrNull
-            : null,
-        isCurrentRequest: isCurrentRequest,
-        readCurrentStatus: readCurrentStatus,
-        acceptLiveSelection: acceptLiveSelection,
-        onAccept: () {
-          final selectedFiles = message != null
-              ? const <String, String>{}
-              : Map<String, String>.unmodifiable(ref.read(selectedReceivingFilesProvider));
-          acceptLiveSelection(selectedFiles, () {});
-        },
-        onDecline: () {
-          final live = ref.read(serverProvider)?.session;
-          if (isCurrentGeneration() && live?.sessionId == sessionId && live?.status == SessionStatus.waiting) {
-            ref.notifier(serverProvider).declineFileRequest(sessionId);
-          }
-        },
-        onClose: () {
-          if (isCurrentGeneration() && ref.read(serverProvider)?.session?.sessionId == sessionId) {
-            ref.notifier(serverProvider).closeSession(sessionId);
-          }
-        },
-      );
-    });
+  return ReceivePageVm(
+    sessionId: sessionId,
+    status: session?.status,
+    sender: session?.sender ?? Device.empty,
+    showSenderInfo: session == null || session.sender.fingerprint.isNotEmpty,
+    files: session?.files.values.map((f) => f.file).toList() ?? [],
+    message: message,
+    destinationDirectory: folder == null ? null : session?.destinationDirectory,
+    restoreDefaultFolder:
+        folder != null &&
+            session?.status == SessionStatus.waiting &&
+            session?.destinationDirectory == folder.path &&
+            ref.watch(nextReceiveFolderProvider) != null
+        ? folder.restore
+        : null,
+    terminalError: session?.status == SessionStatus.finishedWithErrors
+        ? session?.files.values.map((file) => file.errorMessage).whereType<String>().firstOrNull
+        : null,
+    isCurrentRequest: isCurrentRequest,
+    readCurrentStatus: readCurrentStatus,
+    acceptLiveSelection: acceptLiveSelection,
+    onAccept: () {
+      final selectedFiles = message != null ? const <String, String>{} : Map<String, String>.unmodifiable(ref.read(selectedReceivingFilesProvider));
+      acceptLiveSelection(selectedFiles, () {});
+    },
+    onDecline: () {
+      final live = ref.read(serverProvider)?.session;
+      if (isCurrentGeneration() && live?.sessionId == sessionId && live?.status == SessionStatus.waiting) {
+        ref.notifier(serverProvider).declineFileRequest(sessionId);
+      }
+    },
+    onClose: () {
+      if (isCurrentGeneration() && ref.read(serverProvider)?.session?.sessionId == sessionId) {
+        ref.notifier(serverProvider).closeSession(sessionId);
+      }
+    },
+  );
+});

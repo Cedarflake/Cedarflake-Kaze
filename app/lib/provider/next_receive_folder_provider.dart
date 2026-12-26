@@ -46,8 +46,8 @@ class NextReceiveFolder extends Notifier<ReceiveFolderChoice?> {
     return state?.path;
   }
 
-  void accepted({required String sessionId, required String directory}) {
-    // Accepting an earlier offer leaves a later Explorer lookup in flight.
+  void consumeForRequest({required String sessionId, required String directory}) {
+    // Accepting or resetting an earlier offer must not cancel a newer Explorer lookup.
     if (_pendingSession == sessionId && directory == state?.path) _consume();
   }
 }

@@ -14,6 +14,8 @@ bool isValidReceiveSelection({
   return selection.keys.every(ids.contains);
 }
 
+typedef ReceiveFolderOverride = ({String path, Future<void> Function() restore});
+
 /// The receive decision and the exact request it applies to, independent of
 /// the page or modal which presents it.
 class ReceivePageVm {
@@ -26,6 +28,8 @@ class ReceivePageVm {
   final List<FileDto> files;
   final String? message;
   final String? terminalError;
+  final String? destinationDirectory;
+  final Future<void> Function()? restoreDefaultFolder;
   final Uri? link;
   bool get isLink => link != null;
   final bool Function() _isCurrentRequest;
@@ -43,6 +47,8 @@ class ReceivePageVm {
     required this.files,
     required this.message,
     this.terminalError,
+    this.destinationDirectory,
+    this.restoreDefaultFolder,
     bool Function()? isCurrentRequest,
     SessionStatus? Function()? readCurrentStatus,
     bool Function(Map<String, String>, void Function())? acceptLiveSelection,

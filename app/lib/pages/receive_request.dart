@@ -6,6 +6,7 @@ Future<void> showReceiveRequest(BuildContext context, ViewProvider<ReceivePageVm
   final initialVm = ref.read(provider);
   var resolved = false;
   var messageActionPending = false;
+  var changingFolder = false;
   Future<void>? dismissed;
   Widget? lastRequest;
   Widget request(BuildContext context) {
@@ -21,7 +22,7 @@ Future<void> showReceiveRequest(BuildContext context, ViewProvider<ReceivePageVm
         _ownsReceiveRoute(context, route, vm, () => ref.read(provider), resolved: resolved);
 
     void accept(ReceivePageVm vm) {
-      if (!owns(vm)) return;
+      if (changingFolder || !owns(vm)) return;
       final accepted = vm.tryAccept(
         ref.read(selectedReceivingFilesProvider),
         beforeAccept: () {
@@ -88,15 +89,30 @@ Future<void> showReceiveRequest(BuildContext context, ViewProvider<ReceivePageVm
           return lastRequest ?? const SizedBox.shrink();
         }
         renderedVm = vm;
-        return lastRequest = _ReceiveRequest(
-          vm: vm,
-          selected: ref.watch(selectedReceivingFilesProvider),
-          canAct: () => owns(vm),
-          onAccept: () => accept(vm),
-          onDismiss: () => dismiss(vm),
-          onCopy: () => messageAction(vm, openLink: false),
-          onOpen: () => messageAction(vm, openLink: true),
-          desktop: desktop,
+        final selected = ref.watch(selectedReceivingFilesProvider);
+        return lastRequest = StatefulBuilder(
+          builder: (context, setState) => _ReceiveRequest(
+            vm: vm,
+            selected: selected,
+            canAct: () => !changingFolder && owns(vm),
+            changingFolder: changingFolder,
+            onRestore: () async {
+              final restore = vm.restoreDefaultFolder;
+              if (!owns(vm) || changingFolder || restore == null || vm.currentStatus != SessionStatus.waiting) return;
+              setState(() => changingFolder = true);
+              try {
+                await restore();
+              } finally {
+                changingFolder = false;
+                if (context.mounted && !resolved) setState(() {});
+              }
+            },
+            onAccept: () => accept(vm),
+            onDismiss: () => dismiss(vm),
+            onCopy: () => messageAction(vm, openLink: false),
+            onOpen: () => messageAction(vm, openLink: true),
+            desktop: desktop,
+          ),
         );
       },
     );
@@ -170,6 +186,8 @@ class _ReceiveRequest extends StatelessWidget {
     required this.selected,
     required this.canAct,
     required this.onAccept,
+    required this.changingFolder,
+    required this.onRestore,
     required this.onDismiss,
     required this.onCopy,
     required this.onOpen,
@@ -181,6 +199,8 @@ class _ReceiveRequest extends StatelessWidget {
   final Map<String, String> selected;
   final bool Function() canAct;
   final VoidCallback onAccept;
+  final bool changingFolder;
+  final VoidCallback onRestore;
   final VoidCallback onDismiss;
   final VoidCallback onCopy;
   final VoidCallback onOpen;
@@ -208,7 +228,10 @@ class _ReceiveRequest extends StatelessWidget {
       padding: const EdgeInsets.only(bottom: 12),
       child: Text(title, style: theme.textTheme.titleLarge),
     );
+    Widget action(Widget button) => SizedBox.square(dimension: kMinInteractiveDimension, child: button);
+
     final sender = ListTile(
+      titleAlignment: ListTileTitleAlignment.center,
       contentPadding: EdgeInsets.zero,
       horizontalTitleGap: 12,
       leading: SizedBox.square(
@@ -218,17 +241,46 @@ class _ReceiveRequest extends StatelessWidget {
       title: Text(nickname ?? device.alias, maxLines: 2, overflow: TextOverflow.ellipsis),
       subtitle: device.deviceModel == null || !vm.showSenderInfo ? null : Text(device.deviceModel!, maxLines: 1, overflow: TextOverflow.ellipsis),
       trailing: vm.showSenderInfo && device.https
-          ? IconButton(
-              tooltip: t.verifyPage.title,
-              icon: const Icon(Symbols.verified_user_rounded),
-              onPressed: () {
-                if (!canAct()) return;
-                final fingerprint = CombinedFingerprint.load(context, device.fingerprint);
-                unawaited(pushReceiveDetail(context, vm.sessionId, () => VerifyPage(fingerprint: fingerprint)));
-              },
+          ? action(
+              IconButton(
+                tooltip: t.verifyPage.title,
+                icon: const Icon(Symbols.verified_user_rounded),
+                onPressed: () {
+                  if (!canAct()) return;
+                  final fingerprint = CombinedFingerprint.load(context, device.fingerprint);
+                  unawaited(pushReceiveDetail(context, vm.sessionId, () => VerifyPage(fingerprint: fingerprint)));
+                },
+              ),
             )
           : null,
     );
+    final destination = vm.destinationDirectory;
+    final folder = destination == null
+        ? null
+        : ListTile(
+            titleAlignment: ListTileTitleAlignment.center,
+            contentPadding: EdgeInsets.zero,
+            horizontalTitleGap: 12,
+            leading: const SizedBox.square(dimension: kMinInteractiveDimension, child: Icon(Symbols.folder_open_rounded)),
+            title: Text(t.receiveOptionsPage.destination),
+            subtitle: Tooltip(
+              message: destinationLabel(destination),
+              child: Text(p.basename(destination), maxLines: 1, overflow: TextOverflow.ellipsis),
+            ),
+            trailing: vm.restoreDefaultFolder == null
+                ? null
+                : action(
+                    IconButton(
+                      tooltip: t.sendTab.restoreFolder,
+                      onPressed: changingFolder ? null : onRestore,
+                      icon: LoadingContent.action(
+                        busy: changingFolder,
+                        semanticsLabel: t.sendTab.restoreFolder,
+                        content: const Icon(Symbols.undo_rounded),
+                      ),
+                    ),
+                  ),
+          );
     final options = Row(
       children: [
         Expanded(
@@ -237,14 +289,16 @@ class _ReceiveRequest extends StatelessWidget {
             style: theme.textTheme.labelLarge?.copyWith(color: theme.colorScheme.primary),
           ),
         ),
-        IconButton(
-          tooltip: t.receiveOptionsPage.title,
-          icon: const Icon(Symbols.tune_rounded),
-          onPressed: () {
-            if (canAct() && vm.status == SessionStatus.waiting) {
-              unawaited(pushReceiveDetail(context, vm.sessionId, () => ReceiveOptionsPage(vm)));
-            }
-          },
+        action(
+          IconButton(
+            tooltip: t.receiveOptionsPage.title,
+            icon: const Icon(Symbols.tune_rounded),
+            onPressed: () {
+              if (canAct() && vm.status == SessionStatus.waiting) {
+                unawaited(pushReceiveDetail(context, vm.sessionId, () => ReceiveOptionsPage(vm)));
+              }
+            },
+          ),
         ),
       ],
     );
@@ -290,7 +344,7 @@ class _ReceiveRequest extends StatelessWidget {
                     primary: false,
                     shrinkWrap: true,
                     slivers: [
-                      if (!paired) SliverList.list(children: [heading, sender]),
+                      if (!paired) SliverList.list(children: [heading, sender, if (!terminal && folder != null) folder]),
                       if (failed && vm.terminalError != null)
                         SliverToBoxAdapter(
                           child: Padding(padding: const EdgeInsets.symmetric(vertical: 8), child: Text(vm.terminalError!)),
@@ -316,6 +370,7 @@ class _ReceiveRequest extends StatelessWidget {
                         children: [
                           TransferSectionHeader(title: title, actions: const []),
                           sender,
+                          ?folder,
                         ],
                       ),
                     ),
@@ -329,6 +384,7 @@ class _ReceiveRequest extends StatelessWidget {
             else if (message != null)
               OverflowBar(
                 alignment: MainAxisAlignment.end,
+                overflowSpacing: 8,
                 spacing: 8,
                 children: [
                   TextButton(onPressed: onAccept, child: Text(t.general.close)),
@@ -348,11 +404,12 @@ class _ReceiveRequest extends StatelessWidget {
             else if (desktop)
               OverflowBar(
                 alignment: MainAxisAlignment.end,
+                overflowSpacing: 8,
                 spacing: 12,
                 children: [
                   TextButton(onPressed: onDismiss, child: Text(t.general.decline)),
                   FilledButton.icon(
-                    onPressed: selected.isEmpty || vm.status != SessionStatus.waiting ? null : onAccept,
+                    onPressed: changingFolder || selected.isEmpty || vm.status != SessionStatus.waiting ? null : onAccept,
                     icon: const Icon(Symbols.download_rounded),
                     label: Text(t.general.accept),
                   ),
@@ -367,7 +424,7 @@ class _ReceiveRequest extends StatelessWidget {
                   const SizedBox(width: 12),
                   Expanded(
                     child: FilledButton.icon(
-                      onPressed: selected.isEmpty || vm.status != SessionStatus.waiting ? null : onAccept,
+                      onPressed: changingFolder || selected.isEmpty || vm.status != SessionStatus.waiting ? null : onAccept,
                       icon: const Icon(Symbols.download_rounded),
                       label: Text(t.general.accept),
                     ),

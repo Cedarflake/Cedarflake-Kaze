@@ -29,9 +29,9 @@ void main() {
     expect(request('anonymous', sender: null), isNull);
     expect(request('declined'), path);
     expect(request('accepted'), path);
-    folder.accepted(sessionId: 'declined', directory: path);
+    folder.consumeForRequest(sessionId: 'declined', directory: path);
     expect(ref.read(nextReceiveFolderProvider)?.path, path);
-    folder.accepted(sessionId: 'accepted', directory: path);
+    folder.consumeForRequest(sessionId: 'accepted', directory: path);
     expect(ref.read(nextReceiveFolderProvider), isNull);
     expect(request('second'), isNull);
   });
@@ -42,9 +42,9 @@ void main() {
     final second = await folder.choose(Directory.current.path);
     expect(folder.isCurrent(first), isFalse);
     expect(folder.isCurrent(second), isTrue);
-    folder.accepted(sessionId: 'old', directory: path);
+    folder.consumeForRequest(sessionId: 'old', directory: path);
     expect(request('new'), path);
-    folder.accepted(sessionId: 'new', directory: 'different');
+    folder.consumeForRequest(sessionId: 'new', directory: 'different');
     expect(ref.read(nextReceiveFolderProvider)?.path, path);
     folder.undo(first);
     expect(ref.read(nextReceiveFolderProvider), second);

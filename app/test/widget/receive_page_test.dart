@@ -174,6 +174,8 @@ void main() {
     String? terminalError,
     SessionStatus status = SessionStatus.waiting,
     ViewProvider<ReceivePageVm>? provider,
+    ThemeData? theme,
+    Future<void> Function()? restoreFolder,
   }) async {
     final persistence = MockPersistenceService();
     when(persistence.getFavorites()).thenReturn([]);
@@ -190,6 +192,7 @@ void main() {
           tvProvider.overrideWithValue(false),
         ],
         child: MaterialApp(
+          theme: theme,
           home: Scaffold(
             body: Builder(
               builder: (context) => FilledButton(
@@ -205,6 +208,8 @@ void main() {
                           files: const [_file],
                           message: message,
                           terminalError: terminalError,
+                          destinationDirectory: restoreFolder == null ? null : '/very/long/path/to/the/project/NextBatch',
+                          restoreDefaultFolder: restoreFolder,
                           onAccept: () => accepted++,
                           onDecline: () => declined++,
                           onClose: () => closed++,
@@ -1290,7 +1295,16 @@ void main() {
 
   for (final desktop in [true, false]) {
     testWidgets('the receive ${desktop ? "dialog" : "sheet"} aligns sender, file and action columns', (tester) async {
-      await openRequest(tester, desktop: desktop);
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = desktop ? const Size(1180, 800) : const Size(390, 844);
+      addTearDown(tester.view.reset);
+      final restoring = Completer<void>();
+      await openRequest(
+        tester,
+        desktop: desktop,
+        restoreFolder: desktop ? () => restoring.future : null,
+        theme: getTheme(ColorMode.localsend, Colors.blue, desktop ? Brightness.dark : Brightness.light, null, isTv: false),
+      );
       final avatar = find.byType(CircleAvatar);
       final fileIcon = find.descendant(of: find.byType(CheckboxListTile), matching: find.byType(Icon));
       final summary = find.textContaining(t.sendTab.mobile.selected(n: 1));
@@ -1303,10 +1317,28 @@ void main() {
       expect(tester.getCenter(options).dx, closeTo(tester.getCenter(verify).dx, .5));
       expect(tester.getCenter(checkbox).dx, closeTo(tester.getCenter(verify).dx, .5));
       final inset = tester.getCenter(avatar).dx - tester.getTopLeft(summary).dx;
+      expect(inset, closeTo(kMinInteractiveDimension / 2, .5));
       expect(tester.getTopRight(find.byType(CheckboxListTile)).dx - tester.getCenter(checkbox).dx, closeTo(inset, .5));
+      if (desktop) {
+        final restore = find.byTooltip(t.sendTab.restoreFolder);
+        expect(tester.getTopLeft(find.text('NextBatch')).dx, closeTo(tester.getTopLeft(find.text(_sender.alias)).dx, .5));
+        expect(tester.getCenter(restore).dx, closeTo(tester.getCenter(checkbox).dx, .5));
+        await tester.tap(restore);
+        await tester.pump();
+        await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+        await tester.tap(find.text(t.general.accept));
+        expect(accepted, 0);
+        restoring.complete();
+        await tester.pumpAndSettle();
+      } else {
+        tester.view.physicalSize = const Size(820, 1180);
+        await tester.pumpAndSettle();
+        expect(tester.getCenter(verify).dx, closeTo(tester.getCenter(checkbox).dx, .5));
+        expect(tester.getCenter(avatar).dx, closeTo(tester.getCenter(fileIcon).dx, .5));
+      }
       await tester.tap(find.text(t.general.decline));
       await tester.pumpAndSettle();
-    });
+    }, variant: TargetPlatformVariant({desktop ? TargetPlatform.windows : TargetPlatform.android}));
 
     testWidgets('an expired receive request is closable and does not claim sender cancellation', (tester) async {
       await openRequest(
