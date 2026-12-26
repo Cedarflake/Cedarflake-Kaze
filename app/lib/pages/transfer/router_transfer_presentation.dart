@@ -225,11 +225,11 @@ class RouterTransferPresentation implements TransferPresentation {
   }
 
   @override
-  void showNextReceiveFolder(String? selected, {required void Function() onCancel}) {
+  void showNextReceiveFolder(String selected, {required void Function() onCancel}) {
     final context = _ref.read(navigationProvider).key.currentContext;
     if (context != null && context.mounted) {
       context.showSnackBar(
-        '${t.sendTab.nextBatch} $selected',
+        '${t.sendTab.nextBatch}\n$selected',
         action: SnackBarAction(label: t.general.cancel, onPressed: onCancel),
       );
     }

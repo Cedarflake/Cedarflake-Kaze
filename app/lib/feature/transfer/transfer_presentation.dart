@@ -26,7 +26,7 @@ abstract interface class TransferPresentation {
   void showSendProgress(String sessionId, {required bool background, required void Function() onClosed});
 
   void selectSendWorkspace();
-  void showNextReceiveFolder(String? selected, {required void Function() onCancel});
+  void showNextReceiveFolder(String selected, {required void Function() onCancel});
   void showInvalidReceiveFolder();
   Future<bool> withSelectionLoading(Future<bool> Function() work);
 }

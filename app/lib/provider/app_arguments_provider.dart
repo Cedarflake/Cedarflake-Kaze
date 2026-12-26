@@ -25,9 +25,9 @@ class HandleAppStartArgumentsAction extends AsyncGlobalAction {
     if (args.first == receiveHereFlag) {
       if (args.length == 2 && await ref.notifier(nextReceiveFolderProvider).choose(args[1])) {
         final presentation = ref.read(transferPresentationProvider);
-        presentation.selectSendWorkspace();
         final folder = ref.notifier(nextReceiveFolderProvider);
         final selected = ref.read(nextReceiveFolderProvider);
+        if (selected == null) return;
         presentation.showNextReceiveFolder(
           selected,
           onCancel: () {

@@ -1957,29 +1957,34 @@ void main() {
     expect(filters, ['audio/*', '*/*']);
   });
 
-  testWidgets('the desktop workspace keeps its one-shot folder visible after feedback expires', (tester) async {
+  testWidgets('a one-shot destination stays in settings without shifting the transfer workspace', (tester) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(1180, 800);
+    addTearDown(tester.view.reset);
     await tester.pumpWidget(workspaceFixture(TargetPlatform.windows, [], liveSelection: true));
     await tester.pumpAndSettle();
     final ref = tester.element(find.byType(TransferWorkspace)).ref;
     final original = ref.read(settingsProvider).destination;
+    final header = find.text(t.sendTab.chooseContent);
+    final before = tester.getTopLeft(header);
     await tester.runAsync(() => ref.global.dispatchAsync(HandleAppStartArgumentsAction(args: [receiveHereFlag, Directory.current.path])));
     await tester.pumpAndSettle();
-
-    final row = find.byKey(const ValueKey('next-receive-folder'));
-    expect(row, findsOneWidget);
     final chosen = ref.read(nextReceiveFolderProvider);
     expect(chosen, isNotNull);
-    expect(find.descendant(of: row, matching: find.text(chosen!)), findsOneWidget);
-    expect(ref.read(settingsProvider).destination, original);
-    await tester.pump(const Duration(seconds: 6));
+    expect(tester.getTopLeft(header), before);
+    expect(find.text(t.sendTab.nextBatch), findsNothing);
+    await tester.tap(find.text(t.settingsTab.title));
     await tester.pumpAndSettle();
-    expect(row, findsOneWidget);
+    final row = find.ancestor(of: find.text(t.sendTab.nextBatch), matching: find.byType(SettingsRow));
+    await tester.ensureVisible(row);
+    await tester.pumpAndSettle();
+    expect(find.descendant(of: row, matching: find.text(destinationLabel(chosen!))), findsOneWidget);
     await tester.tap(find.descendant(of: row, matching: find.byTooltip(t.general.cancel)));
     await tester.pumpAndSettle();
     expect(row, findsNothing);
     expect(ref.read(nextReceiveFolderProvider), isNull);
     expect(ref.read(settingsProvider).destination, original);
-  });
+  }, variant: const TargetPlatformVariant({TargetPlatform.windows}));
 
   testWidgets('Explorer receive-here never adds the folder to the send queue', (tester) async {
     final ref = await _mountPages(tester);
@@ -1988,7 +1993,23 @@ void main() {
     expect(ref.read(homePageControllerProvider).currentTab, HomeTab.send);
     expect(ref.read(nextReceiveFolderProvider), Directory.current.path.replaceAll('\\', '/'));
     expect(ref.read(selectedSendingFilesProvider), isEmpty);
-    expect(tester.widget<SnackBar>(find.byType(SnackBar)).behavior, SnackBarBehavior.floating);
+    final notice = find.byType(SnackBar);
+    final bar = tester.widget<SnackBar>(notice);
+    expect(bar.behavior, SnackBarBehavior.floating);
+    expect(bar.persist, isFalse);
+    final surface = find.descendant(of: notice, matching: find.byType(Material)).first;
+    expect(tester.getSize(surface).width, 480);
+    expect(tester.getCenter(surface).dx, tester.getCenter(find.byType(Scaffold)).dx);
+    expect(find.textContaining(ref.read(nextReceiveFolderProvider)!), findsOneWidget);
+    await tester.pump(const Duration(seconds: 6));
+    await tester.pumpAndSettle();
+    expect(notice, findsNothing);
+    expect(ref.read(nextReceiveFolderProvider), isNotNull);
+    await tester.runAsync(() => ref.global.dispatchAsync(HandleAppStartArgumentsAction(args: [receiveHereFlag, Directory.current.path])));
+    await tester.pumpAndSettle();
+    await tester.tap(find.descendant(of: notice, matching: find.text(t.general.cancel)));
+    await tester.pumpAndSettle();
+    expect(ref.read(nextReceiveFolderProvider), isNull);
     await ref.global.dispatchAsync(HandleAppStartArgumentsAction(args: [receiveHereFlag, 'folder1', 'folder2']));
     await tester.pump();
     expect(find.text(t.sendTab.invalidFolder), findsOneWidget);
@@ -2919,8 +2940,13 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.textContaining('unsent message'), findsOneWidget);
     expect(find.text(t.sendTab.sendTo(device: _peer.alias)), findsOneWidget);
+    tester.view.physicalSize = const Size(844, 390);
+    await tester.pumpAndSettle();
     await tester.binding.handlePopRoute();
     await tester.pumpAndSettle();
+    final undoBar = find.descendant(of: find.byType(SnackBar), matching: find.byType(Material)).first;
+    expect(tester.getSize(undoBar).width, 480);
+    expect(tester.getCenter(undoBar).dx, 422);
     ref.redux(selectedSendingFilesProvider).dispatch(AddMessageAction(message: 'new draft'));
     await tester.pumpAndSettle();
     await tester.tap(find.text(t.sendTab.mobile.undo));
