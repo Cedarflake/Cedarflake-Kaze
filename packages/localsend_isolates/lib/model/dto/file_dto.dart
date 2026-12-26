@@ -15,9 +15,13 @@ class FileMetadata with FileMetadataMappable {
   @MappableField(key: 'accessed')
   final String? lastAccessed;
 
+  /// A request only. The receiver authorizes the authenticated TLS peer.
+  final bool? kazeClipboard;
+
   const FileMetadata({
     required this.lastModified,
     required this.lastAccessed,
+    this.kazeClipboard,
   });
 }
 

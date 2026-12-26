@@ -17,6 +17,7 @@ import 'package:localsend_isolates/rust/api/logging.dart';
 import 'package:localsend_isolates/rust/api/metadata.dart';
 import 'package:localsend_isolates/rust/api/model.dart';
 import 'package:localsend_isolates/rust/api/receive_journal.dart';
+import 'package:localsend_isolates/rust/api/receive_journal/clipboard_cache.dart';
 import 'package:localsend_isolates/rust/api/server.dart';
 import 'package:localsend_isolates/rust/api/stream.dart';
 import 'package:localsend_isolates/rust/api/webrtc.dart';
@@ -315,6 +316,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   ClientInfoWithoutId dco_decode_client_info_without_id(dynamic raw);
 
   @protected
+  ClipboardDeadline dco_decode_clipboard_deadline(dynamic raw);
+
+  @protected
   DeviceType dco_decode_device_type(dynamic raw);
 
   @protected
@@ -349,6 +353,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   List<ClientInfo> dco_decode_list_client_info(dynamic raw);
+
+  @protected
+  List<ClipboardDeadline> dco_decode_list_clipboard_deadline(dynamic raw);
 
   @protected
   List<FileDto> dco_decode_list_file_dto(dynamic raw);
@@ -833,6 +840,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   ClientInfoWithoutId sse_decode_client_info_without_id(SseDeserializer deserializer);
 
   @protected
+  ClipboardDeadline sse_decode_clipboard_deadline(SseDeserializer deserializer);
+
+  @protected
   DeviceType sse_decode_device_type(SseDeserializer deserializer);
 
   @protected
@@ -867,6 +877,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   List<ClientInfo> sse_decode_list_client_info(SseDeserializer deserializer);
+
+  @protected
+  List<ClipboardDeadline> sse_decode_list_clipboard_deadline(SseDeserializer deserializer);
 
   @protected
   List<FileDto> sse_decode_list_file_dto(SseDeserializer deserializer);
@@ -1398,6 +1411,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_client_info_without_id(ClientInfoWithoutId self, SseSerializer serializer);
 
   @protected
+  void sse_encode_clipboard_deadline(ClipboardDeadline self, SseSerializer serializer);
+
+  @protected
   void sse_encode_device_type(DeviceType self, SseSerializer serializer);
 
   @protected
@@ -1432,6 +1448,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_list_client_info(List<ClientInfo> self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_list_clipboard_deadline(List<ClipboardDeadline> self, SseSerializer serializer);
 
   @protected
   void sse_encode_list_file_dto(List<FileDto> self, SseSerializer serializer);

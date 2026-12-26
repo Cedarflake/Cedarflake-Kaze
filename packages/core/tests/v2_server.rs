@@ -401,6 +401,7 @@ async fn test_upload_applies_file_timestamps() {
         file.metadata = Some(FileMetadata {
             modified: Some(date.to_string()),
             accessed: None,
+            kaze_clipboard: None,
         });
         files.push(file);
     }

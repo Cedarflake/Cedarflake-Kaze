@@ -67,6 +67,7 @@ extension FileDtoExt on FileDto {
           ? rust_model.FileMetadata(
               modified: metadata!.lastModified,
               accessed: metadata!.lastAccessed,
+              kazeClipboard: metadata!.kazeClipboard,
             )
           : null,
     );
@@ -131,6 +132,7 @@ extension RustFileDtoExt on rust_model.FileDto {
           ? FileMetadata(
               lastModified: metadata!.modified,
               lastAccessed: metadata!.accessed,
+              kazeClipboard: metadata!.kazeClipboard,
             )
           : null,
     );

@@ -59,6 +59,7 @@ pub struct _FileDto {
 pub struct _FileMetadata {
     pub modified: Option<String>,
     pub accessed: Option<String>,
+    pub kaze_clipboard: Option<bool>,
 }
 
 #[frb(mirror(PrepareUploadRequestDto))]

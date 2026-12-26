@@ -173,6 +173,8 @@ pub struct FileMetadata {
     pub modified: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub accessed: Option<String>,
+    #[serde(rename = "kazeClipboard", skip_serializing_if = "Option::is_none")]
+    pub kaze_clipboard: Option<bool>,
 }
 
 #[cfg(feature = "http")]
@@ -190,7 +192,11 @@ impl FileMetadata {
         if modified.is_none() && accessed.is_none() {
             return None;
         }
-        Some(Self { modified, accessed })
+        Some(Self {
+            modified,
+            accessed,
+            kaze_clipboard: None,
+        })
     }
 
     /// The `modified` timestamp parsed as a [`std::time::SystemTime`],
@@ -240,6 +246,7 @@ mod tests {
         FileMetadata {
             modified: Some(modified.to_string()),
             accessed: None,
+            kaze_clipboard: None,
         }
     }
 
@@ -346,6 +353,7 @@ mod tests {
         let metadata = FileMetadata {
             modified: None,
             accessed: None,
+            kaze_clipboard: None,
         };
         assert_eq!(metadata.modified_time(), None);
         assert_eq!(metadata.accessed_time(), None);

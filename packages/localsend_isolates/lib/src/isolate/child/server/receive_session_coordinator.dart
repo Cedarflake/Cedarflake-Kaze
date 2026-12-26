@@ -395,14 +395,26 @@ class ReceiveSessionCoordinator {
       // This copy is irrevocably committed to publication even if the user
       // cancels, the sender disconnects, or the active UI is replaced.
       queue.markWritten();
-      final publication = await publish(
-        target: target,
-        destinationDirectory: config.destinationDirectory,
-        fileName: desiredName,
-        shouldSaveToGallery: shouldSaveToGallery,
-        isImage: isImage,
-        createdDirectories: session.createdDirectories,
-      );
+      final FilePublicationResult publication;
+      ClipboardRetention? clipboard;
+      if (config.clipboardFiles) {
+        final committed = await publishClipboardFile(
+          target: target,
+          batchId: config.localBatchId,
+          destinationDirectory: config.destinationDirectory,
+        );
+        publication = committed.result;
+        clipboard = committed.clipboard;
+      } else {
+        publication = await publish(
+          target: target,
+          destinationDirectory: config.destinationDirectory,
+          fileName: desiredName,
+          shouldSaveToGallery: shouldSaveToGallery,
+          isImage: isImage,
+          createdDirectories: session.createdDirectories,
+        );
+      }
       final filePath = publication.path;
       final savedToGallery = publication.savedToGallery;
       final publicationFailure = publication.error;
@@ -426,6 +438,7 @@ class ReceiveSessionCoordinator {
               savedToGallery: savedToGallery,
               error: null,
               receipt: HttpServerPublicationReceipt(
+                clipboard: clipboard,
                 localBatchId: config.localBatchId,
                 senderAlias: config.senderAlias,
                 fileName: desiredName,

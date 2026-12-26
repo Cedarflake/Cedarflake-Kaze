@@ -3,10 +3,13 @@ import 'dart:io';
 
 import 'package:gal/gal.dart';
 import 'package:localsend_isolates/rust/api/receive_journal.dart';
+import 'package:localsend_isolates/rust/api/receive_journal/clipboard_cache.dart';
+import 'package:localsend_isolates/server_events.dart' show ClipboardRetention;
 import 'package:localsend_isolates/src/task/server/storage/file_save_target.dart';
 import 'package:localsend_isolates/src/task/server/storage/receive_path_policy.dart';
 import 'package:localsend_isolates/util/android_channel.dart';
 import 'package:logging/logging.dart';
+import 'package:path/path.dart' as p;
 
 final _logger = Logger('FileSaver');
 
@@ -111,5 +114,35 @@ Future<FilePublicationResult> publishVerifiedFile({
     return (path: filePath, savedToGallery: savedToGallery, error: null, stackTrace: null);
   } catch (error, stackTrace) {
     return (path: filePath, savedToGallery: savedToGallery, error: error, stackTrace: stackTrace);
+  }
+}
+
+/// Clipboard objects never enter gallery scanning or the one-shot download
+/// folder. A publication is usable only after the private receipt is durable.
+Future<({FilePublicationResult result, ClipboardRetention? clipboard})> publishClipboardFile({
+  required FileSaveTarget target,
+  required String batchId,
+  required String destinationDirectory,
+}) async {
+  String? published;
+  try {
+    if (target.path == null || p.basename(destinationDirectory) != batchId || p.dirname(target.displayPath) != destinationDirectory) {
+      throw StateError('Unexpected clipboard destination');
+    }
+    final proof = await clipboardStageProof(path: target.path!);
+    final stage = target.journal;
+    published = stage == null ? publishFileSaveTarget(target) : await journalPublish(stage: stage);
+    final receipt = await clipboardRecord(
+      root: p.dirname(p.dirname(destinationDirectory)),
+      batchId: batchId,
+      path: published,
+      stageProof: proof,
+    );
+    return (
+      result: (path: published, savedToGallery: false, error: null, stackTrace: null),
+      clipboard: (id: receipt.id, path: receipt.path, expiresAt: DateTime.fromMillisecondsSinceEpoch(receipt.expiresAtMs.toInt(), isUtc: true)),
+    );
+  } catch (e, st) {
+    return (result: (path: published, savedToGallery: false, error: e, stackTrace: st), clipboard: null);
   }
 }

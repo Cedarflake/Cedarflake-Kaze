@@ -26,6 +26,9 @@ class HttpServerReceiveConfig {
   /// Complete text offered for inline delivery. No file target is allocated.
   final String? inlineMessage;
 
+  /// Locally authorized clipboard batch. This never comes from the wire.
+  final bool clipboardFiles;
+
   final String destinationDirectory;
 
   /// Used as intermediate storage when [saveToGallery] is enabled.
@@ -45,6 +48,7 @@ class HttpServerReceiveConfig {
     required this.senderAlias,
     required this.fileNameMap,
     this.inlineMessage,
+    this.clipboardFiles = false,
     required this.destinationDirectory,
     required this.cacheDirectory,
     required this.saveToGallery,
@@ -128,8 +132,12 @@ class HttpServerFileUploadProgressEvent extends HttpServerEvent {
   });
 }
 
+/// Local ownership record for a file published in the private clipboard cache.
+typedef ClipboardRetention = ({String id, String path, DateTime expiresAt});
+
 /// Immutable receipt of an actual publication, independent of the active UI.
 class HttpServerPublicationReceipt {
+  final ClipboardRetention? clipboard;
   final String localBatchId;
   final String senderAlias;
   final String fileName;
@@ -138,6 +146,7 @@ class HttpServerPublicationReceipt {
   final DateTime timestamp;
 
   HttpServerPublicationReceipt({
+    this.clipboard,
     required this.localBatchId,
     required this.senderAlias,
     required this.fileName,

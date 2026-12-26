@@ -34,11 +34,18 @@ class FileMetadataMapper extends ClassMapperBase<FileMetadata> {
     _$lastAccessed,
     key: r'accessed',
   );
+  static bool? _$kazeClipboard(FileMetadata v) => v.kazeClipboard;
+  static const Field<FileMetadata, bool> _f$kazeClipboard = Field(
+    'kazeClipboard',
+    _$kazeClipboard,
+    opt: true,
+  );
 
   @override
   final MappableFields<FileMetadata> fields = const {
     #lastModified: _f$lastModified,
     #lastAccessed: _f$lastAccessed,
+    #kazeClipboard: _f$kazeClipboard,
   };
   @override
   final bool ignoreNull = true;
@@ -47,6 +54,7 @@ class FileMetadataMapper extends ClassMapperBase<FileMetadata> {
     return FileMetadata(
       lastModified: data.dec(_f$lastModified),
       lastAccessed: data.dec(_f$lastAccessed),
+      kazeClipboard: data.dec(_f$kazeClipboard),
     );
   }
 
@@ -112,7 +120,7 @@ extension FileMetadataValueCopy<$R, $Out>
 
 abstract class FileMetadataCopyWith<$R, $In extends FileMetadata, $Out>
     implements ClassCopyWith<$R, $In, $Out> {
-  $R call({String? lastModified, String? lastAccessed});
+  $R call({String? lastModified, String? lastAccessed, bool? kazeClipboard});
   FileMetadataCopyWith<$R2, $In, $Out2> $chain<$R2, $Out2>(Then<$Out2, $R2> t);
 }
 
@@ -125,17 +133,22 @@ class _FileMetadataCopyWithImpl<$R, $Out>
   late final ClassMapperBase<FileMetadata> $mapper =
       FileMetadataMapper.ensureInitialized();
   @override
-  $R call({Object? lastModified = $none, Object? lastAccessed = $none}) =>
-      $apply(
-        FieldCopyWithData({
-          if (lastModified != $none) #lastModified: lastModified,
-          if (lastAccessed != $none) #lastAccessed: lastAccessed,
-        }),
-      );
+  $R call({
+    Object? lastModified = $none,
+    Object? lastAccessed = $none,
+    Object? kazeClipboard = $none,
+  }) => $apply(
+    FieldCopyWithData({
+      if (lastModified != $none) #lastModified: lastModified,
+      if (lastAccessed != $none) #lastAccessed: lastAccessed,
+      if (kazeClipboard != $none) #kazeClipboard: kazeClipboard,
+    }),
+  );
   @override
   FileMetadata $make(CopyWithData data) => FileMetadata(
     lastModified: data.get(#lastModified, or: $value.lastModified),
     lastAccessed: data.get(#lastAccessed, or: $value.lastAccessed),
+    kazeClipboard: data.get(#kazeClipboard, or: $value.kazeClipboard),
   );
 
   @override

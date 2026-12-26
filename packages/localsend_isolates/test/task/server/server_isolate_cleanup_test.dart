@@ -8,12 +8,15 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:ui' show RootIsolateToken;
 
+import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart' show ExternalLibrary;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:localsend_isolates/model/device.dart';
 import 'package:localsend_isolates/model/device_info_result.dart';
 import 'package:localsend_isolates/model/dto/multicast_dto.dart';
 import 'package:localsend_isolates/model/stored_security_context.dart';
+import 'package:localsend_isolates/rust/api/receive_journal/clipboard_cache.dart';
 import 'package:localsend_isolates/rust/api/server.dart';
+import 'package:localsend_isolates/rust/frb_generated.dart';
 import 'package:localsend_isolates/src/isolate/child/main.dart';
 import 'package:localsend_isolates/src/isolate/child/server_isolate.dart';
 import 'package:localsend_isolates/src/isolate/child/sync_provider.dart';
@@ -44,6 +47,7 @@ void main() {
       return;
     }
 
+    await RustLib.init(externalLibrary: ExternalLibrary.open(p.join(libraryDirectory, libraryName)));
     final directory = Directory((await Directory.systemTemp.createTemp('receive_cleanup')).resolveSymbolicLinksSync());
     addTearDown(() => directory.delete(recursive: true));
     final listener = await ServerSocket.bind(InternetAddress.loopbackIPv4, 0);
@@ -86,11 +90,13 @@ void main() {
       bool saveToGallery = false,
       String? destination,
       String? message,
+      String? clipboardBatch,
     }) => HttpServerPrepareUploadDecisionTask(
       sessionId: event.sessionId,
       config: HttpServerReceiveConfig(
         sessionId: event.sessionId,
-        localBatchId: 'batch-${event.sessionId}',
+        localBatchId: clipboardBatch ?? 'batch-${event.sessionId}',
+        clipboardFiles: clipboardBatch != null,
         senderAlias: event.info.alias,
         inlineMessage: message,
         fileNameMap: {
@@ -191,8 +197,9 @@ void main() {
                     : entry.value.$1.endsWith('.png')
                     ? 'image/png'
                     : 'application/octet-stream',
-                if (message != null) 'preview': message,
-                if (entry.value.$3 != null) 'sha256': entry.value.$3,
+                if (entry.key == 'clipboard') 'metadata': {'kazeClipboard': true, 'modified': '2001-02-03T00:00:00Z'},
+                'preview': ?message,
+                'sha256': ?entry.value.$3,
               },
           },
         }),
@@ -396,6 +403,30 @@ void main() {
     expect(stagedFiles().single.path, galleryResult.path);
     expect(stagedFiles().single.readAsStringSync(), 'abc');
     await received<HttpServerSessionEndEvent>((e) => e.sessionId == galleryId);
+
+    // HTTP may carry a clipboard request, never the permission. Exercise
+    // the child with an explicit local decision and a newly reserved folder.
+    final cache = p.join(directory.path, 'kaze-clipboard-v1');
+    const batch = '63b42f71-1b6c-4137-9cf6-f482c1bd97c9';
+    final pending = prepare({'clipboard': ('notes.txt', 6, null)});
+    final offer = await received<HttpServerPrepareUploadEvent>((e) => e.files.containsKey('clipboard'));
+    expect(offer.senderFingerprint, isNull);
+    expect(offer.files['clipboard']!.metadata?.kazeClipboard, isTrue);
+    final private = await clipboardReserve(root: cache, batchId: batch);
+    await decide(accept(offer, clipboardBatch: batch, destination: private));
+    final (clipSession, clipTokens) = await pending;
+    expect(await upload(clipSession, 'clipboard', clipTokens, 'cached'), 200);
+    final placed = await received<HttpServerFileUploadResultEvent>((e) => e.sessionId == clipSession);
+    expect(placed.error, isNull);
+    final lease = placed.receipt!.clipboard!;
+    expect(lease.path, p.join(private, 'notes.txt'));
+    expect(File(lease.path).readAsStringSync(), 'cached');
+    expect(File(lease.path).lastModifiedSync().toUtc().year, 2001);
+    expect(lease.expiresAt.difference(DateTime.now()).inHours, 23);
+    expect((await clipboardDeadlines(root: cache)).single.id, lease.id);
+    expect(await clipboardExpire(root: cache, ids: [lease.id], protectedPaths: const []), isEmpty);
+    expect(existing.readAsStringSync(), 'previous');
+    await received<HttpServerSessionEndEvent>((e) => e.sessionId == clipSession);
 
     // A later session remains usable, without deleting retained verified work.
     autoAccept = true;

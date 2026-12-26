@@ -44,7 +44,7 @@ flutter_rust_bridge::frb_generated_boilerplate!(
     default_rust_auto_opaque = RustAutoOpaqueMoi,
 );
 pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_VERSION: &str = "2.12.0";
-pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 = -1466708228;
+pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 = -1553548924;
 
 // Section: executor
 
@@ -3008,6 +3008,208 @@ fn wire__crate__api__webrtc__RtcSendController_send_pin_impl(
         },
     )
 }
+fn wire__crate__api__receive_journal__clipboard_cache__clipboard_deadlines_impl(
+    port_: flutter_rust_bridge::for_generated::MessagePort,
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_normal::<flutter_rust_bridge::for_generated::SseCodec, _, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "clipboard_deadlines",
+            port: Some(port_),
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_root = <String>::sse_decode(&mut deserializer);
+            deserializer.end();
+            move |context| {
+                transform_result_sse::<_, flutter_rust_bridge::for_generated::anyhow::Error>(
+                    (move || {
+                        let output_ok =
+                            crate::api::receive_journal::clipboard_cache::clipboard_deadlines(
+                                api_root,
+                            )?;
+                        Ok(output_ok)
+                    })(),
+                )
+            }
+        },
+    )
+}
+fn wire__crate__api__receive_journal__clipboard_cache__clipboard_expire_impl(
+    port_: flutter_rust_bridge::for_generated::MessagePort,
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_normal::<flutter_rust_bridge::for_generated::SseCodec, _, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "clipboard_expire",
+            port: Some(port_),
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_root = <String>::sse_decode(&mut deserializer);
+            let api_ids = <Vec<String>>::sse_decode(&mut deserializer);
+            let api_protected_paths = <Vec<String>>::sse_decode(&mut deserializer);
+            deserializer.end();
+            move |context| {
+                transform_result_sse::<_, flutter_rust_bridge::for_generated::anyhow::Error>(
+                    (move || {
+                        let output_ok =
+                            crate::api::receive_journal::clipboard_cache::clipboard_expire(
+                                api_root,
+                                api_ids,
+                                api_protected_paths,
+                            )?;
+                        Ok(output_ok)
+                    })(),
+                )
+            }
+        },
+    )
+}
+fn wire__crate__api__receive_journal__clipboard_cache__clipboard_record_impl(
+    port_: flutter_rust_bridge::for_generated::MessagePort,
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_normal::<flutter_rust_bridge::for_generated::SseCodec, _, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "clipboard_record",
+            port: Some(port_),
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_root = <String>::sse_decode(&mut deserializer);
+            let api_batch_id = <String>::sse_decode(&mut deserializer);
+            let api_path = <String>::sse_decode(&mut deserializer);
+            let api_stage_proof = <Vec<u8>>::sse_decode(&mut deserializer);
+            deserializer.end();
+            move |context| {
+                transform_result_sse::<_, flutter_rust_bridge::for_generated::anyhow::Error>(
+                    (move || {
+                        let output_ok =
+                            crate::api::receive_journal::clipboard_cache::clipboard_record(
+                                api_root,
+                                api_batch_id,
+                                api_path,
+                                api_stage_proof,
+                            )?;
+                        Ok(output_ok)
+                    })(),
+                )
+            }
+        },
+    )
+}
+fn wire__crate__api__receive_journal__clipboard_cache__clipboard_reserve_impl(
+    port_: flutter_rust_bridge::for_generated::MessagePort,
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_normal::<flutter_rust_bridge::for_generated::SseCodec, _, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "clipboard_reserve",
+            port: Some(port_),
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_root = <String>::sse_decode(&mut deserializer);
+            let api_batch_id = <String>::sse_decode(&mut deserializer);
+            deserializer.end();
+            move |context| {
+                transform_result_sse::<_, flutter_rust_bridge::for_generated::anyhow::Error>(
+                    (move || {
+                        let output_ok =
+                            crate::api::receive_journal::clipboard_cache::clipboard_reserve(
+                                api_root,
+                                api_batch_id,
+                            )?;
+                        Ok(output_ok)
+                    })(),
+                )
+            }
+        },
+    )
+}
+fn wire__crate__api__receive_journal__clipboard_cache__clipboard_stage_proof_impl(
+    port_: flutter_rust_bridge::for_generated::MessagePort,
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_normal::<flutter_rust_bridge::for_generated::SseCodec, _, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "clipboard_stage_proof",
+            port: Some(port_),
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_path = <String>::sse_decode(&mut deserializer);
+            deserializer.end();
+            move |context| {
+                transform_result_sse::<_, flutter_rust_bridge::for_generated::anyhow::Error>(
+                    (move || {
+                        let output_ok =
+                            crate::api::receive_journal::clipboard_cache::clipboard_stage_proof(
+                                api_path,
+                            )?;
+                        Ok(output_ok)
+                    })(),
+                )
+            }
+        },
+    )
+}
 fn wire__crate__api__webrtc__connect_impl(
     port_: flutter_rust_bridge::for_generated::MessagePort,
     ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
@@ -3792,6 +3994,7 @@ const _: fn() = || {
         let FileMetadata = None::<crate::api::model::FileMetadata>.unwrap();
         let _: Option<String> = FileMetadata.modified;
         let _: Option<String> = FileMetadata.accessed;
+        let _: Option<bool> = FileMetadata.kaze_clipboard;
     }
     {
         let PinConfig = None::<crate::api::webrtc::PinConfig>.unwrap();
@@ -4431,6 +4634,20 @@ impl SseDecode for crate::api::webrtc::ClientInfoWithoutId {
     }
 }
 
+impl SseDecode for crate::api::receive_journal::clipboard_cache::ClipboardDeadline {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_id = <String>::sse_decode(deserializer);
+        let mut var_expiresAtMs = <u64>::sse_decode(deserializer);
+        let mut var_path = <String>::sse_decode(deserializer);
+        return crate::api::receive_journal::clipboard_cache::ClipboardDeadline {
+            id: var_id,
+            expires_at_ms: var_expiresAtMs,
+            path: var_path,
+        };
+    }
+}
+
 impl SseDecode for crate::api::model::DeviceType {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
@@ -4492,9 +4709,11 @@ impl SseDecode for crate::api::model::FileMetadata {
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
         let mut var_modified = <Option<String>>::sse_decode(deserializer);
         let mut var_accessed = <Option<String>>::sse_decode(deserializer);
+        let mut var_kazeClipboard = <Option<bool>>::sse_decode(deserializer);
         return crate::api::model::FileMetadata {
             modified: var_modified,
             accessed: var_accessed,
+            kaze_clipboard: var_kazeClipboard,
         };
     }
 }
@@ -4578,6 +4797,22 @@ impl SseDecode for Vec<crate::api::webrtc::ClientInfo> {
         let mut ans_ = Vec::with_capacity(len_ as usize);
         for idx_ in 0..len_ {
             ans_.push(<crate::api::webrtc::ClientInfo>::sse_decode(deserializer));
+        }
+        return ans_;
+    }
+}
+
+impl SseDecode for Vec<crate::api::receive_journal::clipboard_cache::ClipboardDeadline> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut len_ = <i32>::sse_decode(deserializer);
+        let mut ans_ = Vec::with_capacity(len_ as usize);
+        for idx_ in 0..len_ {
+            ans_.push(
+                <crate::api::receive_journal::clipboard_cache::ClipboardDeadline>::sse_decode(
+                    deserializer,
+                ),
+            );
         }
         return ans_;
     }
@@ -5986,55 +6221,85 @@ fn pde_ffi_dispatcher_primary_impl(
             rust_vec_len,
             data_len,
         ),
-        48 => wire__crate__api__webrtc__connect_impl(port, ptr, rust_vec_len, data_len),
-        51 => wire__crate__api__stream__create_stream_impl(port, ptr, rust_vec_len, data_len),
-        52 => {
+        48 => wire__crate__api__receive_journal__clipboard_cache__clipboard_deadlines_impl(
+            port,
+            ptr,
+            rust_vec_len,
+            data_len,
+        ),
+        49 => wire__crate__api__receive_journal__clipboard_cache__clipboard_expire_impl(
+            port,
+            ptr,
+            rust_vec_len,
+            data_len,
+        ),
+        50 => wire__crate__api__receive_journal__clipboard_cache__clipboard_record_impl(
+            port,
+            ptr,
+            rust_vec_len,
+            data_len,
+        ),
+        51 => wire__crate__api__receive_journal__clipboard_cache__clipboard_reserve_impl(
+            port,
+            ptr,
+            rust_vec_len,
+            data_len,
+        ),
+        52 => wire__crate__api__receive_journal__clipboard_cache__clipboard_stage_proof_impl(
+            port,
+            ptr,
+            rust_vec_len,
+            data_len,
+        ),
+        53 => wire__crate__api__webrtc__connect_impl(port, ptr, rust_vec_len, data_len),
+        56 => wire__crate__api__stream__create_stream_impl(port, ptr, rust_vec_len, data_len),
+        57 => {
             wire__crate__api__logging__enable_debug_logging_impl(port, ptr, rust_vec_len, data_len)
         }
-        53 => wire__crate__api__crypto__generate_key_pair_impl(port, ptr, rust_vec_len, data_len),
-        54 => wire__crate__api__crypto__generate_security_context_impl(
+        58 => wire__crate__api__crypto__generate_key_pair_impl(port, ptr, rust_vec_len, data_len),
+        59 => wire__crate__api__crypto__generate_security_context_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        55 => wire__crate__api__crypto__hash_file_impl(port, ptr, rust_vec_len, data_len),
-        57 => wire__crate__api__receive_journal__journal_discard_failed_impl(
+        60 => wire__crate__api__crypto__hash_file_impl(port, ptr, rust_vec_len, data_len),
+        62 => wire__crate__api__receive_journal__journal_discard_failed_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        58 => wire__crate__api__receive_journal__journal_publish_impl(
+        63 => wire__crate__api__receive_journal__journal_publish_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        59 => wire__crate__api__receive_journal__journal_recover_impl(
+        64 => wire__crate__api__receive_journal__journal_recover_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        60 => wire__crate__api__receive_journal__journal_recovery_default_impl(
+        65 => wire__crate__api__receive_journal__journal_recovery_default_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        61 => wire__crate__api__receive_journal__journal_reserve_impl(
+        66 => wire__crate__api__receive_journal__journal_reserve_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        62 => {
+        67 => {
             wire__crate__api__metadata__read_file_metadata_impl(port, ptr, rust_vec_len, data_len)
         }
-        64 => wire__crate__api__discovery__start_discovery_impl(port, ptr, rust_vec_len, data_len),
-        65 => wire__crate__api__server__start_server_impl(port, ptr, rust_vec_len, data_len),
-        66 => wire__crate__api__crypto__verify_cert_impl(port, ptr, rust_vec_len, data_len),
+        69 => wire__crate__api__discovery__start_discovery_impl(port, ptr, rust_vec_len, data_len),
+        70 => wire__crate__api__server__start_server_impl(port, ptr, rust_vec_len, data_len),
+        71 => wire__crate__api__crypto__verify_cert_impl(port, ptr, rust_vec_len, data_len),
         _ => unreachable!(),
     }
 }
@@ -6049,10 +6314,10 @@ fn pde_ffi_dispatcher_sync_impl(
     match func_id {
         2 => wire__crate__api__stream__Dart2RustStreamSink_close_impl(ptr, rust_vec_len, data_len),
         6 => wire__crate__api__cancel__RsCancellationToken_cancel_impl(ptr, rust_vec_len, data_len),
-        49 => wire__crate__api__cancel__create_cancellation_token_impl(ptr, rust_vec_len, data_len),
-        50 => wire__crate__api__http__create_client_impl(ptr, rust_vec_len, data_len),
-        56 => wire__crate__api__filename__is_valid_file_name_impl(ptr, rust_vec_len, data_len),
-        63 => wire__crate__api__filename__sanitize_file_name_impl(ptr, rust_vec_len, data_len),
+        54 => wire__crate__api__cancel__create_cancellation_token_impl(ptr, rust_vec_len, data_len),
+        55 => wire__crate__api__http__create_client_impl(ptr, rust_vec_len, data_len),
+        61 => wire__crate__api__filename__is_valid_file_name_impl(ptr, rust_vec_len, data_len),
+        68 => wire__crate__api__filename__sanitize_file_name_impl(ptr, rust_vec_len, data_len),
         _ => unreachable!(),
     }
 }
@@ -6293,6 +6558,32 @@ impl flutter_rust_bridge::IntoIntoDart<FrbWrapper<crate::api::webrtc::ClientInfo
     }
 }
 // Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart
+    for crate::api::receive_journal::clipboard_cache::ClipboardDeadline
+{
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.id.into_into_dart().into_dart(),
+            self.expires_at_ms.into_into_dart().into_dart(),
+            self.path.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::api::receive_journal::clipboard_cache::ClipboardDeadline
+{
+}
+impl
+    flutter_rust_bridge::IntoIntoDart<
+        crate::api::receive_journal::clipboard_cache::ClipboardDeadline,
+    > for crate::api::receive_journal::clipboard_cache::ClipboardDeadline
+{
+    fn into_into_dart(self) -> crate::api::receive_journal::clipboard_cache::ClipboardDeadline {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
 impl flutter_rust_bridge::IntoDart for FrbWrapper<crate::api::model::DeviceType> {
     fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
         match self.0 {
@@ -6369,6 +6660,7 @@ impl flutter_rust_bridge::IntoDart for FrbWrapper<crate::api::model::FileMetadat
         [
             self.0.modified.into_into_dart().into_dart(),
             self.0.accessed.into_into_dart().into_dart(),
+            self.0.kaze_clipboard.into_into_dart().into_dart(),
         ]
         .into_dart()
     }
@@ -7821,6 +8113,15 @@ impl SseEncode for crate::api::webrtc::ClientInfoWithoutId {
     }
 }
 
+impl SseEncode for crate::api::receive_journal::clipboard_cache::ClipboardDeadline {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <String>::sse_encode(self.id, serializer);
+        <u64>::sse_encode(self.expires_at_ms, serializer);
+        <String>::sse_encode(self.path, serializer);
+    }
+}
+
 impl SseEncode for crate::api::model::DeviceType {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
@@ -7873,6 +8174,7 @@ impl SseEncode for crate::api::model::FileMetadata {
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
         <Option<String>>::sse_encode(self.modified, serializer);
         <Option<String>>::sse_encode(self.accessed, serializer);
+        <Option<bool>>::sse_encode(self.kaze_clipboard, serializer);
     }
 }
 
@@ -7938,6 +8240,18 @@ impl SseEncode for Vec<crate::api::webrtc::ClientInfo> {
         <i32>::sse_encode(self.len() as _, serializer);
         for item in self {
             <crate::api::webrtc::ClientInfo>::sse_encode(item, serializer);
+        }
+    }
+}
+
+impl SseEncode for Vec<crate::api::receive_journal::clipboard_cache::ClipboardDeadline> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <i32>::sse_encode(self.len() as _, serializer);
+        for item in self {
+            <crate::api::receive_journal::clipboard_cache::ClipboardDeadline>::sse_encode(
+                item, serializer,
+            );
         }
     }
 }

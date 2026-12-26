@@ -14,6 +14,8 @@ use std::{
 };
 use uuid::Uuid;
 
+pub mod clipboard_cache;
+
 const ROOT_NAME: &str = "receive-journal-v1";
 const STAGE_PREFIX: &str = ".kaze-receive-";
 const MAX_RECORDS: usize = 8192;
@@ -707,8 +709,20 @@ mod platform {
     pub(super) fn physical_directory(_: &Path) -> Result<PathBuf> {
         bail!("Unsupported")
     }
-    pub(super) fn open_metadata(_: &Path) -> Result<File> {
-        bail!("Unsupported")
+    pub(super) fn open_metadata(path: &Path) -> Result<File> {
+        use std::os::unix::fs::MetadataExt;
+        let meta = fs::symlink_metadata(path)?;
+        ensure!(
+            meta.is_file() && meta.nlink() == 1 && fs::canonicalize(path)? == path,
+            "Invalid metadata"
+        );
+        let file = File::open(path)?;
+        let opened = file.metadata()?;
+        ensure!(
+            opened.dev() == meta.dev() && opened.ino() == meta.ino(),
+            "Metadata replaced"
+        );
+        Ok(file)
     }
     pub(super) fn create_lease(_: &Path) -> Result<File> {
         bail!("Unsupported")
@@ -1007,6 +1021,31 @@ mod platform {
         }
         Ok(())
     }
+    pub(super) fn clipboard_object(
+        path: &Path,
+        dir: bool,
+        remove: bool,
+    ) -> Result<(File, Identity, u64, i64)> {
+        if dir {
+            let (handle, id) = exact_directory(path, remove)?;
+            return Ok((handle, id, 0, 0));
+        }
+        no_alias(path)?;
+        let file = open(
+            path,
+            READ | READ_ATTRS | if remove { DELETE } else { 0 },
+            if remove { 0 } else { SHARE_READ },
+        )?;
+        let (id, size) = identity(&file, false)?;
+        ensure!(final_path(&file)? == path, "Clipboard object moved");
+        let basic: Basic = info(&file, BASIC_INFO)?;
+        Ok((file, id, size, basic.changed))
+    }
+
+    pub(super) fn remove_clipboard_object(file: &File, _: &Path, _: bool) -> Result<()> {
+        delete_exact(file)
+    }
+
     pub(super) fn remove_metadata(path: &Path) -> Result<()> {
         no_alias(path)?;
         let f = open(path, READ_ATTRS | DELETE, SHARE_READ)?;
