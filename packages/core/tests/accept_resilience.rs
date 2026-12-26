@@ -83,6 +83,7 @@ async fn server_survives_descriptor_exhaustion() {
             pin: None,
             verify_checksums: true,
             event_tx,
+            receive_timeouts: Default::default(),
         }),
         WebConfig::default(),
         stop_rx,

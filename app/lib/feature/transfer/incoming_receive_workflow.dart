@@ -432,6 +432,25 @@ class IncomingReceiveWorkflow {
   /// An upload session ended on the Rust server.
   void onSessionEnd(HttpServerSessionEndEvent event) {
     final receiveSession = _owner.receiveSession;
+    if (event.reason == ServerSessionEndReason.expired && _pendingPrepareId == event.sessionId) {
+      // Expiry can occur before destination lookup even finishes, or while
+      // an Android permission request still owns the pending decision.
+      _invalidatePendingDecision();
+      if (receiveSession == null || receiveSession.sessionId != event.sessionId) return;
+      const error = 'Receive request expired while waiting for a decision';
+      if (receiveSession.status == SessionStatus.waiting) {
+        _presentation.closeReceiveOptions(event.sessionId);
+        final ids = receiveSession.files.keys.toSet();
+        _deps.fileTransfer().setStatuses(
+          sessionId: event.sessionId,
+          statuses: {for (final id in ids) id: FileStatus.failed},
+        );
+        _owner.finishUnreportedFiles(receiveSession, ids, error, DateTime.now().millisecondsSinceEpoch);
+      } else {
+        _finishUnreportedFiles(receiveSession, error);
+      }
+      return;
+    }
     if (receiveSession == null || receiveSession.sessionId != event.sessionId) {
       return;
     }

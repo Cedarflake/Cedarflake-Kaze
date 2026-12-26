@@ -614,6 +614,9 @@ ViewProvider<ReceivePageVm> _receivePrompt(String sessionId, String? message, bo
         showSenderInfo: session == null || session.sender.fingerprint.isNotEmpty,
         files: session?.files.values.map((f) => f.file).toList() ?? [],
         message: message,
+        terminalError: session?.status == SessionStatus.finishedWithErrors
+            ? session?.files.values.map((file) => file.errorMessage).whereType<String>().firstOrNull
+            : null,
         isCurrentRequest: isCurrentRequest,
         acceptLiveSelection: acceptLiveSelection,
         onAccept: () {

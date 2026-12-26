@@ -96,10 +96,12 @@ const _sender = Device(
 void main() {
   late int accepted;
   late int declined;
+  late int closed;
 
   setUp(() {
     accepted = 0;
     declined = 0;
+    closed = 0;
   });
 
   Future<void> pumpReceivePage(WidgetTester tester, {bool fileSelected = true}) async {
@@ -134,7 +136,13 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  Future<void> openRequest(WidgetTester tester, {bool desktop = false, String? message, SessionStatus status = SessionStatus.waiting}) async {
+  Future<void> openRequest(
+    WidgetTester tester, {
+    bool desktop = false,
+    String? message,
+    String? terminalError,
+    SessionStatus status = SessionStatus.waiting,
+  }) async {
     final persistence = MockPersistenceService();
     when(persistence.getFavorites()).thenReturn([]);
     await tester.pumpWidget(
@@ -157,9 +165,10 @@ void main() {
                       showSenderInfo: true,
                       files: const [_file],
                       message: message,
+                      terminalError: terminalError,
                       onAccept: () => accepted++,
                       onDecline: () => declined++,
-                      onClose: () {},
+                      onClose: () => closed++,
                     ),
                   ),
                 ),
@@ -177,6 +186,68 @@ void main() {
     expect(ModalRoute.of(tester.element(request))?.settings.name, '$ReceivePage');
     expect(find.text(_sender.alias), findsOneWidget);
   }
+
+  testWidgets('standalone expired receive closes its own route once and never a covering route', (tester) async {
+    final persistence = MockPersistenceService();
+    when(persistence.getFavorites()).thenReturn([]);
+    final navigator = GlobalKey<NavigatorState>();
+    await tester.pumpWidget(
+      RefenaScope(
+        overrides: [
+          persistenceProvider.overrideWithValue(persistence),
+          settingsProvider.overrideWithNotifier((_) => _TestSettingsService(persistence)),
+          selectedReceivingFilesProvider.overrideWithNotifier((_) => _TestSelection({_file.id: _file.fileName})),
+        ],
+        child: MaterialApp(
+          navigatorKey: navigator,
+          home: Scaffold(
+            body: FilledButton(
+              onPressed: () => navigator.currentState!.push(
+                MaterialPageRoute(
+                  builder: (_) => ReceivePage(
+                    ViewProvider(
+                      (_) => ReceivePageVm(
+                        status: SessionStatus.finishedWithErrors,
+                        sender: _sender,
+                        showSenderInfo: true,
+                        files: const [_file],
+                        message: null,
+                        terminalError: 'Receive request expired',
+                        onAccept: () => accepted++,
+                        onDecline: () => declined++,
+                        onClose: () => closed++,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+              child: const Text('workspace'),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('workspace'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Receive request expired'), findsOneWidget);
+    final expiredButton = find.widgetWithText(ElevatedButton, t.general.close);
+    expect(expiredButton, findsOneWidget);
+    final delayed = tester.widget<ElevatedButton>(expiredButton).onPressed!;
+    navigator.currentState!.push(MaterialPageRoute(builder: (_) => const Scaffold(body: Text('other active transfer'))));
+    await tester.pumpAndSettle();
+    delayed();
+    await tester.pumpAndSettle();
+    expect(find.text('other active transfer'), findsOneWidget);
+    expect(closed, 0);
+    navigator.currentState!.pop();
+    await tester.pumpAndSettle();
+    await tester.tap(expiredButton);
+    await tester.pumpAndSettle();
+    expect(find.text('workspace'), findsOneWidget);
+    expect(closed, 1);
+    expect(accepted, 0);
+    expect(declined, 0);
+  });
 
   testWidgets('an old options checkbox cannot modify a replacement receive with the same IDs', (tester) async {
     final persistence = MockPersistenceService();
@@ -296,6 +367,25 @@ void main() {
       expect(tester.getTopRight(find.byType(CheckboxListTile)).dx - tester.getCenter(checkbox).dx, closeTo(inset, .5));
       await tester.tap(find.text(t.general.decline));
       await tester.pumpAndSettle();
+    });
+
+    testWidgets('an expired receive request is closable and does not claim sender cancellation', (tester) async {
+      await openRequest(
+        tester,
+        desktop: desktop,
+        status: SessionStatus.finishedWithErrors,
+        terminalError: 'Receive request expired while waiting for a decision',
+      );
+      expect(find.text(t.progressPage.total.title.finishedError), findsOneWidget);
+      expect(find.textContaining('expired while waiting for a decision'), findsOneWidget);
+      expect(find.text(t.receivePage.canceled), findsNothing);
+      expect(find.text(t.general.accept), findsNothing);
+      await tester.tap(find.text(t.general.close));
+      await tester.pumpAndSettle();
+      expect(find.byType(desktop ? Dialog : BottomSheet), findsNothing);
+      expect(closed, 1);
+      expect(accepted, 0);
+      expect(declined, 0);
     });
 
     testWidgets('stale selected IDs cannot dismiss the current receive prompt', (tester) async {

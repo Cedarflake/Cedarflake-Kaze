@@ -205,14 +205,24 @@ pub(crate) async fn prepare_upload(
         files: payload.files.clone(),
         decision_tx,
     };
-    if tokio::select! {
+    let sent = tokio::select! {
         biased;
         _ = cancelled.cancelled() => return Err(ReceiveSessionError::PrepareCancelled.into()),
-        sent = v2.event_tx.send(event) => sent,
-    }
-    .is_err()
-    {
-        return Err(AppError::Status(StatusCode::INTERNAL_SERVER_ERROR));
+        sent = tokio::time::timeout(v2.receive_timeouts.event_delivery, v2.event_tx.send(event)) => sent,
+    };
+    match sent {
+        Ok(Ok(())) => {}
+        Ok(Err(_)) => {
+            pending_guard.expire(false).await;
+            return Err(AppError::Status(StatusCode::INTERNAL_SERVER_ERROR));
+        }
+        Err(_) => {
+            pending_guard.expire(false).await;
+            return Err(AppError::Message(
+                StatusCode::SERVICE_UNAVAILABLE,
+                "Receive event delivery timed out".to_string(),
+            ));
+        }
     }
 
     // The sender may cancel the request while the application is deciding.
@@ -221,8 +231,13 @@ pub(crate) async fn prepare_upload(
     let decision = tokio::select! {
         biased;
         _ = cancelled.cancelled() => return Err(ReceiveSessionError::PrepareCancelled.into()),
-        decision = decision_rx => {
-            decision.map_err(|_| AppError::Status(StatusCode::INTERNAL_SERVER_ERROR))?
+        decision = tokio::time::timeout(v2.receive_timeouts.prepare_decision, decision_rx) => match decision {
+            Ok(Ok(decision)) => decision,
+            Ok(Err(_)) => return Err(AppError::Status(StatusCode::INTERNAL_SERVER_ERROR)),
+            Err(_) => {
+                pending_guard.expire(true).await;
+                return Err(AppError::Message(StatusCode::REQUEST_TIMEOUT, "Receive request expired while waiting for a decision".to_string()));
+            }
         }
     };
 
@@ -308,25 +323,45 @@ pub(crate) async fn upload(
     let sent = tokio::select! {
         biased;
         _ = cancel.cancelled() => return Err(ReceiveSessionError::UploadCancelled.into()),
-        sent = v2.event_tx.send(event) => sent,
+        sent = tokio::time::timeout(v2.receive_timeouts.event_delivery, v2.event_tx.send(event)) => sent,
     };
-    if sent.is_err() {
-        upload_guard.finish(SaveResult::Failed).await;
-        return Err(AppError::Status(StatusCode::INTERNAL_SERVER_ERROR));
+    match sent {
+        Ok(Ok(())) => {}
+        Ok(Err(_)) => {
+            upload_guard.finish(SaveResult::Failed).await;
+            return Err(AppError::Status(StatusCode::INTERNAL_SERVER_ERROR));
+        }
+        Err(_) => {
+            upload_guard.finish(SaveResult::Failed).await;
+            return Err(AppError::Message(
+                StatusCode::SERVICE_UNAVAILABLE,
+                "Upload target event delivery timed out".to_string(),
+            ));
+        }
     }
 
     let target = tokio::select! {
         biased;
-        target = target_rx => target,
+        target = tokio::time::timeout(v2.receive_timeouts.upload_target, target_rx) => target,
         _ = cancel.cancelled() => return Err(ReceiveSessionError::UploadCancelled.into()),
     };
-    let Ok(target) = target else {
-        upload_guard.finish(SaveResult::Failed).await;
-        return Err(if cancel.is_cancelled() {
-            ReceiveSessionError::UploadCancelled.into()
-        } else {
-            AppError::Status(StatusCode::INTERNAL_SERVER_ERROR)
-        });
+    let target = match target {
+        Ok(Ok(target)) => target,
+        Ok(Err(_)) => {
+            upload_guard.finish(SaveResult::Failed).await;
+            return Err(if cancel.is_cancelled() {
+                ReceiveSessionError::UploadCancelled.into()
+            } else {
+                AppError::Status(StatusCode::INTERNAL_SERVER_ERROR)
+            });
+        }
+        Err(_) => {
+            upload_guard.finish(SaveResult::Failed).await;
+            return Err(AppError::Message(
+                StatusCode::REQUEST_TIMEOUT,
+                "Receive target claim expired".to_string(),
+            ));
+        }
     };
 
     let validated = common::save::save_req_to_target(
@@ -368,13 +403,24 @@ pub(crate) async fn cancel(
         if let Some(session_id) = session_id {
             // Not one of our upload sessions: the remote device may be
             // cancelling a transfer this application is sending to it.
-            let _ = v2
-                .event_tx
-                .send(ServerEventV2::CancelReceived {
-                    ip: client_info.ip,
-                    session_id: session_id.clone(),
-                })
-                .await;
+            // A successful response cannot claim an event was handed to
+            // the observer when its queue rejected or timed out the send.
+            if !matches!(
+                tokio::time::timeout(
+                    v2.receive_timeouts.event_delivery,
+                    v2.event_tx.send(ServerEventV2::CancelReceived {
+                        ip: client_info.ip,
+                        session_id: session_id.clone(),
+                    }),
+                )
+                .await,
+                Ok(Ok(()))
+            ) {
+                return Err(AppError::Message(
+                    StatusCode::SERVICE_UNAVAILABLE,
+                    "Cancel event delivery unavailable".to_string(),
+                ));
+            }
         }
     }
 

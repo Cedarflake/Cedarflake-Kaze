@@ -143,6 +143,7 @@ async fn start_test_server(
             pin: None,
             verify_checksums: true,
             event_tx: v2_event_tx,
+            receive_timeouts: Default::default(),
         }),
         web_config,
         stop_rx,
@@ -315,6 +316,7 @@ async fn test_upload_page() {
             pin: None,
             verify_checksums: true,
             event_tx: v2_event_tx,
+            receive_timeouts: Default::default(),
         }),
         WebConfig {
             mode: WebMode::Upload,
@@ -370,6 +372,7 @@ async fn test_custom_web_pages() {
             pin: None,
             verify_checksums: true,
             event_tx: v2_event_tx,
+            receive_timeouts: Default::default(),
         }),
         WebConfig {
             mode: WebMode::Upload,

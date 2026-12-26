@@ -29,11 +29,31 @@ use std::net::{IpAddr, Ipv4Addr, Ipv6Addr, SocketAddr};
 use std::num::NonZeroUsize;
 use std::ops::Deref;
 use std::sync::Arc;
+use std::time::Duration;
 use tokio::io::{AsyncRead, AsyncWrite};
-use tokio::sync::{Mutex, mpsc, oneshot};
+use tokio::sync::{mpsc, oneshot, Mutex};
 use tokio_util::sync::CancellationToken;
 use tokio_util::task::TaskTracker;
 use web::WebState;
+
+/// Independent bounded waits for receiver decisions and target handoffs.
+/// These are control phases, not a total duration for transferring a file.
+#[derive(Debug, Clone, Copy)]
+pub struct ReceivePhaseTimeouts {
+    pub event_delivery: Duration,
+    pub prepare_decision: Duration,
+    pub upload_target: Duration,
+}
+
+impl Default for ReceivePhaseTimeouts {
+    fn default() -> Self {
+        Self {
+            event_delivery: Duration::from_secs(10),
+            prepare_decision: Duration::from_secs(120),
+            upload_target: Duration::from_secs(60),
+        }
+    }
+}
 
 /// Configuration for the v2 (legacy) protocol endpoints.
 pub struct ServerConfigV2 {
@@ -47,6 +67,7 @@ pub struct ServerConfigV2 {
 
     /// Channel on which the server emits events that must be handled by the application.
     pub event_tx: mpsc::Sender<ServerEventV2>,
+    pub receive_timeouts: ReceivePhaseTimeouts,
 }
 
 /// Runtime state of the v2 protocol endpoints.
@@ -59,6 +80,7 @@ pub(crate) struct V2State {
 
     /// Channel on which server events are emitted to the application.
     pub(crate) event_tx: mpsc::Sender<ServerEventV2>,
+    pub(crate) receive_timeouts: ReceivePhaseTimeouts,
     pub(crate) shutdown: CancellationToken,
 
     /// The single receive-session state machine and cancellation proof.
@@ -106,6 +128,7 @@ impl AppState {
                 pin: config.pin,
                 verify_checksums: config.verify_checksums,
                 event_tx: config.event_tx,
+                receive_timeouts: config.receive_timeouts,
                 shutdown,
                 receive,
                 pin_attempts: Mutex::new(LruCache::new(NonZeroUsize::new(200).unwrap())),

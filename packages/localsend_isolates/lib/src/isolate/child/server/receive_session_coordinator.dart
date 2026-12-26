@@ -164,6 +164,7 @@ class ReceiveSessionCoordinator {
   }
 
   void onSessionEnd(RsServerEvent_SessionEnd event, void Function(HttpServerEvent) emit) {
+    if (_pendingSessionId == event.sessionId) _pendingSessionId = null;
     if (_session?.config.sessionId == event.sessionId) {
       _replaceSession(null);
     }

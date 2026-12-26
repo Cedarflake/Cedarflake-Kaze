@@ -40,6 +40,36 @@ pub(super) struct PendingReceive {
     pub(super) decision_tx: oneshot::Sender<PrepareUploadDecisionV2>,
 }
 
+/// Semantic outcome of a native terminal event. A pending human decision
+/// may expire before any upload session exists; it is not a sender abort.
+enum ReceiveSessionEndEffect {
+    PendingExpired(String),
+    ActiveEnded,
+    Ignored,
+}
+
+fn apply_receive_session_end(
+    pending: &mut Option<PendingReceive>,
+    active: &mut Option<ReceiveSession>,
+    session_id: &str,
+    reason: SessionEndReasonV2,
+) -> ReceiveSessionEndEffect {
+    if matches!(reason, SessionEndReasonV2::Expired)
+        && let Some(expired) = pending.take_if(|request| request.session_id == session_id)
+    {
+        return ReceiveSessionEndEffect::PendingExpired(expired.alias);
+    }
+    if let Some(session) = active
+        .as_mut()
+        .filter(|session| session.session_id == session_id)
+    {
+        session.ended = Some(reason);
+        ReceiveSessionEndEffect::ActiveEnded
+    } else {
+        ReceiveSessionEndEffect::Ignored
+    }
+}
+
 /// An accepted upload session that is being received.
 pub(super) struct ReceiveSession {
     pub(super) session_id: String,
@@ -269,18 +299,23 @@ impl App {
                 ..
             } => self.handle_file_upload(session_id, file_id, file, target_tx),
             ServerEventV2::SessionEnd { session_id, reason } => {
-                let Some(session) = self
-                    .receive
-                    .as_mut()
-                    .filter(|session| session.session_id == session_id)
-                else {
-                    return;
-                };
-                // The per-file results race with this event (they arrive on
-                // the app's own channel); print the summary only once the
-                // last in-flight file has reported its outcome.
-                session.ended = Some(reason);
-                self.finish_receive_if_done();
+                match apply_receive_session_end(
+                    &mut self.pending,
+                    &mut self.receive,
+                    &session_id,
+                    reason,
+                ) {
+                    ReceiveSessionEndEffect::PendingExpired(alias) => self.ui.log(
+                        Category::Receive,
+                        &format!("{alias}: Receive request expired while waiting for a decision"),
+                    ),
+                    ReceiveSessionEndEffect::ActiveEnded => {
+                        // Per-file results race with this event. Print the
+                        // summary once the last in-flight result arrives.
+                        self.finish_receive_if_done();
+                    }
+                    ReceiveSessionEndEffect::Ignored => {}
+                }
             }
             ServerEventV2::PrepareUploadAborted { session_id } => {
                 if let Some(pending) = &self.pending
@@ -568,8 +603,13 @@ impl App {
 
 #[cfg(test)]
 mod tests {
-    use super::{MAX_MESSAGE_BYTES, message_of, receive_into};
+    use super::{
+        MAX_MESSAGE_BYTES, PendingReceive, ReceiveSession, ReceiveSessionEndEffect, SenderTarget,
+        apply_receive_session_end, message_of, receive_into,
+    };
     use localsend::http::server::common::save::FileUploadTarget;
+    use localsend::http::server::v2::SessionEndReasonV2;
+    use localsend::model::discovery::ProtocolType;
     use localsend::model::transfer::FileDto;
     use std::collections::HashMap;
     use std::path::PathBuf;
@@ -590,6 +630,82 @@ mod tests {
             metadata: None,
         };
         HashMap::from([(file.id.clone(), file)])
+    }
+
+    #[test]
+    fn expired_pending_request_releases_its_exact_decision_and_never_other_work() {
+        let sender = SenderTarget {
+            host: "127.0.0.1".into(),
+            port: 53317,
+            protocol: ProtocolType::Http,
+            fingerprint: "synthetic".into(),
+        };
+        let (a_tx, mut a_rx) = oneshot::channel();
+        let mut pending = Some(PendingReceive {
+            session_id: "a".into(),
+            alias: "old-a".into(),
+            sender: sender.clone(),
+            verified: false,
+            files: text_request("a", 1),
+            decision_tx: a_tx,
+        });
+        let mut active = Some(ReceiveSession::new(
+            "active-b".into(),
+            "b".into(),
+            sender.clone(),
+            text_request("b", 1),
+        ));
+
+        assert!(matches!(
+            apply_receive_session_end(&mut pending, &mut active, "a", SessionEndReasonV2::Expired),
+            ReceiveSessionEndEffect::PendingExpired(alias) if alias == "old-a"
+        ));
+        assert!(pending.is_none());
+        assert!(matches!(
+            a_rx.try_recv(),
+            Err(oneshot::error::TryRecvError::Closed)
+        ));
+        assert_eq!(active.as_ref().unwrap().session_id, "active-b");
+        assert!(active.as_ref().unwrap().ended.is_none());
+
+        let (c_tx, mut c_rx) = oneshot::channel();
+        pending = Some(PendingReceive {
+            session_id: "new-c".into(),
+            alias: "c".into(),
+            sender,
+            verified: false,
+            files: text_request("c", 1),
+            decision_tx: c_tx,
+        });
+        assert!(matches!(
+            apply_receive_session_end(&mut pending, &mut active, "a", SessionEndReasonV2::Expired),
+            ReceiveSessionEndEffect::Ignored
+        ));
+        assert_eq!(pending.as_ref().unwrap().session_id, "new-c");
+        assert!(matches!(
+            c_rx.try_recv(),
+            Err(oneshot::error::TryRecvError::Empty)
+        ));
+        assert!(active.as_ref().unwrap().ended.is_none());
+
+        assert!(matches!(
+            apply_receive_session_end(
+                &mut pending,
+                &mut active,
+                "active-b",
+                SessionEndReasonV2::Expired
+            ),
+            ReceiveSessionEndEffect::ActiveEnded
+        ));
+        assert!(matches!(
+            active.as_ref().unwrap().ended,
+            Some(SessionEndReasonV2::Expired)
+        ));
+        assert_eq!(pending.as_ref().unwrap().session_id, "new-c");
+        assert!(matches!(
+            c_rx.try_recv(),
+            Err(oneshot::error::TryRecvError::Empty)
+        ));
     }
 
     #[test]

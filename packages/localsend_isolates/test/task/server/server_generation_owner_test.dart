@@ -184,6 +184,24 @@ void main() {
     await owner.stop();
   });
 
+  test('expired pending decision cannot respond or clear another exact request', () async {
+    final server = _Server();
+    final owner = ServerGenerationOwner(createServer: () => server);
+    final a = await owner.start(_open);
+    final events = <HttpServerEvent>[];
+    await a.receive.onPrepareUpload(_prepare('expired-a', _file('a.bin')), events.add);
+    a.receive.onSessionEnd(const RsServerEvent_SessionEnd(sessionId: 'expired-a', reason: SessionEndReasonV2.expired), events.add);
+    await a.receive.respondPrepareUpload(HttpServerPrepareUploadDecisionTask(sessionId: 'expired-a', config: null));
+    expect(server.decisions, isEmpty);
+    expect(events.whereType<HttpServerSessionEndEvent>().single.reason, ServerSessionEndReason.expired);
+
+    await a.receive.onPrepareUpload(_prepare('b', _file('b.bin')), events.add);
+    a.receive.onSessionEnd(const RsServerEvent_SessionEnd(sessionId: 'expired-a', reason: SessionEndReasonV2.expired), events.add);
+    await a.receive.respondPrepareUpload(HttpServerPrepareUploadDecisionTask(sessionId: 'b', config: null));
+    expect(server.decisions, [('b', null)]);
+    await owner.stop();
+  });
+
   test('retired A publication has its own receipt and ACK route while B is usable', () async {
     final directory = Directory((await Directory.systemTemp.createTemp('generation-owner-fixture-')).resolveSymbolicLinksSync());
     addTearDown(() async {

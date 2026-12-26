@@ -78,7 +78,11 @@ class _ReceivePageState extends State<ReceivePage> with Refena {
         return PopScope(
           onPopInvokedWithResult: (didPop, result) {
             if (didPop) {
-              vm.onDecline();
+              if (vm.status == SessionStatus.finishedWithErrors) {
+                vm.onClose();
+              } else {
+                vm.onDecline();
+              }
             }
           },
           canPop: true,
@@ -274,6 +278,7 @@ class _ReceivePageState extends State<ReceivePage> with Refena {
     final keyboard = HardwareKeyboard.instance;
     if (vm.message != null ||
         vm.status == SessionStatus.canceledBySender ||
+        vm.status == SessionStatus.finishedWithErrors ||
         event is! KeyDownEvent ||
         keyboard.isControlPressed ||
         keyboard.isShiftPressed ||
@@ -307,6 +312,32 @@ class _Actions extends StatelessWidget {
   Widget build(BuildContext context) {
     final selectedFiles = context.watch(selectedReceivingFilesProvider);
     final colorMode = context.watch(settingsProvider.select((state) => state.colorMode));
+
+    if (vm.status == SessionStatus.finishedWithErrors) {
+      return Column(
+        children: [
+          Padding(
+            padding: const EdgeInsets.only(bottom: 20),
+            child: Text(
+              [t.progressPage.total.title.finishedError, if (vm.terminalError != null) vm.terminalError!].join('\n'),
+              style: TextStyle(color: Theme.of(context).colorScheme.error),
+              textAlign: TextAlign.center,
+            ),
+          ),
+          Center(
+            child: ElevatedButton.icon(
+              onPressed: () {
+                // PopScope performs the exact close once this route is
+                // actually popped. Never close an unrelated upper route.
+                if (ModalRoute.isCurrentOf(context) == true && vm.isCurrentRequest && Navigator.canPop(context)) Navigator.pop(context);
+              },
+              icon: const Icon(Symbols.check_circle_rounded),
+              label: Text(t.general.close),
+            ),
+          ),
+        ],
+      );
+    }
 
     if (vm.message != null) {
       return Center(

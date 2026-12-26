@@ -516,6 +516,75 @@ void main() {
     });
   }
 
+  for (final lookupPending in [false, true]) {
+    test('pending decision expiry invalidates exact receive even before folder lookup: $lookupPending', () async {
+      debugDefaultTargetPlatformOverride = TargetPlatform.android;
+      final persistence = MockPersistenceService();
+      when(persistence.getFavorites()).thenReturn([]);
+      when(persistence.getDeviceNicknames()).thenReturn({});
+      final observer = _DecisionObserver();
+      final presentation = _RecordingPresentation();
+      final ref = RefenaContainer(
+        observers: [observer],
+        overrides: [
+          transferPresentationProvider.overrideWithValue(presentation),
+          persistenceProvider.overrideWithValue(persistence),
+          settingsProvider.overrideWithNotifier((_) => _TestSettings(persistence, autoAccept: false)),
+          transferNotificationsProvider.overrideWithValue(_ExactNotices()),
+          deviceInfoProvider.overrideWithBuilder((_) => DeviceInfoResult(deviceType: DeviceType.mobile, deviceModel: 'synthetic', androidSdkInt: 33)),
+          tvProvider.overrideWithValue(false),
+          parentIsolateProvider.overrideWithReducer(
+            notifier: (_) => IsolateController(initialState: ParentIsolateState.initial(_Sync())),
+            reducer: {IsolateHttpServerPrepareUploadDecisionAction: null},
+          ),
+        ],
+      );
+      addTearDown(ref.disposeContainer);
+      ServerState? state = const ServerState(alias: 'receiver', port: 53317, https: false, session: null, web: null);
+      final reached = Completer<void>();
+      final release = Completer<String>();
+      var lookups = 0;
+      final receiver = bindIncomingReceiveWorkflow(
+        ref,
+        owner: ServerSessionStateOwner(readState: () => state, writeState: (next) => state = next),
+        resolveCacheDirectory: () async => '/cache',
+        resolveDestinationDirectory: () {
+          if (lookups++ == 0 && lookupPending) {
+            reached.complete();
+            return release.future;
+          }
+          return Future.value('/destination');
+        },
+      );
+      final prepare = receiver.onPrepareUpload(request('a'));
+      if (lookupPending) {
+        await reached.future;
+      } else {
+        await prepare;
+        expect(state?.session?.status, SessionStatus.waiting);
+      }
+      receiver.onSessionEnd(HttpServerSessionEndEvent(sessionId: 'a', reason: ServerSessionEndReason.expired));
+      if (lookupPending) {
+        release.complete('/expired-old-destination');
+        await prepare;
+        expect(state?.session, isNull);
+        expect(presentation.prompts, isEmpty);
+      } else {
+        expect(state?.session?.status, SessionStatus.finishedWithErrors);
+        expect(state?.session?.files.values.single.errorMessage, contains('expired'));
+      }
+      await receiver.acceptFileRequest('a', {'same-file-id': 'a.bin'});
+      expect(observer.decisions, isEmpty);
+      expect(presentation.progress, isEmpty);
+
+      await receiver.onPrepareUpload(request('b'));
+      expect(state?.session?.sessionId, 'b');
+      expect(state?.session?.status, SessionStatus.waiting);
+      await receiver.acceptFileRequest('b', {'same-file-id': 'b.bin'});
+      expect(observer.decisions.single.sessionId, 'b');
+    });
+  }
+
   for (final latePublication in [false, true]) {
     test('old incoming result/QuickSave completion cannot claim a replacement same-ID generation (late=$latePublication)', () async {
       final persistence = MockPersistenceService();

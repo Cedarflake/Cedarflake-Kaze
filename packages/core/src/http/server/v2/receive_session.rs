@@ -235,6 +235,15 @@ impl PendingSessionGuard {
         }
     }
 
+    /// Release the exact expired pending claim before answering the peer.
+    /// A prepare event that never reached the app needs no visible expiry.
+    pub(super) async fn expire(&mut self, was_presented: bool) {
+        if clear_pending_session(&self.v2, &self.session_id).await && was_presented {
+            emit_session_end(&self.v2, &self.session_id, SessionEndReasonV2::Expired);
+        }
+        self.armed = false;
+    }
+
     pub(super) async fn decline(&mut self) -> Result<(), ReceiveSessionError> {
         self.complete(None).await
     }
@@ -335,21 +344,32 @@ impl Drop for PendingSessionGuard {
         let session_id = std::mem::take(&mut self.session_id);
         tokio::spawn(async move {
             clear_pending_session(&v2, &session_id).await;
-            // The application may still be waiting for a decision; tell it
-            // that answering is pointless now.
-            let _ = v2
-                .event_tx
-                .send(ServerEventV2::PrepareUploadAborted { session_id })
-                .await;
+            // The old exact-ID notification may still be needed after a
+            // replacement claims the slot. It cannot clear that replacement.
+            // The slot is already free. Never leave an unbounded event send
+            // task behind when the app is no longer consuming its queue.
+            if tokio::time::timeout(
+                Duration::from_secs(10),
+                v2.event_tx
+                    .send(ServerEventV2::PrepareUploadAborted { session_id }),
+            )
+            .await
+            .is_err()
+            {
+                tracing::warn!("Aborted prepare event delivery timed out");
+            }
         });
     }
 }
 
-async fn clear_pending_session(v2: &ReceiveSessionRuntime, session_id: &str) {
+async fn clear_pending_session(v2: &ReceiveSessionRuntime, session_id: &str) -> bool {
     let mut slot = v2.slot.lock().await;
     if matches!(slot.as_ref(), Some(SessionStateV2::Pending(pending)) if pending.session_id == session_id)
     {
         *slot = None;
+        true
+    } else {
+        false
     }
 }
 

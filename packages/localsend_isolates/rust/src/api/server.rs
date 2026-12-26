@@ -283,6 +283,7 @@ pub async fn start_server(
             pin,
             verify_checksums,
             event_tx,
+            receive_timeouts: Default::default(),
         }),
         web_config,
         stop_rx,
@@ -437,6 +438,14 @@ impl RsHttpServer {
                 .is_ok()
             }
             ServerEventV2::SessionEnd { session_id, reason } => {
+                // An expired pending prepare also has a SessionEnd, not a
+                // sender-disconnect event. Clear only its original responder.
+                {
+                    let mut pending = self.pending_decision.lock().await;
+                    if pending.as_ref().is_some_and(|(sid, _)| sid == &session_id) {
+                        *pending = None;
+                    }
+                }
                 // Drop stale upload responders of this session (their requests already ended).
                 self.pending_uploads
                     .lock()

@@ -84,7 +84,7 @@ Future<void> showReceiveRequest(BuildContext context, ViewProvider<ReceivePageVm
       resolved = true;
       final vm = ref.read(provider);
       if (vm.status == SessionStatus.waiting) vm.onDecline();
-      if (vm.status == SessionStatus.canceledBySender) vm.onClose();
+      if (vm.status == SessionStatus.canceledBySender || vm.status == SessionStatus.finishedWithErrors) vm.onClose();
     }
   } finally {
     await dismissed;
@@ -106,9 +106,13 @@ class _ReceiveRequest extends StatelessWidget {
     final message = vm.message;
     final theme = Theme.of(context);
     final canceled = vm.status == SessionStatus.canceledBySender;
+    final failed = vm.status == SessionStatus.finishedWithErrors;
+    final terminal = canceled || failed;
     final total = vm.files.where((file) => selected.containsKey(file.id)).fold<int>(0, (sum, file) => sum + file.size);
     final device = vm.sender;
-    final title = canceled
+    final title = failed
+        ? t.progressPage.total.title.finishedError
+        : canceled
         ? t.receivePage.canceled
         : message == null
         ? t.sendTab.mobile.receive
@@ -188,13 +192,17 @@ class _ReceiveRequest extends StatelessWidget {
             Flexible(
               child: LayoutBuilder(
                 builder: (context, bounds) {
-                  final paired = !desktop && !canceled && CompactTransferColumns.fits(context, bounds.maxWidth);
+                  final paired = !desktop && !terminal && CompactTransferColumns.fits(context, bounds.maxWidth);
                   final content = CustomScrollView(
                     primary: false,
                     shrinkWrap: true,
                     slivers: [
                       if (!paired) SliverList.list(children: [heading, sender]),
-                      if (!canceled)
+                      if (failed && vm.terminalError != null)
+                        SliverToBoxAdapter(
+                          child: Padding(padding: const EdgeInsets.symmetric(vertical: 8), child: Text(vm.terminalError!)),
+                        ),
+                      if (!terminal)
                         if (message != null)
                           SliverToBoxAdapter(
                             child: Padding(padding: const EdgeInsets.symmetric(vertical: 8), child: SelectableText(message)),
@@ -223,7 +231,7 @@ class _ReceiveRequest extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 12),
-            if (canceled)
+            if (terminal)
               FilledButton.tonal(onPressed: () => Navigator.pop(context), child: Text(t.general.close))
             else if (message != null)
               OverflowBar(

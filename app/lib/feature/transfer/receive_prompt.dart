@@ -25,6 +25,7 @@ class ReceivePageVm {
   final bool showSenderInfo;
   final List<FileDto> files;
   final String? message;
+  final String? terminalError;
   final bool isLink;
   final bool Function() _isCurrentRequest;
   final bool Function(Map<String, String>, void Function()) _acceptLiveSelection;
@@ -39,6 +40,7 @@ class ReceivePageVm {
     required this.showSenderInfo,
     required this.files,
     required this.message,
+    this.terminalError,
     bool Function()? isCurrentRequest,
     bool Function(Map<String, String>, void Function())? acceptLiveSelection,
     required this.onAccept,

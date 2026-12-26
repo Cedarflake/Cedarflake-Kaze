@@ -1,6 +1,6 @@
 use crate::http::dto_v2::RegisterDtoV2;
-use crate::http::server::PeerIp;
 use crate::http::server::common::save::FileUploadTarget;
+use crate::http::server::PeerIp;
 use crate::model::transfer::FileDto;
 use std::collections::{HashMap, HashSet};
 use tokio::sync::oneshot;
@@ -147,6 +147,6 @@ pub enum SessionEndReasonV2 {
     /// The sender cancelled the session via `POST /api/localsend/v2/cancel`.
     Cancelled,
 
-    /// An accepted session with no active attempt did not start its next upload.
+    /// A pending decision or an accepted idle session expired without progress.
     Expired,
 }
