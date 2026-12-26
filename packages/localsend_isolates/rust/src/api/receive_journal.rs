@@ -1144,6 +1144,21 @@ mod platform {
         }
         Ok(())
     }
+    pub(super) fn publisher_lease(path: &Path) -> Result<(File, Identity)> {
+        no_alias(path)?;
+        // A process-lifetime reader must not pin an otherwise unused profile.
+        // The signed reservation binds this exact file, so replacing the lease
+        // cannot authorize a collector holding a different lock.
+        let lease = open(path, READ | READ_ATTRS, SHARE_READ | SHARE_DELETE)?;
+        let (id, len) = identity(&lease, false)?;
+        ensure!(
+            len == 0 && final_path(&lease)? == path,
+            "Unexpected reservation lease"
+        );
+        lease.try_lock_shared()?;
+        Ok((lease, id))
+    }
+
     pub(super) fn clipboard_object(
         path: &Path,
         dir: bool,

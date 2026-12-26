@@ -58,12 +58,15 @@ fn publisher_identity<'a>(
         Err(e) if e.kind() == ErrorKind::AlreadyExists => {}
         Err(e) => return Err(e.into()),
     }
-    let (lease, identity, len, _) = object(&path, false, false)?;
-    ensure!(len == 0, "Unexpected reservation lease");
     #[cfg(windows)]
-    lease.try_lock_shared()?;
+    let (lease, identity) = super::platform::publisher_lease(&path)?;
     #[cfg(unix)]
-    unix::try_lock(&lease, libc::LOCK_SH)?;
+    let (lease, identity) = {
+        let (lease, identity, len, _) = object(&path, false, false)?;
+        ensure!(len == 0, "Unexpected reservation lease");
+        unix::try_lock(&lease, libc::LOCK_SH)?;
+        (lease, identity)
+    };
     let owner = publisher.get_or_init(|| Publisher {
         inbox: inbox.to_owned(),
         identity,
@@ -889,6 +892,16 @@ mod tests {
         let scan = || clipboard_deadlines(path.clone());
         assert!(scan()?.is_empty());
         assert!(empty.is_dir());
+        // A replaced lock admits a new exclusive reader, never a right to
+        // remove a directory published under the old identity.
+        let lock = inbox.join(RESERVATION_LEASE);
+        let original = parent.join("original.lock");
+        fs::rename(&lock, &original)?;
+        fs::write(&lock, [])?;
+        assert!(scan()?.is_empty());
+        assert!(empty.is_dir());
+        fs::remove_file(&lock)?;
+        fs::rename(&original, &lock)?;
         drop(one);
         assert!(scan()?.is_empty());
         assert!(empty.with_extension("batch").exists());
