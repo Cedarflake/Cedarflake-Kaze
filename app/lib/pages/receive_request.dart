@@ -228,21 +228,18 @@ class _ReceiveRequest extends StatelessWidget {
       padding: const EdgeInsets.only(bottom: 12),
       child: Text(title, style: theme.textTheme.titleLarge),
     );
-    Widget action(Widget button) => SizedBox.square(dimension: kMinInteractiveDimension, child: button);
-
     final sender = ListTile(
       titleAlignment: ListTileTitleAlignment.center,
       contentPadding: EdgeInsets.zero,
       horizontalTitleGap: 12,
-      leading: SizedBox.square(
-        dimension: kMinInteractiveDimension,
+      leading: TransferTileSlot(
         child: Center(child: DeviceAvatar(device: device)),
       ),
       title: Text(nickname ?? device.alias, maxLines: 2, overflow: TextOverflow.ellipsis),
       subtitle: device.deviceModel == null || !vm.showSenderInfo ? null : Text(device.deviceModel!, maxLines: 1, overflow: TextOverflow.ellipsis),
       trailing: vm.showSenderInfo && device.https
-          ? action(
-              IconButton(
+          ? TransferTileSlot(
+              child: IconButton(
                 tooltip: t.verifyPage.title,
                 icon: const Icon(Symbols.verified_user_rounded),
                 onPressed: () {
@@ -261,7 +258,7 @@ class _ReceiveRequest extends StatelessWidget {
             titleAlignment: ListTileTitleAlignment.center,
             contentPadding: EdgeInsets.zero,
             horizontalTitleGap: 12,
-            leading: const SizedBox.square(dimension: kMinInteractiveDimension, child: Icon(Symbols.folder_open_rounded)),
+            leading: const TransferTileSlot(child: Icon(Symbols.folder_open_rounded)),
             title: Text(t.receiveOptionsPage.destination),
             subtitle: Tooltip(
               message: destinationLabel(destination),
@@ -269,8 +266,8 @@ class _ReceiveRequest extends StatelessWidget {
             ),
             trailing: vm.restoreDefaultFolder == null
                 ? null
-                : action(
-                    IconButton(
+                : TransferTileSlot(
+                    child: IconButton(
                       tooltip: t.sendTab.restoreFolder,
                       onPressed: changingFolder ? null : onRestore,
                       icon: LoadingContent.action(
@@ -289,8 +286,8 @@ class _ReceiveRequest extends StatelessWidget {
             style: theme.textTheme.labelLarge?.copyWith(color: theme.colorScheme.primary),
           ),
         ),
-        action(
-          IconButton(
+        TransferTileSlot(
+          child: IconButton(
             tooltip: t.receiveOptionsPage.title,
             icon: const Icon(Symbols.tune_rounded),
             onPressed: () {
@@ -313,7 +310,7 @@ class _ReceiveRequest extends StatelessWidget {
         materialTapTargetSize: MaterialTapTargetSize.padded,
         title: TransferFileName(name),
         subtitle: Text(transferFileDetails(name, file.size.asReadableFileSize), maxLines: 1, overflow: TextOverflow.ellipsis),
-        secondary: SizedBox.square(dimension: kMinInteractiveDimension, child: Icon(file.fileType.icon)),
+        secondary: TransferTileSlot(child: Icon(file.fileType.icon)),
         value: selected.containsKey(file.id),
         onChanged: (checked) {
           if (!canAct() || vm.status != SessionStatus.waiting) return;

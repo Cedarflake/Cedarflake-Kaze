@@ -9,13 +9,13 @@ import 'package:localsend_app/util/native/platform_check.dart';
 import 'package:localsend_app/util/ui/directory_picker.dart';
 import 'package:localsend_app/util/ui/transfer_prompt_routes.dart';
 import 'package:localsend_app/widget/custom_checkbox.dart';
-import 'package:localsend_app/widget/custom_dropdown_button.dart';
-import 'package:localsend_app/widget/custom_icon_button.dart';
 import 'package:localsend_app/widget/dialogs/file_name_input_dialog.dart';
 import 'package:localsend_app/widget/dialogs/quick_actions_dialog.dart';
 import 'package:localsend_app/widget/responsive_list_view.dart';
+import 'package:localsend_app/widget/transfer_controls.dart';
 import 'package:localsend_isolates/model/session_status.dart';
 import 'package:localsend_isolates/util/file_size_helper.dart';
+import 'package:material_symbols_icons/symbols.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:refena_flutter/refena_flutter.dart';
 
@@ -32,9 +32,7 @@ class ReceiveOptionsPage extends StatelessWidget {
         receiveSession == null ||
         receiveSession.sessionId != vm.sessionId ||
         receiveSession.status != SessionStatus.waiting) {
-      return Scaffold(
-        body: Container(),
-      );
+      return const SizedBox.shrink();
     }
     final selectState = ref.watch(selectedReceivingFilesProvider);
     final route = ModalRoute.of(context);
@@ -46,179 +44,144 @@ class ReceiveOptionsPage extends StatelessWidget {
 
     bool isCurrent() => route?.isCurrent == true && isLive();
 
+    final selection = ref.notifier(selectedReceivingFilesProvider);
+    final sessionId = receiveSession.sessionId;
+    final allowsGallery = !receiveSession.containsDirectories;
+    final canPick = checkPlatformWithFileSystem();
+
+    Future<void> pickFolder() async {
+      if (!isCurrent()) return;
+      final directory = await pickDirectoryForApp(ref);
+      if (directory != null && isCurrent()) ref.notifier(serverProvider).setSessionDestinationDir(sessionId, directory);
+    }
+
+    Future<void> rename(String id, String original) async {
+      if (!isCurrent()) return;
+      final name = ref.read(selectedReceivingFilesProvider)[id];
+      if (name == null) return;
+      final result = await showReceiveEditor<String>(
+        context,
+        sessionId,
+        (_) => FileNameInputDialog(originalName: original, initialName: name),
+      );
+      if (result != null && isCurrent() && ref.read(selectedReceivingFilesProvider)[id] == name) selection.rename(id, result);
+    }
+
     return Scaffold(
-      appBar: AppBar(
-        title: Text(t.receiveOptionsPage.title),
-      ),
+      appBar: AppBar(title: Text(t.receiveOptionsPage.title)),
       body: ResponsiveListView.builder(
-        padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 20),
+        padding: transferDetailPadding,
+        tabletPadding: transferWideDetailPadding,
         itemCount: vm.files.length + 1,
         itemBuilder: (context, index) {
           if (index == 0) {
-            // header
             return Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Row(
-                  children: [
-                    Text(t.receiveOptionsPage.destination, style: Theme.of(context).textTheme.titleLarge),
-                    if (checkPlatformWithFileSystem())
-                      Padding(
-                        padding: const EdgeInsets.only(left: 10),
-                        child: CustomIconButton(
-                          onPressed: () async {
-                            if (!isCurrent()) return;
-                            final directory = await pickDirectoryForApp(ref);
-                            if (directory != null && isCurrent()) {
-                              ref.notifier(serverProvider).setSessionDestinationDir(receiveSession.sessionId, directory);
-                            }
-                          },
-                          child: const Icon(Icons.edit),
-                        ),
-                      ),
-                  ],
+                ListTile(
+                  shape: transferTileShape,
+                  titleAlignment: ListTileTitleAlignment.center,
+                  contentPadding: EdgeInsets.zero,
+                  horizontalTitleGap: 12,
+                  leading: const TransferTileSlot(child: Icon(Symbols.folder_open_rounded)),
+                  title: Text(t.receiveOptionsPage.destination),
+                  subtitle: Text(canPick ? destinationLabel(receiveSession.destinationDirectory) : t.receiveOptionsPage.appDirectory),
+                  trailing: canPick
+                      ? TransferTileSlot(
+                          child: IconButton(tooltip: t.general.edit, icon: const Icon(Symbols.edit_rounded), onPressed: pickFolder),
+                        )
+                      : null,
                 ),
-                const SizedBox(height: 5),
-                Text(checkPlatformWithFileSystem() ? destinationLabel(receiveSession.destinationDirectory) : t.receiveOptionsPage.appDirectory),
                 if (checkPlatformWithGallery())
-                  Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      const SizedBox(height: 20),
-                      Text(t.receiveOptionsPage.saveToGallery, style: Theme.of(context).textTheme.titleLarge),
-                      const SizedBox(height: 10),
-                      Row(
-                        children: [
-                          CustomDropdownButton<bool>(
-                            value: receiveSession.saveToGallery,
-                            expanded: false,
-                            items: [false, true].map((b) {
-                              return DropdownMenuItem(
-                                value: b,
-                                alignment: Alignment.center,
-                                child: ConstrainedBox(
-                                  constraints: const BoxConstraints(minWidth: 80),
-                                  child: Padding(
-                                    padding: const EdgeInsets.symmetric(horizontal: 10),
-                                    child: Text(b ? t.general.on : t.general.off),
-                                  ),
-                                ),
-                              );
-                            }).toList(),
-                            onChanged: (b) {
-                              if (isCurrent()) ref.notifier(serverProvider).setSessionSaveToGallery(receiveSession.sessionId, b);
-                            },
-                          ),
-                          if (receiveSession.containsDirectories && !receiveSession.saveToGallery) ...[
-                            const SizedBox(width: 10),
-                            Expanded(
-                              child: Text(t.receiveOptionsPage.saveToGalleryOff, style: const TextStyle(color: Colors.grey)),
-                            ),
-                          ],
-                        ],
-                      ),
-                    ],
+                  SwitchListTile(
+                    shape: transferTileShape,
+                    contentPadding: EdgeInsets.zero,
+                    horizontalTitleGap: 12,
+                    secondary: const TransferTileSlot(child: Icon(Symbols.photo_library_rounded)),
+                    title: Text(t.receiveOptionsPage.saveToGallery),
+                    subtitle: allowsGallery ? null : Text(t.receiveOptionsPage.saveToGalleryOff),
+                    value: allowsGallery && receiveSession.saveToGallery,
+                    onChanged: !allowsGallery
+                        ? null
+                        : (enabled) {
+                            if (isCurrent()) ref.notifier(serverProvider).setSessionSaveToGallery(sessionId, enabled);
+                          },
                   ),
-                const SizedBox(height: 20),
-                Row(
-                  children: [
-                    Text(t.general.files, style: Theme.of(context).textTheme.titleLarge),
-                    const SizedBox(width: 10),
-                    Tooltip(
-                      message: t.dialogs.quickActions.title,
-                      child: CustomIconButton(
+                const SizedBox(height: 16),
+                TransferSectionHeader(
+                  title: t.general.files,
+                  actions: [
+                    TransferTileSlot(
+                      child: IconButton(
+                        tooltip: t.dialogs.quickActions.title,
                         onPressed: () async {
                           if (!isCurrent()) return;
-                          await showReceiveEditor<void>(context, receiveSession.sessionId, (_) => QuickActionsDialog(canApply: isLive));
+                          await showReceiveEditor<void>(context, sessionId, (_) => QuickActionsDialog(canApply: isLive));
                         },
-                        child: const Icon(Icons.tips_and_updates),
+                        icon: const Icon(Symbols.tips_and_updates_rounded),
                       ),
                     ),
-                    const SizedBox(width: 10),
-                    Tooltip(
-                      message: t.general.reset,
-                      child: CustomIconButton(
+                    TransferTileSlot(
+                      child: IconButton(
+                        tooltip: t.general.reset,
                         onPressed: () {
-                          if (isCurrent()) ref.notifier(selectedReceivingFilesProvider).setFiles(vm.files);
+                          if (isCurrent()) selection.setFiles(vm.files);
                         },
-                        child: const Icon(Icons.undo),
+                        icon: const Icon(Symbols.undo_rounded),
                       ),
                     ),
                   ],
                 ),
-                const SizedBox(height: 5),
               ],
             );
           }
-
           final file = vm.files[index - 1];
-          return Padding(
-            padding: const EdgeInsets.only(bottom: 10),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
+          final name = selectState[file.id];
+          final renamed = name != null && name != file.fileName;
+          final status = name == null
+              ? t.general.skipped
+              : renamed
+              ? t.general.renamed
+              : t.general.unchanged;
+          final theme = Theme.of(context);
+          return ListTile(
+            shape: transferTileShape,
+            titleAlignment: ListTileTitleAlignment.center,
+            contentPadding: EdgeInsets.zero,
+            horizontalTitleGap: 12,
+            leading: TransferTileSlot(child: Icon(file.fileType.icon)),
+            title: TransferFileName(name ?? file.fileName),
+            subtitle: Text(
+              '$status · ${file.size.asReadableFileSize}',
+              style: renamed ? theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.primary) : null,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            ),
+            trailing: Row(
+              mainAxisSize: MainAxisSize.min,
               children: [
-                Icon(file.fileType.icon, size: 46),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        selectState[file.id] ?? file.fileName,
-                        style: const TextStyle(fontSize: 16),
-                        maxLines: 1,
-                        overflow: TextOverflow.fade,
-                        softWrap: false,
-                      ),
-                      Text(
-                        '${!selectState.containsKey(file.id) ? t.general.skipped : (selectState[file.id] == file.fileName ? t.general.unchanged : t.general.renamed)} - ${file.size.asReadableFileSize}',
-                        style: TextStyle(
-                          color: !selectState.containsKey(file.id)
-                              ? Colors.grey
-                              : (selectState[file.id] == file.fileName ? Theme.of(context).colorScheme.onSecondaryContainer : Colors.orange),
-                        ),
-                      ),
-                    ],
+                TransferTileSlot(
+                  child: IconButton(
+                    tooltip: t.dialogs.fileNameInput.title,
+                    icon: const Icon(Symbols.edit_rounded),
+                    onPressed: name == null ? null : () => rename(file.id, file.fileName),
                   ),
                 ),
-                Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    CustomIconButton(
-                      onPressed: selectState[file.id] == null
-                          ? null
-                          : () async {
-                              if (!isCurrent()) return;
-                              final name = ref.read(selectedReceivingFilesProvider)[file.id];
-                              if (name == null) return;
-                              final result = await showReceiveEditor<String>(
-                                context,
-                                receiveSession.sessionId,
-                                (_) => FileNameInputDialog(
-                                  originalName: file.fileName,
-                                  initialName: name,
-                                ),
-                              );
-                              if (result != null && isCurrent() && ref.read(selectedReceivingFilesProvider)[file.id] == name) {
-                                ref.notifier(selectedReceivingFilesProvider).rename(file.id, result);
-                              }
-                            },
-                      child: const Icon(Icons.edit),
-                    ),
-                    CustomCheckbox(
-                      value: selectState.containsKey(file.id),
-                      activeColor: Theme.of(context).colorScheme.onSurface,
-                      checkColor: Theme.of(context).colorScheme.surface,
+                TransferTileSlot(
+                  child: Semantics(
+                    label: name ?? file.fileName,
+                    child: CustomCheckbox(
+                      value: name != null,
                       onChanged: (selected) {
                         if (!isCurrent()) return;
                         if (selected == true) {
-                          ref.notifier(selectedReceivingFilesProvider).select(file);
+                          selection.select(file);
                         } else {
-                          ref.notifier(selectedReceivingFilesProvider).unselect(file.id);
+                          selection.unselect(file.id);
                         }
                       },
                     ),
-                  ],
+                  ),
                 ),
               ],
             ),

@@ -5,6 +5,16 @@ import 'package:path/path.dart' as p;
 
 const transferTileShape = RoundedRectangleBorder(borderRadius: BorderRadius.all(Radius.circular(16)));
 
+const transferDetailPadding = EdgeInsets.all(16);
+const transferWideDetailPadding = EdgeInsets.all(24);
+const transferEditorConstraints = BoxConstraints(maxWidth: 448);
+const transferEditorInsets = EdgeInsets.all(24);
+
+/// Keep icons and tap targets in the same columns even with desktop tap sizing.
+class TransferTileSlot extends SizedBox {
+  const TransferTileSlot({required super.child, super.key}) : super.square(dimension: kMinInteractiveDimension);
+}
+
 class TransferPlaceholder extends StatelessWidget {
   const TransferPlaceholder({required this.icon, required this.title, required this.hint});
 

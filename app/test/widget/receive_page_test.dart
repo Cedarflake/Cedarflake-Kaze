@@ -29,6 +29,7 @@ import 'package:localsend_isolates/model/dto/file_dto.dart';
 import 'package:localsend_isolates/model/file_type.dart';
 import 'package:localsend_isolates/model/session_status.dart';
 import 'package:localsend_isolates/model/stored_security_context.dart';
+import 'package:localsend_isolates/rust/frb_generated.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mockito/mockito.dart';
 import 'package:refena_flutter/addons.dart';
@@ -46,6 +47,11 @@ class _TestSettingsService extends SettingsService {
 
   @override
   SettingsState init() => _Settings();
+}
+
+class _EditorNames extends Fake implements RustLibApi {
+  @override
+  bool crateApiFilenameIsValidFileName({required String name}) => const {'old-edit', 'receipt', 'project-'}.contains(name);
 }
 
 class _TestSelection extends SelectedReceivingFilesNotifier {
@@ -124,6 +130,8 @@ final _detailFixture = ServerState(
 );
 
 void main() {
+  setUpAll(() => RustLib.initMock(api: _EditorNames()));
+
   late int accepted;
   late int declined;
   late int closed;
@@ -691,7 +699,7 @@ void main() {
             expect(route.isActive, isTrue);
             final routes = navigator.context.ref.read(transferPromptRoutesProvider);
             if (detail == 'options' && host != 'standalone') {
-              final edit = host == 'desktop' ? find.byTooltip(t.dialogs.quickActions.title) : find.byIcon(Icons.edit).last;
+              final edit = host == 'desktop' ? find.byTooltip(t.dialogs.quickActions.title) : find.byTooltip(t.dialogs.fileNameInput.title);
               await tester.ensureVisible(edit);
               await tester.tap(edit);
               await tester.pumpAndSettle();
@@ -1192,6 +1200,68 @@ void main() {
     expect(declined, 0);
   });
 
+  testWidgets('receive options align the file controls and apply visible edits at phone size', (tester) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(360, 740);
+    tester.platformDispatcher.textScaleFactorTestValue = 1.3;
+    addTearDown(tester.view.reset);
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    final vm = ReceivePageVm(
+      sessionId: _detailFixture.session!.sessionId,
+      status: SessionStatus.waiting,
+      sender: _sender,
+      showSenderInfo: true,
+      files: const [_file],
+      message: null,
+      onAccept: () {},
+      onDecline: () {},
+      onClose: () {},
+    );
+    await openRequest(
+      tester,
+      provider: ViewProvider((_) => vm),
+      theme: getTheme(ColorMode.localsend, Colors.blue, Brightness.light, null, isTv: false),
+    );
+    await tester.tap(find.byTooltip(t.receiveOptionsPage.title));
+    await tester.pumpAndSettle();
+    final box = find.byType(CustomCheckbox);
+    final edit = find.byTooltip(t.dialogs.fileNameInput.title);
+    final batch = find.byTooltip(t.dialogs.quickActions.title);
+    final selection = tester.element(box).ref.notifier(selectedReceivingFilesProvider);
+    expect(tester.getCenter(box).dx, closeTo(tester.getCenter(find.byTooltip(t.general.reset)).dx, .5));
+    expect(tester.getCenter(edit).dx, closeTo(tester.getCenter(batch).dx, .5));
+    await tester.tap(edit);
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextFormField), 'receipt');
+    await tester.tap(find.text(t.general.confirm));
+    await tester.pumpAndSettle();
+    expect(selection.state, {_file.id: 'receipt.txt'});
+
+    await tester.tap(batch);
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextFormField), 'project-');
+    await tester.tap(find.text(t.dialogs.quickActions.random));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(t.dialogs.quickActions.counter));
+    await tester.pumpAndSettle();
+    expect(tester.widget<EditableText>(find.byType(EditableText)).controller.text, 'project-');
+    tester.view.viewInsets = const FakeViewPadding(bottom: 240);
+    await tester.pumpAndSettle();
+    expect(tester.getBottomRight(find.text(t.general.confirm)).dy, lessThan(500));
+    await tester.tap(find.text(t.general.confirm));
+    await tester.pumpAndSettle();
+    expect(selection.state, {_file.id: 'project-1.txt'});
+    tester.view.resetViewInsets();
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip(t.general.reset));
+    await tester.pumpAndSettle();
+    expect(selection.state, {_file.id: _file.fileName});
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(t.general.decline));
+    await tester.pumpAndSettle();
+  });
+
   testWidgets('an old options checkbox cannot modify a replacement receive with the same IDs', (tester) async {
     final persistence = MockPersistenceService();
     final initial = ServerState(
@@ -1250,6 +1320,9 @@ void main() {
     expect(checkbox, findsOneWidget);
     final selection = tester.element(checkbox).ref.notifier(selectedReceivingFilesProvider);
     final delayedA = tester.widget<CustomCheckbox>(checkbox).onChanged!;
+    await tester.tap(find.byTooltip(t.dialogs.fileNameInput.title));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextFormField), 'old-edit');
     live = false;
     server.replace(
       initial.copyWith(
@@ -1257,6 +1330,9 @@ void main() {
         session: initial.session!.copyWith(destinationDirectory: '/synthetic-b'),
       ),
     );
+    await tester.tap(find.text(t.general.confirm));
+    await tester.pumpAndSettle();
+    expect(selection.state, {_file.id: _file.fileName});
     selection.rename(_file.id, 'b-renamed.txt');
     delayedA(false);
     expect(selection.state, {_file.id: 'b-renamed.txt'});

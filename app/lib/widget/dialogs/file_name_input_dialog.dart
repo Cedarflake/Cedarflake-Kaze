@@ -1,6 +1,6 @@
-import 'package:localsend_app/config/theme.dart';
 import 'package:localsend_app/gen/strings.g.dart';
 import 'package:localsend_app/util/native/filename_policy.dart';
+import 'package:localsend_app/widget/transfer_controls.dart';
 import 'package:localsend_isolates/util/file_path_helper.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -76,30 +76,27 @@ class _FileNameInputDialogState extends State<FileNameInputDialog> {
   @override
   Widget build(BuildContext context) {
     return AlertDialog(
+      scrollable: true,
+      constraints: transferEditorConstraints,
+      insetPadding: transferEditorInsets,
       title: Text(t.dialogs.fileNameInput.title),
-      content: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(t.dialogs.fileNameInput.original(original: widget.originalName)),
-          const SizedBox(height: 10),
-          TextFormField(
-            controller: _textController,
-            autofocus: true,
-            onChanged: (value) => _validate(value.trim()),
-            onFieldSubmitted: (_) => _submit(),
-          ),
-          const SizedBox(height: 5),
-          Visibility(
-            visible: _errorMessage.isNotEmpty,
-            child: Text(
-              _errorMessage,
-              style: TextStyle(
-                color: Theme.of(context).colorScheme.warning,
-              ),
+      content: SizedBox(
+        width: 400,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(t.dialogs.fileNameInput.original(original: widget.originalName)),
+            const SizedBox(height: 16),
+            TextFormField(
+              controller: _textController,
+              autofocus: true,
+              decoration: InputDecoration(errorText: _errorMessage.isEmpty ? null : _errorMessage, errorMaxLines: 3),
+              onChanged: (value) => _validate(value.trim()),
+              onFieldSubmitted: (_) => _submit(),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
       actions: [
         TextButton(
@@ -108,11 +105,7 @@ class _FileNameInputDialogState extends State<FileNameInputDialog> {
           },
           child: Text(t.general.cancel),
         ),
-        ElevatedButton(
-          style: ElevatedButton.styleFrom(
-            backgroundColor: Theme.of(context).colorScheme.primary,
-            foregroundColor: Theme.of(context).colorScheme.onPrimary,
-          ),
+        FilledButton(
           onPressed: _submit,
           child: Text(t.general.confirm),
         ),
