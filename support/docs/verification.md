@@ -115,6 +115,12 @@ path can run native code. Check the skipped count in both suites.
 
 ## Real transfers and UI
 
+For unattended layout checks, run `flutter test --no-pub -j 1 test/widget`
+from `app/` after setup. The widget suite uses local fixtures for the workspace,
+device details, PINs, file selection, receive editors and system setting failures.
+Keep interactive launches separate so a firewall prompt, native picker or emulator
+window cannot interrupt the run. Leave system permissions unchanged.
+
 Use controlled peers, disposable directories, an isolated profile and an available
 port. Preserve live sessions, firewall rules, shell integration and default folders.
 Record the build, host and test environment. Close listeners and handles before

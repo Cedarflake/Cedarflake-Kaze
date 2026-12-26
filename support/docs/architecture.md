@@ -80,6 +80,9 @@ The [mobile navigator](../../app/lib/pages/mobile_home.dart) retains the page, d
 recipients and active modal across size changes. Theme platform controls styling,
 `defaultTargetPlatform` controls Flutter behavior and `dart:io.Platform` selects OS
 calls. Route transitions use the shared motion settings in both directions.
+The [theme](../../app/lib/config/theme.dart) sets Material 3 Expressive typography and button variants.
+[Transfer controls](../../app/lib/widget/transfer_controls.dart) share headings, source groups and device shapes.
+[Grouped rows](../../app/lib/widget/kaze_list_item.dart) compute corner radii from the item position so long lists can build lazily.
 [Tray window state](../../app/lib/feature/window/tray_window_controller.dart)
 follows completion of native hide and show operations.
 
@@ -93,13 +96,57 @@ commits a nonempty result. Desktop picks replace the draft. Mobile picks accumul
 across categories. Back clears an idle mobile draft with Undo until replacement.
 
 - On a single pane, a device row opens details. The draft and system share show
-  recipient avatars. Send requires a selection.
+  recipient avatars. System shares keep their own selection and require an explicit send.
 - In the [two-pane device list](../../app/lib/pages/tabs/transfer_device_pane.dart),
   the row and checkbox toggle selection. Star and Info act independently. The
-  favorites picker adds a device. Send without a recipient opens the avatar picker
-  in a desktop dialog or tablet sheet. A draft change invalidates an open picker.
+  favorites picker adds a device.
+- An in-app draft without a recipient opens the [recipient picker](../../app/lib/widget/dialogs/recipient_picker.dart)
+  in a desktop dialog or mobile sheet. Only confirmation commits the choice and sends.
+  A replacement draft, system share or active transfer invalidates the picker.
+- [Transfer panels](../../app/lib/widget/dialogs/transfer_sheet.dart) present the same editor
+  in a desktop dialog or a mobile bottom sheet, including on wide tablets.
+  [Transfer steps](../../app/lib/widget/dialogs/transfer_steps.dart) keep text input, IP entry,
+  favorite editing and link previews inside the existing modal route. Back restores
+  the previous step and its unconfirmed choices. Only the current download page
+  can restore the receiver. A replaced page cannot close its successor's link.
+  Concurrent [PIN requests](../../app/lib/pages/transfer/router_transfer_presentation.dart)
+  use the outgoing session ID, display the recipient and wait for the previous
+  panel to close. Retired sessions leave the queue without requesting a PIN.
+  Keyboard and orientation changes resize the form without replacing its active
+  editor. [Receive editors](../../app/lib/util/ui/transfer_prompt_routes.dart)
+  register their route with the original request before the first frame. A new
+  request reusing a session ID cannot inherit or dismiss another editor.
+- [Settings fields](../../app/lib/widget/dialogs/text_field_with_actions.dart)
+  keep edits local until persistence succeeds. Late name suggestions leave
+  newer input intact. Switches and choices await one write at a time and
+  show failures beside the affected setting.
+- [Picker feedback](../../app/lib/widget/picker_feedback.dart) stays in the active sheet.
+  Cancelling or leaving the system picker busy preserves the draft. A partially
+  readable Android selection keeps the usable files and identifies the omission.
+  A previous selection never confirms a new pick.
+  [Transfer notices](../../app/lib/widget/transfer_notice.dart) show localized recovery guidance
+  beside the affected task. Diagnostic details stay in logs.
+- [Release notes](../../app/lib/pages/changelog_page.dart) read the bundled
+  [changelog](../../app/assets/CHANGELOG.md). Localized entries in Slang use the
+  exact version and source order. Untranslated releases use the bundled text.
+  The [startup check](../../app/lib/feature/workspace/workspace_lifecycle.dart)
+  matches an exact version first. For a host that drops the preview suffix, only
+  the leading Kaze release with the same numeric version supplies it. First
+  installs and migration from the same numeric version set the baseline silently.
+  Local device details dismiss only the release the user viewed.
+- [Transfer menus](../../app/lib/widget/transfer_menu_button.dart) bind the trigger and menu
+  to one focus node so keyboard dismissal returns to the trigger.
+  [File actions](../../app/lib/util/ui/open_file.dart) report unavailable folders or photo
+  apps without changing a completed transfer. The timed prompt leaves the screen
+  before the system opens a document or the app reports that it is unavailable.
 - The default device name comes from the host. Explicit names override it. Local
   nicknames use the peer fingerprint and leave trust decisions unchanged.
+  [Device details](../../app/lib/pages/device_details_page.dart) follow the LAN peer by
+  fingerprint. Clipboard permission can be revoked after a disconnect or downgrade.
+  Each address retains its own incoming and outgoing observations. Connection
+  history loads on expansion and keeps the last result if a refresh fails.
+  The header offers one refresh or retry action and copies only the displayed
+  entries. Copy errors appear above the entries without closing the section.
   Remembered recipients require a live HTTPS match. The sender resolves addresses
   at dispatch. Other selections expire with the discovered device instance.
 - A [batch](../../app/lib/feature/transfer/send_batch_workflow.dart) shares a source
@@ -223,6 +270,13 @@ Remote cancellation requires a matching peer and session.
    must acknowledge the actual saved result before HTTP success. A checksum
    mismatch retains the target only while the token has attempts left. History
    writes have independent outcomes.
+4. The [upload worker](../../packages/localsend_isolates/lib/src/isolate/child/upload_isolate.dart)
+   reports whether the same file token can be retried. Failures opening or
+   verifying the local source before upload and a v2 capacity rejection before
+   the file was claimed leave the file pending. Once the outcome is uncertain
+   or terminal, the sender discards the token. Both progress views use the same
+   [retry action](../../app/lib/widget/transfer_actions.dart) for failed files
+   with a retained token after the original workers have stopped.
 
 ### Browser and signaling
 
