@@ -115,6 +115,11 @@ class _ClipboardFeedback extends Fake implements TransferPresentation {
 class _RetryWorker extends Fake implements UploadTransport {
   final queued = <UploadFile>[];
   Completer<void>? recovery;
+  Stream<HttpUploadEvent>? held;
+  final canceled = <int>[];
+
+  @override
+  void cancel(int taskId) => canceled.add(taskId);
 
   @override
   Future<void>? recoverIfNeeded(bool Function() hasNoActiveJobs) => recovery?.future;
@@ -123,6 +128,7 @@ class _RetryWorker extends Fake implements UploadTransport {
   UploadRun queue({required String? remoteSessionId, required List<UploadFile> files, required Device device}) {
     final file = files.single;
     queued.add(file);
+    if (held case final pending?) return UploadRun(taskId: queued.length, events: pending);
     return UploadRun(
       taskId: queued.length,
       events: Stream<HttpUploadEvent>.value(
@@ -1128,6 +1134,34 @@ void main() {
 
     Future<void> retry() => sender.retryFile(sessionId: failed.sessionId, file: failed.files.values.single);
 
+    test('cancel while a worker opens a source detaches its silent stream and releases the next send', () async {
+      debugDefaultTargetPlatformOverride = TargetPlatform.android;
+      final opened = Completer<void>();
+      final waiting = StreamController<HttpUploadEvent>(onListen: opened.complete);
+      worker.held = waiting.stream;
+      client.firstResponse.complete();
+      client.cancelGate.complete();
+      final pending = send();
+      await opened.future.timeout(const Duration(seconds: 2));
+      final first = worker.queued.single;
+      waiting.add(HttpUploadFileStartedEvent(fileId: first.fileId));
+      await Future<void>.delayed(Duration.zero);
+      sender.cancelSession(ref.read(sendProvider).keys.single);
+      await pending.timeout(const Duration(seconds: 1));
+      expect(waiting.hasListener, isFalse);
+      expect(worker.canceled, [1]);
+      expect(client.canceled, ['remote-1']);
+
+      worker.held = null;
+      await send().timeout(const Duration(seconds: 2));
+      waiting.add(HttpUploadFileFinishedEvent(fileId: first.fileId));
+      await waiting.close();
+      expect(client.prepares, 2);
+      expect(worker.queued, hasLength(2));
+      expect(ref.read(sendProvider), isEmpty);
+      expect(ref.read(fileTransferProvider).getData(), isEmpty);
+    });
+
     test('a late preflight failure affects only recipients still waiting on the shared selection', () async {
       final draft = [source];
       ref.redux(selectedSendingFilesProvider).dispatch(RestoreSelectionAction(draft));
@@ -1296,6 +1330,20 @@ void main() {
       expect(worker.queued, hasLength(1));
       expect(host.checks, [source, source]);
       expect(feedback.revoked, 1);
+    });
+
+    test('canceling a retry can leave shared worker recovery running without starting another upload', () async {
+      await failFirstUpload();
+      final recovery = worker.recovery = Completer<void>();
+      final pending = retry();
+      client.cancelGate.complete();
+      sender.cancelSession(failed.sessionId);
+      await pending.timeout(const Duration(seconds: 1));
+      recovery.complete();
+      await Future<void>.delayed(Duration.zero);
+      expect(worker.queued, hasLength(1));
+      expect(client.canceled, ['remote-1']);
+      expect(ref.read(sendProvider), isEmpty);
     });
 
     test('duplicate taps share one check and revocation during that check prevents the retry', () async {

@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:localsend_isolates/upload_events.dart';
+import 'package:logging/logging.dart';
 
 /// A stalled body and a validated receiver publication have different
 /// deadlines. The receiver bounds publication at ten minutes; the sender
@@ -11,14 +12,30 @@ Stream<HttpUploadEvent> watchUploadEvents(
   Stream<HttpUploadEvent> events, {
   required Duration bodyIdleTimeout,
   required Duration publicationTimeout,
+  Future<void>? stopWaiting,
 }) async* {
   final iterator = StreamIterator(events);
+  var stopped = false;
+  // One listener for the whole task. Racing every progress event against
+  // the same future would retain callbacks until the transfer ended.
+  if (stopWaiting != null) {
+    unawaited(
+      stopWaiting.then((_) async {
+        stopped = true;
+        try {
+          await iterator.cancel();
+        } catch (error, stack) {
+          Logger('UploadWatchdog').warning('Failed to detach the upload stream', error, stack);
+        }
+      }),
+    );
+  }
   final clock = Stopwatch()..start();
   final deadlines = <String, ({Duration at, double progress})>{};
   var gapDeadline = clock.elapsed + bodyIdleTimeout;
 
   try {
-    while (true) {
+    while (!stopped) {
       final earliest = deadlines.values.fold<Duration?>(
         null,
         (deadline, entry) => deadline == null || entry.at < deadline ? entry.at : deadline,
@@ -32,7 +49,7 @@ Stream<HttpUploadEvent> watchUploadEvents(
         remaining,
         onTimeout: () => throw TimeoutException('Upload worker stopped responding'),
       );
-      if (!hasNext) break;
+      if (!hasNext || stopped) break;
       final event = iterator.current;
       final now = clock.elapsed;
       if (now >= deadline) throw TimeoutException('Upload worker stopped responding');
