@@ -9,8 +9,10 @@ import 'dart:io';
 
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart' show ExternalLibrary;
 import 'package:flutter_test/flutter_test.dart';
+import 'package:localsend_isolates/model/file_type.dart';
 import 'package:localsend_isolates/rust/api/server.dart';
 import 'package:localsend_isolates/rust/frb_generated.dart';
+import 'package:localsend_isolates/util/rust.dart';
 import 'package:path/path.dart' as p;
 
 void main() {
@@ -181,5 +183,40 @@ void main() {
     expect(inlineEvent.sessionId, isNot(incompleteEvent.sessionId));
     await server.respondPrepareUpload(sessionId: inlineEvent.sessionId, acceptedFileIds: []);
     expect((await inline).$1, 204);
+
+    // Real events must pass through the same RustFileDtoExt adapter used by
+    // the receive isolate. Only exact legacy "text" joins modern text MIME;
+    // an unrelated type with a preview is not a message.
+    final cases = <(String, String, int, String, FileType, bool)>[
+      ('legacy complete', 'text', 6, '你好', FileType.text, true),
+      ('legacy truncated', 'text', 4, 'abc', FileType.text, false),
+      ('legacy wrong UTF8 size', 'text', 2, '你好', FileType.text, false),
+      ('modern complete', 'text/plain', 6, '你好', FileType.text, true),
+      ('unknown complete', 'textual', 3, 'abc', FileType.other, false),
+      ('binary preview', 'application/octet-stream', 3, 'abc', FileType.other, false),
+    ];
+    final actual = <(String, FileType)>[];
+    final expected = <(String, FileType)>[];
+    for (final (name, mime, size, preview, type, complete) in cases) {
+      final pending = prepare(name, kind: mime, size: size, preview: preview);
+      final event = await next<RsServerEvent_PrepareUpload>();
+      final wire = event.files['same']!;
+      expect(wire.fileType, mime);
+      final decoded = wire.toDart();
+      expect(decoded.preview, preview);
+      expect(decoded.size, size);
+      actual.add((name, decoded.fileType));
+      expected.add((name, type));
+      await server.respondPrepareUpload(sessionId: event.sessionId, acceptedFileIds: complete ? [] : ['same']);
+      final (status, body) = await pending;
+      expect(status, complete ? 204 : 200, reason: name);
+      if (!complete) {
+        final accepted = jsonDecode(body) as Map<String, dynamic>;
+        expect(accepted['sessionId'], event.sessionId);
+        expect((accepted['files'] as Map).keys, ['same']);
+        await server.cancelSession(sessionId: event.sessionId);
+      }
+    }
+    expect(actual, expected);
   });
 }

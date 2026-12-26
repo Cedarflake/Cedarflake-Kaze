@@ -33,6 +33,8 @@ import 'package:localsend_isolates/model/dto/file_dto.dart';
 import 'package:localsend_isolates/model/file_status.dart';
 import 'package:localsend_isolates/model/file_type.dart';
 import 'package:localsend_isolates/model/session_status.dart';
+import 'package:localsend_isolates/rust/api/model.dart' as rust_model;
+import 'package:localsend_isolates/util/rust.dart';
 import 'package:localsend_isolates/util/transfer_notification.dart';
 import 'package:mockito/mockito.dart';
 import 'package:refena_flutter/refena_flutter.dart';
@@ -513,6 +515,107 @@ void main() {
       expect(observer.decisions.single.config?.fileNameMap, complete ? isEmpty : isNull);
       expect(presentation.invalidSelections, complete ? 0 : 1);
       expect(state?.session, isNull);
+    });
+  }
+
+  for (final (label, mime, size, preview, expectedType, expectedMessage) in <(String, String, int, String, FileType, String?)>[
+    ('legacy complete', 'text', 6, '你好', FileType.text, '你好'),
+    ('legacy truncated', 'text', 4, 'abc', FileType.text, null),
+    ('legacy incorrect UTF8 length', 'text', 2, '你好', FileType.text, null),
+    ('modern complete', 'text/plain', 6, '你好', FileType.text, '你好'),
+    ('unknown preview', 'textual', 3, 'abc', FileType.other, null),
+    ('binary preview', 'application/octet-stream', 3, 'abc', FileType.other, null),
+  ]) {
+    test('wire text compatibility respects message UI, history and exact acceptance: $label', () async {
+      debugDefaultTargetPlatformOverride = TargetPlatform.android;
+      final persistence = MockPersistenceService();
+      when(persistence.getFavorites()).thenReturn([]);
+      when(persistence.getDeviceNicknames()).thenReturn({});
+      when(persistence.getReceiveHistory()).thenReturn([]);
+      when(persistence.isSaveToHistory()).thenReturn(true);
+      when(persistence.setReceiveHistory(any)).thenAnswer((_) async {});
+      final observer = _DecisionObserver();
+      final presentation = _RecordingPresentation();
+      final server = _PromptServer();
+      final ref = RefenaContainer(
+        observers: [observer],
+        overrides: [
+          transferPresentationProvider.overrideWithValue(presentation),
+          persistenceProvider.overrideWithValue(persistence),
+          settingsProvider.overrideWithNotifier((_) => _TestSettings(persistence, autoAccept: false)),
+          transferNotificationsProvider.overrideWithValue(_ExactNotices()),
+          deviceInfoProvider.overrideWithBuilder((_) => DeviceInfoResult(deviceType: DeviceType.mobile, deviceModel: 'synthetic', androidSdkInt: 33)),
+          tvProvider.overrideWithValue(false),
+          serverProvider.overrideWithNotifier((_) => server),
+          workerConfigurationProvider.overrideWithValue(_NoWorkerConfiguration()),
+          parentIsolateProvider.overrideWithReducer(
+            notifier: (_) => IsolateController(initialState: ParentIsolateState.initial(_Sync())),
+            reducer: {IsolateHttpServerPrepareUploadDecisionAction: null},
+          ),
+        ],
+      );
+      addTearDown(ref.disposeContainer);
+      ref.notifier(serverProvider);
+      server.replace(const ServerState(alias: 'receiver', port: 53317, https: false, session: null, web: null));
+      final receiver = bindIncomingReceiveWorkflow(
+        ref,
+        owner: ServerSessionStateOwner(readState: () => server.fixtureState, writeState: server.replace),
+        resolveCacheDirectory: () async => '/cache',
+        resolveDestinationDirectory: () async => '/destination',
+      );
+      final event = request('a');
+      // This is the same typed conversion as the native server isolate,
+      // rather than constructing an already-correct FileType in the test.
+      final decoded = rust_model.FileDto(
+        id: 'text',
+        fileName: 'fixture.txt',
+        size: BigInt.from(size),
+        fileType: mime,
+        preview: preview,
+      ).toDart();
+      await receiver.onPrepareUpload(
+        HttpServerPrepareUploadEvent(
+          sessionId: event.sessionId,
+          ip: event.ip,
+          info: event.info,
+          senderFingerprint: event.senderFingerprint,
+          files: {'text': decoded},
+        ),
+      );
+      expect(server.fixtureState?.session?.message, expectedMessage);
+      final prompt = ref.read(presentation.prompts.single);
+      expect(prompt.status, SessionStatus.waiting);
+      expect(prompt.message, expectedMessage);
+      expect(prompt.files.single.fileType, expectedType);
+      expect(prompt.files.single.preview, preview);
+
+      if (expectedMessage != null) {
+        // The history action is asynchronous; await its actual committed state.
+        if (ref.read(receiveHistoryProvider).isEmpty) {
+          await ref.stream(receiveHistoryProvider).firstWhere((event) => event.next.isNotEmpty).timeout(const Duration(seconds: 2));
+        }
+        final recorded = ref.read(receiveHistoryProvider).single;
+        expect(recorded.isMessage, true);
+        expect(recorded.fileName, expectedMessage);
+        expect(recorded.fileSize, size);
+        expect(ref.read(currentReceiveBatchProvider).single, recorded);
+        verify(persistence.setReceiveHistory(any)).called(1);
+        await receiver.acceptFileRequest('a', {});
+        expect(observer.decisions.single.config?.fileNameMap, isEmpty);
+        expect(server.fixtureState?.session, isNull);
+      } else {
+        // Truncated and unknown previews are ordinary files, not history
+        // entries or empty inline delivery. A real selected file is accepted.
+        expect(ref.read(receiveHistoryProvider), isEmpty);
+        expect(ref.read(currentReceiveBatchProvider), isEmpty);
+        verifyNever(persistence.setReceiveHistory(any));
+        await receiver.acceptFileRequest('a', {'text': 'fixture.txt'});
+        expect(observer.decisions.single.config?.fileNameMap, {'text': 'fixture.txt'});
+        expect(server.fixtureState?.session?.status, SessionStatus.sending);
+        receiver.closeSession('a');
+      }
+      expect(observer.decisions.single.sessionId, 'a');
+      expect(presentation.invalidSelections, 0);
     });
   }
 

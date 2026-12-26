@@ -123,7 +123,8 @@ FileType decodeFromMime(String mime) {
     return FileType.video;
   } else if (mime == 'application/pdf') {
     return FileType.pdf;
-  } else if (mime.startsWith('text/')) {
+  } else if (mime == 'text' || mime.startsWith('text/')) {
+    // Legacy peers may send the exact text enum instead of a MIME string.
     return FileType.text;
   } else if (mime == 'application/vnd.android.package-archive') {
     return FileType.apk;
