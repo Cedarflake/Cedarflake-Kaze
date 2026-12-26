@@ -178,10 +178,11 @@ void main() {
   });
 
   group('Published file receipts', () {
-    AddHistoryEntryAction receipt(String session, String batch, String file, {String? path, DateTime? timestamp}) {
+    AddHistoryEntryAction receipt(String session, String batch, String file, {String? path, DateTime? timestamp, bool clipboardFile = false}) {
       return AddHistoryEntryAction(
         sessionId: session,
         localBatchId: batch,
+        clipboardFile: clipboardFile,
         entryId: file,
         fileName: file,
         fileType: FileType.image,
@@ -253,6 +254,53 @@ void main() {
       expect(service.state, hasLength(1));
       expect(service.state.single.path, 'published');
       verify(persistenceService.setReceiveHistory(any)).called(1);
+    });
+
+    test('restart repairs a failed clipboard expiry write with recording off and ignores replayed paths', () async {
+      final preview = Notifier.test(notifier: CurrentReceiveBatch());
+      final service = ReduxNotifier.test(redux: ReceiveHistoryService(persistenceService, preview.notifier));
+      preview.notifier.beginSession(sessionId: 'session', localBatchId: 'batch');
+      final published = DateTime.now().toUtc().subtract(const Duration(days: 2));
+      AddHistoryEntryAction clipboard(String file) =>
+          receipt('session', 'batch', file, path: '/batch/$file', timestamp: published, clipboardFile: true);
+      await service.dispatchAsync(receipt('ordinary', 'other', 'file.jpg', path: '/batch/file.jpg'));
+      await service.dispatchAsync(clipboard('busy.jpg'));
+      await service.dispatchAsync(clipboard('file.jpg'));
+      final saved = [for (final entry in service.state) ReceiveHistoryEntry.fromJson(entry.toJson())];
+      final expected = [saved.first.copyWith(path: null), ...saved.skip(1)];
+
+      when(persistenceService.isSaveToHistory()).thenReturn(false);
+      when(persistenceService.setReceiveHistory(any)).thenThrow(StateError('storage unavailable'));
+      await service.dispatchAsync(ExpireClipboardFilesAction({'/batch/file.jpg'}));
+      expect(service.state, expected);
+      expect(preview.state, expected.take(2));
+      verify(persistenceService.setReceiveHistory(expected)).called(3);
+
+      when(persistenceService.setReceiveHistory(any)).thenAnswer((_) async {});
+      final restored = ReduxNotifier.test(redux: ReceiveHistoryService(persistenceService), initialState: saved);
+      final probes = <(String, String)>[];
+      Future<bool> isRetired(String batch, String path) async {
+        probes.add((batch, path));
+        if (path == '/batch/busy.jpg') throw StateError('cannot verify');
+        return batch == 'batch';
+      }
+
+      await restored.dispatchAsync(ReconcileClipboardHistoryAction(isRetired));
+      expect(probes, [('batch', '/batch/file.jpg'), ('batch', '/batch/busy.jpg')]);
+      expect(restored.state, expected);
+      verify(persistenceService.setReceiveHistory(expected)).called(1);
+      clearInteractions(persistenceService);
+      await restored.dispatchAsync(ReconcileClipboardHistoryAction(isRetired));
+      when(persistenceService.isSaveToHistory()).thenReturn(true);
+      await restored.dispatchAsync(clipboard('file.jpg'));
+      expect(restored.state, expected);
+      verifyNever(persistenceService.setReceiveHistory(any));
+
+      await restored.dispatchAsync(clipboard('late.jpg'));
+      expect(restored.state.first.id, 'late.jpg');
+      expect(restored.state.first.received, isTrue);
+      expect(restored.state.first.path, isNull);
+      expect(restored.state.skip(1), expected);
     });
 
     test('a receipt finishing persistence after a new accept cannot take over its preview', () async {

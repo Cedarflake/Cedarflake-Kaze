@@ -212,16 +212,28 @@ class _HistoryDetail extends StatelessWidget {
   const _HistoryDetail({required this.receipt});
   final ReceiveHistoryEntry receipt;
 
+  void _closeAfterFrame(BuildContext context) {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (context.mounted && ModalRoute.isCurrentOf(context) == true) Navigator.of(context).pop();
+    });
+  }
+
+  // A dialog or popup route outlives the row snapshot that opened it.
+  ReceiveHistoryEntry _watchEntry(BuildContext context, ReceiveHistoryEntry entry, {bool requirePath = false}) {
+    if (!entry.clipboardFile) return entry;
+    final current = context.watch(
+      receiveHistoryProvider.select((entries) => entries.where((e) => e.batchId == entry.batchId && e.id == entry.id).firstOrNull),
+    );
+    if (current == null || requirePath && current.path != entry.path) _closeAfterFrame(context);
+    return current ?? entry;
+  }
+
   @override
   Widget build(BuildContext context) {
     Translations.of(context);
     final entries = context.watch(receiveHistoryProvider);
     final batch = entries.where((item) => item.batchId == receipt.batchId).toList();
-    if (batch.isEmpty) {
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (context.mounted && ModalRoute.isCurrentOf(context) == true) Navigator.of(context).pop();
-      });
-    }
+    if (batch.isEmpty) _closeAfterFrame(context);
     final theme = Theme.of(context);
     final compact = WorkspaceSurface.isCompact(context);
     return Scaffold(
@@ -363,6 +375,7 @@ class _HistoryDetail extends StatelessWidget {
               ),
               const SizedBox(width: 10),
               PopupMenuButton<_EntryOption>(
+                key: ValueKey((entry.batchId, entry.id)),
                 onSelected: (_EntryOption item) async {
                   switch (item) {
                     case _EntryOption.open:
@@ -378,7 +391,7 @@ class _HistoryDetail extends StatelessWidget {
                       await showDialog(
                         context: context,
                         animationStyle: KazeMotion.modal(context),
-                        builder: (_) => FileInfoDialog(entry: entry),
+                        builder: (context) => FileInfoDialog(entry: _watchEntry(context, entry)),
                       );
                       break;
                     case _EntryOption.delete:
@@ -391,7 +404,14 @@ class _HistoryDetail extends StatelessWidget {
                   return (entry.path != null ? _optionsAll : _optionsWithoutOpen).where((e) => e != _EntryOption.showInFolder || canReveal).map((e) {
                     return PopupMenuItem<_EntryOption>(
                       value: e,
-                      child: Text(e.label),
+                      child: entry.clipboardFile && e == _EntryOption.open
+                          ? Builder(
+                              builder: (context) {
+                                _watchEntry(context, entry, requirePath: true);
+                                return Text(e.label);
+                              },
+                            )
+                          : Text(e.label),
                     );
                   }).toList();
                 },

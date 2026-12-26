@@ -47,8 +47,8 @@ class CurrentReceiveBatch extends Notifier<List<ReceiveHistoryEntry>> {
     state = [entry, ...previous.where((item) => item.id != entry.id).take(_maxPreviewEntries - 1)];
   }
 
-  void expireClipboard(Set<String> paths) {
-    if (state.any((e) => e.clipboardFile && paths.contains(e.path))) state = _expireClipboard(state, paths);
+  void _expireClipboard(bool Function(ReceiveHistoryEntry) retired) {
+    if (state.any(retired)) state = _clearClipboardPaths(state, retired);
   }
 
   void remove(ReceiveHistoryEntry entry) => state = state.where((e) => e.batchId != entry.batchId || e.id != entry.id).toList();
@@ -75,6 +75,20 @@ class ReceiveHistoryService extends ReduxNotifier<List<ReceiveHistoryEntry>> {
   String? _sessionId;
   String? _batchId;
   Future<void> _pending = Future.value();
+  Future<bool> Function(String batchId, String path)? _isClipboardRetired;
+  DateTime? _lastClipboardSweep;
+
+  Future<bool> _checkClipboard(ReceiveHistoryEntry entry) async {
+    final check = _isClipboardRetired;
+    if (check == null) return false;
+    try {
+      return await check(entry.batchId!, entry.path!);
+    } catch (e, st) {
+      _logger.warning('Could not verify clipboard file availability', e, st);
+      return false;
+    }
+  }
+
   // Only generation stamps and file IDs are retained, not receipt contents.
   // The IDs are local UUIDs; keeping the fence for this process prevents
   // eviction or user deletion of a history row from making it replayable.
@@ -179,22 +193,35 @@ sealed class HistoryUpdate extends AsyncReduxAction<ReceiveHistoryService, List<
   @override
   void after() => _done.complete();
 
-  Future<bool> persistReceived(List<ReceiveHistoryEntry> updated, {int attempts = 3}) async {
+  Future<bool> persistReceived(List<ReceiveHistoryEntry> updated, {int attempts = 3, bool availabilityOnly = false}) async {
     // Keep the immutable receipt and its exact pair through a bounded retry.
     // This action is serialized with all other history mutations, so a retry
     // cannot write an older snapshot over a newer batch.
     for (var attempt = 1; attempt <= attempts; attempt++) {
-      if (!notifier._persistence.isSaveToHistory()) return false;
+      if (!availabilityOnly && !notifier._persistence.isSaveToHistory()) return false;
       try {
         await notifier._persistence.setReceiveHistory(updated);
         return true;
       } catch (e, st) {
         _logger.warning('Could not persist received file history (attempt $attempt/$attempts)', e, st);
-        if (attempt == attempts) rethrow;
+        if (attempt == attempts) {
+          // The file is already gone. Keep the correction visible even when
+          // storage is down; the next write or startup will repair it on disk.
+          if (availabilityOnly) return false;
+          rethrow;
+        }
         await Future<void>.delayed(Duration(milliseconds: 50 * attempt));
       }
     }
     return false;
+  }
+
+  Future<List<ReceiveHistoryEntry>> _expireClipboard(bool Function(ReceiveHistoryEntry) retired) async {
+    notifier._batch?._expireClipboard(retired);
+    if (!state.any(retired)) return state;
+    final updated = _clearClipboardPaths(state, retired);
+    await persistReceived(updated, availabilityOnly: true);
+    return updated;
   }
 }
 
@@ -240,7 +267,7 @@ class AddHistoryEntryAction extends HistoryUpdate {
     }
 
     final batchId = localBatchId ?? notifier._batchFor(sessionId);
-    final entry = ReceiveHistoryEntry(
+    var entry = ReceiveHistoryEntry(
       id: entryId,
       batchId: batchId,
       fileName: fileName,
@@ -257,11 +284,19 @@ class AddHistoryEntryAction extends HistoryUpdate {
 
     if (localBatchId != null && batchIndex >= 0) {
       final previous = state.firstWhereOrNull((existing) => existing.batchId == batchId && existing.id == entryId);
-      // Replayed and out-of-order receipts must not duplicate or replace a
-      // later committed receipt with stale location metadata.
-      if (previous == entry || (previous != null && previous.received && previous.timestamp.isAfter(timestamp))) {
-        return state;
+      // A retired private copy is terminal for this local batch and file ID.
+      if (previous == entry) return state;
+      if (previous != null && previous.received) {
+        if (previous.timestamp.isAfter(timestamp) || previous.clipboardFile && previous.path == null) return state;
       }
+    }
+
+    // A first receipt can arrive after cleanup, even when no history row
+    // existed at the time. Fresh publications need no additional file I/O.
+    final sweep = notifier._lastClipboardSweep;
+    if (_hasClipboardPath(entry) && sweep != null && !timestamp.isAfter(sweep)) {
+      final retired = await notifier._checkClipboard(entry).timeout(_clipboardProbeTimeout, onTimeout: () => false);
+      if (retired) entry = entry.copyWith(path: null);
     }
 
     final updated = batchIndex >= 0
@@ -409,9 +444,48 @@ class AddOutgoingHistoryBatchAction extends HistoryUpdate {
   }
 }
 
-List<ReceiveHistoryEntry> _expireClipboard(List<ReceiveHistoryEntry> history, Set<String> paths) => [
-  for (final entry in history) entry.clipboardFile && paths.contains(entry.path) ? entry.copyWith(path: null) : entry,
+const _clipboardProbeTimeout = Duration(seconds: 2);
+
+bool _hasClipboardPath(ReceiveHistoryEntry entry) =>
+    entry.clipboardFile && entry.received && !entry.isMessage && !entry.savedToGallery && entry.batchId != null && entry.path != null;
+
+List<ReceiveHistoryEntry> _clearClipboardPaths(List<ReceiveHistoryEntry> history, bool Function(ReceiveHistoryEntry) retired) => [
+  for (final entry in history) retired(entry) ? entry.copyWith(path: null) : entry,
 ];
+
+/// A crash can leave the history path behind after native retirement removed
+/// both the copy and its receipt. Probe outside the serialized write queue and
+/// apply the result only to unchanged entries still present when we commit.
+class ReconcileClipboardHistoryAction extends HistoryUpdate {
+  ReconcileClipboardHistoryAction(this.isRetired);
+
+  final Future<bool> Function(String batchId, String path) isRetired;
+  final _retired = Set<ReceiveHistoryEntry>.identity();
+
+  @override
+  Future<void> before() async {
+    notifier._isClipboardRetired = isRetired;
+    notifier._lastClipboardSweep = DateTime.now();
+    await notifier._pending;
+    try {
+      for (final entry in state) {
+        if (notifier.disposed) break;
+        if (!_hasClipboardPath(entry)) continue;
+        if (await notifier._checkClipboard(entry).timeout(_clipboardProbeTimeout)) _retired.add(entry);
+      }
+    } on TimeoutException catch (e, st) {
+      // A timeout does not cancel the native request. Stop before issuing more.
+      _logger.warning('Clipboard history verification timed out', e, st);
+    }
+    await super.before();
+  }
+
+  @override
+  Future<List<ReceiveHistoryEntry>> reduce() async {
+    if (notifier.disposed || _retired.isEmpty) return state;
+    return _expireClipboard(_retired.contains);
+  }
+}
 
 /// Expiry changes availability only. Keep the original batch and outcome.
 class ExpireClipboardFilesAction extends HistoryUpdate {
@@ -419,12 +493,9 @@ class ExpireClipboardFilesAction extends HistoryUpdate {
   ExpireClipboardFilesAction(this.paths);
 
   @override
-  Future<List<ReceiveHistoryEntry>> reduce() async {
-    notifier._batch?.expireClipboard(paths);
-    if (!state.any((e) => e.clipboardFile && paths.contains(e.path))) return state;
-    final updated = _expireClipboard(state, paths);
-    await notifier._persistence.setReceiveHistory(updated);
-    return updated;
+  Future<List<ReceiveHistoryEntry>> reduce() {
+    notifier._lastClipboardSweep = DateTime.now();
+    return _expireClipboard((entry) => _hasClipboardPath(entry) && paths.contains(entry.path));
   }
 }
 
