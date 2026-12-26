@@ -61,6 +61,15 @@ pub enum FileUploadTarget {
         publication_rx: Option<oneshot::Receiver<Result<(), String>>>,
     },
 
+    /// An exclusively created or identity-checked file, already open. Keeping
+    /// the handle avoids following a replacement at a previously checked path.
+    Open {
+        file: std::fs::File,
+        result_tx: oneshot::Sender<Result<(), String>>,
+        progress_tx: Option<mpsc::Sender<u64>>,
+        publication_rx: Option<oneshot::Receiver<Result<(), String>>>,
+    },
+
     /// The server writes the file to this raw file descriptor (Android only)
     /// and reports the result on `result_tx`.
     ///
@@ -193,6 +202,23 @@ pub(crate) async fn save_req_to_target(
                 timestamps,
                 result_tx,
                 publication_rx.is_some(),
+                work,
+            );
+            (binary_tx, result_rx, Some(outcome_tx), publication_rx)
+        }
+        FileUploadTarget::Open {
+            file,
+            result_tx,
+            progress_tx,
+            publication_rx,
+        } => {
+            let (binary_tx, result_rx, outcome_tx) = spawn_file_writer(
+                async move { Ok(tokio::fs::File::from_std(file)) },
+                file_size,
+                progress_tx,
+                timestamps,
+                result_tx,
+                true,
                 work,
             );
             (binary_tx, result_rx, Some(outcome_tx), publication_rx)

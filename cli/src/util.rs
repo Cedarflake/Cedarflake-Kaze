@@ -107,23 +107,91 @@ fn is_name_collision(path: &Path, error: &std::io::Error) -> bool {
 /// `file_name` comes from the sender and is untrusted: it is collapsed to its
 /// final path component and sanitized for the local filesystem, so it can
 /// neither escape the target directory nor carry illegal characters.
-pub fn create_unique(dir: &Path, file_name: &str) -> std::io::Result<PathBuf> {
+pub fn create_unique(dir: &Path, file_name: &str) -> std::io::Result<ReservedFile> {
     let name = filename::sanitize_path(file_name, filename::Rules::current());
     let (stem, extension) = match name.rsplit_once('.') {
         Some((stem, extension)) if !stem.is_empty() => (stem, format!(".{extension}")),
         _ => (name.as_str(), String::new()),
     };
 
+    let mut options = std::fs::OpenOptions::new();
+    options.write(true).create_new(true);
+    #[cfg(windows)]
+    {
+        use std::os::windows::fs::OpenOptionsExt;
+        use windows_sys::Win32::Foundation::GENERIC_WRITE;
+        use windows_sys::Win32::Storage::FileSystem::{DELETE, FILE_SHARE_READ};
+        // Only the two handles to this reservation may write, rename or remove it.
+        options
+            .access_mode(GENERIC_WRITE | DELETE)
+            .share_mode(FILE_SHARE_READ);
+    }
     let mut path = dir.join(&name);
     let mut i = 0;
     loop {
-        match std::fs::File::create_new(&path) {
+        match options.open(&path) {
             Err(err) if is_name_collision(&path, &err) => {
                 i += 1;
                 path = dir.join(format!("{stem} ({i}){extension}"));
             }
-            result => return result.map(|_| path),
+            result => return result.map(|file| ReservedFile { file, path }),
         }
+    }
+}
+
+#[derive(Debug)]
+pub struct ReservedFile {
+    file: std::fs::File,
+    pub path: PathBuf,
+}
+
+impl ReservedFile {
+    pub fn writer(&self) -> std::io::Result<std::fs::File> {
+        self.file.try_clone()
+    }
+
+    #[cfg(windows)]
+    pub fn discard(self) -> std::io::Result<()> {
+        use std::os::windows::io::AsRawHandle;
+        use windows_sys::Win32::Storage::FileSystem::{
+            FILE_DISPOSITION_INFO, FileDispositionInfo, SetFileInformationByHandle,
+        };
+        let info = FILE_DISPOSITION_INFO { DeleteFile: true };
+        // SAFETY: the exclusive, DELETE-capable file remains live throughout
+        // the call. Its original handle, never the name, selects the object.
+        let ok = unsafe {
+            SetFileInformationByHandle(
+                self.file.as_raw_handle(),
+                FileDispositionInfo,
+                (&info as *const FILE_DISPOSITION_INFO).cast(),
+                std::mem::size_of_val(&info) as u32,
+            )
+        };
+        if ok == 0 {
+            return Err(std::io::Error::last_os_error());
+        }
+        Ok(())
+    }
+
+    #[cfg(unix)]
+    pub fn discard(self) -> std::io::Result<()> {
+        use std::os::unix::fs::MetadataExt;
+        let owned = self.file.metadata()?;
+        let actual = std::fs::symlink_metadata(&self.path)?;
+        if !actual.is_file()
+            || actual.nlink() != 1
+            || (owned.dev(), owned.ino()) != (actual.dev(), actual.ino())
+        {
+            return Err(std::io::Error::other("Receive reservation changed"));
+        }
+        std::fs::remove_file(&self.path)
+    }
+
+    #[cfg(not(any(unix, windows)))]
+    pub fn discard(self) -> std::io::Result<()> {
+        Err(std::io::Error::other(
+            "Cannot verify the receive reservation",
+        ))
     }
 }
 
@@ -186,7 +254,7 @@ mod tests {
             (".a", ".a"),
             (".a", ".a (1)"),
         ] {
-            assert_eq!(create_unique(&dir, name).unwrap(), dir.join(expected));
+            assert_eq!(create_unique(&dir, name).unwrap().path, dir.join(expected));
         }
 
         std::fs::remove_dir_all(dir).unwrap();
@@ -201,7 +269,10 @@ mod tests {
         let sentinel = occupied_directory.join("keep.txt");
         std::fs::write(&sentinel, "directory contents").unwrap();
 
-        assert_eq!(create_unique(&dir, "a.txt").unwrap(), dir.join("a (2).txt"));
+        assert_eq!(
+            create_unique(&dir, "a.txt").unwrap().path,
+            dir.join("a (2).txt")
+        );
         assert_eq!(std::fs::read(dir.join("a.txt")).unwrap(), b"content");
         assert!(
             std::fs::symlink_metadata(&occupied_directory)
@@ -236,7 +307,7 @@ mod tests {
         let denied = std::io::Error::from(std::io::ErrorKind::PermissionDenied);
         assert!(is_name_collision(&link, &denied));
         assert_eq!(
-            create_unique(&dir, "name.txt").unwrap(),
+            create_unique(&dir, "name.txt").unwrap().path,
             dir.join("name (1).txt")
         );
         assert!(

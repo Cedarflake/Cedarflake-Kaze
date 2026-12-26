@@ -16,7 +16,6 @@ use localsend::http::server::v2::{
 use localsend::model::discovery::ProtocolType;
 use localsend::model::transfer::{FileDto, complete_inline_message as message_of};
 use std::collections::{HashMap, HashSet};
-use std::path::PathBuf;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::{Duration, Instant};
@@ -469,25 +468,30 @@ pub(super) enum Answer {
     AcceptAndPair,
 }
 
-/// Lets the server write an upload into the file created for it at `path`, and
-/// returns the outcome. The file is removed again unless it arrived in full.
+/// Keep the original reservation through writer release and validation.
 async fn receive_into(
-    path: PathBuf,
+    reservation: util::ReservedFile,
     progress: Arc<AtomicU64>,
     target_tx: oneshot::Sender<FileUploadTarget>,
 ) -> Result<(), String> {
     let (progress_tx, mut progress_rx) = mpsc::channel::<u64>(16);
     let (result_tx, result_rx) = oneshot::channel::<Result<(), String>>();
-    let _ = target_tx.send(FileUploadTarget::Path {
-        path: path.clone(),
+    let file = match reservation.writer() {
+        Ok(file) => file,
+        Err(e) => {
+            let _ = reservation.discard();
+            return Err(format!("Could not open the receive target: {e}"));
+        }
+    };
+    let _ = target_tx.send(FileUploadTarget::Open {
+        file,
         result_tx,
         progress_tx: Some(progress_tx),
         publication_rx: None,
     });
 
-    // A request that was dropped halfway leaves its writer running for a
-    // moment, and that could create the file again after it was removed. The
-    // writer keeps the progress channel open until it is done.
+    // A disconnected request may outlive its result channel. Wait for the
+    // writer's final progress sender before discarding its reservation.
     let (result, ()) = tokio::join!(result_rx, async {
         while let Some(written) = progress_rx.recv().await {
             progress.store(written, Ordering::Relaxed);
@@ -495,8 +499,16 @@ async fn receive_into(
     });
 
     let result = result.unwrap_or_else(|_| Err("Upload aborted".to_string()));
-    if result.is_err() {
-        let _ = tokio::fs::remove_file(&path).await;
+    if let Err(reason) = &result {
+        if reason.starts_with("Receive work durability uncertain:") {
+            return Err(format!(
+                "{reason} (retained {})",
+                reservation.path.display()
+            ));
+        }
+        if let Err(error) = reservation.discard() {
+            return Err(format!("{reason} (incomplete file retained: {error})"));
+        }
     }
     result
 }
@@ -804,7 +816,7 @@ impl App {
         }
 
         let destination = &self.storage.destination;
-        let path = match util::create_unique(destination, &file.file_name) {
+        let reservation = match util::create_unique(destination, &file.file_name) {
             Ok(path) => path,
             Err(err) => {
                 // Dropping the responder fails the request.
@@ -817,7 +829,7 @@ impl App {
 
         let events_tx = self.events_tx.clone();
         self.uploads.spawn(async move {
-            let result = receive_into(path, progress, target_tx).await;
+            let result = receive_into(reservation, progress, target_tx).await;
             let _ = events_tx
                 .send(super::AppEvent::ReceiveFileResult {
                     session_id,
@@ -1949,19 +1961,25 @@ mod tests {
         progress_tx: mpsc::Sender<u64>,
     }
 
-    fn temp_file() -> PathBuf {
-        let path = std::env::temp_dir().join(format!("kaze-cli-{}", uuid::Uuid::new_v4()));
-        std::fs::write(&path, "first bytes").unwrap();
-        path
+    fn temp_file() -> crate::util::ReservedFile {
+        use std::io::Write;
+        let file = crate::util::create_unique(
+            &std::env::temp_dir(),
+            &format!("kaze-cli-{}", uuid::Uuid::new_v4()),
+        )
+        .unwrap();
+        file.writer().unwrap().write_all(b"first bytes").unwrap();
+        file
     }
 
     async fn start_upload() -> Upload {
-        let path = temp_file();
+        let reservation = temp_file();
+        let path = reservation.path.clone();
         let (target_tx, target_rx) = oneshot::channel();
         let progress = Arc::new(AtomicU64::new(0));
-        let outcome = tokio::spawn(receive_into(path.clone(), progress, target_tx));
+        let outcome = tokio::spawn(receive_into(reservation, progress, target_tx));
         match target_rx.await.unwrap() {
-            FileUploadTarget::Path {
+            FileUploadTarget::Open {
                 result_tx,
                 progress_tx,
                 ..
@@ -1971,7 +1989,7 @@ mod tests {
                 result_tx,
                 progress_tx: progress_tx.unwrap(),
             },
-            _ => panic!("expected a path"),
+            _ => panic!("expected an open reservation"),
         }
     }
 
@@ -2003,10 +2021,12 @@ mod tests {
     async fn an_aborted_file_is_removed_once_its_writer_is_done() {
         let upload = start_upload().await;
 
-        // The request is gone, but its writer has yet to open the file.
+        // The request is gone, but its writer may still hold the reservation.
         drop(upload.result_tx);
         tokio::time::sleep(Duration::from_millis(50)).await;
-        std::fs::write(&upload.path, "more bytes").unwrap();
+        assert!(upload.path.exists());
+        #[cfg(windows)]
+        assert!(std::fs::rename(&upload.path, upload.path.with_extension("moved")).is_err());
         drop(upload.progress_tx);
 
         let error = Err("Upload aborted".to_string());
@@ -2015,12 +2035,42 @@ mod tests {
     }
 
     #[tokio::test]
+    async fn an_uncertain_completed_file_is_retained() {
+        let upload = start_upload().await;
+        drop(upload.progress_tx);
+        upload
+            .result_tx
+            .send(Err("Receive work durability uncertain: sync".into()))
+            .unwrap();
+        let error = upload.outcome.await.unwrap().unwrap_err();
+        assert!(error.contains("retained"));
+        assert_eq!(std::fs::read(&upload.path).unwrap(), b"first bytes");
+        std::fs::remove_file(upload.path).unwrap();
+    }
+
+    #[cfg(unix)]
+    #[tokio::test]
+    async fn cancellation_preserves_a_replacement_at_the_same_name() {
+        let upload = start_upload().await;
+        let moved = upload.path.with_extension("moved");
+        std::fs::rename(&upload.path, &moved).unwrap();
+        std::fs::write(&upload.path, "replacement").unwrap();
+        drop(upload.progress_tx);
+        drop(upload.result_tx);
+        assert!(upload.outcome.await.unwrap().is_err());
+        assert_eq!(std::fs::read(&upload.path).unwrap(), b"replacement");
+        std::fs::remove_file(upload.path).unwrap();
+        std::fs::remove_file(moved).unwrap();
+    }
+
+    #[tokio::test]
     async fn the_file_of_a_request_that_is_already_gone_is_removed() {
-        let path = temp_file();
+        let reservation = temp_file();
+        let path = reservation.path.clone();
         let (target_tx, target_rx) = oneshot::channel();
         drop(target_rx);
 
-        let result = receive_into(path.clone(), Arc::new(AtomicU64::new(0)), target_tx).await;
+        let result = receive_into(reservation, Arc::new(AtomicU64::new(0)), target_tx).await;
 
         assert_eq!(result, Err("Upload aborted".to_string()));
         assert!(!path.exists());
