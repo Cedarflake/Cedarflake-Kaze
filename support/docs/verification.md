@@ -143,9 +143,9 @@ removing test data.
 
 ## Packaging checks
 
-[Kaze release](../../.github/workflows/kaze-release.yml) runs manually on `main`.
-`target=all` builds five platforms. An authorized `publish=true` run publishes
-eight packages and SHA-256 checksums after all required jobs pass.
+[Kaze release](../../.github/workflows/kaze-release.yml) runs on demand.
+On `main`, `target=all` builds eight app packages and three standalone CLI archives.
+An authorized `publish=true` run publishes all eleven files and checksums after every required job passes.
 
 | Platform | Outputs and validation |
 | --- | --- |
@@ -153,12 +153,14 @@ eight packages and SHA-256 checksums after all required jobs pass.
 | Android | Three single-ABI APKs signed in isolation. Verify each ABI, pinned certificate and common manifest build number. Increment the number on each public release |
 | Linux x64 | Flutter tarball. Extract and check the executable, libraries and system dependencies on Ubuntu |
 | macOS | Universal ZIP with share extension and login helper. Ad hoc sign nested components first, then the app. Verify both architectures after extraction |
+| CLI | Windows x64 ZIP, Linux x64 tarball and universal macOS ZIP. Extract each archive, compare the license and run `--version` and `send --help`. Verify both macOS slices and the ad hoc signature |
 | iOS | Unsigned device IPA. App and extension require signing and provisioning. Download labels identify unsigned builds |
 
 | Mode | Inputs and constraints |
 | --- | --- |
+| CLI only | `target=cli`, `publish=false`, no recovery inputs. Any branch can build the three archives for verification |
 | Single Android ABI | `publish=false` and `target` set to `arm64-v8a`, `armeabi-v7a` or `x86_64` per `adb shell getprop ro.product.cpu.abilist` |
-| Retry macOS before publication | `target=all`, `retry_macos_from` set to the failed run ID, empty `package_tag`. Reuse successful jobs from `main` only if changes are limited to the two Kaze workflows and this guide |
+| Retry macOS before publication | `target=all`, `retry_macos_from` set to the failed run ID, empty `package_tag`. Reuse successful app and CLI jobs from `main` only if changes are limited to the two Kaze workflows and this guide |
 | Recover missing archives | `target=all`, existing `package_tag` and `publish=false`. Build macOS, Linux and iOS artifacts only. Verify the tag commit and preserve existing assets |
 | Standalone macOS | [Kaze macOS](../../.github/workflows/kaze-macos.yml) builds and verifies the universal archive. The Intel runner accepts the original tag as `source` if Apple silicon is unavailable |
 
