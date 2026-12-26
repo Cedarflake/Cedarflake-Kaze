@@ -59,7 +59,7 @@ void main() {
     expect(calls, 2);
   });
 
-  test('directory validation rejects missing paths and regular files', () async {
+  test('directory checks reject missing paths and files and Windows labels use native separators', () async {
     final dir = await Directory.systemTemp.createTemp('kaze-host-policy-test-');
     addTearDown(() => dir.delete(recursive: true));
     final normalized = p.normalize(dir.path).replaceAll('\\', '/');
@@ -68,6 +68,10 @@ void main() {
     expect(await existingAbsoluteDirectory(p.join(dir.path, 'missing')), isNull);
     final file = await File(p.join(dir.path, 'fixture')).create();
     expect(await existingAbsoluteDirectory(file.path), isNull);
+    debugDefaultTargetPlatformOverride = TargetPlatform.windows;
+    addTearDown(() => debugDefaultTargetPlatformOverride = null);
+    expect(destinationLabel('D:/Next/Inbox'), r'D:\Next\Inbox');
+    expect(destinationLabel('//share/Folders/Inbox'), r'\\share\Folders\Inbox');
   });
 
   test('loopback probe closes the connection and reports a missing listener as a failure', () async {

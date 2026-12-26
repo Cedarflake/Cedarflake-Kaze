@@ -200,6 +200,7 @@ class TransferSummary extends StatelessWidget {
     final files = incoming?.files.values.map((f) => f.file) ?? outgoing!.files.values.map((f) => f.file);
     final transfer = context.read(fileTransferProvider);
     final selected = files.where((f) => transfer.getStatus(sessionId: id, fileId: f.id) != FileStatus.skipped).toList(growable: false);
+    final fileCount = !active && outgoing != null && selected.isEmpty ? outgoing.files.length : selected.length;
     final size = selected.fold<int>(0, (total, f) => total + f.size);
     final showFolder =
         incoming != null &&
@@ -237,7 +238,7 @@ class TransferSummary extends StatelessWidget {
                 Flexible(
                   flex: showFolder ? 2 : 1,
                   child: Text(
-                    [t.progressPage.fileCount(n: selected.length), if (!showProgress && selected.length > 1) size.asReadableFileSize].join(' · '),
+                    [t.progressPage.fileCount(n: fileCount), if (!showProgress && selected.length > 1) size.asReadableFileSize].join(' · '),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                   ),

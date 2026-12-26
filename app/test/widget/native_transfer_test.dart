@@ -1035,11 +1035,16 @@ void main() {
       expect(ref.read(selectedSendingFilesProvider), isNotEmpty);
       expect(find.byType(PendingFileList), findsNothing);
       expect(find.byType(TransferFileName), findsOneWidget);
+      if (result == SessionStatus.declined) {
+        ref.notifier(fileTransferProvider).setStatus(sessionId: 'tablet', fileId: '0', status: FileStatus.skipped);
+      }
       sender.respond('tablet', result);
       await tester.pumpAndSettle();
       expect(ref.read(selectedSendingFilesProvider).isEmpty, result == SessionStatus.finished);
       expect(find.byType(PendingFileList), findsNothing);
       if (result == SessionStatus.declined) {
+        final summary = find.byKey(const ValueKey('transfer-summary-device-tablet'));
+        expect(find.descendant(of: summary, matching: find.text(t.progressPage.fileCount(n: 1))), findsOneWidget);
         await tester.tap(find.text(t.general.done));
         await tester.pumpAndSettle();
         expect(find.text(result.name), findsOneWidget);

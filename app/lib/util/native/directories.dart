@@ -10,7 +10,12 @@ import 'package:path_provider/path_provider.dart' as path;
 
 String destinationLabel(String destination) {
   if (ContentUriHelper.isDownloadsCollection(destination)) return t.settingsTab.receive.downloads;
-  if (!destination.startsWith('content://')) return destination;
+  if (!destination.startsWith('content://')) {
+    if (defaultTargetPlatform == TargetPlatform.windows && p.windows.isAbsolute(destination)) {
+      return destination.replaceAll('/', '\\');
+    }
+    return destination;
+  }
   final tree = ContentUriHelper.getPathFromTreeUri(destination);
   return tree == null ? destination : ContentUriHelper.getEntityNameFromPath(tree) ?? destination;
 }
