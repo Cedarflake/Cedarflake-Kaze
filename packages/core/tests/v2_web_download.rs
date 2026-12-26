@@ -279,6 +279,9 @@ async fn test_web_page_disabled() {
 
     let response = client.get(&base_url).send().await.unwrap();
     assert_eq!(response.status().as_u16(), 403);
+    let body = response.text().await.unwrap();
+    assert!(body.contains("<title>Kaze</title>"));
+    assert!(!body.contains("403 Forbidden"));
 
     let response = client
         .post(format!("{base_url}/api/localsend/v2/prepare-download"))
@@ -335,7 +338,8 @@ async fn test_upload_page() {
     let response = client.get(&base_url).send().await.unwrap();
     assert_eq!(response.status().as_u16(), 200);
     let body = response.text().await.unwrap();
-    assert!(body.contains("LocalSend"));
+    assert!(body.contains("<title>Kaze</title>"));
+    assert!(!body.contains("alert("));
     assert!(body.contains("prepare-upload"));
     // The download page is not served without web download.
     assert!(!body.contains("prepare-download"));
