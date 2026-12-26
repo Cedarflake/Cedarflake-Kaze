@@ -27,6 +27,9 @@ class FileSaveTarget {
   /// and to locate the file after it has been written.
   final String displayPath;
 
+  /// The accepted relative prefix and the leaf actually created by SAF.
+  final String? documentName;
+
   /// Null for plain paths and SAF. Pending MediaStore rows are published after verification.
   final bool? mediaStoreGallery;
 
@@ -40,6 +43,7 @@ class FileSaveTarget {
     required this.path,
     required this.fileDescriptor,
     required this.displayPath,
+    this.documentName,
     this.mediaStoreGallery,
   }) : journal = null,
        _stagingDirectory = null,
@@ -52,6 +56,7 @@ class FileSaveTarget {
     required String destinationPath,
   }) : path = stagedPath,
        displayPath = destinationPath,
+       documentName = null,
        fileDescriptor = null,
        mediaStoreGallery = null,
        _ownsPendingMedia = false;
@@ -63,6 +68,7 @@ class FileSaveTarget {
   }) : path = null,
        journal = null,
        displayPath = uri,
+       documentName = null,
        fileDescriptor = fd,
        mediaStoreGallery = gallery,
        _stagingDirectory = null,
@@ -128,6 +134,7 @@ Future<FileSaveTarget> prepareFileSaveTarget({
       path: null,
       fileDescriptor: createdFile.fileDescriptor,
       displayPath: createdFile.uri,
+      documentName: fileName.substring(0, fileName.lastIndexOf('/') + 1) + createdFile.displayName,
     );
   }
 
@@ -281,7 +288,7 @@ Future<FileSaveTarget> reopenFileSaveTarget(FileSaveTarget target) async {
   if (target._ownsPendingMedia) {
     return FileSaveTarget._pendingMedia(uri: target.displayPath, fd: fd, gallery: target.mediaStoreGallery!);
   }
-  return FileSaveTarget(path: null, fileDescriptor: fd, displayPath: target.displayPath);
+  return FileSaveTarget(path: null, fileDescriptor: fd, displayPath: target.displayPath, documentName: target.documentName);
 }
 
 /// Gives the gallery publisher the validated local work file, never a final

@@ -67,6 +67,38 @@ class _Discovery extends Fake implements DiscoveryTransport {
 }
 
 void main() {
+  test('expiry updates only unreported files in the current attempt and preserves published receipts', () {
+    ServerState? state = const ServerState(alias: 'receiver', port: 53317, https: true, session: null, web: null);
+    final owner = ServerSessionStateOwner(readState: () => state, writeState: (next) => state = next);
+    final waiting = _waiting('batch');
+    final original = waiting.files.values.single;
+    final files = {
+      for (var i = 0; i < 1000; i++)
+        '$i': original.copyWith(
+          file: FileDto(id: '$i', fileName: '$i.txt', size: 3, fileType: FileType.text, hash: null, preview: null, metadata: null),
+        ),
+    };
+    owner.beginReceive(waiting.copyWith(files: files));
+    owner.recordFileResult(
+      'batch',
+      fileId: '0',
+      path: 'content://documents/472',
+      publishedName: '0 (2).txt',
+      savedToGallery: false,
+      errorMessage: null,
+    );
+    final current = owner.receiveSession!;
+    owner.finishUnreportedFiles(current.copyWith(attemptId: 'retired'), {'1'}, 'old', 9);
+    expect(owner.receiveSession, same(current));
+    owner.finishUnreportedFiles(current, files.keys.toSet(), 'expired', 10);
+    final ended = owner.receiveSession!;
+    expect(ended.files['0'], same(current.files['0']));
+    expect(ended.files['0']!.desiredName, '0 (2).txt');
+    expect(ended.files['0']!.file.fileName, '0.txt');
+    expect(ended.files.values.where((file) => file.errorMessage == 'expired'), hasLength(999));
+    expect(ended.status, SessionStatus.finishedWithErrors);
+  });
+
   test('semantic owner keeps receive and browser transitions separate and checks exact receive identity', () {
     ServerState? state = const ServerState(
       alias: 'receiver',
@@ -113,7 +145,16 @@ void main() {
     workflow.acceptRequest('tab');
     expect(web.webDownload?.sessions.keys, ['web']);
     expect(receive.receiveSession, same(before));
-    receive.recordFileResult('receive-a', fileId: 'file', path: 'verified-copy', savedToGallery: true, errorMessage: null);
+    receive.recordFileResult(
+      'receive-a',
+      fileId: 'file',
+      publishedName: 'chosen (2).txt',
+      path: 'verified-copy',
+      savedToGallery: true,
+      errorMessage: null,
+    );
+    expect(receive.receiveSession?.files['file']?.desiredName, 'chosen (2).txt');
+    expect(receive.receiveSession?.files['file']?.file.fileName, 'fixture.txt');
     receive.finishReceive('receive-a', status: SessionStatus.finished, endTime: 300);
     expect(receive.receiveSession?.files['file']?.path, 'verified-copy');
     expect((receive.receiveSession?.status, receive.receiveSession?.endTime), (SessionStatus.finished, 300));

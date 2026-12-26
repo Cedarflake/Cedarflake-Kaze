@@ -62,7 +62,11 @@ internal class AndroidSafReceiver(context: Context) {
     private sealed interface Reply {
         fun close() {}
         data class Directory(val uri: String) : Reply
-        data class Descriptor(val descriptor: ParcelFileDescriptor, val uri: String? = null) : Reply {
+        data class Descriptor(
+            val descriptor: ParcelFileDescriptor,
+            val uri: String? = null,
+            val displayName: String? = null,
+        ) : Reply {
             override fun close() { runCatching { descriptor.close() } }
         }
     }
@@ -132,7 +136,7 @@ internal class AndroidSafReceiver(context: Context) {
                 // Remember only verified, successfully opened documents.
                 if (retries.size >= 8192) retries.remove(retries.keys.first())
                 retries[uri.toString()] = RetryProof(parent, child)
-                Reply.Descriptor(descriptor, uri.toString())
+                Reply.Descriptor(descriptor, uri.toString(), child.name)
             } catch (e: Exception) {
                 descriptor.close()
                 throw e
@@ -323,7 +327,10 @@ internal class AndroidSafReceiver(context: Context) {
                     reply.descriptor.use {
                         ownedFd = it.detachFd()
                         val fd = checkNotNull(ownedFd)
-                        result.success(if (reply.uri == null) fd else mapOf("uri" to reply.uri, "fd" to fd))
+                        result.success(
+                            if (reply.uri == null) fd
+                            else mapOf("uri" to reply.uri, "fd" to fd, "displayName" to reply.displayName)
+                        )
                         ownedFd = null // Native consumer now owns the detached descriptor.
                     }
                 } catch (e: Exception) {

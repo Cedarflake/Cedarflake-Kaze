@@ -21,6 +21,7 @@ abstract interface class ReceiveSessionOwner {
     String sessionId, {
     required String fileId,
     required String? path,
+    String? publishedName,
     String? clipboardReceiptId,
     required bool savedToGallery,
     required String? errorMessage,
@@ -110,6 +111,7 @@ class ServerSessionStateOwner implements ReceiveSessionOwner, WebDownloadOwner {
     String sessionId, {
     required String fileId,
     required String? path,
+    String? publishedName,
     String? clipboardReceiptId,
     required bool savedToGallery,
     required String? errorMessage,
@@ -119,6 +121,7 @@ class ServerSessionStateOwner implements ReceiveSessionOwner, WebDownloadOwner {
       session,
       fileId: fileId,
       path: path,
+      publishedName: publishedName,
       clipboardReceiptId: clipboardReceiptId,
       savedToGallery: savedToGallery,
       errorMessage: errorMessage,
@@ -140,11 +143,19 @@ class ServerSessionStateOwner implements ReceiveSessionOwner, WebDownloadOwner {
 
   @override
   void finishUnreportedFiles(ReceiveSessionState session, Set<String> unfinished, String error, int endTime) {
-    var ended = session;
-    for (final fileId in unfinished) {
-      ended = _fileFinished(ended, fileId: fileId, path: null, savedToGallery: false, errorMessage: error);
-    }
-    _updateReceive(session.sessionId, (_) => ended.copyWith(status: SessionStatus.finishedWithErrors, endTime: endTime));
+    _updateReceive(session.sessionId, (current) {
+      if (current.attemptId != session.attemptId) return current;
+      return current.copyWith(
+        files: current.files.map(
+          (id, file) => MapEntry(
+            id,
+            unfinished.contains(id) && file.path == null && !file.savedToGallery ? file.copyWith(errorMessage: error) : file,
+          ),
+        ),
+        status: SessionStatus.finishedWithErrors,
+        endTime: endTime,
+      );
+    });
   }
 
   @override
@@ -185,6 +196,7 @@ ReceiveSessionState _fileFinished(
   ReceiveSessionState session, {
   required String fileId,
   required String? path,
+  String? publishedName,
   String? clipboardReceiptId,
   required bool savedToGallery,
   required String? errorMessage,
@@ -192,7 +204,13 @@ ReceiveSessionState _fileFinished(
   files: {...session.files}
     ..update(
       fileId,
-      (file) => file.copyWith(path: path, clipboardReceiptId: clipboardReceiptId, savedToGallery: savedToGallery, errorMessage: errorMessage),
+      (file) => file.copyWith(
+        desiredName: publishedName ?? file.desiredName,
+        path: path,
+        clipboardReceiptId: clipboardReceiptId,
+        savedToGallery: savedToGallery,
+        errorMessage: errorMessage,
+      ),
     ),
 );
 

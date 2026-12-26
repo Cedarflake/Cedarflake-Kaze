@@ -105,14 +105,17 @@ Future<String> resolveExternalStorageDirectoryAndroid({
 }
 
 class CreatedFileAndroid {
-  /// The URI of the created document. Android may rename the file on collisions.
+  /// The opaque URI of the created document.
   final String uri;
+
+  /// Actual leaf name from the provider's verified child listing.
+  final String displayName;
 
   /// An owned writable Linux file descriptor. It stays open after this call and
   /// must be closed by the native consumer it is passed to.
   final int fileDescriptor;
 
-  CreatedFileAndroid({required this.uri, required this.fileDescriptor});
+  CreatedFileAndroid({required this.uri, required this.displayName, required this.fileDescriptor});
 }
 
 /// Creates a new file inside a SAF directory (a tree or document URI)
@@ -130,6 +133,7 @@ Future<CreatedFileAndroid> createFileAndroid({
   }
   return CreatedFileAndroid(
     uri: result['uri'] as String,
+    displayName: result['displayName'] as String? ?? fileName,
     fileDescriptor: result['fd'] as int,
   );
 }

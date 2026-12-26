@@ -404,7 +404,8 @@ class IncomingReceiveWorkflow {
       }
 
       final fileType = receivingFile.file.fileType;
-      final fileName = receivingFile.desiredName!;
+      final receipt = event.receipt;
+      final fileName = receipt != null && receipt.localBatchId == receiveState.batchId ? receipt.fileName : receivingFile.desiredName!;
       final filePath = event.path;
       final error = event.error;
 
@@ -422,6 +423,7 @@ class IncomingReceiveWorkflow {
           event.sessionId,
           fileId: fileId,
           path: filePath,
+          publishedName: fileName,
           clipboardReceiptId: event.receipt?.localBatchId == receiveState.batchId && retained?.path == filePath ? retained?.id : null,
           savedToGallery: event.savedToGallery,
           errorMessage: null,

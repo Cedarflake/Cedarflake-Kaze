@@ -441,7 +441,7 @@ class ReceiveSessionCoordinator {
                 clipboard: clipboard,
                 localBatchId: config.localBatchId,
                 senderAlias: config.senderAlias,
-                fileName: desiredName,
+                fileName: target.documentName ?? desiredName,
                 fileType: dartFile.fileType,
                 fileSize: dartFile.size,
                 timestamp: DateTime.now().toUtc(),

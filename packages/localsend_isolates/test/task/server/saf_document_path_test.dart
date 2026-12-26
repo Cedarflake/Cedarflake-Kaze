@@ -26,7 +26,7 @@ void main() {
     androidSdkInt: 35,
   );
 
-  test('nested SAF folders use exact opaque child IDs rather than path-shaped guesses', () async {
+  test('nested SAF folders keep the provider name and opaque URI across a retry', () async {
     messenger.setMockMethodCallHandler(platform, (call) async {
       calls.add(call);
       if (call.method == 'createDirectory') {
@@ -36,9 +36,13 @@ void main() {
         if (parent == outer && name == 'inner') return inner;
         fail('Unexpected folder ID or name: $parent $name');
       }
+      if (call.method == 'openFileForWriting') {
+        expect(call.arguments, {'uri': fileUri});
+        return 19;
+      }
       expect(call.method, 'createFile');
       expect(call.arguments, {'parentUri': inner, 'fileName': 'notes.txt'});
-      return {'uri': fileUri, 'fd': 17};
+      return {'uri': fileUri, 'fd': 17, 'displayName': 'notes (2).txt'};
     });
 
     // Folder cache contains these display paths from a prior file. Resolve
@@ -49,7 +53,14 @@ void main() {
     expect(target.path, isNull);
     expect(target.fileDescriptor, 17);
     expect(target.displayPath, fileUri);
+    expect(target.documentName, 'outer/inner/notes (2).txt');
     expect(names, {'outer', 'outer/inner'});
+
+    final retry = await reopenFileSaveTarget(target);
+    expect(retry.fileDescriptor, 19);
+    expect(retry.documentName, target.documentName);
+    expect(publishFileSaveTarget(retry), fileUri);
+    expect(calls.map((call) => call.method), ['createDirectory', 'createDirectory', 'createFile', 'openFileForWriting']);
   });
 
   test('failed intermediate SAF resolution cannot fall back to a guessed URI', () async {
@@ -78,9 +89,11 @@ void main() {
       calls.add(call);
       expect(call.method, 'createFile');
       expect(call.arguments, {'parentUri': root, 'fileName': 'notes.txt'});
-      return {'uri': fileUri, 'fd': 17};
+      return {'uri': fileUri, 'fd': 17, 'displayName': 'notes (3).txt'};
     });
-    expect((await prepare('notes.txt')).displayPath, fileUri);
+    final target = await prepare('notes.txt');
+    expect(target.displayPath, fileUri);
+    expect(target.documentName, 'notes (3).txt');
     expect(calls.length, 1);
   });
 
@@ -103,6 +116,7 @@ void main() {
     final target = await prepare('outer/inner/notes.txt', destination: '/storage/ABCD-EF12/Documents/chosen folder');
     expect(target.displayPath, fileUri);
     expect(target.fileDescriptor, 18);
+    expect(target.documentName, 'outer/inner/notes.txt');
     expect(calls.map((call) => call.method), ['resolveExternalStorageDirectory', 'createFile']);
   });
 
