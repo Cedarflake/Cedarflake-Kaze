@@ -24,6 +24,7 @@ import 'package:localsend_isolates/model/device.dart';
 import 'package:localsend_isolates/model/stored_security_context.dart';
 import 'package:logging/logging.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:path/path.dart' as path;
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:shared_preferences_platform_interface/shared_preferences_platform_interface.dart';
 import 'package:uuid/uuid.dart';
@@ -35,7 +36,8 @@ final _logger = Logger('PersistenceService');
 // Modified by Cedarflake: Kaze must never migrate or delete a LocalSend profile.
 String get _windowsFile {
   final appData = Platform.environment['APPDATA'];
-  return '$appData\\Cedarflake\\Kaze\\settings.json';
+  if (appData == null || !path.windows.isAbsolute(appData)) throw const FileSystemException('Missing Windows application data directory');
+  return path.windows.join(appData, 'Cedarflake', 'Kaze', 'settings.json');
 }
 
 // Version of the storage
@@ -106,8 +108,6 @@ class PersistenceService {
   static Future<PersistenceService> initialize({
     required bool supportsDynamicColors,
   }) async {
-    SharedPreferences prefs;
-
     final portableStore = SharedPreferencesPortable();
     if (checkPlatform(const [TargetPlatform.windows, TargetPlatform.linux, TargetPlatform.macOS]) && portableStore.exists()) {
       _logger.info('Using portable settings.');
@@ -132,17 +132,7 @@ class PersistenceService {
       }
     }
 
-    try {
-      prefs = await SharedPreferences.getInstance();
-    } catch (e) {
-      if (checkPlatform([TargetPlatform.windows])) {
-        _logger.info('Could not initialize SharedPreferences, trying to delete corrupted settings file', e);
-        File(_windowsFile).deleteSync();
-        prefs = await SharedPreferences.getInstance();
-      } else {
-        throw Exception('Could not initialize SharedPreferences');
-      }
-    }
+    final prefs = await SharedPreferences.getInstance();
 
     final persistedLocale = prefs.getString(_localeKey);
     if (persistedLocale == null) {
