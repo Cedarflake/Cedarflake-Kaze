@@ -167,7 +167,7 @@ class _MobileDevicesPageState extends State<MobileDevicesPage> {
     } else if (context.read(sendTabVmProvider).selectedFiles.isEmpty) {
       _targets.reset();
     } else {
-      _targets.syncRemembered(context.read(desktopRecipientProvider), context.read(sendTabVmProvider).nearbyDevices);
+      _targets.syncLive(context.read(desktopRecipientProvider), context.read(sendTabVmProvider).nearbyDevices);
     }
   }
 
@@ -196,7 +196,7 @@ class _MobileDevicesPageState extends State<MobileDevicesPage> {
   Future<void> _send() async {
     final files = context.read(sendTabVmProvider).selectedFiles;
     if (_busy || files.isEmpty) return;
-    _targets.syncRemembered(context.read(desktopRecipientProvider), context.read(sendTabVmProvider).nearbyDevices);
+    if (!_targets.syncLive(context.read(desktopRecipientProvider), context.read(sendTabVmProvider).nearbyDevices)) return;
     if (_targets.value.isEmpty) {
       if (!WorkspaceSurface.usesTwoPanes(context)) return;
       final picked = await chooseRecipients(context, files: files, scanButton: widget.scanButton);
@@ -239,7 +239,7 @@ class _MobileDevicesPageState extends State<MobileDevicesPage> {
             context.read(sendTabVmProvider).selectedFiles.isEmpty) {
           return;
         }
-        _targets.syncRemembered(context.read(desktopRecipientProvider), context.read(sendTabVmProvider).nearbyDevices);
+        _targets.syncLive(context.read(desktopRecipientProvider), context.read(sendTabVmProvider).nearbyDevices);
       });
     }
     if (incoming != null && Theme.of(context).platform == TargetPlatform.android) return const SizedBox.expand();

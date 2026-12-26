@@ -20,12 +20,18 @@ class _Recipients extends ValueNotifier<List<Device>> {
     super.value = const [];
   }
 
-  void syncRemembered(RecipientSelection memory, Iterable<Device> live) {
-    if (!_automatic) return;
-    // Resolve only authenticated, currently discovered peers, never a stale IP.
-    final next = memory.fingerprints.length == 1 ? RecipientSelection(memory.fingerprints).resolve(live) : const <Device>[];
-    if (next.length == value.length && next.indexed.every((entry) => entry.$2 == value[entry.$1])) return;
-    super.value = next;
+  // A send tap only confirms the recipients visible before the refresh.
+  bool syncLive(RecipientSelection memory, Iterable<Device> live) {
+    final selected = RecipientSelection.fromDevices(value);
+    final requested = _automatic
+        ? (memory.fingerprints.length == 1 ? RecipientSelection(memory.fingerprints) : const RecipientSelection({}))
+        : selected;
+    final next = requested.resolve(live);
+    final unchanged = next.length == value.length && next.every(selected.contains);
+    if (!unchanged || next.indexed.any((entry) => !identical(entry.$2, value[entry.$1]))) {
+      super.value = next;
+    }
+    return unchanged;
   }
 
   bool _same(Device a, Device b) => RecipientSelection.fromDevices([a]).contains(b);
@@ -48,8 +54,6 @@ class _Recipients extends ValueNotifier<List<Device>> {
     return {
       for (final device in nearby.where(vm.favoriteDevices.containsDevice)) device.fingerprint: device,
       for (final device in nearby) device.fingerprint: device,
-      for (final device in value)
-        if (!nearby.any((d) => d.fingerprint == device.fingerprint)) device.fingerprint: device,
     }.values.toList();
   }
 }
@@ -179,7 +183,7 @@ class _DeviceChoices extends StatelessWidget {
         targets.value = [device];
         onPick!();
       } else {
-        targets.toggle(device);
+        targets.select(device);
       }
     }
 
@@ -193,7 +197,9 @@ class _DeviceChoices extends StatelessWidget {
               ? null
               : () async {
                   final result = await _newDevice(context);
-                  if (context.mounted && result != null) select(result);
+                  if (!context.mounted || result == null) return;
+                  await context.redux(nearbyDevicesProvider).dispatchAsync(RegisterDeviceAction(result));
+                  if (context.mounted) select(result);
                 },
           icon: const Icon(Symbols.add_rounded),
         );

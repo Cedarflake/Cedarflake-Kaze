@@ -2865,9 +2865,13 @@ void main() {
     expect(sent, isEmpty);
     await tester.tap(find.text(livePeer.alias));
     await tester.pumpAndSettle();
-    await tester.tap(send);
+    // A manual choice still follows the authenticated device across a network change.
+    final moved = livePeer.copyWith(ip: '192.168.2.20', alias: 'Studio');
+    ref.notifier(peers).setState((_) => [moved]);
     await tester.pumpAndSettle();
-    expect(sent.single.ip, '192.168.1.11');
+    await tester.tap(find.widgetWithText(FilledButton, t.sendTab.sendTo(device: moved.alias)));
+    await tester.pumpAndSettle();
+    expect(sent.single, same(moved));
   });
 
   testWidgets('mobile external share uses the same remembered device without sending automatically', (tester) async {
@@ -2875,7 +2879,8 @@ void main() {
     tester.view.physicalSize = const Size(390, 844);
     addTearDown(tester.view.reset);
     final sender = _PhoneSender();
-    await tester.pumpWidget(workspaceFixture(TargetPlatform.android, [], sender: sender, rememberedRecipients: ['peer']));
+    final peers = StateProvider<List<Device>>((_) => [_peer]);
+    await tester.pumpWidget(workspaceFixture(TargetPlatform.android, [], sender: sender, changingPeers: peers, rememberedRecipients: ['peer']));
     await tester.pumpAndSettle();
     final ref = tester.element(find.byType(TransferWorkspace)).ref;
     await ref.global.dispatchAsync(HandleAndroidShareAction(AndroidShare.fromMap({'text': 'share fixture', 'files': [], 'skipped': 0})));
@@ -2886,6 +2891,13 @@ void main() {
     await tester.tap(find.text(_peer.alias));
     await tester.pumpAndSettle();
     expect(find.widgetWithText(FilledButton, t.sendTab.chooseDevice), findsOneWidget);
+    expect(sender.batches, isEmpty);
+    await tester.tap(find.text(_peer.alias));
+    await tester.pumpAndSettle();
+    ref.notifier(peers).setState((_) => [_peer.copyWith(https: false)]);
+    await tester.pumpAndSettle();
+    final choose = find.widgetWithText(FilledButton, t.sendTab.chooseDevice);
+    expect(tester.widget<FilledButton>(choose).onPressed, isNull);
     expect(sender.batches, isEmpty);
   });
 

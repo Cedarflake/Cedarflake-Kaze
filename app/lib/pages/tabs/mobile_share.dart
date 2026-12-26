@@ -60,7 +60,7 @@ class _SharePanelState extends State<_SharePanel> {
   }
 
   Future<void> _send(List<CrossFile> files) async {
-    _targets.syncRemembered(context.read(desktopRecipientProvider), context.read(sendTabVmProvider).nearbyDevices);
+    if (!_targets.syncLive(context.read(desktopRecipientProvider), context.read(sendTabVmProvider).nearbyDevices)) return;
     final result = await _attempt.send(
       files,
       _targets.value,
@@ -95,7 +95,7 @@ class _SharePanelState extends State<_SharePanel> {
     if (!_attempt.sending && !_attempt.returning && _attempt.sessionIds.isEmpty) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (!mounted || _attempt.sending || _attempt.returning || _attempt.sessionIds.isNotEmpty) return;
-        _targets.syncRemembered(context.read(desktopRecipientProvider), context.read(sendTabVmProvider).nearbyDevices);
+        _targets.syncLive(context.read(desktopRecipientProvider), context.read(sendTabVmProvider).nearbyDevices);
       });
     }
     final android = Theme.of(context).platform == TargetPlatform.android;
