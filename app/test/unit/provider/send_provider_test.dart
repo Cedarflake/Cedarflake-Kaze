@@ -909,7 +909,7 @@ void main() {
       expect(f.client.prepares, 1); // wait for actual ACK, not just dispatch
       expect(delivered, isEmpty);
       expect(f.ref.read(sendProvider)[old.sessionId]!.files.values.single.token, isNull);
-      await sender.sendFile(sessionId: old.sessionId, file: old.files.values.single, isRetry: true);
+      await sender.retryFile(sessionId: old.sessionId, file: old.files.values.single);
       expect(f.ref.read(sendProvider)[old.sessionId]?.status, SessionStatus.finishedWithErrors);
       // Subscribe before the gate opens so the actual Redux commit, not a
       // timer or the transfer's completion callback, proves durable history.
@@ -1015,6 +1015,21 @@ void main() {
       late String completeId;
       late String retryId;
       var queued = 0;
+      final firstFailed = Completer<void>();
+      final finishOther = Completer<void>();
+      Stream<HttpUploadEvent> upload(int attempt) async* {
+        yield HttpUploadFileStartedEvent(fileId: retryId);
+        if (attempt == 1) {
+          yield HttpUploadFileFailedEvent(fileId: retryId, error: 'synthetic local source error');
+          yield HttpUploadFileStartedEvent(fileId: completeId);
+          firstFailed.complete();
+          await finishOther.future;
+          yield HttpUploadFileFinishedEvent(fileId: completeId);
+        } else {
+          yield HttpUploadFileFinishedEvent(fileId: retryId);
+        }
+      }
+
       final ref = RefenaContainer(
         overrides: [
           persistenceProvider.overrideWithValue(persistence),
@@ -1034,17 +1049,7 @@ void main() {
                   state,
                   IsolateHttpUploadActionResult(
                     taskId: 71 + queued,
-                    events: Stream<HttpUploadEvent>.fromIterable([
-                      if (queued == 1) ...[
-                        HttpUploadFileStartedEvent(fileId: completeId),
-                        HttpUploadFileFinishedEvent(fileId: completeId),
-                      ],
-                      HttpUploadFileStartedEvent(fileId: retryId),
-                      if (queued == 1)
-                        HttpUploadFileFailedEvent(fileId: retryId, error: 'synthetic local source error')
-                      else
-                        HttpUploadFileFinishedEvent(fileId: retryId),
-                    ]),
+                    events: upload(queued),
                   ),
                 );
               },
@@ -1072,6 +1077,13 @@ void main() {
           response: PrepareUploadResponseDto(sessionId: 'remote', files: {completeId: 'token-a', retryId: 'token-b'}),
         ),
       );
+      await firstFailed.future;
+      await Future<void>.delayed(Duration.zero);
+      final running = ref.read(sendProvider)[id]!;
+      expect(ref.read(fileTransferProvider).getStatus(sessionId: id, fileId: retryId), FileStatus.failed);
+      await sender.retryFile(sessionId: id, file: running.files[retryId]!);
+      expect(queued, 1);
+      finishOther.complete();
       await sending;
       await Future<void>.delayed(Duration.zero);
       final beforeRetry = ref.read(sendProvider)[id]!;
@@ -1086,11 +1098,12 @@ void main() {
         expect(ref.read(receiveHistoryProvider), isEmpty);
         when(persistence.isSaveToHistory()).thenReturn(true);
       }
-      await sender.sendFile(sessionId: id, file: beforeRetry.files[retryId]!, isRetry: true);
+      await sender.retryFile(sessionId: id, file: beforeRetry.files[retryId]!);
       await Future<void>.delayed(Duration.zero);
       expect(queued, 2);
       expect(ref.read(sendProvider)[id]?.status, SessionStatus.finished);
       expect(ref.read(sendProvider)[id]!.endTime!, greaterThan(beforeRetry.endTime!));
+      expect(ref.read(sendProvider)[id]!.attemptId, isNot(beforeRetry.attemptId));
       final history = ref.read(receiveHistoryProvider);
       expect(history.map((entry) => entry.id), [retryId]);
       expect(history.single.outgoingFileStatus, 'finished');

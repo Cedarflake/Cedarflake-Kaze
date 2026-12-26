@@ -371,10 +371,10 @@ class _FileRow extends StatelessWidget {
                     ),
                     icon: const Icon(Symbols.info_rounded),
                   ),
-                if (send?.token != null && (running || status == SessionStatus.finishedWithErrors))
+                if (send?.token != null && status == SessionStatus.finishedWithErrors)
                   IconButton(
                     tooltip: t.progressPage.retry,
-                    onPressed: () => context.notifier(sendProvider).sendFile(sessionId: id, file: send!, isRetry: true),
+                    onPressed: () => context.notifier(sendProvider).retryFile(sessionId: id, file: send!),
                     icon: const Icon(Symbols.refresh_rounded),
                   ),
               ],

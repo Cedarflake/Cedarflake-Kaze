@@ -29,6 +29,12 @@ class SendSessionStateMapper extends ClassMapperBase<SendSessionState> {
     'sessionId',
     _$sessionId,
   );
+  static String _$attemptId(SendSessionState v) => v.attemptId;
+  static const Field<SendSessionState, String> _f$attemptId = Field(
+    'attemptId',
+    _$attemptId,
+    opt: true,
+  );
   static String? _$remoteSessionId(SendSessionState v) => v.remoteSessionId;
   static const Field<SendSessionState, String> _f$remoteSessionId = Field(
     'remoteSessionId',
@@ -80,6 +86,7 @@ class SendSessionStateMapper extends ClassMapperBase<SendSessionState> {
   @override
   final MappableFields<SendSessionState> fields = const {
     #sessionId: _f$sessionId,
+    #attemptId: _f$attemptId,
     #remoteSessionId: _f$remoteSessionId,
     #background: _f$background,
     #status: _f$status,
@@ -95,6 +102,7 @@ class SendSessionStateMapper extends ClassMapperBase<SendSessionState> {
   static SendSessionState _instantiate(DecodingData data) {
     return SendSessionState(
       sessionId: data.dec(_f$sessionId),
+      attemptId: data.dec(_f$attemptId),
       remoteSessionId: data.dec(_f$remoteSessionId),
       background: data.dec(_f$background),
       status: data.dec(_f$status),
@@ -182,6 +190,7 @@ abstract class SendSessionStateCopyWith<$R, $In extends SendSessionState, $Out>
   get sendingTasks;
   $R call({
     String? sessionId,
+    String? attemptId,
     String? remoteSessionId,
     bool? background,
     SessionStatus? status,
@@ -233,6 +242,7 @@ class _SendSessionStateCopyWithImpl<$R, $Out>
   @override
   $R call({
     String? sessionId,
+    Object? attemptId = $none,
     Object? remoteSessionId = $none,
     bool? background,
     SessionStatus? status,
@@ -246,6 +256,7 @@ class _SendSessionStateCopyWithImpl<$R, $Out>
   }) => $apply(
     FieldCopyWithData({
       if (sessionId != null) #sessionId: sessionId,
+      if (attemptId != $none) #attemptId: attemptId,
       if (remoteSessionId != $none) #remoteSessionId: remoteSessionId,
       if (background != null) #background: background,
       if (status != null) #status: status,
@@ -261,6 +272,7 @@ class _SendSessionStateCopyWithImpl<$R, $Out>
   @override
   SendSessionState $make(CopyWithData data) => SendSessionState(
     sessionId: data.get(#sessionId, or: $value.sessionId),
+    attemptId: data.get(#attemptId, or: $value.attemptId),
     remoteSessionId: data.get(#remoteSessionId, or: $value.remoteSessionId),
     background: data.get(#background, or: $value.background),
     status: data.get(#status, or: $value.status),

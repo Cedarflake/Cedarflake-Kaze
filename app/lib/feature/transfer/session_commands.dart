@@ -23,7 +23,7 @@ bool matchesSendPeer(Device original, Device discovered) {
 enum ProgressDirection { incoming, outgoing }
 
 typedef ProgressSessionRef = ({ProgressDirection direction, String sessionId});
-typedef ProgressExitPlan = ({ProgressSessionRef session, SessionStatus? status, bool keepSession});
+typedef ProgressExitPlan = ({ProgressSessionRef session, SessionState? displayed, bool keepSession});
 
 /// Select only the immutable route identity, never the current receive slot
 /// merely because it exists. The two directions can be live simultaneously.
@@ -75,37 +75,21 @@ class TransferSessionCommands {
   ProgressSessionSnapshot progressSession(ProgressSessionRef session) => selectProgressSession(session, _serverState(), _sendStates());
 
   ProgressExitPlan progressExitPlan(ProgressSessionRef session, {required bool closeSession}) {
-    final status = progressSession(session).state?.status;
+    final displayed = progressSession(session).state;
+    final status = displayed?.status;
     return (
       session: session,
-      status: status,
+      displayed: displayed,
       keepSession: !closeSession && (status == SessionStatus.sending || status == SessionStatus.finishedWithErrors),
     );
   }
 
-  /// A successful exit may simply retire a disappeared route. It never
-  /// substitutes the new receive slot, nor cancels a newly active retry when
-  /// a non-active result was displayed and no cancellation was confirmed.
+  // A vanished route can close. A retry or a newly arrived result stays visible
+  // until the user acts on that exact attempt.
   bool applyProgressExit(ProgressExitPlan plan) {
-    if (plan.keepSession || plan.status == null) return true;
-    final status = progressSession(plan.session).state?.status;
-    if (status == null) return true;
-    if (_active(status) && !_active(plan.status)) return false;
-    final id = plan.session.sessionId;
-    if (plan.session.direction == ProgressDirection.incoming) {
-      if (_active(status)) {
-        _cancelIncoming(id);
-      } else {
-        _closeIncoming(id);
-      }
-    } else {
-      if (_active(status)) {
-        _cancelOutgoing(id);
-      } else {
-        _closeOutgoing(id);
-      }
-    }
-    return true;
+    if (plan.keepSession || progressSession(plan.session).state == null) return true;
+    final displayed = plan.displayed;
+    return displayed != null && stopFromSummary(displayed);
   }
 
   /// An empty or incomplete progress map is not a success indication. The
@@ -152,22 +136,28 @@ class TransferSessionCommands {
     if (previousResults.isNotEmpty) _archiveModeResults(previousResults);
   }
 
-  void stopFromSummary(SessionState snapshot, {void Function()? onCancelOutgoing}) {
+  bool stopFromSummary(SessionState snapshot, {void Function()? onCancelOutgoing}) {
     if (snapshot is ReceiveSessionState) {
       final current = _serverState()?.session;
-      if (current?.sessionId != snapshot.sessionId || current?.status != snapshot.status) return;
+      if (current == null || current.sessionId != snapshot.sessionId || !_matchesAction(current, snapshot)) return false;
       if (_active(snapshot.status)) {
         _cancelIncoming(snapshot.sessionId);
-      } else if (identical(current, snapshot)) {
+      } else {
         _closeIncoming(snapshot.sessionId);
       }
-    } else if (snapshot is SendSessionState) {
-      if (canDismissSend(snapshot)) {
-        retireOutgoing(snapshot);
-      } else if (_sendStates()[snapshot.sessionId]?.status == snapshot.status) {
-        onCancelOutgoing?.call();
-        _cancelOutgoing(snapshot.sessionId);
-      }
+      return true;
     }
+    if (snapshot is SendSessionState) {
+      if (canDismissSend(snapshot)) return retireOutgoing(snapshot);
+      final current = _sendStates()[snapshot.sessionId];
+      if (current == null || !_matchesAction(current, snapshot)) return false;
+      onCancelOutgoing?.call();
+      _cancelOutgoing(snapshot.sessionId);
+      return true;
+    }
+    return false;
   }
+
+  bool _matchesAction(SessionState current, SessionState displayed) =>
+      identical(current, displayed) || (_active(displayed.status) && current.status == displayed.status && current.attemptId == displayed.attemptId);
 }

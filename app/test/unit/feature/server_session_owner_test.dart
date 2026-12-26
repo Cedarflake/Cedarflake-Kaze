@@ -87,9 +87,15 @@ void main() {
     receive.acceptReceive('receive-a', {'file': 'chosen.txt'});
     expect(receive.receiveSession?.status, SessionStatus.sending);
     expect(receive.receiveSession?.files['file']?.desiredName, 'chosen.txt');
+    final firstAttempt = receive.receiveSession!.attemptId;
     receive.markFileStarted(receive.receiveSession!, 100);
     receive.markFileStarted(receive.receiveSession!, 200);
     expect(receive.receiveSession?.startTime, 100);
+    expect(receive.receiveSession?.attemptId, firstAttempt);
+    receive.finishReceive('receive-a', status: SessionStatus.finishedWithErrors, endTime: 201);
+    receive.markFileStarted(receive.receiveSession!, 202);
+    expect(receive.receiveSession?.attemptId, isNot(firstAttempt));
+    expect(receive.receiveSession?.endTime, isNull);
     final before = receive.receiveSession;
     web.addWebRequest(const WebDownloadSession(sessionId: 'web', pending: true, ip: '192.0.2.2', deviceInfo: 'browser'));
     web.acceptWebRequest('web');

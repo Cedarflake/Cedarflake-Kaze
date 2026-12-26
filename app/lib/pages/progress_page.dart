@@ -140,7 +140,7 @@ class _ProgressPageState extends State<ProgressPage> with Refena {
     final plan = actions.progressExitPlan(session, closeSession: closeSession);
     _exiting = true;
     try {
-      if (!plan.keepSession && (plan.status == SessionStatus.sending || plan.status == SessionStatus.waiting)) {
+      if (!plan.keepSession && (plan.displayed?.status == SessionStatus.sending || plan.displayed?.status == SessionStatus.waiting)) {
         if (await showTransferSheet<bool>(context, const CancelSessionDialog()) != true) return;
       }
       if (!mounted || widget.sessionRef != session || !route.isActive) return;
@@ -395,14 +395,13 @@ class _ProgressPageState extends State<ProgressPage> with Refena {
                             ],
                           ),
                         ),
-                        if (sendSession != null && sendSession.files[file.id]?.token != null && fileStatus == FileStatus.failed)
+                        if (sendSession != null &&
+                            status == SessionStatus.finishedWithErrors &&
+                            sendSession.files[file.id]?.token != null &&
+                            fileStatus == FileStatus.failed)
                           IconButton(
                             icon: const Icon(Symbols.refresh_rounded),
-                            onPressed: () async {
-                              final current = ref.read(sendProvider)[widget.sessionId]?.files[file.id];
-                              if (current == null || current.token == null) return;
-                              await ref.notifier(sendProvider).sendFile(sessionId: widget.sessionId, file: current, isRetry: true);
-                            },
+                            onPressed: () => ref.notifier(sendProvider).retryFile(sessionId: widget.sessionId, file: sendSession.files[file.id]!),
                           ),
                       ],
                     ),

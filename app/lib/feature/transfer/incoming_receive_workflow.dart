@@ -183,6 +183,7 @@ class IncomingReceiveWorkflow {
     _owner.beginReceive(
       ReceiveSessionState(
         sessionId: sessionId,
+        attemptId: const Uuid().v4(),
         status: SessionStatus.waiting,
         sender: event.info.copyWith(fingerprint: senderFingerprint ?? ''),
         senderAlias: _deps.nickname(senderFingerprint) ?? event.info.alias,

@@ -4,6 +4,7 @@ import 'package:localsend_app/model/state/server/receive_session_state.dart';
 import 'package:localsend_app/model/state/server/receiving_file.dart';
 import 'package:localsend_app/model/state/server/server_state.dart';
 import 'package:localsend_isolates/model/session_status.dart';
+import 'package:uuid/uuid.dart';
 
 /// Incoming workflows can observe the live receive session and request
 /// semantic transitions only. They cannot read/write browser-share or server
@@ -92,7 +93,15 @@ class ServerSessionStateOwner implements ReceiveSessionOwner, WebDownloadOwner {
   @override
   void markFileStarted(ReceiveSessionState session, int now) => _updateReceive(
     session.sessionId,
-    (_) => session.copyWith(startTime: session.startTime ?? now, status: SessionStatus.sending),
+    (current) {
+      if (current.attemptId != session.attemptId || current.status != session.status) return current;
+      return current.copyWith(
+        attemptId: current.status == SessionStatus.finishedWithErrors ? const Uuid().v4() : current.attemptId,
+        startTime: current.startTime ?? now,
+        endTime: null,
+        status: SessionStatus.sending,
+      );
+    },
   );
 
   @override

@@ -478,15 +478,17 @@ class SendNotifier extends Notifier<Map<String, SendSessionState>> {
       ),
     );
 
-    // Keep the process alive for the whole transfer. Started here, while the app is still in the
-    // foreground, because Android 12+ rejects starting a foreground service from the background.
+    _startNotification(sessionId);
+    if (await _sendLoop(sessionId, sendingFiles)) onDelivered?.call(sessionId);
+  }
+
+  // Start while the app is still in the foreground, including explicit retries.
+  void _startNotification(String sessionId) {
     try {
       ref.read(transferNotificationsProvider).start(sessionId: sessionId, receiving: false);
     } catch (e, st) {
       _logger.warning('Could not start transfer notification', e, st);
     }
-
-    if (await _sendLoop(sessionId, sendingFiles)) onDelivered?.call(sessionId);
   }
 
   /// Tells the discovery whether [target] could be reached at the address it
@@ -602,53 +604,31 @@ class SendNotifier extends Notifier<Map<String, SendSessionState>> {
     }
   }
 
-  /// Sends a single file. Currently only used to retry a failed file.
-  Future<void> sendFile({
-    required String sessionId,
-    required SendingFile file,
-    required bool isRetry,
-  }) async {
-    // A stale Retry button cannot reuse an abandoned or changed token.
-    final live = state[sessionId]?.files[file.file.id];
-    if (live?.token == null || live!.token != file.token) return;
-    file = live;
+  /// The original worker owns all file statuses until the whole batch settles.
+  Future<void> retryFile({required String sessionId, required SendingFile file}) async {
+    final current = state[sessionId];
+    if (current == null || current.status != SessionStatus.finishedWithErrors || (current.sendingTasks?.isNotEmpty ?? false)) return;
+    final id = file.file.id;
+    if (file.token == null || !identical(current.files[id], file)) return;
+    final progress = ref.notifier(fileTransferProvider);
+    if (progress.getStatus(sessionId: sessionId, fileId: id) != FileStatus.failed) return;
 
-    final status = state[sessionId]?.status;
-    const allowedStates = {SessionStatus.sending, SessionStatus.finishedWithErrors};
-    if (status == null || !allowedStates.contains(status)) {
-      return;
-    }
-
-    if (isRetry) {
-      if (ref.read(fileTransferProvider).getStatus(sessionId: sessionId, fileId: file.file.id) != FileStatus.failed) return;
-      _retriedHistoryFiles.putIfAbsent(sessionId, () => {}).add(file.file.id);
-      _logger.info('Retrying failed upload');
-
-      ref.notifier(fileTransferProvider).setStatus(sessionId: sessionId, fileId: file.file.id, status: FileStatus.queue);
-      state = state.updateSession(
-        sessionId: sessionId,
-        state: (s) => s?.copyWith(
-          status: SessionStatus.sending,
-          files: s.files.map((key, value) {
-            if (key == file.file.id) {
-              return MapEntry(key, value.copyWith(errorMessage: null));
-            }
-            return MapEntry(key, value);
-          }),
-        ),
-      );
-    }
-
-    await _sendFiles(
+    final attemptId = _uuid.v4();
+    _retriedHistoryFiles.putIfAbsent(sessionId, () => {}).add(id);
+    state = state.updateSession(
       sessionId: sessionId,
-      files: [file],
+      state: (_) => current.copyWith(
+        attemptId: attemptId,
+        status: SessionStatus.sending,
+        files: {...current.files, id: file.copyWith(errorMessage: null)},
+      ),
     );
-
-    if (isRetry) {
-      if (state[sessionId] != null && ref.read(fileTransferProvider).getStatuses(sessionId).isFinishedOrError) {
-        _finish(sessionId: sessionId);
-      }
-    }
+    progress
+      ..setStatus(sessionId: sessionId, fileId: id, status: FileStatus.queue)
+      ..setProgress(sessionId: sessionId, fileId: id, progress: 0);
+    _startNotification(sessionId);
+    await _sendFiles(sessionId: sessionId, files: [file]);
+    if (state[sessionId]?.attemptId == attemptId) _finish(sessionId: sessionId);
   }
 
   /// Sends the given [files] as one isolate task.

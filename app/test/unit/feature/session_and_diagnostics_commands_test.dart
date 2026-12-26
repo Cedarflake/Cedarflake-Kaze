@@ -79,10 +79,16 @@ void main() {
     const session = (direction: ProgressDirection.outgoing, sessionId: 'outgoing');
     fixture.server = fixture.server!.copyWith(session: _receive(SessionStatus.finished));
     expect(commands.progressSession(session).files, isEmpty);
-    expect(commands.progressExitPlan(session, closeSession: false), (session: session, status: SessionStatus.sending, keepSession: true));
+    expect(commands.progressExitPlan(session, closeSession: false), (session: session, displayed: fixture.sends['outgoing'], keepSession: true));
     final confirmed = commands.progressExitPlan(session, closeSession: true);
-    expect(confirmed, (session: session, status: SessionStatus.sending, keepSession: false));
-    expect(commands.applyProgressExit(confirmed), isTrue);
+    expect(confirmed, (session: session, displayed: fixture.sends['outgoing'], keepSession: false));
+    final first = fixture.sends['outgoing']!;
+    fixture.sends['outgoing'] = first.copyWith(attemptId: 'retry');
+    expect(commands.applyProgressExit(confirmed), isFalse);
+    expect(commands.stopFromSummary(first), isFalse);
+    final retry = commands.progressExitPlan(session, closeSession: true);
+    fixture.sends['outgoing'] = fixture.sends['outgoing']!.copyWith(startTime: 10);
+    expect(commands.applyProgressExit(retry), isTrue);
     expect(fixture.calls, ['cancel-outgoing']);
   });
 
@@ -91,7 +97,13 @@ void main() {
     final commands = fixture.commands;
     const session = (direction: ProgressDirection.incoming, sessionId: 'incoming');
     final confirmed = commands.progressExitPlan(session, closeSession: true);
-    expect(confirmed.status, SessionStatus.sending);
+    expect(confirmed.displayed?.status, SessionStatus.sending);
+    final first = fixture.server!.session!;
+    fixture.server = fixture.server!.copyWith(session: first.copyWith(status: SessionStatus.finishedWithErrors));
+    expect(commands.applyProgressExit(confirmed), isFalse);
+    fixture.server = fixture.server!.copyWith(session: first.copyWith(attemptId: 'retry'));
+    expect(commands.applyProgressExit(confirmed), isFalse);
+    expect(commands.stopFromSummary(first), isFalse);
     fixture.server = fixture.server!.copyWith(session: _receive(SessionStatus.sending).copyWith(sessionId: 'replacement'));
     expect(commands.applyProgressExit(confirmed), isTrue);
     expect(fixture.calls, isEmpty);

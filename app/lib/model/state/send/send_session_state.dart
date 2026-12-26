@@ -9,6 +9,8 @@ part 'send_session_state.mapper.dart';
 @MappableClass()
 class SendSessionState with SendSessionStateMappable implements SessionState {
   final String sessionId;
+  @override
+  final String attemptId;
   final String? remoteSessionId; // v2
   final bool background;
 
@@ -34,6 +36,7 @@ class SendSessionState with SendSessionStateMappable implements SessionState {
 
   const SendSessionState({
     required this.sessionId,
+    String? attemptId,
     required this.remoteSessionId,
     required this.background,
     required this.status,
@@ -44,7 +47,7 @@ class SendSessionState with SendSessionStateMappable implements SessionState {
     required this.endTime,
     required this.sendingTasks,
     required this.errorMessage,
-  });
+  }) : attemptId = attemptId ?? sessionId;
 
   /// Custom toString() to avoid printing the bytes.
   /// The default toString() does not respect the overridden toString() of
