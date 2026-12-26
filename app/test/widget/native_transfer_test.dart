@@ -1589,6 +1589,17 @@ void main() {
     await tester.tap(find.text(labels.earlier));
     await tester.pumpAndSettle();
     final ref = tester.element(find.text('test-2.pdf')).ref;
+    if (platform == TargetPlatform.android) {
+      await tester.tap(find.byWidgetPredicate((w) => w is PopupMenuButton).last);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(labels.entryActions.info));
+      await tester.pumpAndSettle();
+      expect(find.text(t.dialogs.fileInfo.title), findsOneWidget);
+      expect(find.text(t.settingsTab.receive.downloads), findsOneWidget);
+      expect(find.textContaining('content://'), findsNothing);
+      await tester.tap(find.text(t.general.close));
+      await tester.pumpAndSettle();
+    }
     for (final i in [2, 3]) {
       await tester.tap(find.text('test-$i.pdf'));
       await tester.pumpAndSettle();
