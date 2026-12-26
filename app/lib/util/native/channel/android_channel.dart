@@ -1,9 +1,9 @@
 // Modified by Cedarflake for Kaze: source-aware Android sharing and audio selection.
-import 'package:dart_mappable/dart_mappable.dart';
 import 'package:flutter/services.dart';
+import 'package:localsend_app/model/share/android_channel.dart';
 import 'package:logging/logging.dart';
 
-part 'android_channel.mapper.dart';
+export 'package:localsend_app/model/share/android_channel.dart';
 
 const _methodChannel = MethodChannel('org.localsend.localsend_app/localsend');
 const _documentsChannel = MethodChannel('org.localsend.localsend_app/localsend/documents');
@@ -21,7 +21,7 @@ Future<Uint8List?> loadContentThumbnail(Uri uri) => _thumbnailChannel.invokeMeth
 Future<String?> pickDirectoryAndroid() => _methodChannel.invokeMethod<String>('pickDirectory');
 
 Future<List<FileInfo>> readDirectoryAndroid(String tree) async =>
-    _readFiles((await _documentsChannel.invokeListMethod<Object?>('readDirectory', tree))!);
+    decodeAndroidFileInfos((await _documentsChannel.invokeListMethod<Object?>('readDirectory', tree))!);
 
 Future<String?> pickDirectoryPathAndroid() async {
   final result = await _methodChannel.invokeMethod<String>('pickDirectoryPath');
@@ -35,9 +35,7 @@ enum VisualMedia { albums, images, videos }
 Future<List<String>?> pickVisualMediaAndroid(VisualMedia source) => _methodChannel.invokeListMethod<String>('pickVisualMedia', source.name);
 
 Future<List<FileInfo>> readFilesAndroid(List<String> uris) async =>
-    _readFiles((await _documentsChannel.invokeListMethod<Object?>('readFiles', uris))!);
-
-List<FileInfo> _readFiles(List<Object?> data) => data.map((e) => FileInfoMapper.fromJson((e as Map).cast<String, dynamic>())).toList();
+    decodeAndroidFileInfos((await _documentsChannel.invokeListMethod<Object?>('readFiles', uris))!);
 
 /// System Downloads collection on Android 10+, shared directory on older Android.
 Future<String?> getDownloadsDirectoryAndroid() async {
@@ -69,27 +67,18 @@ Future<bool> requestLocalNetworkPermissionAndroid() async {
 Future<void> openContentUri({
   required String uri,
 }) async {
-  _logger.info('Opening content URI: $uri');
+  _logger.info('Opening a shared document');
   await _methodChannel.invokeMethod('openContentUri', {
     'uri': uri,
   });
 }
 
-sealed class AndroidShareEvent {}
-
-enum AndroidShareSignal implements AndroidShareEvent { reading, home }
-
-class AndroidShare implements AndroidShareEvent {
+/// Native compatibility facade; the application receives AndroidSharePayload,
+/// not this class with static platform operations.
+class AndroidShare extends AndroidSharePayload {
   static Future<bool> hasPending() async => await _methodChannel.invokeMethod<bool>('hasPendingShare') ?? false;
 
-  final String? text;
-  final List<FileInfo> files;
-  final int skipped;
-
-  AndroidShare.fromMap(Map<Object?, Object?> data)
-    : text = data['text'] as String?,
-      files = _readFiles(data['files'] as List<Object?>),
-      skipped = data['skipped'] as int;
+  AndroidShare.fromMap(super.data) : super.fromMap();
 
   /// A read starts before Android resolves the URIs. Keep start and completion
   /// on the same stream so asyncMap processes successive shares in order.
@@ -154,21 +143,4 @@ class AndroidShare implements AndroidShareEvent {
 Future<void> openGallery() async {
   _logger.info('Opening gallery');
   await _methodChannel.invokeMethod('openGallery');
-}
-
-@MappableClass()
-class FileInfo with FileInfoMappable {
-  final String name;
-  final int size;
-  final String uri;
-
-  /// RFC 3339 in UTC. Null when the document provider does not know it.
-  final String? lastModified;
-
-  FileInfo({
-    required this.name,
-    required this.size,
-    required this.uri,
-    required this.lastModified,
-  });
 }

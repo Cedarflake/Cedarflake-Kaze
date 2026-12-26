@@ -1,9 +1,9 @@
 import 'package:flutter/services.dart';
-import 'package:localsend_app/pages/home_page.dart';
-import 'package:localsend_app/pages/home_page_controller.dart';
+import 'package:localsend_app/model/workspace/home_tab.dart';
+import 'package:localsend_app/provider/workspace_provider.dart';
 import 'package:localsend_app/util/native/exit_helper.dart';
-import 'package:localsend_app/util/native/file_picker.dart';
 import 'package:localsend_app/util/native/platform_check.dart';
+import 'package:localsend_app/util/ui/file_picker.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:refena_flutter/refena_flutter.dart';
 import 'package:routerino/routerino.dart';

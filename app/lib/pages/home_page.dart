@@ -1,20 +1,20 @@
 // Modified by Cedarflake for Kaze: keep the receiver available from the transfer workspace.
-import 'dart:io';
-
 import 'package:desktop_drop/desktop_drop.dart';
-import 'package:localsend_app/config/init.dart';
 import 'package:localsend_app/config/theme.dart';
+import 'package:localsend_app/feature/selection/dropped_selection.dart';
 import 'package:localsend_app/gen/strings.g.dart';
-import 'package:localsend_app/pages/home_page_controller.dart';
+import 'package:localsend_app/model/workspace/home_tab.dart';
 import 'package:localsend_app/pages/mobile_home.dart';
 import 'package:localsend_app/pages/receive_history_page.dart';
 import 'package:localsend_app/pages/tabs/receive_tab.dart';
 import 'package:localsend_app/pages/tabs/send_tab.dart';
 import 'package:localsend_app/pages/tabs/settings_tab.dart';
-import 'package:localsend_app/provider/selection/selected_sending_files_provider.dart';
 import 'package:localsend_app/provider/tv_provider.dart';
-import 'package:localsend_app/util/native/cross_file_converters.dart';
+import 'package:localsend_app/provider/workspace_provider.dart';
 import 'package:localsend_app/util/native/platform_check.dart';
+import 'package:localsend_app/util/native/selection_source.dart';
+import 'package:localsend_app/util/ui/workspace_mount.dart';
+import 'package:localsend_app/util/ui/workspace_presentation.dart';
 import 'package:localsend_app/widget/animations/kaze_motion.dart';
 import 'package:localsend_app/widget/kaze_logo.dart';
 import 'package:localsend_app/widget/responsive_builder.dart';
@@ -27,34 +27,8 @@ import 'package:material_symbols_icons/symbols.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:refena_flutter/refena_flutter.dart';
 
-bool useTransferWorkspace(BuildContext context) {
-  final platform = Theme.of(context).platform;
-  return !context.read(tvProvider) && (platform.isKazeDesktop || platform.isKazeMobile);
-}
-
-enum HomeTab {
-  receive(Symbols.wifi_rounded),
-  send(Symbols.send_rounded),
-  settings(Symbols.settings_rounded),
-  history(Symbols.history_rounded);
-
-  const HomeTab(this.icon);
-
-  final IconData icon;
-
-  String get label {
-    switch (this) {
-      case HomeTab.receive:
-        return t.receiveTab.title;
-      case HomeTab.send:
-        return t.sendTab.title;
-      case HomeTab.settings:
-        return t.settingsTab.title;
-      case HomeTab.history:
-        return t.receiveHistoryPage.title;
-    }
-  }
-}
+export 'package:localsend_app/model/workspace/home_tab.dart';
+export 'package:localsend_app/util/ui/workspace_presentation.dart';
 
 class HomePage extends StatefulWidget {
   final HomeTab initialTab;
@@ -103,31 +77,8 @@ class _HomePageState extends State<HomePage> with Refena {
         });
       },
       onDragDone: (event) async {
-        if (Theme.of(context).platform.isKazeDesktop) {
-          final paths = event.files.map((file) => file.path).toList();
-          final picked = await ref.redux(selectedSendingFilesProvider).dispatchAsyncTakeResult(LoadSelectionFromArgsAction(paths, replace: true));
-          if (picked) vm.changeTab(HomeTab.send);
-          return;
-        }
-        // the drop may contain a mix of files and directories
-        final droppedDirectories = event.files.where((file) => Directory(file.path).existsSync()).toList();
-        final droppedFiles = event.files.where((file) => !Directory(file.path).existsSync()).toList();
-
-        for (final directory in droppedDirectories) {
-          await ref.redux(selectedSendingFilesProvider).dispatchAsync(AddDirectoryAction(directory.path));
-        }
-
-        if (droppedFiles.isNotEmpty) {
-          await ref
-              .redux(selectedSendingFilesProvider)
-              .dispatchAsync(
-                AddFilesAction(
-                  files: droppedFiles,
-                  converter: CrossFileConverters.convertXFile,
-                ),
-              );
-        }
-        vm.changeTab(HomeTab.send);
+        final picked = await importDroppedSelection(ref, captureDroppedSources(event.files), replace: Theme.of(context).platform.isKazeDesktop);
+        if (picked) vm.changeTab(HomeTab.send);
       },
       child: HomeShell(vm: vm, initialTab: widget.initialTab, dragging: _dragAndDropIndicator),
     );

@@ -1,20 +1,14 @@
 // Modified by Cedarflake for Kaze: allow direct IP entry before choosing files.
-import 'dart:async';
-
 import 'package:collection/collection.dart';
 import 'package:flutter/gestures.dart';
-import 'package:localsend_app/config/theme.dart';
 import 'package:localsend_app/gen/strings.g.dart';
-import 'package:localsend_app/provider/device_info_provider.dart';
-import 'package:localsend_app/provider/http_provider.dart';
 import 'package:localsend_app/provider/last_devices.provider.dart';
 import 'package:localsend_app/provider/local_ip_provider.dart';
+import 'package:localsend_app/provider/peer_registration_provider.dart';
 import 'package:localsend_app/provider/settings_provider.dart';
+import 'package:localsend_app/util/ui/transfer_feedback.dart';
 import 'package:localsend_app/widget/dialogs/error_dialog.dart';
 import 'package:localsend_app/widget/loading_content.dart';
-import 'package:localsend_isolates/model/device.dart';
-import 'package:localsend_isolates/rust/api/model.dart';
-import 'package:localsend_isolates/util/rust.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:refena_flutter/refena_flutter.dart';
 import 'package:routerino/routerino.dart';
@@ -46,7 +40,7 @@ class _AddressInputDialogState extends State<AddressInputDialog> with Refena {
   late _InputMode _mode = widget.preferIp ? _InputMode.ip : _InputMode.hashtag;
   String _input = '';
   bool _fetching = false;
-  String? _error;
+  TransferIssue? _error;
 
   Future<void> _submit(List<String> localIps, int port, [String? candidate]) async {
     final List<String> candidates;
@@ -65,60 +59,20 @@ class _AddressInputDialogState extends State<AddressInputDialog> with Refena {
       _fetching = true;
     });
 
-    final https = ref.read(settingsProvider).https;
-
-    final deviceCompleter = Completer<void>();
-    Device? foundDevice;
-    String? error;
-
-    final payload = ref.read(deviceFullInfoProvider).toRegisterDto();
-
-    final List<Future<void>> futures = [
-      for (final ip in candidates)
-        () async {
-          try {
-            final response = await ref
-                .read(httpProvider)
-                .discovery
-                .register(
-                  protocol: https ? ProtocolType.https : ProtocolType.http,
-                  ip: ip,
-                  port: port,
-                  payload: payload,
-                );
-
-            if (!deviceCompleter.isCompleted) {
-              foundDevice = response.toDevice(ip, port, https);
-              deviceCompleter.complete();
-            }
-          } catch (e) {
-            error = e.toString();
-            rethrow;
-          }
-        }(),
-    ];
-
-    // Wait until,
-    // - a device is found
-    // - all candidates are checked
-    try {
-      await Future.any([
-        deviceCompleter.future,
-        Future.wait(futures),
-      ]);
-    } catch (_) {}
+    final result = await ref.read(peerRegistrationProvider).findCandidates(candidates, port);
+    final foundDevice = result.device;
 
     if (!mounted || ModalRoute.isCurrentOf(context) != true) {
       return;
     }
 
     if (foundDevice != null) {
-      ref.redux(lastDevicesProvider).dispatch(AddLastDeviceAction(foundDevice!));
+      ref.redux(lastDevicesProvider).dispatch(AddLastDeviceAction(foundDevice));
       context.pop(foundDevice);
     } else {
       setState(() {
         _fetching = false;
-        _error = error;
+        _error = result.error;
       });
     }
   }
@@ -130,7 +84,7 @@ class _AddressInputDialogState extends State<AddressInputDialog> with Refena {
     final lastDevices = ref.watch(lastDevicesProvider);
 
     return AlertDialog(
-      scrollable: widget.preferIp,
+      scrollable: true,
       title: Text(t.dialogs.addressInput.title),
       content: Column(
         mainAxisSize: MainAxisSize.min,
@@ -188,7 +142,10 @@ class _AddressInputDialogState extends State<AddressInputDialog> with Refena {
               prefixText: _mode == _InputMode.hashtag ? '# ' : 'IP: ',
             ),
             onChanged: (s) {
-              setState(() => _input = s);
+              setState(() {
+                _input = s;
+                _error = null;
+              });
             },
             onFieldSubmitted: (s) async => _submit(localIps, settings.port),
           ),
@@ -241,16 +198,7 @@ class _AddressInputDialogState extends State<AddressInputDialog> with Refena {
                 ),
               ),
           ],
-          if (_error != null)
-            Padding(
-              padding: const EdgeInsets.only(top: 10),
-              child: Row(
-                children: [
-                  Text(t.general.error, style: TextStyle(color: Theme.of(context).colorScheme.warning)),
-                  ErrorInfoButton(error: _error!),
-                ],
-              ),
-            ),
+          if (_error case final issue?) ConnectionFailureHint(issue: issue),
         ],
       ),
       actions: [

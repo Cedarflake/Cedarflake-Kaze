@@ -31,7 +31,8 @@ String createMessageLabel(List<int> bytes) {
   final label = const Utf8Decoder(allowMalformed: true).convert(bytes, 0, min(bytes.length, _labelBytes));
   // A character cut off at the end decodes to a replacement character.
   final trimmed = bytes.length > _labelBytes && label.endsWith('�') ? label.substring(0, label.length - 1) : label;
-  return bytes.length > _labelBytes ? '$trimmed…' : trimmed;
+  final line = trimmed.replaceAll(RegExp(r'[\r\n]+'), ' ');
+  return bytes.length > _labelBytes ? '$line…' : line;
 }
 
 bool isMessagePreviewWithinLimit(String preview) {
@@ -68,5 +69,8 @@ String? extractMessagePreview(Iterable<FileDto> files) {
   }
   final file = files.first;
   final preview = file.preview!;
-  return file.size <= maxMessagePreviewBytes && isMessagePreviewWithinLimit(preview) ? preview : null;
+  if (file.size < 0 || file.size > maxMessagePreviewBytes || !isMessagePreviewWithinLimit(preview)) return null;
+  // The preview must be the entire file, including its UTF-8 byte length.
+  // A truncated preview is only a label, not an inline receipt.
+  return utf8.encode(preview).length == file.size ? preview : null;
 }

@@ -11,7 +11,7 @@
 
 use localsend::http::server::v2::ServerEventV2;
 use localsend::http::server::web::WebConfig;
-use localsend::http::server::{start_with_port, ServerConfigV2};
+use localsend::http::server::{start_loopback, ServerConfigV2};
 use localsend::http::state::ClientInfo;
 use std::time::Duration;
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
@@ -68,7 +68,7 @@ async fn server_survives_descriptor_exhaustion() {
     let (_stop_tx, stop_rx) = oneshot::channel();
 
     // Port 0 lets the OS pick a free port, avoiding collisions between tests.
-    let handle = start_with_port(
+    let handle = start_loopback(
         0,
         None, // plain HTTP
         ClientInfo {
@@ -83,6 +83,7 @@ async fn server_survives_descriptor_exhaustion() {
             pin: None,
             verify_checksums: true,
             event_tx,
+            receive_timeouts: Default::default(),
         }),
         WebConfig::default(),
         stop_rx,

@@ -17,8 +17,8 @@ pub struct Config {
 }
 
 const CONFIG_TEMPLATE: &str = "\
-# LocalSend CLI configuration. Command-line flags and environment variables
-# (LOCALSEND_ALIAS, LOCALSEND_PORT, LOCALSEND_DESTINATION) take precedence.
+# Kaze CLI configuration. Command-line flags and environment variables
+# (KAZE_ALIAS, KAZE_PORT, KAZE_DESTINATION) take precedence.
 
 # Device name shown to other devices (default: the hostname).
 #alias = \"My Device\"

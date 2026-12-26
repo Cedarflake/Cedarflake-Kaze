@@ -1,10 +1,7 @@
-import 'dart:io';
-
 import 'package:flutter/foundation.dart';
+import 'package:localsend_app/feature/diagnostics/troubleshoot_actions.dart';
 import 'package:localsend_app/gen/strings.g.dart';
 import 'package:localsend_app/provider/settings_provider.dart';
-import 'package:localsend_app/util/native/cmd_helper.dart';
-import 'package:localsend_app/util/native/macos_channel.dart' as macos_channel;
 import 'package:localsend_app/util/native/platform_check.dart';
 import 'package:localsend_app/widget/custom_icon_button.dart';
 import 'package:localsend_app/widget/dialogs/not_available_on_platform_dialog.dart';
@@ -33,25 +30,11 @@ class TroubleshootPage extends StatelessWidget {
               solutionText: t.troubleshootPage.firewall.solution(port: settings.port),
               primaryButton: _FixButton(
                 label: t.troubleshootPage.fixButton,
-                onTapMap: {
-                  TargetPlatform.windows: _CommandFixAction(
-                    adminPrivileges: true,
-                    commands: [
-                      'netsh advfirewall firewall add rule name="LocalSend" dir=in action=allow protocol=TCP localport=${settings.port}',
-                      'netsh advfirewall firewall add rule name="LocalSend" dir=in action=allow protocol=UDP localport=${settings.port}',
-                    ],
-                  ),
-                },
+                onTapMap: const TroubleshootActions().allowPort(settings.port),
               ),
               secondaryButton: _FixButton(
                 label: t.troubleshootPage.firewall.openFirewall,
-                onTapMap: {
-                  TargetPlatform.windows: _CommandFixAction(
-                    adminPrivileges: false,
-                    commands: ['wf'],
-                  ),
-                  TargetPlatform.macOS: _NativeFixAction(() => macos_channel.openFirewallSettings()),
-                },
+                onTapMap: const TroubleshootActions().openFirewall(),
               ),
             ),
           _TroubleshootItem(
@@ -151,8 +134,8 @@ class _TroubleshootItemState extends State<_TroubleshootItem> {
 
 class _FixButton extends StatelessWidget {
   final String label;
-  final Map<TargetPlatform, _FixAction> onTapMap;
-  final _FixAction? onTap;
+  final Map<TargetPlatform, TroubleshootAction> onTapMap;
+  final TroubleshootAction? onTap;
 
   _FixButton({
     required this.label,
@@ -168,7 +151,7 @@ class _FixButton extends StatelessWidget {
       ),
       onPressed: () async {
         if (onTap != null) {
-          onTap!.runFix();
+          await onTap!.runFix();
         } else {
           await showDialog(
             context: context,
@@ -178,52 +161,5 @@ class _FixButton extends StatelessWidget {
       },
       child: Text(label),
     );
-  }
-}
-
-abstract class _FixAction {
-  void runFix();
-
-  List<String>? get commands;
-}
-
-class _CommandFixAction extends _FixAction {
-  final bool adminPrivileges;
-
-  @override
-  final List<String> commands;
-
-  _CommandFixAction({
-    required this.adminPrivileges,
-    required this.commands,
-  });
-
-  @override
-  void runFix() async {
-    if (adminPrivileges) {
-      if (checkPlatform([TargetPlatform.windows])) {
-        await runWindowsCommandAsAdmin(commands);
-      } else {
-        throw 'Admin privileges are only implemented on Windows.';
-      }
-    } else {
-      for (final c in commands) {
-        await Process.run(c, [], runInShell: true);
-      }
-    }
-  }
-}
-
-class _NativeFixAction extends _FixAction {
-  final Future<void> Function() action;
-
-  _NativeFixAction(this.action);
-
-  @override
-  List<String>? get commands => null;
-
-  @override
-  void runFix() async {
-    await action();
   }
 }

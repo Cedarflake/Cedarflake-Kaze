@@ -23,7 +23,11 @@ pub(crate) trait CollectToJson {
 
 impl CollectToJson for Incoming {
     async fn collect_limited(self, limit: usize) -> Result<Bytes, AppError> {
-        match Limited::new(self, limit).collect().await {
+        let body = Limited::new(self, limit).collect();
+        match tokio::time::timeout(super::super::REQUEST_START_TIMEOUT, body)
+            .await
+            .map_err(|_| AppError::Status(StatusCode::REQUEST_TIMEOUT))?
+        {
             Ok(collected) => Ok(collected.to_bytes()),
             Err(err) if err.is::<LengthLimitError>() => {
                 tracing::warn!("Refusing a request body larger than {limit} bytes");

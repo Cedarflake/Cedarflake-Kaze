@@ -1,14 +1,9 @@
 // Modified by Cedarflake for Kaze: separate Explorer receive actions from outgoing files.
-import 'package:localsend_app/gen/strings.g.dart';
-import 'package:localsend_app/pages/home_page.dart';
-import 'package:localsend_app/pages/home_page_controller.dart';
-import 'package:localsend_app/provider/next_receive_folder_provider.dart';
+import 'package:localsend_app/feature/transfer/transfer_presentation.dart';
+import 'package:localsend_app/model/receive_here_intent.dart';
+import 'package:localsend_app/provider/next_receive_folder_provider.dart' hide receiveHereFlag;
 import 'package:localsend_app/provider/selection/selected_sending_files_provider.dart';
 import 'package:localsend_app/util/native/platform_check.dart';
-import 'package:localsend_app/util/ui/snackbar.dart';
-import 'package:localsend_app/widget/dialogs/loading_dialog.dart';
-import 'package:material_ui/material_ui.dart';
-import 'package:refena_flutter/addons.dart';
 import 'package:refena_flutter/refena_flutter.dart';
 
 /// Contains the arguments with which the app was started.
@@ -28,35 +23,24 @@ class HandleAppStartArgumentsAction extends AsyncGlobalAction {
       return;
     }
     if (args.first == receiveHereFlag) {
-      if (args.length == 2 && await ref.notifier(nextReceiveFolderProvider).choose(args[1])) {
-        ref.redux(homePageControllerProvider).dispatch(ChangeTabAction(HomeTab.send));
-        final context = ref.read(navigationProvider).key.currentContext;
-        if (context != null && context.mounted) {
-          final folder = ref.notifier(nextReceiveFolderProvider);
-          final selected = ref.read(nextReceiveFolderProvider);
-          context.showSnackBar(
-            '${t.sendTab.nextBatch} $selected',
-            action: SnackBarAction(
-              label: t.general.cancel,
-              onPressed: () {
-                if (ref.read(nextReceiveFolderProvider) == selected) folder.clear();
-              },
-            ),
-          );
-        }
+      final folder = ref.notifier(nextReceiveFolderProvider);
+      final choice = await folder.choose(args.length == 2 ? args[1] : null);
+      if (!folder.isCurrent(choice)) return;
+      final presentation = ref.read(transferPresentationProvider);
+      if (choice.path case final selected?) {
+        presentation.showNextReceiveFolder(selected, onCancel: () => folder.undo(choice));
       } else {
-        final context = ref.read(navigationProvider).key.currentContext;
-        if (context != null && context.mounted) context.showSnackBar(t.sendTab.invalidFolder);
+        presentation.showInvalidReceiveFolder();
       }
       return;
     }
 
-    final filesAdded = await LoadingDialog.during(
-      ref.read(navigationProvider).key.currentState,
-      ref.redux(selectedSendingFilesProvider).dispatchAsyncTakeResult(LoadSelectionFromArgsAction(args, replace: checkPlatformIsDesktop())),
+    final presentation = ref.read(transferPresentationProvider);
+    final filesAdded = await presentation.withSelectionLoading(
+      () => ref.redux(selectedSendingFilesProvider).dispatchAsyncTakeResult(LoadSelectionFromArgsAction(args, replace: checkPlatformIsDesktop())),
     );
     if (filesAdded) {
-      ref.redux(homePageControllerProvider).dispatch(ChangeTabAction(HomeTab.send));
+      presentation.selectSendWorkspace();
     }
   }
 }

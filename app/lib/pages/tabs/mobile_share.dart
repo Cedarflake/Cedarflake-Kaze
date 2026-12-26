@@ -11,89 +11,80 @@ class _SharePanel extends StatefulWidget {
 class _SharePanelState extends State<_SharePanel> {
   final _targets = _Recipients();
   final _excluded = <int>{};
-  final _sessions = <String>{};
-  final _delivered = <String>{};
-  int _targetCount = 0;
-  bool _sending = false;
-  bool _returning = false;
-  bool _canceled = false;
+  ShareTransferAttempt? _observedAttempt;
+  SharePresentation? _observedPresentation;
   Widget? _progress;
+
+  ShareTransferAttempt get _attempt => _observedAttempt!;
+  SharePresentation get _presentation => _observedPresentation!;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _bindAttempt();
+  }
+
+  @override
+  void didUpdateWidget(covariant _SharePanel oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (!identical(oldWidget.files, widget.files)) _bindAttempt();
+  }
+
+  void _bindAttempt() {
+    final next = context.read(shareTransferCoordinatorProvider).forDraft(widget.files);
+    if (identical(next, _observedAttempt)) return;
+    _detachAttempt();
+    _observedAttempt = next;
+    _observedPresentation = next.attachPresentation();
+    next.addListener(_attemptChanged);
+  }
+
+  void _detachAttempt() {
+    final attempt = _observedAttempt;
+    if (attempt == null) return;
+    attempt.removeListener(_attemptChanged);
+    attempt.detachPresentation(_presentation);
+    _observedAttempt = null;
+    _observedPresentation = null;
+  }
+
+  void _attemptChanged() {
+    if (mounted) setState(() {});
+  }
 
   @override
   void dispose() {
+    _detachAttempt();
     _targets.dispose();
     super.dispose();
   }
 
   Future<void> _send(List<CrossFile> files) async {
-    _targets.syncRemembered(context.read(desktopRecipientProvider), context.read(sendTabVmProvider).nearbyDevices);
-    if (_sending || files.isEmpty || _targets.value.isEmpty) return;
-    final targets = List<Device>.unmodifiable(_targets.value);
-    setState(() {
-      _sending = true;
-      _canceled = false;
-      _sessions.clear();
-      _delivered.clear();
-      _targetCount = targets.length;
-    });
-    final android = Theme.of(context).platform == TargetPlatform.android;
-    if (android && !await AndroidShare.beginSend()) {
-      if (mounted) {
-        setState(() => _sending = false);
-        context.showSnackBar(t.general.error);
-      }
-      return;
-    }
-    if (!mounted || !identical(context.read(homePageControllerProvider).sharedFiles, widget.files)) {
-      if (android) await AndroidShare.endSend();
-      return;
-    }
-    // The Android Activity and its URI grants must finish moving to the
-    // workspace before upload starts. Keep the selected files and recipient
-    // identities unchanged across the host switch.
-    if (android && !await AndroidShare.promoteToHome()) {
-      await AndroidShare.endSend();
-      if (mounted) {
-        setState(() => _sending = false);
-        context.showSnackBar(t.general.error);
-      }
-      return;
-    }
-    if (!mounted || !identical(context.read(homePageControllerProvider).sharedFiles, widget.files)) {
-      if (android) await AndroidShare.endSend();
-      return;
-    }
-    try {
-      context.notifier(sendProvider).archiveCompletedSessions();
-      await sendBatch(
-        context,
-        files,
-        targets,
-        background: !android,
-        onCreated: _sessions.add,
-        onDelivered: _delivered.add,
-      );
-    } finally {
-      if (android && _sessions.isEmpty) await AndroidShare.endSend();
-      if (mounted) setState(() => _sending = false);
-    }
+    if (!_targets.syncLive(context.read(desktopRecipientProvider), context.read(sendTabVmProvider).nearbyDevices)) return;
+    final result = await _attempt.send(
+      files,
+      _targets.value,
+      android: Theme.of(context).platform == TargetPlatform.android,
+      presentationActive: () => mounted,
+    );
+    if (result == ShareSendResult.failed && mounted) context.showSnackBar(t.failures.share);
   }
 
-  bool _accepted(Map<String, SendSessionState> sessions) =>
-      !_canceled &&
-      _sessions.isNotEmpty &&
-      _sessions.length == _targetCount &&
-      _sessions.every((id) => _delivered.contains(id) || sessions[id]?.status == SessionStatus.sending);
-
-  Future<void> _returnWhenReady() async {
-    final serviceRunning = await ForegroundService.settleStart();
-    if (!mounted || ModalRoute.isCurrentOf(context) != true || !identical(context.read(homePageControllerProvider).sharedFiles, widget.files)) return;
-    final sessions = context.read(sendProvider);
-    if (!_accepted(sessions) || (!serviceRunning && _sessions.any(sessions.containsKey)) || Navigator.of(context, rootNavigator: true).canPop()) {
-      _returning = false;
+  void _applyReturn(ShareTransferAttempt attempt, SharePresentation presentation, ShareReturnClaim claim, ShareReturnEffect effect) {
+    if (effect == ShareReturnEffect.none) return;
+    if (!mounted ||
+        !identical(_observedAttempt, attempt) ||
+        !identical(_observedPresentation, presentation) ||
+        ModalRoute.isCurrentOf(context) != true) {
+      attempt.releaseReturn(claim);
       return;
     }
-    Navigator.pop(context);
+    if (!attempt.consumeReturn(claim, effect)) return;
+    if (effect == ShareReturnEffect.promoted) {
+      Navigator.pop(context, true);
+    } else {
+      Navigator.pop(context);
+    }
   }
 
   @override
@@ -101,34 +92,39 @@ class _SharePanelState extends State<_SharePanel> {
     final vm = context.watch(sendTabVmProvider);
     final sessions = context.watch(sendProvider);
     context.watch(desktopRecipientProvider);
-    if (!_sending && !_returning && _sessions.isEmpty) {
+    if (!_attempt.sending && !_attempt.returning && _attempt.sessionIds.isEmpty) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (!mounted || _sending || _returning || _sessions.isNotEmpty) return;
-        _targets.syncRemembered(context.read(desktopRecipientProvider), context.read(sendTabVmProvider).nearbyDevices);
+        if (!mounted || _attempt.sending || _attempt.returning || _attempt.sessionIds.isNotEmpty) return;
+        _targets.syncLive(context.read(desktopRecipientProvider), context.read(sendTabVmProvider).nearbyDevices);
       });
     }
     final android = Theme.of(context).platform == TargetPlatform.android;
-    if (android && !_returning && _sessions.isNotEmpty && ModalRoute.isCurrentOf(context) == true) {
-      _returning = true;
+    final presentation = _presentation;
+    final request = _attempt.claimReturn(presentation: presentation, android: android, routeCurrent: ModalRoute.isCurrentOf(context) == true);
+    if (request != null) {
+      final attempt = _attempt;
+      bool active() => mounted && identical(_observedAttempt, attempt) && identical(_observedPresentation, presentation);
       WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (!mounted || !identical(context.read(homePageControllerProvider).sharedFiles, widget.files)) return;
-        if (ModalRoute.isCurrentOf(context) == true) {
-          Navigator.pop(context, true);
+        final effect = attempt.resolveReturn(
+          request,
+          presentationActive: active,
+          routeCurrent: () => active() && ModalRoute.isCurrentOf(context) == true,
+          rootCanPop: () => active() && Navigator.of(context, rootNavigator: true).canPop(),
+        );
+        if (effect is Future<ShareReturnEffect>) {
+          unawaited(effect.then((result) => _applyReturn(attempt, presentation, request, result)));
         } else {
-          _returning = false;
+          _applyReturn(attempt, presentation, request, effect);
         }
       });
-    } else if (!android && !_returning && _accepted(sessions)) {
-      _returning = true;
-      WidgetsBinding.instance.addPostFrameCallback((_) => _returnWhenReady());
     }
     // Fast transfers can be removed from the provider before the sheet has left the screen.
-    final transfers = [for (final id in _sessions) ?sessions[id]];
+    final transfers = [for (final id in _attempt.sessionIds) ?sessions[id]];
     if (transfers.isNotEmpty) {
-      return _progress = _ShareTransfers(sessions: transfers, onCancel: () => _canceled = true);
+      return _progress = _ShareTransfers(sessions: transfers, onCancel: _attempt.markCanceled);
     }
     final progress = _progress;
-    if ((_sending || _returning) && progress != null) return progress;
+    if ((_attempt.sending || _attempt.returning) && progress != null) return progress;
     _progress = null;
     final previewHeight = MediaQuery.sizeOf(context).height * .30;
     final selected = [
@@ -137,7 +133,7 @@ class _SharePanelState extends State<_SharePanel> {
     ];
     final heading = TransferSectionHeader(title: t.sendTab.selection.pending, detail: _summary(selected), actions: const []);
     final devices = _DeviceChoices(vm: vm, targets: _targets);
-    final actions = _SendActions(vm: vm, targets: _targets, files: selected, onSend: _sending ? null : () => _send(selected));
+    final actions = _SendActions(vm: vm, targets: _targets, files: selected, onSend: _attempt.sending ? null : () => _send(selected));
 
     Widget fileList({bool withHeading = false, bool shrinkWrap = false}) => ListView.builder(
       key: const PageStorageKey('shared-file-list'),
@@ -152,7 +148,7 @@ class _SharePanelState extends State<_SharePanel> {
           key: ValueKey('shared-file-$i'),
           file: widget.files[i],
           checked: !_excluded.contains(i),
-          onChanged: _sending
+          onChanged: _attempt.sending
               ? null
               : (checked) => setState(() {
                   if (checked == true) {

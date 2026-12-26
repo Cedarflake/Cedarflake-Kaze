@@ -1,16 +1,13 @@
 // Modified by Cedarflake for Kaze: dismiss the timed prompt before opening a received document.
 import 'dart:async';
-import 'dart:io';
 
 import 'package:flutter/foundation.dart';
 import 'package:localsend_app/gen/strings.g.dart';
 import 'package:localsend_app/util/native/channel/android_channel.dart' as android_channel;
-import 'package:localsend_app/util/native/open_file.dart';
 import 'package:localsend_app/util/native/open_folder.dart';
+import 'package:localsend_app/util/ui/open_file.dart';
 import 'package:localsend_isolates/model/file_type.dart';
-import 'package:localsend_isolates/util/content_uri_helper.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:path/path.dart' as path;
 
 enum _FileAction { open, reveal }
 
@@ -29,17 +26,16 @@ class OpenFileDialog extends StatefulWidget {
     required FileType fileType,
     required bool openGallery,
   }) async {
-    final isContentUri = filePath.startsWith('content://');
-    final parent = isContentUri ? path.posix.dirname(filePath) : File(filePath).parent.path;
+    final revealTarget = StoredFileRevealTarget.fromPath(filePath);
     final action = await showDialog<_FileAction>(
       context: context,
       builder: (_) => OpenFileDialog(
-        canReveal: !openGallery && (!isContentUri || ContentUriHelper.isDownloadsCollection(parent)),
+        canReveal: !openGallery && revealTarget != null,
       ),
     );
     if (!context.mounted || action == null) return;
     if (action == _FileAction.reveal) {
-      await openFolder(folderPath: parent, fileName: path.basename(filePath));
+      if (revealTarget != null) await revealTarget.open();
     } else if (openGallery && defaultTargetPlatform == TargetPlatform.android) {
       await android_channel.openGallery();
     } else {

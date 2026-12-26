@@ -7,6 +7,9 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:localsend_app/config/init.dart';
 import 'package:localsend_app/config/theme.dart';
+import 'package:localsend_app/feature/network/restart_configured_server.dart';
+import 'package:localsend_app/feature/transfer/server_session_owner.dart';
+import 'package:localsend_app/feature/transfer/transfer_presentation.dart';
 import 'package:localsend_app/gen/strings.g.dart';
 import 'package:localsend_app/main.dart' show prepareMobileFirstFrame;
 import 'package:localsend_app/model/cross_file.dart';
@@ -16,16 +19,19 @@ import 'package:localsend_app/model/persistence/quick_save_mode.dart';
 import 'package:localsend_app/model/persistence/receive_history_entry.dart';
 import 'package:localsend_app/model/recipient_selection.dart';
 import 'package:localsend_app/model/send_mode.dart';
+import 'package:localsend_app/model/share/share_intake_port.dart';
 import 'package:localsend_app/model/state/nearby_devices_state.dart';
 import 'package:localsend_app/model/state/network_state.dart';
 import 'package:localsend_app/model/state/send/send_session_state.dart';
 import 'package:localsend_app/model/state/send/sending_file.dart';
+import 'package:localsend_app/model/state/send/web/web_download_session.dart';
 import 'package:localsend_app/model/state/send/web/web_download_state.dart';
 import 'package:localsend_app/model/state/server/receive_session_state.dart';
 import 'package:localsend_app/model/state/server/receiving_file.dart';
 import 'package:localsend_app/model/state/server/server_state.dart';
 import 'package:localsend_app/model/state/server/web_share_state.dart';
 import 'package:localsend_app/model/state/settings_state.dart';
+import 'package:localsend_app/model/transport/discovery_transport.dart';
 import 'package:localsend_app/pages/device_details_page.dart';
 import 'package:localsend_app/pages/home_page.dart';
 import 'package:localsend_app/pages/home_page_controller.dart';
@@ -34,8 +40,8 @@ import 'package:localsend_app/pages/tabs/receive_tab.dart';
 import 'package:localsend_app/pages/tabs/send_tab_vm.dart';
 import 'package:localsend_app/pages/tabs/settings_tab_controller.dart';
 import 'package:localsend_app/pages/tabs/transfer_workspace.dart';
+import 'package:localsend_app/pages/transfer/router_transfer_presentation.dart';
 import 'package:localsend_app/pages/web_share_page.dart';
-import 'package:localsend_app/provider/animation_provider.dart';
 import 'package:localsend_app/provider/app_arguments_provider.dart';
 import 'package:localsend_app/provider/device_info_provider.dart';
 import 'package:localsend_app/provider/favorites_provider.dart';
@@ -44,9 +50,7 @@ import 'package:localsend_app/provider/local_ip_provider.dart';
 import 'package:localsend_app/provider/logging/discovery_logs_provider.dart';
 import 'package:localsend_app/provider/network/nearby_devices_provider.dart';
 import 'package:localsend_app/provider/network/send_provider.dart';
-import 'package:localsend_app/provider/network/server/controller/receive_controller.dart';
 import 'package:localsend_app/provider/network/server/server_provider.dart';
-import 'package:localsend_app/provider/network/server/server_utils.dart';
 import 'package:localsend_app/provider/next_receive_folder_provider.dart';
 import 'package:localsend_app/provider/persistence_provider.dart';
 import 'package:localsend_app/provider/receive_history_provider.dart';
@@ -55,15 +59,16 @@ import 'package:localsend_app/provider/selection/selected_sending_files_provider
 import 'package:localsend_app/provider/settings_provider.dart';
 import 'package:localsend_app/provider/tv_provider.dart';
 import 'package:localsend_app/util/i18n.dart';
-import 'package:localsend_app/util/native/cache_helper.dart';
 import 'package:localsend_app/util/native/channel/android_channel.dart';
 import 'package:localsend_app/util/native/cross_file_converters.dart';
 import 'package:localsend_app/util/native/directories.dart';
-import 'package:localsend_app/util/native/file_picker.dart';
 import 'package:localsend_app/util/native/open_folder.dart';
 import 'package:localsend_app/util/native/platform_check.dart';
+import 'package:localsend_app/util/ui/file_picker.dart';
 import 'package:localsend_app/util/ui/plugin_material.dart';
+import 'package:localsend_app/util/ui/transfer_feedback.dart';
 import 'package:localsend_app/widget/animations/kaze_motion.dart';
+import 'package:localsend_app/widget/animations/kaze_page_transition.dart';
 import 'package:localsend_app/widget/dialogs/address_input_dialog.dart';
 import 'package:localsend_app/widget/dialogs/favorite_dialog.dart';
 import 'package:localsend_app/widget/dialogs/favorite_edit_dialog.dart';
@@ -90,7 +95,6 @@ import 'package:mockito/mockito.dart';
 import 'package:refena_flutter/addons.dart';
 import 'package:refena_flutter/refena_flutter.dart';
 import 'package:routerino/routerino.dart';
-import 'package:share_handler/share_handler.dart';
 import 'package:system_date_time_format/system_date_time_format.dart';
 
 import '../mocks.mocks.dart';
@@ -99,10 +103,11 @@ const _timestamp = '2021-01-01T00:00:00.123Z';
 const _document = {'uri': 'content://media/1', 'name': 'photo.jpg', 'size': 2048, 'lastModified': _timestamp};
 
 Future<RefenaContainer> _mountPages(WidgetTester tester) async {
-  final ref = RefenaContainer();
+  final ref = RefenaContainer(overrides: [transferPresentationProvider.overrideWithBuilder((ref) => RouterTransferPresentation(ref))]);
   await tester.pumpWidget(
     MaterialApp(
       navigatorKey: ref.read(navigationProvider).key,
+      builder: (context, child) => withKazeSnackBars(context, child!),
       home: const Scaffold(),
     ),
   );
@@ -154,13 +159,15 @@ class _SettingsService extends SettingsService {
 }
 
 class _Ips extends LocalIpService {
-  _Ips(super.settings);
+  _Ips(super.settings, this.addresses);
+
+  final List<String> addresses;
 
   @override
   get initialAction => null;
 
   @override
-  NetworkState init() => const NetworkState(localIps: _ips, initialized: true);
+  NetworkState init() => NetworkState(localIps: addresses, initialized: true);
 }
 
 class _SettingsController extends SettingsTabController {
@@ -168,8 +175,7 @@ class _SettingsController extends SettingsTabController {
     : super(
         settingsService: ref.notifier(settingsProvider),
         serverNotifier: ref.notifier(serverProvider),
-        isolateController: _Isolates(),
-        localIpService: ref.notifier(localIpProvider),
+        restartServer: (onBound) => restartConfiguredServer(ref, onBound: onBound),
         initialDeviceInfo: DeviceInfoResult(deviceType: DeviceType.desktop, deviceModel: 'Desktop', androidSdkInt: null),
         supportsDynamicColors: false,
       );
@@ -190,7 +196,7 @@ ReceiveSessionState _incomingFile(SessionStatus status, {String id = 'receive'})
       file: _sampleFile,
       token: null,
       desiredName: _sampleFile.fileName,
-      path: status == SessionStatus.finished ? 'Downloads/report.pdf' : null,
+      path: status == SessionStatus.finished ? '/Downloads/report (2).pdf' : null,
       savedToGallery: false,
       errorMessage: null,
     ),
@@ -205,6 +211,17 @@ ReceiveSessionState _incomingFile(SessionStatus status, {String id = 'receive'})
 
 class _Server extends ServerService {
   Duration prepareTime = const Duration(milliseconds: 100);
+  late final WebDownloadOwner requests = ServerSessionStateOwner(readState: () => state, writeState: (next) => state = next);
+
+  void requestDownload() {
+    requests.addWebRequest(const WebDownloadSession(sessionId: 'web', pending: true, ip: '192.0.2.42', deviceInfo: 'Safari (macOS)'));
+  }
+
+  @override
+  void acceptWebDownloadRequest(String sessionId) => requests.acceptWebRequest(sessionId);
+
+  @override
+  void declineWebDownloadRequest(String sessionId) => requests.declineWebRequest(sessionId);
 
   void show(ReceiveSessionState session) => state = state!.copyWith(session: session);
 
@@ -236,7 +253,7 @@ class _Server extends ServerService {
   Future<ServerState?> restartServerFromSettings() async => state = init();
 }
 
-class _Isolates extends Fake implements IsolateController {}
+class _Discovery extends Fake implements DiscoveryTransport {}
 
 class _SyncState extends Fake implements SyncState {}
 
@@ -281,7 +298,6 @@ class _PhoneSender extends SendNotifier {
         startTime: null,
         endTime: null,
         sendingTasks: null,
-        errorMessage: null,
       ),
     };
     onSessionCreated?.call(id);
@@ -292,17 +308,27 @@ class _PhoneSender extends SendNotifier {
     }
   }
 
-  void respond(String id, SessionStatus status) {
-    state = {...state, id: state[id]!.copyWith(status: status)};
+  void respond(String id, SessionStatus status, {TransferIssue? issue, String? fileFailure}) {
+    final session = state[id]!;
+    state = {
+      ...state,
+      id: session.copyWith(
+        status: status,
+        issue: issue,
+        files: fileFailure == null ? session.files : session.files.map((k, f) => MapEntry(k, f.copyWith(errorMessage: fileFailure))),
+      ),
+    };
     if (status != SessionStatus.sending) results[id]!.complete();
   }
 }
 
 class _Nearby extends NearbyDevicesService {
-  _Nearby(FavoritesService favorites) : super(isolateController: _Isolates(), favoriteService: favorites, discoveryLogs: DiscoveryLogger());
+  _Nearby(FavoritesService favorites, this.peers) : super(discovery: _Discovery(), favoriteService: favorites, discoveryLogs: DiscoveryLogger());
+
+  final List<Device> peers;
 
   @override
-  NearbyDevicesState init() => super.init().copyWith(devices: {'peer': _peer});
+  NearbyDevicesState init() => super.init().copyWith(devices: {for (final peer in peers) peer.fingerprint: peer});
 }
 
 SendTabVm _viewModel(
@@ -334,6 +360,7 @@ Widget workspaceFixture(
   bool liveSelection = false,
   TransferStartup startup = TransferStartup.ready,
   bool openingShare = false,
+  List<String> localIps = _ips,
   List<Device>? peers,
   StateProvider<List<Device>>? changingPeers,
   SendNotifier? sender,
@@ -348,7 +375,7 @@ Widget workspaceFixture(
   when(persistence.isSaveToHistory()).thenReturn(true);
   return RefenaScope(
     overrides: [
-      globalReduxProvider.overrideWithGlobalReducer(reducer: {ClearCacheAction: null}),
+      transferPresentationProvider.overrideWithBuilder((ref) => RouterTransferPresentation(ref)),
       parentIsolateProvider.overrideWithNotifier((_) => IsolateController(initialState: ParentIsolateState.initial(_SyncState()))),
       persistenceProvider.overrideWithValue(persistence),
       tvProvider.overrideWithValue(false),
@@ -358,9 +385,9 @@ Widget workspaceFixture(
       if (sender != null) sendProvider.overrideWithNotifier((_) => sender),
       serverProvider.overrideWithNotifier((_) => startup == TransferStartup.ready ? _Server() : ServerService()),
       settingsProvider.overrideWithNotifier((_) => _SettingsService(persistence, destination)),
-      localIpProvider.overrideWithNotifier((ref) => _Ips(ref.notifier(settingsProvider))),
+      localIpProvider.overrideWithNotifier((ref) => _Ips(ref.notifier(settingsProvider), localIps)),
       settingsTabControllerProvider.overrideWithNotifier((ref) => _SettingsController(ref)),
-      nearbyDevicesProvider.overrideWithNotifier((ref) => _Nearby(ref.notifier(favoritesProvider))),
+      nearbyDevicesProvider.overrideWithNotifier((ref) => _Nearby(ref.notifier(favoritesProvider), peers ?? [_peer])),
       sendTabVmProvider.overrideWithBuilder(
         (ref) => _viewModel(
           liveSelection ? ref.watch(selectedSendingFilesProvider) : files,
@@ -374,7 +401,7 @@ Widget workspaceFixture(
     child: TranslationProvider(
       child: MaterialApp(
         scrollBehavior: const KazeScrollBehavior(),
-        builder: (context, child) => KazeMotionScope(enabled: animations, child: withPluginMaterial(child!)),
+        builder: (context, child) => KazeMotionScope(enabled: animations, child: withKazeSnackBars(context, withPluginMaterial(child!))),
         theme: getTheme(ColorMode.localsend, Colors.blue, brightness, null, isTv: false).copyWith(platform: platform),
         home: Builder(
           builder: (context) => MediaQuery(
@@ -497,7 +524,7 @@ void main() {
     tester.view.devicePixelRatio = 1;
     tester.view.physicalSize = const Size(390, 844);
     addTearDown(tester.view.reset);
-    await tester.pumpWidget(workspaceFixture(defaultTargetPlatform, []));
+    await tester.pumpWidget(workspaceFixture(defaultTargetPlatform, [], localIps: [_ips.first]));
     await tester.pumpAndSettle();
     final context = tester.element(find.byType(TransferWorkspace));
     final open = WebSharePage.open(context, []);
@@ -510,13 +537,26 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text(t.dialogs.qr.title), findsOneWidget);
     expect(find.byTooltip(t.dialogs.zoom.title), findsNothing);
+    final server = context.ref.notifier(serverProvider) as _Server;
+    server.requestDownload();
+    await tester.pumpAndSettle();
     tester.view.physicalSize = const Size(844, 390);
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
-    await tester.binding.handlePopRoute();
+    await tester.tap(find.text(t.webSharePage.pendingRequests(n: 1)).hitTestable());
     await tester.pumpAndSettle();
     expect(find.byTooltip(t.dialogs.zoom.title), findsNothing);
+    expect(find.text(t.general.accept).hitTestable(), findsOneWidget);
     tester.view.physicalSize = const Size(390, 844);
+    await tester.pumpAndSettle();
+    final links = find.ancestor(of: address, matching: find.byType(Card)).first;
+    final requests = find.text(t.webSharePage.pendingRequests(n: 1));
+    expect(tester.getTopLeft(requests).dy - tester.getBottomLeft(links).dy, closeTo(16, 1));
+    await tester.tap(find.text(t.general.accept));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('192.0.2.42 · ${t.general.accepted}'), findsOneWidget);
+    expect(find.text(t.general.decline), findsNothing);
+    await tester.tap(find.byTooltip(t.general.settings).last);
     await tester.pumpAndSettle();
     await tester.tap(find.text(t.webSharePage.encryption));
     await tester.pump();
@@ -524,8 +564,10 @@ void main() {
     expect(find.byType(LoadingIndicator), findsNothing);
     await tester.pumpAndSettle();
     expect(find.text('https://${_ips.first}:$defaultPort'), findsOneWidget);
-    await tester.binding.handlePopRoute();
+    await tester.tapAt(const Offset(12, 24));
     await tester.pumpAndSettle();
+    expect(find.byType(WebSharePage), findsNothing);
+    expect(context.read(serverProvider)?.web, isNull);
     await open;
   }, variant: phones);
 
@@ -693,6 +735,7 @@ void main() {
       progress.setStatus(sessionId: 'receive', fileId: _sampleFile.id, status: FileStatus.finished);
       server.show(_incomingFile(SessionStatus.finished));
       await tester.pumpAndSettle();
+      expect(find.text('report (2)'), findsOneWidget);
       expect(find.text(t.progressPage.titleReceiving), findsNothing);
       expect(find.text(t.progressPage.received), findsOneWidget);
       expect(find.text('my draft'), findsNothing);
@@ -714,6 +757,7 @@ void main() {
     when(persistence.isSaveToHistory()).thenReturn(true);
     final ref = RefenaContainer(
       overrides: [
+        transferPresentationProvider.overrideWithBuilder((ref) => RouterTransferPresentation(ref)),
         persistenceProvider.overrideWithValue(persistence),
         settingsProvider.overrideWithNotifier((_) => _SettingsService(persistence, null)),
         tvProvider.overrideWithValue(false),
@@ -723,12 +767,11 @@ void main() {
     await tester.pumpWidget(MaterialApp(navigatorKey: Routerino.navigatorKey, home: const Scaffold()));
     await ref.notifier(settingsProvider).setQuickSaveMode(QuickSaveMode.on);
     ServerState? state;
-    final receiver = ReceiveController(
-      ServerUtils(
-        refFunc: () => ref,
-        getState: () => state!,
-        getStateOrNull: () => state,
-        setState: (change) => state = change(state),
+    final receiver = bindIncomingReceiveWorkflow(
+      ref,
+      owner: ServerSessionStateOwner(
+        readState: () => state,
+        writeState: (next) => state = next,
       ),
     );
     for (final id in ['one', 'two']) {
@@ -988,6 +1031,50 @@ void main() {
     expect(ref.read(selectedSendingFilesProvider), isEmpty);
   });
 
+  testWidgets('connection and unknown file failures never render transport diagnostics', (tester) async {
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final desktop = defaultTargetPlatform == TargetPlatform.windows;
+    tester.view.physicalSize = desktop ? const Size(1000, 680) : const Size(390, 730);
+    final sender = _PhoneSender();
+    await tester.pumpWidget(workspaceFixture(defaultTargetPlatform, [], liveSelection: true, sender: sender));
+    await tester.pumpAndSettle();
+    final ref = tester.element(find.byType(TransferWorkspace)).ref;
+    const message = 'notes\nhttps://example.com/details';
+    ref.redux(selectedSendingFilesProvider).dispatch(AddMessageAction(message: message));
+    final files = ref.read(selectedSendingFilesProvider);
+    for (final problem in [TransferIssue.unreachable, null]) {
+      final sending = sender.startSession(target: _peer, files: files, background: true);
+      await tester.pumpAndSettle();
+      expect(find.text('notes https://example.com/details'), findsOneWidget);
+      expect(find.text(files.single.name), findsNothing);
+      const diagnostic = 'StateError: raw platform payload (os error 111)';
+      ref.notifier(fileTransferProvider).setStatus(sessionId: 'peer', fileId: '0', status: FileStatus.failed);
+      sender.respond('peer', SessionStatus.finishedWithErrors, issue: problem, fileFailure: problem == null ? diagnostic : null);
+      await sending;
+      await tester.pumpAndSettle();
+      expect(find.textContaining(t.failures.notSent), findsOneWidget);
+      expect(find.textContaining('os error'), findsNothing);
+      if (problem != null) {
+        expect(find.text(t.failures.unreachable), findsOneWidget);
+        expect(find.text(t.failures.unreachableHint), findsOneWidget);
+      } else {
+        final detail = find.byTooltip(t.failures.send);
+        await tester.ensureVisible(detail);
+        await tester.tap(detail);
+        await tester.pumpAndSettle();
+        expect(find.descendant(of: find.byType(AlertDialog), matching: find.text(t.failures.sendHint)), findsOneWidget);
+        expect(find.textContaining('raw platform'), findsNothing);
+        await tester.tap(find.text(t.general.close));
+        await tester.pumpAndSettle();
+      }
+      await tester.tap(find.text(t.general.done));
+      await tester.pumpAndSettle();
+      expect(ref.read(selectedSendingFilesProvider), same(files));
+      expect(tester.takeException(), isNull);
+    }
+  }, variant: TargetPlatformVariant({TargetPlatform.windows, TargetPlatform.android}));
+
   testWidgets('one desktop action sends each batch to all checked peers and keeps a failed draft', (tester) async {
     tester.view.devicePixelRatio = 1;
     tester.view.physicalSize = const Size(1000, 680);
@@ -1015,7 +1102,7 @@ void main() {
       expect(send, findsNothing);
       expect(find.byType(PendingFileList), findsNothing);
       expect(find.byType(TransferSummary), findsNWidgets(2));
-      expect(find.byType(TransferFileName), findsNWidgets(2));
+      expect(find.text(result.name), findsNWidgets(2));
       sender.respond('peer', SessionStatus.sending);
       ref.notifier(fileTransferProvider)
         ..setStatus(sessionId: 'peer', fileId: '0', status: FileStatus.sending)
@@ -1030,12 +1117,17 @@ void main() {
       await tester.pump();
       expect(ref.read(selectedSendingFilesProvider), isNotEmpty);
       expect(find.byType(PendingFileList), findsNothing);
-      expect(find.byType(TransferFileName), findsOneWidget);
+      expect(find.text(result.name), findsOneWidget);
+      if (result == SessionStatus.declined) {
+        ref.notifier(fileTransferProvider).setStatus(sessionId: 'tablet', fileId: '0', status: FileStatus.skipped);
+      }
       sender.respond('tablet', result);
       await tester.pumpAndSettle();
       expect(ref.read(selectedSendingFilesProvider).isEmpty, result == SessionStatus.finished);
       expect(find.byType(PendingFileList), findsNothing);
       if (result == SessionStatus.declined) {
+        final summary = find.byKey(const ValueKey('transfer-summary-device-tablet'));
+        expect(find.descendant(of: summary, matching: find.text(t.progressPage.fileCount(n: 1))), findsOneWidget);
         await tester.tap(find.text(t.general.done));
         await tester.pumpAndSettle();
         expect(find.text(result.name), findsOneWidget);
@@ -1503,6 +1595,17 @@ void main() {
     await tester.tap(find.text(labels.earlier));
     await tester.pumpAndSettle();
     final ref = tester.element(find.text('test-2.pdf')).ref;
+    if (platform == TargetPlatform.android) {
+      await tester.tap(find.byWidgetPredicate((w) => w is PopupMenuButton).last);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(labels.entryActions.info));
+      await tester.pumpAndSettle();
+      expect(find.text(t.dialogs.fileInfo.title), findsOneWidget);
+      expect(find.text(t.settingsTab.receive.downloads), findsOneWidget);
+      expect(find.textContaining('content://'), findsNothing);
+      await tester.tap(find.text(t.general.close));
+      await tester.pumpAndSettle();
+    }
     for (final i in [2, 3]) {
       await tester.tap(find.text('test-$i.pdf'));
       await tester.pumpAndSettle();
@@ -1575,7 +1678,7 @@ void main() {
     await prepareHistory(tester);
     await tester.pumpWidget(SDTFScope(child: workspaceFixture(TargetPlatform.windows, [], liveSelection: true)));
     final context = tester.element(find.byType(TransferWorkspace));
-    Future<void> receive(String session, String name) async {
+    Future<void> receive(String session, String name, {String? savedAs}) async {
       await context
           .redux(receiveHistoryProvider)
           .dispatchAsync(
@@ -1584,7 +1687,7 @@ void main() {
               entryId: name,
               fileName: name,
               fileType: FileType.other,
-              path: 'C:/Test/Kaze/$name',
+              path: 'C:\\Test\\Kaze\\${savedAs ?? name}',
               savedToGallery: false,
               isMessage: false,
               fileSize: 120,
@@ -1603,18 +1706,19 @@ void main() {
     expect(find.text('https://example.com/notes'), findsOneWidget);
     expect(find.text(t.sendTab.currentBatch), findsNothing);
     await receive('next', 'one.pdf');
-    await receive('next', 'two.pdf');
+    await receive('next', 'two.pdf', savedAs: 'two (2).pdf');
     expect(find.text('https://example.com/notes'), findsOneWidget);
     expect(find.text(t.sendTab.currentBatch), findsNothing);
     expect(find.text('one.pdf'), findsNothing);
-    expect(find.text('two.pdf'), findsNothing);
+    expect(find.text('two (2).pdf'), findsNothing);
     selection.dispatch(ClearSelectionAction());
     await tester.pumpAndSettle();
     expect(find.text(t.sendTab.currentBatch), findsOneWidget);
     expect(find.text('old.pdf'), findsNothing);
     expect(find.text('one.pdf'), findsOneWidget);
-    expect(find.text('two.pdf'), findsOneWidget);
-    for (final name in ['one.pdf', 'two.pdf']) {
+    expect(find.text('two.pdf'), findsNothing);
+    expect(find.text('two (2).pdf'), findsOneWidget);
+    for (final name in ['one.pdf', 'two (2).pdf']) {
       final row = find.ancestor(of: find.text(name), matching: find.byType(ListTile)).first;
       final action = find.descendant(of: row, matching: find.byTooltip(t.receiveHistoryPage.entryActions.showInFolder));
       final bounds = tester.getRect(row);
@@ -1631,12 +1735,12 @@ void main() {
     expect(find.byTooltip(t.receiveHistoryPage.deleteHistory), findsOneWidget);
     expect(find.text('old.pdf'), findsNothing);
     expect(find.text('one.pdf'), findsNothing);
-    expect(find.text('two.pdf'), findsNothing);
+    expect(find.text('two (2).pdf'), findsNothing);
     await tester.tap(find.textContaining(t.progressPage.fileCount(n: 2)));
     await tester.pumpAndSettle();
     expect(find.text('old.pdf'), findsNothing);
     expect(find.text('one.pdf'), findsOneWidget);
-    expect(find.text('two.pdf'), findsOneWidget);
+    expect(find.text('two (2).pdf'), findsOneWidget);
 
     expect(find.byType(WorkspaceRail), findsOneWidget);
     expect(find.byTooltip(t.receiveHistoryPage.deleteHistory), findsNothing);
@@ -1826,7 +1930,8 @@ void main() {
         final corners = firstRow.borderRadius.resolve(TextDirection.ltr);
         expect(corners.topLeft, const Radius.circular(16));
         expect(corners.bottomLeft, const Radius.circular(4));
-        expect(find.text(path), findsOneWidget);
+        final folderLabel = find.text(desktop ? r'D:\Photos\Projects\Graduation\2026\Field Work\Original Photos\Camera' : path);
+        expect(folderLabel, findsOneWidget);
         final themeRow = find.byType(SettingsChoice<ThemeMode>);
         final themeButton = find.descendant(of: themeRow, matching: find.bySubtype<TextButton>());
         await tester.tap(find.text(t.settingsTab.general.brightness));
@@ -1866,10 +1971,10 @@ void main() {
         await tester.pumpAndSettle();
         expect(search, findsNothing);
         expect(find.byType(desktop ? nav.NavigationRail : SliverAppBar), findsOneWidget);
-        await tester.ensureVisible(find.text(path));
+        await tester.ensureVisible(folderLabel);
         await tester.pumpAndSettle();
         expect(find.byTooltip(t.general.reset), findsOneWidget);
-        expect(Scrollable.of(tester.element(find.text(path))).position.pixels, greaterThan(0));
+        expect(Scrollable.of(tester.element(folderLabel)).position.pixels, greaterThan(0));
         final switches = find.byType(Switch);
         expect(tester.getCenter(switches.first).dx, tester.getCenter(switches.last).dx);
         if (desktop) {
@@ -1888,12 +1993,38 @@ void main() {
         expect(find.byType(Dialog), desktop ? findsOneWidget : findsNothing);
         expect(find.byTooltip(t.general.copy), findsNWidgets(2));
         expect(find.byTooltip(t.dialogs.qr.title), findsNWidgets(2));
-        expect(find.byType(Switch), findsNWidgets(3));
+        expect(find.text(t.webSharePage.noRequests), findsNothing);
+        expect(find.text(t.webSharePage.encryption), findsNothing);
+        if (desktop) expect(tester.getSize(find.byType(WebSharePage)).height, lessThan(380));
+        final host = context.ref.notifier(serverProvider) as _Server;
+        host.requestDownload();
+        await tester.pumpAndSettle();
+        expect(find.text(t.general.accept).hitTestable(), findsOneWidget);
+        host.requests.addWebRequest(const WebDownloadSession(sessionId: 'other', pending: true, ip: '192.0.2.43', deviceInfo: 'Chrome (Android)'));
+        await tester.pumpAndSettle();
+        expect(find.text(t.webSharePage.pendingRequests(n: 2)), findsOneWidget);
+        await tester.tap(find.text(t.general.accept).first);
+        await tester.pumpAndSettle();
+        expect(find.text('192.0.2.43'), findsOneWidget);
+        expect(find.text(t.webSharePage.pendingRequests(n: 1)), findsOneWidget);
+        await tester.tap(find.text(t.general.decline));
+        await tester.pumpAndSettle();
+        expect(find.text('192.0.2.43'), findsNothing);
+        expect(find.textContaining('192.0.2.42 · ${t.general.accepted}'), findsOneWidget);
+        await tester.tap(find.byTooltip(t.general.settings).last);
+        await tester.pumpAndSettle();
+        expect(find.byType(CheckboxMenuButton), findsNWidgets(3));
         await tester.tap(find.text(t.webSharePage.encryption));
         await tester.pumpAndSettle();
         expect(find.text('https://${_ips.first}:$defaultPort'), findsOneWidget);
-        await tester.tap(desktop ? find.byTooltip(t.general.close) : find.byType(BackButton));
+        if (desktop) {
+          await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+        } else {
+          await tester.tap(find.byType(BackButton));
+        }
         await tester.pumpAndSettle();
+        expect(find.byType(WebSharePage), findsNothing);
+        expect(context.read(serverProvider)?.web, isNull);
         await open;
         expect(find.byType(TransferWorkspace), findsOneWidget);
         expect(context.read(serverProvider)?.web, isNull);
@@ -1956,38 +2087,77 @@ void main() {
     expect(filters, ['audio/*', '*/*']);
   });
 
-  testWidgets('the desktop workspace keeps its one-shot folder visible after feedback expires', (tester) async {
+  testWidgets('a one-shot destination stays in settings without shifting the transfer workspace', (tester) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(1180, 800);
+    addTearDown(tester.view.reset);
     await tester.pumpWidget(workspaceFixture(TargetPlatform.windows, [], liveSelection: true));
     await tester.pumpAndSettle();
     final ref = tester.element(find.byType(TransferWorkspace)).ref;
     final original = ref.read(settingsProvider).destination;
+    final header = find.text(t.sendTab.chooseContent);
+    final before = tester.getTopLeft(header);
     await tester.runAsync(() => ref.global.dispatchAsync(HandleAppStartArgumentsAction(args: [receiveHereFlag, Directory.current.path])));
     await tester.pumpAndSettle();
-
-    final row = find.byKey(const ValueKey('next-receive-folder'));
-    expect(row, findsOneWidget);
     final chosen = ref.read(nextReceiveFolderProvider);
     expect(chosen, isNotNull);
-    expect(find.descendant(of: row, matching: find.text(chosen!)), findsOneWidget);
-    expect(ref.read(settingsProvider).destination, original);
-    await tester.pump(const Duration(seconds: 6));
+    expect(tester.getTopLeft(header), before);
+    expect(find.text(t.sendTab.nextBatch), findsNothing);
+    final status = find.ancestor(of: find.text(t.sendTab.ready), matching: find.bySubtype<TextButton>());
+    expect(find.descendant(of: status, matching: find.byIcon(Symbols.folder_open_rounded)), findsOneWidget);
+    await tester.tap(status);
     await tester.pumpAndSettle();
-    expect(row, findsOneWidget);
-    await tester.tap(find.descendant(of: row, matching: find.byTooltip(t.general.cancel)));
+    expect(find.text(destinationLabel(chosen!.path!)), findsOneWidget);
+    await tester.tap(find.text(t.sendTab.restoreFolder));
+    await tester.pumpAndSettle();
+    expect(ref.read(nextReceiveFolderProvider), isNull);
+    expect(find.text(t.sendTab.nextBatch), findsNothing);
+    expect(find.descendant(of: status, matching: find.byIcon(Symbols.wifi_rounded)), findsOneWidget);
+    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+    await tester.pumpAndSettle();
+    await tester.runAsync(() => ref.global.dispatchAsync(HandleAppStartArgumentsAction(args: [receiveHereFlag, Directory.current.path])));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(t.settingsTab.title));
+    await tester.pumpAndSettle();
+    final row = find.ancestor(of: find.text(t.sendTab.nextBatch), matching: find.byType(SettingsRow));
+    await tester.ensureVisible(row);
+    await tester.pumpAndSettle();
+    expect(find.descendant(of: row, matching: find.text(destinationLabel(chosen.path!))), findsOneWidget);
+    await tester.tap(find.descendant(of: row, matching: find.byTooltip(t.sendTab.restoreFolder)));
     await tester.pumpAndSettle();
     expect(row, findsNothing);
     expect(ref.read(nextReceiveFolderProvider), isNull);
     expect(ref.read(settingsProvider).destination, original);
-  });
+  }, variant: const TargetPlatformVariant({TargetPlatform.windows}));
 
   testWidgets('Explorer receive-here never adds the folder to the send queue', (tester) async {
     final ref = await _mountPages(tester);
     await tester.runAsync(() => ref.global.dispatchAsync(HandleAppStartArgumentsAction(args: [receiveHereFlag, Directory.current.path])));
     await tester.pumpAndSettle();
     expect(ref.read(homePageControllerProvider).currentTab, HomeTab.send);
-    expect(ref.read(nextReceiveFolderProvider), Directory.current.path.replaceAll('\\', '/'));
+    expect(ref.read(nextReceiveFolderProvider)?.path, Directory.current.path.replaceAll('\\', '/'));
     expect(ref.read(selectedSendingFilesProvider), isEmpty);
-    expect(tester.widget<SnackBar>(find.byType(SnackBar)).behavior, SnackBarBehavior.floating);
+    final notice = find.byType(SnackBar);
+    final bar = tester.widget<SnackBar>(notice);
+    expect(SnackBarTheme.of(tester.element(notice)).behavior, SnackBarBehavior.floating);
+    expect(bar.persist, isFalse);
+    final description = bar.content as Text;
+    expect(description.data, isNot(contains('\n')));
+    expect(description.maxLines, 1);
+    expect(description.overflow, TextOverflow.ellipsis);
+    final surface = find.descendant(of: notice, matching: find.byType(Material)).first;
+    expect(tester.getSize(surface).width, 480);
+    expect(tester.getCenter(surface).dx, tester.getCenter(find.byType(Scaffold)).dx);
+    expect(find.textContaining(Directory.current.uri.pathSegments.where((s) => s.isNotEmpty).last), findsOneWidget);
+    await tester.pump(const Duration(seconds: 6));
+    await tester.pumpAndSettle();
+    expect(notice, findsNothing);
+    expect(ref.read(nextReceiveFolderProvider), isNotNull);
+    await tester.runAsync(() => ref.global.dispatchAsync(HandleAppStartArgumentsAction(args: [receiveHereFlag, Directory.current.path])));
+    await tester.pumpAndSettle();
+    await tester.tap(find.descendant(of: notice, matching: find.text(t.sendTab.mobile.undo)));
+    await tester.pumpAndSettle();
+    expect(ref.read(nextReceiveFolderProvider), isNull);
     await ref.global.dispatchAsync(HandleAppStartArgumentsAction(args: [receiveHereFlag, 'folder1', 'folder2']));
     await tester.pump();
     expect(find.text(t.sendTab.invalidFolder), findsOneWidget);
@@ -2671,7 +2841,7 @@ void main() {
     await tester.tap(find.descendant(of: find.byKey(const ValueKey('devices-surface')), matching: find.byType(Checkbox)));
     await tester.pumpAndSettle();
     if (platform == TargetPlatform.iOS) {
-      await ref.global.dispatchAsync(HandleIosShareAction(SharedMedia(content: 'shared text')));
+      await ref.global.dispatchAsync(HandleIosShareAction(IosSharePayload(content: 'shared text', attachmentPaths: const [])));
     } else {
       await ref.global.dispatchAsync(HandleAndroidShareAction(AndroidShare.fromMap({'text': 'shared text', 'files': [], 'skipped': 0})));
     }
@@ -2730,7 +2900,7 @@ void main() {
     expect(tester.takeException(), isNull);
     await tester.binding.handlePopRoute();
     await tester.pumpAndSettle();
-    final logError = find.text(t.general.error);
+    final logError = find.text(t.failures.logs);
     await tester.ensureVisible(logError);
     expect(logError, findsOneWidget);
     expect(find.text(t.deviceDetailsPage.logs.empty), findsNothing, reason: 'unavailable discovery is a failed read, not an empty log');
@@ -2844,6 +3014,16 @@ void main() {
     );
     await tester.pumpAndSettle();
     final ref = tester.element(find.byType(TransferWorkspace)).ref;
+    // The two-pane tablet shows the device list before the user selects content.
+    tester.view.physicalSize = const Size(1138, 640);
+    ref.notifier(peers).setState((_) => [_peer]);
+    await tester.pumpAndSettle();
+    final check = find.descendant(of: find.byKey(const ValueKey('devices-surface')), matching: find.byType(Checkbox));
+    expect(tester.widget<Checkbox>(check).value, isTrue);
+    expect(sent, isEmpty);
+    ref.notifier(peers).setState((_) => []);
+    await tester.pumpAndSettle();
+    tester.view.physicalSize = const Size(390, 844);
     ref.redux(selectedSendingFilesProvider).dispatch(AddMessageAction(message: 'memory fixture'));
     await tester.pumpAndSettle();
     expect(find.widgetWithText(FilledButton, t.sendTab.chooseDevice), findsOneWidget);
@@ -2864,9 +3044,13 @@ void main() {
     expect(sent, isEmpty);
     await tester.tap(find.text(livePeer.alias));
     await tester.pumpAndSettle();
-    await tester.tap(send);
+    // A manual choice still follows the authenticated device across a network change.
+    final moved = livePeer.copyWith(ip: '192.168.2.20', alias: 'Studio');
+    ref.notifier(peers).setState((_) => [moved]);
     await tester.pumpAndSettle();
-    expect(sent.single.ip, '192.168.1.11');
+    await tester.tap(find.widgetWithText(FilledButton, t.sendTab.sendTo(device: moved.alias)));
+    await tester.pumpAndSettle();
+    expect(sent.single, same(moved));
   });
 
   testWidgets('mobile external share uses the same remembered device without sending automatically', (tester) async {
@@ -2874,7 +3058,8 @@ void main() {
     tester.view.physicalSize = const Size(390, 844);
     addTearDown(tester.view.reset);
     final sender = _PhoneSender();
-    await tester.pumpWidget(workspaceFixture(TargetPlatform.android, [], sender: sender, rememberedRecipients: ['peer']));
+    final peers = StateProvider<List<Device>>((_) => [_peer]);
+    await tester.pumpWidget(workspaceFixture(TargetPlatform.android, [], sender: sender, changingPeers: peers, rememberedRecipients: ['peer']));
     await tester.pumpAndSettle();
     final ref = tester.element(find.byType(TransferWorkspace)).ref;
     await ref.global.dispatchAsync(HandleAndroidShareAction(AndroidShare.fromMap({'text': 'share fixture', 'files': [], 'skipped': 0})));
@@ -2885,6 +3070,13 @@ void main() {
     await tester.tap(find.text(_peer.alias));
     await tester.pumpAndSettle();
     expect(find.widgetWithText(FilledButton, t.sendTab.chooseDevice), findsOneWidget);
+    expect(sender.batches, isEmpty);
+    await tester.tap(find.text(_peer.alias));
+    await tester.pumpAndSettle();
+    ref.notifier(peers).setState((_) => [_peer.copyWith(https: false)]);
+    await tester.pumpAndSettle();
+    final choose = find.widgetWithText(FilledButton, t.sendTab.chooseDevice);
+    expect(tester.widget<FilledButton>(choose).onPressed, isNull);
     expect(sender.batches, isEmpty);
   });
 
@@ -2906,8 +3098,18 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.textContaining('unsent message'), findsOneWidget);
     expect(find.text(t.sendTab.sendTo(device: _peer.alias)), findsOneWidget);
+    tester.view.physicalSize = const Size(844, 390);
+    await tester.pumpAndSettle();
     await tester.binding.handlePopRoute();
     await tester.pumpAndSettle();
+    final undoBar = find.descendant(of: find.byType(SnackBar), matching: find.byType(Material)).first;
+    expect(tester.getSize(undoBar).width, 480);
+    expect(tester.getCenter(undoBar).dx, 422);
+    tester.view.physicalSize = const Size(390, 844);
+    await tester.pumpAndSettle();
+    expect(tester.getSize(undoBar).width, 358);
+    expect(tester.getCenter(undoBar).dx, 195);
+    expect(tester.takeException(), isNull);
     ref.redux(selectedSendingFilesProvider).dispatch(AddMessageAction(message: 'new draft'));
     await tester.pumpAndSettle();
     await tester.tap(find.text(t.sendTab.mobile.undo));
@@ -3032,7 +3234,7 @@ void main() {
     ref.redux(selectedSendingFilesProvider).dispatch(AddMessageAction(message: 'private draft'));
     for (final text in ['one', 'two']) {
       if (platform == TargetPlatform.iOS) {
-        await ref.global.dispatchAsync(HandleIosShareAction(SharedMedia(content: text)));
+        await ref.global.dispatchAsync(HandleIosShareAction(IosSharePayload(content: text, attachmentPaths: const [])));
       } else {
         await ref.global.dispatchAsync(HandleAndroidShareAction(AndroidShare.fromMap({'text': text, 'files': [], 'skipped': 0})));
       }

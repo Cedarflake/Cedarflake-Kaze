@@ -4,21 +4,21 @@ import 'package:localsend_app/gen/strings.g.dart';
 import 'package:localsend_app/model/cross_file.dart';
 import 'package:localsend_app/model/recipient_selection.dart';
 import 'package:localsend_app/model/send_mode.dart';
-import 'package:localsend_app/pages/home_page.dart';
-import 'package:localsend_app/pages/home_page_controller.dart';
+import 'package:localsend_app/model/workspace/home_tab.dart';
 import 'package:localsend_app/pages/tabs/mobile_transfer.dart';
 import 'package:localsend_app/pages/tabs/send_tab_vm.dart';
 import 'package:localsend_app/pages/tabs/transfer_device_pane.dart';
 import 'package:localsend_app/provider/network/send_provider.dart';
-import 'package:localsend_app/provider/next_receive_folder_provider.dart';
 import 'package:localsend_app/provider/receive_history_provider.dart';
 import 'package:localsend_app/provider/selection/desktop_recipient_provider.dart';
 import 'package:localsend_app/provider/selection/selected_sending_files_provider.dart';
+import 'package:localsend_app/provider/workspace_provider.dart';
 import 'package:localsend_app/util/file_type_ext.dart';
 import 'package:localsend_app/util/message_preview.dart';
-import 'package:localsend_app/util/native/file_picker.dart';
 import 'package:localsend_app/util/native/open_folder.dart';
 import 'package:localsend_app/util/native/platform_check.dart';
+import 'package:localsend_app/util/ui/file_picker.dart';
+import 'package:localsend_app/util/ui/history_entry_presentation.dart';
 import 'package:localsend_app/widget/animations/kaze_motion.dart';
 import 'package:localsend_app/widget/dialogs/message_input_dialog.dart';
 import 'package:localsend_app/widget/dialogs/recipient_picker.dart';
@@ -56,7 +56,6 @@ class TransferWorkspace extends StatelessWidget {
     if (Theme.of(context).platform.isKazeMobile) {
       return MobileDevicesPage(vm: vm, scanButton: scanButton);
     }
-    final nextFolder = context.watch(nextReceiveFolderProvider);
     final selected = vm.selectedFiles.isNotEmpty;
     final receiving = workspaceReceiveSession(context);
     final sending = context.watch(sendProvider).values;
@@ -93,29 +92,6 @@ class TransferWorkspace extends StatelessWidget {
           padding: const EdgeInsets.fromLTRB(20, 12, 20, 20),
           sliver: SliverMainAxisGroup(
             slivers: [
-              if (nextFolder != null)
-                SliverToBoxAdapter(
-                  child: Padding(
-                    padding: const EdgeInsets.only(bottom: 12),
-                    child: Material(
-                      color: Theme.of(context).colorScheme.secondaryContainer,
-                      shape: transferTileShape,
-                      child: ListTile(
-                        key: const ValueKey('next-receive-folder'),
-                        contentPadding: const EdgeInsetsDirectional.fromSTEB(12, 0, 12, 0),
-                        titleAlignment: ListTileTitleAlignment.center,
-                        leading: const Icon(Symbols.folder_open_rounded),
-                        title: Text(t.sendTab.nextBatch),
-                        subtitle: Text(nextFolder),
-                        trailing: IconButton(
-                          tooltip: t.general.cancel,
-                          onPressed: () => context.notifier(nextReceiveFolderProvider).clear(),
-                          icon: const Icon(Symbols.close_rounded),
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
               if (receiving != null) TransferSection(key: ValueKey(receiving.sessionId), receive: receiving),
               for (final session in sending) TransferSection(key: ValueKey(session.sessionId), send: session),
               if (!busy) ...[
@@ -201,7 +177,7 @@ class PendingFileList extends StatelessWidget {
 
   String _name(CrossFile file) {
     final bytes = file.bytes;
-    if (file.fileType == FileType.text && bytes != null) return createMessageLabel(bytes).replaceAll('\n', ' ');
+    if (file.fileType == FileType.text && bytes != null) return createMessageLabel(bytes);
     return file.name;
   }
 
@@ -375,7 +351,7 @@ class _DesktopActivity extends StatelessWidget {
               contentPadding: const EdgeInsetsDirectional.fromSTEB(12, 0, 8, 0),
               titleAlignment: ListTileTitleAlignment.center,
               leading: Icon(entry.fileType.icon, color: theme.colorScheme.primary),
-              title: transferItemTitle(entry.fileName, style: theme.textTheme.bodyLarge, isMessage: entry.isMessage),
+              title: transferItemTitle(entry.itemName, style: theme.textTheme.bodyLarge, isMessage: entry.isMessage),
               subtitle: Text(
                 transferFileDetails(entry.fileName, '${entry.senderAlias} · ${entry.fileSize.asReadableFileSize}', isMessage: entry.isMessage),
                 maxLines: 1,

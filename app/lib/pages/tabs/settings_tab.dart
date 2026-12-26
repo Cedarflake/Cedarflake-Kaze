@@ -16,8 +16,8 @@ import 'package:localsend_app/util/alias_generator.dart';
 import 'package:localsend_app/util/native/device_info_helper.dart';
 import 'package:localsend_app/util/native/directories.dart';
 import 'package:localsend_app/util/native/macos_channel.dart';
-import 'package:localsend_app/util/native/pick_directory_path.dart';
 import 'package:localsend_app/util/native/platform_check.dart';
+import 'package:localsend_app/util/ui/directory_picker.dart';
 import 'package:localsend_app/widget/animations/kaze_motion.dart';
 import 'package:localsend_app/widget/dialogs/encryption_disabled_notice.dart';
 import 'package:localsend_app/widget/dialogs/pin_dialog.dart';
@@ -229,21 +229,21 @@ class _SettingsSections extends StatelessWidget {
                       ],
                     ),
                     onTap: () async {
-                      final directory = await pickDirectoryPath();
+                      final directory = await pickDirectoryForApp(context.ref);
                       if (directory == null) return;
                       if (defaultTargetPlatform == TargetPlatform.macOS) await persistDestinationFolderAccess(directory);
                       await settings.setDestination(directory);
                     },
                   ),
-                if (nextFolder != null && checkPlatformIsDesktop())
+                if (nextFolder case (path: final path?, revision: _) when checkPlatformIsDesktop())
                   SettingsRow(
                     icon: Symbols.folder_open_rounded,
                     label: t.sendTab.nextBatch,
-                    description: destinationLabel(nextFolder),
+                    description: destinationLabel(path),
                     trailing: IconButton(
-                      tooltip: t.general.cancel,
-                      onPressed: () => context.notifier(nextReceiveFolderProvider).clear(),
-                      icon: const Icon(Symbols.close_rounded),
+                      tooltip: t.sendTab.restoreFolder,
+                      onPressed: () => context.notifier(nextReceiveFolderProvider).undo(nextFolder),
+                      icon: const Icon(Symbols.undo_rounded),
                     ),
                   ),
                 SettingsChoice<QuickSaveMode>(

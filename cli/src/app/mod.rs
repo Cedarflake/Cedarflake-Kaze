@@ -26,7 +26,7 @@ use localsend::http::server::{ServerConfigV2, ServerHandle, start_with_port};
 use localsend::model::discovery::ProtocolType;
 use localsend::multicast::{DEFAULT_MULTICAST_GROUP, DEFAULT_MULTICAST_GROUP_V6, DEFAULT_PORT};
 use localsend::util::interface::{InterfaceFilter, local_interface_addresses};
-use receive::{Answer, PendingReceive, ReceiveSession};
+use receive::{Answer, PendingReceive, PrepareObservation, Receives};
 use sending::{Payload, SendState};
 use std::path::PathBuf;
 use std::sync::Arc;
@@ -52,10 +52,11 @@ pub enum AppEvent {
     /// The periodic redraw of the status line and the open overlay.
     Tick,
 
-    /// A file of the active receive session finished (or failed).
+    /// A file of an active or settling receive finished (or failed).
     ReceiveFileResult {
         session_id: String,
         file_id: String,
+        attempt_id: String,
         result: Result<(), String>,
     },
 
@@ -146,6 +147,7 @@ async fn start_network(identity: &Arc<storage::Identity>) -> anyhow::Result<Netw
             pin: None,
             verify_checksums: true,
             event_tx: server_tx.clone(),
+            receive_timeouts: Default::default(),
         }),
         WebConfig::default(),
         server_stop_rx,
@@ -283,7 +285,8 @@ struct App {
     storage: storage::Repository,
 
     pending: Option<PendingReceive>,
-    receive: Option<ReceiveSession>,
+    observed_prepare: Option<PrepareObservation>,
+    receive: Receives,
 
     /// The uploads being received, including those of a cancelled session that
     /// still have to remove their incomplete file.
@@ -361,7 +364,8 @@ async fn run_interactive(
         unreachable: discovery::UnreachableNotices::new(),
         storage,
         pending: None,
-        receive: None,
+        observed_prepare: None,
+        receive: Receives::default(),
         uploads: TaskTracker::new(),
         send: None,
         overlay: Overlay::None,
@@ -424,8 +428,9 @@ impl App {
             AppEvent::ReceiveFileResult {
                 session_id,
                 file_id,
+                attempt_id,
                 result,
-            } => self.receive_file_result(session_id, file_id, result),
+            } => self.receive_file_result(session_id, file_id, attempt_id, result),
             AppEvent::SendDialed {
                 fingerprint,
                 channel,
@@ -527,7 +532,7 @@ impl App {
             send.cancel.token.cancel();
             cancelled = true;
         }
-        if self.receive.is_some() {
+        if self.receive.active.is_some() {
             self.cancel_receive();
             cancelled = true;
         }

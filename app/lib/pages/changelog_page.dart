@@ -20,9 +20,8 @@ class ChangelogPage extends StatelessWidget {
       body: FutureBuilder(
         future: rootBundle.loadString(Assets.changelog), // ignore: discarded_futures
         builder: (context, data) {
-          if (data.hasError) return Center(child: Text(t.general.error));
-          if (!data.hasData) return const LoadingContent();
-          final releases = parseChangelog(data.data!);
+          if (!data.hasData && !data.hasError) return const LoadingContent();
+          final releases = parseChangelog(data.data ?? '');
           if (releases.isEmpty) {
             return ResponsiveListView(
               padding: const EdgeInsets.all(16),

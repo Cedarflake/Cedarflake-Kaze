@@ -1,23 +1,29 @@
+use super::receive_journal::{self, JournalStage};
 use crate::frb_generated::StreamSink;
+use bytes::Bytes;
 use flutter_rust_bridge::frb;
 pub use localsend::http::dto_v2::RegisterDtoV2;
+use localsend::http::server::ServerConfigV2;
+pub use localsend::http::server::TlsConfig;
 use localsend::http::server::common::save::FileUploadTarget;
 use localsend::http::server::internal::{InternalConfig, InternalEvent};
 pub use localsend::http::server::v2::SessionEndReasonV2;
-use localsend::http::server::v2::{PrepareUploadDecisionV2, ServerEventV2};
+use localsend::http::server::v2::{
+    ActiveSessionLifecycle, ActiveSessionOutcome, PrepareLifecycle, PrepareOutcome,
+    PrepareUploadDecisionV2, ServerEventV2, SessionEndAuthority,
+};
 use localsend::http::server::web::{
     WebConfig, WebDownloadConfig, WebDownloadEvent, WebMode as CoreWebMode,
 };
 pub use localsend::http::server::web::{WebI18n, WebPages};
-use localsend::http::server::ServerConfigV2;
-pub use localsend::http::server::TlsConfig;
 use localsend::http::state::ClientInfo;
 use localsend::model::discovery::DeviceType;
 use localsend::model::discovery::ProtocolType;
 use localsend::model::transfer::{FileContent, FileDto};
 use std::collections::HashMap;
 use std::sync::Arc;
-use tokio::sync::{mpsc, oneshot, Mutex};
+use tokio::sync::{Mutex, mpsc, oneshot};
+use tokio_util::sync::CancellationToken;
 
 /// Events emitted by the HTTP server that must be handled by the application.
 ///
@@ -41,12 +47,7 @@ pub enum RsServerEvent {
         session_id: String,
         ip: String,
         info: RegisterDtoV2,
-        /// The fingerprint identifying the sender. Use this instead of
-        /// `info.fingerprint`, which is self-reported.
-        /// On TLS, the fingerprint of the verified client certificate, so it
-        /// cannot be spoofed. Without TLS, the self-reported `info.fingerprint`.
-        /// `None` when the sender presented no client certificate on TLS (e.g. a
-        /// browser on the receive-via-link page): the sender is anonymous.
+        /// Verified client certificate identity. Absent on plain HTTP or anonymous TLS.
         sender_fingerprint: Option<String>,
         files: HashMap<String, FileDto>,
     },
@@ -55,6 +56,7 @@ pub enum RsServerEvent {
     FileUpload {
         session_id: String,
         file_id: String,
+        attempt_id: String,
         file: FileDto,
     },
 
@@ -85,6 +87,9 @@ pub enum RsServerEvent {
         user_agent: Option<String>,
     },
 
+    /// The browser is no longer waiting for this decision.
+    WebPrepareDownloadAborted { session_id: String },
+
     /// A web client downloads an offered file via `GET /api/localsend/v2/download`.
     ///
     /// Must be answered with [RsHttpServer::respond_file_download].
@@ -111,12 +116,27 @@ pub enum RsServerEvent {
     },
 }
 
+struct ObservedPrepare {
+    session_id: String,
+    lifecycle: Arc<PrepareLifecycle>,
+}
+
+struct ObservedActive {
+    session_id: String,
+    lifecycle: Arc<ActiveSessionLifecycle>,
+}
+
 pub struct RsHttpServer {
     instance: Arc<ServerInstance>,
     event_rx: Mutex<Option<mpsc::Receiver<ServerEventV2>>>,
     pending_decision: Mutex<Option<(String, oneshot::Sender<PrepareUploadDecisionV2>)>>,
-    pending_uploads: Mutex<HashMap<(String, String), oneshot::Sender<FileUploadTarget>>>,
+    observed_prepare: Mutex<Option<ObservedPrepare>>,
+    observed_active: Mutex<Option<ObservedActive>>,
+    pending_uploads: Mutex<HashMap<(String, String, String), oneshot::Sender<FileUploadTarget>>>,
+    pending_publications:
+        Mutex<HashMap<(String, String, String), oneshot::Sender<Result<(), String>>>>,
     web_event_rx: Mutex<Option<mpsc::Receiver<WebDownloadEvent>>>,
+    inline_downloads: HashMap<String, Bytes>,
     pending_download_decisions: Mutex<HashMap<String, oneshot::Sender<bool>>>,
     pending_downloads: Mutex<HashMap<(String, String), oneshot::Sender<FileContent>>>,
     internal_event_rx: Mutex<Option<mpsc::Receiver<InternalEvent>>>,
@@ -128,16 +148,25 @@ pub struct RsHttpServer {
 struct ServerInstance {
     handle: localsend::http::server::ServerHandle,
     stop_tx: Mutex<Option<oneshot::Sender<()>>>,
+    stopped: CancellationToken,
 }
 
 impl ServerInstance {
     /// Stops the server and waits until the listeners are closed, so the port
     /// can be bound again. Does nothing when already stopped.
-    async fn stop(&self) {
+    async fn stop(self: &Arc<Self>) {
         if let Some(stop_tx) = self.stop_tx.lock().await.take() {
-            let _ = stop_tx.send(());
-            self.handle.wait_stopped().await;
+            let instance = self.clone();
+            // One owner joins the real listener termination even if an
+            // individual FFI caller stops waiting. All later stop callers
+            // wait on the same completion signal.
+            tokio::spawn(async move {
+                let _ = stop_tx.send(());
+                instance.handle.wait_stopped().await;
+                instance.stopped.cancel();
+            });
         }
+        self.stopped.cancelled().await;
     }
 }
 
@@ -153,6 +182,9 @@ static RUNNING_SERVER: Mutex<Option<Arc<ServerInstance>>> = Mutex::const_new(Non
 pub struct WebParams {
     /// What is served at `/` and which browser-facing API is active.
     pub mode: WebMode,
+
+    /// Memory-only sources keyed by offered file ID. Never sent as metadata.
+    pub inline_downloads: Option<HashMap<String, Vec<u8>>>,
 
     /// Translations for the web pages, served via `/i18n.json`.
     pub i18n: WebI18n,
@@ -213,7 +245,22 @@ pub async fn start_server(
     verify_checksums: bool,
     web: WebParams,
     show_token: Option<String>,
+    loopback_only: Option<bool>,
 ) -> anyhow::Result<RsHttpServer> {
+    let mut inline_downloads = HashMap::new();
+    for (id, data) in web.inline_downloads.unwrap_or_default() {
+        let WebMode::Download { files, .. } = &web.mode else {
+            anyhow::bail!("Inline content requires a download offer");
+        };
+        let Some(file) = files.get(&id) else {
+            anyhow::bail!("Inline content is not part of the offer");
+        };
+        if file.id != id || file.size != data.len() as u64 {
+            anyhow::bail!("Inline content does not match the offered file");
+        }
+        inline_downloads.insert(id, Bytes::from(data));
+    }
+
     // Stop a server left over from before a hot restart (its Dart owner died
     // without calling stop)
     let mut running_server = RUNNING_SERVER.lock().await;
@@ -255,30 +302,47 @@ pub async fn start_server(
         None => (None, None),
     };
 
-    let handle = localsend::http::server::start_with_port(
-        port,
-        tls,
-        ClientInfo {
-            alias,
-            version,
-            device_model,
-            device_type,
-            token: fingerprint,
-        },
-        internal_config,
-        Some(ServerConfigV2 {
-            pin,
-            verify_checksums,
-            event_tx,
-        }),
-        web_config,
-        stop_rx,
-    )
-    .await?;
+    let info = ClientInfo {
+        alias,
+        version,
+        device_model,
+        device_type,
+        token: fingerprint,
+    };
+    let config = Some(ServerConfigV2 {
+        pin,
+        verify_checksums,
+        event_tx,
+        receive_timeouts: Default::default(),
+    });
+    let handle = if loopback_only == Some(true) {
+        localsend::http::server::start_loopback(
+            port,
+            tls,
+            info,
+            internal_config,
+            config,
+            web_config,
+            stop_rx,
+        )
+        .await?
+    } else {
+        localsend::http::server::start_with_port(
+            port,
+            tls,
+            info,
+            internal_config,
+            config,
+            web_config,
+            stop_rx,
+        )
+        .await?
+    };
 
     let instance = Arc::new(ServerInstance {
         handle,
         stop_tx: Mutex::new(Some(stop_tx)),
+        stopped: CancellationToken::new(),
     });
     *running_server = Some(instance.clone());
 
@@ -286,8 +350,12 @@ pub async fn start_server(
         instance,
         event_rx: Mutex::new(Some(event_rx)),
         pending_decision: Mutex::new(None),
+        observed_prepare: Mutex::new(None),
+        observed_active: Mutex::new(None),
         pending_uploads: Mutex::new(HashMap::new()),
+        pending_publications: Mutex::new(HashMap::new()),
         web_event_rx: Mutex::new(web_event_rx),
+        inline_downloads,
         pending_download_decisions: Mutex::new(HashMap::new()),
         pending_downloads: Mutex::new(HashMap::new()),
         internal_event_rx: Mutex::new(internal_event_rx),
@@ -304,19 +372,43 @@ impl RsHttpServer {
     /// Also returns when the Dart side of the stream is gone (e.g. after a
     /// hot restart), so this call does not keep the server alive forever.
     pub async fn listen(&self, sink: StreamSink<RsServerEvent>) {
-        let Some(mut event_rx) = self.event_rx.lock().await.take() else {
+        if !self
+            .listen_with(|event| sink.add(event).map_err(|_| ()))
+            .await
+        {
             let _ = sink.add_error(anyhow::anyhow!("Server events already listened to"));
-            return;
+        }
+    }
+
+    /// Same event consumer as production, with an explicit presentation port
+    /// so deterministic loopback tests can observe real routing without Dart.
+    async fn listen_with(&self, mut emit: impl FnMut(RsServerEvent) -> Result<(), ()>) -> bool {
+        let Some(mut event_rx) = self.event_rx.lock().await.take() else {
+            return false;
         };
         let mut web_event_rx = self.web_event_rx.lock().await.take();
         let mut internal_event_rx = self.internal_event_rx.lock().await.take();
 
         let mut v2_open = true;
+        let mut sink_failed = false;
         loop {
+            if self.instance.stopped.is_cancelled() {
+                break;
+            }
+            if !self.reconcile_prepare(&mut emit).await || !self.reconcile_active(&mut emit).await {
+                sink_failed = true;
+                break;
+            }
             let sink_open = tokio::select! {
+                _ = self.wait_prepare_outcome() => true,
+                _ = self.wait_active_outcome() => true,
+                // ServerHandle itself retains event senders. Stopping the
+                // port is not sufficient to close this stream by channel
+                // exhaustion; explicitly close its own generation listener.
+                _ = self.instance.stopped.cancelled() => break,
                 event = event_rx.recv(), if v2_open => {
                     match event {
-                        Some(event) => self.handle_server_event(&sink, event).await,
+                        Some(event) => self.handle_server_event(&mut emit, event).await,
                         None => {
                             v2_open = false;
                             true
@@ -325,7 +417,7 @@ impl RsHttpServer {
                 }
                 event = recv_opt(&mut web_event_rx) => {
                     match event {
-                        Some(event) => self.handle_web_event(&sink, event).await,
+                        Some(event) => self.handle_web_event(&mut emit, event).await,
                         None => {
                             web_event_rx = None;
                             true
@@ -335,7 +427,7 @@ impl RsHttpServer {
                 event = recv_opt(&mut internal_event_rx) => {
                     match event {
                         Some(InternalEvent::Show { args }) => {
-                            sink.add(RsServerEvent::Show { args }).is_ok()
+                            emit(RsServerEvent::Show { args }).is_ok()
                         }
                         None => {
                             internal_event_rx = None;
@@ -347,28 +439,223 @@ impl RsHttpServer {
 
             // The Dart listener is gone; the remaining events have no receiver.
             if !sink_open {
+                sink_failed = true;
                 break;
             }
 
-            if !v2_open && web_event_rx.is_none() && internal_event_rx.is_none() {
+            if !v2_open
+                && web_event_rx.is_none()
+                && internal_event_rx.is_none()
+                && self.observed_prepare.lock().await.is_none()
+                && self.observed_active.lock().await.is_none()
+            {
                 break;
             }
+        }
+        // This handle's event stream is single-use. If delivery failed,
+        // nobody can safely present another request on this listener.
+        // Retire the exact server; retain any failed authority and granted
+        // publication handles without reporting a synthetic terminal.
+        if sink_failed {
+            self.instance.stop().await;
+        }
+        true
+    }
+
+    async fn wait_prepare_outcome(&self) {
+        let lifecycle = self
+            .observed_prepare
+            .lock()
+            .await
+            .as_ref()
+            .map(|request| request.lifecycle.clone());
+        if let Some(lifecycle) = lifecycle {
+            lifecycle.wait_for_settlement().await;
+        } else {
+            std::future::pending::<()>().await;
+        }
+    }
+
+    async fn wait_active_outcome(&self) {
+        let lifecycle = self
+            .observed_active
+            .lock()
+            .await
+            .as_ref()
+            .map(|session| session.lifecycle.clone());
+        if let Some(lifecycle) = lifecycle {
+            lifecycle.wait_for_settlement().await;
+        } else {
+            std::future::pending::<()>().await;
+        }
+    }
+
+    async fn clear_pending_decision(&self, session_id: &str) {
+        let mut pending = self.pending_decision.lock().await;
+        if pending.as_ref().is_some_and(|(id, _)| id == session_id) {
+            *pending = None;
+        }
+    }
+
+    /// The exact request remains observed until native settlement, even
+    /// after Dart consumes or unsuccessfully answers its oneshot responder.
+    /// Reconcile before a replacement prompt and independently of the main
+    /// event queue. Only a successfully emitted terminal claims notification.
+    async fn reconcile_prepare(
+        &self,
+        emit: &mut impl FnMut(RsServerEvent) -> Result<(), ()>,
+    ) -> bool {
+        let mut observed = self.observed_prepare.lock().await;
+        let Some(request) = observed.as_ref() else {
+            return true;
+        };
+        let outcome = request.lifecycle.outcome();
+        if outcome == PrepareOutcome::AwaitingDecision {
+            return true;
+        }
+        let session_id = request.session_id.clone();
+        if matches!(outcome, PrepareOutcome::Expired | PrepareOutcome::Aborted) {
+            let delivered = request.lifecycle.deliver_terminal_once(|| {
+                let event = if outcome == PrepareOutcome::Expired {
+                    RsServerEvent::SessionEnd {
+                        session_id: session_id.clone(),
+                        reason: SessionEndReasonV2::Expired,
+                    }
+                } else {
+                    RsServerEvent::PrepareUploadAborted {
+                        session_id: session_id.clone(),
+                    }
+                };
+                emit(event).is_ok()
+            });
+            if !delivered {
+                return false;
+            }
+        }
+        if outcome == PrepareOutcome::Accepted {
+            if let Some(lifecycle) = request.lifecycle.active_session() {
+                let mut active = self.observed_active.lock().await;
+                if active.is_some() {
+                    // The preceding session must settle before a new prepare
+                    // is presented. Never overwrite a retained observation.
+                    tracing::warn!("Unexpected overlapping accepted receive session");
+                    return false;
+                }
+                *active = Some(ObservedActive {
+                    session_id: session_id.clone(),
+                    lifecycle,
+                });
+            }
+        }
+        *observed = None;
+        drop(observed);
+        self.clear_pending_decision(&session_id).await;
+        true
+    }
+
+    /// Reconcile the actual accepted session before another prepare can be
+    /// visible. The queue copy is optional; a failed sink retains authority
+    /// and returns false (the listener exits instead of waiting indefinitely).
+    async fn reconcile_active(
+        &self,
+        emit: &mut impl FnMut(RsServerEvent) -> Result<(), ()>,
+    ) -> bool {
+        let mut observed = self.observed_active.lock().await;
+        let Some(session) = observed.as_ref() else {
+            return true;
+        };
+        let session_id = session.session_id.clone();
+        match session.lifecycle.outcome() {
+            ActiveSessionOutcome::Receiving => return true,
+            ActiveSessionOutcome::Ended(reason) => {
+                if !session.lifecycle.deliver_terminal_once(|| {
+                    emit(RsServerEvent::SessionEnd {
+                        session_id: session_id.clone(),
+                        reason,
+                    })
+                    .is_ok()
+                }) {
+                    return false;
+                }
+            }
+            ActiveSessionOutcome::RetiredLocally => {}
+        }
+        *observed = None;
+        drop(observed);
+        self.clear_pending_decision(&session_id).await;
+        self.pending_uploads
+            .lock()
+            .await
+            .retain(|(sid, _, _), _| sid != &session_id);
+        // An irrevocable publication is never discarded just because an
+        // observation ends. Native retirement means its channels are closed
+        // or acknowledged; keep any still-live handle conservatively.
+        self.pending_publications
+            .lock()
+            .await
+            .retain(|_, tx| !tx.is_closed());
+        true
+    }
+
+    async fn reconcile_matching_active(
+        &self,
+        emit: &mut impl FnMut(RsServerEvent) -> Result<(), ()>,
+        session_id: &str,
+        lifecycle: &Arc<ActiveSessionLifecycle>,
+    ) -> bool {
+        let matches = self
+            .observed_active
+            .lock()
+            .await
+            .as_ref()
+            .is_some_and(|session| {
+                session.session_id == session_id && Arc::ptr_eq(&session.lifecycle, lifecycle)
+            });
+        if matches {
+            self.reconcile_active(emit).await
+        } else {
+            true
+        }
+    }
+
+    async fn reconcile_matching_prepare(
+        &self,
+        emit: &mut impl FnMut(RsServerEvent) -> Result<(), ()>,
+        session_id: &str,
+        lifecycle: &Arc<PrepareLifecycle>,
+    ) -> bool {
+        let matches = self
+            .observed_prepare
+            .lock()
+            .await
+            .as_ref()
+            .is_some_and(|request| {
+                request.session_id == session_id && Arc::ptr_eq(&request.lifecycle, lifecycle)
+            });
+        if matches {
+            self.reconcile_prepare(emit).await
+        } else {
+            true
         }
     }
 
     /// Returns whether the sink is still open.
     async fn handle_server_event(
         &self,
-        sink: &StreamSink<RsServerEvent>,
+        emit: &mut impl FnMut(RsServerEvent) -> Result<(), ()>,
         event: ServerEventV2,
     ) -> bool {
+        // Settlement is authoritative before any replacement B or late
+        // attempt is forwarded, regardless of the order of queue copies.
+        if !self.reconcile_prepare(emit).await || !self.reconcile_active(emit).await {
+            return false;
+        }
         match event {
-            ServerEventV2::Register { ip, info } => sink
-                .add(RsServerEvent::Register {
-                    ip: ip.to_string(),
-                    info,
-                })
-                .is_ok(),
+            ServerEventV2::Register { ip, info } => emit(RsServerEvent::Register {
+                ip: ip.to_string(),
+                info,
+            })
+            .is_ok(),
             ServerEventV2::PrepareUpload {
                 session_id,
                 ip,
@@ -376,64 +663,113 @@ impl RsHttpServer {
                 sender_fingerprint,
                 files,
                 decision_tx,
+                lifecycle,
             } => {
+                if decision_tx.is_closed()
+                    || lifecycle.outcome() != PrepareOutcome::AwaitingDecision
+                {
+                    // No prompt was presented for this dead queued request.
+                    // Its terminal token must not be claimed on its behalf.
+                    return true;
+                }
+                if self.observed_prepare.lock().await.is_some()
+                    || self.observed_active.lock().await.is_some()
+                {
+                    // Native allows only one pending request. Never replace
+                    // an unresolved observation with a different responder.
+                    tracing::warn!("Unexpected overlapping pending prepare");
+                    return true;
+                }
                 *self.pending_decision.lock().await = Some((session_id.clone(), decision_tx));
-                sink.add(RsServerEvent::PrepareUpload {
-                    session_id,
+                let delivered = emit(RsServerEvent::PrepareUpload {
+                    session_id: session_id.clone(),
                     ip: ip.to_string(),
                     info,
                     sender_fingerprint,
                     files,
                 })
-                .is_ok()
+                .is_ok();
+                if delivered {
+                    *self.observed_prepare.lock().await = Some(ObservedPrepare {
+                        session_id,
+                        lifecycle,
+                    });
+                } else {
+                    self.clear_pending_decision(&session_id).await;
+                }
+                delivered
             }
             ServerEventV2::FileUpload {
                 session_id,
                 file_id,
+                attempt_id,
                 file,
                 target_tx,
             } => {
-                self.pending_uploads
+                let current = self
+                    .observed_active
                     .lock()
                     .await
-                    .insert((session_id.clone(), file_id.clone()), target_tx);
-                sink.add(RsServerEvent::FileUpload {
+                    .as_ref()
+                    .is_some_and(|session| {
+                        session.session_id == session_id
+                            && session.lifecycle.outcome() == ActiveSessionOutcome::Receiving
+                    });
+                if !current || target_tx.is_closed() {
+                    // A stale queued target must not allocate app storage
+                    // after its exact active session/attempt has retired.
+                    return true;
+                }
+                {
+                    let mut pending = self.pending_uploads.lock().await;
+                    pending.retain(|_, tx| !tx.is_closed());
+                    pending.insert(
+                        (session_id.clone(), file_id.clone(), attempt_id.clone()),
+                        target_tx,
+                    );
+                }
+                self.pending_publications
+                    .lock()
+                    .await
+                    .retain(|_, tx| !tx.is_closed());
+                emit(RsServerEvent::FileUpload {
                     session_id,
                     file_id,
+                    attempt_id,
                     file,
                 })
                 .is_ok()
             }
-            ServerEventV2::SessionEnd { session_id, reason } => {
-                // Drop stale upload responders of this session (their requests already ended).
-                self.pending_uploads
-                    .lock()
-                    .await
-                    .retain(|(sid, _), _| sid != &session_id);
-                sink.add(RsServerEvent::SessionEnd { session_id, reason })
-                    .is_ok()
-            }
-            ServerEventV2::PrepareUploadAborted { session_id } => {
-                // Drop the stale decision responder (the request already ended).
-                // A newer prepare-upload request may already hold the slot;
-                // only clear it if it still belongs to the aborted request.
-                {
-                    let mut pending = self.pending_decision.lock().await;
-                    if pending.as_ref().is_some_and(|(sid, _)| sid == &session_id) {
-                        *pending = None;
-                    }
+            ServerEventV2::SessionEnd {
+                session_id,
+                authority,
+                ..
+            } => match authority {
+                SessionEndAuthority::Pending(lifecycle) => {
+                    self.reconcile_matching_prepare(emit, &session_id, &lifecycle)
+                        .await
                 }
-                sink.add(RsServerEvent::PrepareUploadAborted { session_id })
-                    .is_ok()
+                SessionEndAuthority::Active(lifecycle) => {
+                    self.reconcile_matching_active(emit, &session_id, &lifecycle)
+                        .await
+                }
+            },
+            ServerEventV2::PrepareUploadAborted {
+                session_id,
+                lifecycle,
+            } => {
+                self.reconcile_matching_prepare(emit, &session_id, &lifecycle)
+                    .await
             }
-            ServerEventV2::CancelReceived { ip, session_id } => sink
-                .add(RsServerEvent::CancelReceived {
+            ServerEventV2::CancelReceived { ip, session_id } => {
+                emit(RsServerEvent::CancelReceived {
                     ip: ip.to_string(),
                     session_id,
                 })
-                .is_ok(),
+                .is_ok()
+            }
             ServerEventV2::ListenerFailed { error } => {
-                sink.add(RsServerEvent::ListenerFailed { error }).is_ok()
+                emit(RsServerEvent::ListenerFailed { error }).is_ok()
             }
         }
     }
@@ -441,7 +777,7 @@ impl RsHttpServer {
     /// Returns whether the sink is still open.
     async fn handle_web_event(
         &self,
-        sink: &StreamSink<RsServerEvent>,
+        emit: &mut impl FnMut(RsServerEvent) -> Result<(), ()>,
         event: WebDownloadEvent,
     ) -> bool {
         match event {
@@ -455,12 +791,19 @@ impl RsHttpServer {
                     .lock()
                     .await
                     .insert(session_id.clone(), decision_tx);
-                sink.add(RsServerEvent::WebPrepareDownload {
+                emit(RsServerEvent::WebPrepareDownload {
                     ip: ip.to_string(),
                     session_id,
                     user_agent,
                 })
                 .is_ok()
+            }
+            WebDownloadEvent::PrepareDownloadAborted { session_id } => {
+                self.pending_download_decisions
+                    .lock()
+                    .await
+                    .remove(&session_id);
+                emit(RsServerEvent::WebPrepareDownloadAborted { session_id }).is_ok()
             }
             WebDownloadEvent::FileDownload {
                 session_id,
@@ -468,11 +811,20 @@ impl RsHttpServer {
                 file,
                 content_tx,
             } => {
+                if let Some(bytes) = self.inline_downloads.get(&file_id) {
+                    // Each accepted download borrows the server's immutable buffer.
+                    // A disconnected browser must not terminate the event loop.
+                    let (tx, rx) = mpsc::channel(1);
+                    let _ = tx.try_send(bytes.clone());
+                    drop(tx);
+                    let _ = content_tx.send(FileContent::Stream(rx));
+                    return true;
+                }
                 self.pending_downloads
                     .lock()
                     .await
                     .insert((session_id.clone(), file_id.clone()), content_tx);
-                sink.add(RsServerEvent::WebFileDownload {
+                emit(RsServerEvent::WebFileDownload {
                     session_id,
                     file_id,
                     file,
@@ -482,16 +834,23 @@ impl RsHttpServer {
         }
     }
 
-    /// Answers the pending [RsServerEvent::PrepareUpload] event.
+    /// Answers the pending [RsServerEvent::PrepareUpload] event for this session only.
     ///
     /// Passing the accepted file IDs (a subset of the offered files) accepts the request.
     /// Passing `None` declines the request.
     pub async fn respond_prepare_upload(
         &self,
+        session_id: String,
         accepted_file_ids: Option<Vec<String>>,
     ) -> anyhow::Result<()> {
-        let Some((_, decision_tx)) = self.pending_decision.lock().await.take() else {
-            return Err(anyhow::anyhow!("No pending prepare-upload request"));
+        let decision_tx = {
+            let mut pending = self.pending_decision.lock().await;
+            if !pending.as_ref().is_some_and(|(id, _)| id == &session_id) {
+                return Err(anyhow::anyhow!(
+                    "No matching pending prepare-upload request"
+                ));
+            }
+            pending.take().expect("matching responder").1
         };
 
         let decision = match accepted_file_ids {
@@ -508,7 +867,9 @@ impl RsHttpServer {
 
     /// Answers the pending [RsServerEvent::FileUpload] event with the target
     /// the file should be saved to (either a path or a file descriptor)
-    /// and waits until the file has been received completely.
+    /// and waits until the validated write has been granted publication.
+    /// The app must then publish its target and call [RsHttpServer::ack_file_publication].
+    /// A successful write stream is not a successful HTTP upload response.
     ///
     /// The progress (fraction of [file_size]) is emitted on [sink]
     /// while the file is being received. Failures are emitted on [sink] as
@@ -523,8 +884,10 @@ impl RsHttpServer {
         sink: StreamSink<f64>,
         session_id: String,
         file_id: String,
+        attempt_id: String,
         path: Option<String>,
         file_descriptor: Option<i32>,
+        journal: Option<JournalStage>,
         file_size: u64,
     ) {
         let result = async {
@@ -553,16 +916,41 @@ impl RsHttpServer {
             });
 
             let (result_tx, result_rx) = oneshot::channel::<Result<(), String>>();
-            let target = resolve_upload_target(path, file_descriptor, result_tx, progress_tx)?;
-            // Resolve into an owning target first. If cancellation removed the
-            // responder while Dart was preparing it, dropping the target closes its FD.
-            let Some(target_tx) = self
-                .pending_uploads
-                .lock()
-                .await
-                .remove(&(session_id, file_id))
-            else {
-                return Err(anyhow::anyhow!("No pending file upload for this file"));
+            let (publication_tx, publication_rx) = oneshot::channel::<Result<(), String>>();
+            let key = (session_id, file_id, attempt_id);
+            let pending = self.pending_uploads.lock().await.remove(&key);
+            let target = match journal {
+                Some(stage) if file_descriptor.is_none() => {
+                    if pending.as_ref().is_none_or(|tx| tx.is_closed()) {
+                        return Err(anyhow::anyhow!("No pending file upload for this attempt"));
+                    }
+                    anyhow::ensure!(path.is_none(), "Ambiguous upload target");
+                    let file = tokio::task::spawn_blocking(move || {
+                        receive_journal::open_writer(&stage, file_size)
+                    })
+                    .await??;
+                    FileUploadTarget::Open {
+                        file,
+                        result_tx,
+                        progress_tx: Some(progress_tx),
+                        publication_rx: Some(publication_rx),
+                    }
+                }
+                other => {
+                    // Even a cancelled or malformed handoff transfers FD ownership.
+                    let target = resolve_upload_target(
+                        path,
+                        file_descriptor,
+                        result_tx,
+                        progress_tx,
+                        publication_rx,
+                    )?;
+                    anyhow::ensure!(other.is_none(), "Ambiguous upload target");
+                    target
+                }
+            };
+            let Some(target_tx) = pending else {
+                return Err(anyhow::anyhow!("No pending file upload for this attempt"));
             };
 
             target_tx
@@ -570,7 +958,17 @@ impl RsHttpServer {
                 .map_err(|_| anyhow::anyhow!("Upload request already ended"))?;
 
             match result_rx.await {
-                Ok(Ok(())) => Ok(()),
+                Ok(Ok(())) => {
+                    // A grant is irrevocable: even if the coordinator's
+                    // deadline elapsed, the app must keep this verified copy.
+                    // Sending the late result will fail, not delete the data.
+                    let mut pending = self.pending_publications.lock().await;
+                    pending.retain(|_, tx| !tx.is_closed());
+                    if !publication_tx.is_closed() {
+                        pending.insert(key, publication_tx);
+                    }
+                    Ok(())
+                }
                 Ok(Err(err)) => Err(anyhow::anyhow!(err)),
                 Err(_) => Err(anyhow::anyhow!("Upload request aborted")),
             }
@@ -582,17 +980,40 @@ impl RsHttpServer {
         }
     }
 
+    /// Reports the actual result of publication for the exact granted attempt.
+    /// Passing None as error means the destination has been published.
+    /// A stale, duplicate or expired ack cannot complete another attempt.
+    pub async fn ack_file_publication(
+        &self,
+        session_id: String,
+        file_id: String,
+        attempt_id: String,
+        error: Option<String>,
+    ) -> anyhow::Result<()> {
+        let Some(tx) = self
+            .pending_publications
+            .lock()
+            .await
+            .remove(&(session_id, file_id, attempt_id))
+        else {
+            return Err(anyhow::anyhow!("No matching publication acknowledgement"));
+        };
+        tx.send(error.map_or(Ok(()), Err))
+            .map_err(|_| anyhow::anyhow!("Publication acknowledgement expired"))?;
+        Ok(())
+    }
+
     /// Fails the pending [RsServerEvent::FileUpload] event, e.g. because
     /// the application failed to prepare a save target for the file.
     ///
     /// The upload request fails with an error response and the file is marked
     /// as failed. Does nothing if the upload was already answered.
-    pub async fn fail_file_upload(&self, session_id: String, file_id: String) {
-        // Dropping the responder fails the request waiting for the target.
+    pub async fn fail_file_upload(&self, session_id: String, file_id: String, attempt_id: String) {
+        // Dropping the exact responder fails the request waiting for the target.
         self.pending_uploads
             .lock()
             .await
-            .remove(&(session_id, file_id));
+            .remove(&(session_id, file_id, attempt_id));
     }
 
     /// Answers the pending [RsServerEvent::WebPrepareDownload] event.
@@ -603,19 +1024,16 @@ impl RsHttpServer {
         session_id: String,
         accept: bool,
     ) -> anyhow::Result<()> {
-        let Some(decision_tx) = self
+        // A tap can cross the browser disconnect or the deadline. In either
+        // case the abort event retires this prompt, even after a late tap.
+        if let Some(decision_tx) = self
             .pending_download_decisions
             .lock()
             .await
             .remove(&session_id)
-        else {
-            return Err(anyhow::anyhow!("No pending prepare-download request"));
-        };
-
-        decision_tx
-            .send(accept)
-            .map_err(|_| anyhow::anyhow!("Prepare-download request already ended"))?;
-
+        {
+            let _ = decision_tx.send(accept);
+        }
         Ok(())
     }
 
@@ -670,13 +1088,25 @@ impl RsHttpServer {
     /// the cancellation itself.
     pub async fn cancel_session(&self, session_id: String) {
         self.instance.handle.cancel_v2_session(&session_id).await;
+        {
+            let mut pending = self.pending_decision.lock().await;
+            if pending.as_ref().is_some_and(|(id, _)| id == &session_id) {
+                *pending = None;
+            }
+        }
 
         // Drop unanswered upload responders of this session so their requests
         // fail instead of waiting for a target forever.
         self.pending_uploads
             .lock()
             .await
-            .retain(|(sid, _), _| sid != &session_id);
+            .retain(|(sid, _, _), _| sid != &session_id);
+        // Do not discard a granted publication: it may complete after the
+        // local UI has closed. Only remove obsolete, already-closed channels.
+        self.pending_publications
+            .lock()
+            .await
+            .retain(|_, tx| !tx.is_closed());
     }
 
     /// Stops the server.
@@ -708,12 +1138,14 @@ fn resolve_upload_target(
     file_descriptor: Option<i32>,
     result_tx: oneshot::Sender<Result<(), String>>,
     progress_tx: mpsc::Sender<u64>,
+    publication_rx: oneshot::Receiver<Result<(), String>>,
 ) -> anyhow::Result<FileUploadTarget> {
     match (path, file_descriptor) {
         (Some(path), None) => Ok(FileUploadTarget::Path {
             path: path.into(),
             result_tx,
             progress_tx: Some(progress_tx),
+            publication_rx: Some(publication_rx),
         }),
         (None, Some(file_descriptor)) => {
             #[cfg(target_os = "android")]
@@ -725,11 +1157,12 @@ fn resolve_upload_target(
                     fd,
                     result_tx,
                     progress_tx: Some(progress_tx),
+                    publication_rx: Some(publication_rx),
                 })
             }
             #[cfg(not(target_os = "android"))]
             {
-                let _ = (file_descriptor, result_tx, progress_tx);
+                let _ = (file_descriptor, result_tx, progress_tx, publication_rx);
                 Err(anyhow::anyhow!(
                     "File descriptors are only supported on Android"
                 ))
@@ -810,4 +1243,9 @@ pub struct _RegisterDtoV2 {
 pub enum _SessionEndReasonV2 {
     Finished,
     Cancelled,
+    Expired,
 }
+
+#[cfg(test)]
+#[path = "server_prepare_delivery_tests.rs"]
+mod prepare_delivery_tests;

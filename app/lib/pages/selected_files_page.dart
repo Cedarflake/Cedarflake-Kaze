@@ -4,8 +4,8 @@ import 'dart:convert';
 import 'package:localsend_app/gen/strings.g.dart';
 import 'package:localsend_app/provider/selection/selected_sending_files_provider.dart';
 import 'package:localsend_app/util/message_preview.dart';
-import 'package:localsend_app/util/native/open_file.dart';
 import 'package:localsend_app/util/ui/nav_bar_padding.dart';
+import 'package:localsend_app/util/ui/open_file.dart';
 import 'package:localsend_app/widget/dialogs/message_input_dialog.dart';
 import 'package:localsend_app/widget/file_thumbnail.dart';
 import 'package:localsend_app/widget/responsive_list_view.dart';
@@ -79,7 +79,7 @@ class SelectedFilesPage extends StatelessWidget {
                       splashFactory: NoSplash.splashFactory,
                       highlightColor: Colors.transparent,
                       hoverColor: Colors.transparent,
-                      onTap: file.path != null ? () => openFile(context, file.fileType, file.path!, fileName: file.name) : null,
+                      onTap: file.path != null ? () => openFile(context, file.fileType, file.path!, fileName: file.name, received: false) : null,
                       child: Card(
                         child: Padding(
                           padding: const EdgeInsets.all(10),
@@ -92,7 +92,7 @@ class SelectedFilesPage extends StatelessWidget {
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
                                     Text(
-                                      messageBytes != null ? '"${createMessageLabel(messageBytes).replaceAll('\n', ' ')}"' : file.name,
+                                      messageBytes != null ? '"${createMessageLabel(messageBytes)}"' : file.name,
                                       maxLines: 1,
                                       overflow: TextOverflow.fade,
                                       softWrap: false,

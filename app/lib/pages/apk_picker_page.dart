@@ -1,9 +1,8 @@
 // Modified by Cedarflake for Kaze: searchable Android app selection with per-app checkboxes.
-import 'package:device_apps/device_apps.dart';
 import 'package:localsend_app/gen/strings.g.dart';
+import 'package:localsend_app/model/apk_source.dart';
 import 'package:localsend_app/provider/apk_provider.dart';
-import 'package:localsend_app/provider/selection/selected_sending_files_provider.dart';
-import 'package:localsend_app/util/native/cross_file_converters.dart';
+import 'package:localsend_app/provider/selection/picker_workflow_provider.dart';
 import 'package:localsend_app/util/ui/snackbar.dart';
 import 'package:localsend_app/widget/animations/kaze_motion.dart';
 import 'package:localsend_app/widget/file_thumbnail.dart';
@@ -24,7 +23,7 @@ class ApkPickerPage extends StatefulWidget {
 
 class _ApkPickerPageState extends State<ApkPickerPage> with Refena {
   final _search = TextEditingController();
-  final _selected = <String, Application>{};
+  final _selected = <String, ApkSource>{};
   bool _includeSystem = false;
   bool _launchableOnly = true;
   bool _adding = false;
@@ -38,21 +37,17 @@ class _ApkPickerPageState extends State<ApkPickerPage> with Refena {
     super.dispose();
   }
 
-  void _toggle(Application app) {
+  void _toggle(ApkSource app) {
     setState(() {
       if (_selected.remove(app.packageName) == null) _selected[app.packageName] = app;
     });
   }
 
-  Future<void> _add(Iterable<Application> apps) async {
+  Future<void> _add(Iterable<ApkSource> apps) async {
     if (_adding) return;
     setState(() => _adding = true);
     try {
-      await ref
-          .redux(selectedSendingFilesProvider)
-          .dispatchAsync(
-            AddFilesAction(files: apps.toList(), converter: CrossFileConverters.convertApplication),
-          );
+      await ref.read(selectionPickerWorkflowProvider).addApplications(apps.toList());
     } catch (_) {
       if (mounted) {
         setState(() => _adding = false);
@@ -161,7 +156,7 @@ class _ApkPickerPageState extends State<ApkPickerPage> with Refena {
     );
   }
 
-  Widget _list(List<Application> apps) {
+  Widget _list(List<ApkSource> apps) {
     final query = _search.text.trim().toLowerCase();
     final results = query.isEmpty
         ? apps
@@ -177,8 +172,8 @@ class _ApkPickerPageState extends State<ApkPickerPage> with Refena {
           key: ValueKey(app.packageName),
           shape: transferTileShape,
           enabled: !_adding,
-          leading: app is ApplicationWithIcon
-              ? MemoryThumbnail(bytes: app.icon, size: 40, fileType: FileType.apk)
+          leading: app.icon != null
+              ? MemoryThumbnail(bytes: app.icon!, size: 40, fileType: FileType.apk)
               : const Icon(Symbols.android_rounded, size: 40),
           title: Text(app.appName, maxLines: 1, overflow: TextOverflow.ellipsis),
           subtitle: Consumer(

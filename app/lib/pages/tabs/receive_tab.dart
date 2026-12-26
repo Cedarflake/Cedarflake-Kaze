@@ -1,16 +1,17 @@
 // Modified by Cedarflake for Kaze: keep local device details next to the transfer status.
-import 'package:flutter/services.dart';
 import 'package:localsend_app/config/theme.dart';
 import 'package:localsend_app/gen/strings.g.dart';
 import 'package:localsend_app/pages/changelog_page.dart';
-import 'package:localsend_app/pages/home_page_controller.dart';
 import 'package:localsend_app/pages/receive_history_page.dart';
 import 'package:localsend_app/provider/local_ip_provider.dart';
 import 'package:localsend_app/provider/network/server/server_provider.dart';
+import 'package:localsend_app/provider/next_receive_folder_provider.dart';
 import 'package:localsend_app/provider/settings_provider.dart';
 import 'package:localsend_app/provider/whats_new_provider.dart';
+import 'package:localsend_app/provider/workspace_provider.dart';
+import 'package:localsend_app/util/native/directories.dart';
 import 'package:localsend_app/util/native/platform_check.dart';
-import 'package:localsend_app/util/ui/snackbar.dart';
+import 'package:localsend_app/util/ui/clipboard.dart';
 import 'package:localsend_app/widget/animations/kaze_motion.dart';
 import 'package:localsend_app/widget/dialogs/transfer_sheet.dart';
 import 'package:localsend_app/widget/dialogs/whats_new_dialog.dart';
@@ -39,7 +40,9 @@ class ReceiverStatusButton extends StatelessWidget {
         ? t.sendTab.ready
         : t.general.offline;
     final colors = Theme.of(context).colorScheme;
-    final icon = Icon(online ? Symbols.wifi_rounded : Symbols.wifi_off_rounded, size: 20, color: online ? colors.primary : colors.error);
+    final hasNextFolder = context.watch(nextReceiveFolderProvider) != null;
+    final onlineIcon = hasNextFolder ? Symbols.folder_open_rounded : Symbols.wifi_rounded;
+    final icon = Icon(online ? onlineIcon : Symbols.wifi_off_rounded, size: 20, color: online ? colors.primary : colors.error);
     final width = MediaQuery.sizeOf(context).width;
     final compact = width < 360 || MediaQuery.textScalerOf(context).scale(16) > 20;
 
@@ -146,6 +149,7 @@ class _DeviceInfo extends StatelessWidget {
     final server = context.watch(serverProvider);
     final name = context.watch(settingsProvider.select((settings) => settings.alias));
     final alias = server?.alias ?? name;
+    final nextFolder = context.watch(nextReceiveFolderProvider);
     final ips = context.watch(localIpProvider.select((state) => state.localIps));
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
@@ -177,6 +181,20 @@ class _DeviceInfo extends StatelessWidget {
               if (onSettings != null) IconButton(tooltip: t.general.settings, icon: const Icon(Symbols.settings_rounded), onPressed: onSettings),
             ],
           ),
+          if (nextFolder case (path: final path?, revision: _)) ...[
+            const SizedBox(height: 16),
+            Text(t.sendTab.nextBatch, style: caption),
+            const SizedBox(height: 4),
+            SelectableText(destinationLabel(path), style: theme.textTheme.bodyMedium),
+            Align(
+              alignment: AlignmentDirectional.centerEnd,
+              child: TextButton.icon(
+                onPressed: () => context.notifier(nextReceiveFolderProvider).undo(nextFolder),
+                icon: const Icon(Symbols.undo_rounded),
+                label: Text(t.sendTab.restoreFolder),
+              ),
+            ),
+          ],
           const SizedBox(height: 16),
           Material(
             color: theme.brightness == Brightness.dark ? colors.surfaceContainerLow : colors.surfaceContainerLowest,
@@ -197,10 +215,7 @@ class _DeviceInfo extends StatelessWidget {
                             IconButton(
                               tooltip: t.general.copy,
                               icon: const Icon(Symbols.content_copy_rounded, size: 18),
-                              onPressed: () async {
-                                await Clipboard.setData(ClipboardData(text: ip));
-                                if (context.mounted) context.showSnackBar(t.general.copiedToClipboard);
-                              },
+                              onPressed: () => context.copyWithFeedback(ip),
                             ),
                           ],
                         ),

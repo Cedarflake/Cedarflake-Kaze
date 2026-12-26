@@ -1,12 +1,12 @@
 import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:localsend_app/feature/transfer/server_session_owner.dart';
+import 'package:localsend_app/feature/transfer/web_download_workflow.dart';
 import 'package:localsend_app/model/cross_file.dart';
 import 'package:localsend_app/model/state/send/web/web_download_state.dart';
 import 'package:localsend_app/model/state/server/server_state.dart';
 import 'package:localsend_app/model/state/server/web_share_state.dart';
-import 'package:localsend_app/provider/network/server/controller/send_controller.dart';
-import 'package:localsend_app/provider/network/server/server_utils.dart';
 import 'package:localsend_isolates/model/file_type.dart';
 
 CrossFile _file(String name, String contents, {FileType type = FileType.text}) {
@@ -17,7 +17,7 @@ CrossFile _file(String name, String contents, {FileType type = FileType.text}) {
     size: bytes.length,
     thumbnail: null,
     asset: null,
-    path: '/cache/$name',
+    path: type == FileType.text ? null : '/cache/$name',
     bytes: bytes,
     lastModified: null,
     lastAccessed: null,
@@ -35,22 +35,22 @@ void main() {
       pin: null,
     ),
   );
-  final controller = SendController(
-    ServerUtils(
-      refFunc: () => throw StateError('An existing share must retain its settings'),
-      getState: () => state,
-      getStateOrNull: () => state,
-      setState: (_) => throw StateError('Building a share must not change server state'),
+  final controller = WebDownloadWorkflow(
+    owner: ServerSessionStateOwner(
+      readState: () => state,
+      writeState: (_) => throw StateError('Building a share must not change server state'),
     ),
+    transport: () => throw StateError('Building a share must not use transport'),
+    autoAccept: () => throw StateError('An existing share must retain its settings'),
   );
 
-  test('a single shared text file embeds its own preview', () async {
-    final result = await controller.buildWebDownloadState(files: [_file('message.txt', 'First message')]);
+  test('a single shared text file embeds its own preview', () {
+    final result = controller.buildWebDownloadState(files: [_file('message.txt', 'First message')]);
     expect(result.files.values.single.file.preview, 'First message');
   });
 
-  test('multi-file shares embed no previews', () async {
-    final result = await controller.buildWebDownloadState(
+  test('multi-file shares embed no previews', () {
+    final result = controller.buildWebDownloadState(
       files: [
         _file('first.txt', 'First message'),
         _file('second.txt', 'Second message'),
@@ -60,13 +60,13 @@ void main() {
     expect(result.files.values.map((f) => f.file.preview), everyElement(isNull));
   });
 
-  test('large browser shares retain the file contents without embedding a preview', () async {
+  test('large browser shares retain the file contents without embedding a preview', () {
     final source = _file('long.txt', 'a' * 105000);
-    final result = await controller.buildWebDownloadState(files: [source]);
+    final result = controller.buildWebDownloadState(files: [source]);
     final file = result.files.values.single;
     expect(file.file.preview, isNull);
     expect(file.bytes, source.bytes);
-    expect(file.path, source.path);
+    expect(file.path, isNull, reason: 'Memory-only sources must not create cache files');
     expect(file.file.size, source.size);
   });
 }

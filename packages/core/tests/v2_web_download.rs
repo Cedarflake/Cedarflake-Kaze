@@ -5,22 +5,19 @@ use localsend::http::client::{ClientError, LsHttpClientV2};
 use localsend::http::server::v2::ServerEventV2;
 use localsend::http::server::web::WebDownloadConfig;
 use localsend::http::server::web::{WebConfig, WebDownloadEvent, WebMode, WebPages};
-use localsend::http::server::{start_with_port, ServerConfigV2};
+use localsend::http::server::{start_loopback, ServerConfigV2};
 use localsend::http::state::ClientInfo;
 use localsend::model::discovery::ProtocolType;
 use localsend::model::transfer::{FileContent, FileDto};
 use std::collections::HashMap;
-use std::net::IpAddr;
 use std::path::PathBuf;
-use std::sync::atomic::{AtomicU32, Ordering};
-use std::sync::Arc;
+use std::sync::{Arc, Mutex};
 use tokio::io::AsyncReadExt;
 use tokio::sync::{mpsc, oneshot};
 
 struct TestServer {
     port: u16,
-    /// Number of `PrepareDownload` events received.
-    prepare_download_events: Arc<AtomicU32>,
+    prepare_download_events: Arc<Mutex<Vec<String>>>,
     _stop_tx: oneshot::Sender<()>,
 }
 
@@ -68,7 +65,7 @@ async fn start_test_server(
     accept: bool,
 ) -> TestServer {
     let _ = tracing_subscriber::fmt().with_test_writer().try_init();
-    let prepare_download_events = Arc::new(AtomicU32::new(0));
+    let prepare_download_events = Arc::new(Mutex::new(Vec::new()));
 
     let (web_download, contents) = match web_download {
         Some((config, contents)) => (Some(config), contents),
@@ -83,10 +80,15 @@ async fn start_test_server(
         async move {
             while let Some(event) = web_event_rx.recv().await {
                 match event {
-                    WebDownloadEvent::PrepareDownload { decision_tx, .. } => {
-                        prepare_download_events.fetch_add(1, Ordering::SeqCst);
+                    WebDownloadEvent::PrepareDownload {
+                        session_id,
+                        decision_tx,
+                        ..
+                    } => {
+                        prepare_download_events.lock().unwrap().push(session_id);
                         let _ = decision_tx.send(accept);
                     }
+                    WebDownloadEvent::PrepareDownloadAborted { .. } => {}
                     WebDownloadEvent::FileDownload {
                         file_id,
                         content_tx,
@@ -128,7 +130,7 @@ async fn start_test_server(
     };
 
     // Port 0 lets the OS pick a free port, avoiding collisions between tests.
-    let handle = start_with_port(
+    let handle = start_loopback(
         0,
         None, // plain HTTP
         ClientInfo {
@@ -143,6 +145,7 @@ async fn start_test_server(
             pin: None,
             verify_checksums: true,
             event_tx: v2_event_tx,
+            receive_timeouts: Default::default(),
         }),
         web_config,
         stop_rx,
@@ -278,6 +281,9 @@ async fn test_web_page_disabled() {
 
     let response = client.get(&base_url).send().await.unwrap();
     assert_eq!(response.status().as_u16(), 403);
+    let body = response.text().await.unwrap();
+    assert!(body.contains("<title>Kaze</title>"));
+    assert!(!body.contains("403 Forbidden"));
 
     let response = client
         .post(format!("{base_url}/api/localsend/v2/prepare-download"))
@@ -300,7 +306,7 @@ async fn test_upload_page() {
     let (v2_event_tx, _v2_event_rx) = mpsc::channel::<ServerEventV2>(16);
     let (_stop_tx, stop_rx) = oneshot::channel::<()>();
 
-    let handle = start_with_port(
+    let handle = start_loopback(
         0,
         None, // plain HTTP
         ClientInfo {
@@ -315,6 +321,7 @@ async fn test_upload_page() {
             pin: None,
             verify_checksums: true,
             event_tx: v2_event_tx,
+            receive_timeouts: Default::default(),
         }),
         WebConfig {
             mode: WebMode::Upload,
@@ -333,7 +340,8 @@ async fn test_upload_page() {
     let response = client.get(&base_url).send().await.unwrap();
     assert_eq!(response.status().as_u16(), 200);
     let body = response.text().await.unwrap();
-    assert!(body.contains("LocalSend"));
+    assert!(body.contains("<title>Kaze</title>"));
+    assert!(!body.contains("alert("));
     assert!(body.contains("prepare-upload"));
     // The download page is not served without web download.
     assert!(!body.contains("prepare-download"));
@@ -355,7 +363,7 @@ async fn test_custom_web_pages() {
     let (v2_event_tx, _v2_event_rx) = mpsc::channel::<ServerEventV2>(16);
     let (_stop_tx, stop_rx) = oneshot::channel::<()>();
 
-    let handle = start_with_port(
+    let handle = start_loopback(
         0,
         None, // plain HTTP
         ClientInfo {
@@ -370,6 +378,7 @@ async fn test_custom_web_pages() {
             pin: None,
             verify_checksums: true,
             event_tx: v2_event_tx,
+            receive_timeouts: Default::default(),
         }),
         WebConfig {
             mode: WebMode::Upload,
@@ -487,7 +496,14 @@ async fn test_full_download_flow() {
     assert_eq!(response.info.alias, "Test Server");
     assert_eq!(response.files.len(), 2);
     assert_eq!(response.files["file-text"].file_name, "message.txt");
-    assert_eq!(server.prepare_download_events.load(Ordering::SeqCst), 1);
+    assert_eq!(server.prepare_download_events.lock().unwrap().len(), 1);
+
+    // A second browser on the same machine needs an independent decision.
+    let other = client
+        .prepare_download(ProtocolType::Http, "127.0.0.1", server.port, None, None)
+        .await
+        .unwrap();
+    assert_ne!(response.session_id, other.session_id);
 
     // Download the in-memory file.
     let mut bytes = Vec::new();
@@ -540,7 +556,7 @@ async fn test_full_download_flow() {
         .await
         .unwrap();
     assert_eq!(reused.session_id, response.session_id);
-    assert_eq!(server.prepare_download_events.load(Ordering::SeqCst), 1);
+    assert_eq!(server.prepare_download_events.lock().unwrap().len(), 2);
 
     let _ = std::fs::remove_file(disk_path);
 }
@@ -557,13 +573,13 @@ async fn test_prepare_download_rejected() {
     assert_status(result, 403);
 
     // The rejected session must not allow downloads.
-    let local_ip: IpAddr = "127.0.0.1".parse().unwrap();
+    let rejected = server.prepare_download_events.lock().unwrap()[0].clone();
     let result = client
         .download(
             ProtocolType::Http,
             "127.0.0.1",
             server.port,
-            &local_ip.to_string(),
+            &rejected,
             "file-text",
         )
         .await;

@@ -4,9 +4,11 @@ import 'dart:async';
 import 'package:collection/collection.dart';
 import 'package:localsend_app/model/persistence/favorite_device.dart';
 import 'package:localsend_app/model/state/nearby_devices_state.dart';
+import 'package:localsend_app/model/transport/discovery_transport.dart';
 import 'package:localsend_app/provider/favorites_provider.dart';
 import 'package:localsend_app/provider/logging/discovery_logs_provider.dart';
-import 'package:localsend_isolates/isolate.dart';
+import 'package:localsend_app/provider/transport_provider.dart';
+import 'package:localsend_app/service/network/peer_presence.dart';
 import 'package:localsend_isolates/model/device.dart';
 import 'package:localsend_isolates/model/discovery_event.dart';
 import 'package:refena_flutter/refena_flutter.dart';
@@ -18,23 +20,48 @@ import 'package:refena_flutter/refena_flutter.dart';
 /// Use [scanProvider] to have a high-level API to perform discovery operations.
 final nearbyDevicesProvider = ReduxProvider<NearbyDevicesService, NearbyDevicesState>((ref) {
   return NearbyDevicesService(
-    isolateController: ref.notifier(parentIsolateProvider),
+    discovery: ref.read(discoveryTransportProvider),
     favoriteService: ref.notifier(favoritesProvider),
     discoveryLogs: ref.notifier(discoveryLoggerProvider),
   );
 });
 
 class NearbyDevicesService extends ReduxNotifier<NearbyDevicesState> {
-  final IsolateController _isolateController;
+  final DiscoveryTransport _discovery;
   final FavoritesService _favoriteService;
   final DiscoveryLogger _discoveryLogger;
   Set<String>? _unconfirmed;
+  int _networkGeneration = 0;
+  PeerPresence? _presence;
+  bool _visible = true;
 
   NearbyDevicesService({
-    required this._isolateController,
+    required this._discovery,
     required this._favoriteService,
     required DiscoveryLogger discoveryLogs,
   }) : _discoveryLogger = discoveryLogs;
+
+  void monitorPeers(CheckAddress check) {
+    _presence ??= PeerPresence(
+      devices: () => state.devices,
+      scanning: () => _unconfirmed != null || state.runningFavoriteScan || state.runningIps.isNotEmpty,
+      favorite: (id) => _favoriteService.state.firstWhereOrNull((device) => device.fingerprint == id),
+      check: check,
+      update: (peer, replacement) => redux.dispatch(_UpdatePresence(peer, replacement)),
+    );
+    _presence!.setVisible(_visible);
+  }
+
+  void setVisible(bool visible) {
+    _visible = visible;
+    _presence?.setVisible(visible);
+  }
+
+  @override
+  void dispose() {
+    setVisible(false);
+    super.dispose();
+  }
 
   @override
   NearbyDevicesState init() => const NearbyDevicesState(
@@ -47,7 +74,7 @@ class NearbyDevicesService extends ReduxNotifier<NearbyDevicesState> {
 
 /// Starts the discovery (which binds the UDP port) and registers every
 /// confirmed device: answered announcements, scan results and devices fed in
-/// via [IsolateDiscoveryObserveInboundAction] all arrive on this one stream.
+/// via [DiscoveryTransport.observeInbound] all arrive on this one stream.
 ///
 /// A device that was only heard announcing itself and did not answer is not
 /// registered: nothing about it is verified, so it only shows up in the
@@ -57,7 +84,7 @@ class NearbyDevicesService extends ReduxNotifier<NearbyDevicesState> {
 class StartDiscoveryListener extends AsyncReduxAction<NearbyDevicesService, NearbyDevicesState> {
   @override
   Future<NearbyDevicesState> reduce() async {
-    final stream = external(notifier._isolateController).dispatchTakeResult(IsolateDiscoveryListenAction());
+    final stream = notifier._discovery.listen();
     await for (final event in stream) {
       switch (event) {
         case DiscoveryDeviceEvent(:final device):
@@ -68,6 +95,17 @@ class StartDiscoveryListener extends AsyncReduxAction<NearbyDevicesService, Near
       }
     }
     return state;
+  }
+}
+
+/// Discard addresses from a former network. Active sessions keep their
+/// own targets and remembered recipients still require a live fingerprint.
+class InvalidateNetworkDevices extends ReduxAction<NearbyDevicesService, NearbyDevicesState> {
+  @override
+  NearbyDevicesState reduce() {
+    notifier._networkGeneration++;
+    notifier._presence?.invalidate();
+    return state.copyWith(devices: {});
   }
 }
 
@@ -107,7 +145,9 @@ class RegisterDeviceAction extends AsyncReduxAction<NearbyDevicesService, Nearby
   @override
   Future<NearbyDevicesState> reduce() async {
     assert(device.ip?.isNotEmpty ?? false, 'IP must not be empty');
+    final generation = notifier._networkGeneration;
     notifier._unconfirmed?.remove(device.fingerprint);
+    notifier._presence?.observed(device.fingerprint);
 
     final favoriteDevice = notifier._favoriteService.state.firstWhereOrNull((e) => e.fingerprint == device.fingerprint);
     if (favoriteDevice != null && (favoriteDevice.customAlias || favoriteDevice.alias != device.alias)) {
@@ -116,9 +156,27 @@ class RegisterDeviceAction extends AsyncReduxAction<NearbyDevicesService, Nearby
     } else {
       await Future.microtask(() {});
     }
-    return state.copyWith(
-      devices: {...state.devices}..update(device.fingerprint, (_) => device, ifAbsent: () => device),
-    );
+    if (generation != notifier._networkGeneration) return state;
+    return state.copyWith(devices: {...state.devices, device.fingerprint: device});
+  }
+}
+
+class _UpdatePresence extends ReduxAction<NearbyDevicesService, NearbyDevicesState> {
+  _UpdatePresence(this.peer, this.replacement);
+
+  final Device peer;
+  final Device? replacement;
+
+  @override
+  NearbyDevicesState reduce() {
+    if (!identical(state.devices[peer.fingerprint], peer)) return state;
+    final devices = {...state.devices};
+    if (replacement case final next?) {
+      devices[peer.fingerprint] = next;
+    } else {
+      devices.remove(peer.fingerprint);
+    }
+    return state.copyWith(devices: devices);
   }
 }
 
@@ -166,7 +224,7 @@ class UnregisterSignalingDeviceAction extends ReduxAction<NearbyDevicesService, 
 class StartMulticastScan extends ReduxAction<NearbyDevicesService, NearbyDevicesState> {
   @override
   NearbyDevicesState reduce() {
-    external(notifier._isolateController).dispatch(IsolateDiscoveryAnnouncementAction());
+    notifier._discovery.announce();
     return state;
   }
 }
@@ -197,15 +255,7 @@ class StartLegacyScan extends AsyncReduxAction<NearbyDevicesService, NearbyDevic
     // The found devices arrive on the [StartDiscoveryListener] stream;
     // this stream only signals when the scan is finished.
     try {
-      await external(notifier._isolateController)
-          .dispatchTakeResult(
-            IsolateDiscoverySubnetScanAction(
-              networkInterface: localIp,
-              port: port,
-              https: https,
-            ),
-          )
-          .drain<void>();
+      await notifier._discovery.scanSubnet(networkInterface: localIp, port: port, https: https);
     } finally {
       dispatch(_SetRunningIpsAction({...state.runningIps}..remove(localIp)));
     }
@@ -239,17 +289,13 @@ class StartStagedScan extends AsyncReduxAction<NearbyDevicesService, NearbyDevic
     // The found devices arrive on the [StartDiscoveryListener] stream;
     // this stream only signals when every stage has finished.
     try {
-      await external(notifier._isolateController)
-          .dispatchTakeResult(
-            IsolateDiscoveryStagedScanAction(
-              favorites: favorites.map((e) => (e.ip, e.port)).toList(),
-              networkInterfaces: interfaces,
-              port: port,
-              https: https,
-              grace: grace,
-            ),
-          )
-          .drain<void>();
+      await notifier._discovery.scanStaged(
+        favorites: favorites.map((e) => (e.ip, e.port)).toList(),
+        networkInterfaces: interfaces,
+        port: port,
+        https: https,
+        grace: grace,
+      );
     } finally {
       dispatch(_SetRunningFavoriteScanAction(false));
     }

@@ -10,6 +10,15 @@ env:
   FLUTTER_VERSION: "3.50.3"
 
 jobs:
+  architecture:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - name: Test architecture guard and enforce the boundary ratchet
+        run: |
+          node --test support/scripts/test-architecture.mjs
+          node support/scripts/check-architecture.mjs
+
   format:
     runs-on: ubuntu-latest
 
@@ -89,7 +98,10 @@ jobs:
       - name: Test (signaling server)
         run: cargo test --package server
       - name: Check (plugin crate, CLI)
-        run: cargo check --package rust_lib_localsend_app --package localsend-cli
+        run: cargo check --package rust_lib_localsend_app --package kaze-cli
+
+      - name: Test (Kaze CLI)
+        run: cargo test --locked --package kaze-cli
 
   packaging:
     runs-on: ubuntu-latest

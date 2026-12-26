@@ -43,6 +43,10 @@ class TranslationsZhHk extends Translations with BaseTranslations<AppLocale, Tra
   @override
   String get appName => 'Kaze';
   @override
+  late final Translations$safety$zh_HK safety = Translations$safety$zh_HK.internal(_root);
+  @override
+  late final Translations$failures$zh_HK failures = Translations$failures$zh_HK.internal(_root);
+  @override
   late final Translations$general$zh_HK general = Translations$general$zh_HK.internal(_root);
   @override
   late final Translations$receiveTab$zh_HK receiveTab = Translations$receiveTab$zh_HK.internal(_root);
@@ -94,6 +98,120 @@ class TranslationsZhHk extends Translations with BaseTranslations<AppLocale, Tra
   late final Translations$web$zh_HK web = Translations$web$zh_HK.internal(_root);
   @override
   late final Translations$assetPicker$zh_HK assetPicker = Translations$assetPicker$zh_HK.internal(_root);
+}
+
+// Path: safety
+class Translations$safety$zh_HK extends Translations$safety$en {
+  Translations$safety$zh_HK.internal(TranslationsZhHk root) : this._root = root, super.internal(root);
+
+  final TranslationsZhHk _root; // ignore: unused_field
+
+  // Translations
+  @override
+  String get unverified => '未驗證身分';
+  @override
+  String get review => '請確認來源後再接收';
+  @override
+  String get manual => '請從檔案管理員開啟';
+  @override
+  String get manualHint => '檔案已儲存。開啟前，請核對檔案名稱及來源。';
+}
+
+// Path: failures
+class Translations$failures$zh_HK extends Translations$failures$en {
+  Translations$failures$zh_HK.internal(TranslationsZhHk root) : this._root = root, super.internal(root);
+
+  final TranslationsZhHk _root; // ignore: unused_field
+
+  // Translations
+  @override
+  String get unreachable => '連接唔到接收裝置';
+  @override
+  String get unreachableHint => '請確認兩部裝置連上同一個網絡，並喺接收裝置開啟 Kaze 同接收功能。';
+  @override
+  String get address => '連接唔到呢部裝置';
+  @override
+  String get addressHint => '請檢查地址同連接埠，並確認對方已開啟接收功能。';
+  @override
+  String get localAddress => '呢個地址指向本機';
+  @override
+  String get localAddressHint => '請輸入另一部裝置嘅地址。';
+  @override
+  String get identity => '無法確認裝置身份';
+  @override
+  String get identityHint => '請同對方核對裝置資料，再重新揀選裝置。';
+  @override
+  String get timeout => '連線逾時';
+  @override
+  String get timeoutHint => '請檢查兩部裝置嘅網絡連線再試。';
+  @override
+  String get interrupted => '傳輸中斷';
+  @override
+  String get interruptedHint => '請先核對已收到嘅檔案，重新連線後由傳送方補發未收到嘅檔案。';
+  @override
+  String get busy => '上次傳輸仲未結束';
+  @override
+  String get busyHint => '請稍後再試。';
+  @override
+  String get expired => '接收要求已過期';
+  @override
+  String get expiredHint => '請對方重新傳送。';
+  @override
+  String get checksum => '檔案驗證失敗';
+  @override
+  String get checksumHint => '收到嘅內容同原本嘅檔案唔同，請重新傳輸。';
+  @override
+  String get storage => '儲存空間不足';
+  @override
+  String get storageHint => '請清理儲存空間或者揀另一個資料夾再試。';
+  @override
+  String get save => '儲存唔到檔案';
+  @override
+  String get saveHint => '請檢查儲存資料夾同寫入權限，再請對方重新傳送。';
+  @override
+  String get unreadable => '讀取唔到檔案';
+  @override
+  String get unreadableHint => '請確認檔案仍然喺原位，再重新揀選。';
+  @override
+  String get send => '未完成傳送';
+  @override
+  String get sendHint => '請檢查準備傳送嘅內容同接收裝置再試。';
+  @override
+  String get receive => '未完成接收';
+  @override
+  String get receiveHint => '請檢查儲存資料夾同網絡連線，再請對方重新傳送。';
+  @override
+  String get notSent => '未傳送';
+  @override
+  String get notReceived => '未接收';
+  @override
+  String get unconfirmed => '無法確認接收結果';
+  @override
+  String get unconfirmedHint => '請先查看接收裝置上嘅檔案，再決定要唔要重新傳送。';
+  @override
+  String get startup => '啟動唔到 Kaze';
+  @override
+  String get startupHint => '請關閉 Kaze 再重新開啟。';
+  @override
+  String get receiver => '啟動唔到接收服務。請檢查網絡同連接埠設定再試。';
+  @override
+  String get folder => '開唔到資料夾。請確認資料夾仍然喺原位。';
+  @override
+  String get destination => '用唔到呢個儲存位置，請重新揀選資料夾。';
+  @override
+  String get copy => '複製失敗，請再試。';
+  @override
+  String get openLink => '開唔到連結，請檢查網址或者複製到瀏覽器開啟。';
+  @override
+  String get logs => '載入唔到連線紀錄';
+  @override
+  String get shareLink => '請檢查網絡連線，確認接收服務可以使用再試。';
+  @override
+  String get share => '傳送唔到分享嘅內容，請重新揀選檔案或者裝置。';
+  @override
+  String get favorite => '儲存唔到收藏，請再試。';
+  @override
+  String get summary => '傳輸未完成';
 }
 
 // Path: general
@@ -237,6 +355,8 @@ class Translations$sendTab$zh_HK extends Translations$sendTab$en {
   String get currentBatch => '今次接收';
   @override
   String get nextBatch => '下一批檔案會儲存到';
+  @override
+  String get restoreFolder => '還原預設資料夾';
   @override
   String get invalidFolder => '請揀一個現有資料夾接收下一批檔案。';
   @override
@@ -470,6 +590,8 @@ class Translations$receivePage$zh_HK extends Translations$receivePage$en {
   final TranslationsZhHk _root; // ignore: unused_field
 
   // Translations
+  @override
+  String get confirmationFailed => '確認唔到接收。請重新啟動接收服務，再請對方傳多次。';
   @override
   String subTitle({required num n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('zh'))(
     n,

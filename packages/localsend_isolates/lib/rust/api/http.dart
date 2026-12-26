@@ -49,6 +49,10 @@ abstract class RsHttpClient implements RustOpaqueInterface {
     required RsCancellationToken cancelToken,
   });
 
+  /// Read the advertised V2 identity without announcing this device. Use a
+  /// pinned client for HTTPS. The deadline includes the response body.
+  Future<String?> probeInfo({required ProtocolType protocol, required String ip, required int port});
+
   Future<ResultWithPublicKeyRegisterResponseDto> register({
     required ProtocolType protocol,
     required String ip,
@@ -159,6 +163,14 @@ sealed class RsHttpClientError with _$RsHttpClientError implements FrbException 
   const factory RsHttpClientError.other(
     String field0,
   ) = RsHttpClientError_Other;
+
+  /// Parsed invalid response with a usable exact peer session ID. The
+  /// independently bounded cancellation may not have been acknowledged.
+  const factory RsHttpClientError.invalidPrepareResponse({
+    required int status,
+    required String remoteSessionId,
+    required bool cancellationAcknowledged,
+  }) = RsHttpClientError_InvalidPrepareResponse;
 }
 
 @freezed

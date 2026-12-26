@@ -1,18 +1,23 @@
 // Modified by Cedarflake for Kaze: offer downloads from a scoped sharing surface.
+import 'dart:async';
+
 import 'package:flutter/services.dart';
 import 'package:localsend_app/gen/strings.g.dart';
 import 'package:localsend_app/model/cross_file.dart';
+import 'package:localsend_app/model/state/send/web/web_download_session.dart';
 import 'package:localsend_app/provider/local_ip_provider.dart';
 import 'package:localsend_app/provider/network/server/server_provider.dart';
 import 'package:localsend_app/provider/settings_provider.dart';
 import 'package:localsend_app/util/native/platform_check.dart';
-import 'package:localsend_app/util/ui/snackbar.dart';
+import 'package:localsend_app/util/ui/clipboard.dart';
 import 'package:localsend_app/widget/animations/kaze_motion.dart';
 import 'package:localsend_app/widget/dialogs/pin_dialog.dart';
 import 'package:localsend_app/widget/dialogs/qr_dialog.dart';
+import 'package:localsend_app/widget/dialogs/transfer_sheet.dart';
 import 'package:localsend_app/widget/dialogs/zoom_dialog.dart';
 import 'package:localsend_app/widget/loading_content.dart';
 import 'package:localsend_app/widget/settings_section.dart';
+import 'package:localsend_app/widget/web_download_requests.dart';
 import 'package:logging/logging.dart';
 import 'package:material_symbols_icons/symbols.dart';
 import 'package:material_ui/material_ui.dart';
@@ -33,7 +38,18 @@ class WebSharePage extends StatefulWidget {
     final inDialog = MediaQuery.sizeOf(context).width >= 600;
     final page = WebSharePage(files: files, inDialog: inDialog);
     if (!inDialog) {
-      return Navigator.of(context).push<void>(MaterialPageRoute(builder: (_) => page));
+      // Drag dismissal would pop the route before the listener has been restored.
+      return showModalBottomSheet<void>(
+        context: context,
+        useSafeArea: true,
+        enableDrag: false,
+        showDragHandle: false,
+        scrollControlDisabledMaxHeightRatio: transferSheetMaxHeightRatio,
+        sheetAnimationStyle: KazeMotion.modal(context),
+        clipBehavior: Clip.antiAlias,
+        backgroundColor: Theme.of(context).colorScheme.surface,
+        builder: (context) => SafeArea(top: false, child: page),
+      );
     }
     return showDialog<void>(
       context: context,
@@ -41,7 +57,9 @@ class WebSharePage extends StatefulWidget {
       animationStyle: KazeMotion.modal(context),
       builder: (context) => Dialog(
         clipBehavior: Clip.antiAlias,
-        child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 680, maxHeight: 720), child: page),
+        backgroundColor: Theme.of(context).colorScheme.surfaceBright,
+        constraints: const BoxConstraints(maxWidth: 560, maxHeight: 640),
+        child: page,
       ),
     );
   }
@@ -55,7 +73,6 @@ class _WebSharePageState extends State<WebSharePage> with Refena {
   bool _encrypted = false;
   bool _closeRequested = false;
   String? _pin;
-  String? _error;
 
   @override
   void initState() {
@@ -69,7 +86,6 @@ class _WebSharePageState extends State<WebSharePage> with Refena {
   Future<void> _start({bool updatePin = false}) async {
     setState(() {
       _phase = _ServerState.initializing;
-      _error = null;
     });
     final settings = ref.read(settingsProvider);
     try {
@@ -89,12 +105,10 @@ class _WebSharePageState extends State<WebSharePage> with Refena {
       if (!mounted) return;
       if (ref.read(serverProvider)?.webDownloadState == null) throw StateError(t.general.offline);
       setState(() => _phase = _ServerState.running);
-    } catch (error) {
+    } catch (error, stack) {
+      _logger.warning('Could not prepare a download link', error, stack);
       if (!mounted) return;
-      setState(() {
-        _error = error.toString();
-        _phase = _ServerState.error;
-      });
+      setState(() => _phase = _ServerState.error);
     }
     if (_closeRequested) await _close();
   }
@@ -129,63 +143,92 @@ class _WebSharePageState extends State<WebSharePage> with Refena {
     final theme = Theme.of(context);
     final canvas = widget.inDialog ? theme.colorScheme.surfaceBright : theme.colorScheme.surface;
     final closing = _closeRequested || _phase == _ServerState.stopping;
-    final pending = closing || _phase == _ServerState.initializing;
+    final busy = closing || _phase == _ServerState.initializing;
     final server = context.watch(serverProvider);
     final downloads = server?.webDownloadState;
     final ips = context.watch(localIpProvider.select((state) => state.localIps));
-    final error = _error;
     final pin = server?.web?.pin;
-    return PopScope(
-      canPop: false,
-      onPopInvokedWithResult: (didPop, _) async {
-        if (!didPop) await _close();
-      },
-      child: ScaffoldMessenger(
-        child: Scaffold(
-          backgroundColor: canvas,
-          appBar: AppBar(
-            automaticallyImplyLeading: false,
-            centerTitle: false,
-            leading: widget.inDialog ? null : BackButton(onPressed: _close),
-            titleSpacing: widget.inDialog ? 24 : null,
-            title: Text(t.webSharePage.title),
-            backgroundColor: canvas,
-            scrolledUnderElevation: 0,
-            actions: [
-              if (widget.inDialog) ...[
-                IconButton(tooltip: t.general.close, icon: const Icon(Symbols.close_rounded), onPressed: closing ? null : _close),
-                const SizedBox(width: 12),
-              ],
+    final ready = _phase == _ServerState.running && !closing && downloads != null && server != null;
+    final requests = ready ? downloads.sessions.values.where((s) => s.pending).toList() : const <WebDownloadSession>[];
+    final inset = widget.inDialog ? 20.0 : 16.0;
+    final appBar = AppBar(
+      automaticallyImplyLeading: false,
+      primary: false,
+      centerTitle: false,
+      leading: widget.inDialog ? null : BackButton(onPressed: _close),
+      titleSpacing: widget.inDialog ? inset : null,
+      title: Text(t.webSharePage.title),
+      backgroundColor: canvas,
+      scrolledUnderElevation: 0,
+      actions: [
+        if (ready)
+          MenuAnchor(
+            consumeOutsideTap: true,
+            animated: !KazeMotion.reduced(context),
+            menuChildren: [
+              CheckboxMenuButton(
+                value: server.https,
+                onChanged: (value) {
+                  _encrypted = value ?? false;
+                  unawaited(_start());
+                },
+                child: Text(t.webSharePage.encryption),
+              ),
+              CheckboxMenuButton(
+                value: downloads.autoAccept,
+                onChanged: (value) => ref.notifier(serverProvider).setWebDownloadAutoAccept(value ?? false),
+                child: Text(t.webSharePage.autoAccept),
+              ),
+              CheckboxMenuButton(
+                value: pin != null,
+                onChanged: (value) => _changePin(value ?? false),
+                child: Text(t.webSharePage.requirePin),
+              ),
             ],
+            builder: (context, controller, _) => IconButton(
+              tooltip: t.general.settings,
+              icon: const Icon(Symbols.settings_rounded),
+              onPressed: controller.isOpen ? controller.close : () => controller.open(),
+            ),
           ),
-          body: SafeArea(
-            top: false,
-            child: LoadingContent(
-              label: closing ? t.webSharePage.stopping : t.webSharePage.loading,
-              child: pending
-                  ? null
-                  : ListView(
-                      key: const PageStorageKey('web-sharing'),
-                      padding: widget.inDialog ? const EdgeInsets.fromLTRB(20, 12, 20, 24) : const EdgeInsets.fromLTRB(16, 12, 16, 24),
-                      children: [
-                        if (downloads == null || server == null || error != null)
-                          SettingsSection(
-                            title: t.webSharePage.error,
+        if (widget.inDialog) IconButton(tooltip: t.general.close, icon: const Icon(Symbols.close_rounded), onPressed: closing ? null : _close),
+        const SizedBox(width: 12),
+      ],
+    );
+    final links = LoadingContent(
+      shrinkWrap: true,
+      label: closing ? t.webSharePage.stopping : t.webSharePage.loading,
+      child: busy
+          ? null
+          : SingleChildScrollView(
+              key: const PageStorageKey('web-sharing'),
+              padding: EdgeInsets.fromLTRB(inset, 8, inset, requests.isEmpty ? inset : 8),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  if (!ready)
+                    SettingsRow(
+                      icon: Symbols.link_off_rounded,
+                      label: t.webSharePage.error,
+                      description: t.failures.shareLink,
+                      onTap: _start,
+                      trailing: const Icon(Symbols.refresh_rounded),
+                    )
+                  else ...[
+                    if (ips.isEmpty)
+                      SettingsRow(icon: Symbols.wifi_off_rounded, label: t.general.offline, description: t.sendTab.help)
+                    else
+                      Semantics(
+                        container: true,
+                        label: t.webSharePage.openLink(n: ips.length),
+                        child: Card.filled(
+                          margin: EdgeInsets.zero,
+                          color: theme.colorScheme.surfaceContainerLow,
+                          clipBehavior: Clip.antiAlias,
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
                             children: [
-                              SettingsRow(
-                                icon: Symbols.link_off_rounded,
-                                label: t.general.restart,
-                                description: error ?? t.general.offline,
-                                onTap: _start,
-                                trailing: const Icon(Symbols.refresh_rounded),
-                              ),
-                            ],
-                          )
-                        else ...[
-                          SettingsSection(
-                            title: t.webSharePage.openLink(n: ips.length),
-                            children: [
-                              if (ips.isEmpty) SettingsRow(icon: Symbols.wifi_off_rounded, label: t.general.offline, description: t.sendTab.help),
                               for (final ip in ips)
                                 _ShareLink(
                                   url: Uri(scheme: server.https ? 'https' : 'http', host: ip, port: server.port).toString(),
@@ -193,66 +236,63 @@ class _WebSharePageState extends State<WebSharePage> with Refena {
                                 ),
                             ],
                           ),
-                          SettingsSection(
-                            title: t.general.settings,
-                            children: [
-                              SettingsSwitch(
-                                icon: Symbols.lock_rounded,
-                                label: t.webSharePage.encryption,
-                                value: server.https,
-                                description: server.https ? t.webSharePage.encryptionHint : null,
-                                onChanged: (value) async {
-                                  _encrypted = value;
-                                  await _start();
-                                },
-                              ),
-                              SettingsSwitch(
-                                icon: Symbols.task_alt_rounded,
-                                label: t.webSharePage.autoAccept,
-                                value: downloads.autoAccept,
-                                onChanged: ref.notifier(serverProvider).setWebDownloadAutoAccept,
-                              ),
-                              SettingsSwitch(
-                                icon: Symbols.password_rounded,
-                                label: t.webSharePage.requirePin,
-                                description: pin != null ? t.webSharePage.pinHint(pin: pin) : null,
-                                value: pin != null,
-                                onChanged: _changePin,
-                              ),
-                            ],
-                          ),
-                          SettingsSection(
-                            title: t.webSharePage.requests,
-                            children: [
-                              if (downloads.sessions.isEmpty) SettingsRow(icon: Symbols.inbox_rounded, label: t.webSharePage.noRequests),
-                              for (final session in downloads.sessions.values)
-                                SettingsRow(
-                                  icon: Symbols.devices_rounded,
-                                  label: session.deviceInfo,
-                                  description: session.pending ? session.ip : '${session.ip} · ${t.general.accepted}',
-                                  trailing: session.pending
-                                      ? Row(
-                                          mainAxisSize: MainAxisSize.min,
-                                          children: [
-                                            IconButton(
-                                              tooltip: t.general.decline,
-                                              icon: const Icon(Symbols.close_rounded),
-                                              onPressed: () => ref.notifier(serverProvider).declineWebDownloadRequest(session.sessionId),
-                                            ),
-                                            IconButton.filledTonal(
-                                              tooltip: t.general.accept,
-                                              icon: const Icon(Symbols.check_rounded),
-                                              onPressed: () => ref.notifier(serverProvider).acceptWebDownloadRequest(session.sessionId),
-                                            ),
-                                          ],
-                                        )
-                                      : null,
-                                ),
-                            ],
-                          ),
-                        ],
-                      ],
-                    ),
+                        ),
+                      ),
+                    if (pin != null || downloads.autoAccept || server.https)
+                      Padding(
+                        padding: const EdgeInsetsDirectional.fromSTEB(4, 12, 4, 0),
+                        child: Wrap(
+                          runSpacing: 8,
+                          spacing: 16,
+                          children: [
+                            if (pin != null) SelectableText(t.webSharePage.pinHint(pin: pin), style: theme.textTheme.titleSmall),
+                            if (downloads.autoAccept)
+                              Text(t.webSharePage.autoAccept, style: theme.textTheme.labelLarge?.copyWith(color: theme.colorScheme.primary)),
+                            if (server.https) Text(t.webSharePage.encryptionHint, style: theme.textTheme.bodySmall),
+                          ],
+                        ),
+                      ),
+                    for (final session in downloads.sessions.values.where((s) => !s.pending))
+                      Padding(
+                        padding: const EdgeInsetsDirectional.fromSTEB(4, 12, 4, 0),
+                        child: Row(
+                          children: [
+                            Icon(Symbols.check_circle_rounded, size: 18, color: theme.colorScheme.primary),
+                            const SizedBox(width: 8),
+                            Expanded(child: Text('${session.deviceInfo} · ${session.ip} · ${t.general.accepted}', style: theme.textTheme.bodyMedium)),
+                          ],
+                        ),
+                      ),
+                  ],
+                ],
+              ),
+            ),
+    );
+    final approvals = requests.isEmpty ? null : PendingWebRequests(requests: requests, inset: inset);
+    return PopScope(
+      canPop: false,
+      onPopInvokedWithResult: (didPop, _) async {
+        if (!didPop) await _close();
+      },
+      child: CallbackShortcuts(
+        bindings: {const SingleActivator(LogicalKeyboardKey.escape): _close},
+        child: Focus(
+          autofocus: true,
+          child: AnimatedSize(
+            curve: KazeMotion.quickEffects,
+            duration: KazeMotion.reduced(context) ? Duration.zero : Durations.short4,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                SizedBox(height: appBar.preferredSize.height, child: appBar),
+                Flexible(
+                  child: ConstrainedBox(
+                    constraints: BoxConstraints(minHeight: busy ? 128 : 0),
+                    child: links,
+                  ),
+                ),
+                ?approvals,
+              ],
             ),
           ),
         ),
@@ -285,10 +325,7 @@ class _ShareLink extends StatelessWidget {
     final copy = IconButton(
       tooltip: t.general.copy,
       icon: const Icon(Symbols.content_copy_rounded, size: 20),
-      onPressed: () async {
-        await Clipboard.setData(ClipboardData(text: url));
-        if (context.mounted && checkPlatformIsDesktop()) context.showSnackBar(t.general.copiedToClipboard);
-      },
+      onPressed: () => context.copyWithFeedback(url, showSuccess: checkPlatformIsDesktop()),
     );
     if (compact) {
       return ListTile(
@@ -300,20 +337,21 @@ class _ShareLink extends StatelessWidget {
           icon: const Icon(Symbols.qr_code_rounded),
           onPressed: qr,
         ),
-        title: Text(url, textDirection: TextDirection.ltr, style: theme.textTheme.bodyMedium),
+        title: Text(url, textDirection: TextDirection.ltr, style: theme.textTheme.titleSmall),
         onTap: qr,
         trailing: copy,
       );
     }
     return Padding(
-      padding: const EdgeInsetsDirectional.fromSTEB(20, 12, 12, 12),
+      padding: const EdgeInsetsDirectional.fromSTEB(12, 8, 8, 8),
       child: Row(
         children: [
+          IconButton.filledTonal(tooltip: t.dialogs.qr.title, icon: const Icon(Symbols.qr_code_rounded), onPressed: qr),
+          const SizedBox(width: 12),
           Expanded(
-            child: SelectableText(url, textDirection: TextDirection.ltr, style: theme.textTheme.bodyLarge),
+            child: SelectableText(url, textDirection: TextDirection.ltr, style: theme.textTheme.titleMedium),
           ),
           copy,
-          IconButton(tooltip: t.dialogs.qr.title, icon: const Icon(Symbols.qr_code_rounded), onPressed: qr),
           IconButton(tooltip: t.dialogs.zoom.title, icon: const Icon(Symbols.zoom_out_map_rounded, size: 20), onPressed: zoom),
         ],
       ),

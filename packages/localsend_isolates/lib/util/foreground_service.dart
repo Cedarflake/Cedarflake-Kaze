@@ -10,6 +10,7 @@ final _logger = Logger('ForegroundService');
 
 const _channelId = 'localsend_foreground_service';
 const _serviceId = 1;
+const _notificationChoice = 'kaze.notificationPromptAnswered';
 
 /// Notifications cannot sensibly be redrawn as often as transfer progress arrives.
 const _updateInterval = Duration(milliseconds: 500);
@@ -25,6 +26,7 @@ class ForegroundService {
   );
 
   static bool _initialized = false;
+  static bool _permissionHandled = false;
   static bool _running = false;
   static DateTime? _lastUpdate;
   static String? _lastTitle;
@@ -189,12 +191,20 @@ class ForegroundService {
   /// Must not overlap with another permission request: Android cancels the pending dialog and
   /// reports an empty result, which the plugin surfaces as a `PermissionRequestCancelledException`.
   static Future<void> _requestNotificationPermission() async {
+    if (_permissionHandled) return;
+
     try {
-      // Only ask while the user has not decided yet. Once permanently denied, the permission can
-      // only be changed in the system settings and asking again silently resolves to denied.
-      if (await FlutterForegroundTask.checkNotificationPermission() == NotificationPermission.denied) {
-        await FlutterForegroundTask.requestNotificationPermission();
+      final status = await FlutterForegroundTask.checkNotificationPermission();
+      if (status != NotificationPermission.denied || await FlutterForegroundTask.getData<bool>(key: _notificationChoice) == true) {
+        _permissionHandled = true;
+        return;
       }
+
+      // Android can report "denied" both before the first prompt and after a
+      // refusal. A cancelled request throws and leaves the next attempt open.
+      await FlutterForegroundTask.requestNotificationPermission();
+      _permissionHandled = true;
+      await FlutterForegroundTask.saveData(key: _notificationChoice, value: true);
     } catch (e) {
       _logger.warning('Could not request the notification permission', e);
     }

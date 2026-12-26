@@ -8,7 +8,7 @@ import 'package:localsend_isolates/rust/api/discovery.dart' as rust_discovery;
 import 'package:localsend_isolates/rust/api/http.dart' as rust_http;
 import 'package:localsend_isolates/rust/api/model.dart' as rust_model;
 import 'package:localsend_isolates/rust/api/server.dart' as rust_server;
-import 'package:localsend_isolates/src/isolate/child/sync_provider.dart';
+import 'package:localsend_isolates/src/isolate/dto/sync_provider.dart';
 import 'package:mime/mime.dart';
 
 extension ProtocolTypeExt on ProtocolType {
@@ -107,6 +107,10 @@ extension HumanErrorMessageExt on Object {
     final e = this;
     return switch (e) {
       rust_http.RsHttpClientError_StatusCode(:final status, :final message) when message != null => '[$status] $message',
+      rust_http.RsHttpClientError_InvalidPrepareResponse(:final status, :final cancellationAcknowledged) =>
+        cancellationAcknowledged
+            ? '[$status] Invalid prepare-upload response'
+            : '[$status] Invalid prepare-upload response; receiver cancellation not acknowledged',
       rust_http.RsHttpClientError_Unreachable(:final field0) => field0,
       AnyhowException(:final message) => message,
       _ => e.toString(),

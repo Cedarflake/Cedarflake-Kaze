@@ -1,35 +1,28 @@
 // Modified by Cedarflake for Kaze: deduplicate media across selection sources.
-import 'dart:convert' show jsonDecode, utf8;
-import 'dart:io';
+
 import 'dart:typed_data';
 
+import 'package:localsend_app/feature/selection/workspace_selection_coordinator.dart';
 import 'package:localsend_app/model/cross_file.dart';
-import 'package:localsend_app/provider/receive_history_provider.dart';
-import 'package:localsend_app/util/native/cache_helper.dart';
-import 'package:localsend_app/util/native/cross_file_converters.dart';
-import 'package:localsend_app/util/send_ignore.dart';
+import 'package:localsend_app/model/cross_file_message.dart';
+import 'package:localsend_app/model/selection_source.dart';
+import 'package:localsend_app/provider/selection/selection_services_provider.dart';
 import 'package:localsend_isolates/model/file_type.dart';
-import 'package:localsend_isolates/rust/api/metadata.dart';
-import 'package:localsend_isolates/util/file_path_helper.dart';
-import 'package:logging/logging.dart';
-import 'package:path/path.dart' as p;
 import 'package:refena_flutter/refena_flutter.dart';
-import 'package:share_handler/share_handler.dart';
-import 'package:uuid/uuid.dart';
 
-final _logger = Logger('SelectedSendingFiles');
-const _uuid = Uuid();
+export 'package:localsend_app/model/cross_file_message.dart';
 
 /// Manages files selected for sending.
 /// Will stay alive even after a session has been completed to send the same files to another device.
 final selectedSendingFilesProvider = ReduxProvider<SelectedSendingFilesNotifier, List<CrossFile>>((ref) {
-  return SelectedSendingFilesNotifier(ref.notifier(currentReceiveBatchProvider));
+  return SelectedSendingFilesNotifier(source: ref.read(selectionSourceProvider), workspace: ref.read(workspaceSelectionCoordinatorProvider));
 });
 
 class SelectedSendingFilesNotifier extends ReduxNotifier<List<CrossFile>> {
-  SelectedSendingFilesNotifier(this._received);
+  SelectedSendingFilesNotifier({required this._source, required this._workspace});
 
-  final CurrentReceiveBatch _received;
+  final SelectionSource _source;
+  final WorkspaceSelectionCoordinator _workspace;
 
   @override
   List<CrossFile> init() => [];
@@ -48,24 +41,16 @@ class SelectedSendingFilesNotifier extends ReduxNotifier<List<CrossFile>> {
       }
       result.add(file);
     }
-    if (replace) _received.clear();
+
     return List.unmodifiable(result);
   }
-}
 
-CrossFile messageFile(String message) {
-  final List<int> bytes = utf8.encode(message);
-  return CrossFile(
-    name: '${_uuid.v4()}.txt',
-    fileType: FileType.text,
-    size: bytes.length,
-    thumbnail: null,
-    asset: null,
-    path: null,
-    bytes: bytes,
-    lastModified: null,
-    lastAccessed: null,
-  );
+  /// Commit pure selection first; workspace policy receives explicit success.
+  List<CrossFile> commit(Iterable<CrossFile> incoming, {required bool replace}) {
+    final result = combine(incoming, replace: replace);
+    _workspace.commit(result, replace: replace, hasIncoming: incoming.isNotEmpty);
+    return result;
+  }
 }
 
 /// Adds a message.
@@ -83,12 +68,10 @@ class AddMessageAction extends ReduxAction<SelectedSendingFilesNotifier, List<Cr
   @override
   List<CrossFile> reduce() {
     final file = messageFile(message);
-    if (replace) return notifier.combine([file], replace: true);
-    return List.unmodifiable(
-      [
-        ...state,
-      ]..insert(index ?? state.length, file),
-    );
+    if (replace) return notifier.commit([file], replace: true);
+    final result = List<CrossFile>.unmodifiable([...state]..insert(index ?? state.length, file));
+    notifier._workspace.updateDraft(result);
+    return result;
   }
 }
 
@@ -140,7 +123,7 @@ class AddBinaryAction extends ReduxAction<SelectedSendingFilesNotifier, List<Cro
       lastAccessed: null,
     );
 
-    return notifier.combine([file], replace: replace);
+    return notifier.commit([file], replace: replace);
   }
 }
 
@@ -166,51 +149,8 @@ class AddFilesAction<T> extends AsyncReduxAction<SelectedSendingFilesNotifier, L
 
       newFiles.add(await converter(file));
     }
-    return notifier.combine(newFiles, replace: replace);
+    return notifier.commit(newFiles, replace: replace);
   }
-}
-
-Future<List<CrossFile>> _directoryFiles(String directoryPath) async {
-  _logger.info('Reading files in $directoryPath');
-  final newFiles = <CrossFile>[];
-  final directoryName = p.basename(directoryPath);
-  final sendIgnore = SendIgnore();
-  await for (final entity in Directory(directoryPath).list(recursive: true)) {
-    if (entity is File) {
-      final innerRelative = p.relative(entity.path, from: directoryPath).replaceAll('\\', '/');
-      final relative = '$directoryName/$innerRelative';
-      if (sendIgnore.isIgnoreFile(p.basename(entity.path))) {
-        sendIgnore.loadIgnoreContent(
-          parentPath: innerRelative.contains('/') ? p.dirname(innerRelative) : null,
-          ignoreContents: await entity.readAsLines(),
-        );
-        _logger.info('Loaded ignore file: $innerRelative');
-        continue;
-      } else if (sendIgnore.isIgnored(innerRelative)) {
-        _logger.info('Ignored: $innerRelative');
-        continue;
-      }
-
-      _logger.info('Add file $relative');
-
-      final metadata = await readFileMetadata(path: entity.path);
-      final file = CrossFile(
-        name: relative,
-        fileType: relative.guessFileType(),
-        size: entity.lengthSync(),
-        thumbnail: null,
-        asset: null,
-        path: entity.path,
-        bytes: null,
-        lastModified: metadata?.modified,
-        lastAccessed: metadata?.accessed,
-      );
-
-      newFiles.add(file);
-    }
-  }
-
-  return newFiles;
 }
 
 class AddDirectoryAction extends AsyncReduxAction<SelectedSendingFilesNotifier, List<CrossFile>> {
@@ -221,13 +161,13 @@ class AddDirectoryAction extends AsyncReduxAction<SelectedSendingFilesNotifier, 
 
   @override
   Future<List<CrossFile>> reduce() async {
-    final files = await _directoryFiles(directoryPath);
-    return notifier.combine(files, replace: replace);
+    final files = await notifier._source.readDirectory(directoryPath);
+    return notifier.commit(files, replace: replace);
   }
 }
 
 /// Removes a file at the given [index].
-class RemoveSelectedFileAction extends ReduxAction<SelectedSendingFilesNotifier, List<CrossFile>> with GlobalActions {
+class RemoveSelectedFileAction extends ReduxAction<SelectedSendingFilesNotifier, List<CrossFile>> {
   final int index;
 
   RemoveSelectedFileAction(this.index);
@@ -239,9 +179,7 @@ class RemoveSelectedFileAction extends ReduxAction<SelectedSendingFilesNotifier,
 
   @override
   void after() {
-    if (state.isEmpty) {
-      global.dispatchAsync(ClearCacheAction()); // ignore: discarded_futures
-    }
+    notifier._workspace.updateDraft(state);
   }
 }
 
@@ -256,63 +194,13 @@ class LoadSelectionFromArgsAction extends AsyncReduxActionWithResult<SelectedSen
 
   @override
   Future<(List<CrossFile>, bool)> reduce() async {
-    final incoming = <CrossFile>[];
-    bool filesAdded = false;
-    bool nextShare = false;
-    bool nextText = false;
-    for (final arg in args) {
-      if (arg == '--share') {
-        nextShare = true;
-        continue;
-      }
-      if (arg == '--text' || arg == '-t') {
-        nextText = true;
-        continue;
-      }
-      if (nextShare) {
-        nextShare = false;
-        final json = jsonDecode(arg);
-        final SharedMedia payload = SharedMedia.decode(json);
-        final message = payload.content;
-        if (message != null && message.trim().isNotEmpty) {
-          incoming.add(messageFile(message));
-        }
-        for (final attachment in payload.attachments?.whereType<SharedAttachment>() ?? const <SharedAttachment>[]) {
-          incoming.add(await CrossFileConverters.convertSharedAttachment(attachment));
-        }
-        filesAdded = true;
-        continue;
-      }
-      if (nextText) {
-        nextText = false;
-        if (arg.trim().isNotEmpty) {
-          incoming.add(messageFile(arg.trim()));
-          filesAdded = true;
-        }
-        continue;
-      }
-      if (arg.startsWith('-')) {
-        continue;
-      }
-
-      final file = File(arg);
-      final directory = Directory(arg);
-
-      if (file.existsSync()) {
-        incoming.add(await CrossFileConverters.convertFile(file));
-        filesAdded = true;
-      } else if (directory.existsSync()) {
-        incoming.addAll(await _directoryFiles(arg));
-        filesAdded = true;
-      }
-    }
-
-    return (notifier.combine(incoming, replace: replace), filesAdded);
+    final result = await notifier._source.readArguments(args);
+    return (notifier.commit(result.files, replace: replace), result.filesAdded);
   }
 }
 
 /// Removes all files from the list.
-class ClearSelectionAction extends ReduxAction<SelectedSendingFilesNotifier, List<CrossFile>> with GlobalActions {
+class ClearSelectionAction extends ReduxAction<SelectedSendingFilesNotifier, List<CrossFile>> {
   ClearSelectionAction({this.allowUndo = false});
 
   final bool allowUndo;
@@ -324,10 +212,7 @@ class ClearSelectionAction extends ReduxAction<SelectedSendingFilesNotifier, Lis
 
   @override
   void after() {
-    // A dismissed draft can contain a camera or picker cache file. Leave it
-    // for normal cache cleanup so Undo cannot restore a deleted selection.
-    if (allowUndo) return;
-    global.dispatchAsync(ClearCacheAction()); // ignore: discarded_futures
+    notifier._workspace.updateDraft(state);
   }
 }
 
@@ -336,5 +221,9 @@ class RestoreSelectionAction extends ReduxAction<SelectedSendingFilesNotifier, L
   final List<CrossFile> files;
 
   @override
-  List<CrossFile> reduce() => state.isEmpty ? files : state;
+  List<CrossFile> reduce() {
+    final result = state.isEmpty ? files : state;
+    notifier._workspace.updateDraft(result);
+    return result;
+  }
 }

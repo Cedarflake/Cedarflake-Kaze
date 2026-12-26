@@ -1,17 +1,16 @@
 // Modified by Cedarflake for Kaze: keep the navigation rail stable on the history tab.
-import 'dart:io';
-
 import 'package:localsend_app/gen/strings.g.dart';
 import 'package:localsend_app/model/persistence/receive_history_entry.dart';
-import 'package:localsend_app/pages/home_page.dart';
 import 'package:localsend_app/pages/receive_page.dart';
 import 'package:localsend_app/provider/receive_history_provider.dart';
 import 'package:localsend_app/provider/settings_provider.dart';
 import 'package:localsend_app/util/native/directories.dart';
-import 'package:localsend_app/util/native/open_file.dart';
 import 'package:localsend_app/util/native/open_folder.dart';
 import 'package:localsend_app/util/native/platform_check.dart';
+import 'package:localsend_app/util/ui/history_entry_presentation.dart';
+import 'package:localsend_app/util/ui/open_file.dart';
 import 'package:localsend_app/util/ui/snackbar.dart';
+import 'package:localsend_app/util/ui/workspace_presentation.dart';
 import 'package:localsend_app/widget/animations/kaze_motion.dart';
 import 'package:localsend_app/widget/dialogs/file_info_dialog.dart';
 import 'package:localsend_app/widget/dialogs/history_clear_dialog.dart';
@@ -21,11 +20,9 @@ import 'package:localsend_app/widget/tv_focus_ring.dart';
 import 'package:localsend_app/widget/workspace_surface.dart';
 import 'package:localsend_isolates/model/device.dart';
 import 'package:localsend_isolates/model/session_status.dart';
-import 'package:localsend_isolates/util/content_uri_helper.dart';
 import 'package:localsend_isolates/util/file_size_helper.dart';
 import 'package:material_symbols_icons/symbols.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:path/path.dart' as path;
 import 'package:refena_flutter/refena_flutter.dart';
 import 'package:routerino/routerino.dart';
 
@@ -80,7 +77,7 @@ class _HistoryList extends StatelessWidget {
         final destination = context.read(settingsProvider).destination ?? await getDefaultDestinationDirectory();
         await openFolder(folderPath: destination);
       } on Exception {
-        if (context.mounted) context.showSnackBar('${t.receiveHistoryPage.openFolder} · ${t.general.error}');
+        if (context.mounted) context.showSnackBar(t.failures.folder);
       }
     }
 
@@ -185,14 +182,14 @@ String _outgoingStatus(String? status) => switch (status) {
   'declined' => t.sendPage.rejected,
   'recipientBusy' => t.sendPage.busy,
   'tooManyAttempts' => t.sendPage.tooManyAttempts,
-  'finishedWithErrors' => t.progressPage.total.title.finishedError,
+  'finishedWithErrors' => t.failures.send,
   _ => t.general.unknown,
 };
 
 String _outgoingFileStatus(ReceiveHistoryEntry entry) => switch (entry.outgoingFileStatus) {
   'finished' => t.general.finished,
   'skipped' => t.general.skipped,
-  'failed' => t.general.error,
+  'failed' => t.failures.notSent,
   _ => _outgoingStatus(entry.outgoingStatus),
 };
 
@@ -270,17 +267,8 @@ class _HistoryDetail extends StatelessWidget {
   }
 
   Widget _entry(BuildContext context, ReceiveHistoryEntry entry) {
-    final filePath = entry.path;
-    final parent = filePath == null
-        ? null
-        : filePath.startsWith('content://')
-        ? path.posix.dirname(filePath)
-        : File(filePath).parent.path;
-    final canReveal =
-        filePath != null &&
-        parent != null &&
-        !checkPlatform([TargetPlatform.iOS]) &&
-        (!filePath.startsWith('content://') || ContentUriHelper.isDownloadsCollection(parent));
+    final revealTarget = StoredFileRevealTarget.fromPath(entry.path);
+    final canReveal = revealTarget != null && !checkPlatform([TargetPlatform.iOS]);
     final caption = Theme.of(context).textTheme.bodySmall?.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant);
     return InkWell(
       onTap: !entry.isOutgoing && (entry.path != null || entry.isMessage)
@@ -339,7 +327,7 @@ class _HistoryDetail extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     const SizedBox(height: 3),
-                    transferItemTitle(entry.fileName, style: Theme.of(context).textTheme.titleMedium, isMessage: entry.isMessage),
+                    transferItemTitle(entry.itemName, style: Theme.of(context).textTheme.titleMedium, isMessage: entry.isMessage),
                     Text(
                       transferFileDetails(
                         entry.fileName,
@@ -367,7 +355,7 @@ class _HistoryDetail extends StatelessWidget {
                       break;
                     case _EntryOption.showInFolder:
                       if (canReveal) {
-                        await openFolder(folderPath: parent, fileName: path.basename(filePath));
+                        await revealTarget.open();
                       }
                       break;
                     case _EntryOption.info:

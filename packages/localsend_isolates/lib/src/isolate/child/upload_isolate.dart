@@ -1,10 +1,10 @@
 import 'package:flutter/services.dart';
-import 'package:localsend_isolates/isolate.dart';
-import 'package:localsend_isolates/model/device.dart';
 import 'package:localsend_isolates/rust/api/cancel.dart';
 import 'package:localsend_isolates/rust/api/http.dart';
 import 'package:localsend_isolates/src/isolate/child/http_provider.dart';
 import 'package:localsend_isolates/src/isolate/child/main.dart';
+import 'package:localsend_isolates/src/isolate/child/sync_provider.dart';
+import 'package:localsend_isolates/src/isolate/dto/http_upload_contract.dart';
 import 'package:localsend_isolates/src/isolate/dto/send_to_isolate_data.dart';
 import 'package:localsend_isolates/src/task/upload/http_upload.dart';
 import 'package:localsend_isolates/util/android_channel.dart';
@@ -13,6 +13,8 @@ import 'package:logging/logging.dart';
 import 'package:pool/pool.dart';
 import 'package:refena_flutter/refena_flutter.dart';
 import 'package:typed_isolates/typed_isolates.dart';
+
+export 'package:localsend_isolates/src/isolate/dto/http_upload_contract.dart';
 
 /// How many files of a [HttpUploadFilesTask] are uploaded in parallel.
 const _concurrency = 2;
@@ -23,90 +25,6 @@ final _logger = Logger('HttpUploadWorker');
 /// Must not exceed MAX_UPLOAD_ATTEMPTS of the Rust server which stops
 /// accepting retries at some point.
 const _maxUploadAttempts = 3;
-
-sealed class BaseHttpUploadTask {}
-
-class HttpUploadFile {
-  final String remoteFileToken;
-  final String fileId;
-  final String? filePath;
-  final List<int>? fileBytes;
-  final int fileSize;
-
-  HttpUploadFile({
-    required this.remoteFileToken,
-    required this.fileId,
-    required this.filePath,
-    required this.fileBytes,
-    required this.fileSize,
-  });
-}
-
-/// Uploads a list of files as one isolate task.
-///
-/// This task is intended to replace the file scheduling loop in the parent
-/// isolate. Up to [_concurrency] files are uploaded in parallel and progress
-/// is reported across the complete list.
-class HttpUploadFilesTask implements BaseHttpUploadTask {
-  final String? remoteSessionId;
-  final List<HttpUploadFile> files;
-  final Device device;
-
-  HttpUploadFilesTask({
-    required this.remoteSessionId,
-    required this.files,
-    required this.device,
-  });
-}
-
-class HttpUploadCancelTask implements BaseHttpUploadTask {
-  final int taskId;
-
-  HttpUploadCancelTask({required this.taskId});
-}
-
-/// A message sent from the upload isolate to the main isolate
-/// reporting the state of a single file of a [HttpUploadFilesTask].
-sealed class HttpUploadEvent {
-  final String fileId;
-
-  HttpUploadEvent({required this.fileId});
-}
-
-/// The upload of the file has started.
-class HttpUploadFileStartedEvent extends HttpUploadEvent {
-  HttpUploadFileStartedEvent({required super.fileId});
-}
-
-/// The upload progress of the file in the range [0, 1].
-class HttpUploadFileProgressEvent extends HttpUploadEvent {
-  final double progress;
-
-  HttpUploadFileProgressEvent({
-    required super.fileId,
-    required this.progress,
-  });
-}
-
-/// The file has been uploaded successfully.
-class HttpUploadFileFinishedEvent extends HttpUploadEvent {
-  HttpUploadFileFinishedEvent({required super.fileId});
-}
-
-/// The receiving server explicitly cancelled the active upload (HTTP 410).
-class HttpUploadReceiverCanceledEvent extends HttpUploadEvent {
-  HttpUploadReceiverCanceledEvent({required super.fileId});
-}
-
-/// The upload of the file has failed. The next file is still uploaded.
-class HttpUploadFileFailedEvent extends HttpUploadEvent {
-  final String error;
-
-  HttpUploadFileFailedEvent({
-    required super.fileId,
-    required this.error,
-  });
-}
 
 /// Map of cancel tokens for each task.
 /// Task ID -> CancelToken
@@ -155,18 +73,19 @@ Future<void> setupHttpUploadIsolate(
             return;
           }
 
-          sendToMain(
-            IsolateTaskStreamResult.event(
-              id: task.id,
-              data: HttpUploadFileStartedEvent(fileId: file.fileId),
-            ),
-          );
-
           try {
             final filePath = file.filePath;
             final isContentUri = filePath?.startsWith('content://') ?? false;
 
             for (var attempt = 1; ; attempt++) {
+              // Each checksum retry starts a fresh body phase, not an extension
+              // of the preceding publication deadline.
+              sendToMain(
+                IsolateTaskStreamResult.event(
+                  id: task.id,
+                  data: HttpUploadFileStartedEvent(fileId: file.fileId),
+                ),
+              );
               // The file descriptor is consumed by the upload, so a fresh one
               // is needed for every attempt.
               final fileDescriptor = isContentUri ? await getFileDescriptorAndroid(uri: filePath!) : null;

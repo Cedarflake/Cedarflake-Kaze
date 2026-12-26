@@ -23,6 +23,10 @@ use std::sync::atomic::{AtomicU16, Ordering};
 use std::time::Duration;
 use tokio::sync::{mpsc, oneshot};
 
+// The subnet fixture deliberately saturates the process connection budget.
+// Do not let it compete with the separate register backpressure assertion.
+static NETWORK: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
+
 /// The capacity the isolate layer uses for both event channels.
 const CHANNEL_CAPACITY: usize = 16;
 
@@ -65,6 +69,7 @@ async fn start_server_with_stalled_events(
             pin: None,
             verify_checksums: true,
             event_tx,
+            receive_timeouts: Default::default(),
         }),
         WebConfig::default(),
         stop_rx,
@@ -79,6 +84,7 @@ async fn start_server_with_stalled_events(
 /// though the application reads none of them.
 #[tokio::test(flavor = "multi_thread")]
 async fn register_keeps_answering_when_events_are_not_consumed() {
+    let _network = NETWORK.lock().await;
     let (port, _stop_tx, _event_rx) = start_server_with_stalled_events().await;
 
     let cert = generate_self_signed().expect("Failed to generate an identity");
@@ -105,6 +111,7 @@ async fn register_keeps_answering_when_events_are_not_consumed() {
 /// finish and return them, even though the application reads no event.
 #[tokio::test(flavor = "multi_thread")]
 async fn subnet_scan_finishes_when_events_are_not_consumed() {
+    let _network = NETWORK.lock().await;
     // Every 127.0.0.x address reaches this server, so the scan confirms the
     // whole subnet at once.
     let (port, _stop_tx, _server_event_rx) = start_server_with_stalled_events().await;

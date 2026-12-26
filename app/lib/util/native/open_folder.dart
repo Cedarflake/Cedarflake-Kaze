@@ -7,8 +7,29 @@ import 'package:localsend_app/util/native/platform_check.dart';
 import 'package:localsend_isolates/util/content_uri_helper.dart';
 import 'package:logging/logging.dart';
 import 'package:open_file/open_file.dart';
+import 'package:path/path.dart' as path;
 
 final _logger = Logger('OpenFolder');
+
+/// A lexical target for Reveal in folder. Only Downloads content URIs have
+/// a parent collection that the host can reveal; other provider URIs are opaque.
+/// Resolving this value does not open or read any file.
+class StoredFileRevealTarget {
+  final String parent;
+  final String fileName;
+
+  const StoredFileRevealTarget._(this.parent, this.fileName);
+
+  static StoredFileRevealTarget? fromPath(String? filePath) {
+    if (filePath == null) return null;
+    final isContentUri = filePath.startsWith('content://');
+    final parent = isContentUri ? path.posix.dirname(filePath) : File(filePath).parent.path;
+    if (isContentUri && !ContentUriHelper.isDownloadsCollection(parent)) return null;
+    return StoredFileRevealTarget._(parent, path.basename(filePath));
+  }
+
+  Future<void> open() => openFolder(folderPath: parent, fileName: fileName);
+}
 
 /// Opens the folder and optionally selects the file in the folder.
 Future<void> openFolder({
@@ -32,7 +53,7 @@ Future<void> openFolder({
     }
 
     final result = await _showInFileManager(folderPath: folderPath, fileName: fileName);
-    _logger.info('Open folder result: $result, path: $folderPath, file: $fileName');
+    _logger.info('Reveal selection succeeded: $result');
     if (result) {
       return;
     }
@@ -44,7 +65,7 @@ Future<void> openFolder({
   }
 
   final result = await OpenFile.open(folderPath);
-  _logger.info('Open folder result: ${result.message}, path: $folderPath');
+  _logger.info('Open folder result: ${result.type.name}');
 }
 
 /// Opens [folderPath] in the platform's file manager with [fileName] selected.

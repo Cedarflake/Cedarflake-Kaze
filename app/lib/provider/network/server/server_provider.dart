@@ -1,21 +1,42 @@
 import 'dart:async';
-import 'dart:io';
 
+import 'package:localsend_app/feature/transfer/app_server_event_router.dart';
+import 'package:localsend_app/feature/transfer/incoming_receive_workflow.dart';
+import 'package:localsend_app/feature/transfer/receive_prompt.dart';
+import 'package:localsend_app/feature/transfer/server_session_owner.dart';
+import 'package:localsend_app/feature/transfer/transfer_history_recorder.dart';
+import 'package:localsend_app/feature/transfer/transfer_presentation.dart';
+import 'package:localsend_app/feature/transfer/web_download_workflow.dart';
+import 'package:localsend_app/feature/window/tray_window_controller.dart';
 import 'package:localsend_app/gen/strings.g.dart';
 import 'package:localsend_app/model/cross_file.dart';
 import 'package:localsend_app/model/state/server/server_state.dart';
 import 'package:localsend_app/model/state/server/web_share_state.dart';
-import 'package:localsend_app/provider/network/server/controller/receive_controller.dart';
-import 'package:localsend_app/provider/network/server/controller/send_controller.dart';
-import 'package:localsend_app/provider/network/server/server_utils.dart';
+import 'package:localsend_app/model/transport/server_transport.dart';
+import 'package:localsend_app/provider/app_arguments_provider.dart';
+import 'package:localsend_app/provider/device_info_provider.dart';
+import 'package:localsend_app/provider/favorites_provider.dart';
+import 'package:localsend_app/provider/file_transfer_provider.dart';
+import 'package:localsend_app/provider/http_provider.dart';
+import 'package:localsend_app/provider/logging/discovery_logs_provider.dart';
+import 'package:localsend_app/provider/logging/http_logs_provider.dart';
+import 'package:localsend_app/provider/network/send_provider.dart';
+import 'package:localsend_app/provider/next_receive_folder_provider.dart';
+import 'package:localsend_app/provider/receive_history_provider.dart';
+import 'package:localsend_app/provider/security_provider.dart';
+import 'package:localsend_app/provider/selection/selected_receiving_files_provider.dart';
 import 'package:localsend_app/provider/settings_provider.dart';
+import 'package:localsend_app/provider/transfer_services_provider.dart';
+import 'package:localsend_app/provider/transport_provider.dart';
+import 'package:localsend_app/provider/tv_provider.dart';
 import 'package:localsend_app/util/alias_generator.dart';
+import 'package:localsend_app/util/native/directories.dart';
+import 'package:localsend_app/util/native/loopback_probe.dart';
 import 'package:localsend_app/util/native/web_pages_loader.dart';
 import 'package:localsend_isolates/constants.dart';
-import 'package:localsend_isolates/isolate.dart';
-import 'package:localsend_isolates/model/dto/multicast_dto.dart';
-import 'package:localsend_isolates/rust/api/server.dart' show WebI18n, WebMode, WebParams;
-import 'package:localsend_isolates/util/rust.dart';
+import 'package:localsend_isolates/model/device.dart';
+import 'package:localsend_isolates/model/session_status.dart';
+import 'package:localsend_isolates/server_events.dart';
 import 'package:logging/logging.dart';
 import 'package:refena_flutter/refena_flutter.dart';
 
@@ -34,48 +55,75 @@ final serverProvider = NotifierProvider<ServerService, ServerState?>(
   },
   onChanged: (_, next, ref) {
     final settings = ref.read(settingsProvider);
-    final syncState = ref.read(parentIsolateProvider).syncState;
-    final syncStatePrev = (syncState.alias, syncState.port, syncState.protocol, syncState.serverRunning, syncState.download);
-    final syncStateNext = (
-      next?.alias ?? settings.alias,
-      next?.port ?? settings.port,
-      (next?.https ?? settings.https) ? ProtocolType.https : ProtocolType.http,
-      next != null,
-      next?.webDownloadState != null,
-    );
-
-    if (syncStatePrev == syncStateNext) {
-      return;
-    }
-
     ref
-        .redux(parentIsolateProvider)
-        .dispatch(
-          IsolateSyncServerStateAction(
-            alias: syncStateNext.$1,
-            port: syncStateNext.$2,
-            protocol: syncStateNext.$3,
-            serverRunning: syncStateNext.$4,
-            download: syncStateNext.$5,
-          ),
+        .read(workerConfigurationProvider)
+        .updateServer(
+          alias: next?.alias ?? settings.alias,
+          port: next?.port ?? settings.port,
+          https: next?.https ?? settings.https,
+          serverRunning: next != null,
+          download: next?.webDownloadState != null,
+          ifChanged: true,
         );
   },
 );
 
+/// Identity of one native listener and its event stream. The stream may
+/// deliver verified publication receipts while retiring, but no retired
+/// generation may write the live server/receive state or restart its successor.
+class _ServerGeneration {
+  _ServerGeneration(this.config);
+  final ServerState config;
+  final started = Completer<void>();
+  StreamSubscription<HttpServerEvent>? subscription;
+  Future<void>? stopOperation;
+  bool dispatched = false;
+  bool ready = false;
+  bool stopping = false;
+  bool recoveryQueued = false;
+  bool probing = false;
+}
+
 class ServerService extends Notifier<ServerState?> {
-  late final _serverUtils = ServerUtils(
-    refFunc: () => ref,
-    getState: () => state!,
-    getStateOrNull: () => state,
-    setState: (builder) => state = builder(state),
+  late final _sessions = ServerSessionStateOwner(readState: () => state, writeState: (next) => state = next);
+  late final _receiveController = bindIncomingReceiveWorkflow(ref, owner: _sessions);
+  late final _sendController = WebDownloadWorkflow(
+    owner: _sessions,
+    transport: () => ref.read(serverTransportProvider),
+    autoAccept: () => ref.read(settingsProvider).shareViaLinkAutoAccept,
   );
 
-  late final _receiveController = ReceiveController(_serverUtils);
-  late final _sendController = SendController(_serverUtils);
+  late final _eventRouter = AppServerEventRouter(
+    incoming: _receiveController,
+    web: _sendController,
+    localFingerprint: () => ref.read(securityProvider).certificateHash,
+    discovery: () => ref.read(discoveryTransportProvider),
+    logDiscovery: (message) => ref.notifier(discoveryLoggerProvider).addLog(message),
+    onRemoteCancel: (sessionId, ip) => ref.notifier(sendProvider).onRemoteCancel(remoteSessionId: sessionId, ip: ip),
+    showWindow: () => showDesktopWindow(ref),
+    launchArguments: (args) => ref.global.dispatchAsync(HandleAppStartArgumentsAction(args: args)),
+    restartListener: _restartAfterListenerFailure,
+  );
 
-  StreamSubscription<HttpServerEvent>? _subscription;
+  _ServerGeneration? _generation;
+  Future<void> _lifecycleTail = Future.value();
+  final Duration startupTimeout;
+  final Duration stopTimeout;
+  final Future<void> Function(int port) listenerProbe;
 
-  ServerService();
+  ServerService({
+    this.startupTimeout = const Duration(seconds: 15),
+    this.stopTimeout = const Duration(seconds: 15),
+    this.listenerProbe = probeLocalListener,
+  });
+
+  Future<T> _serializeLifecycle<T>(Future<T> Function() operation) {
+    final result = _lifecycleTail.then((_) => operation());
+    // A failed operation must not poison future explicit stop/recovery calls.
+    // Its own returned Future still reports the actual error to its caller.
+    _lifecycleTail = result.then<void>((_) {}, onError: (Object _, StackTrace _) {});
+    return result;
+  }
 
   @override
   ServerState? init() {
@@ -117,12 +165,26 @@ class ServerService extends Notifier<ServerState?> {
     required int port,
     required bool https,
     WebShareState? web,
+  }) => _serializeLifecycle(() => _startServer(alias: alias, port: port, https: https, web: web));
+
+  Future<ServerState?> _startServer({
+    required String alias,
+    required int port,
+    required bool https,
+    WebShareState? web,
   }) async {
     if (state != null) {
       _logger.info('Server already running.');
       return null;
     }
-
+    final previous = _generation;
+    if (previous != null) {
+      if (!previous.stopping) throw StateError('Previous server generation still owns the listener');
+      // Settings exposes Start when offline. Its explicit intent must rejoin
+      // the original retirement, not require an unavailable second Stop UI.
+      // The same bounded stop operation must acknowledge before binding B.
+      await _stopServer();
+    }
     alias = alias.trim();
     if (alias.isEmpty) {
       alias = generateRandomAlias();
@@ -133,37 +195,42 @@ class ServerService extends Notifier<ServerState?> {
     }
 
     _logger.info('Starting server...');
+    final generation = _ServerGeneration(ServerState(alias: alias, port: port, https: https, session: null, web: web));
+    _generation = generation;
 
-    // The server isolate derives its configuration from the sync state,
-    // so it must be published before the start task.
-    _syncServerState(alias: alias, port: port, https: https, serverRunning: true, download: web is WebShareDownload);
-
-    final settings = ref.read(settingsProvider);
-    // Custom pages provided by the user next to the executable, if any.
-    // A custom error-403.html replaces the built-in 403 page even while no web
-    // share is active; client certificates stay mandatory in that mode.
-    final customWebPages = await loadCustomWebPages();
-    final events = ref
-        .redux(parentIsolateProvider)
-        .dispatchTakeResult(
-          IsolateHttpServerStartAction(
-            pin: switch (web) {
-              WebShareUpload(:final pin) => pin,
-              _ => settings.receivePin,
-            },
-            verifyChecksums: settings.verifyChecksums,
-            web: WebParams(
+    try {
+      // The server isolate derives its configuration from the sync state,
+      // so it must be published before the start task.
+      _syncServerState(alias: alias, port: port, https: https, serverRunning: true, download: web is WebShareDownload);
+      final settings = ref.read(settingsProvider);
+      // Custom pages provided by the user next to the executable, if any.
+      // A custom error-403.html replaces the built-in 403 page even while no web
+      // share is active; client certificates stay mandatory in that mode.
+      final clock = Stopwatch()..start();
+      final customWebPages = await loadCustomWebPages().timeout(startupTimeout);
+      generation.dispatched = true;
+      final events = ref
+          .read(serverTransportProvider)
+          .start(
+            ServerStartOptions(
+              pin: switch (web) {
+                WebShareUpload(:final pin) => pin,
+                _ => settings.receivePin,
+              },
+              verifyChecksums: settings.verifyChecksums,
               mode: switch (web) {
-                WebShareDownload(:final state, :final pin) => WebMode.download(
-                  files: {
-                    for (final entry in state.files.entries) entry.key: entry.value.file.toRust(),
+                WebShareDownload(:final state, :final pin) => BrowserDownload(
+                  files: {for (final entry in state.files.entries) entry.key: entry.value.file},
+                  inlineFiles: {
+                    for (final entry in state.files.entries)
+                      if (entry.value.path == null && entry.value.bytes != null) entry.key: entry.value.bytes!,
                   },
                   pin: pin,
                 ),
-                WebShareUpload() => const WebMode.upload(),
-                null => const WebMode.disabled(),
+                WebShareUpload() => const BrowserUpload(),
+                null => const BrowserDisabled(),
               },
-              i18N: WebI18n(
+              labels: WebLabels(
                 waiting: t.web.waiting,
                 enterPin: t.web.enterPin,
                 invalidPin: t.web.invalidPin,
@@ -177,105 +244,170 @@ class ServerService extends Notifier<ServerState?> {
                 dropHint: t.sendTab.placeItems,
               ),
               pages: customWebPages,
+              showToken: settings.showToken,
             ),
-            showToken: settings.showToken,
-          ),
-        );
+          );
 
-    final started = Completer<void>();
-    final subscription = events.listen(
-      (event) {
-        if (event is HttpServerStartedEvent) {
-          if (!started.isCompleted) {
-            started.complete();
-          }
-          return;
-        }
-        _handleEvent(event);
-      },
-      onError: (Object error) {
-        if (!started.isCompleted) {
-          started.completeError(error);
-        } else {
-          _logger.severe('HTTP server error: $error');
-        }
-      },
-    );
-
-    try {
-      await started.future;
-    } catch (e) {
-      await subscription.cancel();
-      _syncServerState(alias: alias, port: port, https: https, serverRunning: false, download: false);
-      _logger.warning('Failed to start server', e);
-      rethrow;
+      generation.subscription = events.listen(
+        (event) => _onGenerationEvent(generation, event),
+        onError: (Object error, StackTrace stack) => _onGenerationFailure(generation, error, stack),
+        onDone: () {
+          generation.subscription = null;
+          _onGenerationFailure(generation, StateError('Server event stream closed'));
+        },
+      );
+      await generation.started.future.timeout(startupTimeout - clock.elapsed);
+      final protocol = https ? 'HTTPS' : 'HTTP';
+      _logger.info('Server started. (Port: $port, $protocol only)');
+      return generation.config;
+    } catch (error, stack) {
+      ref.notifier(httpLogsProvider).addLog('Listener start failed');
+      _logger.warning('Failed to start server', error, stack);
+      // A timed-out dispatch may still own a listener. Keep this generation
+      // fenced until the worker explicitly acknowledges stop.
+      try {
+        await _stopServer();
+      } catch (stopError, stopStack) {
+        _logger.warning('Could not retire failed server start', stopError, stopStack);
+      }
+      Error.throwWithStackTrace(error, stack);
     }
-
-    _subscription = subscription;
-
-    final newServerState = ServerState(
-      alias: alias,
-      port: port,
-      https: https,
-      session: null,
-      web: web,
-    );
-
-    state = newServerState;
-    _logger.info('Server started. (Port: $port, ${https ? 'HTTPS' : 'HTTP'} only)');
-    return newServerState;
   }
 
-  Future<void> stopServer() async {
+  void _onGenerationEvent(_ServerGeneration generation, HttpServerEvent event) {
+    if (!identical(_generation, generation) || generation.stopping) {
+      if (event is HttpServerFileUploadResultEvent) {
+        final receipt = ReceivedFileHistory.fromReceipt(event);
+        if (receipt != null) unawaited(ref.read(transferHistoryRecorderProvider).recordRetiredPublication(receipt));
+      }
+      return;
+    }
+    if (event is HttpServerStartedEvent) {
+      if (!generation.started.isCompleted) {
+        // Commit live server state in the same event turn as Started, before
+        // a following prepare/upload event may be processed.
+        ref.notifier(httpLogsProvider).observe(event);
+        generation.ready = true;
+        state = generation.config;
+        generation.started.complete();
+      }
+      return;
+    }
+    if (!generation.ready) {
+      _logger.warning('Server event before listener startup was confirmed');
+      return;
+    }
+    if (event is! HttpServerFileUploadProgressEvent) ref.notifier(httpLogsProvider).observe(event);
+    _handleEvent(event);
+  }
+
+  void _onGenerationFailure(_ServerGeneration generation, Object error, [StackTrace? stack]) {
+    if (!identical(_generation, generation) || generation.stopping) return;
+    if (!generation.started.isCompleted) {
+      generation.started.completeError(error, stack);
+    } else {
+      _logger.warning('Server event stream failed', error, stack);
+      unawaited(_restartDeadServer(generation));
+    }
+  }
+
+  Future<void> stopServer() => _serializeLifecycle(_stopServer);
+
+  Future<void> _stopServer() async {
+    final generation = _generation;
+    if (generation == null) return;
     _logger.info('Stopping server...');
-    await _subscription?.cancel();
-    _subscription = null;
-    await ref.redux(parentIsolateProvider).dispatchAsync(IsolateHttpServerStopAction());
-    state = null;
-    _logger.info('Server stopped.');
+    generation.stopping = true;
+    _receiveController.invalidatePendingPrepare();
+    final sessionId = state?.session?.sessionId;
+    if (sessionId != null) {
+      try {
+        _receiveController.closeSession(sessionId);
+      } catch (e, st) {
+        _logger.warning('Could not fully retire the old receive presentation', e, st);
+      }
+    }
+    final wasRunning = state != null;
+    try {
+      if (generation.dispatched) {
+        // Keep the original event stream attached during retirement and until
+        // the worker closes it. Durable receipts are independent of live UI
+        // generation, and may arrive after native port release.
+        await _joinNativeStop(generation).timeout(stopTimeout);
+      } else {
+        await generation.subscription?.cancel();
+      }
+      if (identical(_generation, generation)) _generation = null;
+      ref.notifier(httpLogsProvider).addLog('Listener stopped');
+      _logger.info('Server stopped.');
+    } finally {
+      // An unconfirmed stop cannot be advertised as online and cannot permit
+      // a new generation. A later explicit stop can rejoin native retirement.
+      state = null;
+      if (!wasRunning) {
+        final config = generation.config;
+        _syncServerState(alias: config.alias, port: config.port, https: config.https, serverRunning: false, download: false);
+      }
+    }
   }
 
-  Future<ServerState?> restartServerFromSettings() async {
-    await stopServer();
-    return await startServerFromSettings();
+  Future<void> _joinNativeStop(_ServerGeneration generation) {
+    final pending = generation.stopOperation;
+    if (pending != null) return pending;
+    final operation = Future<void>.sync(() => ref.read(serverTransportProvider).stop());
+    generation.stopOperation = operation;
+    unawaited(
+      operation.then<void>(
+        (_) {},
+        onError: (Object _, StackTrace _) {
+          if (identical(generation.stopOperation, operation)) generation.stopOperation = null;
+        },
+      ),
+    );
+    return operation;
   }
+
+  Future<ServerState?> restartServerFromSettings() => _serializeLifecycle(() async {
+    await _stopServer();
+    final settings = ref.read(settingsProvider);
+    return _startServer(alias: settings.alias, port: settings.port, https: settings.https);
+  });
 
   Future<ServerState?> restartServer({
     required String alias,
     required int port,
     required bool https,
     WebShareState? web,
-  }) async {
-    await stopServer();
-    return await startServer(alias: alias, port: port, https: https, web: web);
+  }) => _serializeLifecycle(() async {
+    await _stopServer();
+    return _startServer(alias: alias, port: port, https: https, web: web);
+  });
+  Future<void> acceptFileRequest(String sessionId, Map<String, String> fileNameMap) async {
+    await _receiveController.acceptFileRequest(sessionId, fileNameMap);
   }
 
-  Future<void> acceptFileRequest(Map<String, String> fileNameMap) async {
-    await _receiveController.acceptFileRequest(fileNameMap);
-  }
-
-  void declineFileRequest() {
-    _receiveController.declineFileRequest();
+  void declineFileRequest(String sessionId) {
+    _receiveController.declineFileRequest(sessionId);
   }
 
   /// Updates the destination directory for the current session.
-  void setSessionDestinationDir(String destinationDirectory) {
-    _receiveController.setSessionDestinationDir(destinationDirectory);
+  void setSessionDestinationDir(String sessionId, String destinationDirectory) {
+    _receiveController.setSessionDestinationDir(sessionId, destinationDirectory);
   }
 
   /// Updates the save to gallery setting for the current session.
-  void setSessionSaveToGallery(bool saveToGallery) {
-    _receiveController.setSessionSaveToGallery(saveToGallery);
+  void setSessionSaveToGallery(String sessionId, bool saveToGallery) {
+    _receiveController.setSessionSaveToGallery(sessionId, saveToGallery);
   }
 
   /// In addition to [closeSession], this method also cancels incoming requests.
-  void cancelSession() {
-    _receiveController.cancelSession();
+  void cancelSession(String sessionId) {
+    unawaited(_receiveController.cancelSession(sessionId));
   }
 
   /// Clears the session.
-  void closeSession() {
-    _receiveController.closeSession();
+  void closeSession(String sessionId) {
+    _receiveController.closeSession(sessionId);
   }
 
   /// Restarts the server with web download (the download API) enabled for [files].
@@ -287,7 +419,7 @@ class ServerService extends Notifier<ServerState?> {
     required List<CrossFile> files,
     String? pin,
   }) async {
-    final webDownloadState = await _sendController.buildWebDownloadState(files: files);
+    final webDownloadState = _sendController.buildWebDownloadState(files: files);
     await restartServer(
       alias: alias,
       port: port,
@@ -335,98 +467,65 @@ class ServerService extends Notifier<ServerState?> {
     _sendController.declineRequest(sessionId);
   }
 
-  void _handleEvent(HttpServerEvent event) {
-    switch (event) {
-      case HttpServerStartedEvent():
-        break;
-      case HttpServerRegisterEvent():
-        // ignore: discarded_futures
-        _receiveController.onRegister(event);
-      case HttpServerPrepareUploadEvent():
-        // ignore: discarded_futures
-        _receiveController.onPrepareUpload(event);
-      case HttpServerFileUploadEvent():
-        _receiveController.onFileUpload(event);
-      case HttpServerFileUploadProgressEvent():
-        _receiveController.onFileUploadProgress(event);
-      case HttpServerFileUploadResultEvent():
-        // ignore: discarded_futures
-        _receiveController.onFileUploadResult(event);
-      case HttpServerSessionEndEvent():
-        _receiveController.onSessionEnd(event);
-      case HttpServerPrepareUploadAbortedEvent():
-        _receiveController.onPrepareUploadAborted(event);
-      case HttpServerCancelReceivedEvent():
-        _receiveController.onCancelReceived(event);
-      case HttpServerShowEvent():
-        _receiveController.onShow(event);
-      case HttpServerWebPrepareDownloadEvent():
-        _sendController.onPrepareDownload(event);
-      case HttpServerWebFileDownloadEvent():
-        // ignore: discarded_futures
-        _sendController.onFileDownload(event);
-      case HttpServerListenerFailedEvent():
-        // ignore: discarded_futures
-        _restartAfterListenerFailure(event.error);
-    }
-  }
+  void _handleEvent(HttpServerEvent event) => _eventRouter.route(event);
 
   /// Restarts the server after its listening socket failed permanently,
   /// e.g. because iOS reclaimed it while the app was suspended.
   /// The Rust server has already stopped itself at this point.
   Future<void> _restartAfterListenerFailure(String error) async {
-    _logger.warning('The server listener failed: $error. Restarting server.');
-    await _restartDeadServer();
+    _logger.warning('Listener failed. Restarting server.');
+    final generation = _generation;
+    if (generation != null) await _restartDeadServer(generation);
   }
-
-  bool _probeInFlight = false;
 
   /// Restarts the server when it no longer accepts a loopback probe connection, e.g. because iOS invalidated the socket while the app was suspended.
   Future<void> ensureRunning() async {
     final current = state;
-    if (current == null || _probeInFlight) {
+    final generation = _generation;
+    if (current == null || generation == null || generation.stopping || generation.probing) {
       return;
     }
 
-    _probeInFlight = true;
+    generation.probing = true;
     try {
-      final socket = await Socket.connect(
-        InternetAddress.loopbackIPv4,
-        current.port,
-        timeout: const Duration(seconds: 1),
-      );
-      socket.destroy();
+      await listenerProbe(current.port).timeout(startupTimeout);
     } catch (e) {
-      _logger.warning('The server did not accept a probe connection: $e. Restarting server.');
-      await _restartDeadServer();
+      _logger.warning('Listener probe failed (${e.runtimeType}). Restarting server.');
+      await _restartDeadServer(generation);
     } finally {
-      _probeInFlight = false;
+      generation.probing = false;
     }
   }
 
   /// Restarts the server with its current configuration after its listening socket died.
-  Future<void> _restartDeadServer() async {
-    final current = state;
-    if (current == null) {
-      return;
-    }
-
+  Future<void> _restartDeadServer(_ServerGeneration generation) async {
+    if (!identical(_generation, generation) || generation.stopping || generation.recoveryQueued) return;
+    generation.recoveryQueued = true;
     try {
-      await restartServer(
-        alias: current.alias,
-        port: current.port,
-        https: current.https,
-        web: switch (current.web) {
-          // Sessions do not survive a server restart.
-          WebShareDownload(:final state, :final pin) => WebShareDownload(
-            state: state.copyWith(sessions: {}),
-            pin: pin,
-          ),
-          final other => other,
-        },
-      );
+      await _serializeLifecycle(() async {
+        // A user stop/restart or another failure may already have replaced
+        // this listener while the recovery intent was queued.
+        if (!identical(_generation, generation) || generation.stopping) return;
+        final current = state;
+        if (current == null) return;
+        await _stopServer();
+        await _startServer(
+          alias: current.alias,
+          port: current.port,
+          https: current.https,
+          web: switch (current.web) {
+            WebShareDownload(:final state, :final pin) => WebShareDownload(
+              state: state.copyWith(sessions: {}),
+              pin: pin,
+            ),
+            final other => other,
+          },
+        );
+      });
     } catch (e) {
       _logger.severe('Failed to restart the server after its listener failed', e);
+    } finally {
+      generation.recoveryQueued = false;
     }
   }
 
@@ -438,15 +537,129 @@ class ServerService extends Notifier<ServerState?> {
     required bool download,
   }) {
     ref
-        .redux(parentIsolateProvider)
-        .dispatch(
-          IsolateSyncServerStateAction(
-            alias: alias,
-            port: port,
-            protocol: https ? ProtocolType.https : ProtocolType.http,
-            serverRunning: serverRunning,
-            download: download,
-          ),
+        .read(workerConfigurationProvider)
+        .updateServer(
+          alias: alias,
+          port: port,
+          https: https,
+          serverRunning: serverRunning,
+          download: download,
+          ifChanged: false,
         );
   }
 }
+
+/// Compose incoming workflow with exact application owners and effects. The
+/// bindings are lazy so a late publication can persist history even when no
+/// live receiver or UI provider exists.
+IncomingReceiveWorkflow bindIncomingReceiveWorkflow(
+  Ref ref, {
+  required ReceiveSessionOwner owner,
+  Future<String> Function() resolveCacheDirectory = getCacheDirectory,
+  Future<String> Function() resolveDestinationDirectory = getDefaultDestinationDirectory,
+}) => IncomingReceiveWorkflow(
+  owner: owner,
+  deps: IncomingReceiveDependencies(
+    settings: () => ref.read(settingsProvider),
+    androidSdkInt: () => ref.read(deviceInfoProvider).androidSdkInt,
+    isTv: () => ref.read(tvProvider),
+    isFavorite: (fingerprint) => ref.read(favoritesProvider).any((e) => e.fingerprint == fingerprint),
+    nickname: (fingerprint) => ref.read(deviceNicknamesProvider)[fingerprint],
+    nextFolder: () => ref.notifier(nextReceiveFolderProvider),
+    beginBatch: (sessionId, localBatchId) => ref.notifier(currentReceiveBatchProvider).beginSession(sessionId: sessionId, localBatchId: localBatchId),
+    seedSelection: (files) => ref.notifier(selectedReceivingFilesProvider).setFiles(files),
+    fileTransfer: () => ref.read(fileTransferProvider),
+    history: () => ref.read(transferHistoryRecorderProvider),
+    progress: () => ref.read(transferProgressReporterProvider),
+    notifications: () => ref.read(transferNotificationsProvider),
+    serverTransport: () => ref.read(serverTransportProvider),
+    peerTransport: () => ref.read(httpProvider),
+    presentation: () => ref.read(transferPresentationProvider),
+    revealWindow: () => revealDesktopWindowForIncomingRequest(ref),
+    buildPrompt: _receivePrompt,
+  ),
+  resolveCacheDirectory: resolveCacheDirectory,
+  resolveDestinationDirectory: resolveDestinationDirectory,
+);
+
+/// One session-bound presentation model; selection and all actions retain
+/// the exact request identity even after another request arrives.
+ViewProvider<ReceivePageVm> _receivePrompt(
+  String sessionId,
+  String? message,
+  bool Function() inWorkspace,
+  bool Function() isCurrentGeneration,
+  ReceiveFolderOverride? folder,
+) => ViewProvider((ref) {
+  // No select: comparing the session deeply walks the full files map.
+  final current = ref.watch(serverProvider)?.session;
+  final session = isCurrentGeneration() && current?.sessionId == sessionId ? current : null;
+  bool isCurrentRequest() => isCurrentGeneration() && ref.read(serverProvider)?.session?.sessionId == sessionId;
+  SessionStatus? readCurrentStatus() {
+    final live = ref.read(serverProvider)?.session;
+    return isCurrentGeneration() && live?.sessionId == sessionId ? live?.status : null;
+  }
+
+  bool validateLiveSelection(Map<String, String> selected) {
+    final live = ref.read(serverProvider)?.session;
+    if (!isCurrentGeneration() || live == null || live.sessionId != sessionId || live.status != SessionStatus.waiting) return false;
+    if (isValidReceiveSelection(offeredIds: live.files.keys, selection: selected, inline: live.message != null)) return true;
+    // Keep the request interactive. Never discard a valid rename and
+    // never edit another generation's selection.
+    ref.notifier(selectedReceivingFilesProvider).retainOffered(live.files.keys);
+    return false;
+  }
+
+  bool acceptLiveSelection(Map<String, String> selected, void Function() beforeAccept) {
+    if (!validateLiveSelection(selected)) return false;
+    beforeAccept();
+    // Dismissing a route can invoke a synchronous observer. A replacement
+    // generation must not receive an old decision, and this exact captured
+    // selection must not be rebuilt from a newly changed UI map.
+    if (!isCurrentRequest() || ref.read(serverProvider)?.session?.status != SessionStatus.waiting) return true;
+    if (message == null) {
+      ref.read(transferPresentationProvider).showAcceptedReceiveProgress(sessionId, inWorkspace: inWorkspace());
+    }
+    if (!isCurrentRequest() || ref.read(serverProvider)?.session?.status != SessionStatus.waiting) return true;
+    unawaited(ref.notifier(serverProvider).acceptFileRequest(sessionId, selected));
+    return true;
+  }
+
+  return ReceivePageVm(
+    sessionId: sessionId,
+    status: session?.status,
+    sender: session?.sender ?? Device.empty,
+    showSenderInfo: session == null || session.sender.fingerprint.isNotEmpty,
+    files: session?.files.values.map((f) => f.file).toList() ?? [],
+    message: message,
+    destinationDirectory: message == null ? session?.destinationDirectory : null,
+    restoreDefaultFolder:
+        folder != null &&
+            session?.status == SessionStatus.waiting &&
+            session?.destinationDirectory == folder.path &&
+            ref.watch(nextReceiveFolderProvider) != null
+        ? folder.restore
+        : null,
+    terminalError: session?.status == SessionStatus.finishedWithErrors
+        ? session?.files.values.map((file) => file.errorMessage).whereType<String>().firstOrNull
+        : null,
+    isCurrentRequest: isCurrentRequest,
+    readCurrentStatus: readCurrentStatus,
+    acceptLiveSelection: acceptLiveSelection,
+    onAccept: () {
+      final selectedFiles = message != null ? const <String, String>{} : Map<String, String>.unmodifiable(ref.read(selectedReceivingFilesProvider));
+      acceptLiveSelection(selectedFiles, () {});
+    },
+    onDecline: () {
+      final live = ref.read(serverProvider)?.session;
+      if (isCurrentGeneration() && live?.sessionId == sessionId && live?.status == SessionStatus.waiting) {
+        ref.notifier(serverProvider).declineFileRequest(sessionId);
+      }
+    },
+    onClose: () {
+      if (isCurrentGeneration() && ref.read(serverProvider)?.session?.sessionId == sessionId) {
+        ref.notifier(serverProvider).closeSession(sessionId);
+      }
+    },
+  );
+});

@@ -1,146 +1,125 @@
 // Modified by Cedarflake for Kaze: avoid location-sensitive WLAN queries on Windows.
 import 'dart:async';
 
-import 'package:collection/collection.dart';
-import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:flutter/foundation.dart';
 import 'package:localsend_app/model/state/network_state.dart';
+import 'package:localsend_app/provider/network/nearby_devices_provider.dart';
 import 'package:localsend_app/provider/settings_provider.dart';
-import 'package:localsend_app/util/native/platform_check.dart';
-import 'package:localsend_isolates/util/network_interfaces.dart';
+import 'package:localsend_app/provider/transport_provider.dart';
+import 'package:localsend_app/util/native/network_environment.dart';
 import 'package:logging/logging.dart';
-import 'package:network_info_plus/network_info_plus.dart' as plugin;
 import 'package:refena_flutter/refena_flutter.dart';
+
+export 'package:localsend_app/util/native/network_environment.dart' show rankInterfaceAddresses, rankIpAddresses;
 
 final _logger = Logger('NetworkInfo');
 
 final localIpProvider = ReduxProvider<LocalIpService, NetworkState>((ref) {
   return LocalIpService(
     ref.notifier(settingsProvider),
+    onNetworkChanged: () {
+      ref.redux(nearbyDevicesProvider).dispatch(InvalidateNetworkDevices());
+      ref.read(discoveryTransportProvider).restart();
+    },
   );
 });
 
-StreamSubscription? _subscription;
-
 class LocalIpService extends ReduxNotifier<NetworkState> {
-  final SettingsService _settingsService;
+  LocalIpService(SettingsService settingsService, {void Function()? onNetworkChanged})
+    : this.withSources(
+        changes: networkConnectivityChanges,
+        lookup: () => loadLocalIpAddresses(
+          whitelist: settingsService.state.networkWhitelist,
+          blacklist: settingsService.state.networkBlacklist,
+        ),
+        onNetworkChanged: onNetworkChanged,
+      );
 
-  LocalIpService(this._settingsService);
+  LocalIpService.withSources({required this._changes, required this._lookup, this._onNetworkChanged});
+
+  final Stream<void> Function() _changes;
+  final Future<List<String>> Function() _lookup;
+  final void Function()? _onNetworkChanged;
+  StreamSubscription<void>? _subscription;
+  Future<NetworkState>? _refresh;
+  bool _dirty = false;
 
   @override
-  NetworkState init() {
-    return const NetworkState(
-      localIps: [],
-      initialized: false,
-    );
-  }
+  NetworkState init() => const NetworkState(localIps: [], initialized: false);
 
   @override
   get initialAction => InitLocalIpAction();
-}
 
-/// Fetches the local IP address and registers a listener to update the IP address
-class InitLocalIpAction extends ReduxAction<LocalIpService, NetworkState> {
-  @override
-  NetworkState reduce() {
-    if (!kIsWeb) {
-      // ignore: discarded_futures
-      _subscription?.cancel();
+  void _watch(void Function() refresh) {
+    if (kIsWeb || disposed || _subscription != null) return;
+    _subscription = _changes().listen(
+      (_) {
+        if (!disposed) refresh();
+      },
+      onError: (Object error) => _logger.warning('Network monitoring unavailable (${error.runtimeType})'),
+      onDone: () => _subscription = null,
+    );
+  }
 
-      if (checkPlatform([TargetPlatform.windows])) {
-        // https://github.com/localsend/localsend/issues/12
-        // https://github.com/localsend/localsend/issues/78
-      } else {
-        _subscription = Connectivity().onConnectivityChanged.listen((_) async {
-          await dispatchAsync(FetchLocalIpAction());
-        });
+  // Multiple host notifications can describe a single interface change.
+  // Keep one lookup in flight and discard its result if a newer signal arrived.
+  Future<NetworkState> _readLatest() async {
+    while (!disposed) {
+      _dirty = false;
+      final List<String> addresses;
+      try {
+        addresses = await _lookup().timeout(const Duration(seconds: 5));
+      } catch (error) {
+        if (_dirty) continue;
+        _logger.warning('Could not refresh local addresses (${error.runtimeType})');
+        return state;
       }
+      if (disposed) break;
+      if (_dirty) continue;
+      if (state.initialized && listEquals(state.localIps, addresses)) return state;
+      if (state.initialized && !setEquals(state.localIps.toSet(), addresses.toSet())) {
+        try {
+          _onNetworkChanged?.call();
+        } catch (error) {
+          _logger.warning('Discovery could not rebind (${error.runtimeType})');
+        }
+      }
+      return NetworkState(localIps: List.unmodifiable(addresses), initialized: true);
     }
-
     return state;
   }
 
-  @override
-  void after() {
-    // ignore: discarded_futures
-    dispatchAsync(FetchLocalIpAction());
+  Future<NetworkState> _fetch() {
+    final pending = _refresh;
+    if (pending != null) {
+      _dirty = true;
+      return pending;
+    }
+    return _refresh = _readLatest().whenComplete(() => _refresh = null);
   }
+
+  @override
+  void dispose() {
+    unawaited(_subscription?.cancel());
+    _subscription = null;
+    super.dispose();
+  }
+}
+
+class InitLocalIpAction extends ReduxAction<LocalIpService, NetworkState> {
+  @override
+  NetworkState reduce() {
+    notifier._watch(_refresh);
+    return state;
+  }
+
+  void _refresh() => unawaited(dispatchAsync(FetchLocalIpAction()));
+
+  @override
+  void after() => _refresh();
 }
 
 class FetchLocalIpAction extends AsyncReduxAction<LocalIpService, NetworkState> {
   @override
-  Future<NetworkState> reduce() async {
-    return NetworkState(
-      localIps: await _getIp(
-        whitelist: notifier._settingsService.state.networkWhitelist,
-        blacklist: notifier._settingsService.state.networkBlacklist,
-      ),
-      initialized: true,
-    );
-  }
-}
-
-Future<List<String>> _getIp({
-  required List<String>? whitelist,
-  required List<String>? blacklist,
-}) async {
-  final interfaces = await getNetworkInterfaces(whitelist: whitelist, blacklist: blacklist);
-  final addresses = await rankInterfaceAddresses(
-    interfaces.expand((interface) => interface.addresses).map((a) => a.address).where((ip) => !ip.contains(':')).toList(),
-    platform: defaultTargetPlatform,
-    filtered: whitelist != null || blacklist?.isNotEmpty == true,
-    lookupWifi: () => plugin.NetworkInfo().getWifiIP(),
-  );
-  _logger.info('Network state: $addresses');
-  return addresses;
-}
-
-Future<List<String>> rankInterfaceAddresses(
-  List<String> addresses, {
-  required TargetPlatform platform,
-  required bool filtered,
-  required Future<String?> Function() lookupWifi,
-}) async {
-  // On Windows getWifiIP synchronously queries wlan_intf_opcode_current_connection,
-  // which can block the UI on a location prompt. The adapter addresses are sufficient.
-  if (platform == TargetPlatform.windows) return rankIpAddresses(addresses, null);
-
-  String? wifi;
-  try {
-    wifi = await lookupWifi();
-  } catch (e) {
-    _logger.warning('Failed to get wifi IP', e);
-  }
-  // Never reintroduce an interface excluded in Settings.
-  return rankIpAddresses(addresses, filtered && !addresses.contains(wifi) ? null : wifi);
-}
-
-List<String> rankIpAddresses(List<String> nativeResult, String? thirdPartyResult) {
-  if (thirdPartyResult == null) {
-    // only take the list
-    return nativeResult._rankIpAddresses(null);
-  } else if (nativeResult.isEmpty) {
-    // only take the first IP from third party library
-    return [thirdPartyResult];
-  } else if (thirdPartyResult.endsWith('.1')) {
-    // merge
-    return {thirdPartyResult, ...nativeResult}.toList()._rankIpAddresses(null);
-  } else {
-    // merge but prefer result from third party library
-    return {thirdPartyResult, ...nativeResult}.toList()._rankIpAddresses(thirdPartyResult);
-  }
-}
-
-/// Sorts Ip addresses with first being the most likely primary local address
-/// Currently,
-/// - sorts ending with ".1" last
-/// - primary is always first
-extension ListIpExt on List<String> {
-  List<String> _rankIpAddresses(String? primary) {
-    return sorted((a, b) {
-      int scoreA = a == primary ? 10 : (a.endsWith('.1') ? 0 : 1);
-      int scoreB = b == primary ? 10 : (b.endsWith('.1') ? 0 : 1);
-      return scoreB.compareTo(scoreA);
-    });
-  }
+  Future<NetworkState> reduce() => notifier._fetch();
 }

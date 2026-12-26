@@ -17,6 +17,7 @@ import 'package:localsend_isolates/rust/api/server.dart';
 import 'package:localsend_isolates/src/isolate/child/main.dart';
 import 'package:localsend_isolates/src/isolate/child/server_isolate.dart';
 import 'package:localsend_isolates/src/isolate/child/sync_provider.dart';
+import 'package:localsend_isolates/src/isolate/dto/http_server_contract.dart';
 import 'package:localsend_isolates/src/isolate/dto/send_to_isolate_data.dart';
 import 'package:logging/logging.dart';
 import 'package:path/path.dart' as p;
@@ -72,29 +73,37 @@ void main() {
         );
     addTearDown(() => connector.isolate.kill());
 
-    void send(BaseHttpServerTask task) => connector.sendToIsolate(SendToIsolateData(syncState: null, data: IsolateTask(data: task)));
+    int send(BaseHttpServerTask task) {
+      final envelope = IsolateTask<BaseHttpServerTask>(data: task);
+      connector.sendToIsolate(SendToIsolateData(syncState: null, data: envelope));
+      return envelope.id;
+    }
 
+    var autoAccept = false;
+    HttpServerPrepareUploadDecisionTask accept(HttpServerPrepareUploadEvent event, {String? name, bool saveToGallery = false, String? destination}) =>
+        HttpServerPrepareUploadDecisionTask(
+          sessionId: event.sessionId,
+          config: HttpServerReceiveConfig(
+            sessionId: event.sessionId,
+            localBatchId: 'batch-${event.sessionId}',
+            senderAlias: event.info.alias,
+            fileNameMap: {for (final entry in event.files.entries) entry.key: name ?? entry.value.fileName},
+            destinationDirectory: destination ?? directory.path,
+            cacheDirectory: directory.path,
+            saveToGallery: saveToGallery,
+            androidSdkInt: null,
+          ),
+        );
     final messages = <HttpServerEvent>[];
+    final results = <IsolateTaskStreamResult<HttpServerEvent>>[];
     final errors = <Object>[];
     final subscription = connector.receiveFromIsolate.listen((result) {
+      results.add(result);
       final event = result.data;
       if (result.error != null) errors.add(result.error!);
       if (event == null) return;
       messages.add(event);
-      if (event is HttpServerPrepareUploadEvent) {
-        send(
-          HttpServerPrepareUploadDecisionTask(
-            config: HttpServerReceiveConfig(
-              sessionId: event.sessionId,
-              fileNameMap: {for (final entry in event.files.entries) entry.key: entry.value.fileName},
-              destinationDirectory: directory.path,
-              cacheDirectory: directory.path,
-              saveToGallery: false,
-              androidSdkInt: null,
-            ),
-          ),
-        );
-      }
+      if (autoAccept && event is HttpServerPrepareUploadEvent) send(accept(event));
     }, onError: errors.add);
     addTearDown(subscription.cancel);
 
@@ -107,32 +116,31 @@ void main() {
       return messages.whereType<T>().firstWhere(predicate);
     }
 
-    send(
-      HttpServerStartTask(
-        pin: null,
-        verifyChecksums: true,
-        showToken: null,
-        web: const WebParams(
-          mode: WebMode.disabled(),
-          i18N: WebI18n(
-            waiting: '',
-            enterPin: '',
-            invalidPin: '',
-            tooManyAttempts: '',
-            rejected: '',
-            uploadRejected: '',
-            busy: '',
-            files: '',
-            fileName: '',
-            size: '',
-            dropHint: '',
-          ),
-          pages: WebPages(),
+    HttpServerStartTask startTask() => HttpServerStartTask(
+      pin: null,
+      verifyChecksums: true,
+      showToken: null,
+      web: const WebParams(
+        mode: WebMode.disabled(),
+        i18N: WebI18n(
+          waiting: '',
+          enterPin: '',
+          invalidPin: '',
+          tooManyAttempts: '',
+          rejected: '',
+          uploadRejected: '',
+          busy: '',
+          files: '',
+          fileName: '',
+          size: '',
+          dropHint: '',
         ),
+        pages: WebPages(),
       ),
     );
+    final firstGeneration = send(startTask());
     await received<HttpServerStartedEvent>((_) => true);
-    addTearDown(() async {
+    Future<void> stopWorker() async {
       final stopTask = IsolateTask<BaseHttpServerTask>(data: HttpServerStopTask());
       await connector
           .convertResponseToStream(
@@ -141,14 +149,16 @@ void main() {
           )
           .drain<void>()
           .timeout(const Duration(seconds: 10));
-    });
+    }
+
+    addTearDown(stopWorker);
 
     final client = HttpClient();
     addTearDown(() => client.close(force: true));
     Uri url(String endpoint, [Map<String, String>? query]) =>
         Uri(scheme: 'http', host: '127.0.0.1', port: port, path: '/api/localsend/v2/$endpoint', queryParameters: query);
 
-    Future<(String, Map<String, String>)> prepare(Map<String, (String, int, String?)> offered) async {
+    Future<(int, String)> prepareRaw(Map<String, (String, int, String?)> offered) async {
       final request = await client.postUrl(url('prepare-upload'));
       request.headers.contentType = ContentType.json;
       request.write(
@@ -167,7 +177,7 @@ void main() {
                 'id': entry.key,
                 'fileName': entry.value.$1,
                 'size': entry.value.$2,
-                'fileType': 'application/octet-stream',
+                'fileType': entry.value.$1.endsWith('.png') ? 'image/png' : 'application/octet-stream',
                 if (entry.value.$3 != null) 'sha256': entry.value.$3,
               },
           },
@@ -175,7 +185,12 @@ void main() {
       );
       final response = await request.close().timeout(const Duration(seconds: 10));
       final body = await utf8.decodeStream(response);
-      expect(response.statusCode, 200, reason: body);
+      return (response.statusCode, body);
+    }
+
+    Future<(String, Map<String, String>)> prepare(Map<String, (String, int, String?)> offered) async {
+      final (status, body) = await prepareRaw(offered);
+      expect(status, 200, reason: body);
       final decoded = jsonDecode(body) as Map<String, dynamic>;
       return (decoded['sessionId'] as String, (decoded['files'] as Map<String, dynamic>).cast<String, String>());
     }
@@ -191,6 +206,44 @@ void main() {
       await response.drain<void>();
       return response.statusCode;
     }
+
+    // A is aborted while a delayed UI decision still holds its session ID.
+    // B offers an overlapping file ID; stale decisions must not change B's
+    // pending responder or retire B's eventual active receive configuration.
+    Future<void> decide(HttpServerPrepareUploadDecisionTask decision) async {
+      final task = IsolateTask<BaseHttpServerTask>(data: decision);
+      await connector
+          .convertResponseToStream(
+            taskId: task.id,
+            send: () => connector.sendToIsolate(SendToIsolateData(syncState: null, data: task)),
+          )
+          .drain<void>()
+          .timeout(const Duration(seconds: 10));
+    }
+
+    final old = prepareRaw({'same': ('a.bin', 1, null)});
+    final oldEvent = await received<HttpServerPrepareUploadEvent>((e) => e.files['same']?.fileName == 'a.bin');
+    final abort = await client.postUrl(url('cancel'));
+    final aborted = await abort.close();
+    await aborted.drain<void>();
+    expect(aborted.statusCode, 200);
+    expect((await old).$1, 403);
+    await received<HttpServerPrepareUploadAbortedEvent>((e) => e.sessionId == oldEvent.sessionId);
+    final replacement = prepare({'same': ('b.bin', 1, null)});
+    final newEvent = await received<HttpServerPrepareUploadEvent>((e) => e.files['same']?.fileName == 'b.bin');
+    await decide(accept(oldEvent, name: 'old.bin'));
+    await decide(HttpServerPrepareUploadDecisionTask(sessionId: oldEvent.sessionId, config: null));
+    await decide(accept(newEvent));
+    final (replacementId, replacementTokens) = await replacement;
+    expect(replacementId, newEvent.sessionId);
+    await decide(accept(oldEvent, name: 'old.bin'));
+    await decide(HttpServerPrepareUploadDecisionTask(sessionId: oldEvent.sessionId, config: null));
+    expect(await upload(replacementId, 'same', replacementTokens, 'B'), 200);
+    final replacementResult = await received<HttpServerFileUploadResultEvent>((e) => e.sessionId == replacementId);
+    expect(replacementResult.error, isNull);
+    expect(File(p.join(directory.path, 'b.bin')).readAsStringSync(), 'B');
+    expect(File(p.join(directory.path, 'old.bin')).existsSync(), isFalse);
+    autoAccept = true;
 
     final existing = File(p.join(directory.path, 'notes.txt'))..writeAsStringSync('previous');
     final finished = File(p.join(directory.path, 'finished.txt'));
@@ -209,6 +262,9 @@ void main() {
     expect(await upload(firstSession, 'complete', firstTokens, 'keep'), 200);
     final completed = await received<HttpServerFileUploadResultEvent>((event) => event.sessionId == firstSession && event.fileId == 'complete');
     expect(completed.error, isNull);
+    expect(completed.receipt?.localBatchId, 'batch-$firstSession');
+    expect(completed.receipt?.senderAlias, 'Sender');
+    expect(completed.receipt?.fileName, 'finished.txt');
 
     // Keep the HTTP request open after one chunk. Cancellation must stop a
     // writer even when the sender has not yet disconnected on its own.
@@ -229,6 +285,8 @@ void main() {
     send(HttpServerCancelSessionTask(sessionId: firstSession));
     final failed = await received<HttpServerFileUploadResultEvent>((event) => event.sessionId == firstSession && event.fileId == 'partial');
     expect(failed.error, isNotNull);
+    expect(failed.cancelled, true);
+    expect(failed.receipt, isNull);
     await until(() => !partial.existsSync(), 'Cancelled partial file was not removed');
     await until(() => responseText.toString().contains('410 Gone'), 'Sender did not receive cancellation status 410');
     socket.destroy();
@@ -289,7 +347,65 @@ void main() {
     final cancelled = await cancel.close().timeout(const Duration(seconds: 10));
     await cancelled.drain<void>();
     expect(cancelled.statusCode, 200);
-    await received<HttpServerSessionEndEvent>((event) => event.sessionId == disconnectSession);
-    expect(directory.listSync(), hasLength(3));
+    final end = await received<HttpServerSessionEndEvent>((event) => event.sessionId == disconnectSession);
+    expect(end.reason, ServerSessionEndReason.cancelled);
+    expect(end.localBatchId, 'batch-$disconnectSession');
+    expect(end.interruptedFileIds, {'disconnect'});
+    expect(directory.listSync(), hasLength(4));
+
+    // Force the real isolate down gallery publication on a host with no
+    // gallery plugin; a SAF fallback is intentionally not a filesystem path.
+    // The HTTP response must fail after the full verified write, not succeed
+    // merely because bytes reached the private staging directory.
+    autoAccept = false;
+    final galleryPending = prepare({'gallery-failure': ('invalid.png', 3, abcSha256)});
+    final galleryEvent = await received<HttpServerPrepareUploadEvent>((e) => e.files.containsKey('gallery-failure'));
+    await decide(accept(galleryEvent, saveToGallery: true, destination: 'content://test.invalid/tree/fallback'));
+    final (galleryId, galleryTokens) = await galleryPending;
+    expect(await upload(galleryId, 'gallery-failure', galleryTokens, 'abc'), 500);
+    final galleryResult = await received<HttpServerFileUploadResultEvent>((e) => e.sessionId == galleryId);
+    expect(galleryResult.error, isNotNull);
+    expect(galleryResult.receipt, isNull);
+    expect(galleryResult.path, isNotNull);
+    expect(stagedFiles(), hasLength(1));
+    expect(stagedFiles().single.path, galleryResult.path);
+    expect(stagedFiles().single.readAsStringSync(), 'abc');
+    await received<HttpServerSessionEndEvent>((e) => e.sessionId == galleryId);
+
+    // A later session remains usable, without deleting retained verified work.
+    autoAccept = true;
+    final (afterFailureId, afterFailureTokens) = await prepare({'after-failure': ('after-failure.bin', 4, null)});
+    expect(await upload(afterFailureId, 'after-failure', afterFailureTokens, 'safe'), 200);
+    final afterFailure = await received<HttpServerFileUploadResultEvent>((e) => e.sessionId == afterFailureId);
+    expect(afterFailure.error, isNull);
+    expect(afterFailure.receipt?.localBatchId, 'batch-$afterFailureId');
+    expect(File(afterFailure.path!).readAsStringSync(), 'safe');
+    expect(stagedFiles().single.readAsStringSync(), 'abc');
+
+    // Stop the actual child and restart on the same port. The previous
+    // listener task must finish and never consume or emit a new generation's
+    // request/receipt. Retained granted work is not part of stop cleanup.
+    await stopWorker();
+    await until(() => results.any((event) => event.id == firstGeneration && event.done), 'Old native listener task did not finish');
+    final newGeneration = send(startTask());
+    await until(
+      () => results.any((event) => event.id == newGeneration && event.data is HttpServerStartedEvent),
+      'Replacement server did not start on the same port',
+    );
+    final (newId, newTokens) = await prepare({'after-restart': ('after-restart.bin', 4, null)});
+    expect(await upload(newId, 'after-restart', newTokens, 'new!'), 200);
+    final newReceipt = await received<HttpServerFileUploadResultEvent>((e) => e.sessionId == newId);
+    expect(newReceipt.receipt?.localBatchId, 'batch-$newId');
+    expect(File(newReceipt.path!).readAsStringSync(), 'new!');
+    expect(results.singleWhere((event) => identical(event.data, newReceipt)).id, newGeneration);
+    expect(
+      results
+          .where((event) => event.id == firstGeneration && event.data is HttpServerFileUploadResultEvent)
+          .map((event) => (event.data as HttpServerFileUploadResultEvent).sessionId),
+      isNot(contains(newId)),
+    );
+    expect(stagedFiles().single.readAsStringSync(), 'abc');
+    expect(existing.readAsStringSync(), 'previous');
+    expect(finished.readAsStringSync(), 'keep');
   });
 }

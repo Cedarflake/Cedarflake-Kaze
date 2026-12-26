@@ -1,17 +1,18 @@
 // Modified by Cedarflake for Kaze: share device names and favorite actions with the desktop list.
-import 'package:flutter/services.dart';
 import 'package:localsend_app/gen/strings.g.dart';
 import 'package:localsend_app/pages/verify_page.dart';
 import 'package:localsend_app/provider/favorites_provider.dart';
+import 'package:localsend_app/provider/transport_provider.dart';
 import 'package:localsend_app/util/favorites.dart';
 import 'package:localsend_app/util/system_date_time_formatter.dart';
-import 'package:localsend_app/util/ui/snackbar.dart';
+import 'package:localsend_app/util/ui/clipboard.dart';
+import 'package:localsend_app/util/ui/transfer_feedback.dart';
 import 'package:localsend_app/widget/big_button.dart';
 import 'package:localsend_app/widget/dialogs/favorite_delete_dialog.dart';
 import 'package:localsend_app/widget/dialogs/favorite_edit_dialog.dart';
 import 'package:localsend_app/widget/dialogs/transfer_sheet.dart';
 import 'package:localsend_app/widget/responsive_list_view.dart';
-import 'package:localsend_isolates/isolate.dart';
+import 'package:localsend_app/widget/transfer_controls.dart';
 import 'package:localsend_isolates/model/device.dart';
 import 'package:logging/logging.dart';
 import 'package:material_symbols_icons/symbols.dart';
@@ -70,14 +71,7 @@ class _DeviceDetailsPageState extends State<DeviceDetailsPage> with Refena {
       _logsFailed = false;
     });
     try {
-      final discovery = ref.read(parentIsolateProvider).discovery;
-      if (discovery == null || discovery.isClosed) {
-        throw StateError('Discovery is unavailable');
-      }
-      final logs = await ref
-          .redux(parentIsolateProvider)
-          .dispatchAsyncTakeResult(IsolateDiscoveryDeviceLogsAction(fingerprint: widget.device.fingerprint))
-          .timeout(const Duration(seconds: 5));
+      final logs = await ref.read(discoveryTransportProvider).deviceLogs(widget.device.fingerprint);
       if (mounted) setState(() => _logs = logs);
     } catch (e, st) {
       Logger('DeviceDetails').warning('Could not load device observations', e, st);
@@ -94,12 +88,17 @@ class _DeviceDetailsPageState extends State<DeviceDetailsPage> with Refena {
       builder: (dialog) => AlertDialog(
         title: Text(t.deviceDetailsPage.nickname),
         scrollable: true,
-        content: TextFormField(
-          initialValue: name,
-          autofocus: true,
-          decoration: InputDecoration(hintText: widget.device.alias, helperText: t.deviceDetailsPage.nicknameHint, helperMaxLines: 4),
-          onChanged: (value) => name = value,
-          onFieldSubmitted: (value) => Navigator.pop(dialog, value),
+        constraints: transferEditorConstraints,
+        insetPadding: transferEditorInsets,
+        content: SizedBox(
+          width: 400,
+          child: TextFormField(
+            initialValue: name,
+            autofocus: true,
+            decoration: InputDecoration(hintText: widget.device.alias, helperText: t.deviceDetailsPage.nicknameHint, helperMaxLines: 4),
+            onChanged: (value) => name = value,
+            onFieldSubmitted: (value) => Navigator.pop(dialog, value),
+          ),
         ),
         actions: [
           TextButton(onPressed: () => Navigator.pop(dialog), child: Text(t.general.cancel)),
@@ -124,7 +123,8 @@ class _DeviceDetailsPageState extends State<DeviceDetailsPage> with Refena {
         title: Text(t.deviceDetailsPage.title),
       ),
       body: ResponsiveListView(
-        padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 20),
+        padding: transferDetailPadding,
+        tabletPadding: transferWideDetailPadding,
         children: [
           Row(
             mainAxisAlignment: MainAxisAlignment.center,
@@ -164,7 +164,7 @@ class _DeviceDetailsPageState extends State<DeviceDetailsPage> with Refena {
               ),
             ],
           ),
-          const SizedBox(height: 20),
+          const SizedBox(height: 24),
           Table(
             columnWidths: const {
               0: IntrinsicColumnWidth(),
@@ -178,11 +178,11 @@ class _DeviceDetailsPageState extends State<DeviceDetailsPage> with Refena {
                 TableRow(
                   children: [
                     Padding(
-                      padding: const EdgeInsets.only(right: 15, bottom: 5),
-                      child: Text(entry.key, style: const TextStyle(color: Colors.grey)),
+                      padding: const EdgeInsetsDirectional.only(end: 16, bottom: 8),
+                      child: Text(entry.key, style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant)),
                     ),
                     Padding(
-                      padding: const EdgeInsets.only(bottom: 5),
+                      padding: const EdgeInsets.only(bottom: 8),
                       child: SelectableText(entry.value),
                     ),
                   ],
@@ -190,9 +190,9 @@ class _DeviceDetailsPageState extends State<DeviceDetailsPage> with Refena {
             ],
           ),
           if (httpChannels.isNotEmpty) ...[
-            const SizedBox(height: 20),
-            Text(t.deviceDetailsPage.channels.title, style: Theme.of(context).textTheme.titleMedium),
-            const SizedBox(height: 10),
+            const SizedBox(height: 24),
+            TransferSectionHeader(title: t.deviceDetailsPage.channels.title, actions: const []),
+            const SizedBox(height: 8),
             for (final group in [httpChannels.where((c) => c.https).toList(), httpChannels.where((c) => !c.https).toList()])
               if (group.isNotEmpty)
                 Padding(
@@ -200,10 +200,10 @@ class _DeviceDetailsPageState extends State<DeviceDetailsPage> with Refena {
                   child: _HttpChannels(alias: name, channels: group),
                 ),
           ],
-          const SizedBox(height: 20),
-          Row(
-            children: [
-              Expanded(child: Text(t.deviceDetailsPage.logs.title, style: Theme.of(context).textTheme.titleMedium)),
+          const SizedBox(height: 24),
+          TransferSectionHeader(
+            title: t.deviceDetailsPage.logs.title,
+            actions: [
               IconButton(
                 tooltip: t.progressPage.retry,
                 icon: const Icon(Symbols.refresh_rounded),
@@ -211,36 +211,23 @@ class _DeviceDetailsPageState extends State<DeviceDetailsPage> with Refena {
               ),
               IconButton(
                 tooltip: t.general.copy,
-                icon: const Icon(Icons.copy),
+                icon: const Icon(Symbols.content_copy_rounded),
                 onPressed: _logs.isEmpty
                     ? null
-                    : () async {
-                        try {
-                          await Clipboard.setData(
-                            ClipboardData(
-                              text: _logs.map((log) => '[${SystemDateTimeFormatter.time(context, log.timestamp)}] ${log.description}').join('\n'),
-                            ),
-                          );
-                          if (context.mounted) {
-                            context.showSnackBar(t.general.copiedToClipboard);
-                          }
-                        } catch (e) {
-                          if (context.mounted) {
-                            context.showSnackBar('${t.general.error}: $e');
-                          }
-                        }
-                      },
+                    : () => context.copyWithFeedback(
+                        _logs.map((log) => '[${SystemDateTimeFormatter.time(context, log.timestamp)}] ${log.description}').join('\n'),
+                      ),
               ),
             ],
           ),
-          const SizedBox(height: 10),
+          const SizedBox(height: 8),
           if (_logsLoading && _logs.isEmpty)
             const LinearProgressIndicator()
           else if (_logsFailed && _logs.isEmpty)
             Row(
               children: [
                 Expanded(
-                  child: Text(t.general.error, style: TextStyle(color: Theme.of(context).colorScheme.error)),
+                  child: Text(t.failures.logs, style: TextStyle(color: Theme.of(context).colorScheme.error)),
                 ),
                 TextButton(onPressed: () => _loadLogs(ref), child: Text(t.progressPage.retry)),
               ],
@@ -250,7 +237,7 @@ class _DeviceDetailsPageState extends State<DeviceDetailsPage> with Refena {
           else
             ..._logs.map(
               (log) => Padding(
-                padding: const EdgeInsets.only(bottom: 5),
+                padding: const EdgeInsets.only(bottom: 8),
                 child: Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -282,6 +269,7 @@ class _HttpChannels extends StatelessWidget {
     final incoming = channels.any((c) => c.inbound != null) ? _ArrowState.works : _ArrowState.unknown;
     final rightwards = Directionality.of(context) == TextDirection.ltr;
     return Card.filled(
+      shape: transferTileShape,
       margin: EdgeInsets.zero,
       clipBehavior: Clip.antiAlias,
       child: InkWell(
@@ -370,9 +358,10 @@ class _ChannelInfo extends StatelessWidget {
     final rightwards = Directionality.of(context) == TextDirection.ltr;
     final host = channel.host.contains(':') && !channel.host.startsWith('[') ? '[${channel.host}]' : channel.host;
     return Card.filled(
+      shape: transferTileShape,
       margin: EdgeInsets.zero,
       child: Padding(
-        padding: const EdgeInsets.all(12),
+        padding: const EdgeInsets.all(16),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -487,7 +476,7 @@ extension on DeviceLog {
       DeviceLogOutboundFailed(:final channel, :final error) => t.deviceDetailsPage.logs.outboundFailed(
         protocol: channel.protocolLabel,
         host: channel.host,
-        error: error,
+        error: TransferIssue.identify(error, fallback: TransferIssue.address).feedback.title,
       ),
       DeviceLogInbound(:final channel) => t.deviceDetailsPage.logs.inbound(protocol: channel.protocolLabel, host: channel.host),
       DeviceLogMulticastInbound(:final host) => t.deviceDetailsPage.logs.multicastInbound(host: host),

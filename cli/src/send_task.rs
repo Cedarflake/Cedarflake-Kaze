@@ -4,14 +4,12 @@ use crate::storage::Identity;
 use crate::ui::Category;
 use crate::util;
 use bytes::Bytes;
-use futures_util::StreamExt;
 use localsend::discovery::StatefulDevice;
-use localsend::http::client::ClientError;
 use localsend::http::client::v2::LsHttpClientV2;
+use localsend::http::client::{ClientError, LsHttpClient};
 use localsend::http::dto_v2::PrepareUploadRequestDtoV2;
 use localsend::model::discovery::ProtocolType;
-use localsend::model::transfer::{FileContent, FileDto};
-use localsend::reqwest;
+use localsend::model::transfer::{FileContent, FileDto, complete_inline_message};
 use localsend::util::error::ErrorChain;
 use std::collections::HashMap;
 use std::path::PathBuf;
@@ -50,7 +48,7 @@ impl SendCancel {
 /// Sends the given files to a device: prepare-upload, then one upload request
 /// per accepted file. Progress is reported through `progress` (cumulative
 /// bytes over all files) and log lines through `events`. A message (a single
-/// file with a preview) usually ends after prepare-upload, as the receiver
+/// text file with a complete bounded preview) ends after prepare-upload, as the receiver
 /// has nothing left to download.
 ///
 /// Emits [AppEvent::SendDialed] once the first request shows whether the
@@ -120,7 +118,7 @@ async fn send_inner(
     };
 
     let offered = files.len();
-    let is_message = offered == 1 && files.values().all(|file| file.preview.is_some());
+    let is_message = complete_inline_message(&files).is_some();
     let payload = PrepareUploadRequestDtoV2 {
         info: identity.register_dto(),
         files: files.clone(),
@@ -217,6 +215,8 @@ async fn send_inner(
         .await;
     }
 
+    // Use the same streaming, inactivity and acknowledgement handling as the app.
+    let client = LsHttpClient::V2(client);
     // Upload sequentially in a stable order.
     let mut file_ids: Vec<&String> = response.files.keys().collect();
     file_ids.sort_by_key(|file_id| &files[*file_id].file_name);
@@ -237,13 +237,8 @@ async fn send_inner(
             None => unreachable!("every offered file has a source"),
         };
 
-        let body = {
-            let progress = progress.clone();
-            let base = sent_bytes;
-            upload_body(content, move |bytes_of_file| {
-                progress.store(base + bytes_of_file, Ordering::Relaxed);
-            })
-        };
+        let file_progress = progress.clone();
+        let base = sent_bytes;
 
         match client
             .upload(
@@ -254,7 +249,8 @@ async fn send_inner(
                 &response.session_id,
                 file_id,
                 token,
-                body,
+                content,
+                move |bytes| file_progress.store(base + bytes, Ordering::Relaxed),
                 cancel.token.clone(),
             )
             .await
@@ -263,6 +259,16 @@ async fn send_inner(
                 sent_files += 1;
                 sent_bytes += file.size;
                 progress.store(sent_bytes, Ordering::Relaxed);
+            }
+            Err(ClientError::StatusCode(error))
+                if error.status == 410
+                    && error.message.as_deref() == Some("Upload cancelled by receiver") =>
+            {
+                log(format!(
+                    "{alias}: Cancelled by receiver ({sent_files} file(s) sent)"
+                ))
+                .await;
+                return false;
             }
             Err(ClientError::Cancelled) => {
                 if cancel.by_peer.load(Ordering::Relaxed) {
@@ -332,7 +338,12 @@ fn channel_outcome<T>(result: &Result<T, ClientError>) -> Option<Result<(), Stri
 
         // Any other transport error means the response arrived, only its
         // body could not be read or parsed.
-        Ok(_) | Err(ClientError::StatusCode(_) | ClientError::Reqwest(_)) => Some(Ok(())),
+        Ok(_)
+        | Err(
+            ClientError::StatusCode(_)
+            | ClientError::InvalidPrepareResponse { .. }
+            | ClientError::Reqwest(_),
+        ) => Some(Ok(())),
 
         // The user gave up waiting, which is not a failure of the channel;
         // the other errors are not errors of the transport. Whether the
@@ -347,31 +358,29 @@ fn channel_outcome<T>(result: &Result<T, ClientError>) -> Option<Result<(), Stri
     }
 }
 
-/// Builds a streaming request body from the file content, invoking `progress`
-/// with the cumulative number of bytes of this file as chunks are sent.
-fn upload_body(content: FileContent, progress: impl Fn(u64) + Send + 'static) -> reqwest::Body {
-    let mut sent = 0u64;
-    let stream = content.into_stream().map(move |chunk| {
-        let chunk = chunk?;
-        sent += chunk.len() as u64;
-        progress(sent);
-        Ok::<Bytes, anyhow::Error>(chunk)
-    });
-    reqwest::Body::wrap_stream(stream)
-}
-
 #[cfg(test)]
 mod tests {
-    use super::channel_outcome;
+    use super::{FileSource, SendCancel, channel_outcome, run_send};
+    use crate::app::AppEvent;
+    use crate::storage::Identity;
+    use bytes::Bytes;
+    use localsend::discovery::{
+        ChannelState, DeviceChannel, DiscoveredDevice, HttpChannel, Outbound, StatefulDevice,
+    };
     use localsend::http::client::ClientError;
     use localsend::http::client::v2::LsHttpClientV2;
     use localsend::http::dto_v2::{
         PrepareUploadRequestDtoV2, PrepareUploadResultV2, RegisterDtoV2,
     };
     use localsend::model::discovery::ProtocolType;
+    use localsend::model::transfer::FileDto;
     use std::collections::HashMap;
+    use std::sync::Arc;
+    use std::sync::atomic::{AtomicU64, Ordering};
+    use std::time::{Duration, SystemTime};
     use tokio::io::{AsyncReadExt, AsyncWriteExt};
     use tokio::net::TcpListener;
+    use tokio::sync::mpsc;
     use tokio_util::sync::CancellationToken;
 
     /// A device on a loopback port that reads one request and answers it
@@ -400,6 +409,261 @@ mod tests {
             while matches!(stream.read(&mut buffer).await, Ok(read) if read > 0) {}
         });
         port
+    }
+
+    fn synthetic_target(port: u16) -> (Arc<Identity>, StatefulDevice, DeviceChannel) {
+        let cert = localsend::crypto::cert::generate_self_signed().unwrap();
+        let identity = Arc::new(Identity {
+            alias: "synthetic-cli".into(),
+            port: 53317,
+            cert_pem: cert.certificate_pem,
+            key_pem: cert.private_key_pem,
+            fingerprint: cert.fingerprint,
+        });
+        let channel = DeviceChannel::Http(HttpChannel {
+            host: "127.0.0.1".into(),
+            port,
+            protocol: ProtocolType::Http,
+        });
+        let device = StatefulDevice {
+            device: DiscoveredDevice {
+                alias: "synthetic-peer".into(),
+                version: "2.2".into(),
+                device_model: None,
+                device_type: None,
+                fingerprint: "synthetic-http-peer".into(),
+                channel: channel.clone(),
+                download: false,
+            },
+            confirmed: true,
+            verified: false,
+            channels: HashMap::from([(
+                channel.clone(),
+                ChannelState {
+                    outbound: Outbound::Reachable(SystemTime::now()),
+                    inbound: None,
+                },
+            )]),
+            logs: vec![],
+        };
+        (identity, device, channel)
+    }
+
+    /// A peer whose prepare response contains a usable remote identity but
+    /// accepts a file we never offered. Observe the subsequent exact cancel.
+    async fn malformed_prepare_peer(
+        acknowledged: bool,
+    ) -> (u16, tokio::task::JoinHandle<Vec<String>>) {
+        let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let port = listener.local_addr().unwrap().port();
+        let observed = tokio::spawn(async move {
+            let mut requests = Vec::new();
+            for attempt in 0..2 {
+                let (mut stream, _) =
+                    tokio::time::timeout(Duration::from_secs(5), listener.accept())
+                        .await
+                        .unwrap()
+                        .unwrap();
+                let mut request = Vec::new();
+                let mut buffer = [0u8; 1024];
+                loop {
+                    if let Some(end) = request.windows(4).position(|part| part == b"\r\n\r\n") {
+                        let headers = String::from_utf8_lossy(&request[..end]);
+                        let length = headers
+                            .lines()
+                            .find_map(|line| {
+                                let (name, value) = line.split_once(':')?;
+                                name.eq_ignore_ascii_case("content-length")
+                                    .then(|| value.trim().parse::<usize>().unwrap())
+                            })
+                            .unwrap_or(0);
+                        if request.len() >= end + 4 + length {
+                            requests.push(headers.lines().next().unwrap().to_string());
+                            break;
+                        }
+                    }
+                    let count =
+                        tokio::time::timeout(Duration::from_secs(5), stream.read(&mut buffer))
+                            .await
+                            .unwrap()
+                            .unwrap();
+                    assert_ne!(count, 0, "peer request was not complete");
+                    request.extend_from_slice(&buffer[..count]);
+                }
+                let response = if attempt == 0 {
+                    let body = r#"{"sessionId":"known-remote-opaque","files":{"foreign":"token"}}"#;
+                    format!(
+                        "HTTP/1.1 200 OK\r\nconnection: close\r\ncontent-length: {}\r\n\r\n{body}",
+                        body.len()
+                    )
+                } else {
+                    let status = if acknowledged {
+                        "200 OK"
+                    } else {
+                        "503 Service Unavailable"
+                    };
+                    format!("HTTP/1.1 {status}\r\nconnection: close\r\ncontent-length: 0\r\n\r\n")
+                };
+                stream.write_all(response.as_bytes()).await.unwrap();
+                stream.shutdown().await.unwrap();
+            }
+            requests
+        });
+        (port, observed)
+    }
+
+    #[test]
+    fn a_known_invalid_prepare_response_proves_reachability_only() {
+        for cancellation_acknowledged in [true, false] {
+            let result: Result<(), ClientError> = Err(ClientError::InvalidPrepareResponse {
+                status: 200,
+                remote_session_id: "known-remote-opaque".into(),
+                cancellation_acknowledged,
+            });
+            assert_eq!(channel_outcome(&result), Some(Ok(())));
+        }
+    }
+
+    #[tokio::test]
+    async fn malformed_prepare_is_a_reached_peer_but_never_a_delivered_cli_transfer() {
+        for acknowledged in [true, false] {
+            let (port, requests) = malformed_prepare_peer(acknowledged).await;
+            let (identity, device, channel) = synthetic_target(port);
+            let files = HashMap::from([(
+                "offered".into(),
+                FileDto {
+                    id: "offered".into(),
+                    file_name: "fixture.bin".into(),
+                    size: 1,
+                    file_type: "application/octet-stream".into(),
+                    sha256: None,
+                    preview: None,
+                    metadata: None,
+                },
+            )]);
+            let sources = HashMap::from([(
+                "offered".into(),
+                FileSource::Bytes(Bytes::from_static(b"x")),
+            )]);
+            let progress = Arc::new(AtomicU64::new(0));
+            let (events, mut observed) = mpsc::channel(8);
+            tokio::time::timeout(
+                Duration::from_secs(10),
+                run_send(
+                    identity,
+                    device,
+                    files,
+                    sources,
+                    progress.clone(),
+                    SendCancel::new(),
+                    events,
+                ),
+            )
+            .await
+            .expect("CLI send remained pending");
+            let mut dialed = None;
+            let mut ended = None;
+            while let Some(event) = observed.recv().await {
+                match event {
+                    AppEvent::SendDialed {
+                        channel: actual,
+                        result,
+                        ..
+                    } => {
+                        assert_eq!(actual, channel);
+                        assert!(dialed.replace(result).is_none());
+                    }
+                    AppEvent::SendEnded { success } => assert!(ended.replace(success).is_none()),
+                    AppEvent::SendSessionStarted { .. } => {
+                        panic!("malformed response created an upload session")
+                    }
+                    _ => {}
+                }
+            }
+            assert_eq!(dialed, Some(Ok(())));
+            assert_eq!(ended, Some(false));
+            assert_eq!(progress.load(Ordering::Relaxed), 0);
+            let requests = requests.await.unwrap();
+            assert_eq!(requests.len(), 2);
+            assert!(requests[0].starts_with("POST /api/localsend/v2/prepare-upload "));
+            assert!(requests[1].contains("/cancel?sessionId=known-remote-opaque"));
+        }
+    }
+
+    #[tokio::test]
+    async fn cli_204_is_success_only_for_a_complete_bounded_text_preview() {
+        let oversized = "a".repeat(16 * 1024 + 1);
+        let cases = [
+            ("ordinary", "application/octet-stream", 3, None, false),
+            (
+                "non-text-preview",
+                "application/octet-stream",
+                3,
+                Some("abc"),
+                false,
+            ),
+            ("truncated", "text/plain", 4, Some("abc"), false),
+            ("wrong UTF8 byte size", "text/plain", 2, Some("你好"), false),
+            (
+                "oversize preview",
+                "text/plain",
+                oversized.len() as u64,
+                Some(oversized.as_str()),
+                false,
+            ),
+            ("complete UTF8", "text/plain", 6, Some("你好"), true),
+        ];
+        let mut observed_results = Vec::new();
+        let mut expected_results = Vec::new();
+        for (label, kind, size, preview, expected) in cases {
+            let port = peer(Some(
+                "HTTP/1.1 204 No Content\r\nconnection: close\r\n\r\n".into(),
+            ))
+            .await;
+            let (identity, device, _) = synthetic_target(port);
+            let files = HashMap::from([(
+                "offered".into(),
+                FileDto {
+                    id: "offered".into(),
+                    file_name: "fixture.bin".into(),
+                    size,
+                    file_type: kind.into(),
+                    sha256: None,
+                    preview: preview.map(str::to_string),
+                    metadata: None,
+                },
+            )]);
+            let sources = HashMap::from([(
+                "offered".into(),
+                FileSource::Bytes(Bytes::from_static(b"fixture")),
+            )]);
+            let (events, mut observed) = mpsc::channel(8);
+            let progress = Arc::new(AtomicU64::new(0));
+            tokio::time::timeout(
+                Duration::from_secs(5),
+                run_send(
+                    identity,
+                    device,
+                    files,
+                    sources,
+                    progress.clone(),
+                    SendCancel::new(),
+                    events,
+                ),
+            )
+            .await
+            .expect("CLI inline outcome hung");
+            let mut ended = None;
+            while let Some(event) = observed.recv().await {
+                if let AppEvent::SendEnded { success } = event {
+                    assert!(ended.replace(success).is_none());
+                }
+            }
+            assert_eq!(progress.load(Ordering::Relaxed), 0);
+            observed_results.push((label, ended.unwrap()));
+            expected_results.push((label, expected));
+        }
+        assert_eq!(observed_results, expected_results);
     }
 
     /// A loopback port nobody listens on.
@@ -476,7 +740,11 @@ mod tests {
 
         let result = prepare_upload(port).await;
 
-        assert!(matches!(result, Err(ClientError::Reqwest(_))));
+        assert!(matches!(
+            &result,
+            Err(ClientError::StatusCode(err))
+                if err.status == 200 && err.message.as_deref() == Some("Invalid prepare-upload response")
+        ));
         assert_eq!(channel_outcome(&result), Some(Ok(())));
     }
 

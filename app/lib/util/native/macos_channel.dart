@@ -2,8 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/services.dart';
 import 'package:localsend_app/gen/strings.g.dart';
-import 'package:localsend_app/util/native/taskbar_helper.dart';
-import 'package:localsend_app/util/native/tray_helper.dart';
+import 'package:localsend_app/util/native/taskbar_icon.dart';
 
 const _methodChannel = MethodChannel('main-delegate-channel');
 
@@ -84,7 +83,7 @@ Stream<List<String>> get pendingStringsStream => _pendingStringsStreamController
 
 /// Sets up the method call handler.
 /// Any call from swift native code is dropped until this method is called.
-Future<void> setupMethodCallHandler() async {
+Future<void> setupMethodCallHandler({required Future<void> Function() onShowWindow}) async {
   _methodChannel.setMethodCallHandler((call) async {
     switch (call.method) {
       case 'onPendingFiles':
@@ -94,7 +93,7 @@ Future<void> setupMethodCallHandler() async {
         _pendingStringsStreamController.add((call.arguments as List).cast<String>());
         break;
       case 'showLocalSendFromMenuBar':
-        await showFromTray();
+        await onShowWindow();
         break;
     }
   });

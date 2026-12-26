@@ -6,6 +6,7 @@ use crate::http::server::common::error::AppError;
 use crate::http::server::common::pin::check_pin;
 use crate::http::server::common::query::parse_query;
 use crate::http::server::common::response::{full_body, BoxedBody, JsonResponse};
+use crate::http::server::connection_limit::{MAX_CONNECTIONS, MAX_CONNECTIONS_PER_IP};
 use crate::http::server::PeerIp;
 use crate::http::server::{AppState, RequestClientInfo};
 use crate::model::discovery::PROTOCOL_VERSION_V2;
@@ -21,7 +22,9 @@ use std::net::IpAddr;
 use std::num::NonZeroUsize;
 use std::sync::Arc;
 use tokio::sync::{mpsc, oneshot, Mutex};
+use tokio::time::timeout;
 use tokio_stream::StreamExt;
+use uuid::Uuid;
 
 /// Events emitted by the web download (download API) endpoints that must be handled
 /// by the application. Web download can be enabled independently of the v2 endpoints.
@@ -45,6 +48,9 @@ pub enum WebDownloadEvent {
         /// Channel to send the decision (`true` to accept, `false` to decline).
         decision_tx: oneshot::Sender<bool>,
     },
+
+    /// Retire the prompt when the browser leaves or its decision deadline expires.
+    PrepareDownloadAborted { session_id: String },
 
     /// An accepted web client downloads a file via `GET /api/localsend/v2/download`.
     ///
@@ -199,7 +205,7 @@ pub(crate) struct WebDownloadState {
     /// Channel on which server events are emitted to the application.
     pub(crate) event_tx: mpsc::Sender<WebDownloadEvent>,
 
-    /// Download sessions, keyed by session ID (the client's IP address).
+    /// Independent browser sessions for this offer, keyed by opaque ID.
     pub(crate) sessions: Mutex<HashMap<String, WebDownloadSession>>,
 
     /// Maps client IPs to the number of failed PIN attempts.
@@ -344,10 +350,28 @@ pub(crate) async fn prepare_download(
         .and_then(|value| value.to_str().ok())
         .map(str::to_string);
 
-    // One session per IP; a new request replaces any previous session of this client.
-    let session_id = client_info.ip.to_string();
+    let limits = state
+        .v2
+        .as_ref()
+        .map(|v2| v2.receive_timeouts)
+        .unwrap_or_default();
+    let busy = || AppError::Status(StatusCode::SERVICE_UNAVAILABLE);
+    let permit = timeout(limits.event_delivery, web.event_tx.reserve())
+        .await
+        .map_err(|_| busy())?
+        .map_err(|_| busy())?;
+
+    // Separate browsers can share an address. Only a reload carrying its
+    // accepted session ID above may reuse an earlier decision.
+    let session_id = Uuid::new_v4().to_string();
     {
         let mut sessions = web.sessions.lock().await;
+        if sessions.len() >= MAX_CONNECTIONS
+            || sessions.values().filter(|s| s.ip == client_info.ip).count()
+                >= MAX_CONNECTIONS_PER_IP
+        {
+            return Err(busy());
+        }
         sessions.insert(
             session_id.clone(),
             WebDownloadSession {
@@ -362,18 +386,16 @@ pub(crate) async fn prepare_download(
     let mut pending_guard = PendingWebSessionGuard::new(web.clone(), session_id.clone());
 
     let (decision_tx, decision_rx) = oneshot::channel();
-    let event = WebDownloadEvent::PrepareDownload {
+    permit.send(WebDownloadEvent::PrepareDownload {
         ip: client_info.ip,
         session_id: session_id.clone(),
         user_agent,
         decision_tx,
-    };
-    if web.event_tx.send(event).await.is_err() {
-        return Err(AppError::Status(StatusCode::INTERNAL_SERVER_ERROR));
-    }
+    });
 
-    let accepted = decision_rx
+    let accepted = timeout(limits.prepare_decision, decision_rx)
         .await
+        .map_err(|_| AppError::Status(StatusCode::REQUEST_TIMEOUT))?
         .map_err(|_| AppError::Status(StatusCode::INTERNAL_SERVER_ERROR))?;
 
     if !accepted {
@@ -392,7 +414,7 @@ pub(crate) async fn prepare_download(
     }
     pending_guard.disarm();
 
-    tracing::info!("Download session created: {session_id}");
+    tracing::info!("Browser download approved");
 
     Ok(file_list_response(&state, &web, session_id).await)
 }
@@ -573,8 +595,8 @@ impl PendingWebSessionGuard {
 
     /// Removes the pending session immediately.
     async fn clear(&mut self) {
-        self.armed = false;
         clear_pending_session(&self.web, &self.session_id).await;
+        self.armed = false;
     }
 }
 
@@ -586,6 +608,14 @@ impl Drop for PendingWebSessionGuard {
         let web = self.web.clone();
         let session_id = std::mem::take(&mut self.session_id);
         tokio::spawn(async move {
+            // Keep the admission slot until the consumer can retire the
+            // matching prompt, even if event delivery is backpressured.
+            let _ = web
+                .event_tx
+                .send(WebDownloadEvent::PrepareDownloadAborted {
+                    session_id: session_id.clone(),
+                })
+                .await;
             clear_pending_session(&web, &session_id).await;
         });
     }

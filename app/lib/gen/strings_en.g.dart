@@ -46,6 +46,8 @@ class Translations with BaseTranslations<AppLocale, Translations> {
   /// en: 'Kaze'
   String get appName => 'Kaze';
 
+  late final Translations$safety$en safety = Translations$safety$en.internal(_root);
+  late final Translations$failures$en failures = Translations$failures$en.internal(_root);
   late final Translations$general$en general = Translations$general$en.internal(_root);
   late final Translations$receiveTab$en receiveTab = Translations$receiveTab$en.internal(_root);
   late final Translations$sendTab$en sendTab = Translations$sendTab$en.internal(_root);
@@ -73,6 +75,168 @@ class Translations with BaseTranslations<AppLocale, Translations> {
   late final Translations$tray$en tray = Translations$tray$en.internal(_root);
   late final Translations$web$en web = Translations$web$en.internal(_root);
   late final Translations$assetPicker$en assetPicker = Translations$assetPicker$en.internal(_root);
+}
+
+// Path: safety
+class Translations$safety$en {
+  Translations$safety$en.internal(this._root);
+
+  final Translations _root; // ignore: unused_field
+
+  // Translations
+
+  /// en: 'Unverified device'
+  String get unverified => 'Unverified device';
+
+  /// en: 'Check the source before accepting'
+  String get review => 'Check the source before accepting';
+
+  /// en: 'Open from your file manager'
+  String get manual => 'Open from your file manager';
+
+  /// en: 'Kaze saved this file but won’t launch it. Check its name and source before opening it.'
+  String get manualHint => 'Kaze saved this file but won’t launch it. Check its name and source before opening it.';
+}
+
+// Path: failures
+class Translations$failures$en {
+  Translations$failures$en.internal(this._root);
+
+  final Translations _root; // ignore: unused_field
+
+  // Translations
+
+  /// en: 'Can’t reach the receiving device'
+  String get unreachable => 'Can’t reach the receiving device';
+
+  /// en: 'Connect both devices to the same network. Open Kaze on the other device and turn on receiving.'
+  String get unreachableHint => 'Connect both devices to the same network. Open Kaze on the other device and turn on receiving.';
+
+  /// en: 'Can’t reach this device'
+  String get address => 'Can’t reach this device';
+
+  /// en: 'Check the address and port, and make sure the other device is ready to receive.'
+  String get addressHint => 'Check the address and port, and make sure the other device is ready to receive.';
+
+  /// en: 'This address belongs to this device'
+  String get localAddress => 'This address belongs to this device';
+
+  /// en: 'Enter the address of the device you want to connect to.'
+  String get localAddressHint => 'Enter the address of the device you want to connect to.';
+
+  /// en: 'Couldn’t verify this device'
+  String get identity => 'Couldn’t verify this device';
+
+  /// en: 'Check the device details with the other person, then select the device again.'
+  String get identityHint => 'Check the device details with the other person, then select the device again.';
+
+  /// en: 'Connection timed out'
+  String get timeout => 'Connection timed out';
+
+  /// en: 'Check the connection on both devices and try again.'
+  String get timeoutHint => 'Check the connection on both devices and try again.';
+
+  /// en: 'Transfer interrupted'
+  String get interrupted => 'Transfer interrupted';
+
+  /// en: 'Check which files arrived. After reconnecting, the sender can resend the missing files.'
+  String get interruptedHint => 'Check which files arrived. After reconnecting, the sender can resend the missing files.';
+
+  /// en: 'The last transfer is still ending'
+  String get busy => 'The last transfer is still ending';
+
+  /// en: 'Try again in a moment.'
+  String get busyHint => 'Try again in a moment.';
+
+  /// en: 'Request expired'
+  String get expired => 'Request expired';
+
+  /// en: 'Ask the sender to send the files again.'
+  String get expiredHint => 'Ask the sender to send the files again.';
+
+  /// en: 'File verification failed'
+  String get checksum => 'File verification failed';
+
+  /// en: 'The received data didn’t match the original file. Try the transfer again.'
+  String get checksumHint => 'The received data didn’t match the original file. Try the transfer again.';
+
+  /// en: 'Not enough storage'
+  String get storage => 'Not enough storage';
+
+  /// en: 'Free up space or choose another folder and try again.'
+  String get storageHint => 'Free up space or choose another folder and try again.';
+
+  /// en: 'Couldn’t save the file'
+  String get save => 'Couldn’t save the file';
+
+  /// en: 'Check the destination folder and write access, then ask the sender to try again.'
+  String get saveHint => 'Check the destination folder and write access, then ask the sender to try again.';
+
+  /// en: 'Can’t read the file'
+  String get unreadable => 'Can’t read the file';
+
+  /// en: 'Check that the file is still there and select it again.'
+  String get unreadableHint => 'Check that the file is still there and select it again.';
+
+  /// en: 'Couldn’t finish sending'
+  String get send => 'Couldn’t finish sending';
+
+  /// en: 'Check the selected files and the receiving device, then try again.'
+  String get sendHint => 'Check the selected files and the receiving device, then try again.';
+
+  /// en: 'Couldn’t finish receiving'
+  String get receive => 'Couldn’t finish receiving';
+
+  /// en: 'Check the destination folder and the network, then ask the sender to try again.'
+  String get receiveHint => 'Check the destination folder and the network, then ask the sender to try again.';
+
+  /// en: 'Not sent'
+  String get notSent => 'Not sent';
+
+  /// en: 'Not received'
+  String get notReceived => 'Not received';
+
+  /// en: 'Couldn’t confirm delivery'
+  String get unconfirmed => 'Couldn’t confirm delivery';
+
+  /// en: 'Check the receiving device for the files before sending them again.'
+  String get unconfirmedHint => 'Check the receiving device for the files before sending them again.';
+
+  /// en: 'Kaze couldn’t start'
+  String get startup => 'Kaze couldn’t start';
+
+  /// en: 'Close Kaze and open it again.'
+  String get startupHint => 'Close Kaze and open it again.';
+
+  /// en: 'Couldn’t start receiving. Check your network and port settings and try again.'
+  String get receiver => 'Couldn’t start receiving. Check your network and port settings and try again.';
+
+  /// en: 'Couldn’t open the folder. Check that it’s still there.'
+  String get folder => 'Couldn’t open the folder. Check that it’s still there.';
+
+  /// en: 'Can’t save to this folder. Choose another one.'
+  String get destination => 'Can’t save to this folder. Choose another one.';
+
+  /// en: 'Couldn’t copy to the clipboard. Try again.'
+  String get copy => 'Couldn’t copy to the clipboard. Try again.';
+
+  /// en: 'Couldn’t open the link. Check the address or copy it into your browser.'
+  String get openLink => 'Couldn’t open the link. Check the address or copy it into your browser.';
+
+  /// en: 'Couldn’t load connection history'
+  String get logs => 'Couldn’t load connection history';
+
+  /// en: 'Check your network and make sure receiving is on, then try again.'
+  String get shareLink => 'Check your network and make sure receiving is on, then try again.';
+
+  /// en: 'Couldn’t share these items. Select the files or device again.'
+  String get share => 'Couldn’t share these items. Select the files or device again.';
+
+  /// en: 'Couldn’t save this favorite. Try again.'
+  String get favorite => 'Couldn’t save this favorite. Try again.';
+
+  /// en: 'Transfer incomplete'
+  String get summary => 'Transfer incomplete';
 }
 
 // Path: general
@@ -269,6 +433,9 @@ class Translations$sendTab$en {
 
   /// en: 'The next batch will be saved to'
   String get nextBatch => 'The next batch will be saved to';
+
+  /// en: 'Use default folder'
+  String get restoreFolder => 'Use default folder';
 
   /// en: 'Choose one existing folder for the next transfer.'
   String get invalidFolder => 'Choose one existing folder for the next transfer.';
@@ -550,6 +717,9 @@ class Translations$receivePage$en {
   final Translations _root; // ignore: unused_field
 
   // Translations
+
+  /// en: 'Couldn’t confirm receipt. Restart the file receiver and ask the sender to try again.'
+  String get confirmationFailed => 'Couldn’t confirm receipt. Restart the file receiver and ask the sender to try again.';
 
   /// en: '(one) {wants to send you a file} (other) {wants to send you {n} files}'
   String subTitle({required num n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(

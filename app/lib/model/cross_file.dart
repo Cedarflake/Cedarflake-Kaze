@@ -38,3 +38,10 @@ class CrossFile with CrossFileMappable {
     return 'CrossFile(name: $name, fileType: $fileType, size: $size, thumbnail: ${thumbnail != null ? thumbnail!.length : 'null'}, asset: $asset, path: $path, bytes: ${bytes != null ? bytes!.length : 'null'})';
   }
 }
+
+extension CompareFile on CrossFile {
+  bool isSameFile({required CrossFile otherFile}) {
+    if (asset != null && otherFile.asset != null) return asset!.id == otherFile.asset!.id;
+    return path != null && path == otherFile.path;
+  }
+}

@@ -1,7 +1,7 @@
 #![cfg(feature = "http")]
 //! How the server admits connections and which protocol they may speak.
 
-use localsend::http::server::start_with_port;
+use localsend::http::server::start_loopback;
 use localsend::http::server::web::WebConfig;
 use localsend::http::state::ClientInfo;
 use std::time::Duration;
@@ -18,7 +18,7 @@ async fn start_test_server() -> (u16, oneshot::Sender<()>) {
     let (stop_tx, stop_rx) = oneshot::channel::<()>();
 
     // Port 0 lets the OS pick a free port, avoiding collisions between tests.
-    let handle = start_with_port(
+    let handle = start_loopback(
         0,
         None,
         ClientInfo {
@@ -36,6 +36,7 @@ async fn start_test_server() -> (u16, oneshot::Sender<()>) {
     .await
     .expect("Failed to start server");
 
+    assert!(handle.local_addresses().is_empty());
     (handle.port(), stop_tx)
 }
 
@@ -73,7 +74,7 @@ async fn http2_is_refused() {
 }
 
 #[tokio::test]
-async fn connections_beyond_the_limit_are_closed() {
+async fn overlapping_listeners_share_one_limit_and_release_their_own_connections() {
     let (port, _stop_tx) = start_test_server().await;
 
     // Idle connections, each holding a slot. Accepted in order, so all of
@@ -87,6 +88,17 @@ async fn connections_beyond_the_limit_are_closed() {
     let mut excess = connect(port).await;
     excess
         .write_all(b"GET /api/localsend/v2/info HTTP/1.1\r\nHost: localhost\r\n\r\n")
+        .await
+        .ok();
+    assert!(read_until_closed(&mut excess).await.is_empty());
+
+    // Opening another listener while the first drains must not reset the budget.
+    let (port, _replacement_stop) = start_test_server().await;
+    let mut excess = connect(port).await;
+    excess
+        .write_all(
+            b"GET /api/localsend/v2/info HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\n\r\n",
+        )
         .await
         .ok();
     assert!(read_until_closed(&mut excess).await.is_empty());

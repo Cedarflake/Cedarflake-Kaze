@@ -5,19 +5,21 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart' show RendererBinding;
 import 'package:flutter/services.dart';
 import 'package:localsend_app/config/init.dart';
-import 'package:localsend_app/config/init_error.dart';
 import 'package:localsend_app/config/theme.dart';
 import 'package:localsend_app/gen/strings.g.dart';
 import 'package:localsend_app/model/persistence/color_mode.dart';
 import 'package:localsend_app/pages/home_page.dart';
-import 'package:localsend_app/pages/home_page_controller.dart';
 import 'package:localsend_app/provider/animation_provider.dart';
 import 'package:localsend_app/provider/local_ip_provider.dart';
+import 'package:localsend_app/provider/network/nearby_devices_provider.dart';
 import 'package:localsend_app/provider/network/server/server_provider.dart';
 import 'package:localsend_app/provider/settings_provider.dart';
+import 'package:localsend_app/provider/transport_provider.dart';
 import 'package:localsend_app/provider/tv_provider.dart';
+import 'package:localsend_app/provider/workspace_provider.dart';
 import 'package:localsend_app/util/native/platform_check.dart';
 import 'package:localsend_app/util/ui/dynamic_colors.dart';
+import 'package:localsend_app/util/ui/init_error.dart';
 import 'package:localsend_app/util/ui/plugin_material.dart';
 import 'package:localsend_app/widget/animations/kaze_motion.dart';
 import 'package:localsend_app/widget/kaze_scroll_behavior.dart';
@@ -28,7 +30,6 @@ import 'package:localsend_app/widget/watcher/shortcut_watcher.dart';
 import 'package:localsend_app/widget/watcher/tray_watcher.dart';
 import 'package:localsend_app/widget/watcher/window_brightness_watcher.dart';
 import 'package:localsend_app/widget/watcher/window_watcher.dart';
-import 'package:localsend_isolates/isolate.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:refena_flutter/addons.dart';
 import 'package:refena_flutter/refena_flutter.dart';
@@ -106,13 +107,14 @@ Future<void> prepareMobileFirstFrame(Ref ref, RendererBinding binding) async {
 /// destination is not overwritten by an incomplete staged transfer.
 @visibleForTesting
 Future<void> disposeAppNetwork(Ref ref) async {
+  if (ref.container.exists(nearbyDevicesProvider)) ref.redux(nearbyDevicesProvider).notifier.setVisible(false);
   try {
     await Future.wait([
       ref.notifier(serverProvider).stopServer(),
-      ref.redux(parentIsolateProvider).dispatchAsync(IsolateDiscoveryStopAction()),
+      ref.read(discoveryTransportProvider).stop(),
     ]).timeout(const Duration(seconds: 4));
   } finally {
-    ref.redux(parentIsolateProvider).dispatch(IsolateDisposeAction());
+    ref.read(workerConfigurationProvider).disposeWorkers();
   }
 }
 
@@ -120,6 +122,10 @@ Future<void> disposeAppNetwork(Ref ref) async {
 /// Activity host. Both MainActivity and ShareActivity share one FlutterEngine.
 @visibleForTesting
 void handleAppLifecycleState(Ref ref, AppLifecycleState state) {
+  if (ref.container.exists(nearbyDevicesProvider)) {
+    // Inactive desktop windows remain visible next to other applications.
+    ref.redux(nearbyDevicesProvider).notifier.setVisible(state == AppLifecycleState.resumed || state == AppLifecycleState.inactive);
+  }
   switch (state) {
     case AppLifecycleState.resumed:
       ref.redux(localIpProvider).dispatch(InitLocalIpAction());
@@ -129,14 +135,14 @@ void handleAppLifecycleState(Ref ref, AppLifecycleState state) {
         ref.notifier(serverProvider).ensureRunning();
       }
       if (checkPlatform([TargetPlatform.iOS])) {
-        ref.redux(parentIsolateProvider).dispatch(IsolateDiscoveryRestartAction());
+        ref.read(discoveryTransportProvider).restart();
       }
     case AppLifecycleState.detached:
       // Android's cached engine remains alive while the host view is detached
       // during share promotion, return from share, or a host recreation.
       // Native KazeEngineHost.release explicitly disposes the network on exit.
       if (!checkPlatform([TargetPlatform.android])) {
-        ref.redux(parentIsolateProvider).dispatch(IsolateDisposeAction());
+        ref.read(workerConfigurationProvider).disposeWorkers();
       }
     default:
       break;
@@ -172,7 +178,7 @@ class LocalSendApp extends StatelessWidget {
               scrollBehavior: const KazeScrollBehavior(),
               builder: (context, child) => KazeMotionScope(
                 enabled: animations,
-                child: withPluginMaterial(WindowBrightnessWatcher(child: TvTextFieldShortcuts(child: child!))),
+                child: withKazeSnackBars(context, withPluginMaterial(WindowBrightnessWatcher(child: TvTextFieldShortcuts(child: child!)))),
               ),
               navigatorKey: context.read(navigationProvider).key,
               home: RouterinoHome(

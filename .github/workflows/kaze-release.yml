@@ -4,10 +4,12 @@ on:
   workflow_dispatch:
     inputs:
       target:
-        description: Build all platforms or just one Android APK (publishing requires all)
+        description: Build all packages, desktop CLIs, a Windows/Android test pair, or one Android ABI
         type: choice
         options:
           - all
+          - cli
+          - device-check
           - arm64-v8a
           - armeabi-v7a
           - x86_64
@@ -41,12 +43,54 @@ concurrency:
 
 env:
   VERSION: '0.1.0-alpha.7'
-  ANDROID_ABIS: ${{ inputs.target == 'all' && 'arm64-v8a armeabi-v7a x86_64' || inputs.target }}
+  ANDROID_ABIS: ${{ inputs.target == 'all' && 'arm64-v8a armeabi-v7a x86_64' || inputs.target == 'device-check' && 'x86_64' || inputs.target }}
   FLUTTER_SUPPRESS_ANALYTICS: 'true'
 
 jobs:
+  cli:
+    if: >-
+      github.repository == 'Cedarflake/Cedarflake-Kaze' && github.ref_type == 'branch' &&
+      !inputs.package_tag && !inputs.retry_macos_from &&
+      ((inputs.target == 'all' && github.ref == 'refs/heads/main') || (inputs.target == 'cli' && !inputs.publish))
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - platform: windows
+            runner: windows-2022
+          - platform: linux
+            runner: ubuntu-24.04
+          - platform: macos
+            runner: ${{ inputs.macos_intel && 'macos-26-intel' || 'macos-26' }}
+    name: CLI ${{ matrix.platform }}
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - run: rustup toolchain install --profile minimal
+      - if: runner.os == 'macOS'
+        run: rustup target add aarch64-apple-darwin x86_64-apple-darwin
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          shared-key: kaze-cli-${{ matrix.platform }}
+          cache-bin: false
+      - name: Package and run the extracted CLI
+        shell: bash
+        run: ${{ runner.os == 'Windows' && 'python' || 'python3' }} support/scripts/package-kaze-cli.py "$VERSION"
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        with:
+          name: kaze-cli-${{ matrix.platform }}
+          path: dist/*-cli-${{ matrix.platform }}-*
+          if-no-files-found: error
+          compression-level: 0
+
   windows:
-    if: github.repository == 'Cedarflake/Cedarflake-Kaze' && github.ref == 'refs/heads/main' && inputs.target == 'all' && !inputs.package_tag && !inputs.retry_macos_from
+    if: >-
+      github.repository == 'Cedarflake/Cedarflake-Kaze' && !inputs.package_tag && !inputs.retry_macos_from &&
+      ((github.ref == 'refs/heads/main' && inputs.target == 'all') ||
+       (github.ref_type == 'branch' && inputs.target == 'device-check' && !inputs.publish))
     runs-on: windows-2022
     timeout-minutes: 50
     steps:
@@ -69,7 +113,12 @@ jobs:
         working-directory: app
         run: flutter build windows --release --no-pub
       - name: Package and verify unsigned installer and portable ZIP
-        run: ./support/scripts/package-kaze-windows.ps1 -Version $env:VERSION
+        env:
+          TEST_PAIR: ${{ inputs.target == 'device-check' }}
+        run: |
+          $version = $env:VERSION
+          if ($env:TEST_PAIR -eq 'true') { $version = ($version -split '-')[0] + "-check.$env:GITHUB_RUN_NUMBER" }
+          ./support/scripts/package-kaze-windows.ps1 -Version $version
       - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
         with:
           name: kaze-windows
@@ -78,7 +127,11 @@ jobs:
           compression-level: 0
 
   android:
-    if: github.repository == 'Cedarflake/Cedarflake-Kaze' && github.ref == 'refs/heads/main' && (inputs.target != 'all' || (!inputs.package_tag && !inputs.retry_macos_from))
+    if: >-
+      github.repository == 'Cedarflake/Cedarflake-Kaze' &&
+      ((github.ref_type == 'branch' && inputs.target == 'device-check' && !inputs.publish && !inputs.package_tag && !inputs.retry_macos_from) ||
+       (github.ref == 'refs/heads/main' && inputs.target != 'cli' && inputs.target != 'device-check' &&
+        (inputs.target != 'all' || (!inputs.package_tag && !inputs.retry_macos_from))))
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     steps:
@@ -119,7 +172,28 @@ jobs:
           (cd app && flutter pub get --enforce-lockfile)
           sh support/scripts/remove_proprietary_dependencies.sh
           (cd app && flutter pub get --offline)
+      - name: Build the isolated emulator app
+        if: inputs.target == 'device-check'
+        working-directory: app
+        run: |
+          flutter build apk --debug --no-pub --target-platform=android-x64
+          apk=build/app/outputs/flutter-apk/app-debug.apk
+          tools="$ANDROID_HOME/build-tools/36.0.0"
+          "$tools/apksigner" verify "$apk"
+          "$tools/aapt" dump badging "$apk" > "$RUNNER_TEMP/kaze-debug.txt"
+          grep -F "package: name='com.cedarflake.kaze.debug'" "$RUNNER_TEMP/kaze-debug.txt"
+          grep -Fx "application-label:'Kaze Debug'" "$RUNNER_TEMP/kaze-debug.txt"
+          unzip -tq "$apk" 'lib/x86_64/librust_lib_localsend_app.so'
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        if: inputs.target == 'device-check'
+        with:
+          name: kaze-emulator
+          path: app/build/app/outputs/flutter-apk/app-debug.apk
+          retention-days: 2
+          if-no-files-found: error
+          compression-level: 0
       - name: Build and inspect one standalone APK per ABI
+        if: inputs.target != 'device-check'
         run: |
           set -euo pipefail
           log="$RUNNER_TEMP/kaze-android-build.log"
@@ -136,6 +210,7 @@ jobs:
           fi
           bash support/scripts/package-kaze-android.sh "$VERSION" $ANDROID_ABIS
       - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        if: inputs.target != 'device-check'
         with:
           name: kaze-unsigned-input
           path: app/build/app/outputs/flutter-apk/app-*-release.apk
@@ -144,6 +219,7 @@ jobs:
           compression-level: 0
 
   sign-android:
+    if: github.ref == 'refs/heads/main' && inputs.target != 'device-check'
     needs: android
     runs-on: ubuntu-24.04
     timeout-minutes: 10
@@ -215,7 +291,7 @@ jobs:
             ':(exclude).github/workflows/kaze-release.yml' ':(exclude)support/docs/verification.md'
           gh api "$run/jobs" | jq -e '
             [.jobs[] | select(.conclusion == "success") | .name] |
-            (["checks", "windows", "sign-android", "Package linux", "Package ios"] - .) == []'
+            (["checks", "windows", "sign-android", "Package linux", "Package ios", "CLI windows", "CLI linux", "CLI macos"] - .) == []'
       - uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2.24.0
         with:
           channel: stable
@@ -350,7 +426,7 @@ jobs:
       github.repository == 'Cedarflake/Cedarflake-Kaze' && github.ref == 'refs/heads/main' &&
       needs.checks.result == 'success' && needs.macos.result == 'success' &&
       (inputs.retry_macos_from || !contains(needs.*.result, 'skipped'))
-    needs: [checks, windows, sign-android, host-check, macos]
+    needs: [checks, windows, sign-android, host-check, macos, cli]
     runs-on: ubuntu-24.04
     timeout-minutes: 12
     permissions:
@@ -364,7 +440,7 @@ jobs:
         with:
           github-token: ${{ github.token }}
           run-id: ${{ inputs.retry_macos_from || github.run_id }}
-          pattern: 'kaze-{windows,android,host-linux,host-ios}'
+          pattern: 'kaze-{windows,android,host-linux,host-ios,cli-windows,cli-linux,cli-macos}'
           path: dist
           merge-multiple: true
       - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7
@@ -389,7 +465,13 @@ jobs:
             mv "$archive" "$base-$archive"
             files+=("$base-$archive")
           done
+          for archive in cli-windows-x64.zip cli-macos-universal.zip cli-linux-x64.tar.gz; do
+            files+=("$base-$archive")
+          done
           for f in "${files[@]}"; do test -s "$f"; done
+          unzip -tq "$base-cli-windows-x64.zip"
+          unzip -tq "$base-cli-macos-universal.zip"
+          tar -tzf "$base-cli-linux-x64.tar.gz" > /dev/null
           unzip -tq "$base-windows-x64-portable.zip"
           unzip -tq "$base-macos-universal.zip"
           tar -tzf "$base-linux-x64.tar.gz" > /dev/null

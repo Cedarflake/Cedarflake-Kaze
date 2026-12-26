@@ -1,3 +1,13 @@
+mod events;
+mod receive_session;
+
+pub use events::{
+    ActiveSessionLifecycle, ActiveSessionOutcome, PrepareLifecycle, PrepareOutcome,
+    PrepareUploadDecisionV2, ServerEventV2, SessionEndAuthority, SessionEndReasonV2,
+};
+pub(crate) use receive_session::ReceiveSessionRuntime;
+use receive_session::{PrepareClaim, PrepareExpiry, ReceiveSessionError, UploadClaim};
+
 use crate::http::dto_v2::{
     InfoResponseDtoV2, PrepareUploadRequestDtoV2, PrepareUploadResponseDtoV2, RegisterDtoV2,
     RegisterResponseDtoV2,
@@ -10,159 +20,47 @@ use crate::http::server::common::pin::check_pin;
 use crate::http::server::common::query::parse_query;
 use crate::http::server::common::response::{empty_body, BoxedBody, JsonResponse};
 use crate::http::server::common::save::{FileTimestamps, FileUploadTarget, SaveResult};
-use crate::http::server::common::session::{
-    FileStatusV2, PendingSessionV2, SessionFileV2, SessionStateV2, UploadSessionV2,
-};
-use crate::http::server::PeerIp;
 use crate::http::server::{common, AppState, RequestClientInfo, V2State};
-use crate::model::discovery::PROTOCOL_VERSION_V2;
-use crate::model::transfer::FileDto;
+use crate::model::discovery::{PROTOCOL_VERSION_V2, ProtocolType};
+use crate::model::transfer::complete_inline_message;
 use crate::util::filename;
 use hyper::body::Incoming;
 use hyper::{Request, Response, StatusCode};
-use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
 use tokio::sync::oneshot;
-use tokio_util::sync::CancellationToken;
-use uuid::Uuid;
 
-/// Events emitted by the v2 HTTP server that must be handled by the application.
-#[derive(Debug)]
-pub enum ServerEventV2 {
-    /// A device registered itself via `POST /api/localsend/v2/register`.
-    ///
-    /// On TLS, this event is only emitted when `info.fingerprint` matches the
-    /// SHA-256 fingerprint of the client certificate verified during the mTLS
-    /// handshake, so the fingerprint cannot be spoofed. Clients without a
-    /// certificate are ignored.
-    Register {
-        /// The IP address of the remote device.
-        ip: PeerIp,
-
-        /// The device information sent by the remote device.
-        info: RegisterDtoV2,
-    },
-
-    /// A sender requests to upload files via `POST /api/localsend/v2/prepare-upload`.
-    ///
-    /// The application must answer on `decision_tx`.
-    /// Dropping `decision_tx` results in a 500 response.
-    PrepareUpload {
-        /// The session ID the upload session will have when the request is
-        /// accepted. Pre-generated so the application can track the session
-        /// consistently from the start.
-        session_id: String,
-
-        /// The IP address of the sender.
-        ip: PeerIp,
-
-        /// The device information of the sender.
-        ///
-        /// On TLS with a client certificate, `info.fingerprint` matches
-        /// `sender_fingerprint` (up to case): the request is rejected
-        /// otherwise. Without one, `info` is self-reported.
-        info: RegisterDtoV2,
-
-        /// The fingerprint identifying the sender. Use this instead of
-        /// `info.fingerprint`, which is self-reported.
-        ///
-        /// On TLS, the SHA-256 fingerprint (uppercase hex) of the sender's
-        /// client certificate verified during the mTLS handshake, so it cannot
-        /// be spoofed. Without TLS, the self-reported `info.fingerprint`.
-        ///
-        /// `None` when the sender presented no client certificate on TLS (e.g. a
-        /// browser while the web pages are served): the sender is anonymous and
-        /// must not be treated as a known device.
-        sender_fingerprint: Option<String>,
-
-        /// The offered files, mapped by file ID.
-        files: HashMap<String, FileDto>,
-
-        /// Channel to send the decision (accept all, a subset, or decline).
-        decision_tx: oneshot::Sender<PrepareUploadDecisionV2>,
-    },
-
-    /// An accepted file is being uploaded via `POST /api/localsend/v2/upload`.
-    ///
-    /// The application must answer on `target_tx` with where the file content
-    /// should go (a stream to consume itself, a path, or a file descriptor).
-    /// Dropping `target_tx` results in a 500 response.
-    FileUpload {
-        /// The session ID of the upload session.
-        session_id: String,
-
-        /// The ID of the file being uploaded.
-        file_id: String,
-
-        /// The metadata of the file being uploaded.
-        file: FileDto,
-
-        /// Channel to send the target the file content should be written to.
-        target_tx: oneshot::Sender<FileUploadTarget>,
-    },
-
-    /// An upload session ended.
-    SessionEnd {
-        /// The session ID of the ended session.
-        session_id: String,
-
-        /// Why the session ended.
-        reason: SessionEndReasonV2,
-    },
-
-    /// A prepare-upload request was aborted before a session was created,
-    /// e.g. the sender disconnected while the application was still deciding.
-    /// The `decision_tx` of the [ServerEventV2::PrepareUpload] with the same
-    /// session ID is dead; answering it has no effect.
-    PrepareUploadAborted {
-        /// The session ID of the aborted prepare-upload request.
-        session_id: String,
-    },
-
-    /// `POST /api/localsend/v2/cancel` was received for a session this server
-    /// does not manage. This happens when the remote device cancels a transfer
-    /// that this application is currently *sending* to it: the session ID is
-    /// the one issued by the remote device during prepare-upload.
-    ///
-    /// The application must verify that `ip` matches the target of the
-    /// send session before cancelling it.
-    CancelReceived {
-        /// The IP address of the remote device requesting the cancellation.
-        ip: PeerIp,
-
-        /// The session ID as known by the remote device.
-        session_id: String,
-    },
-
-    /// The listening socket failed permanently, e.g. because the OS
-    /// invalidated it while the application was suspended (iOS reclaims the
-    /// sockets of suspended apps). The server has stopped itself; the
-    /// application must restart it to become reachable again.
-    ListenerFailed {
-        /// Description of the failure.
-        error: String,
-    },
-}
-
-/// The application's decision for a prepare-upload request.
-#[derive(Debug)]
-pub enum PrepareUploadDecisionV2 {
-    /// Accept the given file IDs (a subset of the offered files).
-    /// An empty set responds with 204 (no file transfer needed).
-    Accept(HashSet<String>),
-
-    /// Decline the request (403).
-    Decline,
-}
-
-/// Why an upload session ended.
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
-pub enum SessionEndReasonV2 {
-    /// All accepted files reached a final state (finished or failed).
-    Finished,
-
-    /// The sender cancelled the session via `POST /api/localsend/v2/cancel`.
-    Cancelled,
+// HTTP error mapping belongs to ingress/response handling, not the session
+// state machine. Preserve the existing status and message for every outcome.
+impl From<ReceiveSessionError> for AppError {
+    fn from(error: ReceiveSessionError) -> Self {
+        match error {
+            ReceiveSessionError::Overloaded => AppError::Status(StatusCode::SERVICE_UNAVAILABLE),
+            ReceiveSessionError::Conflict => AppError::Message(
+                StatusCode::CONFLICT,
+                "Blocked by another session".to_string(),
+            ),
+            ReceiveSessionError::PrepareCancelled => {
+                AppError::Message(StatusCode::FORBIDDEN, "Cancelled by sender".to_string())
+            }
+            ReceiveSessionError::UploadCancelled => {
+                AppError::Message(StatusCode::GONE, "Upload cancelled by receiver".to_string())
+            }
+            ReceiveSessionError::Expired => {
+                AppError::Message(StatusCode::GONE, "Upload session expired".to_string())
+            }
+            ReceiveSessionError::InvalidToken => AppError::Message(
+                StatusCode::FORBIDDEN,
+                "Invalid token or IP address".to_string(),
+            ),
+            ReceiveSessionError::CoordinatorLost => {
+                AppError::Status(StatusCode::INTERNAL_SERVER_ERROR)
+            }
+            ReceiveSessionError::InvalidDecision => AppError::Message(
+                StatusCode::INTERNAL_SERVER_ERROR,
+                "Invalid upload decision".to_string(),
+            ),
+        }
+    }
 }
 
 pub(crate) async fn register(
@@ -176,9 +74,10 @@ pub(crate) async fn register(
 
     // On TLS, only trust registrations whose claimed fingerprint is proven
     // by the client certificate of the mTLS handshake.
-    let fingerprint_valid = match client_info.sender_fingerprint(&payload.fingerprint) {
+    let fingerprint_valid = match client_info.verified_fingerprint() {
         Some(fingerprint) => payload.fingerprint.eq_ignore_ascii_case(&fingerprint),
-        None => false,
+        // A plaintext registration can advertise an unverified HTTP channel only.
+        None => !client_info.tls && payload.protocol == ProtocolType::Http,
     };
 
     if let Some(v2) = &state.v2 {
@@ -239,6 +138,17 @@ pub(crate) async fn info(state: AppState) -> Result<JsonResponse<InfoResponseDto
     })
 }
 
+fn prepare_expiry_error(resolution: PrepareExpiry, expired: AppError) -> AppError {
+    match resolution {
+        PrepareExpiry::Expired => expired,
+        PrepareExpiry::Cancelled => ReceiveSessionError::PrepareCancelled.into(),
+        PrepareExpiry::Stale => AppError::Message(
+            StatusCode::CONFLICT,
+            "Prepare request no longer current".to_string(),
+        ),
+    }
+}
+
 pub(crate) async fn prepare_upload(
     req: Request<Incoming>,
     state: AppState,
@@ -255,13 +165,32 @@ pub(crate) async fn prepare_upload(
     )
     .await?;
 
-    let mut payload = req
-        .into_body()
-        .collect_to_json::<PrepareUploadRequestDtoV2>(PREPARE_UPLOAD_BODY_LIMIT)
-        .await?;
+    // Parsing a large batch may temporarily hold both raw and decoded JSON.
+    // Limit this phase separately from the human decision and file uploads.
+    static PREPARE_READS: tokio::sync::Semaphore = tokio::sync::Semaphore::const_new(4);
+    let mut payload = {
+        let _read = PREPARE_READS
+            .try_acquire()
+            .map_err(|_| AppError::Status(StatusCode::SERVICE_UNAVAILABLE))?;
+        req.into_body()
+            .collect_to_json::<PrepareUploadRequestDtoV2>(PREPARE_UPLOAD_BODY_LIMIT)
+            .await?
+    };
 
     if payload.files.is_empty() {
         return Err(AppError::BadRequest("No files provided".to_string()));
+    }
+    // The offered map key, DTO id, accepted subset and upload token must
+    // denote the same file. Validate before claiming a slot or emitting UI
+    // events. Distinct map keys cannot smuggle duplicate logical IDs.
+    if payload
+        .files
+        .iter()
+        .any(|(key, file)| key.trim().is_empty() || key != &file.id)
+    {
+        return Err(AppError::BadRequest(
+            "Inconsistent prepare file identity".to_string(),
+        ));
     }
 
     // Senders on macOS send NFD names (e.g. Korean as separate jamo). Normalize
@@ -274,7 +203,7 @@ pub(crate) async fn prepare_upload(
     // fingerprint of that certificate, so that `info` cannot pass itself off
     // as another device. Plain HTTP and anonymous senders have nothing to
     // check the claim against.
-    let sender_fingerprint = client_info.sender_fingerprint(&payload.info.fingerprint);
+    let sender_fingerprint = client_info.verified_fingerprint();
     if sender_fingerprint
         .as_deref()
         .is_some_and(|fingerprint| !payload.info.fingerprint.eq_ignore_ascii_case(fingerprint))
@@ -285,27 +214,35 @@ pub(crate) async fn prepare_upload(
         ));
     }
 
-    let session_id = Uuid::new_v4().to_string();
-    let cancelled = CancellationToken::new();
-
-    // Claim the single session slot.
-    {
-        let mut slot = v2.session.lock().await;
-        if slot.is_some() {
+    // A complete inline message carries all of its UTF-8 bytes here, not
+    // in a later upload body. Verify any declared checksum before claiming
+    // a slot or emitting a preview the application can display or persist.
+    // A missing checksum remains compatible; ordinary files still verify
+    // actual uploaded bytes in the upload handler.
+    if v2.verify_checksums {
+        let inline_with_checksum = complete_inline_message(&payload.files).zip(
+            payload
+                .files
+                .values()
+                .next()
+                .and_then(|file| file.sha256.as_deref()),
+        );
+        if inline_with_checksum.is_some_and(|(preview, expected)| {
+            !crate::crypto::hash::sha256_hex(preview.as_bytes()).eq_ignore_ascii_case(expected)
+        }) {
             return Err(AppError::Message(
-                StatusCode::CONFLICT,
-                "Blocked by another session".to_string(),
+                StatusCode::UNPROCESSABLE_ENTITY,
+                "Inline message checksum mismatch".to_string(),
             ));
         }
-        *slot = Some(SessionStateV2::Pending(PendingSessionV2 {
-            session_id: session_id.clone(),
-            sender_ip: client_info.ip,
-            cancel: cancelled.clone(),
-        }));
     }
 
-    // Frees the slot again if this request is aborted before a session is created.
-    let mut pending_guard = PendingSessionGuard::new(v2.clone(), session_id.clone());
+    let PrepareClaim {
+        session_id,
+        cancel: cancelled,
+        lifecycle,
+        guard: mut pending_guard,
+    } = v2.receive.claim_prepare(client_info.ip).await?;
 
     let (decision_tx, decision_rx) = oneshot::channel();
     let event = ServerEventV2::PrepareUpload {
@@ -315,29 +252,53 @@ pub(crate) async fn prepare_upload(
         sender_fingerprint,
         files: payload.files.clone(),
         decision_tx,
+        lifecycle,
     };
-    if v2.event_tx.send(event).await.is_err() {
-        return Err(AppError::Status(StatusCode::INTERNAL_SERVER_ERROR));
+    let sent = tokio::select! {
+        biased;
+        _ = cancelled.cancelled() => return Err(ReceiveSessionError::PrepareCancelled.into()),
+        sent = tokio::time::timeout(v2.receive_timeouts.event_delivery, v2.event_tx.send(event)) => sent,
+    };
+    match sent {
+        Ok(Ok(())) => {}
+        Ok(Err(_)) => {
+            let resolution = pending_guard.expire(false).await;
+            return Err(prepare_expiry_error(
+                resolution,
+                AppError::Status(StatusCode::INTERNAL_SERVER_ERROR),
+            ));
+        }
+        Err(_) => {
+            let resolution = pending_guard.expire(false).await;
+            return Err(prepare_expiry_error(
+                resolution,
+                AppError::Message(
+                    StatusCode::SERVICE_UNAVAILABLE,
+                    "Receive event delivery timed out".to_string(),
+                ),
+            ));
+        }
     }
 
     // The sender may cancel the request while the application is deciding.
     // Returning with the guard still armed frees the slot and emits
     // [ServerEventV2::PrepareUploadAborted], like a dropped connection.
     let decision = tokio::select! {
-        decision = decision_rx => {
-            decision.map_err(|_| AppError::Status(StatusCode::INTERNAL_SERVER_ERROR))?
-        }
-        _ = cancelled.cancelled() => {
-            return Err(AppError::Message(
-                StatusCode::FORBIDDEN,
-                "Cancelled by sender".to_string(),
-            ));
+        biased;
+        _ = cancelled.cancelled() => return Err(ReceiveSessionError::PrepareCancelled.into()),
+        decision = tokio::time::timeout(v2.receive_timeouts.prepare_decision, decision_rx) => match decision {
+            Ok(Ok(decision)) => decision,
+            Ok(Err(_)) => return Err(AppError::Status(StatusCode::INTERNAL_SERVER_ERROR)),
+            Err(_) => {
+                let resolution = pending_guard.expire(true).await;
+                return Err(prepare_expiry_error(resolution, AppError::Message(StatusCode::REQUEST_TIMEOUT, "Receive request expired while waiting for a decision".to_string())));
+            }
         }
     };
 
     let accepted_ids = match decision {
         PrepareUploadDecisionV2::Decline => {
-            pending_guard.clear().await;
+            pending_guard.decline().await?;
             return Err(AppError::Message(
                 StatusCode::FORBIDDEN,
                 "Rejected".to_string(),
@@ -346,44 +307,11 @@ pub(crate) async fn prepare_upload(
         PrepareUploadDecisionV2::Accept(ids) => ids,
     };
 
-    let files: HashMap<String, SessionFileV2> = payload
-        .files
-        .into_iter()
-        .filter(|(id, _)| accepted_ids.contains(id))
-        .map(|(id, dto)| {
-            let file = SessionFileV2 {
-                dto,
-                token: Uuid::new_v4().to_string(),
-                status: FileStatusV2::Pending,
-                attempts: 0,
-            };
-            (id, file)
-        })
-        .collect();
-
-    if files.is_empty() {
-        // Nothing to transfer.
-        pending_guard.clear().await;
+    let Some(tokens) = pending_guard.accept(payload.files, accepted_ids).await? else {
         let mut res = Response::new(empty_body());
         *res.status_mut() = StatusCode::NO_CONTENT;
         return Ok(res);
-    }
-
-    let tokens: HashMap<String, String> = files
-        .iter()
-        .map(|(id, file)| (id.clone(), file.token.clone()))
-        .collect();
-
-    {
-        let mut slot = v2.session.lock().await;
-        *slot = Some(SessionStateV2::Active(UploadSessionV2 {
-            session_id: session_id.clone(),
-            sender_ip: client_info.ip,
-            files,
-            cancel: CancellationToken::new(),
-        }));
-    }
-    pending_guard.disarm();
+    };
 
     tracing::info!("Upload session created: {session_id}");
 
@@ -395,6 +323,50 @@ pub(crate) async fn prepare_upload(
         },
     }
     .into_response())
+}
+
+type TargetClaimResponse =
+    Result<Result<FileUploadTarget, oneshot::error::RecvError>, tokio::time::error::Elapsed>;
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum TargetClaimFailure {
+    Cancelled,
+    Unavailable,
+    TimedOut,
+}
+
+impl TargetClaimFailure {
+    fn into_app_error(self, cancel: &tokio_util::sync::CancellationToken) -> AppError {
+        match self {
+            Self::Cancelled => ReceiveSessionError::UploadCancelled.into(),
+            Self::Unavailable if cancel.is_cancelled() => {
+                ReceiveSessionError::UploadCancelled.into()
+            }
+            Self::Unavailable => AppError::Status(StatusCode::INTERNAL_SERVER_ERROR),
+            Self::TimedOut if cancel.is_cancelled() => ReceiveSessionError::UploadCancelled.into(),
+            Self::TimedOut => AppError::Message(
+                StatusCode::REQUEST_TIMEOUT,
+                "Receive target claim expired".to_string(),
+            ),
+        }
+    }
+}
+
+/// Preserve target priority: once a target is handed over, the actual writer
+/// owns its release even when cancellation is simultaneously ready.
+async fn wait_upload_target(
+    response: impl std::future::Future<Output = TargetClaimResponse>,
+    cancel: &tokio_util::sync::CancellationToken,
+) -> Result<FileUploadTarget, TargetClaimFailure> {
+    tokio::select! {
+        biased;
+        target = response => match target {
+            Ok(Ok(target)) => Ok(target),
+            Ok(Err(_)) => Err(TargetClaimFailure::Unavailable),
+            Err(_) => Err(TargetClaimFailure::TimedOut),
+        },
+        _ = cancel.cancelled() => Err(TargetClaimFailure::Cancelled),
+    }
 }
 
 pub(crate) async fn upload(
@@ -416,32 +388,15 @@ pub(crate) async fn upload(
         ));
     };
 
-    // Validate the request and mark the file as in progress.
-    let (file_dto, cancel) = {
-        let mut slot = v2.session.lock().await;
-        let Some(SessionStateV2::Active(session)) = slot.as_mut() else {
-            return Err(
-                cancelled_or_invalid(&v2, session_id, client_info.ip, file_id, token).await,
-            );
-        };
-        if session.session_id != *session_id || session.sender_ip != client_info.ip {
-            return Err(
-                cancelled_or_invalid(&v2, session_id, client_info.ip, file_id, token).await,
-            );
-        }
-        let Some(file) = session.files.get_mut(file_id) else {
-            return Err(invalid_token_error());
-        };
-        if file.token != *token || file.status != FileStatusV2::Pending {
-            return Err(invalid_token_error());
-        }
-        file.status = FileStatusV2::InProgress;
-        file.attempts = file.attempts.saturating_add(1);
-        (file.dto.clone(), session.cancel.clone())
-    };
-
-    // Marks the file as failed if this request is aborted mid-transfer.
-    let mut upload_guard = UploadGuard::new(v2.clone(), session_id.clone(), file_id.clone());
+    let UploadClaim {
+        file: file_dto,
+        attempt_id,
+        cancel,
+        guard: mut upload_guard,
+    } = v2
+        .receive
+        .claim_upload(session_id, file_id, token, client_info.ip)
+        .await?;
 
     let file_size = file_dto.size;
     let expected_sha256 = match v2.verify_checksums {
@@ -460,51 +415,67 @@ pub(crate) async fn upload(
     let event = ServerEventV2::FileUpload {
         session_id: session_id.clone(),
         file_id: file_id.clone(),
+        attempt_id,
         file: file_dto,
         target_tx,
     };
     let sent = tokio::select! {
         biased;
-        _ = cancel.cancelled() => return Err(cancelled_upload_error()),
-        sent = v2.event_tx.send(event) => sent,
+        _ = cancel.cancelled() => return Err(ReceiveSessionError::UploadCancelled.into()),
+        sent = tokio::time::timeout(v2.receive_timeouts.event_delivery, v2.event_tx.send(event)) => sent,
     };
-    if sent.is_err() {
-        upload_guard.finish(SaveResult::Failed).await;
-        return Err(AppError::Status(StatusCode::INTERNAL_SERVER_ERROR));
+    match sent {
+        Ok(Ok(())) => {}
+        Ok(Err(_)) => {
+            upload_guard.finish(SaveResult::Failed).await;
+            return Err(AppError::Status(StatusCode::INTERNAL_SERVER_ERROR));
+        }
+        Err(_) => {
+            upload_guard.finish(SaveResult::Failed).await;
+            return Err(AppError::Message(
+                StatusCode::SERVICE_UNAVAILABLE,
+                "Upload target event delivery timed out".to_string(),
+            ));
+        }
     }
 
-    let target = tokio::select! {
-        biased;
-        target = target_rx => target,
-        _ = cancel.cancelled() => return Err(cancelled_upload_error()),
+    let target = match wait_upload_target(
+        tokio::time::timeout(v2.receive_timeouts.upload_target, target_rx),
+        &cancel,
+    )
+    .await
+    {
+        Ok(target) => target,
+        Err(failure) => {
+            if failure != TargetClaimFailure::Cancelled {
+                upload_guard.finish(SaveResult::Failed).await;
+            }
+            return Err(failure.into_app_error(&cancel));
+        }
     };
-    let Ok(target) = target else {
-        upload_guard.finish(SaveResult::Failed).await;
-        return Err(if cancel.is_cancelled() {
-            cancelled_upload_error()
-        } else {
-            AppError::Status(StatusCode::INTERNAL_SERVER_ERROR)
-        });
-    };
-
-    let result = common::save::save_req_to_target(
+    let validated = common::save::save_req_to_target(
         req,
         target,
-        file_size,
-        expected_sha256.as_deref(),
-        timestamps,
+        common::save::SaveOptions {
+            file_size,
+            expected_sha256: expected_sha256.as_deref(),
+            timestamps,
+            idle: v2.receive_timeouts.upload_idle,
+            work: upload_guard.work.clone(),
+        },
         &cancel,
     )
     .await;
 
-    upload_guard.finish(result).await;
-    if cancel.is_cancelled() {
-        return Err(cancelled_upload_error());
-    }
+    let result = upload_guard.complete_validated(validated, &cancel).await?;
 
     match result {
         SaveResult::Success => Ok(Response::new(empty_body())),
         SaveResult::Failed => Err(AppError::Status(StatusCode::INTERNAL_SERVER_ERROR)),
+        SaveResult::IdleTimeout => Err(AppError::Message(
+            StatusCode::REQUEST_TIMEOUT,
+            "Upload stalled".to_string(),
+        )),
         SaveResult::HashMismatch => Err(AppError::Message(
             StatusCode::UNPROCESSABLE_ENTITY,
             "Checksum mismatch".to_string(),
@@ -521,67 +492,32 @@ pub(crate) async fn cancel(
     let query = parse_query(req.uri().query());
     let session_id = query.get("sessionId");
 
-    // A pending prepare-upload request: the sender does not know the session
-    // ID yet (it is part of the response), so a cancel from the pending
-    // sender's address is accepted without one.
-    let pending_cancelled = {
-        let slot = v2.session.lock().await;
-        match slot.as_ref() {
-            Some(SessionStateV2::Pending(pending))
-                if pending.sender_ip == client_info.ip
-                    && session_id.is_none_or(|id| *id == pending.session_id) =>
-            {
-                tracing::info!(
-                    "Pending upload session cancelled by sender: {}",
-                    pending.session_id
-                );
-                // The waiting prepare-upload handler frees the slot and
-                // notifies the application.
-                pending.cancel.cancel();
-                true
-            }
-            _ => false,
-        }
-    };
-
-    if pending_cancelled {
-        return Ok(Response::new(empty_body()));
-    }
-
-    if let Some(session_id) = session_id {
-        let cancelled = {
-            let mut slot = v2.session.lock().await;
-            match slot.as_ref() {
-                Some(SessionStateV2::Active(session))
-                    if session.session_id == *session_id && session.sender_ip == client_info.ip =>
-                {
-                    session.cancel.cancel();
-                    *slot = None;
-                    true
-                }
-                _ => false,
-            }
-        };
-
-        if cancelled {
-            tracing::info!("Upload session cancelled by sender: {session_id}");
-            let _ = v2
-                .event_tx
-                .send(ServerEventV2::SessionEnd {
-                    session_id: session_id.clone(),
-                    reason: SessionEndReasonV2::Cancelled,
-                })
-                .await;
-        } else {
+    if !v2
+        .receive
+        .cancel_from_sender(client_info.ip, session_id.map(String::as_str))
+        .await
+    {
+        if let Some(session_id) = session_id {
             // Not one of our upload sessions: the remote device may be
             // cancelling a transfer this application is sending to it.
-            let _ = v2
-                .event_tx
-                .send(ServerEventV2::CancelReceived {
-                    ip: client_info.ip,
-                    session_id: session_id.clone(),
-                })
-                .await;
+            // A successful response cannot claim an event was handed to
+            // the observer when its queue rejected or timed out the send.
+            if !matches!(
+                tokio::time::timeout(
+                    v2.receive_timeouts.event_delivery,
+                    v2.event_tx.send(ServerEventV2::CancelReceived {
+                        ip: client_info.ip,
+                        session_id: session_id.clone(),
+                    }),
+                )
+                .await,
+                Ok(Ok(()))
+            ) {
+                return Err(AppError::Message(
+                    StatusCode::SERVICE_UNAVAILABLE,
+                    "Cancel event delivery unavailable".to_string(),
+                ));
+            }
         }
     }
 
@@ -595,185 +531,53 @@ fn require_v2(state: &AppState) -> Result<Arc<V2State>, AppError> {
         .ok_or(AppError::Status(StatusCode::NOT_FOUND))
 }
 
-// The upload response also carries cancellation when the reverse notification
-// cannot reach the sender. Never return success for an aborted upload.
-fn cancelled_upload_error() -> AppError {
-    AppError::Message(StatusCode::GONE, "Upload cancelled by receiver".to_string())
-}
+#[cfg(test)]
+mod target_claim_tests {
+    use super::*;
 
-async fn cancelled_or_invalid(
-    v2: &V2State,
-    session_id: &str,
-    ip: PeerIp,
-    file_id: &str,
-    token: &str,
-) -> AppError {
-    if v2
-        .cancelled_sessions
-        .lock()
+    #[tokio::test]
+    async fn simultaneous_ready_target_timeout_and_exact_cancellation_report_cancel() {
+        let elapsed: TargetClaimResponse = tokio::time::timeout(
+            std::time::Duration::ZERO,
+            std::future::pending::<Result<FileUploadTarget, oneshot::error::RecvError>>(),
+        )
+        .await;
+        assert!(elapsed.is_err());
+        let cancel = tokio_util::sync::CancellationToken::new();
+        cancel.cancel();
+        let failure = wait_upload_target(std::future::ready(elapsed), &cancel)
+            .await
+            .unwrap_err();
+        assert_eq!(failure, TargetClaimFailure::TimedOut);
+        assert!(matches!(
+            failure.into_app_error(&cancel),
+            AppError::Message(StatusCode::GONE, _)
+        ));
+    }
+
+    #[tokio::test]
+    async fn already_acquired_target_remains_owned_when_cancel_is_ready() {
+        let (binary_tx, mut binary_rx) = tokio::sync::mpsc::channel(1);
+        let (_result_tx, result_rx) = oneshot::channel();
+        let cancel = tokio_util::sync::CancellationToken::new();
+        cancel.cancel();
+        let target = wait_upload_target(
+            std::future::ready(Ok(Ok(FileUploadTarget::Stream {
+                binary_tx,
+                result_rx,
+            }))),
+            &cancel,
+        )
         .await
-        .peek(session_id)
-        .is_some_and(|session| session.matches(ip, file_id, token))
-    {
-        cancelled_upload_error()
-    } else {
-        invalid_token_error()
-    }
-}
-
-fn invalid_token_error() -> AppError {
-    AppError::Message(
-        StatusCode::FORBIDDEN,
-        "Invalid token or IP address".to_string(),
-    )
-}
-
-/// Frees a claimed `Pending` session slot unless a session was created.
-///
-/// The cleanup also runs on drop so the slot is not leaked
-/// when the request future is cancelled (e.g. the sender disconnected
-/// while the application was still deciding).
-struct PendingSessionGuard {
-    v2: Arc<V2State>,
-    session_id: String,
-    armed: bool,
-}
-
-impl PendingSessionGuard {
-    fn new(v2: Arc<V2State>, session_id: String) -> Self {
-        Self {
-            v2,
-            session_id,
-            armed: true,
-        }
-    }
-
-    /// Disarms the guard after the pending slot was replaced by an active session.
-    fn disarm(&mut self) {
-        self.armed = false;
-    }
-
-    /// Frees the pending slot immediately.
-    async fn clear(&mut self) {
-        self.armed = false;
-        clear_pending_session(&self.v2).await;
-    }
-}
-
-impl Drop for PendingSessionGuard {
-    fn drop(&mut self) {
-        if !self.armed {
-            return;
-        }
-        let v2 = self.v2.clone();
-        let session_id = std::mem::take(&mut self.session_id);
-        tokio::spawn(async move {
-            clear_pending_session(&v2).await;
-            // The application may still be waiting for a decision; tell it
-            // that answering is pointless now.
-            let _ = v2
-                .event_tx
-                .send(ServerEventV2::PrepareUploadAborted { session_id })
-                .await;
-        });
-    }
-}
-
-async fn clear_pending_session(v2: &V2State) {
-    let mut slot = v2.session.lock().await;
-    if matches!(*slot, Some(SessionStateV2::Pending(_))) {
-        *slot = None;
-    }
-}
-
-/// Sets the final status of a file after an upload attempt.
-///
-/// The cleanup also runs on drop (as a failure) so the file is not stuck
-/// in progress when the request future is cancelled mid-transfer.
-struct UploadGuard {
-    v2: Arc<V2State>,
-    session_id: String,
-    file_id: String,
-    armed: bool,
-}
-
-impl UploadGuard {
-    fn new(v2: Arc<V2State>, session_id: String, file_id: String) -> Self {
-        Self {
-            v2,
-            session_id,
-            file_id,
-            armed: true,
-        }
-    }
-
-    async fn finish(&mut self, result: SaveResult) {
-        self.armed = false;
-        finalize_file(&self.v2, &self.session_id, &self.file_id, result).await;
-    }
-}
-
-impl Drop for UploadGuard {
-    fn drop(&mut self) {
-        if !self.armed {
-            return;
-        }
-        let v2 = self.v2.clone();
-        let session_id = std::mem::take(&mut self.session_id);
-        let file_id = std::mem::take(&mut self.file_id);
-        tokio::spawn(async move {
-            finalize_file(&v2, &session_id, &file_id, SaveResult::Failed).await;
-        });
-    }
-}
-
-/// How often an upload of the same file may be started, i.e. how often a
-/// sender may retry a file after a checksum mismatch.
-/// Senders must not retry more often than this (see the upload isolate).
-const MAX_UPLOAD_ATTEMPTS: u8 = 3;
-
-/// Sets the final status of a file and ends the session once all files are done.
-///
-/// A checksum mismatch resets the file to [FileStatusV2::Pending] (as long as
-/// [MAX_UPLOAD_ATTEMPTS] is not exhausted) so the sender can retry the upload
-/// with the same token; the session stays active in that case.
-async fn finalize_file(v2: &V2State, session_id: &str, file_id: &str, result: SaveResult) {
-    let session_ended = {
-        let mut slot = v2.session.lock().await;
-        let Some(SessionStateV2::Active(session)) = slot.as_mut() else {
-            return;
-        };
-        if session.session_id != session_id {
-            return;
-        }
-        if let Some(file) = session.files.get_mut(file_id) {
-            if file.status == FileStatusV2::InProgress {
-                file.status = match result {
-                    SaveResult::Success => FileStatusV2::Finished,
-                    SaveResult::HashMismatch if file.attempts < MAX_UPLOAD_ATTEMPTS => {
-                        FileStatusV2::Pending
-                    }
-                    SaveResult::Failed | SaveResult::HashMismatch => FileStatusV2::Failed,
-                };
-            }
-        }
-        match session.is_complete() {
-            true => {
-                *slot = None;
-                true
-            }
-            false => false,
-        }
-    };
-
-    if session_ended {
-        tracing::info!("Upload session finished: {session_id}");
-        let _ = v2
-            .event_tx
-            .send(ServerEventV2::SessionEnd {
-                session_id: session_id.to_string(),
-                reason: SessionEndReasonV2::Finished,
-            })
-            .await;
+        .unwrap();
+        assert!(matches!(
+            binary_rx.try_recv(),
+            Err(tokio::sync::mpsc::error::TryRecvError::Empty)
+        ));
+        drop(target);
+        assert!(matches!(
+            binary_rx.try_recv(),
+            Err(tokio::sync::mpsc::error::TryRecvError::Disconnected)
+        ));
     }
 }

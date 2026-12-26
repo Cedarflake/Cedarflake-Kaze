@@ -9,6 +9,7 @@ import 'package:localsend_app/provider/http_provider.dart';
 import 'package:localsend_app/provider/local_ip_provider.dart';
 import 'package:localsend_app/provider/persistence_provider.dart';
 import 'package:localsend_app/provider/settings_provider.dart';
+import 'package:localsend_app/service/transport/native_peer_transport.dart';
 import 'package:localsend_app/widget/dialogs/address_input_dialog.dart';
 import 'package:localsend_app/widget/dialogs/favorite_edit_dialog.dart';
 import 'package:localsend_isolates/model/device.dart';
@@ -190,7 +191,7 @@ void main() {
             settingsProvider.overrideWithNotifier((ref) => _TestSettingsService(persistence, _Settings())),
             localIpProvider.overrideWithNotifier((ref) => _LocalIps(ref.notifier(settingsProvider))),
             deviceFullInfoProvider.overrideWithBuilder((ref) => _device('TEST')),
-            httpProvider.overrideWithBuilder((ref) => _Http(client)),
+            httpProvider.overrideWithBuilder((ref) => NativePeerTransport(_Http(client))),
           ],
           child: MaterialApp(
             home: Builder(
@@ -237,7 +238,7 @@ void main() {
             persistenceProvider.overrideWithValue(persistence),
             settingsProvider.overrideWithNotifier((ref) => _TestSettingsService(persistence, _Settings())),
             deviceFullInfoProvider.overrideWithBuilder((ref) => _device('TEST')),
-            httpProvider.overrideWithBuilder((ref) => http),
+            httpProvider.overrideWithBuilder((ref) => NativePeerTransport(http)),
           ],
           child: MaterialApp(
             home: Builder(
@@ -283,7 +284,7 @@ void main() {
 
       verifyNever(persistence.setFavorites(any));
       expect(find.byType(FavoriteEditDialog), findsOneWidget);
-      expect(find.text(t.general.error), findsOneWidget);
+      expect(find.text(t.failures.identity), findsOneWidget);
     });
   });
 }

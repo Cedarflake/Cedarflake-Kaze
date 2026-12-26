@@ -2113,6 +2113,36 @@ dependencies = [
 ]
 
 [[package]]
+name = "kaze-cli"
+version = "0.1.0"
+dependencies = [
+ "anyhow",
+ "bytes",
+ "clap",
+ "crossterm",
+ "dirs",
+ "futures-util",
+ "gethostname",
+ "localsend",
+ "mime_guess",
+ "pem 4.0.0",
+ "qrcode",
+ "ratatui",
+ "ratatui-explorer",
+ "rcgen 0.14.8",
+ "serde",
+ "serde_json",
+ "tokio",
+ "tokio-util",
+ "toml",
+ "unicode-width",
+ "uuid",
+ "walkdir",
+ "windows-sys 0.61.2",
+ "winresource",
+]
+
+[[package]]
 name = "lab"
 version = "0.11.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -2218,35 +2248,6 @@ dependencies = [
  "webrtc",
  "x509-parser 0.18.1",
  "zip",
-]
-
-[[package]]
-name = "localsend-cli"
-version = "1.19.2"
-dependencies = [
- "anyhow",
- "bytes",
- "clap",
- "crossterm",
- "dirs",
- "futures-util",
- "gethostname",
- "localsend",
- "mime_guess",
- "pem 4.0.0",
- "qrcode",
- "ratatui",
- "ratatui-explorer",
- "rcgen 0.14.8",
- "serde",
- "serde_json",
- "tokio",
- "tokio-util",
- "toml",
- "unicode-width",
- "uuid",
- "walkdir",
- "winresource",
 ]
 
 [[package]]
@@ -3320,12 +3321,14 @@ dependencies = [
  "bytes",
  "flutter_rust_bridge",
  "localsend",
+ "ring",
  "tokio",
  "tokio-util",
  "tracing",
  "tracing-android",
  "tracing-subscriber",
  "uuid",
+ "windows-sys 0.61.2",
 ]
 
 [[package]]
