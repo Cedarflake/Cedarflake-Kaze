@@ -24,6 +24,12 @@ class FileTransferNotifier extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Replace any progress from a retired session, even if the wire ID recurs.
+  void beginReceive({required String sessionId, required Iterable<String> fileIds}) {
+    _sessionMap[sessionId] = {for (final id in fileIds) id: FileTransfer(FileStatus.queue)};
+    notifyListeners();
+  }
+
   /// Sets the status of multiple files at once, notifying listeners only once.
   void setStatuses({required String sessionId, required Map<String, FileStatus> statuses}) {
     final files = _sessionMap.putIfAbsent(sessionId, () => {});

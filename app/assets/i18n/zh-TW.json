@@ -325,6 +325,7 @@
     "question": "在另一台裝置上顯示的內容相同嗎？"
   },
   "receivePage": {
+    "confirmationFailed": "無法確認接收。請重新啟動接收服務，再請對方重新傳送。",
     "subTitle": {
       "one": "要傳送一個檔案給您",
       "other": "要傳送 {n} 個檔案給您"

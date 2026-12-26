@@ -551,6 +551,9 @@ class Translations$receivePage$en {
 
   // Translations
 
+  /// en: 'Couldn’t confirm receipt. Restart the file receiver and ask the sender to try again.'
+  String get confirmationFailed => 'Couldn’t confirm receipt. Restart the file receiver and ask the sender to try again.';
+
   /// en: '(one) {wants to send you a file} (other) {wants to send you {n} files}'
   String subTitle({required num n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(
     n,

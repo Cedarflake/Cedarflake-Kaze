@@ -325,6 +325,7 @@
     "question": "Does it look the same on the other device?"
   },
   "receivePage": {
+    "confirmationFailed": "Couldn’t confirm receipt. Restart the file receiver and ask the sender to try again.",
     "subTitle": {
       "one": "wants to send you a file",
       "other": "wants to send you {n} files"

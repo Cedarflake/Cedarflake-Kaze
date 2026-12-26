@@ -473,6 +473,8 @@ class Translations$receivePage$zh_CN extends Translations$receivePage$en {
 
   // Translations
   @override
+  String get confirmationFailed => '无法确认接收。请重启接收服务后让对方重发。';
+  @override
   String subTitle({required num n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('zh'))(
     n,
     one: '想要发送给你一个文件',

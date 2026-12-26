@@ -325,6 +325,7 @@
     "question": "在另一台设备上显示的内容相同吗？"
   },
   "receivePage": {
+    "confirmationFailed": "无法确认接收。请重启接收服务后让对方重发。",
     "subTitle": {
       "one": "想要发送给你一个文件",
       "other": "想要发送给你 {n} 个文件"

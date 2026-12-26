@@ -134,6 +134,7 @@ class ReceiveSessionCoordinator {
           await _server.failFileUpload(sessionId: sessionId, fileId: fileId, attemptId: attemptId);
           emit(
             HttpServerFileUploadResultEvent(
+              localBatchId: session.config.localBatchId,
               sessionId: sessionId,
               fileId: fileId,
               path: null,
@@ -261,6 +262,7 @@ class ReceiveSessionCoordinator {
     void emitFailed(Object e, {String? recoveredPath}) {
       emit(
         HttpServerFileUploadResultEvent(
+          localBatchId: session.config.localBatchId,
           sessionId: sessionId,
           fileId: fileId,
           path: recoveredPath,
@@ -330,6 +332,7 @@ class ReceiveSessionCoordinator {
         await for (final progress in progressStream) {
           emit(
             HttpServerFileUploadProgressEvent(
+              localBatchId: session.config.localBatchId,
               sessionId: sessionId,
               fileId: fileId,
               progress: progress,
@@ -382,6 +385,7 @@ class ReceiveSessionCoordinator {
           // and current session. A late success still belongs to its own history.
           emit(
             HttpServerFileUploadResultEvent(
+              localBatchId: session.config.localBatchId,
               sessionId: sessionId,
               fileId: fileId,
               path: filePath,

@@ -7,6 +7,7 @@ import 'package:refena_flutter/refena_flutter.dart';
 /// Session owners retain all decisions and identity checks.
 abstract interface class TransferPresentation {
   void showReceiveDestinationError();
+  void showReceiveConfirmationFailure();
   void showInvalidReceiveSelection();
   void showQuickReceiveProgress(String sessionId);
 

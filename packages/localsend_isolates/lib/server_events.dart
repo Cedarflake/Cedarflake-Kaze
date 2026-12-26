@@ -123,8 +123,10 @@ class HttpServerFileUploadProgressEvent extends HttpServerEvent {
   final String sessionId;
   final String fileId;
   final double progress;
+  final String? localBatchId;
 
   HttpServerFileUploadProgressEvent({
+    this.localBatchId,
     required this.sessionId,
     required this.fileId,
     required this.progress,
@@ -152,6 +154,7 @@ class HttpServerPublicationReceipt {
 
 /// A file of the upload session has been received completely (or failed).
 class HttpServerFileUploadResultEvent extends HttpServerEvent {
+  final String? localBatchId;
   final String sessionId;
   final String fileId;
 
@@ -174,6 +177,7 @@ class HttpServerFileUploadResultEvent extends HttpServerEvent {
   final bool cancelled;
 
   HttpServerFileUploadResultEvent({
+    String? localBatchId,
     required this.sessionId,
     required this.fileId,
     required this.path,
@@ -181,7 +185,7 @@ class HttpServerFileUploadResultEvent extends HttpServerEvent {
     required this.error,
     this.receipt,
     this.cancelled = false,
-  });
+  }) : localBatchId = receipt?.localBatchId ?? localBatchId;
 }
 
 /// An upload session ended.

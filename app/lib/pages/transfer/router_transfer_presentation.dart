@@ -36,6 +36,11 @@ class RouterTransferPresentation implements TransferPresentation {
   }
 
   @override
+  void showReceiveConfirmationFailure() {
+    Routerino.navigatorKey.currentContext?.showSnackBar(t.receivePage.confirmationFailed);
+  }
+
+  @override
   void showInvalidReceiveSelection() {
     Routerino.navigatorKey.currentContext?.showSnackBar(t.sendTab.selectFiles);
   }

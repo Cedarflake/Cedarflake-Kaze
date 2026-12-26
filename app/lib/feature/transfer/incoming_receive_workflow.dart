@@ -207,10 +207,7 @@ class IncomingReceiveWorkflow {
       ),
     );
 
-    _deps.fileTransfer().setStatuses(
-      sessionId: sessionId,
-      statuses: {for (final file in files.values) file.id: FileStatus.queue},
-    );
+    _deps.fileTransfer().beginReceive(sessionId: sessionId, fileIds: files.keys);
 
     bool quickSave = settings.quickSave && _owner.receiveSession?.isMessageRequest != true;
     final quickSaveFromFavorites = settings.quickSaveFromFavorites && _owner.receiveSession?.isMessageRequest != true;
@@ -257,12 +254,22 @@ class IncomingReceiveWorkflow {
     }
   }
 
+  bool _retiredBatch(String? batchId) => _hasReceiveGeneration && batchId != null && batchId != _activeLocalBatchId;
+
+  void _cancelOrphanUpload(String sessionId) {
+    try {
+      _deps.serverTransport().cancelReceive(sessionId);
+    } catch (error, stack) {
+      _logger.warning('Could not stop an orphaned upload', error, stack);
+    }
+  }
+
   /// An accepted file started being uploaded.
   /// The server isolate receives and saves the file on its own
   /// ([HttpServerReceiveConfig] was sent with the accept decision);
   /// only the session state is updated here.
   void onFileUpload(HttpServerFileUploadEvent event) {
-    if (_hasReceiveGeneration && event.localBatchId != null && event.localBatchId != _activeLocalBatchId) {
+    if (_retiredBatch(event.localBatchId)) {
       // A stale file event with a reused session ID must not cancel or
       // mutate the new accepted batch.
       _logger.warning('Ignoring upload event for a retired local batch');
@@ -273,7 +280,7 @@ class IncomingReceiveWorkflow {
     if (receiveState == null || receiveState.sessionId != event.sessionId || !allowedStates.contains(receiveState.status)) {
       _logger.warning('Failing upload of file ${event.fileId}: no matching active session');
       // Fail the upload (and any further ones) by cancelling the session on the Rust side.
-      _deps.serverTransport().cancelReceive(event.sessionId);
+      _cancelOrphanUpload(event.sessionId);
       return;
     }
 
@@ -281,7 +288,7 @@ class IncomingReceiveWorkflow {
     final receivingFile = receiveState.files[fileId];
     if (receivingFile == null || receivingFile.desiredName == null) {
       _logger.warning('Unexpected fileId: $fileId');
-      _deps.serverTransport().cancelReceive(event.sessionId);
+      _cancelOrphanUpload(event.sessionId);
       return;
     }
 
@@ -294,8 +301,11 @@ class IncomingReceiveWorkflow {
       _deps.beginBatch(event.sessionId, localBatchId);
     }
 
-    // begin of actual file transfer
-    _deps.fileTransfer().setStatus(sessionId: event.sessionId, fileId: fileId, status: FileStatus.sending);
+    final transfer = _deps.fileTransfer();
+    if (transfer.getStatus(sessionId: event.sessionId, fileId: fileId) == FileStatus.failed) {
+      transfer.setProgress(sessionId: event.sessionId, fileId: fileId, progress: 0);
+    }
+    transfer.setStatus(sessionId: event.sessionId, fileId: fileId, status: FileStatus.sending);
     if (receiveState.startTime == null || receiveState.status != SessionStatus.sending) {
       _owner.markFileStarted(receiveState, DateTime.now().millisecondsSinceEpoch);
     }
@@ -303,8 +313,15 @@ class IncomingReceiveWorkflow {
 
   /// The receive progress of a file reported by the server isolate.
   void onFileUploadProgress(HttpServerFileUploadProgressEvent event) {
+    if (_retiredBatch(event.localBatchId)) return;
     final receiveState = _owner.receiveSession;
-    if (receiveState == null || receiveState.sessionId != event.sessionId) {
+    if (receiveState == null ||
+        receiveState.sessionId != event.sessionId ||
+        receiveState.status != SessionStatus.sending ||
+        receiveState.files[event.fileId]?.desiredName == null ||
+        !event.progress.isFinite ||
+        event.progress < 0 ||
+        event.progress > 1) {
       return;
     }
 
@@ -320,8 +337,7 @@ class IncomingReceiveWorkflow {
   /// A file has been received completely (or failed) by the server isolate.
   Future<void> onFileUploadResult(HttpServerFileUploadResultEvent event) async {
     var history = ReceivedFileHistory.fromReceipt(event);
-    final receipt = event.receipt;
-    if (_hasReceiveGeneration && receipt != null && receipt.localBatchId != _activeLocalBatchId) {
+    if (_retiredBatch(event.localBatchId)) {
       if (history != null) await _deps.history().recordRetiredPublication(history);
       return;
     }
@@ -523,8 +539,8 @@ class IncomingReceiveWorkflow {
     if (fileNameMap.isEmpty) {
       // Only a complete inline message may settle without an upload body.
       // The Rust server responds with 204 and creates no upload session.
-      _deps.serverTransport().decideUpload(sessionId, _buildReceiveConfig(session, {}));
-      closeSession(sessionId);
+      _confirmReceive(_buildReceiveConfig(session, {}), epoch);
+      if (_isWaiting(sessionId, epoch)) closeSession(sessionId);
       return;
     }
 
@@ -564,16 +580,31 @@ class IncomingReceiveWorkflow {
       return;
     }
     _deps.notifications().start(sessionId: sessionId, receiving: true);
-    _pendingPrepareId = null;
-    final localBatchId = const Uuid().v4();
-    _activeLocalBatchId = localBatchId;
-    _deps.serverTransport().decideUpload(sessionId, _buildReceiveConfig(updatedSession, fileNameMap, localBatchId: localBatchId));
+    if (!_isPending(sessionId, epoch)) return;
+    final config = _buildReceiveConfig(updatedSession, fileNameMap);
+    _activeLocalBatchId = config.localBatchId;
+    _confirmReceive(config, epoch);
+    if (_isPending(sessionId, epoch)) _pendingPrepareId = null;
   }
 
-  HttpServerReceiveConfig _buildReceiveConfig(ReceiveSessionState session, Map<String, String> fileNameMap, {String? localBatchId}) {
+  void _confirmReceive(HttpServerReceiveConfig config, int epoch) {
+    final id = config.sessionId;
+    try {
+      _deps.serverTransport().decideUpload(id, config);
+    } catch (error, stack) {
+      _logger.warning('Could not confirm receipt with the server', error, stack);
+      if (!_isPending(id, epoch)) return;
+      _rejectPrepare(id);
+      if (!_isPending(id, epoch)) return;
+      closeSession(id);
+      _presentation.showReceiveConfirmationFailure();
+    }
+  }
+
+  HttpServerReceiveConfig _buildReceiveConfig(ReceiveSessionState session, Map<String, String> fileNameMap) {
     return HttpServerReceiveConfig(
       sessionId: session.sessionId,
-      localBatchId: localBatchId ?? const Uuid().v4(),
+      localBatchId: const Uuid().v4(),
       senderAlias: session.senderAlias,
       fileNameMap: fileNameMap,
       destinationDirectory: session.destinationDirectory,

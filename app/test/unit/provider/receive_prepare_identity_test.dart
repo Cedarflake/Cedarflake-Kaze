@@ -105,6 +105,10 @@ class _RecordingPresentation extends Fake implements TransferPresentation {
   final completions = <ReceiveCompletion>[];
   final progress = <String>[];
   int invalidSelections = 0;
+  int confirmationFailures = 0;
+
+  @override
+  void showReceiveConfirmationFailure() => confirmationFailures++;
 
   @override
   void showInvalidReceiveSelection() => invalidSelections++;
@@ -756,6 +760,30 @@ void main() {
       await receiver.onPrepareUpload(request('same-id'));
       final bBatch = observer.decisions.last.config!.localBatchId;
       expect(bBatch, isNot(aBatch));
+      receiver.onFileUploadProgress(
+        HttpServerFileUploadProgressEvent(
+          localBatchId: aBatch,
+          sessionId: 'same-id',
+          fileId: 'same-file-id',
+          progress: .9,
+        ),
+      );
+      final transfer = ref.read(fileTransferProvider);
+      expect(transfer.getProgress(sessionId: 'same-id', fileId: 'same-file-id'), 0);
+      for (final cancelled in [false, true]) {
+        await receiver.onFileUploadResult(
+          HttpServerFileUploadResultEvent(
+            localBatchId: aBatch,
+            sessionId: 'same-id',
+            fileId: 'same-file-id',
+            path: null,
+            savedToGallery: false,
+            error: 'retired batch',
+            cancelled: cancelled,
+          ),
+        );
+        expect(transfer.getStatus(sessionId: 'same-id', fileId: 'same-file-id'), FileStatus.queue);
+      }
       if (latePublication) {
         await receiver.onFileUploadResult(oldResult);
       } else {
@@ -902,6 +930,57 @@ void main() {
       expect(state?.session, isNull);
     });
   }
+  test('an unavailable connector cannot strand file or message acceptance, or a stale file callback', () async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.android;
+    final persistence = MockPersistenceService();
+    when(persistence.getFavorites()).thenReturn([]);
+    when(persistence.getDeviceNicknames()).thenReturn({});
+    when(persistence.getReceiveHistory()).thenReturn([]);
+    when(persistence.isSaveToHistory()).thenReturn(false);
+    final presentation = _RecordingPresentation();
+    final closed = _ClosedServerTransport();
+    final ref = RefenaContainer(
+      overrides: [
+        serverTransportProvider.overrideWithValue(closed),
+        transferPresentationProvider.overrideWithValue(presentation),
+        transferNotificationsProvider.overrideWithValue(_ExactNotices()),
+        persistenceProvider.overrideWithValue(persistence),
+        settingsProvider.overrideWithNotifier((_) => _TestSettings(persistence)),
+        deviceInfoProvider.overrideWithBuilder((_) => DeviceInfoResult(deviceType: DeviceType.mobile, deviceModel: 'synthetic', androidSdkInt: 33)),
+        tvProvider.overrideWithValue(false),
+      ],
+    );
+    addTearDown(ref.disposeContainer);
+    ServerState? state = const ServerState(alias: 'receiver', port: 53317, https: false, session: null, web: null);
+    final receiver = bindIncomingReceiveWorkflow(
+      ref,
+      owner: ServerSessionStateOwner(readState: () => state, writeState: (next) => state = next),
+      resolveCacheDirectory: () async => '/cache',
+      resolveDestinationDirectory: () async => '/destination',
+    );
+    final event = request('file');
+    await receiver.onPrepareUpload(event);
+    expect(state?.session, isNull);
+    expect(presentation.confirmationFailures, 1);
+    final file = event.files.values.single;
+    receiver.onFileUpload(HttpServerFileUploadEvent(sessionId: 'file', fileId: file.id, file: file));
+    expect(closed.canceled, contains('file'));
+
+    await receiver.onPrepareUpload(
+      HttpServerPrepareUploadEvent(
+        sessionId: 'message',
+        ip: event.ip,
+        info: event.info,
+        senderFingerprint: event.senderFingerprint,
+        files: {'text': FileDto(id: 'text', fileName: 'hello.txt', size: 5, fileType: FileType.text, hash: null, preview: 'hello', metadata: null)},
+      ),
+    );
+    await receiver.acceptFileRequest('message', {});
+    expect(state?.session, isNull);
+    expect(ref.read(fileTransferProvider).getData(), isEmpty);
+    expect(presentation.confirmationFailures, 2);
+    expect(presentation.completions, isEmpty);
+  });
   test('exact receive cancellation retires local A and notifies its peer even when the connector and peer are unavailable', () async {
     final transport = _ClosedServerTransport();
     final peer = _PeerCancel();
