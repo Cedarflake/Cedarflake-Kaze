@@ -104,7 +104,7 @@ flutter test test/task/server/file_saver_test.dart test/task/server/file_saver_t
 flutter test test/task/server/cancel_session_repro_test.dart test/util/rust_test.dart
 ```
 
-CI builds and tests the Rust bridge before running the Flutter suites. For
+PR and full release checks build and test the Rust bridge before Flutter. For
 local native tests, build `rust_lib_localsend_app` from the workspace root and
 set `FRB_DART_LOAD_EXTERNAL_LIBRARY_NATIVE_LIB_DIR` to the absolute path of
 `target/debug/` in the test process. Check the skipped count in both suites.

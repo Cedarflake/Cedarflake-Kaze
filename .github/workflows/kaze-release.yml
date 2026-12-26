@@ -265,6 +265,9 @@ jobs:
     if: github.repository == 'Cedarflake/Cedarflake-Kaze' && github.ref == 'refs/heads/main' && inputs.target == 'all' && !inputs.package_tag
     runs-on: ubuntu-24.04
     timeout-minutes: 25
+    env:
+      FRB_DART_LOAD_EXTERNAL_LIBRARY_NATIVE_LIB_DIR: ${{ github.workspace }}/target/debug
+      CARGO_PROFILE_DEV_DEBUG: "0"
     permissions:
       actions: read
       contents: read
@@ -301,6 +304,14 @@ jobs:
           test "$(sed -n 's/^version: \([^+]*\)+.*/\1/p' app/pubspec.yaml)" = "${VERSION%%-*}"
           cmp LICENSE app/assets/LocalSend-LICENSE.txt
           test -s "support/releases/v$VERSION.md"
+      - name: Setup Rust
+        run: rustup toolchain install --profile minimal
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+      - name: Build and test the native bridge for Flutter checks
+        run: |
+          cargo build --locked --lib -p rust_lib_localsend_app
+          test -s "$FRB_DART_LOAD_EXTERNAL_LIBRARY_NATIVE_LIB_DIR/librust_lib_localsend_app.so"
+          cargo test --locked --lib -p rust_lib_localsend_app
       - name: Check the application
         working-directory: app
         run: |
