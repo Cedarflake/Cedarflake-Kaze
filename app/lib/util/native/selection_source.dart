@@ -1,3 +1,4 @@
+// Modified by Cedarflake for Kaze: keep recursive selection inside the chosen folder.
 import 'dart:convert' show jsonDecode;
 import 'dart:io';
 
@@ -9,11 +10,8 @@ import 'package:localsend_app/util/native/cross_file_converters.dart';
 import 'package:localsend_app/util/send_ignore.dart';
 import 'package:localsend_isolates/rust/api/metadata.dart';
 import 'package:localsend_isolates/util/file_path_helper.dart';
-import 'package:logging/logging.dart';
 import 'package:path/path.dart' as p;
 import 'package:share_handler/share_handler.dart';
-
-final _logger = Logger('SelectedSendingFiles');
 
 /// Native file/source discovery, metadata and launch payload decoding.
 /// The application commits the completed CrossFiles, never a File/Directory.
@@ -22,11 +20,10 @@ class NativeSelectionSource implements SelectionSource {
 
   @override
   Future<List<CrossFile>> readDirectory(String directoryPath) async {
-    _logger.info('Reading files in $directoryPath');
     final newFiles = <CrossFile>[];
     final directoryName = p.basename(directoryPath);
     final sendIgnore = SendIgnore();
-    await for (final entity in Directory(directoryPath).list(recursive: true)) {
+    await for (final entity in Directory(directoryPath).list(recursive: true, followLinks: false)) {
       if (entity is File) {
         final innerRelative = p.relative(entity.path, from: directoryPath).replaceAll('\\', '/');
         final relative = '$directoryName/$innerRelative';
@@ -35,20 +32,16 @@ class NativeSelectionSource implements SelectionSource {
             parentPath: innerRelative.contains('/') ? p.dirname(innerRelative) : null,
             ignoreContents: await entity.readAsLines(),
           );
-          _logger.info('Loaded ignore file: $innerRelative');
           continue;
         } else if (sendIgnore.isIgnored(innerRelative)) {
-          _logger.info('Ignored: $innerRelative');
           continue;
         }
-
-        _logger.info('Add file $relative');
 
         final metadata = await readFileMetadata(path: entity.path);
         final file = CrossFile(
           name: relative,
           fileType: relative.guessFileType(),
-          size: entity.lengthSync(),
+          size: await entity.length(),
           thumbnail: null,
           asset: null,
           path: entity.path,

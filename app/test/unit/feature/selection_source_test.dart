@@ -91,14 +91,19 @@ void main() {
   });
 
   final library = _nativeLibrary();
-  test('native source expands actual synthetic directories and metadata, while launch flags preserve previous interpretation', () async {
+  test('directory and launch selections skip linked sources and preserve file metadata', () async {
     await initRustLib(nativeLibraryPath: library.path);
     final root = await Directory.systemTemp.createTemp('kaze-native-source-fixture-');
     addTearDown(() => root.delete(recursive: true));
     final album = await Directory(p.join(root.path, 'album')).create();
     final file = await File(p.join(album.path, 'fixture.txt')).writeAsBytes([1, 2, 3]);
+    final outside = await Directory(p.join(root.path, 'outside')).create();
+    final privateFile = await File(p.join(outside.path, 'private.txt')).writeAsString('excluded fixture');
+    await Link(p.join(album.path, 'linked')).create(outside.path);
     const source = NativeSelectionSource();
     final files = await source.readDirectory(album.path);
+    expect(files.map((entry) => entry.name), ['album/fixture.txt']);
+    expect(await privateFile.readAsString(), 'excluded fixture');
     expect(files.single.name, 'album/fixture.txt');
     expect(files.single.size, 3);
     expect(files.single.path, file.path);
