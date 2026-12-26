@@ -14,7 +14,7 @@ Stream<HttpUploadEvent> watchUploadEvents(
 }) async* {
   final iterator = StreamIterator(events);
   final clock = Stopwatch()..start();
-  final deadlines = <String, ({Duration at, bool publication})>{};
+  final deadlines = <String, ({Duration at, double progress})>{};
   var gapDeadline = clock.elapsed + bodyIdleTimeout;
 
   try {
@@ -23,7 +23,8 @@ Stream<HttpUploadEvent> watchUploadEvents(
         null,
         (deadline, entry) => deadline == null || entry.at < deadline ? entry.at : deadline,
       );
-      final remaining = (earliest ?? gapDeadline) - clock.elapsed;
+      final deadline = earliest ?? gapDeadline;
+      final remaining = deadline - clock.elapsed;
       if (remaining <= Duration.zero) {
         throw TimeoutException('Upload worker stopped responding');
       }
@@ -34,18 +35,20 @@ Stream<HttpUploadEvent> watchUploadEvents(
       if (!hasNext) break;
       final event = iterator.current;
       final now = clock.elapsed;
+      if (now >= deadline) throw TimeoutException('Upload worker stopped responding');
       switch (event) {
         case HttpUploadFileStartedEvent():
-          deadlines[event.fileId] = (at: now + bodyIdleTimeout, publication: false);
+          // Only a completed body can be retried after checksum rejection.
+          final previous = deadlines[event.fileId];
+          if (previous != null && previous.progress < 1) continue;
+          deadlines[event.fileId] = (at: now + bodyIdleTimeout, progress: 0);
         case HttpUploadFileProgressEvent():
           final previous = deadlines[event.fileId];
-          if (previous?.publication != true) {
-            final publication = event.progress >= 1;
-            deadlines[event.fileId] = (
-              at: now + (publication ? publicationTimeout : bodyIdleTimeout),
-              publication: publication,
-            );
-          }
+          if (previous == null || !event.progress.isFinite || event.progress <= previous.progress || previous.progress >= 1) continue;
+          deadlines[event.fileId] = (
+            at: now + (event.progress >= 1 ? publicationTimeout : bodyIdleTimeout),
+            progress: event.progress,
+          );
         case HttpUploadFileFinishedEvent() || HttpUploadFileFailedEvent() || HttpUploadReceiverCanceledEvent():
           deadlines.remove(event.fileId);
           if (deadlines.isEmpty) gapDeadline = now + bodyIdleTimeout;

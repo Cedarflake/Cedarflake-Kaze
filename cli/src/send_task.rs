@@ -4,14 +4,12 @@ use crate::storage::Identity;
 use crate::ui::Category;
 use crate::util;
 use bytes::Bytes;
-use futures_util::StreamExt;
 use localsend::discovery::StatefulDevice;
-use localsend::http::client::ClientError;
 use localsend::http::client::v2::LsHttpClientV2;
+use localsend::http::client::{ClientError, LsHttpClient};
 use localsend::http::dto_v2::PrepareUploadRequestDtoV2;
 use localsend::model::discovery::ProtocolType;
-use localsend::model::transfer::{complete_inline_message, FileContent, FileDto};
-use localsend::reqwest;
+use localsend::model::transfer::{FileContent, FileDto, complete_inline_message};
 use localsend::util::error::ErrorChain;
 use std::collections::HashMap;
 use std::path::PathBuf;
@@ -217,6 +215,8 @@ async fn send_inner(
         .await;
     }
 
+    // Use the same streaming, inactivity and acknowledgement handling as the app.
+    let client = LsHttpClient::V2(client);
     // Upload sequentially in a stable order.
     let mut file_ids: Vec<&String> = response.files.keys().collect();
     file_ids.sort_by_key(|file_id| &files[*file_id].file_name);
@@ -237,13 +237,8 @@ async fn send_inner(
             None => unreachable!("every offered file has a source"),
         };
 
-        let body = {
-            let progress = progress.clone();
-            let base = sent_bytes;
-            upload_body(content, move |bytes_of_file| {
-                progress.store(base + bytes_of_file, Ordering::Relaxed);
-            })
-        };
+        let file_progress = progress.clone();
+        let base = sent_bytes;
 
         match client
             .upload(
@@ -254,7 +249,8 @@ async fn send_inner(
                 &response.session_id,
                 file_id,
                 token,
-                body,
+                content,
+                move |bytes| file_progress.store(base + bytes, Ordering::Relaxed),
                 cancel.token.clone(),
             )
             .await
@@ -263,6 +259,16 @@ async fn send_inner(
                 sent_files += 1;
                 sent_bytes += file.size;
                 progress.store(sent_bytes, Ordering::Relaxed);
+            }
+            Err(ClientError::StatusCode(error))
+                if error.status == 410
+                    && error.message.as_deref() == Some("Upload cancelled by receiver") =>
+            {
+                log(format!(
+                    "{alias}: Cancelled by receiver ({sent_files} file(s) sent)"
+                ))
+                .await;
+                return false;
             }
             Err(ClientError::Cancelled) => {
                 if cancel.by_peer.load(Ordering::Relaxed) {
@@ -350,19 +356,6 @@ fn channel_outcome<T>(result: &Result<T, ClientError>) -> Option<Result<(), Stri
             | ClientError::Other(_),
         ) => None,
     }
-}
-
-/// Builds a streaming request body from the file content, invoking `progress`
-/// with the cumulative number of bytes of this file as chunks are sent.
-fn upload_body(content: FileContent, progress: impl Fn(u64) + Send + 'static) -> reqwest::Body {
-    let mut sent = 0u64;
-    let stream = content.into_stream().map(move |chunk| {
-        let chunk = chunk?;
-        sent += chunk.len() as u64;
-        progress(sent);
-        Ok::<Bytes, anyhow::Error>(chunk)
-    });
-    reqwest::Body::wrap_stream(stream)
 }
 
 #[cfg(test)]

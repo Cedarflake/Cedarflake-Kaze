@@ -755,7 +755,9 @@ async fn finalize_file(
             SaveResult::HashMismatch if file.attempts < MAX_UPLOAD_ATTEMPTS => {
                 FileStatusV2::Pending
             }
-            SaveResult::Failed | SaveResult::HashMismatch => FileStatusV2::Failed,
+            SaveResult::Failed | SaveResult::IdleTimeout | SaveResult::HashMismatch => {
+                FileStatusV2::Failed
+            }
         };
         file.attempt_id = None;
         session.changed.notify_one();

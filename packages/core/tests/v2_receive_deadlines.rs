@@ -65,6 +65,7 @@ async fn start(capacity: usize) -> Fixture {
                 event_delivery: Duration::from_millis(200),
                 prepare_decision: Duration::from_millis(350),
                 upload_target: Duration::from_millis(350),
+                upload_idle: Duration::from_millis(400),
             },
         }),
         WebConfig::default(),
@@ -297,6 +298,82 @@ async fn prepare_event_delivery_full_queue_is_bounded_and_does_not_leak_slot() {
     ));
     // Since its prepare event never reached the consumer, no expiry prompt
     // should be fabricated. The queue and slot are available to B.
+    let new = accept(&mut f, "b", 1).await;
+    receive_b(&mut f, &new).await;
+}
+
+#[tokio::test]
+async fn upload_idle_limit_detects_stopped_bodies_and_sinks_but_allows_slow_progress() {
+    use bytes::Bytes;
+    use futures_util::StreamExt;
+    use tokio_stream::wrappers::ReceiverStream;
+
+    let mut f = start(8).await;
+    for scenario in ["body stalls", "sink stalls", "slow progress"] {
+        let old = accept(&mut f, "a", 6).await;
+        let (send, chunks) = mpsc::channel::<Bytes>(1);
+        let body = localsend::reqwest::Body::wrap_stream(
+            ReceiverStream::new(chunks).map(Ok::<_, std::io::Error>),
+        );
+        let upload = f.client.upload(
+            ProtocolType::Https,
+            "127.0.0.1",
+            f.handle.port(),
+            None,
+            &old.session_id,
+            "a",
+            &old.files["a"],
+            body,
+            CancellationToken::new(),
+        );
+        let drive = async {
+            send.send(Bytes::from_static(b"a")).await.unwrap();
+            let ServerEventV2::FileUpload { target_tx, .. } = next_event(&mut f.events).await
+            else {
+                panic!("expected the upload target");
+            };
+            let (binary_tx, mut binary_rx) = mpsc::channel(1);
+            let (mut result_tx, result_rx) = oneshot::channel();
+            target_tx
+                .send(FileUploadTarget::Stream {
+                    binary_tx,
+                    result_rx,
+                })
+                .unwrap();
+            assert_eq!(binary_rx.recv().await.unwrap().as_ref(), b"a");
+            if scenario == "body stalls" {
+                // Retain the sender until the receiver itself closes the file.
+                assert!(binary_rx.recv().await.is_none());
+                drop(send);
+                return;
+            }
+            for _ in 1..6 {
+                if scenario == "slow progress" {
+                    tokio::time::sleep(Duration::from_millis(110)).await;
+                }
+                send.send(Bytes::from_static(b"a")).await.unwrap();
+                assert_eq!(binary_rx.recv().await.unwrap().as_ref(), b"a");
+            }
+            drop(send);
+            assert!(binary_rx.recv().await.is_none());
+            if scenario == "sink stalls" {
+                result_tx.closed().await;
+            } else {
+                result_tx.send(Ok(())).unwrap();
+            }
+        };
+        let (response, ()) =
+            tokio::time::timeout(TEST_BOUND, async { tokio::join!(upload, drive) })
+                .await
+                .expect("stalled transfer kept the native slot");
+        if scenario == "slow progress" {
+            response.unwrap();
+        } else {
+            assert_status(response, 408);
+        }
+        assert!(matches!(next_event(&mut f.events).await,
+            ServerEventV2::SessionEnd {session_id, ..} if session_id == old.session_id));
+    }
     let new = accept(&mut f, "b", 1).await;
     receive_b(&mut f, &new).await;
 }

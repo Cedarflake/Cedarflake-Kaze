@@ -1,6 +1,6 @@
+use super::{bounded_status_error, read_bounded_body, ERROR_RESPONSE_LIMIT};
 use super::{ClientError, ResponseExt, ResultWithPublicKey};
 use crate::http::client::url::{ApiVersion, TargetUrl};
-use crate::http::dto::ErrorResponse;
 use crate::http::dto_v2::{
     InfoResponseDtoV2, PrepareDownloadResponseDtoV2, PrepareUploadRequestDtoV2,
     PrepareUploadResponseDtoV2, PrepareUploadResultV2, RegisterDtoV2, RegisterResponseDtoV2,
@@ -24,47 +24,11 @@ pub struct LsHttpClientV2 {
 const PREPARE_BODY_TIMEOUT: Duration = Duration::from_secs(30);
 const CANCEL_TIMEOUT: Duration = Duration::from_secs(5);
 const PREPARE_RESPONSE_LIMIT: usize = 64 * 1024 * 1024;
-const ERROR_RESPONSE_LIMIT: usize = 64 * 1024;
-
-async fn read_bounded_body(response: Response, limit: usize) -> Result<Vec<u8>, ClientError> {
-    let mut stream = response.bytes_stream();
-    let mut bytes = Vec::new();
-    while let Some(chunk) = stream.next().await {
-        let chunk = chunk?;
-        if chunk.len() > limit.saturating_sub(bytes.len()) {
-            return Err(anyhow::anyhow!("Peer response exceeds the size limit").into());
-        }
-        bytes.extend_from_slice(&chunk);
-    }
-    Ok(bytes)
-}
-
 fn invalid_prepare(status: u16) -> ClientError {
     ClientError::StatusCode(StatusCodeError {
         status,
         message: Some("Invalid prepare-upload response".to_string()),
     })
-}
-
-async fn bounded_status_error(response: Response, duration: Duration) -> ClientError {
-    let status = response.status().as_u16();
-    let message =
-        match tokio::time::timeout(duration, read_bounded_body(response, ERROR_RESPONSE_LIMIT))
-            .await
-        {
-            Ok(Ok(bytes)) => {
-                let message = serde_json::from_slice::<ErrorResponse>(&bytes)
-                    .map(|error| error.message)
-                    .unwrap_or_else(|_| String::from_utf8_lossy(&bytes).into_owned());
-                if message.is_empty() {
-                    None
-                } else {
-                    Some(message)
-                }
-            }
-            _ => Some("Peer error response body unavailable".to_string()),
-        };
-    ClientError::StatusCode(StatusCodeError { status, message })
 }
 
 impl LsHttpClientV2 {

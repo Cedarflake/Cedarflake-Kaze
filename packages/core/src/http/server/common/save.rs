@@ -109,12 +109,15 @@ pub(crate) enum SaveResult {
     /// The body could not be read or the target failed to process it.
     Failed,
 
+    /// The body or destination made no forward progress within the idle window.
+    IdleTimeout,
+
     /// The received bytes do not match the expected SHA-256 checksum.
     HashMismatch,
 }
 
-/// A fully drained write and its validation outcome. For Path/Fd the writer
-/// has already closed the target. The caller must serialize the publication
+/// On success the writer has already closed the target. After a timeout the
+/// writer retains the app channel until release. The caller serializes a publication
 /// grant with cancellation before notifying the app of a successful write.
 /// Dropping this object without reporting the outcome makes the writer
 /// notify the app of an abort, not success.
@@ -147,6 +150,7 @@ pub(crate) async fn save_req_to_target(
     expected_sha256: Option<&str>,
     timestamps: FileTimestamps,
     cancel: &CancellationToken,
+    idle: std::time::Duration,
 ) -> ValidatedSave {
     use sha2::{Digest, Sha256};
 
@@ -207,10 +211,13 @@ pub(crate) async fn save_req_to_target(
     let mut hasher = expected_sha256.map(|_| Sha256::new());
     let mut body = req.into_body();
     let mut stream_error = false;
+    let mut stalled = false;
+    let mut deadline = tokio::time::Instant::now() + idle;
     loop {
         let frame = tokio::select! {
             biased;
             _ = cancel.cancelled() => { stream_error = true; break; }
+            _ = tokio::time::sleep_until(deadline) => { stalled = true; break; }
             frame = body.frame() => frame,
         };
         let Some(frame) = frame else {
@@ -230,6 +237,7 @@ pub(crate) async fn save_req_to_target(
                 let forwarded = tokio::select! {
                     biased;
                     _ = cancel.cancelled() => { stream_error = true; break; }
+                    _ = tokio::time::sleep_until(deadline) => { stalled = true; break; }
                     result = binary_tx.send(data) => result,
                 };
                 if forwarded.is_err() {
@@ -238,6 +246,7 @@ pub(crate) async fn save_req_to_target(
                     stream_error = true;
                     break;
                 }
+                deadline = tokio::time::Instant::now() + idle;
             }
             Err(err) => {
                 tracing::warn!("Error reading upload body of file: {err:#}");
@@ -252,12 +261,16 @@ pub(crate) async fn save_req_to_target(
 
     // Determine the outcome; `error` carries the reason for the application.
     let (result, error): (SaveResult, Option<String>) = 'outcome: {
+        let timed_out = || (SaveResult::IdleTimeout, Some("Upload stalled".to_owned()));
+        if stalled {
+            break 'outcome timed_out();
+        }
         if stream_error || cancel.is_cancelled() {
             // The file writer (if any) fails with a size mismatch or its own
             // write error once the channel is closed; collect that reason.
             let error = match app_outcome_tx.is_some() {
-                true => match result_rx.await {
-                    Ok(Err(err)) => Some(err),
+                true => match tokio::time::timeout_at(deadline, result_rx).await {
+                    Ok(Ok(Err(err))) => Some(err),
                     _ => None,
                 },
                 false => None,
@@ -277,15 +290,12 @@ pub(crate) async fn save_req_to_target(
             );
         }
 
-        let received = if app_outcome_tx.is_some() {
-            // Drain the internal writer before the app can retire its target.
-            result_rx.await
-        } else {
-            tokio::select! {
-                biased;
-                _ = cancel.cancelled() => break 'outcome (SaveResult::Failed, Some("Upload cancelled by receiver".to_string())),
-                result = result_rx => result,
-            }
+        let received = tokio::select! {
+            biased;
+            _ = cancel.cancelled(), if app_outcome_tx.is_none() =>
+                break 'outcome (SaveResult::Failed, Some("Upload cancelled by receiver".to_string())),
+            _ = tokio::time::sleep_until(deadline) => break 'outcome timed_out(),
+            result = result_rx => result,
         };
         match received {
             Ok(Ok(())) => (),

@@ -39,6 +39,7 @@ async fn fixture_on_port(port: u16) -> Fixture {
                 event_delivery: DELIVERY,
                 prepare_decision: Duration::from_millis(180),
                 upload_target: Duration::from_millis(300),
+                ..Default::default()
             },
         }),
         WebConfig::default(),

@@ -20,7 +20,7 @@ void main() {
     expect((await result).last, isA<HttpUploadFileFinishedEvent>());
   });
 
-  test('another publishing file cannot mask a stalled body', () async {
+  test('repeated or regressing progress and a busy sibling cannot mask a stalled body', () async {
     final source = StreamController<HttpUploadEvent>();
     final result = watchUploadEvents(
       source.stream,
@@ -29,9 +29,12 @@ void main() {
     ).toList();
     final expectation = expectLater(result, throwsA(isA<TimeoutException>()));
     source.add(HttpUploadFileStartedEvent(fileId: 'stalled'));
+    source.add(HttpUploadFileProgressEvent(fileId: 'stalled', progress: .25));
     source.add(HttpUploadFileStartedEvent(fileId: 'busy'));
     source.add(HttpUploadFileProgressEvent(fileId: 'busy', progress: 1));
     final timer = Timer.periodic(const Duration(milliseconds: 10), (_) {
+      source.add(HttpUploadFileProgressEvent(fileId: 'stalled', progress: .25));
+      source.add(HttpUploadFileProgressEvent(fileId: 'stalled', progress: 0));
       source.add(HttpUploadFileProgressEvent(fileId: 'busy', progress: 1));
     });
     try {

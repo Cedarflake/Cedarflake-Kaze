@@ -36,13 +36,14 @@ use tokio_util::sync::CancellationToken;
 use tokio_util::task::TaskTracker;
 use web::WebState;
 
-/// Independent bounded waits for receiver decisions and target handoffs.
-/// These are control phases, not a total duration for transferring a file.
+/// Independent control and inactivity limits. A progressing transfer has
+/// no total duration limit, even for a very large file.
 #[derive(Debug, Clone, Copy)]
 pub struct ReceivePhaseTimeouts {
     pub event_delivery: Duration,
     pub prepare_decision: Duration,
     pub upload_target: Duration,
+    pub upload_idle: Duration,
 }
 
 impl Default for ReceivePhaseTimeouts {
@@ -51,6 +52,7 @@ impl Default for ReceivePhaseTimeouts {
             event_delivery: Duration::from_secs(10),
             prepare_decision: Duration::from_secs(120),
             upload_target: Duration::from_secs(60),
+            upload_idle: Duration::from_secs(90),
         }
     }
 }

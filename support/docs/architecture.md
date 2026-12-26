@@ -267,6 +267,17 @@ or real application settings.
   publication grant. HTTP success must follow the actual publication
   acknowledgement when the caller publishes asynchronously. History observes
   an immutable receipt; its failure cannot undo a verified publication.
+- The app and CLI share the native streaming client. A file has a 90-second
+  inactivity window for payload bytes, then a separate 12-minute allowance for
+  receiver publication and acknowledgement. Empty chunks and duplicate progress
+  do not refresh either window. The receiving side applies the idle limit to
+  body reads, backpressure and the final writer result. A stalled attempt fails
+  without granting publication. If the writer is still running, it retains
+  the target until its own completion. Control and error bodies are bounded
+  separately from file bodies.
+- The CLI keeps up to four retired batches with unreported writer results.
+  It attributes each result to the exact session, file and attempt. A full
+  backlog declines new file batches until a writer reports its result.
 - Android [KazeEngineHost](../../app/android/app/src/main/kotlin/org/localsend/localsend_app/KazeEngineHost.kt)
   owns the engine, application-context channel registrations, SAF worker lifetime
   and retirement waiters. [MainActivity](../../app/android/app/src/main/kotlin/org/localsend/localsend_app/MainActivity.kt)

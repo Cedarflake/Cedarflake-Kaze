@@ -451,6 +451,7 @@ pub(crate) async fn upload(
         expected_sha256.as_deref(),
         timestamps,
         &cancel,
+        v2.receive_timeouts.upload_idle,
     )
     .await;
 
@@ -459,6 +460,10 @@ pub(crate) async fn upload(
     match result {
         SaveResult::Success => Ok(Response::new(empty_body())),
         SaveResult::Failed => Err(AppError::Status(StatusCode::INTERNAL_SERVER_ERROR)),
+        SaveResult::IdleTimeout => Err(AppError::Message(
+            StatusCode::REQUEST_TIMEOUT,
+            "Upload stalled".to_string(),
+        )),
         SaveResult::HashMismatch => Err(AppError::Message(
             StatusCode::UNPROCESSABLE_ENTITY,
             "Checksum mismatch".to_string(),

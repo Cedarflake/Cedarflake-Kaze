@@ -7,13 +7,15 @@ pub mod v3;
 pub use v2::LsHttpClientV2;
 pub use v3::LsHttpClientV3;
 
+use crate::http::dto::ErrorResponse;
 use crate::http::StatusCodeError;
 use crate::{crypto, http, model};
+use futures_util::StreamExt;
 use reqwest::Response;
 use rustls::pki_types::pem::PemObject;
 use rustls::pki_types::{CertificateDer, PrivateKeyDer};
-use serde::{Deserialize, Serialize};
 use std::sync::Arc;
+use std::time::Duration;
 use thiserror::Error;
 
 pub enum LsHttpClient {
@@ -161,22 +163,38 @@ impl LsHttpClient {
         progress: impl Fn(u64) + Send + 'static,
         cancel: tokio_util::sync::CancellationToken,
     ) -> Result<(), ClientError> {
-        let body = upload_body(content, progress);
-        match self {
-            LsHttpClient::V2(client) => {
-                client
-                    .upload(
-                        protocol, ip, port, public_key, session_id, file_id, token, body, cancel,
-                    )
-                    .await
+        let (body, deadline) = upload_body(
+            content,
+            progress,
+            Duration::from_secs(90),
+            Duration::from_secs(12 * 60),
+        );
+        let request = async {
+            match self {
+                LsHttpClient::V2(client) => {
+                    client
+                        .upload(
+                            protocol, ip, port, public_key, session_id, file_id, token, body,
+                            cancel,
+                        )
+                        .await
+                }
+                LsHttpClient::V3(client) => {
+                    client
+                        .upload(
+                            protocol, ip, port, public_key, session_id, file_id, token, body,
+                            cancel,
+                        )
+                        .await
+                }
             }
-            LsHttpClient::V3(client) => {
-                client
-                    .upload(
-                        protocol, ip, port, public_key, session_id, file_id, token, body, cancel,
-                    )
-                    .await
-            }
+        };
+        tokio::select! {
+            biased;
+            result = request => result,
+            _ = upload_stalled(deadline) => Err(std::io::Error::new(
+                std::io::ErrorKind::TimedOut, "Upload stalled",
+            ).into()),
         }
     }
 
@@ -194,16 +212,43 @@ impl LsHttpClient {
     }
 }
 
+// Read the latest deadline only when the earlier one expires. Fast sources
+// do not need to wake the runtime for every chunk, and EOF must retain its
+// own finite acknowledgement deadline after the request body is dropped.
+async fn upload_stalled(deadline: tokio::sync::watch::Receiver<tokio::time::Instant>) {
+    loop {
+        let next = *deadline.borrow();
+        if next <= tokio::time::Instant::now() {
+            return;
+        }
+        tokio::time::sleep_until(next).await;
+    }
+}
+
 /// Builds a streaming request body from the file content, invoking `progress`
 /// with the cumulative number of bytes read as each chunk is sent.
 ///
 /// An I/O error while reading the file fails the body, which aborts the
 /// request. Ending the body early instead would send a complete but truncated
 /// upload that the receiver stores as a short (often empty) file.
-pub(super) fn upload_body(
+fn upload_body(
     content: model::transfer::FileContent,
     progress: impl Fn(u64) + Send + 'static,
-) -> reqwest::Body {
+    idle: Duration,
+    acknowledgement: Duration,
+) -> (
+    reqwest::Body,
+    tokio::sync::watch::Receiver<tokio::time::Instant>,
+) {
+    let (deadline, observer) = tokio::sync::watch::channel(tokio::time::Instant::now() + idle);
+    let advance = move |window| {
+        let now = tokio::time::Instant::now();
+        deadline.send_modify(|limit| {
+            if now < *limit {
+                *limit = now + window;
+            }
+        });
+    };
     let mut source = content.into_stream();
     let mut sent = 0_u64;
     let mut ended = false;
@@ -212,8 +257,11 @@ pub(super) fn upload_body(
         use std::task::Poll;
         match source.as_mut().poll_next(cx) {
             Poll::Ready(Some(Ok(chunk))) => {
-                sent += chunk.len() as u64;
-                progress(sent);
+                if !chunk.is_empty() {
+                    advance(idle);
+                    sent += chunk.len() as u64;
+                    progress(sent);
+                }
                 Poll::Ready(Some(Ok(chunk)))
             }
             Poll::Ready(Some(Err(error))) => {
@@ -224,8 +272,11 @@ pub(super) fn upload_body(
                 // An empty file has no chunk progress. Notify after the source
                 // reaches EOF successfully so the sender uses its bounded
                 // receiver-publication wait rather than the body idle limit.
-                if sent == 0 && !ended && !failed {
-                    progress(0);
+                if !ended && !failed {
+                    advance(acknowledgement);
+                    if sent == 0 {
+                        progress(0);
+                    }
                 }
                 ended = true;
                 Poll::Ready(None)
@@ -233,7 +284,7 @@ pub(super) fn upload_body(
             Poll::Pending => Poll::Pending,
         }
     });
-    reqwest::Body::wrap_stream(stream)
+    (reqwest::Body::wrap_stream(stream), observer)
 }
 
 /// Connect timeout of pinned clients, i.e. clients talking to a device the
@@ -384,11 +435,6 @@ pub(super) fn cert_fingerprint_from_res(response: &Response) -> anyhow::Result<S
     Ok(crypto::cert::fingerprint_from_cert_der(cert))
 }
 
-#[derive(Serialize, Deserialize)]
-struct ErrorResponse {
-    message: String,
-}
-
 pub struct ResultWithPublicKey<T> {
     /// The public key extracted from the certificate.
     /// Encoded in PEM format.
@@ -404,26 +450,49 @@ pub struct ResultWithPublicKey<T> {
     pub body: T,
 }
 
+const ERROR_RESPONSE_LIMIT: usize = 64 * 1024;
+
+async fn read_bounded_body(response: Response, limit: usize) -> Result<Vec<u8>, ClientError> {
+    let mut stream = response.bytes_stream();
+    let mut bytes = Vec::new();
+    while let Some(chunk) = stream.next().await {
+        let chunk = chunk?;
+        if chunk.len() > limit.saturating_sub(bytes.len()) {
+            return Err(anyhow::anyhow!("Peer response exceeds the size limit").into());
+        }
+        bytes.extend_from_slice(&chunk);
+    }
+    Ok(bytes)
+}
+
+async fn bounded_status_error(response: Response, duration: Duration) -> ClientError {
+    let status = response.status().as_u16();
+    let message =
+        match tokio::time::timeout(duration, read_bounded_body(response, ERROR_RESPONSE_LIMIT))
+            .await
+        {
+            Ok(Ok(bytes)) => {
+                let message = serde_json::from_slice::<ErrorResponse>(&bytes)
+                    .map(|error| error.message)
+                    .unwrap_or_else(|_| String::from_utf8_lossy(&bytes).into_owned());
+                if message.is_empty() {
+                    None
+                } else {
+                    Some(message)
+                }
+            }
+            _ => Some("Peer error response body unavailable".to_string()),
+        };
+    ClientError::StatusCode(StatusCodeError { status, message })
+}
+
 pub(super) trait ResponseExt {
     async fn into_error<T>(self) -> Result<T, ClientError>;
 }
 
 impl ResponseExt for Response {
     async fn into_error<T>(self) -> Result<T, ClientError> {
-        let status = self.status().as_u16();
-        let body = self.text().await.unwrap_or_default();
-        let message = match serde_json::from_str::<ErrorResponse>(&body) {
-            Ok(error) => error.message,
-            Err(_) => body,
-        };
-        Err(ClientError::StatusCode(StatusCodeError {
-            status,
-            message: if message.is_empty() {
-                None
-            } else {
-                Some(message)
-            },
-        }))
+        Err(bounded_status_error(self, Duration::from_secs(30)).await)
     }
 }
 
@@ -554,6 +623,37 @@ mod tests {
                 );
             }
         }
+    }
+
+    #[tokio::test]
+    async fn upload_deadline_tracks_real_bytes_and_one_final_acknowledgement() {
+        use http_body_util::BodyExt;
+        let (tx, rx) = tokio::sync::mpsc::channel(1);
+        let idle = Duration::from_millis(150);
+        let ack = Duration::from_millis(360);
+        let (mut body, deadline) =
+            upload_body(model::transfer::FileContent::Stream(rx), |_| {}, idle, ack);
+        let initial = *deadline.borrow();
+        tx.send(bytes::Bytes::new()).await.unwrap();
+        body.frame().await.unwrap().unwrap();
+        assert_eq!(*deadline.borrow(), initial);
+        let stalled = upload_stalled(deadline.clone());
+        tokio::pin!(stalled);
+        for _ in 0..3 {
+            assert!(
+                tokio::time::timeout(Duration::from_millis(65), &mut stalled)
+                    .await
+                    .is_err()
+            );
+            tx.send(bytes::Bytes::from_static(b"x")).await.unwrap();
+            body.frame().await.unwrap().unwrap();
+        }
+        drop(tx);
+        assert!(body.frame().await.is_none());
+        drop(body);
+        assert!(*deadline.borrow() > tokio::time::Instant::now() + idle);
+        assert!(tokio::time::timeout(idle, &mut stalled).await.is_err());
+        tokio::time::timeout(ack, stalled).await.unwrap();
     }
 
     /// Cancelling must abort `upload` even after the error response headers
