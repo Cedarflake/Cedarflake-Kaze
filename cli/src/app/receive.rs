@@ -51,6 +51,7 @@ pub(super) struct PrepareObservation {
     alias: String,
     lifecycle: Arc<PrepareLifecycle>,
     presented: bool,
+    local_cancel_reported: bool,
     intent: Option<DecisionIntent>,
 }
 
@@ -142,6 +143,84 @@ fn apply_receive_session_end(
     } else {
         ReceiveSessionEndEffect::Ignored
     }
+}
+
+/// Take the active receive for a locally reported cancellation. If its
+/// provisional decision has already settled, reconcile that exact result
+/// before deciding whether any active receive remains.
+fn take_receive_for_local_cancel(
+    active: &mut Option<ReceiveSession>,
+    observation: &mut Option<PrepareObservation>,
+) -> Option<ReceiveSession> {
+    let session = active.as_ref()?;
+    if let Some(observed) = observation
+        .as_mut()
+        .filter(|request| request.session_id == session.session_id)
+    {
+        if observed.lifecycle.outcome() != PrepareOutcome::AwaitingDecision {
+            return None;
+        }
+        observed.local_cancel_reported = true;
+    }
+    active.take()
+}
+
+/// Exact UI reconciliation for a shown pending decision's terminal authority.
+#[derive(Debug, PartialEq, Eq)]
+enum PrepareTerminalEffect {
+    Log {
+        alias: String,
+        outcome: PrepareOutcome,
+    },
+    ActiveEnded,
+}
+
+fn reconcile_prepare_terminal(
+    observation: &PrepareObservation,
+    outcome: PrepareOutcome,
+    pending: &mut Option<PendingReceive>,
+    active: &mut Option<ReceiveSession>,
+) -> Option<PrepareTerminalEffect> {
+    if !observation.presented {
+        return None;
+    }
+    let mut effect = None;
+    observation.lifecycle.deliver_terminal_once(|| {
+        // Aborted says the prepare did not commit, not who won a concurrent
+        // cancel. The exact local report already accounts for it. Consume
+        // the terminal once without a second, misleading sender abort.
+        if outcome == PrepareOutcome::Aborted && observation.local_cancel_reported {
+            return true;
+        }
+        let reason = if outcome == PrepareOutcome::Expired {
+            SessionEndReasonV2::Expired
+        } else {
+            SessionEndReasonV2::Cancelled
+        };
+        effect = Some(
+            if let Some(request) =
+                pending.take_if(|request| request.session_id == observation.session_id)
+            {
+                PrepareTerminalEffect::Log {
+                    alias: request.alias,
+                    outcome,
+                }
+            } else if let ReceiveSessionEndEffect::ActiveEnded =
+                apply_receive_session_end(pending, active, &observation.session_id, reason)
+            {
+                PrepareTerminalEffect::ActiveEnded
+            } else {
+                // A stale UI reply may already have taken its pending value.
+                // Its exact shown observation still receives the terminal.
+                PrepareTerminalEffect::Log {
+                    alias: observation.alias.clone(),
+                    outcome,
+                }
+            },
+        );
+        true
+    });
+    effect
 }
 
 struct ReceiveFileAttempt {
@@ -392,58 +471,27 @@ impl App {
             return;
         }
 
-        if !observation.presented {
-            return;
+        match reconcile_prepare_terminal(
+            &observation,
+            outcome,
+            &mut self.pending,
+            &mut self.receive,
+        ) {
+            Some(PrepareTerminalEffect::Log { alias, outcome }) => self.ui.log(
+                Category::Receive,
+                &format!(
+                    "{}: {}",
+                    alias,
+                    if outcome == PrepareOutcome::Expired {
+                        "Receive request expired while waiting for a decision"
+                    } else {
+                        "Aborted by sender"
+                    }
+                ),
+            ),
+            Some(PrepareTerminalEffect::ActiveEnded) => self.finish_receive_if_done(),
+            None => {}
         }
-        let lifecycle = observation.lifecycle.clone();
-        let _ = lifecycle.deliver_terminal_once(|| {
-            let reason = if outcome == PrepareOutcome::Expired {
-                SessionEndReasonV2::Expired
-            } else {
-                SessionEndReasonV2::Cancelled
-            };
-            if let Some(pending) = self
-                .pending
-                .take_if(|request| request.session_id == observation.session_id)
-            {
-                self.ui.log(
-                    Category::Receive,
-                    &format!(
-                        "{}: {}",
-                        pending.alias,
-                        if outcome == PrepareOutcome::Expired {
-                            "Receive request expired while waiting for a decision"
-                        } else {
-                            "Aborted by sender"
-                        }
-                    ),
-                );
-            } else if let ReceiveSessionEndEffect::ActiveEnded = apply_receive_session_end(
-                &mut self.pending,
-                &mut self.receive,
-                &observation.session_id,
-                reason,
-            ) {
-                self.finish_receive_if_done();
-            } else {
-                // A stale UI reply may already have taken its pending value.
-                // Its exact shown observation, not a replacement request,
-                // still receives the truthful terminal reason.
-                self.ui.log(
-                    Category::Receive,
-                    &format!(
-                        "{}: {}",
-                        observation.alias,
-                        if outcome == PrepareOutcome::Expired {
-                            "Receive request expired while waiting for a decision"
-                        } else {
-                            "Aborted by sender"
-                        }
-                    ),
-                );
-            }
-            true
-        });
     }
 
     pub(super) fn handle_server_event(&mut self, event: ServerEventV2) {
@@ -496,6 +544,7 @@ impl App {
                     alias: alias.clone(),
                     lifecycle,
                     presented: false,
+                    local_cancel_reported: false,
                     intent: None,
                 });
                 if let Some(message) = message_of(&files) {
@@ -756,7 +805,16 @@ impl App {
     /// server, notifies the sender and prints the summary. Late per-file
     /// results are dropped by the session-id filters.
     pub(super) fn cancel_receive(&mut self) {
-        let Some(session) = self.receive.take() else {
+        self.reconcile_prepare_observation();
+        let mut session =
+            take_receive_for_local_cancel(&mut self.receive, &mut self.observed_prepare);
+        if session.is_none() {
+            // Native may have settled between reconciliation and this
+            // local action. Honor the actual result before retrying.
+            self.reconcile_prepare_observation();
+            session = take_receive_for_local_cancel(&mut self.receive, &mut self.observed_prepare);
+        }
+        let Some(session) = session else {
             return;
         };
         let server = self.server.clone();
@@ -860,6 +918,494 @@ mod tests {
     use std::time::Duration;
     use tokio::sync::{mpsc, oneshot};
     use tokio::task::JoinHandle;
+
+    type ActualPrepareRequest = JoinHandle<
+        Result<
+            localsend::http::dto_v2::PrepareUploadResultV2,
+            localsend::http::client::ClientError,
+        >,
+    >;
+
+    struct ActualPrepareFixture {
+        client: Arc<super::LsHttpClientV2>,
+        fingerprint: String,
+        server: localsend::http::server::ServerHandle,
+        events: mpsc::Receiver<super::ServerEventV2>,
+        _stop: oneshot::Sender<()>,
+    }
+
+    impl ActualPrepareFixture {
+        async fn start(decision_timeout: Duration) -> Self {
+            use localsend::crypto::cert::generate_self_signed;
+            use localsend::http::server::web::WebConfig;
+            use localsend::http::server::{
+                ReceivePhaseTimeouts, ServerConfigV2, TlsConfig, start_with_port,
+            };
+            use localsend::http::state::ClientInfo;
+            let sender = generate_self_signed().unwrap();
+            let receiver = generate_self_signed().unwrap();
+            let client = Arc::new(
+                super::LsHttpClientV2::try_new(
+                    &sender.private_key_pem,
+                    &sender.certificate_pem,
+                    Some(receiver.fingerprint.clone()),
+                    None,
+                )
+                .unwrap(),
+            );
+            let (event_tx, events) = mpsc::channel(8);
+            let (stop, stop_rx) = oneshot::channel();
+            let server = start_with_port(
+                0,
+                Some(TlsConfig {
+                    cert: receiver.certificate_pem,
+                    private_key: receiver.private_key_pem,
+                }),
+                ClientInfo {
+                    alias: "synthetic CLI receiver".into(),
+                    version: "2.2".into(),
+                    device_model: None,
+                    device_type: None,
+                    token: receiver.fingerprint,
+                },
+                None,
+                Some(ServerConfigV2 {
+                    pin: None,
+                    verify_checksums: true,
+                    event_tx,
+                    receive_timeouts: ReceivePhaseTimeouts {
+                        prepare_decision: decision_timeout,
+                        ..Default::default()
+                    },
+                }),
+                WebConfig::default(),
+                stop_rx,
+            )
+            .await
+            .unwrap();
+            Self {
+                client,
+                fingerprint: sender.fingerprint,
+                server,
+                events,
+                _stop: stop,
+            }
+        }
+
+        async fn next_event(&mut self) -> super::ServerEventV2 {
+            tokio::time::timeout(Duration::from_secs(2), self.events.recv())
+                .await
+                .unwrap()
+                .unwrap()
+        }
+        async fn prepare(
+            &mut self,
+            alias: &str,
+        ) -> (
+            PendingReceive,
+            Arc<super::PrepareLifecycle>,
+            ActualPrepareRequest,
+        ) {
+            use localsend::http::dto_v2::{PrepareUploadRequestDtoV2, RegisterDtoV2};
+            let offer = PrepareUploadRequestDtoV2 {
+                info: RegisterDtoV2 {
+                    alias: alias.into(),
+                    version: "2.2".into(),
+                    device_model: None,
+                    device_type: None,
+                    fingerprint: self.fingerprint.clone(),
+                    port: 1,
+                    protocol: ProtocolType::Https,
+                    download: false,
+                },
+                files: HashMap::from([(
+                    "file".into(),
+                    FileDto {
+                        id: "file".into(),
+                        file_name: "synthetic.bin".into(),
+                        size: 1,
+                        file_type: "application/octet-stream".into(),
+                        sha256: None,
+                        preview: None,
+                        metadata: None,
+                    },
+                )]),
+            };
+            let client = self.client.clone();
+            let port = self.server.port();
+            let request = tokio::spawn(async move {
+                client
+                    .prepare_upload(
+                        ProtocolType::Https,
+                        "127.0.0.1",
+                        port,
+                        None,
+                        offer,
+                        None,
+                        tokio_util::sync::CancellationToken::new(),
+                    )
+                    .await
+            });
+            let event = self.next_event().await;
+            let super::ServerEventV2::PrepareUpload {
+                session_id,
+                ip,
+                info,
+                sender_fingerprint,
+                files,
+                decision_tx,
+                lifecycle,
+            } = event
+            else {
+                panic!("unexpected prepare fixture event: {event:?}")
+            };
+            assert_eq!(
+                sender_fingerprint.as_deref(),
+                Some(self.fingerprint.as_str())
+            );
+            (
+                PendingReceive {
+                    session_id,
+                    alias: info.alias,
+                    sender: SenderTarget {
+                        host: ip.to_string(),
+                        port: info.port,
+                        protocol: info.protocol,
+                        fingerprint: sender_fingerprint.unwrap(),
+                    },
+                    verified: true,
+                    files,
+                    decision_tx,
+                },
+                lifecycle,
+                request,
+            )
+        }
+    }
+
+    async fn expect_prepare_status(request: ActualPrepareRequest, expected: u16) {
+        let result = tokio::time::timeout(Duration::from_secs(2), request)
+            .await
+            .unwrap()
+            .unwrap();
+        match result {
+            Err(localsend::http::client::ClientError::StatusCode(error)) => {
+                assert_eq!(error.status, expected)
+            }
+            Err(error) => panic!("expected HTTP {expected}: {error}"),
+            Ok(response) => panic!("unexpected success HTTP {}", response.status_code),
+        }
+    }
+
+    #[tokio::test(flavor = "current_thread")]
+    async fn local_cancel_of_provisional_accept_does_not_report_sender_abort_or_touch_next_request()
+    {
+        use super::{
+            Answer, PrepareObservation, PrepareOutcome, reconcile_prepare_terminal,
+            submit_pending_answer,
+        };
+        let mut fixture = ActualPrepareFixture::start(Duration::from_secs(2)).await;
+        let (pending, lifecycle, request) = fixture.prepare("locally cancelled A").await;
+        let answer = submit_pending_answer(pending, Answer::AcceptAndPair).unwrap();
+        let observation = PrepareObservation {
+            session_id: answer.session_id.clone(),
+            alias: answer.alias.clone(),
+            lifecycle: lifecycle.clone(),
+            presented: true,
+            local_cancel_reported: false,
+            intent: Some(answer.intent),
+        };
+        let mut active = Some(ReceiveSession::new(
+            answer.session_id,
+            answer.alias,
+            answer.sender,
+            answer.files,
+        ));
+
+        // Exact synchronous local retirement matches production cancel_receive.
+        // Current-thread scheduling and the ready exact slot lock let local
+        // cancellation win over the already enqueued accept without sleeping.
+        assert_eq!(lifecycle.outcome(), PrepareOutcome::AwaitingDecision);
+        let mut observed = Some(observation);
+        let cancelled_locally =
+            super::take_receive_for_local_cancel(&mut active, &mut observed).unwrap();
+        let mut observation = observed.take().unwrap();
+        assert!(observation.local_cancel_reported);
+        assert!(
+            fixture
+                .server
+                .cancel_v2_session(&cancelled_locally.session_id)
+                .await
+        );
+        expect_prepare_status(request, 403).await;
+        let event = fixture.next_event().await;
+        let super::ServerEventV2::PrepareUploadAborted {
+            session_id,
+            lifecycle: queued,
+        } = event
+        else {
+            panic!("expected exact pending abort: {event:?}")
+        };
+        assert_eq!(session_id, cancelled_locally.session_id);
+        assert!(Arc::ptr_eq(&queued, &lifecycle));
+        assert_eq!(lifecycle.outcome(), PrepareOutcome::Aborted);
+        assert!(
+            super::confirm_decision_intent(lifecycle.outcome(), observation.intent.take())
+                .is_none()
+        );
+
+        // Queue/callback ordering can leave A's exact terminal to reconcile
+        // while B is already live. Neither B's responder nor its UI may change.
+        let (next, next_lifecycle, next_request) = fixture.prepare("pending B").await;
+        let next_id = next.session_id.clone();
+        let mut pending = Some(next);
+        let feedback = reconcile_prepare_terminal(
+            &observation,
+            lifecycle.outcome(),
+            &mut pending,
+            &mut active,
+        );
+        assert_eq!(pending.as_ref().unwrap().session_id, next_id);
+        assert_eq!(next_lifecycle.outcome(), PrepareOutcome::AwaitingDecision);
+        assert!(active.is_none());
+        assert!(
+            reconcile_prepare_terminal(&observation, queued.outcome(), &mut pending, &mut active)
+                .is_none()
+        );
+        pending
+            .take()
+            .unwrap()
+            .decision_tx
+            .send(super::PrepareUploadDecisionV2::Decline)
+            .unwrap();
+        expect_prepare_status(next_request, 403).await;
+        assert_eq!(next_lifecycle.outcome(), PrepareOutcome::Declined);
+        assert_eq!(
+            feedback, None,
+            "already shown local cancellation must not be reported as sender abort"
+        );
+    }
+
+    #[tokio::test(flavor = "current_thread")]
+    async fn remote_prepare_abort_remains_visible_after_cancelling_an_unrelated_active_receive() {
+        use super::{
+            PrepareObservation, PrepareOutcome, PrepareTerminalEffect, reconcile_prepare_terminal,
+            take_receive_for_local_cancel,
+        };
+        let mut fixture = ActualPrepareFixture::start(Duration::from_secs(2)).await;
+        let (pending, lifecycle, request) = fixture.prepare("remote A").await;
+        let session_id = pending.session_id.clone();
+        let mut observation = Some(PrepareObservation {
+            session_id: session_id.clone(),
+            alias: pending.alias.clone(),
+            lifecycle: lifecycle.clone(),
+            presented: true,
+            local_cancel_reported: false,
+            intent: None,
+        });
+
+        // A separate old receive is being retired; it cannot mark A as
+        // locally cancelled merely because A is currently being observed.
+        let mut active = Some(accounting_fixture());
+        assert!(take_receive_for_local_cancel(&mut active, &mut observation).is_some());
+        let observation = observation.unwrap();
+        assert!(!observation.local_cancel_reported);
+        fixture
+            .client
+            .cancel(
+                ProtocolType::Https,
+                "127.0.0.1",
+                fixture.server.port(),
+                &session_id,
+            )
+            .await
+            .unwrap();
+        expect_prepare_status(request, 403).await;
+        let event = fixture.next_event().await;
+        assert!(
+            matches!(event, super::ServerEventV2::PrepareUploadAborted { session_id: id, .. } if id == session_id)
+        );
+        assert_eq!(lifecycle.outcome(), PrepareOutcome::Aborted);
+        let mut pending = Some(pending);
+        assert_eq!(
+            reconcile_prepare_terminal(
+                &observation,
+                lifecycle.outcome(),
+                &mut pending,
+                &mut active
+            ),
+            Some(PrepareTerminalEffect::Log {
+                alias: "remote A".into(),
+                outcome: PrepareOutcome::Aborted
+            }),
+        );
+        assert!(pending.is_none());
+        assert!(
+            reconcile_prepare_terminal(
+                &observation,
+                lifecycle.outcome(),
+                &mut pending,
+                &mut active
+            )
+            .is_none()
+        );
+    }
+
+    #[tokio::test(flavor = "current_thread")]
+    async fn native_expiry_remains_visible_even_after_an_exact_local_report() {
+        use super::{
+            PrepareObservation, PrepareOutcome, PrepareTerminalEffect, reconcile_prepare_terminal,
+            take_receive_for_local_cancel,
+        };
+        let mut fixture = ActualPrepareFixture::start(Duration::from_millis(120)).await;
+        let (pending, lifecycle, request) = fixture.prepare("expiring A").await;
+        // Hold the real native decision to force expiry independently of
+        // the UI. This models a delayed local network cancel after reporting.
+        let mut active = Some(ReceiveSession::new(
+            pending.session_id.clone(),
+            pending.alias.clone(),
+            pending.sender.clone(),
+            pending.files.clone(),
+        ));
+        let mut observation = Some(PrepareObservation {
+            session_id: pending.session_id.clone(),
+            alias: pending.alias.clone(),
+            lifecycle: lifecycle.clone(),
+            presented: true,
+            local_cancel_reported: false,
+            intent: None,
+        });
+        assert!(take_receive_for_local_cancel(&mut active, &mut observation).is_some());
+        let observation = observation.unwrap();
+        assert!(observation.local_cancel_reported);
+        expect_prepare_status(request, 408).await;
+        let event = fixture.next_event().await;
+        assert!(
+            matches!(event, super::ServerEventV2::SessionEnd { reason: SessionEndReasonV2::Expired, session_id, .. } if session_id == pending.session_id)
+        );
+        let mut pending = Some(pending);
+        assert_eq!(lifecycle.outcome(), PrepareOutcome::Expired);
+        assert_eq!(
+            reconcile_prepare_terminal(
+                &observation,
+                lifecycle.outcome(),
+                &mut pending,
+                &mut active
+            ),
+            Some(PrepareTerminalEffect::Log {
+                alias: "expiring A".into(),
+                outcome: PrepareOutcome::Expired
+            }),
+        );
+        assert!(pending.is_none());
+    }
+
+    #[tokio::test(flavor = "current_thread")]
+    async fn settled_accept_is_reconciled_before_local_cancel_and_retains_verified_pair_intent() {
+        use super::{
+            Answer, DecisionIntent, PrepareObservation, PrepareOutcome, confirm_decision_intent,
+            submit_pending_answer, take_receive_for_local_cancel,
+        };
+        let mut fixture = ActualPrepareFixture::start(Duration::from_secs(2)).await;
+        let (pending, lifecycle, request) = fixture.prepare("accepted A").await;
+        let answer = submit_pending_answer(pending, Answer::AcceptAndPair).unwrap();
+        let mut active = Some(ReceiveSession::new(
+            answer.session_id.clone(),
+            answer.alias.clone(),
+            answer.sender,
+            answer.files,
+        ));
+        let mut observation = Some(PrepareObservation {
+            session_id: answer.session_id,
+            alias: answer.alias,
+            lifecycle: lifecycle.clone(),
+            presented: true,
+            local_cancel_reported: false,
+            intent: Some(answer.intent),
+        });
+        let accepted = tokio::time::timeout(Duration::from_secs(2), request)
+            .await
+            .unwrap()
+            .unwrap()
+            .unwrap();
+        assert_eq!(accepted.status_code, 200);
+        assert_eq!(lifecycle.outcome(), PrepareOutcome::Accepted);
+        // The real local-cancel entry point reconciles first. If settlement
+        // races its first read, the ownership helper refuses premature take.
+        assert!(take_receive_for_local_cancel(&mut active, &mut observation).is_none());
+        assert!(active.is_some());
+        let observed = observation.take().unwrap();
+        assert!(!observed.local_cancel_reported);
+        assert_eq!(
+            confirm_decision_intent(lifecycle.outcome(), observed.intent),
+            Some(DecisionIntent::Accept {
+                pair_fingerprint: Some(fixture.fingerprint.clone())
+            }),
+        );
+        let cancelled = take_receive_for_local_cancel(&mut active, &mut observation).unwrap();
+        assert!(
+            fixture
+                .server
+                .cancel_v2_session(&cancelled.session_id)
+                .await
+        );
+    }
+
+    #[tokio::test(flavor = "current_thread")]
+    async fn already_settled_abort_cannot_be_overwritten_by_new_local_report() {
+        use super::{
+            PrepareObservation, PrepareOutcome, PrepareTerminalEffect, reconcile_prepare_terminal,
+            take_receive_for_local_cancel,
+        };
+        let mut fixture = ActualPrepareFixture::start(Duration::from_secs(2)).await;
+        let (pending, lifecycle, request) = fixture.prepare("remote settled A").await;
+        let session_id = pending.session_id.clone();
+        let mut active = Some(ReceiveSession::new(
+            session_id.clone(),
+            pending.alias.clone(),
+            pending.sender.clone(),
+            pending.files.clone(),
+        ));
+        let mut observation = Some(PrepareObservation {
+            session_id: session_id.clone(),
+            alias: pending.alias.clone(),
+            lifecycle: lifecycle.clone(),
+            presented: true,
+            local_cancel_reported: false,
+            intent: None,
+        });
+        fixture
+            .client
+            .cancel(
+                ProtocolType::Https,
+                "127.0.0.1",
+                fixture.server.port(),
+                &session_id,
+            )
+            .await
+            .unwrap();
+        expect_prepare_status(request, 403).await;
+        let event = fixture.next_event().await;
+        assert!(
+            matches!(event, super::ServerEventV2::PrepareUploadAborted { session_id: id, .. } if id == session_id)
+        );
+        assert_eq!(lifecycle.outcome(), PrepareOutcome::Aborted);
+        // An already-visible provisional progress for A must be reconciled
+        // as cancelled by the peer; local cancel may not steal its ending.
+        assert!(take_receive_for_local_cancel(&mut active, &mut observation).is_none());
+        let observed = observation.take().unwrap();
+        assert!(!observed.local_cancel_reported);
+        let mut pending = None;
+        assert_eq!(
+            reconcile_prepare_terminal(&observed, lifecycle.outcome(), &mut pending, &mut active),
+            Some(PrepareTerminalEffect::ActiveEnded),
+        );
+        assert!(matches!(
+            active.unwrap().ended,
+            Some(SessionEndReasonV2::Cancelled)
+        ));
+        assert!(pending.is_none());
+    }
 
     fn pending_for_pair(
         verified: bool,
