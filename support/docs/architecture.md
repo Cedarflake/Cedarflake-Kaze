@@ -254,8 +254,10 @@ or real application settings.
   `receive_path_policy.dart` resolves directory containment and provider
   locations, `file_save_target.dart` owns exclusive targets and their proof,
   reopening, local publication and cleanup. `file_save_queue.dart` owns
-  sequential attempts and retirement; `platform_publication_limiter.dart`
-  bounds outstanding platform work. `file_publisher.dart` invokes the appropriate
+  sequential attempts and retirement; `receive_work_limiter.dart`
+  bounds unfinished work across worker generations. Up to 16 files can hold
+  targets or await publication, with at most four platform operations. An
+  unfinished checksum retry retains its reservation until cleanup or publication. `file_publisher.dart` invokes the appropriate
   platform publication and returns the actual result, including a path after
   partial post-processing failure. The old `file_saver.dart` is only a
   compatibility export, not another implementation. Only an owned target
@@ -267,6 +269,11 @@ or real application settings.
   publication grant. HTTP success must follow the actual publication
   acknowledgement when the caller publishes asynchronously. History observes
   an immutable receipt; its failure cannot undo a verified publication.
+- Native listeners in the process share a connection budget (64 total, eight
+  per non-loopback address) and at most 16 file attempts. A writer retains
+  its permit after HTTP disconnect until the handle is released. TLS, request
+  headers and control bodies each have a 30-second limit. Up to four batches
+  can be parsed concurrently.
 - The app and CLI share the native streaming client. A file has a 90-second
   inactivity window for payload bytes, then a separate 12-minute allowance for
   receiver publication and acknowledgement. Empty chunks and duplicate progress

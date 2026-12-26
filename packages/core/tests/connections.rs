@@ -73,7 +73,7 @@ async fn http2_is_refused() {
 }
 
 #[tokio::test]
-async fn connections_beyond_the_limit_are_closed() {
+async fn overlapping_listeners_share_one_limit_and_release_their_own_connections() {
     let (port, _stop_tx) = start_test_server().await;
 
     // Idle connections, each holding a slot. Accepted in order, so all of
@@ -87,6 +87,17 @@ async fn connections_beyond_the_limit_are_closed() {
     let mut excess = connect(port).await;
     excess
         .write_all(b"GET /api/localsend/v2/info HTTP/1.1\r\nHost: localhost\r\n\r\n")
+        .await
+        .ok();
+    assert!(read_until_closed(&mut excess).await.is_empty());
+
+    // Opening another listener while the first drains must not reset the budget.
+    let (port, _replacement_stop) = start_test_server().await;
+    let mut excess = connect(port).await;
+    excess
+        .write_all(
+            b"GET /api/localsend/v2/info HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\n\r\n",
+        )
         .await
         .ok();
     assert!(read_until_closed(&mut excess).await.is_empty());

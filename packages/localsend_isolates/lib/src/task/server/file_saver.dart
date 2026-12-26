@@ -3,6 +3,6 @@
 export 'storage/file_publisher.dart' show FilePublicationResult, publishVerifiedFile, saveCachedFileToGallery;
 export 'storage/file_save_queue.dart';
 export 'storage/file_save_target.dart' show FileSaveTarget, prepareFileSaveTarget, publishFileSaveTarget, reopenFileSaveTarget;
-export 'storage/platform_publication_limiter.dart';
 export 'storage/receive_name_policy.dart' show sanitizeRelativeName;
 export 'storage/receive_path_policy.dart' show SdCardPath, digestFilePathAndPrepareDirectory, getSdCardPath;
+export 'storage/receive_work_limiter.dart';

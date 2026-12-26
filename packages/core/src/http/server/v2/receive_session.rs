@@ -19,6 +19,10 @@ use tokio::time::Instant;
 use tokio_util::sync::CancellationToken;
 use uuid::Uuid;
 
+// A dropped HTTP request can leave a writer or a granted publication alive.
+// Share the same permit until both the exact attempt and its writer finish.
+static RECEIVE_WORK: Semaphore = Semaphore::const_new(16);
+
 /// Owns the single receive slot and bounded cancelled-session proof cache.
 /// The HTTP ingress and application handle invoke transitions; neither
 /// holds a lock or changes a file's status directly.
@@ -35,6 +39,7 @@ pub(crate) struct ReceiveSessionRuntime {
 #[derive(Debug)]
 pub(super) enum ReceiveSessionError {
     Conflict,
+    Overloaded,
     PrepareCancelled,
     UploadCancelled,
     Expired,
@@ -118,7 +123,7 @@ impl ReceiveSessionRuntime {
         sender_ip: PeerIp,
     ) -> Result<UploadClaim, ReceiveSessionError> {
         let attempt_id = Uuid::new_v4().to_string();
-        let (file, cancel) = {
+        let (file, cancel, work) = {
             let mut slot = self.slot.lock().await;
             let Some(SessionStateV2::Active(session)) = slot.as_mut() else {
                 return Err(
@@ -144,19 +149,23 @@ impl ReceiveSessionRuntime {
             if file.status != FileStatusV2::Pending {
                 return Err(ReceiveSessionError::InvalidToken);
             }
+            let work = RECEIVE_WORK
+                .try_acquire()
+                .map_err(|_| ReceiveSessionError::Overloaded)?;
             file.status = FileStatusV2::InProgress;
             file.attempts = file.attempts.saturating_add(1);
             file.attempt_id = Some(attempt_id.clone());
             let dto = file.dto.clone();
             session.idle_deadline = None;
             session.changed.notify_one();
-            (dto, session.cancel.clone())
+            (dto, session.cancel.clone(), work)
         };
         let guard = UploadGuard::new(
             self.clone(),
             session_id.to_string(),
             file_id.to_string(),
             attempt_id.clone(),
+            work,
         );
         Ok(UploadClaim {
             file,
@@ -593,6 +602,7 @@ async fn watch_idle_session(
 /// Sets the final status of a file after an upload attempt. Cleanup on drop
 /// is guarded by the exact receiver-generated attempt ID, not just file ID.
 pub(super) struct UploadGuard {
+    pub(super) work: Arc<tokio::sync::SemaphorePermit<'static>>,
     v2: Arc<ReceiveSessionRuntime>,
     session_id: String,
     file_id: String,
@@ -606,8 +616,10 @@ impl UploadGuard {
         session_id: String,
         file_id: String,
         attempt_id: String,
+        work: tokio::sync::SemaphorePermit<'static>,
     ) -> Self {
         Self {
+            work: Arc::new(work),
             v2,
             session_id,
             file_id,
@@ -1058,7 +1070,13 @@ mod prepare_identity_tests {
             session.idle_deadline = None;
             session.changed.notify_one();
         }
-        UploadGuard::new(v2, "session-a".into(), file.into(), attempt.into())
+        UploadGuard::new(
+            v2,
+            "session-a".into(),
+            file.into(),
+            attempt.into(),
+            RECEIVE_WORK.try_acquire().unwrap(),
+        )
     }
 
     #[tokio::test]

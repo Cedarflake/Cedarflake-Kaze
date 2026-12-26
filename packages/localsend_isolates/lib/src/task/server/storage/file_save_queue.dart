@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:localsend_isolates/src/task/server/storage/file_save_target.dart';
+import 'package:localsend_isolates/src/task/server/storage/receive_work_limiter.dart';
 import 'package:localsend_isolates/util/future_queue.dart';
 
 /// Serializes attempts at one file, and retires their destination only after
@@ -9,6 +10,20 @@ class FileSaveQueue extends FutureQueue {
   FileSaveQueue({required super.onError});
 
   FileSaveTarget? _target;
+  ReceiveWorkLease? _work;
+
+  // A checksum retry reuses both its target and its reservation. A retired
+  // queue can release a reservation only after cleanup or publication ends.
+  void reserveWork(ReceiveWorkLimiter limiter, {required bool platform}) {
+    _work ??= limiter.acquire(platform: platform);
+  }
+
+  void releaseCompletedWork() {
+    if (_target != null) return;
+    _work?.release();
+    _work = null;
+  }
+
   Completer<void>? _retirement;
   bool _retirementReady = false;
 
@@ -43,6 +58,7 @@ class FileSaveQueue extends FutureQueue {
       if (target == null) return;
       await discardIncompleteFileSaveTarget(target);
     } finally {
+      releaseCompletedWork();
       _releaseRetirement();
     }
   }

@@ -135,22 +135,19 @@ void main() {
       });
     }
 
-    test('stalled platform publications retain bounded permits across sessions', () async {
-      final limiter = PlatformPublicationLimiter(maxInFlight: 1);
-      final release = Completer<String>();
-      final pending = limiter.run(() => release.future);
-      var called = false;
-      await expectLater(
-        limiter.run(() async {
-          called = true;
-          return 'new';
-        }),
-        throwsA(isA<StateError>()),
-      );
-      expect(called, false);
-      release.complete('actually published late');
-      expect(await pending, 'actually published late');
-      expect(await limiter.run(() async => 'new'), 'new');
+    test('a checksum retry keeps its reservation until the original target is retired', () async {
+      final limiter = ReceiveWorkLimiter(maxInFlight: 1);
+      final first = queue();
+      first.reserveWork(limiter, platform: false);
+      await first.prepare(() => prepare('retry.txt'));
+      first.releaseCompletedWork();
+      first.reserveWork(limiter, platform: false);
+      expect(() => limiter.acquire(platform: false), throwsStateError);
+      await first.retire();
+      final released = limiter.acquire(platform: true);
+      released.release();
+      released.release();
+      limiter.acquire(platform: false).release();
     });
 
     test('concurrent reservations cannot share or delete separate files', () async {

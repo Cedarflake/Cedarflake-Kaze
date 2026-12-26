@@ -2,7 +2,7 @@ import 'package:localsend_isolates/rust/api/server.dart';
 import 'package:localsend_isolates/src/isolate/child/server/receive_session_coordinator.dart';
 import 'package:localsend_isolates/src/task/server/http_server.dart';
 import 'package:localsend_isolates/src/task/server/storage/file_publisher.dart';
-import 'package:localsend_isolates/src/task/server/storage/platform_publication_limiter.dart';
+import 'package:localsend_isolates/src/task/server/storage/receive_work_limiter.dart';
 import 'package:logging/logging.dart';
 
 final _logger = Logger('ServerGenerationOwner');
@@ -23,14 +23,14 @@ class ServerWorkerGeneration {
 class ServerGenerationOwner {
   ServerGenerationOwner({
     HttpServerService Function()? createServer,
-    PlatformPublicationLimiter? platformLimiter,
+    ReceiveWorkLimiter? workLimiter,
     this.retirementTimeout = const Duration(seconds: 5),
     this.publish = publishVerifiedFile,
   }) : _createServer = createServer ?? HttpServerService.new,
-       _platformLimiter = platformLimiter ?? PlatformPublicationLimiter();
+       _workLimiter = workLimiter ?? ReceiveWorkLimiter.shared;
 
   final HttpServerService Function() _createServer;
-  final PlatformPublicationLimiter _platformLimiter;
+  final ReceiveWorkLimiter _workLimiter;
   final Duration retirementTimeout;
   final VerifiedFilePublisher publish;
   Future<void> _tail = Future.value();
@@ -48,7 +48,7 @@ class ServerGenerationOwner {
     final server = _createServer();
     final generation = ServerWorkerGeneration(
       server,
-      ReceiveSessionCoordinator(server, platformLimiter: _platformLimiter, retirementTimeout: retirementTimeout, publish: publish),
+      ReceiveSessionCoordinator(server, workLimiter: _workLimiter, retirementTimeout: retirementTimeout, publish: publish),
     );
     _active = generation;
     try {

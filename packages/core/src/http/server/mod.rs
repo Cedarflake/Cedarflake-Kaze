@@ -20,7 +20,7 @@ use common::response::BoxedBody;
 use connection_limit::{ConnectionLimiter, LimitReached, MAX_CONNECTIONS, MAX_CONNECTIONS_PER_IP};
 use hyper::body::Incoming;
 use hyper::{Method, Request, Response, StatusCode};
-use hyper_util::rt::TokioIo;
+use hyper_util::rt::{TokioIo, TokioTimer};
 use lru::LruCache;
 use rustls::pki_types::pem::PemObject;
 use rustls::pki_types::{CertificateDer, PrivateKeyDer};
@@ -28,7 +28,7 @@ use std::fmt::Debug;
 use std::net::{IpAddr, Ipv4Addr, Ipv6Addr, SocketAddr};
 use std::num::NonZeroUsize;
 use std::ops::Deref;
-use std::sync::Arc;
+use std::sync::{Arc, LazyLock};
 use std::time::Duration;
 use tokio::io::{AsyncRead, AsyncWrite};
 use tokio::sync::{mpsc, oneshot, Mutex};
@@ -92,6 +92,11 @@ pub(crate) struct V2State {
     pub(crate) pin_attempts: Mutex<LruCache<IpAddr, u32>>,
 }
 
+// A retiring listener may overlap a replacement on another port.
+static CONNECTIONS: LazyLock<Arc<ConnectionLimiter>> =
+    LazyLock::new(|| ConnectionLimiter::new(MAX_CONNECTIONS, MAX_CONNECTIONS_PER_IP));
+const REQUEST_START_TIMEOUT: Duration = Duration::from_secs(30);
+
 #[derive(Clone)]
 pub struct AppState {
     /// Information about server's device.
@@ -111,9 +116,6 @@ pub struct AppState {
 
     /// State of the v2 protocol endpoints. `None` disables the v2 routes.
     v2: Option<Arc<V2State>>,
-
-    /// Limits the connections being served, shared by the IPv4 and IPv6 listeners.
-    connection_limiter: Arc<ConnectionLimiter>,
 }
 
 impl AppState {
@@ -154,7 +156,6 @@ impl AppState {
                 NonZeroUsize::new(200).unwrap(),
             ))),
             v2,
-            connection_limiter: ConnectionLimiter::new(MAX_CONNECTIONS, MAX_CONNECTIONS_PER_IP),
         }
     }
 }
@@ -476,7 +477,7 @@ async fn start_server_with_listener(
         };
 
         // Dropping the stream closes the connection.
-        let permit = match app_state.connection_limiter.try_acquire(remote_addr.ip()) {
+        let permit = match CONNECTIONS.try_acquire(remote_addr.ip()) {
             Ok(permit) => permit,
             Err(LimitReached::Total) => {
                 if !at_connection_limit {
@@ -521,9 +522,11 @@ async fn serve_connection(
 ) {
     let res = match tls_acceptor {
         Some(tls_acceptor) => {
-            let tls_stream = match tls_acceptor.accept(tcp_stream).await {
-                Ok(tls_stream) => tls_stream,
-                Err(err) => {
+            let handshake = tls_acceptor.accept(tcp_stream);
+            let tls_stream = match tokio::time::timeout(REQUEST_START_TIMEOUT, handshake).await {
+                Err(_) => return,
+                Ok(Ok(tls_stream)) => tls_stream,
+                Ok(Err(err)) => {
                     tracing::warn!("TLS handshake error: {err:#}");
                     return;
                 }
@@ -572,6 +575,8 @@ where
     I: AsyncRead + AsyncWrite + Unpin + Send + 'static,
 {
     hyper::server::conn::http1::Builder::new()
+        .timer(TokioTimer::new())
+        .header_read_timeout(REQUEST_START_TIMEOUT)
         .serve_connection(
             TokioIo::new(io),
             hyper::service::service_fn(move |mut req: Request<Incoming>| {

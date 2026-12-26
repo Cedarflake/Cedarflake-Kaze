@@ -10,8 +10,7 @@ import 'package:localsend_isolates/src/task/server/http_server.dart';
 import 'package:localsend_isolates/src/task/server/storage/file_publisher.dart';
 import 'package:localsend_isolates/src/task/server/storage/file_save_queue.dart';
 import 'package:localsend_isolates/src/task/server/storage/file_save_target.dart';
-import 'package:localsend_isolates/src/task/server/storage/platform_publication_limiter.dart';
-import 'package:localsend_isolates/util/content_uri_helper.dart';
+import 'package:localsend_isolates/src/task/server/storage/receive_work_limiter.dart';
 import 'package:localsend_isolates/util/rust.dart';
 import 'package:logging/logging.dart';
 
@@ -45,10 +44,10 @@ class _ReceiveSession {
 class ReceiveSessionCoordinator {
   ReceiveSessionCoordinator(
     this._server, {
-    PlatformPublicationLimiter? platformLimiter,
+    ReceiveWorkLimiter? workLimiter,
     this.retirementTimeout = const Duration(seconds: 5),
     this.publish = publishVerifiedFile,
-  }) : _platformLimiter = platformLimiter ?? PlatformPublicationLimiter();
+  }) : _workLimiter = workLimiter ?? ReceiveWorkLimiter.shared;
 
   final HttpServerService _server;
   final Duration retirementTimeout;
@@ -58,9 +57,7 @@ class ReceiveSessionCoordinator {
   final Set<Future<void>> _retirements = {};
   bool _stopping = false;
 
-  // Keep permits on this isolate, not per session; abandoned platform calls
-  // cannot accumulate across repeated publication timeouts/replacements.
-  final PlatformPublicationLimiter _platformLimiter;
+  final ReceiveWorkLimiter _workLimiter;
   final _runningJobs = <Future<void>>{};
 
   Future<bool> _waitForRetirements([Duration? timeout]) async {
@@ -277,13 +274,10 @@ class ReceiveSessionCoordinator {
     _logger.info('Saving ${dartFile.fileName}');
 
     final queue = session.uploads[fileId]!;
-    final requiresPlatformPublication = shouldSaveToGallery || ContentUriHelper.isDownloadsCollection(config.destinationDirectory);
-    final platformLease = requiresPlatformPublication ? _platformLimiter.tryAcquire() : null;
-    if (requiresPlatformPublication && platformLease == null) {
-      // All permits are bound by in-flight or unresolved platform operations.
-      // Reject before creating or writing another target. A failed checksum
-      // retry may own an incomplete target from its preceding attempt.
-      final error = StateError('Too many unresolved platform publications; no new file received');
+    final requiresPlatformPublication = shouldSaveToGallery || config.destinationDirectory.startsWith('content://');
+    try {
+      queue.reserveWork(_workLimiter, platform: requiresPlatformPublication);
+    } on StateError catch (error) {
       try {
         await _server.failFileUpload(sessionId: sessionId, fileId: fileId, attemptId: attemptId);
       } catch (e) {
@@ -420,7 +414,7 @@ class ReceiveSessionCoordinator {
         }
       }
     } finally {
-      platformLease?.release();
+      queue.releaseCompletedWork();
     }
   }
 }

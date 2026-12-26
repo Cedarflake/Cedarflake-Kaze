@@ -34,6 +34,7 @@ use tokio::sync::oneshot;
 impl From<ReceiveSessionError> for AppError {
     fn from(error: ReceiveSessionError) -> Self {
         match error {
+            ReceiveSessionError::Overloaded => AppError::Status(StatusCode::SERVICE_UNAVAILABLE),
             ReceiveSessionError::Conflict => AppError::Message(
                 StatusCode::CONFLICT,
                 "Blocked by another session".to_string(),
@@ -163,10 +164,17 @@ pub(crate) async fn prepare_upload(
     )
     .await?;
 
-    let mut payload = req
-        .into_body()
-        .collect_to_json::<PrepareUploadRequestDtoV2>(PREPARE_UPLOAD_BODY_LIMIT)
-        .await?;
+    // Parsing a large batch may temporarily hold both raw and decoded JSON.
+    // Limit this phase separately from the human decision and file uploads.
+    static PREPARE_READS: tokio::sync::Semaphore = tokio::sync::Semaphore::const_new(4);
+    let mut payload = {
+        let _read = PREPARE_READS
+            .try_acquire()
+            .map_err(|_| AppError::Status(StatusCode::SERVICE_UNAVAILABLE))?;
+        req.into_body()
+            .collect_to_json::<PrepareUploadRequestDtoV2>(PREPARE_UPLOAD_BODY_LIMIT)
+            .await?
+    };
 
     if payload.files.is_empty() {
         return Err(AppError::BadRequest("No files provided".to_string()));
@@ -447,11 +455,14 @@ pub(crate) async fn upload(
     let validated = common::save::save_req_to_target(
         req,
         target,
-        file_size,
-        expected_sha256.as_deref(),
-        timestamps,
+        common::save::SaveOptions {
+            file_size,
+            expected_sha256: expected_sha256.as_deref(),
+            timestamps,
+            idle: v2.receive_timeouts.upload_idle,
+            work: upload_guard.work.clone(),
+        },
         &cancel,
-        v2.receive_timeouts.upload_idle,
     )
     .await;
 

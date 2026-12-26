@@ -5,6 +5,7 @@ use hyper::Request;
 use hyper::body::Incoming;
 use std::future::Future;
 use std::path::PathBuf;
+use std::sync::Arc;
 use tokio::sync::{mpsc, oneshot};
 use tokio_util::sync::CancellationToken;
 
@@ -142,17 +143,29 @@ impl ValidatedSave {
     }
 }
 
+pub(crate) struct SaveOptions<'a> {
+    pub file_size: u64,
+    pub expected_sha256: Option<&'a str>,
+    pub timestamps: FileTimestamps,
+    pub idle: std::time::Duration,
+    pub work: Arc<tokio::sync::SemaphorePermit<'static>>,
+}
+
 /// Forwards the body of `req` to `target` without granting publication.
 pub(crate) async fn save_req_to_target(
     req: Request<Incoming>,
     target: FileUploadTarget,
-    file_size: u64,
-    expected_sha256: Option<&str>,
-    timestamps: FileTimestamps,
+    options: SaveOptions<'_>,
     cancel: &CancellationToken,
-    idle: std::time::Duration,
 ) -> ValidatedSave {
     use sha2::{Digest, Sha256};
+    let SaveOptions {
+        file_size,
+        expected_sha256,
+        timestamps,
+        idle,
+        work,
+    } = options;
 
     // Resolve the target into a chunk sender and a result receiver.
     // Path/Fd writers own the application result channel until the writer has
@@ -180,6 +193,7 @@ pub(crate) async fn save_req_to_target(
                 timestamps,
                 result_tx,
                 publication_rx.is_some(),
+                work,
             );
             (binary_tx, result_rx, Some(outcome_tx), publication_rx)
         }
@@ -202,6 +216,7 @@ pub(crate) async fn save_req_to_target(
                 timestamps,
                 result_tx,
                 false,
+                work,
             );
             (binary_tx, result_rx, Some(outcome_tx), publication_rx)
         }
@@ -346,6 +361,7 @@ fn spawn_file_writer(
     timestamps: FileTimestamps,
     app_result_tx: oneshot::Sender<Result<(), String>>,
     require_durable_path: bool,
+    work: Arc<tokio::sync::SemaphorePermit<'static>>,
 ) -> (
     mpsc::Sender<Bytes>,
     oneshot::Receiver<Result<(), String>>,
@@ -353,6 +369,7 @@ fn spawn_file_writer(
 ) {
     spawn_writer_task(
         move |mut binary_rx| async move {
+            let _work = work;
             let result = write_file_from_receiver(
                 open,
                 expected_size,
@@ -768,6 +785,7 @@ mod writer_tests {
         let (opening_tx, opening_rx) = oneshot::channel::<()>();
         let (gate_tx, gate_rx) = oneshot::channel::<()>();
         let (app_tx, mut app_rx) = oneshot::channel::<Result<(), String>>();
+        static WORK: tokio::sync::Semaphore = tokio::sync::Semaphore::const_new(1);
         let (binary, writer_result, validation) = spawn_file_writer(
             async move {
                 let _ = opening_tx.send(());
@@ -781,8 +799,10 @@ mod writer_tests {
             FileTimestamps::default(),
             app_tx,
             false,
+            Arc::new(WORK.try_acquire().unwrap()),
         );
         opening_rx.await.unwrap();
+        assert_eq!(WORK.available_permits(), 0);
         // Equivalent to the service future being dropped by Hyper.
         drop(binary);
         drop(writer_result);
@@ -792,12 +812,14 @@ mod writer_tests {
                 .await
                 .is_err()
         );
+        assert!(WORK.try_acquire().is_err());
         gate_tx.send(()).unwrap();
         let outcome = tokio::time::timeout(Duration::from_secs(5), app_rx)
             .await
             .unwrap()
             .unwrap();
         assert_eq!(outcome, Err("Upload aborted".to_string()));
+        assert_eq!(WORK.available_permits(), 1);
         // Once signalled, the target can be cleaned without a late writer
         // reopening it. The gate prevents timing-dependent false passes.
         tokio::fs::remove_file(&path).await.unwrap();

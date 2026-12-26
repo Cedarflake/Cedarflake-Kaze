@@ -10,7 +10,7 @@ import 'package:localsend_isolates/src/isolate/child/server/server_generation_ow
 import 'package:localsend_isolates/src/isolate/dto/http_server_contract.dart';
 import 'package:localsend_isolates/src/task/server/http_server.dart';
 import 'package:localsend_isolates/src/task/server/storage/file_publisher.dart';
-import 'package:localsend_isolates/src/task/server/storage/platform_publication_limiter.dart';
+import 'package:localsend_isolates/src/task/server/storage/receive_work_limiter.dart';
 import 'package:localsend_isolates/util/file_hash.dart';
 import 'package:localsend_isolates/util/rust_init.dart';
 import 'package:path/path.dart' as p;
@@ -213,6 +213,7 @@ void main() {
     });
     final servers = [_Server(), _Server()];
     var created = 0;
+    final limiter = ReceiveWorkLimiter(maxInFlight: 2);
     final grantedA = Completer<void>();
     final releaseA = Completer<void>();
     addTearDown(() {
@@ -220,6 +221,7 @@ void main() {
     });
     final owner = ServerGenerationOwner(
       createServer: () => servers[created++],
+      workLimiter: limiter,
       publish:
           ({
             required target,
@@ -274,9 +276,14 @@ void main() {
     expect((await bResult.future.timeout(const Duration(seconds: 2))).receipt?.localBatchId, 'batch-b');
     expect(aEnded, isFalse);
     expect(aResult.isCompleted, isFalse);
+    await Future<void>.delayed(Duration.zero);
+    final spare = limiter.acquire(platform: false);
+    expect(() => limiter.acquire(platform: false), throwsStateError);
     releaseA.complete();
     expect((await aResult.future.timeout(const Duration(seconds: 2))).receipt?.localBatchId, 'batch-a');
     await aDrain.timeout(const Duration(seconds: 2));
+    limiter.acquire(platform: false).release();
+    spare.release();
     expect(servers[0].acknowledged, [('a', 'same-file', 'attempt-a', null)]);
     expect(servers[1].acknowledged, [('b', 'same-file', 'attempt-b', null)]);
     expect(File(p.join(directory.path, 'a.bin')).readAsBytesSync(), [42]);
@@ -364,12 +371,12 @@ void main() {
     await b.receive.endEventStream();
   }, skip: !hasLibrary);
   test('retired platform permit still limits next generation before another target is created', () async {
-    final limiter = PlatformPublicationLimiter(maxInFlight: 1);
-    final lease = limiter.tryAcquire()!;
+    final limiter = ReceiveWorkLimiter(maxPlatform: 1);
+    final lease = limiter.acquire(platform: true);
     addTearDown(lease.release);
     final servers = [_Server(), _Server()];
     var created = 0;
-    final owner = ServerGenerationOwner(createServer: () => servers[created++], platformLimiter: limiter);
+    final owner = ServerGenerationOwner(createServer: () => servers[created++], workLimiter: limiter);
     final a = await owner.start(_open);
     await owner.stop();
     await a.receive.endEventStream();
