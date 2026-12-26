@@ -226,16 +226,8 @@ pub enum ServerEventV2 {
         /// otherwise. Without one, `info` is self-reported.
         info: RegisterDtoV2,
 
-        /// The fingerprint identifying the sender. Use this instead of
-        /// `info.fingerprint`, which is self-reported.
-        ///
-        /// On TLS, the SHA-256 fingerprint (uppercase hex) of the sender's
-        /// client certificate verified during the mTLS handshake, so it cannot
-        /// be spoofed. Without TLS, the self-reported `info.fingerprint`.
-        ///
-        /// `None` when the sender presented no client certificate on TLS (e.g. a
-        /// browser while the web pages are served): the sender is anonymous and
-        /// must not be treated as a known device.
+        /// Identity from the verified client certificate. Plain HTTP and
+        /// anonymous TLS have no identity, regardless of the body claim.
         sender_fingerprint: Option<String>,
 
         /// The offered files, mapped by file ID.

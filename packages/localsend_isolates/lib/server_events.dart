@@ -78,16 +78,7 @@ class HttpServerPrepareUploadEvent extends HttpServerEvent {
   final String ip;
   final Device info;
 
-  /// The fingerprint identifying the sender. Use this instead of
-  /// [Device.fingerprint], which is self-reported.
-  ///
-  /// On TLS, the fingerprint of the sender's client certificate verified during
-  /// the mTLS handshake, so it cannot be spoofed. Without TLS (encryption off),
-  /// the self-reported [Device.fingerprint].
-  ///
-  /// `null` when the sender presented no client certificate on TLS (e.g. a
-  /// browser on the receive-via-link page): the sender is anonymous and must
-  /// not be treated as a known device.
+  /// Verified client certificate identity. Absent on plain HTTP or anonymous TLS.
   final String? senderFingerprint;
 
   final Map<String, FileDto> files;

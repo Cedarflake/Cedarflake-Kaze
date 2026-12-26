@@ -201,10 +201,10 @@ listener failures.
 
 [Peer registration](../../app/lib/service/network/peer_registration.dart) selects
 first-use or pinned identity checks. The [client adapter](../../app/lib/service/transport/native_peer_transport.dart)
-validates HTTPS peers against their certificate. For TLS, `senderFingerprint`
-comes from the client certificate. Anonymous web clients have no verified identity
-and cannot match favorites. HTTP fingerprints are self-reported. Remote
-cancellation requires a matching peer and session.
+validates HTTPS peers against their certificate. Only a verified client
+certificate supplies `senderFingerprint`. Plain HTTP and anonymous TLS requests
+cannot inherit a favorite's automatic acceptance, nickname or one-shot destination.
+Remote cancellation requires a matching peer and session.
 
 ### File transfer
 

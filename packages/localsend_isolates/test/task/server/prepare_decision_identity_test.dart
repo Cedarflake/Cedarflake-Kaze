@@ -101,6 +101,8 @@ void main() {
 
     final a = prepare('a');
     final aEvent = await next<RsServerEvent_PrepareUpload>();
+    expect(aEvent.info.fingerprint, 'a');
+    expect(aEvent.senderFingerprint, isNull, reason: 'An HTTP claim must not confer favorite or next-folder privileges.');
     final cancelRequest = await client.postUrl(url('cancel'));
     final cancelResponse = await cancelRequest.close();
     expect(cancelResponse.statusCode, 200);

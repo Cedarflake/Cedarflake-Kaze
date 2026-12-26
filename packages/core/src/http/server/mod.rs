@@ -679,20 +679,9 @@ pub struct RequestClientInfo {
 }
 
 impl RequestClientInfo {
-    /// The fingerprint identifying the client, given the one it `claimed`:
-    /// - TLS with a client certificate: the SHA-256 fingerprint (uppercase hex)
-    ///   of that certificate, verified during the mTLS handshake.
-    /// - Plain HTTP: the claimed fingerprint, as there is nothing to verify it
-    ///   against (encryption is turned off).
-    /// - TLS without a client certificate (e.g. a browser while the web pages
-    ///   are served): `None`, the client is anonymous. Its claimed fingerprint
-    ///   must not be trusted, otherwise it could impersonate any device.
-    fn sender_fingerprint(&self, claimed: &str) -> Option<String> {
-        match (&self.cert, self.tls) {
-            (Some(cert), _) => Some(fingerprint_from_cert_der(cert)),
-            (None, false) => Some(claimed.to_string()),
-            (None, true) => None,
-        }
+    /// Only the live client's TLS certificate can authorize remembered trust.
+    fn verified_fingerprint(&self) -> Option<String> {
+        self.cert.as_deref().map(fingerprint_from_cert_der)
     }
 
     fn extract_public_key(&self) -> Option<String> {

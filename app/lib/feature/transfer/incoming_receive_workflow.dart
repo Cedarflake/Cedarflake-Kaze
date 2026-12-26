@@ -157,10 +157,8 @@ class IncomingReceiveWorkflow {
     final settings = _deps.settings();
     final files = event.files;
 
-    // Never use the self-reported fingerprint in the JSON payload: the server provides
-    // the one proven by the sender's mTLS certificate (or, with encryption disabled, the
-    // self-reported one). It is null for an anonymous sender (e.g. a browser on the
-    // receive-via-link page), which must never be treated as a favorite.
+    // Anonymous requests can be accepted manually, but never inherit a
+    // nickname, one-shot folder or automatic acceptance from a body claim.
     final senderFingerprint = event.senderFingerprint;
     final String? nextFolder;
     final String destinationDir;

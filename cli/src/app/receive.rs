@@ -649,11 +649,7 @@ impl App {
                     return;
                 }
 
-                // While a web page is served, the server runs without TLS (see
-                // `restart_server`), so the fingerprint is only self-reported
-                // and any sender could claim to be a paired device. Otherwise
-                // it is proven by the client certificate, and core rejects a
-                // request whose `info` claims another one.
+                // Pairing requires a verified client certificate outside a web session.
                 let verified = self.web.is_none() && sender_fingerprint.is_some();
 
                 // The sender is clearly reachable; make sure it has a slot.

@@ -47,12 +47,7 @@ pub enum RsServerEvent {
         session_id: String,
         ip: String,
         info: RegisterDtoV2,
-        /// The fingerprint identifying the sender. Use this instead of
-        /// `info.fingerprint`, which is self-reported.
-        /// On TLS, the fingerprint of the verified client certificate, so it
-        /// cannot be spoofed. Without TLS, the self-reported `info.fingerprint`.
-        /// `None` when the sender presented no client certificate on TLS (e.g. a
-        /// browser on the receive-via-link page): the sender is anonymous.
+        /// Verified client certificate identity. Absent on plain HTTP or anonymous TLS.
         sender_fingerprint: Option<String>,
         files: HashMap<String, FileDto>,
     },

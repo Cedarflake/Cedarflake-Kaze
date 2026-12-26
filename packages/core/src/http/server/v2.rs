@@ -21,7 +21,7 @@ use crate::http::server::common::query::parse_query;
 use crate::http::server::common::response::{empty_body, BoxedBody, JsonResponse};
 use crate::http::server::common::save::{FileTimestamps, FileUploadTarget, SaveResult};
 use crate::http::server::{common, AppState, RequestClientInfo, V2State};
-use crate::model::discovery::PROTOCOL_VERSION_V2;
+use crate::model::discovery::{PROTOCOL_VERSION_V2, ProtocolType};
 use crate::model::transfer::complete_inline_message;
 use crate::util::filename;
 use hyper::body::Incoming;
@@ -74,9 +74,10 @@ pub(crate) async fn register(
 
     // On TLS, only trust registrations whose claimed fingerprint is proven
     // by the client certificate of the mTLS handshake.
-    let fingerprint_valid = match client_info.sender_fingerprint(&payload.fingerprint) {
+    let fingerprint_valid = match client_info.verified_fingerprint() {
         Some(fingerprint) => payload.fingerprint.eq_ignore_ascii_case(&fingerprint),
-        None => false,
+        // A plaintext registration can advertise an unverified HTTP channel only.
+        None => !client_info.tls && payload.protocol == ProtocolType::Http,
     };
 
     if let Some(v2) = &state.v2 {
@@ -202,7 +203,7 @@ pub(crate) async fn prepare_upload(
     // fingerprint of that certificate, so that `info` cannot pass itself off
     // as another device. Plain HTTP and anonymous senders have nothing to
     // check the claim against.
-    let sender_fingerprint = client_info.sender_fingerprint(&payload.info.fingerprint);
+    let sender_fingerprint = client_info.verified_fingerprint();
     if sender_fingerprint
         .as_deref()
         .is_some_and(|fingerprint| !payload.info.fingerprint.eq_ignore_ascii_case(fingerprint))
