@@ -3320,6 +3320,7 @@ dependencies = [
  "anyhow",
  "bytes",
  "flutter_rust_bridge",
+ "libc",
  "localsend",
  "ring",
  "tokio",

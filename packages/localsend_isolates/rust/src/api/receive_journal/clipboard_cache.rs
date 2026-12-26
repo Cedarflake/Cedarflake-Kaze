@@ -584,7 +584,19 @@ mod windows_clipboard {
 mod unix {
     use super::*;
     use std::fs::File;
+    use std::os::fd::AsRawFd;
     use std::os::unix::fs::MetadataExt;
+
+    // Rust 1.97's File::try_lock returns Unsupported on Android. Keep the
+    // same nonblocking advisory lock for publication and expiry on Unix.
+    pub(super) fn try_lock(file: &File, mode: libc::c_int) -> std::io::Result<()> {
+        // SAFETY: the borrowed File owns the descriptor for the entire call.
+        if unsafe { libc::flock(file.as_raw_fd(), mode | libc::LOCK_NB) } == 0 {
+            Ok(())
+        } else {
+            Err(std::io::Error::last_os_error())
+        }
+    }
 
     pub(super) fn physical_directory(path: &Path) -> Result<PathBuf> {
         ensure!(
@@ -620,7 +632,7 @@ mod unix {
         ensure!(fs::canonicalize(path)? == path, "Aliased clipboard object");
         let file = File::open(path)?;
         if delete && !dir {
-            file.try_lock()?;
+            try_lock(&file, libc::LOCK_EX)?;
         }
         let meta = file.metadata()?;
         ensure!(
@@ -834,7 +846,7 @@ mod tests {
         let original = dir.join(names[0]);
         let held = fs::File::open(&original)?;
         #[cfg(unix)]
-        held.try_lock_shared()?;
+        unix::try_lock(&held, libc::LOCK_SH)?;
         fs::rename(dir.join(names[2]), parent.join("moved"))?;
         fs::write(dir.join(names[2]), b"new data")?;
         fs::write(dir.join(names[3]), b"edited")?;
