@@ -1,8 +1,9 @@
 import 'dart:convert';
 
+import 'package:collection/collection.dart';
 import 'package:localsend_app/model/changelog.dart';
 
-final _heading = RegExp(r'^(\S+)(?: \((.+)\))?');
+final _heading = RegExp(r'^(?:# Cedarflake Kaze |## )(\d+(?:\.\d+)+(?:-[\w.-]+)?(?:\+[\w.-]+)?)(?: \(([^)]+)\))?\s*$', multiLine: true);
 final _entry = RegExp(r'^(\w+)(?:\((.+?)\))?(!)?: (.+)$');
 
 const _categories = {
@@ -14,16 +15,20 @@ const _categories = {
 };
 
 List<ChangelogRelease> parseChangelog(String markdown) {
+  final headings = _heading.allMatches(markdown).toList();
   return [
-    for (final section in markdown.split(RegExp(r'^## ', multiLine: true)).skip(1)) _parseRelease(const LineSplitter().convert(section.trim())),
+    for (final (index, heading) in headings.indexed)
+      _parseRelease(
+        heading,
+        const LineSplitter().convert(markdown.substring(heading.end, headings.elementAtOrNull(index + 1)?.start).trim()),
+      ),
   ];
 }
 
-ChangelogRelease _parseRelease(List<String> lines) {
-  final heading = _heading.firstMatch(lines.first)!;
+ChangelogRelease _parseRelease(Match heading, List<String> lines) {
   final notes = <String>[];
   final entries = <String>[];
-  for (final line in lines.skip(1).where((line) => line.isNotEmpty)) {
+  for (final line in lines.where((line) => line.isNotEmpty)) {
     if (line.startsWith('- ')) {
       entries.add(line.substring(2));
     } else if (line.startsWith(' ') && entries.isNotEmpty) {
@@ -61,15 +66,25 @@ ChangelogEntry _parseEntry(String entry) {
   );
 }
 
-/// Whether [version] is a later release than [other], for dotted numeric versions such as `1.19.0`.
+/// The platform can omit Kaze's preview suffix. Only the leading bundled
+/// Kaze entry may supply it, never a past release with the same base version.
+ChangelogRelease? installedRelease(String version, String markdown) {
+  final installed = version.split('+').first;
+  final releases = parseChangelog(markdown);
+  final exact = releases.firstWhereOrNull((release) => release.version.split('+').first == installed);
+  if (exact != null) return exact;
+  final latest = releases.firstOrNull;
+  if (latest == null || installed.contains('-') || !markdown.trimLeft().startsWith('# Cedarflake Kaze ')) return null;
+  return latest.version.startsWith('$installed-') ? latest : null;
+}
+
+/// Compare the app's dotted releases and numbered preview tags. A build
+/// number by itself never announces a new release.
 bool isNewerVersion(String version, String other) {
-  final [a, b] = [
-    for (final v in [version, other]) v.split('.').map((part) => int.tryParse(part) ?? 0).toList(),
-  ];
-  for (var i = 0; i < a.length && i < b.length; i++) {
-    if (a[i] != b[i]) {
-      return a[i] > b[i];
-    }
-  }
-  return a.length > b.length;
+  final a = version.split('+').first.split('-');
+  final b = other.split('+').first.split('-');
+  final base = compareNatural(a.first, b.first);
+  if (base != 0) return base > 0;
+  if (a.length == 1 || b.length == 1) return a.length < b.length;
+  return compareNatural(a.skip(1).join('-'), b.skip(1).join('-')) > 0;
 }

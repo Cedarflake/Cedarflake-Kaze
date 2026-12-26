@@ -24,6 +24,7 @@ import 'package:localsend_app/util/ui/transfer_prompt_routes.dart';
 import 'package:localsend_app/widget/custom_checkbox.dart';
 import 'package:localsend_app/widget/dialogs/file_name_input_dialog.dart';
 import 'package:localsend_app/widget/dialogs/quick_actions_dialog.dart';
+import 'package:localsend_app/widget/list_tile/device_list_tile.dart';
 import 'package:localsend_isolates/model/device.dart';
 import 'package:localsend_isolates/model/dto/file_dto.dart';
 import 'package:localsend_isolates/model/file_type.dart';
@@ -1236,14 +1237,30 @@ void main() {
     expect(tester.getCenter(edit).dx, closeTo(tester.getCenter(batch).dx, .5));
     await tester.tap(edit);
     await tester.pumpAndSettle();
+    expect(find.byType(BottomSheet), findsOneWidget);
+    expect(find.byType(AlertDialog), findsNothing);
+    await tester.enterText(find.byType(TextFormField), '');
+    await tester.testTextInput.receiveAction(TextInputAction.done);
+    await tester.pumpAndSettle();
+    expect(find.text(t.sanitization.empty), findsOneWidget);
+    expect(tester.widget<EditableText>(find.byType(EditableText)).focusNode.hasFocus, isTrue);
+    expect(tester.widget<FilledButton>(find.widgetWithText(FilledButton, t.general.confirm)).onPressed, isNull);
+    expect(selection.state, {_file.id: _file.fileName});
     await tester.enterText(find.byType(TextFormField), 'receipt');
+    await tester.pumpAndSettle();
+    expect(find.text(t.sanitization.empty), findsNothing);
     await tester.tap(find.text(t.general.confirm));
     await tester.pumpAndSettle();
     expect(selection.state, {_file.id: 'receipt.txt'});
 
     await tester.tap(batch);
     await tester.pumpAndSettle();
+    expect(find.byType(BottomSheet), findsOneWidget);
+    expect(find.byType(AlertDialog), findsNothing);
+    expect(find.textContaining('1.txt'), findsOneWidget);
     await tester.enterText(find.byType(TextFormField), 'project-');
+    await tester.pumpAndSettle();
+    expect(find.textContaining('project-1.txt'), findsOneWidget);
     await tester.tap(find.text(t.dialogs.quickActions.random));
     await tester.pumpAndSettle();
     await tester.tap(find.text(t.dialogs.quickActions.counter));
@@ -1385,7 +1402,7 @@ void main() {
         restoreFolder: desktop ? () => restoring.future : null,
         theme: getTheme(ColorMode.localsend, Colors.blue, desktop ? Brightness.dark : Brightness.light, null, isTv: false),
       );
-      final avatar = find.byType(CircleAvatar);
+      final avatar = find.byType(DeviceAvatar);
       final fileIcon = find.descendant(of: find.byType(CheckboxListTile), matching: find.byType(Icon));
       final summary = find.textContaining(t.sendTab.mobile.selected(n: 1));
       final verify = find.byTooltip(t.verifyPage.title);
@@ -1505,6 +1522,39 @@ void main() {
       expect(checkbox, findsNothing);
     });
 
+    testWidgets('copy failure stays beside the selectable message and the same request can retry (desktop=$desktop)', (tester) async {
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = desktop ? const Size(1180, 800) : const Size(360, 640);
+      addTearDown(tester.view.reset);
+      const content = 'A line of text\nwith two lines';
+      var attempts = 0;
+      tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(SystemChannels.platform, (call) async {
+        if (call.method == 'Clipboard.setData' && attempts++ == 0) {
+          throw PlatformException(code: 'fixture_clipboard_denied');
+        }
+        return null;
+      });
+      await openRequest(tester, desktop: desktop, message: content);
+      final panel = find.byType(desktop ? Dialog : BottomSheet);
+      final copy = find.text(t.general.copy);
+      final source = find.text(_sender.alias);
+      expect(tester.getBottomLeft(find.byType(SelectableText)).dy, lessThan(tester.getTopLeft(source).dy));
+      if (desktop) expect(tester.getTopRight(source).dx, lessThan(tester.getTopLeft(copy).dx));
+      await tester.tap(copy);
+      await tester.pumpAndSettle();
+      expect(find.descendant(of: panel, matching: find.text(t.failures.copy)), findsOneWidget);
+      expect(find.textContaining('fixture_clipboard_denied'), findsNothing);
+      expect(find.byType(SnackBar), findsNothing);
+      expect(accepted, 0);
+      expect(declined, 0);
+      await tester.tap(copy);
+      await tester.pumpAndSettle();
+      expect(attempts, 2);
+      expect(accepted, 1);
+      expect(declined, 0);
+      expect(panel, findsNothing);
+    });
+
     testWidgets('a link opens only on request and can be copied from the ${desktop ? 'dialog' : 'sheet'}', (tester) async {
       for (final content in ['example-app:document', 'file:///sample.txt', 'https://name@example.org/']) {
         await openRequest(tester, desktop: desktop, message: content);
@@ -1566,6 +1616,45 @@ void main() {
     expect(find.text('open'), findsOneWidget);
     expect(accepted, 0);
     expect(declined, 1);
+  });
+
+  testWidgets('a long phone message keeps the sender and actions visible while reading', (tester) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(360, 720);
+    addTearDown(tester.view.reset);
+    await openRequest(tester, message: List.filled(48, 'Please review the highlighted changes.').join('\n'));
+    final source = find.text(_sender.alias);
+    final action = find.text(t.general.copy);
+    final viewport = find.ancestor(of: find.byType(SelectableText), matching: find.byType(SingleChildScrollView)).first;
+    expect(source.hitTestable(), findsOneWidget);
+    expect(action.hitTestable(), findsOneWidget);
+    final before = tester.getRect(source);
+    final top = tester.getTopLeft(find.byType(SelectableText)).dy;
+    await tester.drag(viewport, const Offset(0, -220));
+    await tester.pumpAndSettle();
+    expect(tester.getTopLeft(find.byType(SelectableText)).dy, lessThan(top));
+    expect(tester.getRect(source), before);
+    expect(action.hitTestable(), findsOneWidget);
+    await tester.tap(find.text(t.general.close));
+    await tester.pumpAndSettle();
+    expect(declined, 0);
+  });
+
+  testWidgets('a large type link at 320 wide leaves a readable line and reachable actions', (tester) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(320, 480);
+    tester.platformDispatcher.textScaleFactorTestValue = 2;
+    addTearDown(tester.view.reset);
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    await openRequest(tester, message: 'https://example.org/project/weekly-summary');
+    final link = find.byType(SelectableText);
+    final viewport = find.ancestor(of: link, matching: find.byType(SingleChildScrollView)).first;
+    expect(tester.getRect(link).intersect(tester.getRect(viewport)).height, greaterThan(30));
+    expect(find.text(t.general.open).hitTestable(), findsOneWidget);
+    expect(find.text(t.general.copy).hitTestable(), findsOneWidget);
+    await tester.tap(find.text(t.general.close));
+    await tester.pumpAndSettle();
+    expect(declined, 0);
   });
 
   testWidgets('a short receive sheet pairs files with the sender and preserves the selection on rotation', (tester) async {

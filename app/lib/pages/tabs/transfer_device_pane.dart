@@ -1,14 +1,12 @@
 import 'package:localsend_app/gen/strings.g.dart';
 import 'package:localsend_app/pages/tabs/send_tab_vm.dart';
 import 'package:localsend_app/pages/troubleshoot_page.dart';
-import 'package:localsend_app/provider/workspace_provider.dart';
 import 'package:localsend_app/util/favorites.dart';
-import 'package:localsend_app/widget/loading_content.dart';
+import 'package:localsend_app/widget/nearby_devices_empty.dart';
 import 'package:localsend_app/widget/transfer_controls.dart';
 import 'package:localsend_isolates/model/device.dart';
 import 'package:material_symbols_icons/symbols.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:refena_flutter/refena_flutter.dart';
 import 'package:routerino/routerino.dart';
 
 class TransferDevicePane extends StatelessWidget {
@@ -35,14 +33,66 @@ class TransferDevicePane extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final list = ListView(
-      primary: onRefresh == null ? null : false,
+    final theme = Theme.of(context);
+    final favorites = <Device>[];
+    final others = <Device>[];
+    for (final device in devices ?? vm.nearbyDevices) {
+      (vm.favoriteDevices.containsDevice(device) ? favorites : others).add(device);
+    }
+    Widget rows(List<Device> group) => SliverList.builder(
+      itemCount: group.length,
+      itemBuilder: (context, index) => KeyedSubtree(
+        key: ValueKey(group[index].fingerprint),
+        child: deviceTile(group[index]),
+      ),
+    );
+    final list = CustomScrollView(
+      primary: false,
       physics: onRefresh == null ? null : const AlwaysScrollableScrollPhysics(),
-      padding: const EdgeInsets.fromLTRB(8, 12, 8, 16),
-      children: [_devices(context)],
+      slivers: [
+        SliverPadding(
+          padding: const EdgeInsets.fromLTRB(8, 0, 8, 16),
+          sliver: SliverMainAxisGroup(
+            slivers: [
+              if (favorites.isNotEmpty) ...[
+                SliverToBoxAdapter(
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(12, 8, 12, 6),
+                    child: Text(t.dialogs.favoriteDialog.title, style: theme.textTheme.labelLarge?.copyWith(color: theme.colorScheme.primary)),
+                  ),
+                ),
+                rows(favorites),
+                if (others.isNotEmpty)
+                  const SliverToBoxAdapter(
+                    child: Padding(padding: EdgeInsets.symmetric(horizontal: 12, vertical: 8), child: Divider(height: 1)),
+                  ),
+              ],
+              if (others.isNotEmpty) rows(others),
+              if (favorites.isEmpty && others.isEmpty)
+                const SliverToBoxAdapter(
+                  child: Padding(padding: EdgeInsets.fromLTRB(12, 48, 12, 16), child: NearbyDevicesEmpty(showIcon: true)),
+                ),
+            ],
+          ),
+        ),
+      ],
     );
     return Column(
       children: [
+        Padding(
+          padding: transferPaneHeaderPadding,
+          child: TransferSectionHeader(
+            title: t.sendTab.nearbyDevices,
+            actions: [
+              IconButton(
+                tooltip: t.dialogs.favoriteDialog.title,
+                icon: const Icon(Symbols.star_rounded),
+                onPressed: busy ? null : onFavorites,
+              ),
+              scanButton,
+            ],
+          ),
+        ),
         Expanded(
           child: onRefresh == null ? list : RefreshIndicator(onRefresh: onRefresh!, child: list),
         ),
@@ -63,7 +113,7 @@ class TransferDevicePane extends StatelessWidget {
             child: TextButton.icon(
               onPressed: busy ? null : onAddress,
               icon: const Icon(Symbols.add_rounded),
-              label: Text(t.sendTab.connectByIp, overflow: TextOverflow.ellipsis),
+              label: Text(t.sendTab.connectByIp),
             ),
           ),
         ),
@@ -72,52 +122,6 @@ class TransferDevicePane extends StatelessWidget {
           onPressed: () => context.push(() => const TroubleshootPage()),
           icon: const Icon(Symbols.help_rounded, size: 22),
         ),
-      ],
-    );
-  }
-
-  Widget _devices(BuildContext context) {
-    final theme = Theme.of(context);
-    final colors = theme.colorScheme;
-    final visible = devices ?? vm.nearbyDevices;
-    final favorites = visible.where(vm.favoriteDevices.containsDevice).toList();
-    final others = visible.where((device) => !vm.favoriteDevices.containsDevice(device)).toList();
-    Widget heading(String label) => Padding(
-      padding: const EdgeInsets.fromLTRB(12, 8, 12, 6),
-      child: Text(label, style: theme.textTheme.labelLarge?.copyWith(color: colors.primary)),
-    );
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 12),
-          child: TransferSectionHeader(
-            title: busy || vm.selectedFiles.isEmpty ? t.sendTab.nearbyDevices : t.sendTab.chooseDevice,
-            actions: [
-              IconButton(
-                tooltip: t.dialogs.favoriteDialog.title,
-                icon: const Icon(Symbols.star_rounded),
-                onPressed: busy ? null : onFavorites,
-              ),
-              scanButton,
-            ],
-          ),
-        ),
-        const SizedBox(height: 12),
-        if (favorites.isNotEmpty) ...[
-          heading(t.dialogs.favoriteDialog.title),
-          ...favorites.map(deviceTile),
-          if (others.isNotEmpty) heading(t.sendTab.nearbyDevices),
-        ],
-        ...others.map(deviceTile),
-        if (visible.isEmpty) ...[
-          const SizedBox(height: 72),
-          if (context.watch(transferStartupProvider) != TransferStartup.ready)
-            SizedBox(height: 80, child: LoadingContent(semanticsLabel: t.sendTab.scanning))
-          else
-            TransferPlaceholder(icon: Symbols.devices_rounded, title: t.sendTab.noDevices, hint: t.sendTab.help),
-          const SizedBox(height: 16),
-        ],
       ],
     );
   }

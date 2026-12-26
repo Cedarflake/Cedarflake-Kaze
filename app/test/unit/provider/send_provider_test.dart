@@ -133,7 +133,7 @@ class _RetryWorker extends Fake implements UploadTransport {
       taskId: queued.length,
       events: Stream<HttpUploadEvent>.value(
         queued.length == 1
-            ? HttpUploadFileFailedEvent(fileId: file.fileId, error: 'Synthetic source failure')
+            ? HttpUploadFileFailedEvent(fileId: file.fileId, error: 'Synthetic source failure', canRetry: true)
             : HttpUploadFileFinishedEvent(fileId: file.fileId),
       ),
     );
@@ -281,6 +281,7 @@ const _retireSource = CrossFile(
 ({RefenaContainer ref, _RetirementHttpClient client}) _retirementFixture({
   bool lateFirst = false,
   bool firstWorkerIncomplete = false,
+  String? uploadFailure,
   bool invalidFirst = false,
   bool invalidAcknowledged = false,
 }) {
@@ -310,7 +311,12 @@ const _retireSource = CrossFile(
             final fileId = client.lastOffer!.files.keys.single;
             final events = task == 1 && !lateFirst && !invalidFirst
                 ? <HttpUploadEvent>[
-                    if (!firstWorkerIncomplete) HttpUploadFileFailedEvent(fileId: fileId, error: 'Synthetic source cannot open before HTTP claim'),
+                    if (!firstWorkerIncomplete)
+                      HttpUploadFileFailedEvent(
+                        fileId: fileId,
+                        error: uploadFailure ?? 'Synthetic source cannot open before HTTP claim',
+                        canRetry: uploadFailure == null,
+                      ),
                   ]
                 : <HttpUploadEvent>[HttpUploadFileStartedEvent(fileId: fileId), HttpUploadFileFinishedEvent(fileId: fileId)];
             return (state, IsolateHttpUploadActionResult(taskId: task, events: Stream<HttpUploadEvent>.fromIterable(events)));
@@ -949,6 +955,35 @@ void main() {
     expect(delivered, [id]); // accepted transfer delivered, not the skipped file.
     expect(client.canceledSessions, isEmpty);
   });
+  for (final reason in [
+    '[500] Status code: 500 Internal Server Error',
+    '[403] Invalid token or IP address',
+    '[503] Upload target event delivery timed out',
+    '[422] Checksum mismatch',
+    '[408] Upload stalled',
+    'connection reset',
+  ]) {
+    test('a consumed or uncertain upload cannot reuse its old token after $reason', () async {
+      debugDefaultTargetPlatformOverride = TargetPlatform.windows;
+      addTearDown(() => debugDefaultTargetPlatformOverride = null);
+      final f = _retirementFixture(uploadFailure: reason);
+      final sender = f.ref.notifier(sendProvider);
+      await sender.startSession(
+        target: _createDevice(fingerprint: 'peer'),
+        files: [_retireSource],
+        background: true,
+      );
+      final terminal = f.ref.read(sendProvider).values.single;
+      expect(terminal.status, SessionStatus.finishedWithErrors);
+      final file = terminal.files.values.single;
+      expect(file.token, isNull);
+      expect(file.errorMessage, reason);
+      await sender.retryFile(sessionId: terminal.sessionId, file: file);
+      expect(f.ref.read(sendProvider).values.single, same(terminal));
+      expect(f.client.prepares, 1);
+    });
+  }
+
   test('abandoning accepted source failure retires the exact remote before preparing a new batch for that peer', () async {
     debugDefaultTargetPlatformOverride = TargetPlatform.windows;
     addTearDown(() => debugDefaultTargetPlatformOverride = null);
@@ -1432,7 +1467,7 @@ void main() {
       Stream<HttpUploadEvent> upload(int attempt) async* {
         yield HttpUploadFileStartedEvent(fileId: retryId);
         if (attempt == 1) {
-          yield HttpUploadFileFailedEvent(fileId: retryId, error: 'synthetic local source error');
+          yield HttpUploadFileFailedEvent(fileId: retryId, error: 'synthetic local source error', canRetry: true);
           yield HttpUploadFileStartedEvent(fileId: completeId);
           firstFailed.complete();
           await finishOther.future;

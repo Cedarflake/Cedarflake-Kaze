@@ -25,10 +25,10 @@ import 'package:localsend_app/util/native/platform_check.dart';
 import 'package:localsend_app/util/ui/snackbar.dart';
 import 'package:localsend_app/util/ui/transfer_prompt_routes.dart';
 import 'package:localsend_app/util/ui/workspace_presentation.dart';
-import 'package:localsend_app/widget/animations/kaze_motion.dart';
 import 'package:localsend_app/widget/dialogs/add_file_dialog.dart';
 import 'package:localsend_app/widget/dialogs/address_input_dialog.dart';
 import 'package:localsend_app/widget/dialogs/favorite_dialog.dart';
+import 'package:localsend_app/widget/dialogs/transfer_steps.dart';
 import 'package:localsend_isolates/model/device.dart';
 import 'package:localsend_isolates/model/session_status.dart';
 import 'package:material_ui/material_ui.dart';
@@ -155,10 +155,7 @@ final sendTabVmProvider = ViewProvider((ref) {
       var files = ref.read(selectedSendingFilesProvider);
       final selecting = desktop(context);
       if (!selecting && files.isEmpty) {
-        await AddFileDialog.open(
-          context: context,
-          options: pickerOptions,
-        );
+        if (!await AddFileDialog.open(context: context, options: pickerOptions)) return;
       }
 
       files = ref.read(selectedSendingFilesProvider);
@@ -166,11 +163,7 @@ final sendTabVmProvider = ViewProvider((ref) {
       if ((!selecting && files.isEmpty) || !context.mounted) {
         return;
       }
-      final device = await showDialog<Device?>(
-        context: context,
-        animationStyle: KazeMotion.modal(context),
-        builder: (_) => AddressInputDialog(preferIp: selecting),
-      );
+      final device = await TransferSteps.open<Device>(context, AddressInputDialog(preferIp: selecting));
       if (device != null && context.mounted) {
         if (selecting) return selectRecipient(device);
         if (!useTransferWorkspace(context) && await openExistingForPeer(context, device)) return;
@@ -185,21 +178,14 @@ final sendTabVmProvider = ViewProvider((ref) {
       }
     },
     onTapFavorite: (context) async {
-      final device = await showDialog<Device?>(
-        context: context,
-        animationStyle: KazeMotion.modal(context),
-        builder: (_) => const FavoritesDialog(),
-      );
+      final device = await TransferSteps.open<Device>(context, const FavoritesDialog());
       if (device != null && context.mounted) {
         if (desktop(context)) return selectRecipient(device);
         if (!useTransferWorkspace(context) && await openExistingForPeer(context, device)) return;
         if (!context.mounted) return;
         var files = ref.read(selectedSendingFilesProvider);
         if (files.isEmpty) {
-          await AddFileDialog.open(
-            context: context,
-            options: pickerOptions,
-          );
+          if (!await AddFileDialog.open(context: context, options: pickerOptions)) return;
         }
 
         files = ref.read(selectedSendingFilesProvider);
@@ -221,10 +207,7 @@ final sendTabVmProvider = ViewProvider((ref) {
       if (mode == SendMode.link) {
         var files = ref.read(selectedSendingFilesProvider);
         if (files.isEmpty) {
-          await AddFileDialog.open(
-            context: context,
-            options: pickerOptions,
-          );
+          if (!await AddFileDialog.open(context: context, options: pickerOptions)) return;
         }
 
         files = ref.read(selectedSendingFilesProvider);
@@ -243,10 +226,7 @@ final sendTabVmProvider = ViewProvider((ref) {
       if (!context.mounted) return;
       var files = selectedFiles;
       if (files.isEmpty) {
-        await AddFileDialog.open(
-          context: context,
-          options: pickerOptions,
-        );
+        if (!await AddFileDialog.open(context: context, options: pickerOptions)) return;
       }
 
       files = ref.read(selectedSendingFilesProvider);
@@ -270,10 +250,7 @@ final sendTabVmProvider = ViewProvider((ref) {
       var files = ref.read(selectedSendingFilesProvider);
 
       if (files.isEmpty) {
-        await AddFileDialog.open(
-          context: context,
-          options: pickerOptions,
-        );
+        if (!await AddFileDialog.open(context: context, options: pickerOptions)) return;
       }
 
       files = ref.read(selectedSendingFilesProvider);

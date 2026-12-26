@@ -1,7 +1,7 @@
 // Modified by Cedarflake for Kaze: keep the message editor bounded while typing.
 import 'package:localsend_app/gen/strings.g.dart';
+import 'package:localsend_app/widget/dialogs/transfer_steps.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:routerino/routerino.dart';
 
 class MessageInputDialog extends StatefulWidget {
   final String? initialText;
@@ -30,11 +30,10 @@ class _MessageInputDialogState extends State<MessageInputDialog> {
   @override
   Widget build(BuildContext context) {
     final availableHeight = MediaQuery.sizeOf(context).height - MediaQuery.viewInsetsOf(context).bottom;
-    final compact = availableHeight < MediaQuery.textScalerOf(context).scale(280);
-    return AlertDialog(
+    final compact = availableHeight < MediaQuery.textScalerOf(context).scale(280) || (TransferSteps.inSheetOf(context) && availableHeight < 480);
+    return TransferForm(
       constraints: const BoxConstraints.tightFor(width: 520),
       insetPadding: compact ? const EdgeInsets.all(16) : null,
-      scrollable: true,
       title: Text(t.dialogs.messageInput.title),
       content: TextFormField(
         controller: _textController,
@@ -46,13 +45,13 @@ class _MessageInputDialogState extends State<MessageInputDialog> {
       ),
       actions: [
         TextButton(
-          onPressed: () => context.pop(),
+          onPressed: () => TransferSteps.finish(context),
           child: Text(t.general.cancel),
         ),
         ValueListenableBuilder<TextEditingValue>(
           valueListenable: _textController,
           builder: (context, value, child) => FilledButton(
-            onPressed: value.text.isEmpty ? null : () => context.pop(value.text),
+            onPressed: value.text.isEmpty ? null : () => TransferSteps.finish(context, value.text),
             child: Text(t.general.confirm),
           ),
         ),

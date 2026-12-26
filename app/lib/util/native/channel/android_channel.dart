@@ -2,6 +2,7 @@
 import 'package:flutter/services.dart';
 import 'package:localsend_app/model/share/android_channel.dart';
 import 'package:logging/logging.dart';
+import 'package:permission_handler/permission_handler.dart' show openAppSettings;
 
 export 'package:localsend_app/model/share/android_channel.dart';
 
@@ -63,6 +64,8 @@ Future<bool> requestLocalNetworkPermissionAndroid() async {
     return false;
   }
 }
+
+Future<bool> openAppPermissionSettingsAndroid() => openAppSettings();
 
 Future<void> openContentUri({
   required String uri,

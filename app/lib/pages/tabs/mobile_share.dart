@@ -14,6 +14,7 @@ class _SharePanelState extends State<_SharePanel> {
   ShareTransferAttempt? _observedAttempt;
   SharePresentation? _observedPresentation;
   Widget? _progress;
+  bool _failed = false;
 
   ShareTransferAttempt get _attempt => _observedAttempt!;
   SharePresentation get _presentation => _observedPresentation!;
@@ -61,13 +62,14 @@ class _SharePanelState extends State<_SharePanel> {
 
   Future<void> _send(List<CrossFile> files) async {
     if (!_targets.syncLive(context.read(desktopRecipientProvider), context.read(sendTabVmProvider).nearbyDevices)) return;
+    if (_failed) setState(() => _failed = false);
     final result = await _attempt.send(
       files,
       _targets.value,
       android: Theme.of(context).platform == TargetPlatform.android,
       presentationActive: () => mounted,
     );
-    if (result == ShareSendResult.failed && mounted) context.showSnackBar(t.failures.share);
+    if (result == ShareSendResult.failed && mounted && _attempt.isCurrentDraft) setState(() => _failed = true);
   }
 
   void _applyReturn(ShareTransferAttempt attempt, SharePresentation presentation, ShareReturnClaim claim, ShareReturnEffect effect) {
@@ -80,6 +82,8 @@ class _SharePanelState extends State<_SharePanel> {
       return;
     }
     if (!attempt.consumeReturn(claim, effect)) return;
+    // Completion can win while a cancel confirmation owns the last history entry.
+    TransferSteps.discardSteps(context);
     if (effect == ShareReturnEffect.promoted) {
       Navigator.pop(context, true);
     } else {
@@ -131,8 +135,14 @@ class _SharePanelState extends State<_SharePanel> {
       for (final (index, file) in widget.files.indexed)
         if (!_excluded.contains(index)) file,
     ];
-    final heading = TransferSectionHeader(title: t.sendTab.selection.pending, detail: _summary(selected), actions: const []);
-    final devices = _DeviceChoices(vm: vm, targets: _targets);
+    final heading = TransferSectionHeader(title: t.sendTab.selection.pending, detail: transferSelectionSummary(selected), actions: const []);
+    final devices = Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        _DeviceChoices(vm: vm, targets: _targets, enabled: !_attempt.sending),
+        if (_failed) TransferNotice(message: t.failures.share),
+      ],
+    );
     final actions = _SendActions(vm: vm, targets: _targets, files: selected, onSend: _attempt.sending ? null : () => _send(selected));
 
     Widget fileList({bool withHeading = false, bool shrinkWrap = false}) => ListView.builder(
@@ -144,7 +154,7 @@ class _SharePanelState extends State<_SharePanel> {
       itemBuilder: (context, index) {
         if (withHeading && index == 0) return heading;
         final i = withHeading ? index - 1 : index;
-        return _SelectionRow(
+        return TransferFileTile.share(
           key: ValueKey('shared-file-$i'),
           file: widget.files[i],
           checked: !_excluded.contains(i),

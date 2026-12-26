@@ -17,6 +17,7 @@ import 'package:localsend_app/util/file_type_ext.dart';
 import 'package:localsend_app/util/native/directories.dart';
 import 'package:localsend_app/util/native/platform_check.dart';
 import 'package:localsend_app/util/native/taskbar_helper.dart';
+import 'package:localsend_app/util/ui/clipboard.dart';
 import 'package:localsend_app/util/ui/snackbar.dart';
 import 'package:localsend_app/util/ui/transfer_feedback.dart';
 import 'package:localsend_app/util/ui/transfer_prompt_routes.dart';
@@ -27,6 +28,8 @@ import 'package:localsend_app/widget/list_tile/device_list_tile.dart';
 import 'package:localsend_app/widget/loading_content.dart';
 import 'package:localsend_app/widget/responsive_list_view.dart';
 import 'package:localsend_app/widget/transfer_controls.dart';
+import 'package:localsend_app/widget/transfer_menu_button.dart';
+import 'package:localsend_app/widget/transfer_notice.dart';
 import 'package:localsend_app/widget/workspace_surface.dart';
 import 'package:localsend_isolates/model/session_status.dart';
 import 'package:localsend_isolates/util/file_size_helper.dart';
@@ -82,6 +85,14 @@ class ReceivePage extends StatefulWidget {
 }
 
 class _ReceivePageState extends State<ReceivePage> with Refena {
+  final _declineFocus = FocusNode();
+
+  @override
+  void dispose() {
+    _declineFocus.dispose();
+    super.dispose();
+  }
+
   bool _resolved = false;
   bool _messageActionPending = false;
 
@@ -177,8 +188,7 @@ class _ReceivePageState extends State<ReceivePage> with Refena {
       if (openLink) {
         succeeded = vm.link != null && await launchUrl(vm.link!, mode: LaunchMode.externalApplication);
       } else {
-        await Clipboard.setData(ClipboardData(text: message));
-        succeeded = true;
+        succeeded = await tryCopyText(message);
       }
     } on PlatformException {
       succeeded = false;
@@ -222,7 +232,7 @@ class _ReceivePageState extends State<ReceivePage> with Refena {
           onPopInvokedWithResult: (didPop, result) => _onPopped(vm, didPop),
           canPop: true,
           child: FocusScope(
-            // Nothing inside is focused at first, so Enter can accept and the arrow keys enter the page the default way.
+            // Enter may accept until the user explicitly focuses a control.
             autofocus: true,
             onKeyEvent: (node, event) => _onKeyEvent(vm, node, event),
             child: Scaffold(
@@ -232,6 +242,7 @@ class _ReceivePageState extends State<ReceivePage> with Refena {
                   padding: EdgeInsets.fromLTRB(20, 0, 20, vertical),
                   child: _Actions(
                     vm,
+                    declineFocus: _declineFocus,
                     onAccept: () => _accept(vm),
                     onDecline: () => _decline(vm),
                     onClose: () => _closeTerminal(vm),
@@ -408,6 +419,12 @@ class _ReceivePageState extends State<ReceivePage> with Refena {
       return KeyEventResult.ignored;
     }
     switch (event.logicalKey) {
+      // The first horizontal D-pad step starts on Decline regardless of
+      // the width of the translated controls above the action row.
+      case LogicalKeyboardKey.arrowRight when node.hasPrimaryFocus && Directionality.of(context) == TextDirection.ltr:
+      case LogicalKeyboardKey.arrowLeft when node.hasPrimaryFocus && Directionality.of(context) == TextDirection.rtl:
+        _declineFocus.requestFocus();
+        return KeyEventResult.handled;
       case LogicalKeyboardKey.escape:
         _decline(vm);
         return KeyEventResult.handled;
@@ -423,11 +440,12 @@ class _ReceivePageState extends State<ReceivePage> with Refena {
 
 class _Actions extends StatelessWidget {
   final ReceivePageVm vm;
+  final FocusNode declineFocus;
   final VoidCallback onAccept;
   final VoidCallback onDecline;
   final VoidCallback onClose;
 
-  const _Actions(this.vm, {required this.onAccept, required this.onDecline, required this.onClose});
+  const _Actions(this.vm, {required this.declineFocus, required this.onAccept, required this.onDecline, required this.onClose});
 
   @override
   Widget build(BuildContext context) {
@@ -507,6 +525,7 @@ class _Actions extends StatelessWidget {
                 backgroundColor: colorMode == ColorMode.yaru ? Theme.of(context).colorScheme.surface : Theme.of(context).colorScheme.error,
                 foregroundColor: colorMode == ColorMode.yaru ? Theme.of(context).colorScheme.onSurface : Theme.of(context).colorScheme.onError,
               ),
+              focusNode: declineFocus,
               onPressed: onDecline,
               icon: const Icon(Symbols.close_rounded),
               label: Text(t.general.decline),

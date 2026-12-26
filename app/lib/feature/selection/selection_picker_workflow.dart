@@ -6,7 +6,18 @@ import 'package:logging/logging.dart';
 
 final _logger = Logger('FilePickerHelper');
 
-enum PickerFeedback { cameraFailed, pickerFailed, unreadableSelection, permission, emptyFolder, emptyClipboard, clipboardUnavailable }
+enum PickerFeedback {
+  cameraFailed,
+  mediaFailed,
+  pickerFailed,
+  readFailed,
+  unreadableSelection,
+  permission,
+  storageFull,
+  emptyFolder,
+  emptyClipboard,
+  clipboardUnavailable,
+}
 
 /// A captured loading effect retains the original navigator even while the
 /// native picker is visible. The UI presents it; the workflow owns its work.
@@ -70,9 +81,9 @@ class SelectionPickerWorkflow {
         if (isAndroid()) {
           await _pickFiles(presentation, media: media);
         } else {
-          final result = await presentation.promptMedia(media);
+          final result = await _attempt(presentation, PickerFeedback.mediaFailed, () => presentation.promptMedia(media));
           if (result != null && presentation.active) {
-            await commitFiles(result, replace: false);
+            await _commitSelection(presentation, result, replace: false);
           }
         }
       case PickerSourceKind.text:
@@ -100,42 +111,53 @@ class SelectionPickerWorkflow {
 
   Future<void> addApplications(List<ApkSource> apps) => commitFiles(host.captureApplications(apps), replace: false);
 
-  Future<void> _takePhoto(PickerPresentation presentation) async {
+  Future<T?> _attempt<T>(PickerPresentation presentation, PickerFeedback fallback, Future<T> Function() work) async {
     try {
-      final photo = await host.capturePhoto();
-      if (photo != null) await commitFiles([photo], replace: false);
-    } catch (e) {
-      _logger.warning('Failed to capture photo', e);
-      if (presentation.active) await presentation.feedback(PickerFeedback.cameraFailed);
+      return await work();
+    } catch (e, st) {
+      final feedback = switch (host.classifyFailure(e)) {
+        PickerFailure.cancelled || PickerFailure.busy => null,
+        PickerFailure.pickerFailed => PickerFeedback.pickerFailed,
+        PickerFailure.permission => PickerFeedback.permission,
+        PickerFailure.storageFull => PickerFeedback.storageFull,
+        PickerFailure.readFailed => PickerFeedback.readFailed,
+        PickerFailure.other => fallback,
+      };
+      if (feedback != null) {
+        _logger.warning('Could not complete selection (${feedback.name})', e, st);
+        if (presentation.active) await presentation.feedback(feedback);
+      }
+      return null;
     }
+  }
+
+  // Native picks are lazy. Reading a source can fail after the dialog closed.
+  Future<void> _commitSelection(PickerPresentation presentation, List<PickedFile> files, {required bool replace}) async {
+    await _attempt(presentation, PickerFeedback.readFailed, () => commitFiles(files, replace: replace));
+  }
+
+  Future<void> _takePhoto(PickerPresentation presentation) async {
+    final photo = await _attempt(presentation, PickerFeedback.cameraFailed, host.capturePhoto);
+    if (photo != null) await _commitSelection(presentation, [photo], replace: false);
   }
 
   Future<void> _pickFiles(PickerPresentation presentation, {String mimeType = '*/*', PickerMediaKind? media}) async {
     final loading = presentation.captureLoading();
-    try {
-      if (isAndroid()) {
-        final uris = await host.pickAndroidDocuments(mimeType: mimeType, media: media);
-        if (uris == null || uris.isEmpty || !presentation.active) return;
+    if (isAndroid()) {
+      final uris = await _attempt(presentation, PickerFeedback.pickerFailed, () => host.pickAndroidDocuments(mimeType: mimeType, media: media));
+      if (uris == null || uris.isEmpty || !presentation.active) return;
+      await _attempt(presentation, PickerFeedback.readFailed, () async {
         final files = await loading.during(host.readAndroidDocuments(uris));
         if (!presentation.active) return;
         if (files.isNotEmpty) await commitFiles(files, replace: false);
-        if (presentation.active && files.length < uris.length) await presentation.feedback(PickerFeedback.unreadableSelection);
-      } else {
-        final result = await host.pickPlatformFiles(mimeType: mimeType);
-        await loading.during(commitFiles(result, replace: replaceDesktop()));
-      }
-    } catch (e) {
-      final issue = host.classifyFailure(e);
-      if (issue == PickerFailure.cancelled || issue == PickerFailure.busy) return;
-      _logger.warning('Failed to pick files', e);
-      if (!presentation.active) return;
-      await presentation.feedback(
-        isAndroid()
-            ? issue == PickerFailure.pickerFailed
-                  ? PickerFeedback.pickerFailed
-                  : PickerFeedback.unreadableSelection
-            : PickerFeedback.permission,
-      );
+        if (presentation.active && files.length < uris.length) {
+          await presentation.feedback(files.isEmpty ? PickerFeedback.readFailed : PickerFeedback.unreadableSelection);
+        }
+      });
+    } else {
+      final files = await _attempt(presentation, PickerFeedback.pickerFailed, () => host.pickPlatformFiles(mimeType: mimeType));
+      if (files == null || !presentation.active) return;
+      await _attempt(presentation, PickerFeedback.readFailed, () => loading.during(commitFiles(files, replace: replaceDesktop())));
     }
   }
 
@@ -143,56 +165,52 @@ class SelectionPickerWorkflow {
     final android = isAndroid();
     final useTree = android && (derivedAndroidSdk() ?? 0) >= host.androidTreeMinSdk;
     if (android && !useTree) {
+      bool? granted;
       try {
-        await host.requestLegacyStorage();
+        granted = await host.requestLegacyStorage();
       } catch (e) {
         _logger.warning('Failed to request storage permission', e);
+      }
+      if (granted == false) {
+        if (presentation.active) await presentation.feedback(PickerFeedback.permission);
+        return;
       }
     }
     if (!presentation.active) return;
 
     final loading = presentation.captureLoading();
-    try {
-      if (useTree) {
-        final tree = await host.pickAndroidTree();
-        if (tree == null || !presentation.active) return;
-        final empty = await loading.during(() async {
-          final files = await host.readAndroidTree(tree);
-          if (files.isEmpty || !presentation.active) return true;
-          await commitFiles(files, replace: false);
-          return false;
-        }());
-        if (empty && presentation.active) await presentation.feedback(PickerFeedback.emptyFolder);
-      } else {
-        final path = await host.pickDirectory(androidSdkInt: isAndroid() ? rawAndroidSdk() : null);
-        if (path != null) await loading.during(commitDirectory(path, replace: replaceDesktop()));
+    if (useTree) {
+      final tree = await _attempt(presentation, PickerFeedback.pickerFailed, host.pickAndroidTree);
+      if (tree == null || !presentation.active) return;
+      Future<bool> readTree() async {
+        final files = await host.readAndroidTree(tree);
+        if (files.isNotEmpty && presentation.active) await commitFiles(files, replace: false);
+        return files.isEmpty;
       }
-    } catch (e) {
-      if (host.classifyFailure(e) == PickerFailure.cancelled) {
-        _logger.info('User canceled file picker');
-        return;
-      }
-      _logger.warning('Failed to pick directory', e);
-      if (presentation.active) await presentation.feedback(PickerFeedback.permission);
+
+      final empty = await _attempt(presentation, PickerFeedback.readFailed, () => loading.during(readTree()));
+      if (empty == true && presentation.active) await presentation.feedback(PickerFeedback.emptyFolder);
+    } else {
+      final path = await _attempt(
+        presentation,
+        PickerFeedback.pickerFailed,
+        () => host.pickDirectory(androidSdkInt: android ? rawAndroidSdk() : null),
+      );
+      if (path == null || !presentation.active) return;
+      await _attempt(presentation, PickerFeedback.readFailed, () => loading.during(commitDirectory(path, replace: replaceDesktop())));
     }
   }
 
   Future<void> _pickClipboard(PickerPresentation presentation) async {
-    final PickedClipboard selection;
-    try {
-      selection = await host.readClipboard();
-    } catch (e) {
-      _logger.warning('Could not read the clipboard', e);
-      if (presentation.active) await presentation.feedback(PickerFeedback.clipboardUnavailable);
-      return;
-    }
+    final selection = await _attempt(presentation, PickerFeedback.clipboardUnavailable, host.readClipboard);
+    if (selection == null) return;
     switch (selection) {
       case PickedClipboardText(:final text):
         commitText(text, replace: replaceDesktop(), fromClipboard: true);
       case PickedClipboardImage(:final bytes, :final name):
         commitClipboardImage(bytes, name, replace: replaceDesktop());
       case PickedClipboardFiles(:final files):
-        await commitFiles(files, replace: replaceDesktop());
+        await _commitSelection(presentation, files, replace: replaceDesktop());
       case PickedClipboardEmpty():
         if (presentation.active) await presentation.feedback(PickerFeedback.emptyClipboard);
     }

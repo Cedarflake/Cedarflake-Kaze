@@ -6,12 +6,15 @@ import 'package:localsend_app/model/persistence/favorite_device.dart';
 import 'package:localsend_app/model/state/settings_state.dart';
 import 'package:localsend_app/provider/device_info_provider.dart';
 import 'package:localsend_app/provider/http_provider.dart';
+import 'package:localsend_app/provider/last_devices.provider.dart';
 import 'package:localsend_app/provider/local_ip_provider.dart';
 import 'package:localsend_app/provider/persistence_provider.dart';
 import 'package:localsend_app/provider/settings_provider.dart';
 import 'package:localsend_app/service/transport/native_peer_transport.dart';
 import 'package:localsend_app/widget/dialogs/address_input_dialog.dart';
+import 'package:localsend_app/widget/dialogs/favorite_delete_dialog.dart';
 import 'package:localsend_app/widget/dialogs/favorite_edit_dialog.dart';
+import 'package:localsend_app/widget/dialogs/transfer_steps.dart';
 import 'package:localsend_isolates/model/device.dart';
 import 'package:localsend_isolates/rust/api/http.dart';
 import 'package:localsend_isolates/rust/api/model.dart' as rust;
@@ -121,10 +124,7 @@ void main() {
         child: MaterialApp(
           home: Builder(
             builder: (context) => TextButton(
-              onPressed: () => showDialog<void>(
-                context: context,
-                builder: (_) => const FavoriteEditDialog(favorite: _favorite),
-              ),
+              onPressed: () => TransferSteps.open<void>(context, const FavoriteEditDialog(favorite: _favorite)),
               child: const Text('Edit favorite'),
             ),
           ),
@@ -137,6 +137,81 @@ void main() {
     await tester.tap(find.text('Edit favorite'));
     await tester.pumpAndSettle();
   }
+
+  Future<void> coverEditor(WidgetTester tester) async {
+    unawaited(
+      showDialog<void>(
+        context: tester.element(find.byType(TextFormField).first),
+        builder: (_) => const AlertDialog(title: Text('Incoming request')),
+      ),
+    );
+    await tester.pump();
+  }
+
+  testWidgets('canceling deletion restores edits and a failed delete can be retried in the same dialog', (tester) async {
+    final gate = Completer<void>();
+    when(persistence.setFavorites(any)).thenAnswer((_) => gate.future);
+    await pumpEditor(tester);
+    await openEditor(tester);
+    final editor = find.byType(FavoriteEditDialog);
+    final route = ModalRoute.of(tester.element(editor));
+    await tester.enterText(find.byType(TextFormField).first, 'Unsaved name');
+    Future<void> askDelete() async {
+      await tester.ensureVisible(find.text(t.general.delete));
+      await tester.tap(find.text(t.general.delete));
+      await tester.pumpAndSettle();
+      expect(ModalRoute.of(tester.element(find.byType(FavoriteDeleteDialog))), same(route));
+      expect(find.byType(AlertDialog), findsOneWidget);
+    }
+
+    await askDelete();
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(find.text('Unsaved name'), findsOneWidget);
+    verifyNever(persistence.setFavorites(any));
+    await askDelete();
+    await tester.tap(find.widgetWithText(FilledButton, t.general.delete));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 510));
+    expect(tester.widget<FilledButton>(find.byType(FilledButton)).onPressed, isNull);
+    expect(find.byType(LoadingIndicator), findsOneWidget);
+    verify(persistence.setFavorites([])).called(1);
+
+    gate.completeError(StateError('fixture_persistence_failure'));
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    expect(find.textContaining('fixture_persistence_failure'), findsNothing);
+    expect(find.descendant(of: editor, matching: find.text(t.failures.favorite)), findsOneWidget);
+    expect(find.text('Unsaved name'), findsOneWidget);
+    expect(find.byType(LoadingIndicator), findsNothing);
+    when(persistence.setFavorites(any)).thenAnswer((_) async {});
+    await askDelete();
+    await tester.tap(find.widgetWithText(FilledButton, t.general.delete));
+    await tester.pumpAndSettle();
+    verify(persistence.setFavorites([])).called(1);
+    verifyNever(persistence.setDeviceNicknames(any));
+    expect(editor, findsNothing);
+  });
+
+  testWidgets('a favorite committed under a covering request closes once without saving again', (tester) async {
+    final gate = Completer<void>();
+    when(persistence.setFavorites(any)).thenAnswer((_) => gate.future);
+    await pumpEditor(tester);
+    await openEditor(tester);
+    await tester.enterText(find.byType(TextFormField).last, '4567');
+    final save = tester.widget<FilledButton>(find.byType(FilledButton)).onPressed!;
+    save();
+    save();
+    await tester.pump();
+    await coverEditor(tester);
+    gate.complete();
+    await tester.pumpAndSettle();
+    expect(find.text('Incoming request'), findsOneWidget);
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(find.byType(FavoriteEditDialog), findsNothing);
+    verify(persistence.setFavorites([_favorite.copyWith(port: 4567)])).called(1);
+  });
 
   testWidgets('rejects invalid ports and saves a corrected port', (tester) async {
     await pumpEditor(tester);
@@ -180,36 +255,71 @@ void main() {
     expect(find.text('Edit favorite'), findsOneWidget);
   });
 
-  for (final manual in [true, false]) {
-    testWidgets('delayed ${manual ? 'IP connection' : 'favorite registration'} stays in its button and respects cancellation', (tester) async {
-      final gate = Completer<void>();
-      final client = _AnsweringClient(certFingerprint: 'CERT', claimedFingerprint: 'CERT', gate: gate.future);
-      await tester.pumpWidget(
-        RefenaScope(
-          overrides: [
-            persistenceProvider.overrideWithValue(persistence),
-            settingsProvider.overrideWithNotifier((ref) => _TestSettingsService(persistence, _Settings())),
-            localIpProvider.overrideWithNotifier((ref) => _LocalIps(ref.notifier(settingsProvider))),
-            deviceFullInfoProvider.overrideWithBuilder((ref) => _device('TEST')),
-            httpProvider.overrideWithBuilder((ref) => NativePeerTransport(_Http(client))),
-          ],
-          child: MaterialApp(
-            home: Builder(
-              builder: (context) => TextButton(
-                onPressed: () => showDialog<Object?>(
-                  context: context,
-                  builder: (_) => manual ? const AddressInputDialog(preferIp: true) : const FavoriteEditDialog(),
-                ),
-                child: const Text('Connect'),
+  Future<void> startLookup(WidgetTester tester, Completer<void> gate, {required bool manual}) async {
+    final client = _AnsweringClient(certFingerprint: 'CERT', claimedFingerprint: 'CERT', gate: gate.future);
+    await tester.pumpWidget(
+      RefenaScope(
+        overrides: [
+          persistenceProvider.overrideWithValue(persistence),
+          settingsProvider.overrideWithNotifier((ref) => _TestSettingsService(persistence, _Settings())),
+          localIpProvider.overrideWithNotifier((ref) => _LocalIps(ref.notifier(settingsProvider))),
+          deviceFullInfoProvider.overrideWithBuilder((ref) => _device('TEST')),
+          httpProvider.overrideWithBuilder((ref) => NativePeerTransport(_Http(client))),
+        ],
+        child: MaterialApp(
+          home: Builder(
+            builder: (context) => TextButton(
+              onPressed: () => showDialog<Object?>(
+                context: context,
+                builder: (_) => manual ? const AddressInputDialog(preferIp: true) : const FavoriteEditDialog(),
               ),
+              child: const Text('Connect'),
             ),
           ),
         ),
-      );
-      await tester.tap(find.text('Connect'));
-      await tester.pumpAndSettle();
-      await tester.enterText(find.byType(TextFormField).at(manual ? 0 : 1), '192.168.1.2');
+      ),
+    );
+    await tester.tap(find.text('Connect'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextFormField).at(manual ? 0 : 1), '192.168.1.2');
+    await tester.pump();
+  }
+
+  for (final manual in [true, false]) {
+    final action = manual ? 'IP connection' : 'favorite registration';
+    testWidgets('a covered $action can retry without committing a stale result', (tester) async {
+      final gate = Completer<void>();
+      await startLookup(tester, gate, manual: manual);
+      final ref = tester.element(find.byType(MaterialApp)).ref;
+      final confirm = find.byType(FilledButton).last;
+      await tester.tap(confirm);
       await tester.pump();
+      await coverEditor(tester);
+      gate.complete();
+      await tester.pumpAndSettle();
+      expect(find.text('Incoming request'), findsOneWidget);
+      expect(ref.read(lastDevicesProvider), isEmpty);
+      verifyNever(persistence.setFavorites(any));
+
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(find.text('192.168.1.2'), findsOneWidget);
+      expect(tester.widget<FilledButton>(confirm).onPressed, isNotNull);
+      expect(find.byType(LoadingIndicator), findsNothing);
+      await tester.tap(confirm);
+      await tester.pumpAndSettle();
+      expect(find.byType(TextFormField), findsNothing);
+      if (manual) {
+        expect(ref.read(lastDevicesProvider).single.ip, '192.168.1.2');
+        verifyNever(persistence.setFavorites(any));
+      } else {
+        verify(persistence.setFavorites(any)).called(1);
+      }
+    });
+
+    testWidgets('delayed $action stays in its button and respects cancellation', (tester) async {
+      final gate = Completer<void>();
+      await startLookup(tester, gate, manual: manual);
       final confirm = find.byType(FilledButton).last;
       final before = tester.getRect(confirm);
       await tester.tap(confirm);

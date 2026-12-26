@@ -60,49 +60,49 @@ class _Recipients extends ValueNotifier<List<Device>> {
 
 enum _DeviceAction { favorite, address, refresh, help }
 
-Future<Device?> _newDevice(BuildContext context) async {
-  final choice = await showTransferSheet<_DeviceAction>(
-    context,
-    SingleChildScrollView(
-      padding: const EdgeInsets.symmetric(horizontal: 16),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          for (final (action, icon, text) in [
-            (_DeviceAction.favorite, Symbols.star_rounded, t.dialogs.favoriteDialog.title),
-            (_DeviceAction.address, Symbols.lan_rounded, t.sendTab.connectByIp),
-            (_DeviceAction.refresh, Symbols.refresh_rounded, t.sendTab.scan),
-            (_DeviceAction.help, Symbols.help_rounded, t.troubleshootPage.title),
-          ])
-            ListTile(shape: transferTileShape, leading: Icon(icon), title: Text(text), onTap: () => Navigator.pop(context, action)),
-          const SizedBox(height: 12),
-        ],
-      ),
-    ),
-  );
-  if (!context.mounted) return null;
-  return _deviceAction(context, choice);
+Future<Device?> _newDevice(BuildContext context) {
+  const actions = _DeviceActions();
+  return openTransferPanel<Device>(context, actions);
 }
 
-Future<Device?> _deviceAction(BuildContext context, _DeviceAction? choice) async {
-  switch (choice) {
-    case _DeviceAction.favorite:
-      return showDialog<Device?>(context: context, animationStyle: KazeMotion.modal(context), builder: (_) => const FavoritesDialog());
-    case _DeviceAction.address:
-      return showDialog<Device?>(
-        context: context,
-        animationStyle: KazeMotion.modal(context),
-        builder: (_) => const AddressInputDialog(preferIp: true),
-      );
-    case _DeviceAction.refresh:
-      await _scan(context);
-    case _DeviceAction.help:
+class _DeviceActions extends StatelessWidget {
+  const _DeviceActions();
+
+  Future<void> _choose(BuildContext context, _DeviceAction action) async {
+    if (action == _DeviceAction.refresh) {
+      final scan = _scan(context);
+      TransferSteps.finish(context);
+      await scan;
+      return;
+    }
+    if (action == _DeviceAction.help) {
       await Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const TroubleshootPage()));
-    case null:
-      break;
+      return;
+    }
+    final device = await _deviceAction(context, action);
+    if (context.mounted && device != null) TransferSteps.finish(context, device);
   }
-  return null;
+
+  @override
+  Widget build(BuildContext context) => SingleChildScrollView(
+    padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+    child: Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        for (final (action, icon, text) in [
+          (_DeviceAction.favorite, Symbols.star_rounded, t.dialogs.favoriteDialog.title),
+          (_DeviceAction.address, Symbols.lan_rounded, t.sendTab.connectByIp),
+          (_DeviceAction.refresh, Symbols.refresh_rounded, t.sendTab.scan),
+          (_DeviceAction.help, Symbols.help_rounded, t.troubleshootPage.title),
+        ])
+          ListTile(shape: transferTileShape, leading: Icon(icon), title: Text(text), onTap: () => _choose(context, action)),
+      ],
+    ),
+  );
 }
+
+Future<Device?> _deviceAction(BuildContext context, _DeviceAction choice) =>
+    openTransferPanel<Device>(context, choice == _DeviceAction.favorite ? const FavoritesDialog() : const AddressInputDialog(preferIp: true));
 
 void _deviceDetails(BuildContext context, Device device) {
   unawaited(Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => DeviceDetailsPage(device: device))));
@@ -143,22 +143,43 @@ class _TabletDevices extends StatelessWidget {
   );
 }
 
-class _ChooseRecipients extends StatelessWidget {
-  const _ChooseRecipients({required this.targets});
-  final _Recipients targets;
+class _ChooseRecipients extends StatefulWidget {
+  const _ChooseRecipients({required this.initial});
+  final List<Device> initial;
+
+  @override
+  State<_ChooseRecipients> createState() => _ChooseRecipientsState();
+}
+
+class _ChooseRecipientsState extends State<_ChooseRecipients> {
+  late final _pending = _Recipients()..value = widget.initial;
+
+  @override
+  void dispose() {
+    _pending.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
     final vm = context.watch(sendTabVmProvider);
-    return SingleChildScrollView(
-      padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
         mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: 12,
         children: [
-          _DeviceChoices(vm: vm, targets: targets),
-          const SizedBox(height: 8),
-          FilledButton(onPressed: () => Navigator.pop(context), child: Text(t.general.done)),
+          Flexible(
+            child: SingleChildScrollView(
+              primary: false,
+              child: _DeviceChoices(vm: vm, targets: _pending),
+            ),
+          ),
+          FilledButton(
+            onPressed: () => TransferSteps.finish(context, RecipientSelection.fromDevices(_pending.value)),
+            child: Text(t.general.done),
+          ),
         ],
       ),
     );
@@ -166,18 +187,17 @@ class _ChooseRecipients extends StatelessWidget {
 }
 
 class _DeviceChoices extends StatelessWidget {
-  const _DeviceChoices({required this.vm, required this.targets, this.onPick, this.enabled = true});
+  const _DeviceChoices({required this.vm, required this.targets, this.onPick, this.scanButton, this.enabled = true});
   final bool enabled;
   final SendTabVm vm;
   final _Recipients targets;
   final VoidCallback? onPick;
+  final Widget? scanButton;
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
     final labels = t.sendTab.mobile;
     final composing = onPick != null;
-    final initialScan = context.watch(transferStartupProvider) != TransferStartup.ready;
     void select(Device device) {
       if (composing) {
         targets.value = [device];
@@ -191,30 +211,17 @@ class _DeviceChoices extends StatelessWidget {
       valueListenable: targets,
       builder: (context, selected, _) {
         final devices = targets.available(vm);
+        Future<void> connect({_DeviceAction? action}) async {
+          final result = action == null ? await _newDevice(context) : await _deviceAction(context, action);
+          if (!context.mounted || result == null) return;
+          await context.redux(nearbyDevicesProvider).dispatchAsync(RegisterDeviceAction(result));
+          if (context.mounted) select(result);
+        }
+
         final add = IconButton(
           tooltip: labels.newDevice,
-          onPressed: !enabled
-              ? null
-              : () async {
-                  final result = await _newDevice(context);
-                  if (!context.mounted || result == null) return;
-                  await context.redux(nearbyDevicesProvider).dispatchAsync(RegisterDeviceAction(result));
-                  if (context.mounted) select(result);
-                },
+          onPressed: enabled ? connect : null,
           icon: const Icon(Symbols.add_rounded),
-        );
-        Widget empty() => Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Text(t.sendTab.noDevices, style: theme.textTheme.titleMedium, textAlign: TextAlign.center),
-            const SizedBox(height: 6),
-            Text(
-              t.sendTab.help,
-              style: theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant),
-              textAlign: TextAlign.center,
-            ),
-          ],
         );
         return Column(
           mainAxisSize: MainAxisSize.min,
@@ -223,12 +230,16 @@ class _DeviceChoices extends StatelessWidget {
             TransferSectionHeader(
               title: composing ? t.sendTab.nearbyDevices : labels.to,
               titleMaxLines: !composing && WorkspaceSurface.hasCompactHeight(context) ? 1 : null,
-              actions: [add],
+              actions: [?scanButton, add],
             ),
-            if (devices.isEmpty && initialScan)
-              SizedBox(height: 80, child: LoadingContent(semanticsLabel: t.sendTab.scanning))
-            else if (devices.isEmpty)
-              Padding(padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 16), child: empty())
+            if (devices.isEmpty)
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 12),
+                child: NearbyDevicesEmpty(
+                  onConnect: composing && enabled ? () => connect(action: _DeviceAction.address) : null,
+                  showHint: composing,
+                ),
+              )
             else if (composing)
               for (final device in devices)
                 DeviceListTile(
@@ -293,33 +304,12 @@ class _SendActions extends StatelessWidget {
   Widget build(BuildContext context) => ValueListenableBuilder(
     valueListenable: targets,
     builder: (context, selected, _) {
-      final compact = WorkspaceSurface.isCompact(context);
-      final label = pickOnSend && selected.isEmpty ? t.sendTab.title : sendLabel(vm, selected);
-      final send = FilledButton.icon(
-        style: FilledButton.styleFrom(minimumSize: Size(compact ? 0 : 112, 52)),
-        icon: const Icon(Symbols.send_rounded, size: 20, fill: 1),
-        label: WorkspaceSurface.hasCompactHeight(context) && MediaQuery.textScalerOf(context).scale(14) > 21
-            ? Text(t.sendTab.title, semanticsLabel: label)
-            : Text(label, maxLines: compact ? 2 : 1, overflow: TextOverflow.ellipsis),
-        onPressed: files.isEmpty || (!pickOnSend && selected.isEmpty) ? null : onSend,
-      );
-      return Row(
-        mainAxisAlignment: MainAxisAlignment.end,
-        children: [
-          IconButton.filledTonal(
-            tooltip: t.sendTab.sendModes.link,
-            style: IconButton.styleFrom(fixedSize: const Size.square(52)),
-            icon: const Icon(Symbols.link_rounded),
-            onPressed: files.isEmpty || onSend == null ? null : () => WebSharePage.open(context, files),
-          ),
-          const SizedBox(width: 10),
-          if (compact)
-            Expanded(child: send)
-          else
-            Flexible(
-              child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 280), child: send),
-            ),
-        ],
+      final enabled = files.isNotEmpty && onSend != null;
+      return TransferActions(
+        recipientLabel: selected.isEmpty ? null : sendLabel(vm, selected),
+        allowPicker: pickOnSend,
+        onSubmit: enabled ? onSend : null,
+        onLink: enabled ? () => WebSharePage.open(context, files) : null,
       );
     },
   );

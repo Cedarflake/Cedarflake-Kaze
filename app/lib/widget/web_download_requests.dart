@@ -1,6 +1,7 @@
 import 'package:localsend_app/gen/strings.g.dart';
 import 'package:localsend_app/model/state/send/web/web_download_session.dart';
 import 'package:localsend_app/provider/network/server/server_provider.dart';
+import 'package:localsend_app/widget/dialogs/transfer_steps.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:refena_flutter/refena_flutter.dart';
 
@@ -15,7 +16,7 @@ class SharePreviewAction extends StatelessWidget {
     final count = listenForRequests
         ? context.ref.watch(serverProvider.select((s) => s?.webDownloadState?.sessions.values.where((r) => r.pending).length ?? 0))
         : 0;
-    void close() => Navigator.of(context).pop();
+    void close() => TransferSteps.finish(context);
     if (count == 0) return TextButton(onPressed: close, child: Text(t.general.close));
     return FilledButton.tonal(
       onPressed: close,

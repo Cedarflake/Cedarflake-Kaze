@@ -11,7 +11,9 @@ import 'package:localsend_app/util/ui/transfer_prompt_routes.dart';
 import 'package:localsend_app/widget/custom_checkbox.dart';
 import 'package:localsend_app/widget/dialogs/file_name_input_dialog.dart';
 import 'package:localsend_app/widget/dialogs/quick_actions_dialog.dart';
+import 'package:localsend_app/widget/kaze_list_item.dart';
 import 'package:localsend_app/widget/responsive_list_view.dart';
+import 'package:localsend_app/widget/settings_section.dart';
 import 'package:localsend_app/widget/transfer_controls.dart';
 import 'package:localsend_isolates/model/session_status.dart';
 import 'package:localsend_isolates/util/file_size_helper.dart';
@@ -48,6 +50,8 @@ class ReceiveOptionsPage extends StatelessWidget {
     final sessionId = receiveSession.sessionId;
     final allowsGallery = !receiveSession.containsDirectories;
     final canPick = checkPlatformWithFileSystem();
+    final largeText = MediaQuery.textScalerOf(context).scale(16) > 22;
+    final insets = EdgeInsetsDirectional.only(start: SettingsRowLayout.padding(context).left, end: 4);
 
     Future<void> pickFolder() async {
       if (!isCurrent()) return;
@@ -70,6 +74,7 @@ class ReceiveOptionsPage extends StatelessWidget {
     return Scaffold(
       appBar: AppBar(title: Text(t.receiveOptionsPage.title)),
       body: ResponsiveListView.builder(
+        maxWidth: 720,
         padding: transferDetailPadding,
         tabletPadding: transferWideDetailPadding,
         itemCount: vm.files.length + 1,
@@ -78,59 +83,57 @@ class ReceiveOptionsPage extends StatelessWidget {
             return Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                ListTile(
-                  shape: transferTileShape,
-                  titleAlignment: ListTileTitleAlignment.center,
-                  contentPadding: EdgeInsets.zero,
-                  horizontalTitleGap: 12,
-                  leading: const TransferTileSlot(child: Icon(Symbols.folder_open_rounded)),
-                  title: Text(t.receiveOptionsPage.destination),
-                  subtitle: Text(canPick ? destinationLabel(receiveSession.destinationDirectory) : t.receiveOptionsPage.appDirectory),
-                  trailing: canPick
-                      ? TransferTileSlot(
-                          child: IconButton(tooltip: t.general.edit, icon: const Icon(Symbols.edit_rounded), onPressed: pickFolder),
-                        )
-                      : null,
-                ),
-                if (checkPlatformWithGallery())
-                  SwitchListTile(
-                    shape: transferTileShape,
-                    contentPadding: EdgeInsets.zero,
-                    horizontalTitleGap: 12,
-                    secondary: const TransferTileSlot(child: Icon(Symbols.photo_library_rounded)),
-                    title: Text(t.receiveOptionsPage.saveToGallery),
-                    subtitle: allowsGallery ? null : Text(t.receiveOptionsPage.saveToGalleryOff),
-                    value: allowsGallery && receiveSession.saveToGallery,
-                    onChanged: !allowsGallery
-                        ? null
-                        : (enabled) {
-                            if (isCurrent()) ref.notifier(serverProvider).setSessionSaveToGallery(sessionId, enabled);
-                          },
-                  ),
-                const SizedBox(height: 16),
-                TransferSectionHeader(
-                  title: t.general.files,
-                  actions: [
-                    TransferTileSlot(
-                      child: IconButton(
-                        tooltip: t.dialogs.quickActions.title,
-                        onPressed: () async {
-                          if (!isCurrent()) return;
-                          await showReceiveEditor<void>(context, sessionId, (_) => QuickActionsDialog(canApply: isLive));
-                        },
-                        icon: const Icon(Symbols.tips_and_updates_rounded),
-                      ),
+                KazeListGroup(
+                  children: [
+                    DestinationFolderSetting(
+                      label: t.receiveOptionsPage.destination,
+                      description: canPick ? destinationLabel(receiveSession.destinationDirectory) : t.receiveOptionsPage.appDirectory,
+                      onChoose: canPick ? pickFolder : null,
                     ),
-                    TransferTileSlot(
-                      child: IconButton(
-                        tooltip: t.general.reset,
-                        onPressed: () {
-                          if (isCurrent()) selection.setFiles(vm.files);
-                        },
-                        icon: const Icon(Symbols.undo_rounded),
+                    if (checkPlatformWithGallery())
+                      SettingsSwitch(
+                        icon: Symbols.photo_library_rounded,
+                        label: t.receiveOptionsPage.saveToGallery,
+                        description: allowsGallery ? null : t.receiveOptionsPage.saveToGalleryOff,
+                        value: allowsGallery && receiveSession.saveToGallery,
+                        onChanged: !allowsGallery
+                            ? null
+                            : (enabled) {
+                                if (isCurrent()) ref.notifier(serverProvider).setSessionSaveToGallery(sessionId, enabled);
+                              },
                       ),
-                    ),
                   ],
+                ),
+                const SizedBox(height: 20),
+                Padding(
+                  padding: const EdgeInsetsDirectional.only(start: 4, end: 4, bottom: 8),
+                  child: TransferSectionHeader(
+                    title: t.general.files,
+                    detail: t.receiveOptionsPage.selected(selected: selectState.length, total: vm.files.length),
+                    actions: [
+                      TransferTileSlot(
+                        child: IconButton(
+                          tooltip: t.dialogs.quickActions.title,
+                          onPressed: selectState.isEmpty
+                              ? null
+                              : () async {
+                                  if (!isCurrent()) return;
+                                  await showReceiveEditor<void>(context, sessionId, (_) => QuickActionsDialog(canApply: isLive));
+                                },
+                          icon: const Icon(Symbols.format_list_numbered_rounded),
+                        ),
+                      ),
+                      TransferTileSlot(
+                        child: IconButton(
+                          tooltip: t.general.reset,
+                          onPressed: () {
+                            if (isCurrent()) selection.setFiles(vm.files);
+                          },
+                          icon: const Icon(Symbols.undo_rounded),
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
               ],
             );
@@ -138,52 +141,57 @@ class ReceiveOptionsPage extends StatelessWidget {
           final file = vm.files[index - 1];
           final name = selectState[file.id];
           final renamed = name != null && name != file.fileName;
-          final status = name == null
-              ? t.general.skipped
-              : renamed
-              ? t.general.renamed
-              : t.general.unchanged;
+          final details = [
+            if (name == null) t.receiveOptionsPage.skipped,
+            file.size.asReadableFileSize,
+            if (renamed) t.dialogs.fileNameInput.original(original: file.fileName),
+          ];
           final theme = Theme.of(context);
-          return ListTile(
-            shape: transferTileShape,
-            titleAlignment: ListTileTitleAlignment.center,
-            contentPadding: EdgeInsets.zero,
-            horizontalTitleGap: 12,
-            leading: TransferTileSlot(child: Icon(file.fileType.icon)),
-            title: TransferFileName(name ?? file.fileName),
-            subtitle: Text(
-              '$status · ${file.size.asReadableFileSize}',
-              style: renamed ? theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.primary) : null,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-            ),
-            trailing: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                TransferTileSlot(
-                  child: IconButton(
-                    tooltip: t.dialogs.fileNameInput.title,
-                    icon: const Icon(Symbols.edit_rounded),
-                    onPressed: name == null ? null : () => rename(file.id, file.fileName),
-                  ),
-                ),
-                TransferTileSlot(
-                  child: Semantics(
-                    label: name ?? file.fileName,
-                    child: CustomCheckbox(
-                      value: name != null,
-                      onChanged: (selected) {
-                        if (!isCurrent()) return;
-                        if (selected == true) {
-                          selection.select(file);
-                        } else {
-                          selection.unselect(file.id);
-                        }
-                      },
+          return KazeListItem(
+            index: index - 1,
+            count: vm.files.length,
+            child: ListTile(
+              shape: transferTileShape,
+              titleAlignment: ListTileTitleAlignment.center,
+              contentPadding: insets,
+              minLeadingWidth: 24,
+              horizontalTitleGap: SettingsRowLayout.gap(context),
+              leading: SettingsRowLayout.hideLeading(context) ? null : Icon(file.fileType.icon),
+              title: TransferFileName(name ?? file.fileName),
+              subtitle: Text(
+                details.join(' · '),
+                style: renamed ? theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.primary) : null,
+                maxLines: largeText ? 2 : 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+              trailing: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  TransferTileSlot(
+                    child: IconButton(
+                      tooltip: t.dialogs.fileNameInput.title,
+                      icon: const Icon(Symbols.edit_rounded),
+                      onPressed: name == null ? null : () => rename(file.id, file.fileName),
                     ),
                   ),
-                ),
-              ],
+                  TransferTileSlot(
+                    child: Semantics(
+                      label: name ?? file.fileName,
+                      child: CustomCheckbox(
+                        value: name != null,
+                        onChanged: (selected) {
+                          if (!isCurrent()) return;
+                          if (selected == true) {
+                            selection.select(file);
+                          } else {
+                            selection.unselect(file.id);
+                          }
+                        },
+                      ),
+                    ),
+                  ),
+                ],
+              ),
             ),
           );
         },

@@ -1,27 +1,32 @@
 // Modified by Cedarflake for Kaze: keep local device details next to the transfer status.
-import 'package:localsend_app/config/theme.dart';
 import 'package:localsend_app/gen/strings.g.dart';
+import 'package:localsend_app/model/changelog.dart';
 import 'package:localsend_app/pages/changelog_page.dart';
 import 'package:localsend_app/pages/receive_history_page.dart';
+import 'package:localsend_app/provider/device_info_provider.dart';
 import 'package:localsend_app/provider/local_ip_provider.dart';
 import 'package:localsend_app/provider/network/server/server_provider.dart';
 import 'package:localsend_app/provider/next_receive_folder_provider.dart';
 import 'package:localsend_app/provider/settings_provider.dart';
 import 'package:localsend_app/provider/whats_new_provider.dart';
 import 'package:localsend_app/provider/workspace_provider.dart';
+import 'package:localsend_app/util/device_type_ext.dart';
 import 'package:localsend_app/util/native/directories.dart';
 import 'package:localsend_app/util/native/platform_check.dart';
-import 'package:localsend_app/util/ui/clipboard.dart';
 import 'package:localsend_app/widget/animations/kaze_motion.dart';
 import 'package:localsend_app/widget/dialogs/transfer_sheet.dart';
+import 'package:localsend_app/widget/dialogs/transfer_steps.dart';
 import 'package:localsend_app/widget/dialogs/whats_new_dialog.dart';
+import 'package:localsend_app/widget/inline_copy.dart';
 import 'package:localsend_app/widget/responsive_list_view.dart';
 import 'package:localsend_app/widget/transfer_controls.dart';
+import 'package:localsend_app/widget/transfer_menu_button.dart';
 import 'package:material_symbols_icons/symbols.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:refena_flutter/addons.dart';
 import 'package:refena_flutter/refena_flutter.dart';
 import 'package:routerino/routerino.dart';
+
+enum _DeviceDestination { settings, changelog }
 
 class ReceiverStatusButton extends StatelessWidget {
   const ReceiverStatusButton({required this.onSettings, this.inAppBar = false, this.compactBanner = false});
@@ -32,72 +37,108 @@ class ReceiverStatusButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final online = context.watch(serverProvider.select((state) => state != null));
+    final receiverName = context.watch(serverProvider.select((state) => state?.alias));
+    final online = receiverName != null;
     final starting = !online && context.watch(transferStartupProvider) == TransferStartup.starting;
     final status = starting
-        ? ''
+        ? t.sendTab.startingReceiver
         : online
         ? t.sendTab.ready
         : t.general.offline;
-    final colors = Theme.of(context).colorScheme;
+    final name = context.watch(settingsProvider.select((s) => s.alias));
+    final alias = receiverName ?? name;
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
     final hasNextFolder = context.watch(nextReceiveFolderProvider) != null;
-    final onlineIcon = hasNextFolder ? Symbols.folder_open_rounded : Symbols.wifi_rounded;
-    final icon = Icon(online ? onlineIcon : Symbols.wifi_off_rounded, size: 20, color: online ? colors.primary : colors.error);
+    final offline = !online && !starting;
     final width = MediaQuery.sizeOf(context).width;
-    final compact = width < 360 || MediaQuery.textScalerOf(context).scale(16) > 20;
+    final device = context.watch(deviceInfoProvider.select((info) => info.deviceType));
+    final glyph = offline
+        ? Symbols.wifi_off_rounded
+        : hasNextFolder
+        ? Symbols.folder_open_rounded
+        : device.icon;
 
-    Widget button(VoidCallback onPressed, bool expanded) => compact
-        ? IconButton(tooltip: status, icon: icon, onPressed: onPressed)
-        : TextButton.icon(
-            onPressed: onPressed,
-            icon: icon,
-            style: TextButton.styleFrom(foregroundColor: colors.onSurface),
-            label: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                ConstrainedBox(
-                  constraints: BoxConstraints(maxWidth: width * .36),
-                  child: Text(status, maxLines: 1, overflow: TextOverflow.ellipsis),
+    Widget button(VoidCallback onPressed, bool expanded, {FocusNode? focus}) {
+      return Semantics(
+        label: t.sendTab.thisDevice,
+        expanded: expanded,
+        child: TextButton(
+          focusNode: focus,
+          onPressed: onPressed,
+          style: TextButton.styleFrom(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+            minimumSize: const Size(48, 48),
+            foregroundColor: colors.onSurface,
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            spacing: 12,
+            children: [
+              TransferEmblem(icon: glyph, offline: offline, size: 36),
+              ConstrainedBox(
+                constraints: BoxConstraints(maxWidth: (width * .36).clamp(148.0, 280.0)),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(alias, maxLines: 1, overflow: TextOverflow.ellipsis, style: theme.textTheme.labelLargeEmphasized),
+                    Text(
+                      status,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: theme.textTheme.bodySmall?.copyWith(color: offline ? colors.error : colors.onSurfaceVariant),
+                    ),
+                  ],
                 ),
-                const SizedBox(width: 4),
-                DisclosureArrow(expanded: expanded, size: 18),
-              ],
-            ),
-          );
+              ),
+              DisclosureArrow(expanded: expanded, size: 20),
+            ],
+          ),
+        ),
+      );
+    }
 
     if (Theme.of(context).platform.isKazeMobile || width < 600) {
       Future<void> showDetails() async {
-        final settings = await showTransferSheet<bool>(
+        final destination = await showTransferSheet<_DeviceDestination>(
           context,
-          SingleChildScrollView(child: _DeviceInfo(onSettings: () => Navigator.pop(context, true))),
+          Builder(
+            builder: (sheet) => SingleChildScrollView(
+              child: _DeviceInfo(
+                onSettings: () => TransferSteps.finish(sheet, _DeviceDestination.settings),
+                onRelease: (release) => _showRelease(sheet, release, openChangelog: () => TransferSteps.finish(sheet, _DeviceDestination.changelog)),
+              ),
+            ),
+          ),
         );
-        if (settings == true && context.mounted && ModalRoute.isCurrentOf(context) == true) onSettings();
+        if (!context.mounted || ModalRoute.isCurrentOf(context) != true) return;
+        if (destination == _DeviceDestination.settings) onSettings();
+        if (destination == _DeviceDestination.changelog) await context.push(() => const ChangelogPage());
       }
 
       if (!inAppBar) {
-        final name = context.watch(settingsProvider.select((s) => s.alias));
-        final alias = context.watch(serverProvider.select((server) => server?.alias)) ?? name;
         return Semantics(
           button: true,
           label: t.sendTab.thisDevice,
           child: TransferBanner(
             compact: compactBanner,
-            tonal: true,
-            offline: !online && !starting,
-            title: status,
+            icon: glyph,
+            offline: offline,
+            title: alias,
             subtitle: Row(
               mainAxisAlignment: MainAxisAlignment.center,
               spacing: 6,
               children: [
                 Flexible(
                   child: Text(
-                    alias,
+                    status,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: colors.onSecondaryContainer),
+                    style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: colors.onPrimaryContainer),
                   ),
                 ),
-                Icon(Symbols.info_rounded, size: 18, color: colors.onSecondaryContainer),
+                Icon(Symbols.info_rounded, size: 18, color: colors.onPrimaryContainer),
               ],
             ),
             onTap: showDetails,
@@ -108,11 +149,9 @@ class ReceiverStatusButton extends StatelessWidget {
     }
 
     const panelWidth = 352.0;
-    return MenuAnchor(
-      animated: !KazeMotion.reduced(context),
-      semanticLabel: status,
+    return TransferMenuButton(
+      label: t.sendTab.thisDevice,
       alignmentOffset: const Offset(-panelWidth, 12),
-      reservedPadding: const EdgeInsets.all(16),
       style: MenuStyle(
         alignment: AlignmentDirectional.bottomEnd,
         padding: const WidgetStatePropertyAll(EdgeInsets.zero),
@@ -121,14 +160,18 @@ class ReceiverStatusButton extends StatelessWidget {
         elevation: const WidgetStatePropertyAll(2),
         shadowColor: WidgetStatePropertyAll(colors.shadow.withValues(alpha: .20)),
       ),
-      builder: (context, controller, _) => button(controller.isOpen ? controller.close : () => controller.open(), controller.isOpen),
+      button: (focus, toggle, expanded) => button(toggle, expanded, focus: focus),
       menuChildren: [
         Builder(
-          builder: (context) => SizedBox(
+          builder: (menu) => SizedBox(
             width: panelWidth,
             child: _DeviceInfo(
+              onRelease: (release) {
+                MenuController.maybeOf(menu)?.close();
+                return _showRelease(context, release);
+              },
               onSettings: () {
-                MenuController.maybeOf(context)?.close();
+                MenuController.maybeOf(menu)?.close();
                 onSettings();
               },
             ),
@@ -140,9 +183,10 @@ class ReceiverStatusButton extends StatelessWidget {
 }
 
 class _DeviceInfo extends StatelessWidget {
-  const _DeviceInfo({this.onSettings});
+  const _DeviceInfo({this.onSettings, this.onRelease});
 
   final VoidCallback? onSettings;
+  final Future<void> Function(ChangelogRelease)? onRelease;
 
   @override
   Widget build(BuildContext context) {
@@ -151,6 +195,7 @@ class _DeviceInfo extends StatelessWidget {
     final alias = server?.alias ?? name;
     final nextFolder = context.watch(nextReceiveFolderProvider);
     final ips = context.watch(localIpProvider.select((state) => state.localIps));
+    final device = context.watch(deviceInfoProvider.select((info) => info.deviceType));
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
     final caption = theme.textTheme.bodySmall?.copyWith(color: colors.onSurfaceVariant);
@@ -162,11 +207,7 @@ class _DeviceInfo extends StatelessWidget {
         children: [
           Row(
             children: [
-              CircleAvatar(
-                backgroundColor: colors.primaryContainer,
-                foregroundColor: colors.onPrimaryContainer,
-                child: const Icon(Symbols.devices_rounded, size: 22),
-              ),
+              TransferEmblem(icon: device.icon),
               const SizedBox(width: 12),
               Expanded(
                 child: Column(
@@ -198,7 +239,7 @@ class _DeviceInfo extends StatelessWidget {
           const SizedBox(height: 16),
           Material(
             color: theme.brightness == Brightness.dark ? colors.surfaceContainerLow : colors.surfaceContainerLowest,
-            borderRadius: BorderRadius.circular(14),
+            borderRadius: BorderRadius.circular(16),
             child: Padding(
               padding: EdgeInsetsDirectional.fromSTEB(16, 6, theme.platform.isKazeMobile ? 0 : 6, 6),
               child: Table(
@@ -208,16 +249,29 @@ class _DeviceInfo extends StatelessWidget {
                   for (final (index, ip) in ips.indexed)
                     TableRow(
                       children: [
-                        if (index == 0) Text('IP', style: caption) else const SizedBox.shrink(),
-                        Row(
-                          children: [
-                            Expanded(child: SelectableText(ip, style: theme.textTheme.bodyMedium)),
-                            IconButton(
-                              tooltip: t.general.copy,
-                              icon: const Icon(Symbols.content_copy_rounded, size: 18),
-                              onPressed: () => context.copyWithFeedback(ip),
+                        if (index == 0)
+                          TableCell(
+                            verticalAlignment: TableCellVerticalAlignment.top,
+                            child: SizedBox(
+                              height: kMinInteractiveDimension,
+                              child: Align(
+                                alignment: AlignmentDirectional.centerStart,
+                                child: Text('IP', style: caption),
+                              ),
                             ),
-                          ],
+                          )
+                        else
+                          const SizedBox.shrink(),
+                        InlineCopy(
+                          value: ip,
+                          builder: (copy) => Row(
+                            children: [
+                              Expanded(
+                                child: SelectableText(ip, textDirection: TextDirection.ltr, style: theme.textTheme.bodyMedium),
+                              ),
+                              copy,
+                            ],
+                          ),
                         ),
                       ],
                     ),
@@ -244,7 +298,11 @@ class _DeviceInfo extends StatelessWidget {
               ),
             ),
           ),
-          if (context.watch(whatsNewBannerProvider) != null) const Padding(padding: EdgeInsets.only(top: 16), child: _WhatsNewBanner()),
+          if (context.watch(whatsNewBannerProvider) case final release?)
+            Padding(
+              padding: const EdgeInsets.only(top: 16),
+              child: _WhatsNewBanner(release: release, onOpen: () => onRelease?.call(release) ?? _showRelease(context, release)),
+            ),
         ],
       ),
     );
@@ -273,59 +331,68 @@ class ReceiveTab extends StatelessWidget {
   }
 }
 
-/// Announces the release the app was just updated to, see [whatsNewBannerProvider].
+void _dismissRelease(Ref ref, ChangelogRelease release) {
+  if (ref.container.disposed) return;
+  ref.notifier(whatsNewBannerProvider).setState((current) => identical(current, release) ? null : current);
+}
+
+Future<void> _showRelease(BuildContext context, ChangelogRelease release, {VoidCallback? openChangelog}) async {
+  final ref = context.ref;
+  if (!TransferSteps.isCurrent(context) || !identical(ref.read(whatsNewBannerProvider), release)) return;
+  final showAll = await WhatsNewDialog.open(context, release);
+  _dismissRelease(ref, release);
+  if (!showAll || !context.mounted || !TransferSteps.isCurrent(context)) return;
+  if (openChangelog != null) {
+    openChangelog();
+  } else {
+    await context.push(() => const ChangelogPage());
+  }
+}
+
 class _WhatsNewBanner extends StatelessWidget {
-  const _WhatsNewBanner();
+  const _WhatsNewBanner({required this.release, required this.onOpen});
+
+  final ChangelogRelease release;
+  final VoidCallback onOpen;
 
   @override
   Widget build(BuildContext context) {
-    final release = context.watch(whatsNewBannerProvider);
-    if (release == null) {
-      return const SizedBox();
-    }
-
-    void dismiss() => context.ref.notifier(whatsNewBannerProvider).setState((_) => null);
-
-    final colors = Theme.of(context).colorScheme;
-    return Card(
-      margin: const EdgeInsets.only(right: 8),
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    return Material(
+      color: colors.secondaryContainer,
+      shape: transferTileShape,
       clipBehavior: Clip.antiAlias,
-      shape: const StadiumBorder(),
-      color: colors.secondaryContainerIfDark,
-      child: InkWell(
-        onTap: () async {
-          final ref = context.ref;
-          final showChangelog = await WhatsNewDialog.open(context, release);
-          // Dismissing removes this widget, so the context is no longer usable afterwards.
-          ref.notifier(whatsNewBannerProvider).setState((_) => null);
-          if (showChangelog) {
-            await ref.global.dispatchAsync(NavigateAction.push(const ChangelogPage()));
-          }
-        },
-        child: Padding(
-          padding: const EdgeInsets.only(left: 12),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(Symbols.auto_awesome_rounded, size: 18, color: colors.primary),
-              const SizedBox(width: 8),
-              Flexible(
-                child: Text(
-                  t.whatsNewPage.title(version: release.version),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
+      child: Row(
+        children: [
+          Expanded(
+            child: InkWell(
+              onTap: onOpen,
+              child: Padding(
+                padding: const EdgeInsetsDirectional.fromSTEB(16, 14, 4, 14),
+                child: Row(
+                  spacing: 12,
+                  children: [
+                    Icon(Symbols.auto_awesome_rounded, size: 20, color: colors.onSecondaryContainer),
+                    Expanded(
+                      child: Text(
+                        t.whatsNewPage.title(version: release.version),
+                        style: theme.textTheme.labelLargeEmphasized?.copyWith(color: colors.onSecondaryContainer),
+                      ),
+                    ),
+                  ],
                 ),
               ),
-              IconButton(
-                onPressed: dismiss,
-                tooltip: t.general.close,
-                iconSize: 18,
-                visualDensity: VisualDensity.compact,
-                icon: const Icon(Symbols.close_rounded),
-              ),
-            ],
+            ),
           ),
-        ),
+          IconButton(
+            constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
+            tooltip: t.general.close,
+            onPressed: () => _dismissRelease(context.ref, release),
+            color: colors.onSecondaryContainer,
+            icon: const Icon(Symbols.close_rounded, size: 20),
+          ),
+        ],
       ),
     );
   }

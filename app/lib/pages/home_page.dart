@@ -1,4 +1,6 @@
 // Modified by Cedarflake for Kaze: keep the receiver available from the transfer workspace.
+import 'dart:math' as math;
+
 import 'package:desktop_drop/desktop_drop.dart';
 import 'package:localsend_app/config/theme.dart';
 import 'package:localsend_app/feature/selection/dropped_selection.dart';
@@ -8,6 +10,7 @@ import 'package:localsend_app/pages/mobile_home.dart';
 import 'package:localsend_app/pages/receive_history_page.dart';
 import 'package:localsend_app/pages/tabs/receive_tab.dart';
 import 'package:localsend_app/pages/tabs/send_tab.dart';
+import 'package:localsend_app/pages/tabs/send_tab_vm.dart';
 import 'package:localsend_app/pages/tabs/settings_tab.dart';
 import 'package:localsend_app/provider/tv_provider.dart';
 import 'package:localsend_app/provider/workspace_provider.dart';
@@ -102,14 +105,14 @@ class HomeShell extends StatelessWidget {
         final tabs = workspace ? WorkspaceRail.tabs : const [HomeTab.receive, HomeTab.send, HomeTab.settings];
         final colors = Theme.of(context).colorScheme;
         final panel = vm.currentTab == HomeTab.settings || vm.currentTab == HomeTab.history;
-        final background = compact ? colors.surface : colors.surfaceDim;
+        final background = compact ? colors.surface : WorkspaceSurface.background(colors);
         final selectedIndex = vm.currentTab == HomeTab.receive ? 0 : tabs.indexOf(vm.currentTab);
         void select(int index) => vm.changeTab(tabs[index]);
         final content = Column(
           children: [
             if (workspace && !panel)
               SizedBox(
-                height: 64,
+                height: TransferAppBar.height(context),
                 child: Builder(builder: (context) => DestinationTransition.content(context, TransferAppBar(vm, compact: compact))),
               ),
             Expanded(
@@ -137,7 +140,13 @@ class HomeShell extends StatelessWidget {
                         children: [
                           const Icon(Symbols.download_rounded, size: 128),
                           const SizedBox(height: 30),
-                          Text(t.sendTab.placeItems, style: Theme.of(context).textTheme.titleLarge),
+                          Text(
+                            workspace && context.watch(sendTabVmProvider.select((vm) => vm.selectedFiles.isNotEmpty))
+                                ? t.sendTab.dropToReplace
+                                : t.sendTab.placeItems,
+                            style: Theme.of(context).textTheme.titleLarge,
+                            textAlign: TextAlign.center,
+                          ),
                         ],
                       ),
                     ),
@@ -207,22 +216,36 @@ class WorkspaceRail extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
+    final labels = [for (final tab in tabs) tab == HomeTab.send ? t.sendTab.transfer : tab.label];
+    final labelWidth = labels
+        .map(
+          (label) => TextPainter.computeWidth(
+            text: TextSpan(text: label, style: Theme.of(context).textTheme.labelMediumEmphasized),
+            textDirection: Directionality.of(context),
+            textScaler: MediaQuery.textScalerOf(context),
+            locale: Localizations.maybeLocaleOf(context),
+          ),
+        )
+        .reduce(math.max);
+    // Let translated labels use a little more space, then retain the built-in tooltips and semantics.
+    final fits = labelWidth <= 104;
     return nav.NavigationRail(
+      labelBehavior: fits ? nav.NavigationLabelBehavior.all : nav.NavigationLabelBehavior.none,
       selectedIndex: vm.currentTab == HomeTab.receive ? 0 : tabs.indexOf(vm.currentTab),
       onDestinationSelected: (index) => vm.changeTab(tabs[index]),
       motion: KazeMotion.reduced(context) ? const nav.NavigationMotion.standard(duration: Duration.zero) : const nav.NavigationMotion.expressive(),
-      minWidth: 80,
-      backgroundColor: colors.surfaceDim,
+      minWidth: fits ? (labelWidth + 8).clamp(80, 112) : 80,
+      backgroundColor: WorkspaceSurface.background(colors),
       style: const nav.NavigationRailStyle(topSpace: 0, fabSpace: 0, headerSpace: 8),
-      leading: const SizedBox(
-        height: 64,
-        child: Center(child: KazeLogo(size: 40)),
+      leading: SizedBox(
+        height: TransferAppBar.height(context),
+        child: const Center(child: KazeLogo(size: 40)),
       ),
       destinations: [
-        for (final tab in tabs)
+        for (final (index, tab) in tabs.indexed)
           nav.NavigationDestination(
             icon: Icon(tab == HomeTab.send ? Symbols.swap_horiz_rounded : tab.icon),
-            label: tab == HomeTab.send ? t.sendTab.transfer : tab.label,
+            label: labels[index],
           ),
       ],
     );
@@ -235,6 +258,12 @@ class TransferAppBar extends StatelessWidget {
 
   const TransferAppBar(this.vm, {required this.compact});
 
+  static double height(BuildContext context) {
+    if (WorkspaceSurface.isCompact(context)) return WorkspaceSurface.hasCompactHeight(context) ? kMinInteractiveDimension : 64;
+    final scaler = MediaQuery.textScalerOf(context);
+    return (scaler.scale(20) + scaler.scale(16) + 20).clamp(64, double.infinity);
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
@@ -242,10 +271,10 @@ class TransferAppBar extends StatelessWidget {
     return AppBar(
       automaticallyImplyLeading: false,
       primary: phone,
-      backgroundColor: compact ? theme.colorScheme.surface : theme.colorScheme.surfaceDim,
+      backgroundColor: compact ? theme.colorScheme.surface : WorkspaceSurface.background(theme.colorScheme),
       surfaceTintColor: Colors.transparent,
       scrolledUnderElevation: 0,
-      toolbarHeight: phone && WorkspaceSurface.hasCompactHeight(context) ? kMinInteractiveDimension : 64,
+      toolbarHeight: height(context),
       centerTitle: false,
       titleSpacing: 0,
       leadingWidth: phone ? 68 : 52,
@@ -253,7 +282,7 @@ class TransferAppBar extends StatelessWidget {
       title: Text(
         'Kaze',
         overflow: TextOverflow.ellipsis,
-        style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w600),
+        style: theme.textTheme.titleLargeEmphasized?.copyWith(fontWeight: FontWeight.w600),
       ),
       actions: [
         if (phone) ...[

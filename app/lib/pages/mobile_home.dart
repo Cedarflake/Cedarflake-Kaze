@@ -28,7 +28,7 @@ class _MobileHomeState extends State<MobileHome> {
     final transparent = vm.sharedFiles != null && Theme.of(context).platform == TargetPlatform.android;
     final rail = !transparent && !WorkspaceSurface.isCompact(context);
     final colors = Theme.of(context).colorScheme;
-    final background = transparent ? Colors.transparent : (rail ? colors.surfaceDim : colors.surface);
+    final background = transparent ? Colors.transparent : (rail ? WorkspaceSurface.background(colors) : colors.surface);
 
     MaterialPage<void> destination(HomeTab tab, Widget child) => MaterialPage<void>(
       key: ValueKey(tab),

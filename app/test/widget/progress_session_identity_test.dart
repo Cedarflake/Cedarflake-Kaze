@@ -20,6 +20,7 @@ import 'package:localsend_app/provider/transport_provider.dart';
 import 'package:localsend_app/util/ui/transfer_prompt_routes.dart';
 import 'package:localsend_app/widget/dialogs/cancel_session_dialog.dart';
 import 'package:localsend_app/widget/dialogs/open_file_dialog.dart';
+import 'package:localsend_app/widget/transfer_activity.dart';
 import 'package:localsend_isolates/model/device.dart';
 import 'package:localsend_isolates/model/dto/file_dto.dart';
 import 'package:localsend_isolates/model/file_status.dart';
@@ -127,8 +128,16 @@ class _Sender extends SendNotifier {
   final Map<String, SendSessionState> initial;
   final canceled = <String>[];
   final closed = <String>[];
+  final retries = <(String, SendingFile)>[];
+
+  void show(SendSessionState session) => state = {...state, session.sessionId: session};
+
+  @override
+  Future<void> retryFile({required String sessionId, required SendingFile file}) async => retries.add((sessionId, file));
+
   @override
   Map<String, SendSessionState> init() => initial;
+
   @override
   void cancelSession(String sessionId) {
     canceled.add(sessionId);
@@ -194,6 +203,47 @@ Future<RefenaContainer> _mount(
 }
 
 void main() {
+  for (final workspace in [false, true]) {
+    testWidgets('a retry appears only for a settled failed file with a valid request, workspace=$workspace', (tester) async {
+      const id = 'outgoing-A';
+      final failed = _outgoing(id, status: SessionStatus.finishedWithErrors);
+      final file = failed.files.values.single;
+      final sender = _Sender({
+        id: failed.copyWith(sendingTasks: [SendingTask(taskId: 1)]),
+      });
+      final ref = await _mount(tester, _Server(null), sender, id, ProgressDirection.outgoing, openInitial: !workspace);
+      if (workspace) {
+        final navigator = Navigator.of(tester.element(find.text('open progress')));
+        navigator.push(
+          MaterialPageRoute<void>(
+            builder: (context) => Scaffold(
+              body: CustomScrollView(slivers: [TransferSection(send: context.watch(sendProvider)[id], showSummary: false)]),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+      }
+      final progress = ref.notifier(fileTransferProvider);
+      final retry = find.byTooltip(t.progressPage.retry);
+      progress.setStatus(sessionId: id, fileId: file.file.id, status: FileStatus.failed);
+      await tester.pumpAndSettle();
+      expect(retry, findsNothing);
+      sender.show(failed.copyWith(files: {file.file.id: file.copyWith(token: null)}));
+      await tester.pumpAndSettle();
+      expect(retry, findsNothing);
+      sender.show(failed);
+      await tester.pumpAndSettle();
+      expect(retry, findsOneWidget);
+      await tester.tap(retry);
+      expect(sender.retries.single.$1, id);
+      expect(sender.retries.single.$2, same(file));
+      progress.setStatus(sessionId: id, fileId: file.file.id, status: FileStatus.finished);
+      await tester.pumpAndSettle();
+      expect(retry, findsNothing);
+      expect(tester.takeException(), isNull);
+    });
+  }
+
   testWidgets('standalone outgoing route shows only its own file while another device sends incoming', (tester) async {
     final server = _Server(_incoming('incoming-B'));
     final sender = _Sender({'outgoing-A': _outgoing('outgoing-A')});
@@ -204,7 +254,7 @@ void main() {
     expect(tester.takeException(), isNull);
     await tester.tap(find.text(t.general.cancel));
     await tester.pumpAndSettle();
-    await tester.tap(find.descendant(of: find.byType(CancelSessionDialog), matching: find.text(t.general.cancel)));
+    await tester.tap(find.descendant(of: find.byType(CancelSessionDialog), matching: find.text(t.general.stop)));
     await tester.pumpAndSettle();
     expect(sender.canceled, ['outgoing-A']);
     expect(server.canceled, isEmpty);
@@ -220,7 +270,7 @@ void main() {
     expect(find.byType(CancelSessionDialog), findsOneWidget);
     server.show(_incoming('incoming-B'));
     await tester.pump();
-    await tester.tap(find.descendant(of: find.byType(CancelSessionDialog), matching: find.text(t.general.cancel)));
+    await tester.tap(find.descendant(of: find.byType(CancelSessionDialog), matching: find.text(t.general.stop)));
     await tester.pumpAndSettle();
     expect(server.canceled, isEmpty);
     expect(server.closed, isEmpty);

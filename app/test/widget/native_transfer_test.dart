@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:io';
+import 'dart:ui' show Tristate;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart' show PointerDeviceKind, PointerScrollEvent;
@@ -36,13 +37,16 @@ import 'package:localsend_app/pages/device_details_page.dart';
 import 'package:localsend_app/pages/home_page.dart';
 import 'package:localsend_app/pages/home_page_controller.dart';
 import 'package:localsend_app/pages/language_page.dart';
+import 'package:localsend_app/pages/tabs/pending_file_list.dart';
 import 'package:localsend_app/pages/tabs/receive_tab.dart';
 import 'package:localsend_app/pages/tabs/send_tab_vm.dart';
 import 'package:localsend_app/pages/tabs/settings_tab_controller.dart';
+import 'package:localsend_app/pages/tabs/settings_tab_vm.dart';
 import 'package:localsend_app/pages/tabs/transfer_workspace.dart';
 import 'package:localsend_app/pages/transfer/router_transfer_presentation.dart';
 import 'package:localsend_app/pages/web_share_page.dart';
 import 'package:localsend_app/provider/app_arguments_provider.dart';
+import 'package:localsend_app/provider/clipboard_provider.dart';
 import 'package:localsend_app/provider/device_info_provider.dart';
 import 'package:localsend_app/provider/favorites_provider.dart';
 import 'package:localsend_app/provider/file_transfer_provider.dart';
@@ -57,6 +61,7 @@ import 'package:localsend_app/provider/receive_history_provider.dart';
 import 'package:localsend_app/provider/selection/desktop_recipient_provider.dart';
 import 'package:localsend_app/provider/selection/selected_sending_files_provider.dart';
 import 'package:localsend_app/provider/settings_provider.dart';
+import 'package:localsend_app/provider/transport_provider.dart';
 import 'package:localsend_app/provider/tv_provider.dart';
 import 'package:localsend_app/util/i18n.dart';
 import 'package:localsend_app/util/native/channel/android_channel.dart';
@@ -73,6 +78,7 @@ import 'package:localsend_app/widget/dialogs/address_input_dialog.dart';
 import 'package:localsend_app/widget/dialogs/favorite_dialog.dart';
 import 'package:localsend_app/widget/dialogs/favorite_edit_dialog.dart';
 import 'package:localsend_app/widget/dialogs/open_file_dialog.dart';
+import 'package:localsend_app/widget/dialogs/pin_dialog.dart';
 import 'package:localsend_app/widget/dialogs/recipient_picker.dart';
 import 'package:localsend_app/widget/file_thumbnail.dart';
 import 'package:localsend_app/widget/kaze_scroll_behavior.dart';
@@ -80,6 +86,8 @@ import 'package:localsend_app/widget/list_tile/device_list_tile.dart';
 import 'package:localsend_app/widget/settings_section.dart';
 import 'package:localsend_app/widget/transfer_activity.dart';
 import 'package:localsend_app/widget/transfer_controls.dart';
+import 'package:localsend_app/widget/transfer_notice.dart';
+import 'package:localsend_app/widget/watcher/shortcut_watcher.dart';
 import 'package:localsend_isolates/constants.dart';
 import 'package:localsend_isolates/isolate.dart';
 import 'package:localsend_isolates/model/device.dart';
@@ -181,7 +189,13 @@ class _SettingsController extends SettingsTabController {
       );
 
   @override
-  get initialAction => null;
+  get initialAction => _WatchFixtureSettings();
+}
+
+// Use the real settings state without querying desktop integration on startup.
+class _WatchFixtureSettings extends WatchAction<SettingsTabController, SettingsTabVm> {
+  @override
+  SettingsTabVm reduce() => state.copyWith(settings: ref.watch(settingsProvider));
 }
 
 const _sampleFile = FileDto(id: 'sample', fileName: 'report.pdf', size: 2097152, fileType: FileType.other, hash: null, preview: null, metadata: null);
@@ -211,6 +225,9 @@ ReceiveSessionState _incomingFile(SessionStatus status, {String id = 'receive'})
 
 class _Server extends ServerService {
   Duration prepareTime = const Duration(milliseconds: 100);
+  int restores = 0;
+  bool rejectPinChange = false;
+  Future<void>? _starting;
   late final WebDownloadOwner requests = ServerSessionStateOwner(readState: () => state, writeState: (next) => state = next);
 
   void requestDownload() {
@@ -236,7 +253,7 @@ class _Server extends ServerService {
     required List<CrossFile> files,
     String? pin,
   }) async {
-    await Future<void>.delayed(prepareTime);
+    await (_starting = Future<void>.delayed(prepareTime));
     state = ServerState(
       alias: alias,
       port: port,
@@ -250,10 +267,42 @@ class _Server extends ServerService {
   }
 
   @override
-  Future<ServerState?> restartServerFromSettings() async => state = init();
+  Future<ServerState?> restartServer({required String alias, required int port, required bool https, WebShareState? web}) async {
+    if (rejectPinChange) throw StateError('private restart error');
+    return state = ServerState(alias: alias, port: port, https: https, session: null, web: web);
+  }
+
+  @override
+  Future<ServerState?> restartServerFromSettings() async {
+    restores++;
+    // Match ServerService's serialized listener start/stop operations.
+    await _starting;
+    return state = init();
+  }
 }
 
 class _Discovery extends Fake implements DiscoveryTransport {}
+
+class _DeviceObservations extends _Discovery {
+  final reads = <String>[];
+  bool offline = false;
+  bool empty = false;
+  Completer<void>? gate;
+
+  @override
+  Future<List<DeviceLog>> deviceLogs(String fingerprint) async {
+    reads.add(fingerprint);
+    await gate?.future;
+    if (offline) throw StateError('unavailable-driver-internal');
+    if (empty) return [];
+    return [
+      DeviceLog(
+        timestamp: DateTime(2026, 12, 25, 16, 34),
+        event: const DeviceLogMulticastInbound(host: '192.168.1.2'),
+      ),
+    ];
+  }
+}
 
 class _SyncState extends Fake implements SyncState {}
 
@@ -354,8 +403,9 @@ SendTabVm _viewModel(
 Widget workspaceFixture(
   TargetPlatform platform,
   List<CrossFile> files, {
+  GlobalKey<NavigatorState>? navigatorKey,
   Brightness brightness = Brightness.light,
-  double scale = 1,
+  double? scale,
   bool animations = true,
   bool liveSelection = false,
   TransferStartup startup = TransferStartup.ready,
@@ -363,13 +413,15 @@ Widget workspaceFixture(
   List<String> localIps = _ips,
   List<Device>? peers,
   StateProvider<List<Device>>? changingPeers,
+  MockPersistenceService? preferences,
+  DiscoveryTransport? observations,
   SendNotifier? sender,
   Future<void> Function(BuildContext, Device)? onSend,
   List<ReceiveHistoryEntry> history = const [],
   List<String> rememberedRecipients = const [],
   String? destination,
 }) {
-  final persistence = MockPersistenceService();
+  final persistence = preferences ?? MockPersistenceService();
   when(persistence.getReceiveHistory()).thenReturn(history);
   when(persistence.getDesktopRecipients()).thenReturn(rememberedRecipients);
   when(persistence.isSaveToHistory()).thenReturn(true);
@@ -378,6 +430,7 @@ Widget workspaceFixture(
       transferPresentationProvider.overrideWithBuilder((ref) => RouterTransferPresentation(ref)),
       parentIsolateProvider.overrideWithNotifier((_) => IsolateController(initialState: ParentIsolateState.initial(_SyncState()))),
       persistenceProvider.overrideWithValue(persistence),
+      if (observations != null) discoveryTransportProvider.overrideWithValue(observations),
       tvProvider.overrideWithValue(false),
       transferStartupProvider.overrideWithInitialState((_) => startup),
       openingShareProvider.overrideWithInitialState((_) => openingShare),
@@ -400,17 +453,23 @@ Widget workspaceFixture(
     ],
     child: TranslationProvider(
       child: MaterialApp(
+        navigatorKey: navigatorKey,
         scrollBehavior: const KazeScrollBehavior(),
-        builder: (context, child) => KazeMotionScope(enabled: animations, child: withKazeSnackBars(context, withPluginMaterial(child!))),
+        builder: (context, child) {
+          final workspace = KazeMotionScope(enabled: animations, child: withKazeSnackBars(context, withPluginMaterial(child!)));
+          // Apply the same scale to the navigator's overlays and the page.
+          if (scale == null) return workspace;
+          return MediaQuery(
+            data: MediaQuery.of(context).copyWith(textScaler: TextScaler.linear(scale)),
+            child: workspace,
+          );
+        },
         theme: getTheme(ColorMode.localsend, Colors.blue, brightness, null, isTv: false).copyWith(platform: platform),
         home: Builder(
-          builder: (context) => MediaQuery(
-            data: MediaQuery.of(context).copyWith(textScaler: TextScaler.linear(scale)),
-            child: HomeShell(
-              vm: context.watch(homePageControllerProvider),
-              initialTab: HomeTab.send,
-              dragging: false,
-            ),
+          builder: (context) => HomeShell(
+            vm: context.watch(homePageControllerProvider),
+            initialTab: HomeTab.send,
+            dragging: false,
           ),
         ),
       ),
@@ -520,6 +579,60 @@ void main() {
     expect(find.byType(LoadingIndicator), findsNothing);
   }, variant: phones);
 
+  testWidgets('download PIN changes wait for the menu and recover from a rejected restart without closing the link', (tester) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(390, 844);
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(workspaceFixture(defaultTargetPlatform, [], animations: false));
+    await tester.pumpAndSettle();
+    final context = tester.element(find.byType(TransferWorkspace));
+    final host = context.ref.notifier(serverProvider) as _Server;
+    final opened = WebSharePage.open(context, []);
+    await tester.pumpAndSettle();
+    final sheet = tester.element(find.byType(BottomSheet));
+    Future<void> togglePin() async {
+      await tester.tap(find.descendant(of: find.byType(WebSharePage), matching: find.byTooltip(t.general.settings)));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(t.webSharePage.requirePin));
+      await tester.pumpAndSettle();
+      expect(find.byType(CheckboxMenuButton), findsNothing);
+      expect(tester.element(find.byType(BottomSheet)), same(sheet));
+    }
+
+    await togglePin();
+    expect(find.byType(PinDialog), findsOneWidget);
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(host.restores, 0);
+    expect(host.state?.web?.pin, isNull);
+    expect(find.byType(WebSharePage), findsOneWidget);
+    await togglePin();
+    host.rejectPinChange = true;
+    const value = 'demo&1';
+    await tester.enterText(find.byType(TextFormField), value);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(t.general.confirm));
+    await tester.pumpAndSettle();
+    expect(find.text(t.webSharePage.error), findsOneWidget);
+    expect(find.textContaining('private restart error'), findsNothing);
+    expect(find.textContaining(value), findsNothing);
+    expect(find.byType(AlertDialog), findsNothing);
+    host.rejectPinChange = false;
+    await tester.tap(find.text(t.webSharePage.error));
+    await tester.pumpAndSettle();
+    expect(host.state?.web?.pin, value);
+    expect(find.text(t.webSharePage.pinHint(pin: value)), findsOneWidget);
+    await togglePin();
+    expect(host.state?.web?.pin, isNull);
+    expect(find.byType(PinDialog), findsNothing);
+    expect(find.textContaining(value), findsNothing);
+    await tester.tap(find.byType(BackButton));
+    await tester.pumpAndSettle();
+    expect(find.byType(WebSharePage), findsNothing);
+    await opened;
+    expect(host.restores, 1);
+  }, variant: phones);
+
   testWidgets('mobile links align the controls and open the QR code from the address', (tester) async {
     tester.view.devicePixelRatio = 1;
     tester.view.physicalSize = const Size(390, 844);
@@ -536,13 +649,25 @@ void main() {
     await tester.tap(address);
     await tester.pumpAndSettle();
     expect(find.text(t.dialogs.qr.title), findsOneWidget);
+    expect(find.byType(BottomSheet), findsOneWidget);
+    expect(find.byType(Dialog), findsNothing);
+    expect(find.text(t.webSharePage.title), findsNothing);
     expect(find.byTooltip(t.dialogs.zoom.title), findsNothing);
     final server = context.ref.notifier(serverProvider) as _Server;
     server.requestDownload();
     await tester.pumpAndSettle();
-    tester.view.physicalSize = const Size(844, 390);
-    await tester.pumpAndSettle();
-    expect(tester.takeException(), isNull);
+    for (final size in [const Size(568, 320), const Size(844, 390)]) {
+      tester.view.physicalSize = size;
+      await tester.pumpAndSettle();
+      final code = tester.getRect(find.byKey(const ValueKey('share-qr-code')));
+      final sheet = tester.getRect(find.byType(BottomSheet));
+      final action = tester.getRect(find.text(t.webSharePage.pendingRequests(n: 1)));
+      expect(code.width, closeTo(code.height, 1));
+      expect(code.width, greaterThan(164));
+      expect(code.intersect(sheet), code);
+      expect(code.right, lessThan(action.left));
+      expect(tester.takeException(), isNull);
+    }
     await tester.tap(find.text(t.webSharePage.pendingRequests(n: 1)).hitTestable());
     await tester.pumpAndSettle();
     expect(find.byTooltip(t.dialogs.zoom.title), findsNothing);
@@ -744,7 +869,7 @@ void main() {
       await tester.tap(find.text(t.general.done));
       await tester.pumpAndSettle();
       expect(ref.read(serverProvider)?.session, isNull);
-      if (platform == TargetPlatform.windows) expect(find.byType(FileSources), findsOneWidget);
+      if (platform == TargetPlatform.windows) expect(find.text(t.sendTab.replaceContent).hitTestable(), findsOneWidget);
       expect(find.text('my draft'), findsOneWidget);
     });
   }
@@ -899,7 +1024,7 @@ void main() {
     final files = ref.redux(selectedSendingFilesProvider);
     files.dispatch(AddMessageAction(message: 'first'));
     await tester.pumpAndSettle();
-    final open = find.widgetWithText(FilledButton, t.sendTab.title);
+    final open = find.widgetWithText(FilledButton, t.sendTab.chooseDevice);
     final dialog = find.byType(AlertDialog);
     final confirm = find.descendant(of: dialog, matching: find.byType(FilledButton));
     final row = find.descendant(of: dialog, matching: find.byKey(ValueKey(_peer.fingerprint)));
@@ -945,17 +1070,22 @@ void main() {
     final files = ref.redux(selectedSendingFilesProvider);
     files.dispatch(AddMessageAction(message: 'old'));
     await tester.pumpAndSettle();
-    final open = find.widgetWithText(FilledButton, t.sendTab.title);
+    final open = find.widgetWithText(FilledButton, t.sendTab.chooseDevice);
     final dialog = find.byType(AlertDialog);
     final confirm = find.descendant(of: dialog, matching: find.byType(FilledButton));
     await tester.tap(open);
     await tester.pumpAndSettle();
     expect(find.descendant(of: dialog, matching: find.byTooltip(t.sendTab.scan)), findsOneWidget);
     expect(find.descendant(of: dialog, matching: find.text(t.sendTab.connectByIp)), findsOneWidget);
-    expect(find.text(t.sendTab.discoveryHint), findsOneWidget);
+    expect(find.descendant(of: dialog, matching: find.text(t.sendTab.discoveryHint)), findsOneWidget);
+    final originalRoute = ModalRoute.of(tester.element(dialog));
+    final titleX = tester.getTopLeft(find.descendant(of: dialog, matching: find.text(t.sendTab.chooseDevice))).dx;
     await tester.tap(find.descendant(of: dialog, matching: find.text(t.sendTab.connectByIp)));
     await tester.pumpAndSettle();
     expect(find.byType(AddressInputDialog), findsOneWidget);
+    expect(dialog, findsOneWidget);
+    expect(ModalRoute.of(tester.element(dialog)), same(originalRoute));
+    expect(tester.getTopLeft(find.text(t.dialogs.addressInput.title)).dx, closeTo(titleX, .5));
     await tester.tap(find.descendant(of: find.byType(AddressInputDialog), matching: find.text(t.general.cancel)));
     await tester.pumpAndSettle();
     expect(dialog, findsOneWidget);
@@ -971,6 +1101,15 @@ void main() {
     files.dispatch(AddMessageAction(message: 'new', replace: true));
     await tester.pumpAndSettle();
     expect(dialog, findsNothing);
+    await tester.tap(open);
+    await tester.pumpAndSettle();
+    await tester.tap(find.descendant(of: dialog, matching: find.byTooltip(t.sendTab.connectByIp)));
+    await tester.pumpAndSettle();
+    expect(find.byType(AddressInputDialog), findsOneWidget);
+    files.dispatch(AddMessageAction(message: 'replaced while connecting', replace: true));
+    await tester.pumpAndSettle();
+    expect(dialog, findsNothing);
+    expect(find.byType(AddressInputDialog), findsNothing);
     await tester.tap(open);
     await tester.pumpAndSettle();
     await tester.tap(find.descendant(of: dialog, matching: find.text(_peer.alias)));
@@ -997,7 +1136,7 @@ void main() {
     final ref = tester.element(find.byType(TransferWorkspace)).ref;
     ref.redux(selectedSendingFilesProvider).dispatch(AddMessageAction(message: 'picked'));
     await tester.pumpAndSettle();
-    await tester.tap(find.widgetWithText(FilledButton, t.sendTab.title));
+    await tester.tap(find.widgetWithText(FilledButton, t.sendTab.chooseDevice));
     await tester.pumpAndSettle();
     final strip = find.byKey(const ValueKey('recipient-strip'));
     final scrollable = find.descendant(of: strip, matching: find.byType(Scrollable));
@@ -1031,6 +1170,193 @@ void main() {
     expect(ref.read(selectedSendingFilesProvider), isEmpty);
   });
 
+  testWidgets('scrolling a long active batch keeps progress and Stop visible', (tester) async {
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    tester.view.physicalSize = defaultTargetPlatform == TargetPlatform.windows ? const Size(1000, 680) : const Size(390, 730);
+    final sender = _PhoneSender();
+    await tester.pumpWidget(workspaceFixture(defaultTargetPlatform, [], liveSelection: true, sender: sender));
+    await tester.pumpAndSettle();
+    final ref = tester.element(find.byType(TransferWorkspace)).ref;
+    for (int i = 0; i < 24; i++) {
+      ref.redux(selectedSendingFilesProvider).dispatch(AddMessageAction(message: 'Note $i'));
+    }
+    final sending = sender.startSession(target: _peer, files: ref.read(selectedSendingFilesProvider), background: false);
+    sender.respond('peer', SessionStatus.sending);
+    ref.notifier(fileTransferProvider)
+      ..setStatus(sessionId: 'peer', fileId: '23', status: FileStatus.sending)
+      ..setProgress(sessionId: 'peer', fileId: '23', progress: .5);
+    await tester.pumpAndSettle();
+    final scrollable = find.ancestor(of: find.byType(TransferSummary), matching: find.byType(Scrollable)).first;
+    await tester.scrollUntilVisible(find.text('Note 23'), 320, scrollable: scrollable);
+    await tester.pumpAndSettle();
+    expect(find.text('Note 23').hitTestable(), findsOneWidget);
+    expect(find.text(t.general.cancel).hitTestable(), findsOneWidget);
+    expect(find.byType(LinearProgressIndicator).hitTestable(), findsOneWidget);
+    expect(tester.getBottomLeft(find.byType(TransferSummary)).dy, lessThanOrEqualTo(tester.getTopLeft(find.text('Note 23')).dy));
+    sender.respond('peer', SessionStatus.finished);
+    await sending;
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+  }, variant: const TargetPlatformVariant({TargetPlatform.windows, TargetPlatform.android}));
+
+  testWidgets('simultaneous PIN requests identify each recipient and release one prompt at a time', (tester) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = defaultTargetPlatform == TargetPlatform.windows ? const Size(1000, 680) : const Size(390, 730);
+    addTearDown(tester.view.reset);
+    final original = Routerino.navigatorKey;
+    addTearDown(() => Routerino.navigatorKey = original);
+    Routerino.navigatorKey = GlobalKey<NavigatorState>();
+    final sender = _PhoneSender();
+    final tablet = _peer.copyWith(alias: 'Studio tablet', fingerprint: 'tablet', ip: '192.168.1.3');
+    final other = _peer.copyWith(alias: 'Not available', fingerprint: 'gone', ip: '192.168.1.4');
+    await tester.pumpWidget(workspaceFixture(defaultTargetPlatform, [], sender: sender, navigatorKey: Routerino.navigatorKey, liveSelection: true));
+    await tester.pumpAndSettle();
+    final ref = tester.element(find.byType(TransferWorkspace)).ref;
+    ref.redux(selectedSendingFilesProvider).dispatch(AddMessageAction(message: 'Notes'));
+    final draft = ref.read(selectedSendingFilesProvider);
+    final sending = [
+      for (final target in [_peer, tablet, other]) sender.startSession(target: target, files: draft, background: true),
+    ];
+    final presentation = ref.read(transferPresentationProvider);
+    final first = presentation.promptSendPin(sessionId: 'peer', showInvalidPin: true);
+    final second = presentation.promptSendPin(sessionId: 'tablet', showInvalidPin: false);
+    final third = presentation.promptSendPin(sessionId: 'gone', showInvalidPin: false);
+    await tester.pumpAndSettle();
+    final dialog = find.byType(PinDialog, skipOffstage: false);
+    expect(dialog, findsOneWidget);
+    expect(
+      find.descendant(
+        of: dialog,
+        matching: find.text(t.sendTab.sendTo(device: _peer.alias)),
+      ),
+      findsOneWidget,
+    );
+    expect(find.descendant(of: dialog, matching: find.text(_peer.ip!)), findsOneWidget);
+    expect(find.text(t.dialogs.pin.retry), findsOneWidget);
+    sender.respond('gone', SessionStatus.canceledBySender);
+    await tester.enterText(find.descendant(of: dialog, matching: find.byType(TextFormField)), 'A7z3');
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(t.general.confirm));
+    await tester.pump(const Duration(milliseconds: 30));
+    expect(dialog, findsOneWidget);
+    await tester.pumpAndSettle();
+    expect(dialog, findsOneWidget);
+    expect(
+      find.descendant(
+        of: dialog,
+        matching: find.text(t.sendTab.sendTo(device: tablet.alias)),
+      ),
+      findsOneWidget,
+    );
+    expect(find.text(t.dialogs.pin.retry), findsNothing);
+    expect(await first, 'A7z3');
+    final input = tester.widget<EditableText>(find.descendant(of: dialog, matching: find.byType(EditableText)));
+    expect(input.controller.text, isEmpty);
+    sender.respond('tablet', SessionStatus.canceledByReceiver);
+    await tester.pumpAndSettle();
+    expect(dialog, findsNothing);
+    expect(await second, isNull);
+    expect(await third, isNull);
+    sender.respond('peer', SessionStatus.tooManyAttempts);
+    await Future.wait(sending);
+    await tester.pumpAndSettle();
+    expect(ref.read(selectedSendingFilesProvider), same(draft));
+    expect(dialog, findsNothing);
+    expect(tester.takeException(), isNull);
+  }, variant: const TargetPlatformVariant({TargetPlatform.android, TargetPlatform.windows}));
+
+  testWidgets('disposing a covered share page leaves the newer browser download active', (tester) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(400, 800);
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(workspaceFixture(TargetPlatform.android, []));
+    await tester.pumpAndSettle();
+    final home = tester.element(find.byType(TransferWorkspace));
+    final server = home.ref.notifier(serverProvider) as _Server;
+    final first = WebSharePage.open(home, []);
+    await tester.pumpAndSettle();
+    final replaced = ModalRoute.of(tester.element(find.byType(WebSharePage)))!;
+    final second = WebSharePage.open(home, []);
+    await tester.pumpAndSettle();
+    final replacement = home.read(serverProvider)?.web;
+    expect(replacement, isNotNull);
+    Navigator.of(home).removeRoute(replaced);
+    await tester.pumpAndSettle();
+    await first;
+    expect(server.restores, 0);
+    expect(home.read(serverProvider)?.web, same(replacement));
+    expect(find.byType(WebSharePage), findsOneWidget);
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(find.byType(WebSharePage), findsNothing);
+    await second;
+    expect(server.restores, 1);
+    expect(home.read(serverProvider)?.web, isNull);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('a covered file prompt expires without closing the foreground route', (tester) async {
+    await tester.pumpWidget(const MaterialApp(home: Scaffold(body: Text('workspace'))));
+    final context = tester.element(find.text('workspace'));
+    final prompt = OpenFileDialog.open(
+      context,
+      filePath: 'fixture/report.pdf',
+      fileName: 'report.pdf',
+      fileType: FileType.other,
+      openGallery: false,
+    );
+    await tester.pumpAndSettle();
+    final incoming = showDialog<void>(
+      context: context,
+      builder: (dialog) => AlertDialog(
+        title: const Text('Another request'),
+        actions: [TextButton(onPressed: () => Navigator.pop(dialog), child: const Text('Return'))],
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.pump(const Duration(seconds: 7));
+    await tester.pumpAndSettle();
+    expect(find.text('Another request'), findsOneWidget);
+    await tester.tap(find.text('Return'));
+    await tester.pumpAndSettle();
+    expect(find.byType(OpenFileDialog, skipOffstage: false), findsNothing);
+    expect(find.text('workspace').hitTestable(), findsOneWidget);
+    await Future.wait([prompt, incoming]);
+    expect(tester.takeException(), isNull);
+  }, variant: const TargetPlatformVariant({TargetPlatform.android, TargetPlatform.windows}));
+
+  testWidgets('a local storage failure is described once and a recovered path cannot change the explanation', (tester) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = defaultTargetPlatform == TargetPlatform.windows ? const Size(1000, 680) : const Size(390, 730);
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(workspaceFixture(defaultTargetPlatform, []));
+    await tester.pumpAndSettle();
+    final ref = tester.element(find.byType(TransferWorkspace)).ref;
+    final server = ref.notifier(serverProvider) as _Server;
+    ref.notifier(fileTransferProvider).setStatus(sessionId: 'receive', fileId: _sampleFile.id, status: FileStatus.failed);
+    final base = _incomingFile(SessionStatus.finishedWithErrors);
+    final row = base.files.values.single;
+    for (final (error, title, hint) in [
+      (
+        'failed to flush file: No space left on device (os error 28)\nReceive work retained at: /tmp/certificate.pdf',
+        t.failures.storage,
+        t.failures.storageHint,
+      ),
+      ('PlatformException(STORAGE_ERROR, Receive directory is no longer granted, null, null)', t.failures.save, t.failures.saveHint),
+    ]) {
+      server.show(base.copyWith(files: {_sampleFile.id: row.copyWith(errorMessage: error)}));
+      await tester.pumpAndSettle();
+      expect(find.text(title), findsOneWidget);
+      expect(find.text(hint), findsOneWidget);
+      expect(find.byType(TransferNotice), findsOneWidget);
+      expect(find.textContaining('PlatformException'), findsNothing);
+      expect(find.textContaining('certificate.pdf'), findsNothing);
+      expect(find.byTooltip(t.progressPage.retry), findsNothing);
+      expect(find.byType(AlertDialog), findsNothing);
+    }
+  }, variant: const TargetPlatformVariant({TargetPlatform.android, TargetPlatform.windows}));
+
   testWidgets('connection and unknown file failures never render transport diagnostics', (tester) async {
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
@@ -1059,16 +1385,14 @@ void main() {
         expect(find.text(t.failures.unreachable), findsOneWidget);
         expect(find.text(t.failures.unreachableHint), findsOneWidget);
       } else {
-        final detail = find.byTooltip(t.failures.send);
-        await tester.ensureVisible(detail);
-        await tester.tap(detail);
-        await tester.pumpAndSettle();
-        expect(find.descendant(of: find.byType(AlertDialog), matching: find.text(t.failures.sendHint)), findsOneWidget);
+        expect(find.text(t.failures.send), findsOneWidget);
+        expect(find.text(t.failures.sendHint), findsOneWidget);
+        expect(find.byTooltip(t.failures.send), findsNothing);
+        expect(find.byType(AlertDialog), findsNothing);
         expect(find.textContaining('raw platform'), findsNothing);
-        await tester.tap(find.text(t.general.close));
-        await tester.pumpAndSettle();
       }
-      await tester.tap(find.text(t.general.done));
+      expect(find.text(t.general.done), findsNothing);
+      await tester.tap(find.text(t.general.close));
       await tester.pumpAndSettle();
       expect(ref.read(selectedSendingFilesProvider), same(files));
       expect(tester.takeException(), isNull);
@@ -1128,7 +1452,7 @@ void main() {
       if (result == SessionStatus.declined) {
         final summary = find.byKey(const ValueKey('transfer-summary-device-tablet'));
         expect(find.descendant(of: summary, matching: find.text(t.progressPage.fileCount(n: 1))), findsOneWidget);
-        await tester.tap(find.text(t.general.done));
+        await tester.tap(find.text(t.general.close));
         await tester.pumpAndSettle();
         expect(find.text(result.name), findsOneWidget);
         expect(send, findsOneWidget);
@@ -1172,7 +1496,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text(t.sendTab.selection.pending), findsNothing);
       expect(find.textContaining(t.sendTab.mobile.selected(n: 1)), findsNothing);
-      expect(find.byType(CheckboxListTile), findsNothing);
+      expect(find.byTooltip(t.sendTab.selection.remove), findsNothing);
       expect(find.text('plan').hitTestable(), findsOneWidget);
       expect(find.textContaining('45%').hitTestable(), findsOneWidget);
       expect(find.text(t.general.cancel).hitTestable(), findsOneWidget);
@@ -1180,11 +1504,11 @@ void main() {
     }
     sender.respond('peer', SessionStatus.canceledByReceiver);
     await tester.pumpAndSettle();
-    await tester.tap(find.text(t.general.done));
+    await tester.tap(find.text(t.general.close));
     await tester.pumpAndSettle();
     expect(send.hitTestable(), findsOneWidget);
     expect(find.text(t.sendTab.selection.pending), findsOneWidget);
-    expect(find.byType(CheckboxListTile), findsOneWidget);
+    expect(find.byTooltip(t.sendTab.selection.remove), findsOneWidget);
     expect(ref.read(selectedSendingFilesProvider).single.name, name);
   }, variant: phones);
 
@@ -1207,7 +1531,7 @@ void main() {
     await tester.pumpAndSettle();
     server.show(_incomingFile(SessionStatus.sending, id: 'next'));
     await tester.pumpAndSettle();
-    await tester.tap(find.descendant(of: find.byType(AlertDialog), matching: find.text(t.general.cancel)));
+    await tester.tap(find.descendant(of: find.byType(AlertDialog), matching: find.text(t.general.stop)));
     await tester.pumpAndSettle();
     expect(ref.read(serverProvider)?.session?.sessionId, 'next');
     expect(find.text(t.progressPage.titleReceiving), findsOneWidget);
@@ -1217,16 +1541,17 @@ void main() {
     await tester.pumpWidget(workspaceFixture(defaultTargetPlatform, []));
     expect(find.byType(TransferWorkspace), findsOneWidget);
     expect(find.byType(ReceiveTab), findsNothing);
-    expect(find.text(t.sendTab.selection.empty), findsOneWidget);
-    expect(find.text(t.sendTab.selection.pasteHint), findsOneWidget);
-    expect(find.text(_name), findsNothing);
+    expect(find.text(t.sendTab.dropHere), findsOneWidget);
+    expect(find.text(t.sendTab.selection.pasteHint(shortcut: defaultTargetPlatform == TargetPlatform.macOS ? '⌘ V' : 'Ctrl + V')), findsOneWidget);
+    expect(find.text(_name), findsOneWidget);
+    expect(tester.getBottomLeft(find.text(_name)).dy, lessThanOrEqualTo(tester.getTopLeft(find.text(t.sendTab.ready)).dy));
     expect(find.text(t.receiveTab.link), findsNothing);
     await tester.tap(find.text(t.sendTab.ready));
     await tester.pumpAndSettle();
     expect(find.byType(BackButton), findsNothing);
     expect(find.byType(nav.NavigationRail), findsOneWidget);
     expect(find.byType(TransferWorkspace), findsOneWidget);
-    expect(find.text(_name), findsOneWidget);
+    expect(find.byWidgetPredicate((widget) => widget is SelectableText && widget.data == _name), findsOneWidget);
     expect(tester.getTopRight(find.byTooltip(t.general.settings)).dx, lessThan(tester.view.physicalSize.width / tester.view.devicePixelRatio - 16));
     for (final ip in _ips) {
       expect(find.text(ip), findsOneWidget);
@@ -1239,6 +1564,27 @@ void main() {
     expect(find.text(_ips.first), findsNothing);
     expect(find.byType(nav.NavigationRail), findsOneWidget);
     expect(tester.takeException(), isNull);
+  }, variant: TargetPlatformVariant.desktop());
+
+  testWidgets('Escape closes local details on first open and Enter reopens them from the receiver button', (tester) async {
+    final original = Routerino.navigatorKey;
+    addTearDown(() => Routerino.navigatorKey = original);
+    Routerino.navigatorKey = GlobalKey<NavigatorState>();
+    await tester.pumpWidget(ShortcutWatcher(child: workspaceFixture(defaultTargetPlatform, [], navigatorKey: Routerino.navigatorKey)));
+    await tester.pumpAndSettle();
+    final status = find.text(t.sendTab.ready);
+    final receiver = find.ancestor(of: status, matching: find.bySubtype<TextButton>());
+    await tester.tap(status);
+    await tester.pumpAndSettle();
+    expect(find.text(_ips.first), findsOneWidget);
+    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+    await tester.pumpAndSettle();
+    expect(find.text(_ips.first), findsNothing);
+    expect(tester.getSemantics(receiver).getSemanticsData().flagsCollection.isFocused, Tristate.isTrue);
+    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+    await tester.pumpAndSettle();
+    expect(find.text(_ips.first), findsOneWidget);
+    expect(find.byType(TransferWorkspace), findsOneWidget);
   }, variant: TargetPlatformVariant.desktop());
 
   testWidgets('rail selection is immediate and a quick second choice replaces the pending destination', (tester) async {
@@ -1296,6 +1642,49 @@ void main() {
     expect(tester.widget<MenuAnchor>(menu).animated, isFalse);
     await tester.pumpAndSettle();
   });
+
+  testWidgets('desktop settings keep one request in flight and let a rejected change be retried in place', (tester) async {
+    const channel = MethodChannel('org.localsend.localsend_app/platform');
+    final messenger = tester.binding.defaultBinaryMessenger;
+    final first = Completer<bool>();
+    final attempts = <Object?>[];
+    messenger.setMockMethodCallHandler(channel, (call) async {
+      if (call.method != 'setSoftwareRenderingEnabled') return null;
+      attempts.add(call.arguments);
+      return attempts.length == 1 ? first.future : true;
+    });
+    addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
+    await tester.pumpWidget(workspaceFixture(defaultTargetPlatform, []));
+    await tester.tap(find.text(t.settingsTab.title));
+    await tester.pumpAndSettle();
+    final heading = find.text(t.settingsTab.advancedSettings);
+    await Scrollable.ensureVisible(tester.element(heading), alignment: .25);
+    await tester.pumpAndSettle();
+    await tester.tap(heading);
+    await tester.pumpAndSettle();
+    final label = find.text(t.settingsTab.general.softwareRendering);
+    await Scrollable.ensureVisible(tester.element(label), alignment: .4);
+    await tester.pumpAndSettle();
+    final row = find.ancestor(of: label, matching: find.byType(SettingsSwitch));
+    Switch control() => tester.widget<Switch>(find.descendant(of: row, matching: find.byType(Switch)));
+    expect(control().value, isFalse);
+    final toggle = control().onChanged!;
+    toggle(true);
+    toggle(true);
+    await tester.pump();
+    expect(attempts, [true]);
+    expect(control().onChanged, isNull);
+    first.complete(false);
+    await tester.pumpAndSettle();
+    expect(control().value, isFalse);
+    expect(find.descendant(of: row, matching: find.text(t.failures.setting)), findsOneWidget);
+    expect(find.byType(AlertDialog), findsNothing);
+    await tester.tap(label);
+    await tester.pumpAndSettle();
+    expect(attempts, [true, true]);
+    expect(control().value, isTrue);
+    expect(find.text(t.failures.setting), findsNothing);
+  }, variant: const TargetPlatformVariant({TargetPlatform.linux}));
 
   testWidgets('advanced controls unfold below the same heading and invalid ports cannot be submitted', (tester) async {
     await tester.pumpWidget(workspaceFixture(TargetPlatform.windows, []));
@@ -1379,6 +1768,106 @@ void main() {
     expect(tester.widget<DisclosureArrow>(arrow).expanded, isFalse);
     expect(focus.hasFocus, isTrue);
   });
+
+  testWidgets('choosing the receive folder distinguishes cancellation from failure and lets the same row recover', (tester) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(390, 844);
+    addTearDown(tester.view.reset);
+    const picker = MethodChannel('org.localsend.localsend_app/localsend');
+    final messenger = tester.binding.defaultBinaryMessenger;
+    final persistence = MockPersistenceService();
+    const original = '/existing';
+    const selected = '/new-folder';
+    var requests = 0;
+    messenger.setMockMethodCallHandler(picker, (call) async {
+      if (call.method != 'pickDirectoryPath') return null;
+      return switch (++requests) {
+        1 => throw PlatformException(code: 'CANCELED'),
+        2 => throw PlatformException(code: 'PERMISSION_DENIED', message: 'untranslated host error'),
+        _ => selected,
+      };
+    });
+    addTearDown(() => messenger.setMockMethodCallHandler(picker, null));
+    await tester.pumpWidget(workspaceFixture(defaultTargetPlatform, [], preferences: persistence, destination: original));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip(t.settingsTab.title));
+    await tester.pumpAndSettle();
+    final row = find.byType(DestinationFolderSetting);
+    final destination = find.descendant(of: row, matching: find.text(t.settingsTab.receive.destination));
+    final error = find.descendant(of: row, matching: find.text(t.failures.destination));
+    await Scrollable.ensureVisible(tester.element(row), alignment: .25);
+    await tester.pumpAndSettle();
+    for (var step = 1; step <= 3; step++) {
+      await tester.tap(destination);
+      await tester.pumpAndSettle();
+      expect(requests, step);
+      expect(error, step == 2 ? findsOneWidget : findsNothing);
+      expect(find.textContaining('untranslated host error'), findsNothing);
+      expect(find.byType(AlertDialog), findsNothing);
+      expect(tester.element(row).read(settingsProvider).destination, step == 3 ? selected : original);
+    }
+    verify(persistence.setDestination(selected)).called(1);
+  }, variant: const TargetPlatformVariant({TargetPlatform.android}));
+
+  testWidgets('receive PIN settings restart only after a saved change and keep the switch off on failure', (tester) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(390, 844);
+    addTearDown(tester.view.reset);
+    final persistence = MockPersistenceService();
+    var reject = true;
+    final attempts = <String?>[];
+    when(persistence.setReceivePin(any)).thenAnswer((call) async {
+      attempts.add(call.positionalArguments.single as String?);
+      if (reject) throw StateError('private PIN storage error');
+    });
+    await tester.pumpWidget(workspaceFixture(defaultTargetPlatform, [], preferences: persistence));
+    await tester.pumpAndSettle();
+    final current = tester.element(find.byType(TransferWorkspace));
+    final server = current.ref.notifier(serverProvider) as _Server;
+    await tester.tap(find.byTooltip(t.settingsTab.title));
+    await tester.pumpAndSettle();
+    final label = find.text(t.settingsTab.receive.requirePin);
+    final row = find.ancestor(of: label, matching: find.byType(SettingsSwitch));
+    Switch control() => tester.widget<Switch>(find.descendant(of: row, matching: find.byType(Switch)));
+    await Scrollable.ensureVisible(tester.element(row), alignment: .4);
+    await tester.pumpAndSettle();
+    await tester.tap(label);
+    await tester.pumpAndSettle();
+    expect(find.byType(PinDialog), findsOneWidget);
+    expect(find.text(t.dialogs.pin.receiveHint), findsOneWidget);
+    await tester.tap(find.text(t.general.cancel));
+    await tester.pumpAndSettle();
+    expect(attempts, isEmpty);
+    expect(server.restores, 0);
+    expect(control().value, isFalse);
+    const pin = 'sample1';
+    Future<void> enable() async {
+      await tester.tap(label);
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextFormField), pin);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(t.general.confirm));
+      await tester.pumpAndSettle();
+      expect(find.byType(PinDialog), findsNothing);
+      expect(find.textContaining(pin), findsNothing);
+    }
+
+    await enable();
+    expect(find.text(t.failures.setting), findsOneWidget);
+    expect(find.textContaining('private PIN storage error'), findsNothing);
+    expect(control().value, isFalse);
+    expect(server.restores, 0);
+    reject = false;
+    await enable();
+    expect(control().value, isTrue);
+    expect(server.restores, 1);
+    await tester.tap(label);
+    await tester.pumpAndSettle();
+    expect(attempts, [pin, pin, null]);
+    expect(server.restores, 2);
+    expect(control().value, isFalse);
+    expect(find.byType(PinDialog), findsNothing);
+  }, variant: phones);
 
   testWidgets('auto-save uses one exclusive choice and can return to manual acceptance', (tester) async {
     await tester.pumpWidget(workspaceFixture(TargetPlatform.windows, []));
@@ -1550,6 +2039,64 @@ void main() {
     expect(find.text(t.receiveHistoryPage.batchCount(n: 18)), findsOneWidget);
   }, variant: phones);
 
+  testWidgets('history menus close on removal and a failed edit never deletes a different batch', (tester) async {
+    await prepareHistory(tester);
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(390, 740);
+    addTearDown(tester.view.reset);
+    final template = ReceiveHistoryEntry(
+      id: 'same-id',
+      batchId: 'first',
+      fileName: 'first.pdf',
+      fileType: FileType.other,
+      path: null,
+      savedToGallery: false,
+      isMessage: false,
+      fileSize: 2048,
+      senderAlias: 'Office',
+      timestamp: DateTime.utc(2026, 11, 2),
+    );
+    final next = template.copyWith(id: 'next', fileName: 'next.pdf');
+    final other = template.copyWith(batchId: 'other', senderAlias: 'Study');
+    final preferences = MockPersistenceService();
+    var reject = true;
+    when(preferences.setReceiveHistory(any)).thenAnswer((_) async {
+      if (reject) throw StateError('hidden write failure');
+    });
+    await tester.pumpWidget(
+      SDTFScope(
+        child: workspaceFixture(defaultTargetPlatform, [], history: [template, next, other], preferences: preferences),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip(t.receiveHistoryPage.title));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Office'));
+    await tester.pumpAndSettle();
+    final ref = tester.element(find.text('first.pdf')).ref;
+    final menu = find.byIcon(Symbols.more_vert_rounded).first;
+    await tester.tap(menu);
+    await tester.pumpAndSettle();
+    final delete = find.text(t.receiveHistoryPage.entryActions.deleteFromHistory);
+    await tester.tap(delete);
+    await tester.pumpAndSettle();
+    expect(find.text(t.failures.historyChange), findsOneWidget);
+    expect(find.textContaining('hidden write failure'), findsNothing);
+    expect(ref.read(receiveHistoryProvider), [template, next, other]);
+    reject = false;
+    await tester.tap(menu);
+    await tester.pumpAndSettle();
+    final stale = tester.widget<MenuItemButton>(find.widgetWithText(MenuItemButton, t.receiveHistoryPage.entryActions.deleteFromHistory)).onPressed!;
+    await ref.redux(receiveHistoryProvider).dispatchAsync(RemoveHistoryEntryAction(template.id, batchId: template.batchId));
+    await tester.pumpAndSettle();
+    expect(delete, findsNothing);
+    stale();
+    await tester.pumpAndSettle();
+    expect(find.text('next.pdf'), findsOneWidget);
+    expect(ref.read(receiveHistoryProvider), [next, other]);
+    expect(tester.takeException(), isNull);
+  }, variant: const TargetPlatformVariant({TargetPlatform.android}));
+
   testWidgets('earlier receipts open separately and a failed file dialog dismisses only itself', (tester) async {
     await prepareHistory(tester);
     final platform = defaultTargetPlatform;
@@ -1596,7 +2143,7 @@ void main() {
     await tester.pumpAndSettle();
     final ref = tester.element(find.text('test-2.pdf')).ref;
     if (platform == TargetPlatform.android) {
-      await tester.tap(find.byWidgetPredicate((w) => w is PopupMenuButton).last);
+      await tester.tap(find.byIcon(Symbols.more_vert_rounded).last);
       await tester.pumpAndSettle();
       await tester.tap(find.text(labels.entryActions.info));
       await tester.pumpAndSettle();
@@ -1639,8 +2186,10 @@ void main() {
   testWidgets('opening a missing download retires the timed prompt without closing the error', (tester) async {
     const documents = MethodChannel('org.localsend.localsend_app/localsend');
     const uri = 'content://media/external_primary/downloads/109';
+    bool? promptWasRetired;
     tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(documents, (call) async {
       if (call.method != 'openContentUri') return null;
+      promptWasRetired = find.byType(OpenFileDialog, skipOffstage: false).evaluate().isEmpty;
       expect(call.arguments['uri'], uri);
       throw PlatformException(code: 'missing');
     });
@@ -1658,6 +2207,7 @@ void main() {
     expect(find.text(t.receiveHistoryPage.entryActions.showInFolder), findsOneWidget);
     await tester.tap(find.text(t.general.open));
     await tester.pumpAndSettle();
+    expect(promptWasRetired, isTrue);
     await tester.pump(const Duration(seconds: 6));
     expect(find.byType(OpenFileDialog), findsNothing);
     expect(find.text(t.dialogs.cannotOpenFile.content(file: 'notes.pdf')), findsOneWidget);
@@ -1673,6 +2223,61 @@ void main() {
     expect(find.byType(OpenFileDialog), findsNothing);
     expect(find.text('workspace').hitTestable(), findsOneWidget);
   }, variant: const TargetPlatformVariant(<TargetPlatform>{TargetPlatform.android}));
+
+  testWidgets('a failed folder or gallery action leaves one readable notice after the prompt has closed', (tester) async {
+    const documents = MethodChannel('org.localsend.localsend_app/localsend');
+    final commands = <String>[];
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(documents, (call) async {
+      commands.add(call.method);
+      throw PlatformException(code: 'HOST_ERROR', message: 'private host details');
+    });
+    await tester.pumpWidget(const MaterialApp(home: Scaffold(body: Text('workspace'))));
+    final context = tester.element(find.text('workspace'));
+    for (final gallery in [false, true]) {
+      final prompt = OpenFileDialog.open(
+        context,
+        filePath: 'content://media/external_primary/downloads/110',
+        fileName: 'image.jpg',
+        fileType: FileType.image,
+        openGallery: gallery,
+      );
+      await tester.pumpAndSettle();
+      expect(find.byType(BottomSheet), findsOneWidget);
+      await tester.tap(find.text(gallery ? t.general.open : t.receiveHistoryPage.entryActions.showInFolder));
+      await tester.pumpAndSettle();
+      await prompt;
+      expect(find.byType(OpenFileDialog, skipOffstage: false), findsNothing);
+      expect(find.byType(SnackBar), findsOneWidget);
+      expect(find.text(gallery ? t.failures.gallery : t.failures.folder), findsOneWidget);
+      expect(find.textContaining('HOST_ERROR'), findsNothing);
+      expect(find.textContaining('private host'), findsNothing);
+      expect(tester.takeException(), isNull);
+    }
+    expect(commands, ['openDownloads', 'openGallery']);
+  }, variant: const TargetPlatformVariant({TargetPlatform.android}));
+
+  testWidgets('history reports a failed file manager result without changing the current page', (tester) async {
+    await prepareHistory(tester);
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(1080, 700);
+    addTearDown(tester.view.reset);
+    const channel = MethodChannel('open_file');
+    final attempts = <String>[];
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(channel, (call) async {
+      attempts.add(call.arguments['file_path'] as String);
+      return '{"type":-2,"message":"missing internal path"}';
+    });
+    await tester.pumpWidget(SDTFScope(child: workspaceFixture(defaultTargetPlatform, [], destination: '/downloads')));
+    await tester.tap(find.text(t.receiveHistoryPage.title));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip(t.receiveHistoryPage.openFolder));
+    await tester.pumpAndSettle();
+    expect(attempts, ['/downloads/']);
+    expect(find.text(t.failures.folder), findsOneWidget);
+    expect(find.textContaining('missing internal'), findsNothing);
+    expect(find.byTooltip(t.receiveHistoryPage.openFolder), findsOneWidget);
+    expect(find.byType(AlertDialog), findsNothing);
+  }, variant: const TargetPlatformVariant({TargetPlatform.windows}));
 
   testWidgets('only the current batch appears in the workspace while the rail keeps earlier receipts', (tester) async {
     await prepareHistory(tester);
@@ -1820,17 +2425,18 @@ void main() {
     await tester.scrollUntilVisible(last, 180, scrollable: scrollable);
     await tester.pumpAndSettle();
     expect(checkNumber('note-16.txt', 17), firstThumbnail);
+    expect(find.byTooltip(t.sendTab.sendModes.link).hitTestable(), findsOneWidget);
+    expect(find.text(t.sendTab.chooseDevice).hitTestable(), findsOneWidget);
+    expect(find.text(t.sendTab.selection.clear).hitTestable(), findsOneWidget);
     await tester.tap(find.descendant(of: rowFor('note-15.txt'), matching: find.byTooltip(t.sendTab.selection.remove)));
     await tester.pumpAndSettle();
     expect(context.read(selectedSendingFilesProvider), hasLength(16));
     expect(context.read(selectedSendingFilesProvider).last.name, 'note-16.txt');
     expect(find.text('note-15.txt'), findsNothing);
     expect(checkNumber('note-16.txt', 16), firstThumbnail);
-    await tester.scrollUntilVisible(find.text(t.sendTab.selection.clear), -180, scrollable: scrollable);
-    await tester.pumpAndSettle();
     await tester.tap(find.text(t.sendTab.selection.clear));
     await tester.pumpAndSettle();
-    expect(find.text(t.sendTab.selection.empty), findsOneWidget);
+    expect(find.text(t.sendTab.dropHere), findsOneWidget);
   });
 
   testWidgets('the desktop language sheet dismisses by its handle or scrim without changing language', (tester) async {
@@ -2013,6 +2619,19 @@ void main() {
         expect(find.textContaining('192.0.2.42 · ${t.general.accepted}'), findsOneWidget);
         await tester.tap(find.byTooltip(t.general.settings).last);
         await tester.pumpAndSettle();
+        await tester.tap(find.text(t.webSharePage.requirePin));
+        await tester.pumpAndSettle();
+        expect(find.byType(PinDialog), findsOneWidget);
+        expect(find.byType(CheckboxMenuButton), findsNothing);
+        expect(find.text(t.webSharePage.encryption), findsNothing);
+        expect(find.byType(TextFormField).hitTestable(), findsOneWidget);
+        await tester.tap(find.text(t.general.cancel));
+        await tester.pumpAndSettle();
+        expect(find.byType(PinDialog), findsNothing);
+        expect(find.byType(WebSharePage), findsOneWidget);
+        expect(context.read(serverProvider)?.web?.pin, isNull);
+        await tester.tap(find.byTooltip(t.general.settings).last);
+        await tester.pumpAndSettle();
         expect(find.byType(CheckboxMenuButton), findsNWidgets(3));
         await tester.tap(find.text(t.webSharePage.encryption));
         await tester.pumpAndSettle();
@@ -2112,7 +2731,8 @@ void main() {
     await tester.pumpAndSettle();
     expect(ref.read(nextReceiveFolderProvider), isNull);
     expect(find.text(t.sendTab.nextBatch), findsNothing);
-    expect(find.descendant(of: status, matching: find.byIcon(Symbols.wifi_rounded)), findsOneWidget);
+    expect(find.descendant(of: status, matching: find.byIcon(Symbols.folder_open_rounded)), findsNothing);
+    expect(find.descendant(of: status, matching: find.byIcon(Symbols.smartphone_rounded)), findsOneWidget);
     await tester.sendKeyEvent(LogicalKeyboardKey.escape);
     await tester.pumpAndSettle();
     await tester.runAsync(() => ref.global.dispatchAsync(HandleAppStartArgumentsAction(args: [receiveHereFlag, Directory.current.path])));
@@ -2225,10 +2845,13 @@ void main() {
     expect(ref.read(selectedSendingFilesProvider), draft);
     await pick(FilePickerOption.videos);
     expect(find.text(t.sendTab.pickerFailed), findsOneWidget);
+    expect(find.byType(AlertDialog), findsNothing);
+    expect(find.descendant(of: find.byType(BottomSheet), matching: find.text(t.sendTab.pickerFailed)), findsOneWidget);
     await tester.tap(find.text(t.general.close));
     await tester.pumpAndSettle();
     await pick(FilePickerOption.videos);
     expect(find.text(t.sendTab.unreadableSelection), findsOneWidget);
+    expect(find.text(t.sendTab.pickerFailed), findsNothing);
     expect(ref.read(selectedSendingFilesProvider).map((file) => file.name), ['photo.jpg', 'movie.mp4', 'other.mp4']);
     expect(requests, ['albums', 'images', 'videos', 'videos']);
     expect(read, hasLength(2));
@@ -2305,7 +2928,7 @@ void main() {
     expect(find.text(t.sendTab.picker.camera), findsNothing);
     final axis = tester.getCenter(find.byTooltip(t.sendTab.mobile.newDevice)).dx;
     expect(tester.getCenter(find.byTooltip(t.settingsTab.title)).dx, closeTo(axis, .5));
-    expect(tester.getCenter(find.byTooltip(t.deviceDetailsPage.title)).dx, closeTo(axis, .5));
+    expect(tester.getCenter(find.byType(TransferRowArrow)).dx, closeTo(axis, .5));
     await tester.tap(find.text(t.sendTab.mobile.chooseContent));
     await tester.pumpAndSettle();
     expect(find.byType(BottomSheet), findsOneWidget);
@@ -2377,10 +3000,10 @@ void main() {
           expect(find.byType(nav.NavigationRail), findsOneWidget);
           expect(find.text('notes.txt').hitTestable(), findsOneWidget);
           expect(find.text(_peer.alias).hitTestable(), findsOneWidget);
-          expect(tester.getCenter(find.text(t.sendTab.chooseDevice)).dx, lessThan(tester.getCenter(find.text(t.sendTab.selection.pending)).dx));
+          expect(tester.getCenter(find.text(t.sendTab.nearbyDevices)).dx, lessThan(tester.getCenter(find.text(t.sendTab.selection.pending)).dx));
         }
         expect(find.byTooltip(t.deviceDetailsPage.favorite).hitTestable(), findsOneWidget);
-        expect(tester.widget<FilledButton>(find.widgetWithText(FilledButton, t.sendTab.title)).onPressed, isNotNull);
+        expect(tester.widget<FilledButton>(find.widgetWithText(FilledButton, t.sendTab.chooseDevice)).onPressed, isNotNull);
         await tester.tap(find.byType(Checkbox));
         await tester.pumpAndSettle();
         expect(recipients, isEmpty);
@@ -2451,6 +3074,14 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text(t.sendTab.connectByIp), findsOneWidget);
     expect(find.text(t.dialogs.favoriteDialog.title), findsOneWidget);
+    await tester.tap(find.text(t.sendTab.connectByIp));
+    await tester.pumpAndSettle();
+    expect(find.byType(BottomSheet), findsOneWidget);
+    expect(find.byType(AlertDialog), findsNothing);
+    expect(find.byType(AddressInputDialog), findsOneWidget);
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(find.text(t.sendTab.connectByIp), findsOneWidget);
     await tester.binding.handlePopRoute();
     await tester.pumpAndSettle();
     expect(find.text(_peer.alias), findsOneWidget);
@@ -2616,7 +3247,7 @@ void main() {
     files.dispatch(AddMessageAction(message: 'tablet draft'));
     await tester.pumpAndSettle();
     final picker = find.byType(RecipientPicker);
-    final send = find.widgetWithText(FilledButton, t.sendTab.title);
+    final send = find.widgetWithText(FilledButton, t.sendTab.chooseDevice);
     for (final back in [true, false]) {
       await tester.tap(send);
       await tester.pumpAndSettle();
@@ -2661,7 +3292,7 @@ void main() {
     final ref = tester.element(find.byType(TransferWorkspace)).ref;
     ref.redux(selectedSendingFilesProvider).dispatch(AddMessageAction(message: 'tablet batch'));
     await tester.pumpAndSettle();
-    await tester.tap(find.widgetWithText(FilledButton, t.sendTab.title));
+    await tester.tap(find.widgetWithText(FilledButton, t.sendTab.chooseDevice));
     await tester.pumpAndSettle();
     final picker = find.byType(RecipientPicker);
     for (final device in [_peer, second]) {
@@ -2690,7 +3321,7 @@ void main() {
     final files = ref.redux(selectedSendingFilesProvider);
     files.dispatch(AddMessageAction(message: 'one'));
     await tester.pumpAndSettle();
-    await tester.tap(find.widgetWithText(FilledButton, t.sendTab.title));
+    await tester.tap(find.widgetWithText(FilledButton, t.sendTab.chooseDevice));
     await tester.pumpAndSettle();
     await tester.tap(find.descendant(of: find.byType(RecipientPicker), matching: find.text(_peer.alias)));
     await tester.pumpAndSettle();
@@ -2729,7 +3360,8 @@ void main() {
     await tester.tap(find.text(t.sendTab.picker.text));
     await tester.pumpAndSettle();
     expect(find.byType(TextFormField), findsOneWidget);
-    expect(find.byType(BottomSheet), findsNothing);
+    expect(find.byType(BottomSheet), findsOneWidget);
+    expect(find.byType(AlertDialog), findsNothing);
     await tester.tap(find.text(t.general.cancel));
     await tester.pumpAndSettle();
     await tester.drag(find.text(devices.first.alias), const Offset(0, -1200));
@@ -2752,12 +3384,14 @@ void main() {
     expect(find.byTooltip(t.settingsTab.title), findsNothing);
     await tester.tap(find.text(t.sendTab.picker.text));
     await tester.pumpAndSettle();
+    expect(find.byType(BottomSheet), findsOneWidget);
+    expect(find.byType(AlertDialog), findsNothing);
     await tester.enterText(find.byType(TextFormField), 'tablet draft');
     await tester.pump();
     await tester.tap(find.text(t.general.confirm));
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('recipient-strip')), findsOneWidget);
-    expect(tester.widget<FilledButton>(find.widgetWithText(FilledButton, t.sendTab.chooseDevice)).onPressed, isNull);
+    expect(tester.widget<FilledButton>(find.widgetWithText(FilledButton, t.sendTab.chooseDevice)).onPressed, isNotNull);
     await tester.tap(find.text(_peer.alias));
     await tester.pumpAndSettle();
     final send = find.text(t.sendTab.sendTo(device: _peer.alias));
@@ -2850,7 +3484,7 @@ void main() {
     final send = find.text(t.sendTab.sendTo(device: _peer.alias));
     expect(sheet, findsOneWidget);
     expect(find.descendant(of: sheet, matching: find.byKey(const ValueKey('recipient-strip'))), findsOneWidget);
-    final choose = find.descendant(of: sheet, matching: find.widgetWithText(FilledButton, t.sendTab.chooseDevice));
+    final choose = find.descendant(of: sheet, matching: find.widgetWithText(FilledButton, t.sendTab.title));
     expect(tester.widget<FilledButton>(choose).onPressed, isNull);
     await tester.tap(find.descendant(of: sheet, matching: find.text(_peer.alias)));
     await tester.pumpAndSettle();
@@ -2872,7 +3506,7 @@ void main() {
     expect(send.hitTestable(), findsOneWidget);
   }, variant: phones);
 
-  testWidgets('device details distinguish HTTP and HTTPS, show direction states and open the modern sheet', (tester) async {
+  testWidgets('device details disclose individual HTTP and HTTPS addresses and direction states in place', (tester) async {
     tester.view.devicePixelRatio = 1;
     tester.view.physicalSize = const Size(360, 760);
     addTearDown(tester.view.reset);
@@ -2886,24 +3520,353 @@ void main() {
     expect(find.byType(DeviceDetailsPage), findsOneWidget);
     final httpsCard = find.byKey(const ValueKey('device_details.http_channels.HTTPS'));
     final httpCard = find.byKey(const ValueKey('device_details.http_channels.HTTP'));
+    expect(httpsCard, findsNothing);
+    expect(httpCard, findsNothing);
+    expect(find.text(t.failures.logs), findsNothing);
+    final summary = find.text(t.deviceDetailsPage.channels.mixed);
+    await tester.ensureVisible(summary);
+    await tester.tap(summary);
+    await tester.pumpAndSettle();
     expect(find.descendant(of: httpsCard, matching: find.text(t.deviceDetailsPage.channels.works)), findsNWidgets(2));
     expect(find.descendant(of: httpCard, matching: find.text(t.deviceDetailsPage.channels.failed)), findsOneWidget);
     expect(find.descendant(of: httpCard, matching: find.text(t.deviceDetailsPage.channels.notSeen)), findsOneWidget);
-    await tester.ensureVisible(httpsCard);
-    await tester.tap(httpsCard);
-    await tester.pumpAndSettle();
-    final sheet = find.byType(BottomSheet);
-    expect(sheet, findsOneWidget);
-    expect(find.descendant(of: sheet, matching: find.text('HTTPS')), findsOneWidget);
-    expect(find.descendant(of: sheet, matching: find.textContaining('HTTPS · [fe80::1%3]:53317')), findsOneWidget);
-    expect(tester.widget<BottomSheet>(sheet).showDragHandle, isTrue);
+    expect(find.byType(BottomSheet), findsNothing);
+    expect(find.byType(AlertDialog), findsNothing);
+    expect(find.descendant(of: httpsCard, matching: find.text('HTTPS · [fe80::1%3]:53317')), findsOneWidget);
+    expect(find.descendant(of: httpCard, matching: find.text('HTTP · 192.168.1.2:53318')), findsOneWidget);
     expect(tester.takeException(), isNull);
-    await tester.binding.handlePopRoute();
+    final logHeader = find.text(t.deviceDetailsPage.logs.title);
+    await tester.ensureVisible(logHeader);
+    await tester.tap(logHeader);
     await tester.pumpAndSettle();
     final logError = find.text(t.failures.logs);
     await tester.ensureVisible(logError);
     expect(logError, findsOneWidget);
+    final logGroup = find.byKey(const ValueKey('device_details.logs'));
+    final errorIcon = find.descendant(of: logGroup, matching: find.byIcon(Symbols.error_rounded));
+    final errorBounds = tester.getRect(errorIcon).expandToInclude(tester.getRect(logError));
+    expect(errorBounds.center.dx, closeTo(tester.getCenter(logGroup).dx, .5));
+    expect(tester.getCenter(errorIcon).dy, closeTo(tester.getCenter(logError).dy, .5));
+    final retry = find.byTooltip(t.progressPage.retry);
+    expect(find.text(t.progressPage.retry), findsNothing);
+    expect(retry, findsOneWidget);
+    expect(tester.getCenter(retry).dy, closeTo(tester.getCenter(logHeader).dy, 2));
+    expect(tester.getSize(retry).shortestSide, greaterThanOrEqualTo(kMinInteractiveDimension));
+    expect(find.byTooltip(t.deviceDetailsPage.logs.refresh), findsNothing);
+    expect(find.byTooltip(t.deviceDetailsPage.logs.copy), findsNothing);
+    expect(find.byTooltip(t.deviceDetailsPage.channels.copy), findsNWidgets(2));
     expect(find.text(t.deviceDetailsPage.logs.empty), findsNothing, reason: 'unavailable discovery is a failed read, not an empty log');
+  });
+
+  testWidgets('device details read history on demand, keep it when refresh fails and show only one retry', (tester) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(1060, 720);
+    addTearDown(tester.view.reset);
+    final discovery = _DeviceObservations();
+    await prepareHistory(tester);
+    final writes = <String>[];
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(SystemChannels.platform, (call) async {
+      if (call.method == 'Clipboard.setData') {
+        writes.add((call.arguments as Map)['text'] as String);
+        if (writes.length == 1) throw PlatformException(code: 'fixture-denied');
+      }
+      return null;
+    });
+    await tester.pumpWidget(SDTFScope(child: workspaceFixture(TargetPlatform.windows, [], observations: discovery)));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip(t.deviceDetailsPage.title).first);
+    await tester.pumpAndSettle();
+    final header = find.text(t.deviceDetailsPage.logs.title);
+    final row = find.text(t.deviceDetailsPage.logs.multicastInbound(host: _peer.ip!));
+    final refresh = find.byTooltip(t.deviceDetailsPage.logs.refresh);
+    final retry = find.byTooltip(t.progressPage.retry);
+    final copy = find.byTooltip(t.deviceDetailsPage.logs.copy);
+    expect(discovery.reads, isEmpty);
+    expect(refresh, findsNothing);
+    expect(copy, findsNothing);
+    expect(tester.getCenter(find.text(_peer.alias)).dx, lessThan(tester.getTopLeft(header).dx));
+    await tester.tap(header);
+    await tester.pumpAndSettle();
+    expect(discovery.reads, [_peer.fingerprint]);
+    expect(row, findsOneWidget);
+    final copyRect = tester.getRect(copy);
+    expect(copyRect.shortestSide, greaterThanOrEqualTo(kMinInteractiveDimension));
+    expect(copyRect.center.dy, closeTo(tester.getCenter(header).dy, 2));
+    expect(copyRect.center.dy, closeTo(tester.getCenter(refresh).dy, 1));
+    expect(copyRect.right, lessThanOrEqualTo(tester.getTopLeft(refresh).dx));
+    await tester.tap(copy);
+    await tester.pumpAndSettle();
+    expect(writes, ['[16:34] ${t.deviceDetailsPage.logs.multicastInbound(host: _peer.ip!)}']);
+    final failedCopy = find.text(t.failures.copy);
+    expect(tester.getCenter(failedCopy).dy, inExclusiveRange(copyRect.bottom, tester.getTopLeft(row).dy));
+    expect(find.byType(SnackBar), findsNothing);
+    expect(tester.getRect(copy), copyRect);
+    await tester.tap(copy);
+    await tester.pumpAndSettle();
+    expect(writes, [writes.first, writes.first]);
+    expect(failedCopy, findsNothing);
+    expect(row, findsOneWidget);
+    expect(discovery.reads, [_peer.fingerprint]);
+    discovery.offline = true;
+    final refreshRect = tester.getRect(refresh);
+    await tester.tap(refresh);
+    await tester.pumpAndSettle();
+    expect(row, findsOneWidget);
+    expect(find.textContaining('unavailable-driver-internal'), findsNothing);
+    expect(find.text(t.failures.logs), findsNothing);
+    expect(find.text(t.failures.refreshLogs), findsOneWidget);
+    final notice = find.ancestor(of: find.text(t.failures.refreshLogs), matching: find.byType(TransferNotice));
+    expect(tester.widget<TransferNotice>(notice).centered, isFalse);
+    expect(copy, findsOneWidget);
+    expect(refresh, findsNothing);
+    expect(retry, findsOneWidget);
+    expect(tester.getRect(retry), refreshRect);
+    expect(tester.getRect(copy), copyRect);
+    discovery.offline = false;
+    final response = discovery.gate = Completer<void>();
+    await tester.tap(retry);
+    await tester.pump();
+    await tester.tap(retry);
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(discovery.reads, List.filled(3, _peer.fingerprint));
+    expect(row, findsOneWidget);
+    expect(retry, findsOneWidget);
+    response.complete();
+    await tester.pumpAndSettle();
+    expect(row, findsOneWidget);
+    expect(retry, findsNothing);
+    expect(refresh, findsOneWidget);
+    expect(find.text(t.failures.logs), findsNothing);
+    expect(find.text(t.failures.refreshLogs), findsNothing);
+    await tester.tap(header);
+    await tester.pumpAndSettle();
+    expect(refresh, findsNothing);
+    expect(copy, findsNothing);
+    await tester.tap(header);
+    await tester.pumpAndSettle();
+    expect(discovery.reads, List.filled(3, _peer.fingerprint));
+    discovery.empty = true;
+    await tester.tap(refresh);
+    await tester.pumpAndSettle();
+    expect(find.text(t.deviceDetailsPage.logs.empty), findsOneWidget);
+    expect(copy, findsNothing);
+    expect(tester.getRect(refresh), refreshRect);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('narrow device history keeps large text above a single row of independent actions', (tester) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(640, 1000);
+    addTearDown(tester.view.reset);
+    await prepareHistory(tester);
+    final discovery = _DeviceObservations();
+    await tester.pumpWidget(SDTFScope(child: workspaceFixture(TargetPlatform.android, [], scale: 2, observations: discovery)));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text(_peer.alias));
+    await tester.tap(find.text(_peer.alias));
+    await tester.pumpAndSettle();
+    tester.view.physicalSize = const Size(320, 620);
+    await tester.pumpAndSettle();
+    final header = find.text(t.deviceDetailsPage.logs.title);
+    await tester.ensureVisible(header);
+    await tester.pumpAndSettle();
+    await tester.tap(header);
+    await tester.pumpAndSettle();
+    final group = find.byKey(const ValueKey('device_details.logs'));
+    final copy = find.byTooltip(t.deviceDetailsPage.logs.copy);
+    final refresh = find.byTooltip(t.deviceDetailsPage.logs.refresh);
+    final arrow = find.descendant(of: group, matching: find.byType(DisclosureArrow));
+    await tester.ensureVisible(copy);
+    await tester.pumpAndSettle();
+    expect(tester.getBottomLeft(header).dy, lessThanOrEqualTo(tester.getTopLeft(copy).dy));
+    expect(tester.getCenter(copy).dy, closeTo(tester.getCenter(refresh).dy, 1));
+    expect(tester.getCenter(copy).dy, closeTo(tester.getCenter(arrow).dy, 1));
+    expect(tester.getRect(copy).overlaps(tester.getRect(refresh)), isFalse);
+    for (final control in [copy, refresh]) {
+      expect(control.hitTestable(), findsOneWidget);
+      expect(tester.getSize(control).shortestSide, greaterThanOrEqualTo(kMinInteractiveDimension));
+    }
+    await tester.tap(refresh);
+    await tester.pumpAndSettle();
+    expect(discovery.reads, List.filled(2, _peer.fingerprint));
+    expect(copy, findsOneWidget);
+    await tester.tap(arrow);
+    await tester.pumpAndSettle();
+    expect(copy, findsNothing);
+    expect(refresh, findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('device details recheck clipboard permission on connection changes and allow revocation after downgrade', (tester) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(390, 844);
+    addTearDown(tester.view.reset);
+    final storage = MockPersistenceService();
+    final saving = Completer<void>();
+    when(storage.setClipboardPeers(any)).thenAnswer((_) => saving.future);
+    await tester.pumpWidget(workspaceFixture(TargetPlatform.android, [], preferences: storage));
+    await tester.pumpAndSettle();
+    final ref = tester.element(find.byType(TransferWorkspace)).ref;
+    await tester.tap(find.text(_peer.alias));
+    await tester.pumpAndSettle();
+    final setting = find.byKey(const ValueKey('device_details.clipboard'));
+    SettingsSwitch readSetting() => tester.widget<SettingsSwitch>(setting);
+    expect(readSetting().value, isFalse);
+    await tester.tap(setting);
+    await tester.pump();
+    expect(readSetting().onChanged, isNull);
+    expect(ref.read(clipboardPeersProvider).enabled, isEmpty);
+    saving.completeError(StateError('settings-internal'));
+    await tester.pumpAndSettle();
+    expect(find.text(t.deviceDetailsPage.clipboardNotSaved), findsOneWidget);
+    expect(find.textContaining('settings-internal'), findsNothing);
+    final retry = find.text(t.progressPage.retry);
+    when(storage.setClipboardPeers(any)).thenAnswer((_) async {});
+    await tester.tap(retry);
+    await tester.pumpAndSettle();
+    expect(readSetting().value, isTrue);
+    expect(ref.read(clipboardPeersProvider).enabled, {_peer.fingerprint});
+    expect(retry, findsNothing);
+    await ref.redux(nearbyDevicesProvider).dispatchAsync(RegisterDeviceAction(_peer.copyWith(https: false)));
+    await tester.pumpAndSettle();
+    expect(find.text(t.deviceDetailsPage.clipboardUnavailable), findsOneWidget);
+    expect(find.text(t.deviceDetailsPage.channels.unencrypted), findsOneWidget);
+    expect(readSetting().onChanged, isNotNull);
+    final revoke = Completer<void>();
+    when(storage.setClipboardPeers(any)).thenAnswer((_) => revoke.future);
+    await tester.tap(setting);
+    await tester.pump();
+    expect(ref.read(clipboardPeersProvider).enabled, isEmpty);
+    expect(readSetting().value, isFalse);
+    revoke.completeError(StateError('settings-internal'));
+    await tester.pumpAndSettle();
+    expect(find.text(t.deviceDetailsPage.clipboardRevokePending), findsOneWidget);
+    expect(readSetting().onChanged, isNull);
+    when(storage.setClipboardPeers(any)).thenAnswer((_) async {});
+    await tester.tap(retry);
+    await tester.pumpAndSettle();
+    expect(ref.read(clipboardPeersProvider).unsaved, isEmpty);
+    expect(readSetting().onChanged, isNull);
+    expect(readSetting().value, isFalse);
+    expect(retry, findsNothing);
+    await ref.redux(nearbyDevicesProvider).dispatchAsync(RegisterDeviceAction(_peer));
+    await tester.pumpAndSettle();
+    expect(readSetting().onChanged, isNotNull);
+    ref.redux(nearbyDevicesProvider).dispatch(InvalidateNetworkDevices());
+    await tester.pumpAndSettle();
+    expect(readSetting().onChanged, isNull);
+    verifyNever(storage.setFavorites(any));
+  });
+
+  testWidgets('device details drop stale addresses on disconnect and ignore a namesake on the old IP', (tester) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(390, 844);
+    addTearDown(tester.view.reset);
+    Device peerAt(String ip) => _peer.copyWith(
+      ip: ip,
+      channels: [HttpChannel(host: ip, https: true, port: 53317, outbound: ChannelOutbound.reachable)],
+    );
+    final original = peerAt(_peer.ip!);
+    final moved = peerAt('192.168.1.48');
+    final namesake = original.copyWith(fingerprint: 'another');
+    await tester.pumpWidget(workspaceFixture(TargetPlatform.android, [], peers: [original]));
+    await tester.pumpAndSettle();
+    final ref = tester.element(find.byType(TransferWorkspace)).ref;
+    await tester.tap(find.text(original.alias));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(t.deviceDetailsPage.channels.title));
+    await tester.pumpAndSettle();
+    final copy = find.byTooltip(t.deviceDetailsPage.channels.copy);
+    final star = find.byTooltip(t.deviceDetailsPage.favorite);
+    expect(find.text('HTTPS · ${original.ip}:53317'), findsOneWidget);
+    expect(star, findsOneWidget);
+    await ref.redux(nearbyDevicesProvider).dispatchAsync(RegisterDeviceAction(moved));
+    await tester.pumpAndSettle();
+    expect(find.text('HTTPS · ${moved.ip}:53317'), findsOneWidget);
+    expect(find.textContaining(original.ip!), findsNothing);
+    expect(copy, findsOneWidget);
+    ref.redux(nearbyDevicesProvider).dispatch(InvalidateNetworkDevices());
+    await ref.redux(nearbyDevicesProvider).dispatchAsync(RegisterDeviceAction(namesake));
+    await tester.pumpAndSettle();
+    expect(find.textContaining(original.ip!), findsNothing);
+    expect(find.textContaining(moved.ip!), findsNothing);
+    expect(find.text(t.deviceDetailsPage.channels.works), findsNothing);
+    expect(star, findsNothing);
+    expect(copy, findsNothing);
+    expect(find.text(t.general.offline), findsWidgets);
+    await ref.redux(nearbyDevicesProvider).dispatchAsync(RegisterDeviceAction(moved));
+    await tester.pumpAndSettle();
+    expect(star, findsOneWidget);
+    expect(find.text('HTTPS · ${moved.ip}:53317'), findsOneWidget);
+  });
+
+  testWidgets('device details retire a committed nickname editor after a covering request leaves', (tester) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(390, 844);
+    addTearDown(tester.view.reset);
+    final storage = MockPersistenceService();
+    final gate = Completer<void>();
+    when(storage.setDeviceNicknames(any)).thenAnswer((_) => gate.future);
+    await tester.pumpWidget(workspaceFixture(TargetPlatform.android, [], preferences: storage));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(_peer.alias));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(t.deviceDetailsPage.nickname));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextFormField), 'Library');
+    await tester.tap(find.text(t.general.confirm));
+    await tester.pump();
+    final editor = ModalRoute.of(tester.element(find.byType(TextFormField)))!;
+    expect(editor.isCurrent, isTrue);
+    unawaited(
+      showDialog<void>(
+        useRootNavigator: false,
+        context: tester.element(find.byType(TextFormField)),
+        builder: (_) => const AlertDialog(title: Text('Incoming request')),
+      ),
+    );
+    await tester.pump();
+    expect(editor.isCurrent, isFalse);
+    gate.complete();
+    await tester.pumpAndSettle();
+    expect(find.text('Incoming request'), findsOneWidget);
+    expect(editor.isActive, isTrue);
+    Navigator.of(tester.element(find.text('Incoming request'))).pop();
+    await tester.pumpAndSettle();
+    expect(editor.isActive, isFalse);
+    expect(find.byType(BottomSheet), findsNothing);
+    expect(find.text(t.deviceDetailsPage.nameWithNickname(nickname: 'Library', name: _peer.alias)), findsOneWidget);
+    verify(storage.setDeviceNicknames({_peer.fingerprint: 'Library'})).called(1);
+  });
+
+  testWidgets('device details keep a failed name in a single editor and apply it only on successful retry', (tester) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(390, 844);
+    addTearDown(tester.view.reset);
+    final storage = MockPersistenceService();
+    when(storage.setDeviceNicknames(any)).thenThrow(StateError('storage-internal'));
+    await tester.pumpWidget(workspaceFixture(TargetPlatform.android, [], preferences: storage));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(_peer.alias));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(t.deviceDetailsPage.nickname));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextFormField), 'Library');
+    await tester.tap(find.text(t.general.confirm));
+    await tester.pumpAndSettle();
+    expect(find.text(t.failures.nickname), findsOneWidget);
+    expect(find.text('Library'), findsOneWidget);
+    expect(find.textContaining('storage-internal'), findsNothing);
+    expect(find.byType(BottomSheet), findsOneWidget);
+    expect(find.byType(AlertDialog), findsNothing);
+    expect(find.text(t.general.confirm), findsNothing);
+    when(storage.setDeviceNicknames(any)).thenAnswer((_) async {});
+    await tester.tap(find.text(t.progressPage.retry));
+    await tester.pumpAndSettle();
+    expect(find.byType(BottomSheet), findsNothing);
+    expect(find.text(t.deviceDetailsPage.nameWithNickname(nickname: 'Library', name: _peer.alias)), findsOneWidget);
+    verifyNever(storage.setClipboardPeers(any));
+    verifyNever(storage.setFavorites(any));
   });
 
   testWidgets('device details rename a peer locally without changing favorites or send targets', (tester) async {
@@ -2968,6 +3931,8 @@ void main() {
     Future<void> addText(String message) async {
       await tester.tap(find.text(t.sendTab.picker.text).hitTestable().last);
       await tester.pumpAndSettle();
+      expect(find.byType(BottomSheet), findsOneWidget);
+      expect(find.byType(AlertDialog), findsNothing);
       await tester.enterText(find.byType(TextFormField), message);
       await tester.pump();
       await tester.tap(find.text(t.general.confirm));
@@ -2981,7 +3946,10 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.textContaining(t.sendTab.mobile.selected(n: 2)), findsOneWidget);
     expect(find.textContaining('second note'), findsOneWidget);
-    await tester.tap(find.byType(CheckboxListTile).first);
+    await tester.tap(find.text('first note'));
+    await tester.pumpAndSettle();
+    expect(ref.read(selectedSendingFilesProvider), hasLength(2));
+    await tester.tap(find.byTooltip(t.sendTab.selection.remove).first);
     await tester.pumpAndSettle();
     expect(ref.read(selectedSendingFilesProvider), hasLength(1));
     await tester.tap(find.text(_peer.alias));
@@ -2995,6 +3963,44 @@ void main() {
     expect(find.text(t.sendTab.nearbyDevices), findsOneWidget);
     expect(ref.read(selectedSendingFilesProvider), isEmpty);
   });
+
+  testWidgets('phone drafts offer a recipient sheet without committing a canceled choice', (tester) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(360, 720);
+    addTearDown(tester.view.reset);
+    final sent = <Device>[];
+    await tester.pumpWidget(workspaceFixture(defaultTargetPlatform, [], liveSelection: true, onSend: (_, device) async => sent.add(device)));
+    await tester.pumpAndSettle();
+    final ref = tester.element(find.byType(TransferWorkspace)).ref;
+    ref.redux(selectedSendingFilesProvider).dispatch(AddMessageAction(message: 'phone draft'));
+    await tester.pumpAndSettle();
+    final choose = find.widgetWithText(FilledButton, t.sendTab.chooseDevice);
+    final sheet = find.byType(BottomSheet);
+    for (final cancel in [true, false]) {
+      await tester.tap(choose);
+      await tester.pumpAndSettle();
+      expect(sheet, findsOneWidget);
+      await tester.tap(find.descendant(of: sheet, matching: find.text(_peer.alias)));
+      await tester.pumpAndSettle();
+      expect(sent, isEmpty);
+      if (cancel) {
+        await tester.binding.handlePopRoute();
+        await tester.pumpAndSettle();
+        expect(choose.hitTestable(), findsOneWidget);
+        expect(find.text('phone draft'), findsOneWidget);
+      } else {
+        await tester.tap(
+          find.descendant(
+            of: sheet,
+            matching: find.text(t.sendTab.sendTo(device: _peer.alias)),
+          ),
+        );
+        await tester.pumpAndSettle();
+      }
+    }
+    expect(sent, [_peer]);
+    expect(sheet, findsNothing);
+  }, variant: phones);
 
   testWidgets('mobile remembered recipient follows live authenticated discovery and respects explicit deselection', (tester) async {
     tester.view.devicePixelRatio = 1;
@@ -3069,13 +4075,13 @@ void main() {
     expect(sender.batches, isEmpty);
     await tester.tap(find.text(_peer.alias));
     await tester.pumpAndSettle();
-    expect(find.widgetWithText(FilledButton, t.sendTab.chooseDevice), findsOneWidget);
+    expect(find.widgetWithText(FilledButton, t.sendTab.title), findsOneWidget);
     expect(sender.batches, isEmpty);
     await tester.tap(find.text(_peer.alias));
     await tester.pumpAndSettle();
     ref.notifier(peers).setState((_) => [_peer.copyWith(https: false)]);
     await tester.pumpAndSettle();
-    final choose = find.widgetWithText(FilledButton, t.sendTab.chooseDevice);
+    final choose = find.widgetWithText(FilledButton, t.sendTab.title);
     expect(tester.widget<FilledButton>(choose).onPressed, isNull);
     expect(sender.batches, isEmpty);
   });
@@ -3151,6 +4157,176 @@ void main() {
     expect(heading, findsNothing);
     expect(find.descendant(of: sheet, matching: find.text(t.sendTab.mobile.chooseContent)), findsOneWidget);
   }, variant: phones);
+
+  testWidgets('editing a message preserves the recipient and never changes a replacement draft', (tester) async {
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final desktop = defaultTargetPlatform == TargetPlatform.windows;
+    tester.view.physicalSize = desktop ? const Size(1000, 680) : const Size(360, 720);
+    await tester.pumpWidget(workspaceFixture(defaultTargetPlatform, [], liveSelection: true));
+    await tester.pumpAndSettle();
+    final ref = tester.element(find.byType(TransferWorkspace)).ref;
+    final selection = ref.redux(selectedSendingFilesProvider);
+    selection.dispatch(AddMessageAction(message: 'original'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(_peer.alias));
+    await tester.pumpAndSettle();
+    for (final replace in [false, true]) {
+      await tester.tap(find.byTooltip(t.general.edit));
+      await tester.pumpAndSettle();
+      expect(find.byType(desktop ? Dialog : BottomSheet), findsOneWidget);
+      final edit = replace ? 'stale edit' : 'edited';
+      await tester.enterText(find.byType(TextFormField), edit);
+      if (!desktop) tester.view.physicalSize = replace ? const Size(360, 720) : const Size(1100, 744);
+      if (replace) selection.dispatch(AddMessageAction(message: 'new draft', replace: true));
+      await tester.pumpAndSettle();
+      expect(find.text(edit), findsOneWidget);
+      await tester.tap(find.text(t.general.confirm));
+      await tester.pumpAndSettle();
+      expect(find.text(replace ? 'new draft' : 'edited'), findsOneWidget);
+      expect(find.text(t.sendTab.sendTo(device: _peer.alias)).hitTestable(), findsOneWidget);
+      expect(ref.read(selectedSendingFilesProvider), hasLength(1));
+    }
+  }, variant: const TargetPlatformVariant({TargetPlatform.windows, TargetPlatform.android, TargetPlatform.iOS}));
+
+  testWidgets('content, text and recipients share one sheet and Back returns to the draft', (tester) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(360, 720);
+    addTearDown(tester.view.reset);
+    final second = _peer.copyWith(fingerprint: 'second', alias: 'Second', ip: '192.168.1.3');
+    await tester.pumpWidget(workspaceFixture(defaultTargetPlatform, [], liveSelection: true, peers: [_peer, second]));
+    await tester.pumpAndSettle();
+    final ref = tester.element(find.byType(TransferWorkspace)).ref;
+    ref.redux(selectedSendingFilesProvider).dispatch(AddMessageAction(message: 'initial'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(_peer.alias));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip(t.general.add));
+    await tester.pumpAndSettle();
+    final sheet = find.byType(BottomSheet);
+    final route = ModalRoute.of(tester.element(sheet));
+    final selected = find.descendant(
+      of: sheet,
+      matching: find.text(t.sendTab.sendTo(device: _peer.alias)),
+    );
+    await tester.tap(selected);
+    await tester.pumpAndSettle();
+    expect(sheet, findsOneWidget);
+    expect(find.descendant(of: sheet, matching: find.text(_peer.alias)), findsOneWidget);
+    await tester.tap(find.descendant(of: sheet, matching: find.text(second.alias)));
+    await tester.pumpAndSettle();
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(selected.hitTestable(), findsOneWidget);
+    await tester.tap(find.text(t.sendTab.picker.text).hitTestable());
+    await tester.pumpAndSettle();
+    tester.view.viewInsets = const FakeViewPadding(bottom: 268);
+    await tester.enterText(find.byType(TextFormField), 'cancel this edit');
+    await tester.pumpAndSettle();
+    expect(ModalRoute.of(tester.element(find.byType(TextFormField))), same(route));
+    expect(tester.getBottomLeft(find.text(t.general.confirm)).dy, lessThanOrEqualTo(452));
+    await tester.tap(find.text(t.general.cancel));
+    tester.view.resetViewInsets();
+    await tester.pumpAndSettle();
+    expect(selected.hitTestable(), findsOneWidget);
+    expect(ref.read(selectedSendingFilesProvider), hasLength(1));
+    await tester.tap(selected);
+    await tester.pumpAndSettle();
+    await tester.tap(find.descendant(of: sheet, matching: find.text(second.alias)));
+    await tester.pumpAndSettle();
+    await tester.tap(find.descendant(of: sheet, matching: find.text(t.general.done)));
+    await tester.pumpAndSettle();
+    final multiple = find.text(t.sendTab.mobile.several(n: 2));
+    expect(find.descendant(of: sheet, matching: multiple).hitTestable(), findsOneWidget);
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(sheet, findsNothing);
+    expect(multiple.hitTestable(), findsOneWidget);
+    expect(find.text('initial'), findsOneWidget);
+  }, variant: phones);
+
+  testWidgets('external share keeps the same sheet through IP entry, link preview and Back', (tester) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(390, 844);
+    addTearDown(tester.view.reset);
+    final sender = _PhoneSender();
+    await tester.pumpWidget(workspaceFixture(TargetPlatform.android, [], liveSelection: true, sender: sender));
+    await tester.pumpAndSettle();
+    final ref = tester.element(find.byType(TransferWorkspace)).ref;
+    await ref.global.dispatchAsync(HandleAndroidShareAction(AndroidShare.fromMap({'text': 'share text', 'files': [], 'skipped': 0})));
+    await tester.pumpAndSettle();
+    final sheet = find.byType(BottomSheet);
+    final route = ModalRoute.of(tester.element(sheet));
+    await tester.tap(find.text(_peer.alias));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip(t.sendTab.mobile.newDevice));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(t.sendTab.connectByIp));
+    await tester.pumpAndSettle();
+    expect(sheet, findsOneWidget);
+    expect(find.byType(AlertDialog), findsNothing);
+    expect(ModalRoute.of(tester.element(find.byType(AddressInputDialog))), same(route));
+    for (var i = 0; i < 2; i++) {
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+    }
+    await tester.tap(find.byTooltip(t.sendTab.sendModes.link));
+    await tester.pumpAndSettle();
+    expect(sheet, findsOneWidget);
+    expect(find.byType(WebSharePage), findsOneWidget);
+    expect(ref.read(serverProvider)?.web, isNotNull);
+    await tester.tap(find.byTooltip(t.dialogs.qr.title).first);
+    await tester.pumpAndSettle();
+    expect(find.byType(AlertDialog), findsNothing);
+    expect(find.text(t.dialogs.qr.title), findsOneWidget);
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(ref.read(serverProvider)?.web, isNotNull);
+    expect(find.byType(WebSharePage), findsOneWidget);
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(ref.read(serverProvider)?.web, isNull);
+    expect(find.text('share text'), findsOneWidget);
+    expect((ref.notifier(serverProvider) as _Server).restores, 1);
+    expect(find.text(t.sendTab.sendTo(device: _peer.alias)).hitTestable(), findsOneWidget);
+    expect(sender.batches, isEmpty);
+  });
+
+  for (final preparing in [false, true]) {
+    testWidgets('replacing an external share retires its download link, preparing=$preparing', (tester) async {
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = const Size(390, 844);
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(workspaceFixture(TargetPlatform.android, [], liveSelection: true));
+      await tester.pumpAndSettle();
+      final ref = tester.element(find.byType(TransferWorkspace)).ref;
+      final server = ref.notifier(serverProvider) as _Server;
+      if (preparing) server.prepareTime = const Duration(seconds: 2);
+      Future<void> share(String text) async {
+        await ref.global.dispatchAsync(HandleAndroidShareAction(AndroidShare.fromMap({'text': text, 'files': [], 'skipped': 0})));
+        await tester.pumpAndSettle();
+      }
+
+      await share('old file');
+      await tester.tap(find.byTooltip(t.sendTab.sendModes.link));
+      await tester.pump();
+      if (!preparing) {
+        await tester.pumpAndSettle();
+        expect(ref.read(serverProvider)?.web, isNotNull);
+        await tester.tap(find.byTooltip(t.dialogs.qr.title).first);
+        await tester.pumpAndSettle();
+        expect(find.text(t.dialogs.qr.title), findsOneWidget);
+      }
+      await share('new file');
+      await tester.pump(const Duration(seconds: 3));
+      await tester.pumpAndSettle();
+      expect(find.byType(BottomSheet), findsOneWidget);
+      expect(find.text('new file'), findsOneWidget);
+      expect(server.restores, 1);
+      expect(ref.read(serverProvider)?.web, isNull);
+      expect(tester.takeException(), isNull);
+    });
+  }
 
   testWidgets('dismissing an Android share never reveals the draft while returning to the source', (tester) async {
     tester.view.devicePixelRatio = 1;
@@ -3262,7 +4438,7 @@ void main() {
     final add = tester.getCenter(find.byTooltip(t.sendTab.mobile.newDevice));
     expect(add.dy, closeTo(heading.dy, 1));
     expect(add.dx, greaterThan(heading.dx));
-    for (final label in [t.sendTab.noDevices, t.sendTab.help]) {
+    for (final label in [t.sendTab.noDevices, t.sendTab.discoveryHint]) {
       expect(tester.widget<Text>(find.text(label)).textAlign, TextAlign.center);
       expect(tester.getCenter(find.text(label)).dx, closeTo(195, 1));
     }
@@ -3647,15 +4823,48 @@ void main() {
     expect(find.text(t.sendPage.busy), findsOneWidget);
     expect(ref.read(selectedSendingFilesProvider), hasLength(1));
     expect(find.text(t.sendTab.selection.pending), findsNothing);
-    await tester.tap(find.text(t.general.done).first);
+    await tester.tap(find.text(t.general.close).first);
     await tester.pumpAndSettle();
     expect(find.text(t.sendTab.selection.pending), findsNothing);
-    await tester.tap(find.text(t.general.done));
+    await tester.tap(find.text(t.general.close));
     await tester.pumpAndSettle();
     expect(find.byType(BottomSheet), findsNothing);
     expect(ref.read(homePageControllerProvider).sharedFiles, isNull);
     expect(find.text('draft'), findsOneWidget);
   });
+
+  testWidgets('finishing an iOS share during a stop confirmation closes the entire sheet', (tester) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(390, 844);
+    addTearDown(tester.view.reset);
+    final sender = _PhoneSender();
+    await tester.pumpWidget(workspaceFixture(TargetPlatform.iOS, [], liveSelection: true, sender: sender));
+    await tester.pumpAndSettle();
+    final ref = tester.element(find.byType(TransferWorkspace)).ref;
+    await ref.global.dispatchAsync(HandleIosShareAction(IosSharePayload(content: 'from Photos', attachmentPaths: const [])));
+    await tester.pumpAndSettle();
+    final sheet = find.byType(BottomSheet);
+    await tester.tap(find.descendant(of: sheet, matching: find.text(_peer.alias)));
+    await tester.pumpAndSettle();
+    await tester.tap(
+      find.descendant(
+        of: sheet,
+        matching: find.text(t.sendTab.sendTo(device: _peer.alias)),
+      ),
+    );
+    await tester.pumpAndSettle();
+    sender.respond('peer', SessionStatus.sending);
+    await tester.pumpAndSettle();
+    await tester.tap(find.descendant(of: sheet, matching: find.text(t.general.cancel)));
+    await tester.pumpAndSettle();
+    expect(find.byType(Dialog), findsNothing);
+    expect(find.descendant(of: sheet, matching: find.text(t.general.stop)), findsOneWidget);
+    sender.respond('peer', SessionStatus.finished);
+    await tester.pumpAndSettle();
+    expect(sheet, findsNothing);
+    expect(ref.read(homePageControllerProvider).sharedFiles, isNull);
+    expect(find.text(t.sendTab.mobile.chooseContent).hitTestable(), findsOneWidget);
+  }, variant: const TargetPlatformVariant({TargetPlatform.iOS}));
 
   testWidgets('a share host that has already closed cannot start sending', (tester) async {
     tester.view.devicePixelRatio = 1;
@@ -3681,6 +4890,8 @@ void main() {
     await tester.pumpAndSettle();
     expect(calls, ['beginShareSend']);
     expect(sender.batches, isEmpty);
+    expect(find.descendant(of: find.byType(BottomSheet), matching: find.text(t.failures.share)), findsOneWidget);
+    expect(find.byType(SnackBar), findsNothing);
     expect(ref.read(homePageControllerProvider).sharedFiles, isNotNull);
     expect(find.byType(BottomSheet), findsOneWidget);
   });
@@ -3835,7 +5046,7 @@ void main() {
     final start = tester.getTopLeft(strip);
     final addX = tester.getCenter(find.byTooltip(t.general.add)).dx;
     expect(tester.getCenter(find.byTooltip(t.sendTab.mobile.newDevice)).dx, closeTo(addX, .5));
-    expect(tester.getCenter(find.byType(Checkbox).first).dx, closeTo(addX, .5));
+    expect(tester.getCenter(find.byTooltip(t.sendTab.selection.remove).first).dx, closeTo(addX, .5));
     expect(tester.getSize(strip).height, lessThan(88));
     expect(tester.getCenter(find.byTooltip(t.settingsTab.title)).dx, closeTo(addX, .5));
     expect(find.byTooltip(t.sendTab.sendModes.link), findsOneWidget);
@@ -3846,7 +5057,7 @@ void main() {
     await tester.tap(find.text('Peer 9'));
     await tester.pumpAndSettle();
     expect(find.text(t.sendTab.mobile.several(n: 2)), findsOneWidget);
-    await tester.drag(find.byType(CheckboxListTile).first, const Offset(0, -2200));
+    await tester.drag(find.text('Note 0'), const Offset(0, -2200));
     await tester.pumpAndSettle();
     expect(find.text('Note 24').hitTestable(), findsOneWidget);
     expect(tester.getTopLeft(strip), start);

@@ -230,7 +230,7 @@ void main() {
     expect(find.text(_activeFile.fileName), findsOneWidget);
     await tester.tap(find.text(t.general.cancel));
     await tester.pumpAndSettle();
-    await tester.tap(find.descendant(of: find.byType(CancelSessionDialog), matching: find.text(t.general.cancel)));
+    await tester.tap(find.descendant(of: find.byType(CancelSessionDialog), matching: find.text(t.general.stop)));
     await tester.pumpAndSettle();
     expect(f.sender.canceled, ['A']);
     expect(f.sender.starts, isEmpty);

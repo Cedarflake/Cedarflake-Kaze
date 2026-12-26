@@ -4,10 +4,10 @@ import 'package:localsend_app/model/apk_source.dart';
 import 'package:localsend_app/provider/apk_provider.dart';
 import 'package:localsend_app/provider/selection/picker_workflow_provider.dart';
 import 'package:localsend_app/util/ui/snackbar.dart';
-import 'package:localsend_app/widget/animations/kaze_motion.dart';
 import 'package:localsend_app/widget/file_thumbnail.dart';
 import 'package:localsend_app/widget/loading_content.dart';
 import 'package:localsend_app/widget/transfer_controls.dart';
+import 'package:localsend_app/widget/transfer_menu_button.dart';
 import 'package:localsend_isolates/model/file_type.dart';
 import 'package:localsend_isolates/util/file_size_helper.dart';
 import 'package:material_symbols_icons/symbols.dart';
@@ -66,9 +66,9 @@ class _ApkPickerPageState extends State<ApkPickerPage> with Refena {
       appBar: AppBar(
         title: Text(labels.title),
         actions: [
-          MenuAnchor(
+          TransferMenuButton(
+            label: labels.filters,
             consumeOutsideTap: true,
-            animated: !KazeMotion.reduced(context),
             menuChildren: [
               CheckboxMenuButton(
                 value: !_includeSystem,
@@ -83,10 +83,11 @@ class _ApkPickerPageState extends State<ApkPickerPage> with Refena {
                 child: Text(labels.excludeAppsWithoutLaunchIntent),
               ),
             ],
-            builder: (context, controller, _) => IconButton(
+            button: (focus, toggle, _) => IconButton(
+              focusNode: focus,
               tooltip: labels.filters,
               icon: const Icon(Symbols.filter_list_rounded),
-              onPressed: () => controller.isOpen ? controller.close() : controller.open(),
+              onPressed: toggle,
             ),
           ),
         ],

@@ -4,10 +4,12 @@ import 'package:flutter/foundation.dart' show TargetPlatform, debugDefaultTarget
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:localsend_app/feature/selection/restore_camera_selection.dart';
+import 'package:localsend_app/model/selection_picker.dart';
 import 'package:localsend_app/provider/selection/selected_sending_files_provider.dart';
 import 'package:localsend_app/util/native/file_picker.dart';
 import 'package:localsend_app/util/native/open_file.dart';
 import 'package:localsend_app/util/native/open_folder.dart';
+import 'package:localsend_app/util/native/selection_picker_host.dart';
 import 'package:localsend_app/util/native/storage_permission.dart';
 import 'package:localsend_isolates/model/file_type.dart';
 import 'package:localsend_isolates/rust/api/model.dart' as rust;
@@ -40,8 +42,13 @@ void main() {
     for (final (code, expected) in [
       ('CANCELED', NativePickerFailure.cancelled),
       ('BUSY', NativePickerFailure.busy),
+      ('already_active', NativePickerFailure.busy),
+      ('multiple_request', NativePickerFailure.busy),
       ('PICKER_FAILED', NativePickerFailure.pickerFailed),
-      ('permission_denied', NativePickerFailure.other),
+      ('ACCESS_FAILED', NativePickerFailure.readFailed),
+      ('permission_denied', NativePickerFailure.permission),
+      ('camera_access_denied', NativePickerFailure.permission),
+      ('photo_access_restricted', NativePickerFailure.permission),
       ('provider_unavailable', NativePickerFailure.other),
     ]) {
       messenger.setMockMethodCallHandler(documents, (call) async {
@@ -57,6 +64,24 @@ void main() {
     expect(classifyPickerFailure(StateError('unavailable')), NativePickerFailure.other);
     messenger.setMockMethodCallHandler(documents, (call) async => null);
     expect(await pickAndroidDocumentUris(mimeType: '*/*'), isNull);
+  });
+
+  test('selection host recognizes storage and access failures without interpreting arbitrary errors as permission denial', () {
+    const host = NativeSelectionPickerHost();
+    for (final (error, expected) in [
+      (PlatformException(code: 'System error', details: 0x80070005.toSigned(32)), PickerFailure.permission),
+      (PlatformException(code: 'System error', details: 0x80070070.toSigned(32)), PickerFailure.storageFull),
+      (PlatformException(code: 'System error', details: 0x800704C7.toSigned(32)), PickerFailure.cancelled),
+      (PlatformException(code: 'ACCESS_FAILED', message: 'ENOSPC: No space left on device'), PickerFailure.storageFull),
+      (PlatformException(code: 'ACCESS_FAILED', message: 'Permission denied'), PickerFailure.permission),
+      (PlatformException(code: 'ACCESS_FAILED', message: 'Provider unavailable'), PickerFailure.readFailed),
+      (const FileSystemException('Cannot read', 'gone.txt', OSError('No such file or directory', 2)), PickerFailure.readFailed),
+      (StateError('Permission state error with PermissionState.denied.'), PickerFailure.permission),
+      (StateError('Permission state error with PermissionState.restricted.'), PickerFailure.permission),
+      (StateError('Permission state error with PermissionState.notDetermined.'), PickerFailure.other),
+    ]) {
+      expect(host.classifyFailure(error), expected, reason: error.toString());
+    }
   });
 
   test('image and video selection preserve host channel and source', () async {
@@ -230,5 +255,6 @@ void main() {
       return {id: 0};
     });
     expect((await requestLegacyStoragePermission()).name, 'denied');
+    expect(await const NativeSelectionPickerHost().requestLegacyStorage(), isFalse);
   });
 }

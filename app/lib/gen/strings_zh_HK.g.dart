@@ -125,6 +125,16 @@ class Translations$failures$zh_HK extends Translations$failures$en {
 
   // Translations
   @override
+  String get historyChange => '更新唔到歷史記錄，請再試一次。';
+  @override
+  String get deviceName => '攞唔到系統名稱。請輸入或者隨機產生裝置名稱。';
+  @override
+  String get setting => '儲存唔到呢項設定，請再試一次。';
+  @override
+  String get pinLimit => '請對方核對 PIN 同重新啟動接收服務，再傳送一次。';
+  @override
+  String get clipboardRead => '讀取唔到剪貼簿，請重新複製再試。';
+  @override
   String get clipboardWrite => '未能更新剪貼簿';
   @override
   String get clipboardWriteHint => '已收到內容，可在 Kaze 手動複製。';
@@ -171,7 +181,7 @@ class Translations$failures$zh_HK extends Translations$failures$en {
   @override
   String get storage => '儲存空間不足';
   @override
-  String get storageHint => '請清理儲存空間或者揀另一個資料夾再試。';
+  String get storageHint => '請騰出儲存空間或改用另一個資料夾，再請對方補傳缺少嘅檔案。';
   @override
   String get save => '儲存唔到檔案';
   @override
@@ -205,6 +215,8 @@ class Translations$failures$zh_HK extends Translations$failures$en {
   @override
   String get folder => '開唔到資料夾。請確認資料夾仍然喺原位。';
   @override
+  String get gallery => '開唔到相簿。請喺系統相簿查看已儲存嘅內容。';
+  @override
   String get destination => '用唔到呢個儲存位置，請重新揀選資料夾。';
   @override
   String get copy => '複製失敗，請再試。';
@@ -213,11 +225,15 @@ class Translations$failures$zh_HK extends Translations$failures$en {
   @override
   String get logs => '載入唔到連線紀錄';
   @override
+  String get refreshLogs => '未能重新整理，仍然顯示上次嘅紀錄。';
+  @override
   String get shareLink => '請檢查網絡連線，確認接收服務可以使用再試。';
   @override
   String get share => '傳送唔到分享嘅內容，請重新揀選檔案或者裝置。';
   @override
-  String get favorite => '儲存唔到收藏，請再試。';
+  String get favorite => '更新唔到收藏，請再試。';
+  @override
+  String get nickname => '儲存唔到備註名稱，請再試。';
   @override
   String get summary => '傳輸未完成';
 }
@@ -332,9 +348,21 @@ class Translations$sendTab$zh_HK extends Translations$sendTab$en {
 
   // Translations
   @override
+  String get storageFull => '空間唔夠，加入唔到所選內容。請騰出本機儲存空間，再試一次。';
+  @override
+  String get readFailed => '讀取唔到所選內容。請確認內容仲喺度，再揀一次。';
+  @override
+  String get mediaFailed => '開唔到相簿。請再試一次，或改用檔案選擇器。';
+  @override
   late final Translations$sendTab$mobile$zh_HK mobile = Translations$sendTab$mobile$zh_HK.internal(_root);
   @override
   String get ready => '可以接收檔案';
+  @override
+  String get startingReceiver => '正在準備接收';
+  @override
+  String get replaceContent => '取代內容';
+  @override
+  String get dropToReplace => '放手就會取代準備傳送嘅內容';
   @override
   String get noDevices => '暫時未搵到附近裝置';
   @override
@@ -444,11 +472,11 @@ class Translations$troubleshootPage$zh_HK extends Translations$troubleshootPage$
   @override
   String get title => '疑難排解';
   @override
-  String get subTitle => '傳送或接收遇到問題？試下以下方法。';
+  String get subTitle => '請核對兩部裝置嘅網絡設定。';
   @override
   String get solution => '解決辦法：';
   @override
-  String get fixButton => '自動修復';
+  String get fixButton => '允許傳入連線';
   @override
   late final Translations$troubleshootPage$firewall$zh_HK firewall = Translations$troubleshootPage$firewall$zh_HK.internal(_root);
   @override
@@ -573,7 +601,7 @@ class Translations$deviceDetailsPage$zh_HK extends Translations$deviceDetailsPag
   @override
   String get clipboardSync => '同步剪貼簿';
   @override
-  String get clipboardSyncHint => '雙方開啟後，從剪貼簿傳送的內容會取代對方的剪貼簿。檔案會在 Kaze 保留 24 小時。';
+  String get clipboardSyncHint => '雙方開啟後，揀「貼上」傳送會取代對方剪貼簿嘅內容。檔案會喺 Kaze 保留 24 小時。';
   @override
   String get clipboardNotSaved => '未能儲存設定，剪貼簿同步仍然關閉。';
   @override
@@ -591,7 +619,9 @@ class Translations$deviceDetailsPage$zh_HK extends Translations$deviceDetailsPag
   @override
   String get favorite => '收藏';
   @override
-  String get verify => '驗證';
+  String get verify => '核對裝置身分';
+  @override
+  String get verifyHint => '核對兩部裝置嘅圖示或指紋係咪一致。';
   @override
   late final Translations$deviceDetailsPage$info$zh_HK info = Translations$deviceDetailsPage$info$zh_HK.internal(_root);
   @override
@@ -648,7 +678,11 @@ class Translations$receiveOptionsPage$zh_HK extends Translations$receiveOptionsP
 
   // Translations
   @override
-  String get title => _root.general.settings;
+  String get skipped => '唔接收';
+  @override
+  String selected({required Object selected, required Object total}) => '已選 ${selected} / ${total}';
+  @override
+  String get title => '接收選項';
   @override
   String get destination => _root.settingsTab.receive.destination;
   @override
@@ -673,7 +707,7 @@ class Translations$sendPage$zh_HK extends Translations$sendPage$en {
   @override
   String get rejected => '對方拒絕咗個請求。';
   @override
-  String get tooManyAttempts => _root.web.tooManyAttempts;
+  String get tooManyAttempts => '嘗試輸入 PIN 嘅次數過多';
   @override
   String get busy => '對方忙緊另一個請求。';
 }
@@ -816,15 +850,81 @@ class Translations$changelogPage$zh_HK extends Translations$changelogPage$en {
 
   // Translations
   @override
+  String get loadFailed => '載入唔到更新記錄。';
+  @override
+  String get translation => '翻譯';
+  @override
+  String get mobile => '流動版';
+  @override
+  String get desktop => '桌面版';
+  @override
+  String get breaking => '不相容嘅變更';
+  @override
+  String get other => '其他變更';
+  @override
+  String get fixes => '問題修正';
+  @override
+  String get performance => '效能改善';
+  @override
+  String get security => '安全性';
+  @override
+  String get features => '新功能';
+  @override
   String get title => '更新記錄';
   @override
   String get preview => 'Kaze 預覽版';
   @override
-  List<String> get highlights => [
-    '喺 Windows 檔案總管指定下一批檔案嘅儲存位置。',
-    '用 Android 分享選單，或者喺 Kaze 揀選內容，一次過傳送畀多部裝置。',
-    '如果來源同儲存位置都支援，會保留檔案原本嘅修改時間。',
-  ];
+  Map<String, List<String>> get notes => {
+    'preview': [
+      '喺 Windows 檔案總管指定下一批檔案嘅儲存位置。',
+      '用 Android 分享選單，或者喺 Kaze 揀選內容，一次過傳送畀多部裝置。',
+      '如果來源同儲存位置都支援，會保留檔案原本嘅修改時間。',
+    ],
+    '0.1.0-alpha.7': [
+      '平板用單欄版面時，檔案同相簿選項喺裝置列表上面。新搵到嘅裝置會喺下面出現。',
+      '用雙欄版面時，撳一下裝置就可以揀選。撳星號管理收藏，撳資訊圖示睇詳細資料。',
+      '雙欄平板未揀裝置嗰陣，撳「傳送」就可以揀一部或多部接收裝置。收起面板會保留草稿。',
+      '旋轉平板時，揀咗嘅檔案同接收裝置都會保留，就算收藏夾仲開住都一樣。',
+    ],
+    '0.1.0-alpha.6': [
+      '喺電腦撳「傳送」可以揀一部或多部裝置。已經揀好就會直接傳送，下一批會記住上次嘅選擇。',
+      '喺電腦撳一下裝置就可以揀選。撳星號或者睇詳細資料唔會改變選擇。',
+      '裝置詳細資料、歷史記錄同設定用相同嘅轉場動畫，亦會跟隨系統嘅減少動態效果設定。',
+      '傳輸時可以睇每個檔案嘅進度。閂咗結果之後，未傳送嘅內容會保留。',
+      '喺歷史記錄打開一批傳輸就可以睇檔案。冇批次資料嘅舊記錄會分開列出。',
+      'Android 可以將收到嘅檔案儲存到系統下載資料夾。由相簿分享相片時會盡量保留原本嘅修改時間。',
+      '用分享連結可以下載揀咗嘅檔案，亦可以將成批檔案打包成 ZIP 下載。',
+      '下載適合裝置嘅 Android 安裝檔，更新時可以慳啲數據。',
+    ],
+    '0.1.0-alpha.5': [
+      '電腦同手機上都可以見到新嘅花栗鼠圖示。',
+      '淺色同深色模式都可以用栗色主題。喺「設定 → 顏色」揀 Kaze 就可以切換。',
+      'Android 嘅主題圖示、快速設定同傳輸通知亦換上咗花栗鼠。',
+      '喺 macOS 閂咗傳輸結果或者開始新傳輸時，Dock 圖示會清除上次嘅狀態。',
+    ],
+    '0.1.0-alpha.4': [
+      '手機橫放時，檔案同附近裝置會並排顯示。捲動檔案列表時都撳到傳送掣。',
+      '旋轉平板或者調整分割畫面大小之後，揀咗嘅檔案同裝置會保留。較闊嘅視窗會顯示雙欄。',
+      '由 Android 分享多張相片時，可以一邊睇相，一邊喺背景載入縮圖。',
+      '收起分享面板時，唔會再短暫顯示其他裝置或者空白首頁。',
+      '查看收到嘅檔案時，長檔名會保持喺同一行。',
+    ],
+    '0.1.0-alpha.3': [
+      '喺傳輸頁面睇進度，撳一下裝置就可以打開儲存資料夾。',
+      '直接喺傳輸頁面睇收到嘅檔案、訊息同連結。處理完會返到之前嘅選擇。',
+      '由其他 Android 應用程式分享時，原本嘅應用程式仍會顯示喺 Kaze 面板後面。',
+      '喺 Windows 檔案總管嘅「傳送到」選單可以搵到 Kaze。',
+    ],
+    '0.1.0-alpha.2': [
+      '調整、放大到最大或者還原桌面視窗時，附近裝置同揀咗嘅檔案會保持並排顯示。',
+      '開啟「記住視窗大小同位置」後，Kaze 會以上次一般視窗嘅大小重新開啟。',
+    ],
+    '0.1.0-alpha.1': [
+      '由電腦傳送檔案，或者為下一批接收嘅檔案指定資料夾。',
+      '由手機應用程式分享內容，核對揀咗嘅項目，再揀一部或多部裝置。',
+      '如果來源同儲存位置都支援，會保留檔案原本嘅修改時間。',
+    ],
+  };
 }
 
 // Path: whatsNewPage
@@ -835,7 +935,7 @@ class Translations$whatsNewPage$zh_HK extends Translations$whatsNewPage$en {
 
   // Translations
   @override
-  String title({required Object version}) => '${version} 有咩新嘢';
+  String title({required Object version}) => '${version} 更新內容';
   @override
   late final Translations$whatsNewPage$changes$zh_HK changes = Translations$whatsNewPage$changes$zh_HK.internal(_root);
 }
@@ -1103,7 +1203,7 @@ class Translations$sendTab$selection$zh_HK extends Translations$sendTab$selectio
   @override
   String get empty => '尚未選取要傳送的內容';
   @override
-  String get pasteHint => '按 Ctrl + V 貼上檔案、圖片或文字';
+  String pasteHint({required Object shortcut}) => '按 ${shortcut} 貼上檔案、圖片或文字';
   @override
   String get remove => '從待傳送清單移除';
   @override
@@ -1332,9 +1432,15 @@ class Translations$troubleshootPage$firewall$zh_HK extends Translations$troubles
 
   // Translations
   @override
-  String get symptom => '可以傳送，但接收唔到檔案。';
+  String get failed => '未能完成操作。請檢查系統權限，或手動查看防火牆設定。';
   @override
-  String solution({required Object port}) => '請檢查防火牆有冇允許 Kaze 喺連接埠 ${port} 接收 UDP 同 TCP 連線。';
+  String confirm({required Object port}) => '呢啲規則會允許連接埠 ${port} 嘅 TCP 同 UDP 傳入連線，亦會影響其他網絡。Windows 會要求管理員權限。';
+  @override
+  String get preview => '查看防火牆指令';
+  @override
+  String get symptom => '傳送到，但接收唔到';
+  @override
+  String solution({required Object port}) => '請檢查防火牆有冇允許 Kaze 喺連接埠 ${port} 接收 TCP 同 UDP 連線。';
   @override
   String get openFirewall => '開啟防火牆設定';
 }
@@ -1347,9 +1453,9 @@ class Translations$troubleshootPage$noDiscovery$zh_HK extends Translations$troub
 
   // Translations
   @override
-  String get symptom => '呢部機偵測唔到其他裝置。';
+  String get symptom => '搵唔到對方裝置';
   @override
-  String get solution => '請確認兩部裝置連接同一個區域網絡，連接埠、多播 IP 地址同加密設定亦都一樣。你可以試下直接輸入對方嘅 IP 地址連線。';
+  String get solution => '確認兩部裝置連上同一個區域網絡，再核對連接埠、多播地址同加密設定。亦可以返去裝置列表，用 IP 地址連線。';
 }
 
 // Path: troubleshootPage.noConnection
@@ -1360,9 +1466,9 @@ class Translations$troubleshootPage$noConnection$zh_HK extends Translations$trou
 
   // Translations
   @override
-  String get symptom => '兩部裝置都搵唔到對方，亦都無法互傳檔案。';
+  String get symptom => '兩部裝置都連唔到線';
   @override
-  String get solution => '先確認兩邊嘅網絡、連接埠、多播 IP 地址同加密設定相同。如果路由器啟用咗裝置隔離，請改用允許裝置互相連線嘅網絡。';
+  String get solution => '確認兩部裝置都開咗接收。部分訪客網絡會隔離裝置，請改用允許裝置互相連線嘅網絡。';
 }
 
 // Path: receiveHistoryPage.entryActions
@@ -1405,13 +1511,25 @@ class Translations$deviceDetailsPage$channels$zh_HK extends Translations$deviceD
 
   // Translations
   @override
-  String get title => '通道';
+  String get title => '連線詳情';
+  @override
+  String get copy => '複製位址同連接埠';
+  @override
+  String get encrypted => '加密連線';
+  @override
+  String get unencrypted => '連線未加密';
+  @override
+  String get mixed => '部分位址未加密';
+  @override
+  String get unavailable => '暫時冇區域網絡位址';
   @override
   String get you => '你';
   @override
-  String get outgoing => '傳出';
+  String get outgoing => '本機發起';
   @override
-  String get incoming => '傳入';
+  String get incoming => '對方發起';
+  @override
+  String get unreachable => '暫時連接唔到呢部裝置';
   @override
   String get works => '正常';
   @override
@@ -1430,9 +1548,13 @@ class Translations$deviceDetailsPage$logs$zh_HK extends Translations$deviceDetai
 
   // Translations
   @override
-  String get title => '記錄';
+  String get title => '連線記錄';
   @override
-  String get empty => '冇任何記錄。';
+  String get empty => '暫時冇連線記錄。';
+  @override
+  String get refresh => '重新整理記錄';
+  @override
+  String get copy => '複製連線記錄';
   @override
   String outbound({required Object protocol, required Object host}) => '經 ${protocol}（${host}）連到對方';
   @override
@@ -1546,9 +1668,9 @@ class Translations$dialogs$cancelSession$zh_HK extends Translations$dialogs$canc
 
   // Translations
   @override
-  String get title => '取消檔案傳輸';
+  String get title => '停止傳輸？';
   @override
-  String get content => '你係咪要放棄傳輸檔案？';
+  String get content => '未傳完嘅檔案需要重新傳送。';
 }
 
 // Path: dialogs.cannotOpenFile
@@ -1561,7 +1683,7 @@ class Translations$dialogs$cannotOpenFile$zh_HK extends Translations$dialogs$can
   @override
   String get title => '無法開啟檔案';
   @override
-  String content({required Object file}) => '檔案「${file}」開唔到喎，係咪畀人郁過、改過名或者剷走咗？';
+  String content({required Object file}) => '請檢查「${file}」係咪已經移動、改名或刪除。';
 }
 
 // Path: dialogs.encryptionDisabledNotice
@@ -1574,7 +1696,7 @@ class Translations$dialogs$encryptionDisabledNotice$zh_HK extends Translations$d
   @override
   String get title => '加密已停用';
   @override
-  String get content => '而家會透過未經加密嘅 HTTP 協定嚟通訊。要用 HTTPS 請開返加密。';
+  String get content => '閂咗之後，傳輸會用未加密嘅 HTTP 連線。';
 }
 
 // Path: dialogs.errorDialog
@@ -1624,9 +1746,11 @@ class Translations$dialogs$favoriteEditDialog$zh_HK extends Translations$dialogs
 
   // Translations
   @override
+  String get alreadySaved => '呢部裝置已經收藏咗。儲存後會更新現有嘅裝置資料。';
+  @override
   String get titleAdd => '新增至收藏';
   @override
-  String get titleEdit => '編輯';
+  String get titleEdit => '編輯收藏';
   @override
   String get name => '名';
   @override
@@ -1668,7 +1792,7 @@ class Translations$dialogs$fileNameInput$zh_HK extends Translations$dialogs$file
 
   // Translations
   @override
-  String get title => '輸入檔案名稱';
+  String get title => '修改檔名';
   @override
   String original({required Object original}) => '原名：${original}';
 }
@@ -1694,11 +1818,13 @@ class Translations$dialogs$localNetworkUnauthorized$zh_HK extends Translations$d
 
   // Translations
   @override
-  String get title => _root.dialogs.noPermission.title;
+  String get openFailed => '開唔到設定。請手動檢查 Kaze 嘅權限。';
   @override
-  String get description => '請喺系統設定允許 Kaze 存取區域網絡，以便搜尋附近嘅裝置。';
+  String get title => '允許存取區域網絡';
   @override
-  String get gotoSettings => '開啟系統設定';
+  String get description => 'Kaze 需要存取區域網絡先可以搵到附近裝置同收發檔案。請喺系統設定允許存取。';
+  @override
+  String get gotoSettings => '開啟設定';
 }
 
 // Path: dialogs.messageInput
@@ -1737,7 +1863,7 @@ class Translations$dialogs$noPermission$zh_HK extends Translations$dialogs$noPer
   @override
   String get title => '權限閂咗';
   @override
-  String get content => '你冇畀足夠權限我哋進行處理。麻煩你喺系統設定開返啲權限。';
+  String get content => '存取受限，請喺系統設定檢查 Kaze 嘅權限。';
 }
 
 // Path: dialogs.notAvailableOnPlatform
@@ -1772,15 +1898,15 @@ class Translations$dialogs$quickActions$zh_HK extends Translations$dialogs$quick
 
   // Translations
   @override
-  String get title => '快速動作';
+  String get title => '批次改名';
   @override
-  String get counter => '計數器';
+  String get counter => '按序號';
   @override
-  String get prefix => '前綴';
+  String get prefix => '檔名前綴';
   @override
-  String get padZero => '補零';
+  String get padZero => '序號前補零';
   @override
-  String get sortBeforeCount => '事前跟字母排序';
+  String get sortBeforeCount => '先按檔名排序';
   @override
   String get random => '隨機';
 }
@@ -1795,7 +1921,7 @@ class Translations$dialogs$quickSaveNotice$zh_HK extends Translations$dialogs$qu
   @override
   String get title => _root.general.quickSave;
   @override
-  String get content => '開啟後，Kaze 會自動接收同一區域網絡上任何人傳送嘅檔案。';
+  String get content => '同一網絡嘅任何人都可以直接傳檔案畀你，毋須確認。';
 }
 
 // Path: dialogs.quickSaveFromFavoritesNotice
@@ -1821,6 +1947,16 @@ class Translations$dialogs$pin$zh_HK extends Translations$dialogs$pin$en {
   final TranslationsZhHk _root; // ignore: unused_field
 
   // Translations
+  @override
+  String get webHint => '打開下載連結時需要輸入呢個 PIN。';
+  @override
+  String get receiveHint => '其他裝置傳送檔案到本機時，需要輸入呢個 PIN。';
+  @override
+  String get field => 'PIN';
+  @override
+  String get retry => 'PIN 唔啱，請再輸入';
+  @override
+  String get setTitle => '設定 PIN';
   @override
   String get title => _root.web.enterPin;
 }

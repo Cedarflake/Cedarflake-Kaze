@@ -16,16 +16,19 @@ import 'package:localsend_app/provider/settings_provider.dart';
 import 'package:localsend_app/provider/transfer_session_commands_provider.dart';
 import 'package:localsend_app/util/message_preview.dart';
 import 'package:localsend_app/util/native/directories.dart';
-import 'package:localsend_app/util/native/open_folder.dart';
 import 'package:localsend_app/util/native/platform_check.dart';
 import 'package:localsend_app/util/native/taskbar_helper.dart';
 import 'package:localsend_app/util/notification_strings.dart';
 import 'package:localsend_app/util/ui/open_file.dart';
 import 'package:localsend_app/util/ui/transfer_feedback.dart';
-import 'package:localsend_app/widget/animations/kaze_motion.dart';
 import 'package:localsend_app/widget/dialogs/error_dialog.dart';
+import 'package:localsend_app/widget/dialogs/transfer_steps.dart';
 import 'package:localsend_app/widget/file_thumbnail.dart';
+import 'package:localsend_app/widget/kaze_list_item.dart';
+import 'package:localsend_app/widget/transfer_actions.dart';
 import 'package:localsend_app/widget/transfer_controls.dart';
+import 'package:localsend_app/widget/transfer_notice.dart';
+import 'package:localsend_app/widget/workspace_surface.dart';
 import 'package:localsend_isolates/model/file_status.dart';
 import 'package:localsend_isolates/model/file_type.dart';
 import 'package:localsend_isolates/model/session_status.dart';
@@ -40,8 +43,8 @@ import 'package:wakelock_plus/wakelock_plus.dart';
 
 export 'package:localsend_app/feature/transfer/session_commands.dart' show canDismissSend;
 
-ReceiveSessionState? workspaceReceiveSession(BuildContext context) {
-  final server = context.watch(serverProvider);
+ReceiveSessionState? workspaceReceiveSession(BuildContext context, {bool listen = true}) {
+  final server = listen ? context.watch(serverProvider) : context.read(serverProvider);
   final session = server?.session;
   if (server == null || server.webUpload || session == null || session.message != null || session.status == SessionStatus.waiting) return null;
   return session;
@@ -66,7 +69,7 @@ class TransferCompletionButton extends StatelessWidget {
       child: FilledButton(
         style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(52)),
         onPressed: () => _closeCompletedSend(context, send),
-        child: Text(t.general.done),
+        child: Text(send.status == SessionStatus.finished ? t.general.done : t.general.close),
       ),
     );
     // Match the phone's full-width send action and the tablet's bounded,
@@ -102,36 +105,46 @@ class TransferSection extends StatelessWidget {
     final files = incoming?.files.values.toList(growable: false);
     final sent = outgoing?.files.values.toList(growable: false);
     final count = files?.length ?? sent!.length;
+    final SessionState session = incoming ?? outgoing!;
+    final summary = TransferSummary(
+      send: outgoing,
+      receive: incoming,
+      showCompletionAction: completionPlacement == TransferCompletionPlacement.header,
+      onCancel: onCancel,
+    );
+    final pin =
+        (session.status == SessionStatus.sending || completionPlacement == TransferCompletionPlacement.header) &&
+        count > 1 &&
+        !TransferSteps.inSheetOf(context) &&
+        MediaQuery.sizeOf(context).height >= 600 &&
+        !WorkspaceSurface.hasLargeText(context);
     return SliverPadding(
       padding: const EdgeInsets.only(bottom: 16),
       sliver: SliverMainAxisGroup(
         slivers: [
           if (showSummary)
-            SliverToBoxAdapter(
-              child: TransferSummary(
-                send: outgoing,
-                receive: incoming,
-                showCompletionAction: completionPlacement == TransferCompletionPlacement.header,
-                onCancel: onCancel,
-              ),
-            ),
+            if (pin)
+              PinnedHeaderSliver(
+                child: Material(
+                  color: WorkspaceSurface.isCompact(context)
+                      ? Theme.of(context).colorScheme.surface
+                      : WorkspaceSurface.panel(Theme.of(context).colorScheme),
+                  child: summary,
+                ),
+              )
+            else
+              SliverToBoxAdapter(child: summary),
           SliverList.builder(
             itemCount: count,
-            itemBuilder: (context, i) => Padding(
-              padding: EdgeInsets.only(top: i == 0 ? 0 : 2),
-              child: Material(
-                color: Theme.of(context).colorScheme.surfaceContainerLow,
-                borderRadius: BorderRadius.vertical(
-                  top: Radius.circular(i == 0 ? 16 : 4),
-                  bottom: Radius.circular(i == count - 1 ? 16 : 4),
-                ),
-                clipBehavior: Clip.antiAlias,
-                child: _FileRow(
-                  id: incoming?.sessionId ?? outgoing!.sessionId,
-                  receive: files?[i],
-                  send: sent?[i],
-                  status: incoming?.status ?? outgoing!.status,
-                ),
+            itemBuilder: (context, i) => KazeListItem(
+              index: i,
+              count: count,
+              child: _FileRow(
+                id: incoming?.sessionId ?? outgoing!.sessionId,
+                showIssue: count > 1,
+                receive: files?[i],
+                send: sent?[i],
+                session: session,
               ),
             ),
           ),
@@ -156,19 +169,28 @@ class TransferSummary extends StatelessWidget {
   final ReceiveSessionState? receive;
   final VoidCallback? onCancel;
 
-  Future<void> _stop(BuildContext context) async {
+  Future<void> _stop(BuildContext context, String name) async {
     final SessionState snapshot = receive ?? send!;
     if (snapshot.status == SessionStatus.sending) {
-      final cancel = await showDialog<bool>(
-        context: context,
-        animationStyle: KazeMotion.modal(context),
-        builder: (context) => AlertDialog(
-          title: Text(t.dialogs.cancelSession.title),
-          content: Text(t.dialogs.cancelSession.content),
-          actions: [
-            TextButton(onPressed: () => Navigator.pop(context, false), child: Text(t.general.continueStr)),
-            FilledButton(onPressed: () => Navigator.pop(context, true), child: Text(t.general.cancel)),
-          ],
+      final cancel = await TransferSteps.open<bool>(
+        context,
+        Builder(
+          builder: (context) => TransferForm(
+            title: Text(t.dialogs.cancelSession.title),
+            content: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              spacing: 8,
+              children: [
+                Text(name, maxLines: 2, overflow: TextOverflow.ellipsis, style: Theme.of(context).textTheme.titleMediumEmphasized),
+                Text(t.dialogs.cancelSession.content),
+              ],
+            ),
+            actions: [
+              TextButton(onPressed: () => TransferSteps.finish(context, false), child: Text(t.general.continueStr)),
+              FilledButton(onPressed: () => TransferSteps.finish(context, true), child: Text(t.general.stop)),
+            ],
+          ),
         ),
       );
       if (!context.mounted || cancel != true) return;
@@ -231,9 +253,12 @@ class TransferSummary extends StatelessWidget {
             title: title,
             actions: [
               if (active)
-                TextButton(onPressed: () => _stop(context), child: Text(t.general.cancel))
+                TextButton(onPressed: () => _stop(context, name), child: Text(t.general.cancel))
               else if (incoming != null || showCompletionAction)
-                FilledButton.tonal(onPressed: () => _stop(context), child: Text(t.general.done)),
+                FilledButton.tonal(
+                  onPressed: () => _stop(context, name),
+                  child: Text(status == SessionStatus.finished ? t.general.done : t.general.close),
+                ),
             ],
           ),
           ListTile(
@@ -243,39 +268,36 @@ class TransferSummary extends StatelessWidget {
             titleAlignment: ListTileTitleAlignment.center,
             leading: CircleAvatar(child: Icon(incoming == null ? Symbols.north_east_rounded : Symbols.south_west_rounded)),
             title: Text(name, maxLines: 1, overflow: TextOverflow.ellipsis),
-            subtitle: Row(
-              mainAxisSize: MainAxisSize.min,
+            subtitle: Wrap(
+              spacing: 12,
+              runSpacing: 4,
+              crossAxisAlignment: WrapCrossAlignment.center,
               children: [
-                Flexible(
-                  flex: showFolder ? 2 : 1,
-                  child: Text(
-                    [t.progressPage.fileCount(n: fileCount), if (!showProgress && selected.length > 1) size.asReadableFileSize].join(' · '),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                ),
-                if (showFolder) ...[
-                  const SizedBox(width: 12),
-                  Icon(Symbols.folder_open_rounded, size: 18, color: theme.colorScheme.primary, semanticLabel: t.receiveHistoryPage.openFolder),
-                  const SizedBox(width: 4),
-                  Flexible(
-                    flex: 3,
-                    child: Tooltip(
-                      message: destinationLabel(incoming.destinationDirectory),
-                      child: Text(
-                        theme.platform.isKazeMobile && !incoming.destinationDirectory.startsWith('content://')
-                            ? p.posix.basename(incoming.destinationDirectory)
-                            : destinationLabel(incoming.destinationDirectory),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(color: theme.colorScheme.primary),
-                      ),
+                Text([t.progressPage.fileCount(n: fileCount), if (!showProgress && selected.length > 1) size.asReadableFileSize].join(' · ')),
+                if (showFolder)
+                  Tooltip(
+                    message: destinationLabel(incoming.destinationDirectory),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      spacing: 4,
+                      children: [
+                        Icon(Symbols.folder_open_rounded, size: 18, color: theme.colorScheme.primary, semanticLabel: t.receiveHistoryPage.openFolder),
+                        Flexible(
+                          child: Text(
+                            theme.platform.isKazeMobile && !incoming.destinationDirectory.startsWith('content://')
+                                ? p.posix.basename(incoming.destinationDirectory)
+                                : destinationLabel(incoming.destinationDirectory),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(color: theme.colorScheme.primary),
+                          ),
+                        ),
+                      ],
                     ),
                   ),
-                ],
               ],
             ),
-            onTap: showFolder ? () => openFolder(folderPath: incoming.destinationDirectory) : null,
+            onTap: showFolder ? () => openTransferFolder(context, incoming.destinationDirectory) : null,
             trailing: status == SessionStatus.waiting && device.https && device.fingerprint.isNotEmpty
                 ? IconButton(
                     tooltip: t.verifyPage.title,
@@ -284,13 +306,10 @@ class TransferSummary extends StatelessWidget {
                   )
                 : null,
           ),
-          if (problem != null)
-            Semantics(
-              liveRegion: true,
-              child: Padding(
-                padding: const EdgeInsetsDirectional.fromSTEB(16, 0, 16, 8),
-                child: Text(problem.hint, style: theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
-              ),
+          if (problem != null || status == SessionStatus.tooManyAttempts)
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              child: TransferNotice(message: problem?.hint ?? t.failures.pinLimit),
             ),
           if (showProgress)
             Consumer(
@@ -336,9 +355,10 @@ class TransferSummary extends StatelessWidget {
 }
 
 class _FileRow extends StatelessWidget {
-  const _FileRow({required this.id, required this.status, required this.send, required this.receive});
+  const _FileRow({required this.id, required this.session, required this.send, required this.receive, required this.showIssue});
   final String id;
-  final SessionStatus status;
+  final bool showIssue;
+  final SessionState session;
   final SendingFile? send;
   final ReceivingFile? receive;
 
@@ -347,6 +367,8 @@ class _FileRow extends StatelessWidget {
     final file = receive?.file ?? send!.file;
     final notifier = context.watch(fileTransferProvider);
     final state = notifier.getStatus(sessionId: id, fileId: file.id);
+    final status = session.status;
+    final retry = transferFileRetryButton(context, session: session, fileId: file.id, fileStatus: state);
     final name = receive?.desiredName ?? file.fileName;
     final message = file.fileType == FileType.text ? send?.bytes : null;
     final gallery = receive?.savedToGallery == true;
@@ -378,18 +400,13 @@ class _FileRow extends StatelessWidget {
         style: failed ? TextStyle(color: Theme.of(context).colorScheme.error) : null,
       ),
       onTap: path == null ? null : () => openFile(context, file.fileType, path, fileName: name),
-      trailing: failed && (error != null || (send?.token != null && status == SessionStatus.finishedWithErrors))
+      trailing: failed && ((showIssue && error != null) || retry != null)
           ? Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                if (error != null)
+                if (showIssue && error != null)
                   ErrorInfoButton(issue: TransferIssue.identify(error, fallback: send != null ? TransferIssue.send : TransferIssue.receive)),
-                if (send?.token != null && status == SessionStatus.finishedWithErrors)
-                  IconButton(
-                    tooltip: t.progressPage.retry,
-                    onPressed: () => context.notifier(sendProvider).retryFile(sessionId: id, file: send!),
-                    icon: const Icon(Symbols.refresh_rounded),
-                  ),
+                ?retry,
               ],
             )
           : state == FileStatus.finished

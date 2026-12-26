@@ -10,11 +10,10 @@ import 'package:localsend_app/util/native/platform_check.dart' show KazePlatform
 import 'package:localsend_app/util/native/selection_picker_host.dart';
 import 'package:localsend_app/util/ui/asset_picker_translated_text_delegate.dart';
 import 'package:localsend_app/util/ui/snackbar.dart';
-import 'package:localsend_app/widget/animations/kaze_motion.dart';
-import 'package:localsend_app/widget/dialogs/error_dialog.dart';
 import 'package:localsend_app/widget/dialogs/loading_dialog.dart';
 import 'package:localsend_app/widget/dialogs/message_input_dialog.dart';
-import 'package:localsend_app/widget/dialogs/no_permission_dialog.dart';
+import 'package:localsend_app/widget/dialogs/transfer_sheet.dart';
+import 'package:localsend_app/widget/picker_feedback.dart';
 import 'package:material_symbols_icons/symbols.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:refena_flutter/refena_flutter.dart';
@@ -91,12 +90,16 @@ class PickFileAction extends AsyncGlobalAction {
   PickFileAction({required this.option, required this.context});
 
   @override
-  Future<void> reduce() => ref
-      .read(selectionPickerWorkflowProvider)
-      .pick(
-        PickerSourceKind.values.byName(option.name),
-        _PickerPresentation(context),
-      );
+  Future<void> reduce() {
+    if (!context.mounted) return Future.value();
+    PickerFeedbackArea.maybeOf(context)?.show(null);
+    return ref
+        .read(selectionPickerWorkflowProvider)
+        .pick(
+          PickerSourceKind.values.byName(option.name),
+          _PickerPresentation(context),
+        );
+  }
 
   @override
   String toString() => 'PickAction(option: $option)';
@@ -117,7 +120,7 @@ class _PickerPresentation implements PickerPresentation {
   bool get active => context.mounted;
 
   @override
-  PickerLoading captureLoading() => _PickerLoading(Navigator.of(context));
+  PickerLoading captureLoading() => PickerFeedbackArea.maybeOf(context) ?? _PickerLoading(Navigator.of(context));
 
   @override
   Future<List<PickedFile>?> promptMedia(PickerMediaKind kind) async {
@@ -137,8 +140,7 @@ class _PickerPresentation implements PickerPresentation {
   }
 
   @override
-  Future<String?> promptText() =>
-      showDialog<String>(context: context, animationStyle: KazeMotion.modal(context), builder: (_) => const MessageInputDialog());
+  Future<String?> promptText() => openTransferPanel<String>(context, const MessageInputDialog());
 
   @override
   Future<void> promptApk() async {
@@ -148,32 +150,11 @@ class _PickerPresentation implements PickerPresentation {
   @override
   Future<void> feedback(PickerFeedback feedback) async {
     if (!context.mounted) return;
-    switch (feedback) {
-      case PickerFeedback.cameraFailed:
-        context.showSnackBar(t.sendTab.cameraFailed);
-      case PickerFeedback.emptyClipboard:
-        context.showSnackBar(t.general.noItemInClipboard);
-      case PickerFeedback.clipboardUnavailable:
-        context.showSnackBar(t.failures.copy);
-      case PickerFeedback.pickerFailed:
-      case PickerFeedback.unreadableSelection:
-        // The source sheet covers the home scaffold's snack bars.
-        await showDialog<void>(
-          context: context,
-          animationStyle: KazeMotion.modal(context),
-          builder: (_) => ErrorDialog(message: feedback == PickerFeedback.pickerFailed ? t.sendTab.pickerFailed : t.sendTab.unreadableSelection),
-        );
-      case PickerFeedback.permission:
-        await showDialog(context: context, animationStyle: KazeMotion.modal(context), builder: (_) => const NoPermissionDialog());
-      case PickerFeedback.emptyFolder:
-        await showDialog<void>(
-          context: context,
-          animationStyle: KazeMotion.modal(context),
-          builder: (dialog) => AlertDialog(
-            content: Text(t.sendTab.mobile.emptyFolder),
-            actions: [TextButton(onPressed: () => Navigator.of(dialog).pop(), child: Text(t.general.close))],
-          ),
-        );
+    final area = PickerFeedbackArea.maybeOf(context);
+    if (area != null) {
+      area.show(feedback);
+    } else {
+      context.showSnackBar(feedback.message);
     }
   }
 }

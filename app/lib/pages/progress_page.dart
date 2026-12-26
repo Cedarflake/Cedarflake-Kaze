@@ -14,7 +14,6 @@ import 'package:localsend_app/provider/settings_provider.dart';
 import 'package:localsend_app/provider/transfer_session_commands_provider.dart';
 import 'package:localsend_app/util/message_preview.dart';
 import 'package:localsend_app/util/native/directories.dart';
-import 'package:localsend_app/util/native/open_folder.dart';
 import 'package:localsend_app/util/native/platform_check.dart';
 import 'package:localsend_app/util/native/taskbar_helper.dart';
 import 'package:localsend_app/util/notification_strings.dart';
@@ -25,6 +24,7 @@ import 'package:localsend_app/widget/dialogs/cancel_session_dialog.dart';
 import 'package:localsend_app/widget/dialogs/error_dialog.dart';
 import 'package:localsend_app/widget/dialogs/transfer_sheet.dart';
 import 'package:localsend_app/widget/file_thumbnail.dart';
+import 'package:localsend_app/widget/transfer_actions.dart';
 import 'package:localsend_isolates/model/file_status.dart';
 import 'package:localsend_isolates/model/file_type.dart';
 import 'package:localsend_isolates/model/session_status.dart';
@@ -283,7 +283,7 @@ class _ProgressPageState extends State<ProgressPage> with Refena {
                                         ? null
                                         : (TapGestureRecognizer()
                                             ..onTap = () async {
-                                              await openFolder(folderPath: receiveSession.destinationDirectory);
+                                              await openTransferFolder(context, receiveSession.destinationDirectory);
                                             }),
                                   ),
                                 ],
@@ -409,14 +409,7 @@ class _ProgressPageState extends State<ProgressPage> with Refena {
                             ],
                           ),
                         ),
-                        if (sendSession != null &&
-                            status == SessionStatus.finishedWithErrors &&
-                            sendSession.files[file.id]?.token != null &&
-                            fileStatus == FileStatus.failed)
-                          IconButton(
-                            icon: const Icon(Symbols.refresh_rounded),
-                            onPressed: () => ref.notifier(sendProvider).retryFile(sessionId: widget.sessionId, file: sendSession.files[file.id]!),
-                          ),
+                        ?transferFileRetryButton(context, session: commonSessionState, fileId: file.id, fileStatus: fileStatus),
                       ],
                     ),
                   ),

@@ -7,7 +7,7 @@ enum PickerSourceKind { camera, albums, images, audio, videos, otherFiles, file,
 
 enum PickerMediaKind { common, image, video }
 
-enum PickerFailure { cancelled, busy, pickerFailed, other }
+enum PickerFailure { cancelled, busy, pickerFailed, permission, storageFull, readFailed, other }
 
 /// Each native source is read lazily and sequentially when the application
 /// commits the pick. The plugin handle and its conversion stay in the host.
@@ -45,7 +45,7 @@ abstract interface class SelectionPickerHost {
   Future<List<String>?> pickAndroidDocuments({required String mimeType, PickerMediaKind? media});
   Future<List<PickedFile>> readAndroidDocuments(List<String> uris);
   Future<List<PickedFile>> pickPlatformFiles({required String mimeType});
-  Future<void> requestLegacyStorage();
+  Future<bool> requestLegacyStorage();
   Future<String?> pickAndroidTree();
   Future<List<PickedFile>> readAndroidTree(String tree);
   Future<String?> pickDirectory({required int? androidSdkInt});

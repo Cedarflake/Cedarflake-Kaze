@@ -1,146 +1,159 @@
-import 'package:localsend_app/config/theme.dart';
+import 'package:localsend_app/gen/strings.g.dart';
 import 'package:localsend_app/model/changelog.dart';
 import 'package:localsend_app/util/system_date_time_formatter.dart';
 import 'package:localsend_app/widget/device_bage.dart';
+import 'package:material_symbols_icons/symbols.dart';
 import 'package:material_ui/material_ui.dart';
 
-class ChangelogReleaseCard extends StatelessWidget {
-  final EdgeInsets margin;
-  final Widget child;
-
-  const ChangelogReleaseCard({this.margin = EdgeInsets.zero, required this.child, super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    return Card(
-      margin: margin,
-      clipBehavior: Clip.antiAlias,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-      color: Theme.of(context).colorScheme.secondaryContainerIfDark,
-      child: child,
-    );
-  }
-}
-
 class ChangelogReleaseTitle extends StatelessWidget {
-  final ChangelogRelease release;
-  final String title;
+  const ChangelogReleaseTitle({required this.release, this.title, super.key});
 
-  const ChangelogReleaseTitle({required this.release, required this.title, super.key});
+  final ChangelogRelease release;
+  final String? title;
 
   @override
   Widget build(BuildContext context) {
-    final textTheme = Theme.of(context).textTheme;
-    final date = release.date;
+    final theme = Theme.of(context);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(title, style: textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold)),
-        if (date != null) Text(SystemDateTimeFormatter.date(context, date), style: textTheme.bodyMedium),
+        Text(title ?? release.version, style: title == null ? theme.textTheme.titleMediumEmphasized : null),
+        if (release.date case final date?)
+          Text(SystemDateTimeFormatter.date(context, date), style: theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
       ],
     );
   }
 }
 
-const _scopeLabels = {
-  'android': 'Android',
-  'ios': 'iOS',
-  'macos': 'macOS',
-  'mac': 'macOS',
-  'windows': 'Windows',
-  'linux': 'Linux',
-  'cli': 'CLI',
-  'desktop': 'Desktop',
-  'mobile': 'Mobile',
-  'i18n': 'Translation',
+String _scopeLabel(String scope) => switch (scope.toLowerCase()) {
+  'android' => 'Android',
+  'ios' => 'iOS',
+  'macos' || 'mac' => 'macOS',
+  'windows' => 'Windows',
+  'linux' => 'Linux',
+  'cli' => 'CLI',
+  'desktop' => t.changelogPage.desktop,
+  'mobile' => t.changelogPage.mobile,
+  'i18n' => t.changelogPage.translation,
+  _ => scope,
 };
 
 class ChangelogReleaseBody extends StatelessWidget {
-  final ChangelogRelease release;
-
   const ChangelogReleaseBody({required this.release, super.key});
+
+  final ChangelogRelease release;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
-    // 'monospace' is a generic family only on Android and Linux.
-    final codeStyle = TextStyle(
+    final labels = t.changelogPage;
+    final copy = labels.notes[release.version];
+    // New entries can ship before the translations. Never attach an older
+    // translation to the wrong bullet, platform tag or breaking change.
+    final localized = copy != null && copy.length == release.entries.length ? copy : null;
+    final grouped = release.entries.any((entry) => entry.category != ChangelogCategory.other);
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: 12,
+      children: [
+        if (release.notes.isNotEmpty) Text(release.notes, style: theme.textTheme.bodyLarge),
+        for (final (category, icon, label) in [
+          (ChangelogCategory.feature, Symbols.auto_awesome_rounded, labels.features),
+          (ChangelogCategory.security, Symbols.shield_rounded, labels.security),
+          (ChangelogCategory.performance, Symbols.speed_rounded, labels.performance),
+          (ChangelogCategory.fix, Symbols.bug_report_rounded, labels.fixes),
+          (ChangelogCategory.other, Symbols.more_horiz_rounded, labels.other),
+        ])
+          if (release.entries.any((entry) => entry.category == category)) ...[
+            if (grouped)
+              Semantics(
+                header: true,
+                child: Row(
+                  spacing: 8,
+                  children: [
+                    Icon(icon, size: 20, color: colors.primary),
+                    Expanded(
+                      child: Text(label, style: theme.textTheme.titleSmallEmphasized?.copyWith(color: colors.primary)),
+                    ),
+                  ],
+                ),
+              ),
+            for (final (index, entry) in release.entries.indexed)
+              if (entry.category == category) _ReleaseEntry(entry: entry, text: localized?[index] ?? entry.text),
+          ],
+      ],
+    );
+  }
+}
+
+class _ReleaseEntry extends StatelessWidget {
+  const _ReleaseEntry({required this.entry, required this.text});
+
+  final ChangelogEntry entry;
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    final code = TextStyle(
       fontFamily: switch (theme.platform) {
         TargetPlatform.iOS || TargetPlatform.macOS => 'Menlo',
         TargetPlatform.windows => 'Consolas',
         _ => 'monospace',
       },
     );
-    final scopeBadgeColor = Color.lerp(colors.secondaryContainer, Colors.white, 0.3)!;
-    // The changelog is only available in English, so it is laid out left-to-right in every locale.
-    return Directionality(
-      textDirection: TextDirection.ltr,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          if (release.notes.isNotEmpty) Text(release.notes),
-          for (final (category, icon, label) in [
-            (ChangelogCategory.feature, Icons.auto_awesome, 'New features'),
-            (ChangelogCategory.security, Icons.shield_outlined, 'Security'),
-            (ChangelogCategory.performance, Icons.speed, 'Performance'),
-            (ChangelogCategory.fix, Icons.bug_report_outlined, 'Bug fixes'),
-            (ChangelogCategory.other, Icons.more_horiz, 'Other'),
-          ])
-            if (release.entries.any((entry) => entry.category == category)) ...[
-              Padding(
-                padding: const EdgeInsets.only(top: 14, bottom: 2),
-                child: Row(
+    final style = theme.textTheme.bodyMedium?.copyWith(color: colors.onSurface);
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      spacing: 12,
+      children: [
+        ExcludeSemantics(
+          child: Text('•', style: style?.copyWith(color: colors.primary)),
+        ),
+        Expanded(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            spacing: 4,
+            children: [
+              if (entry.scopes.isNotEmpty || entry.breaking)
+                Wrap(
+                  spacing: 4,
+                  runSpacing: 4,
                   children: [
-                    Icon(icon, size: 18, color: colors.primary),
-                    const SizedBox(width: 8),
-                    Text(label, style: theme.textTheme.titleSmall?.copyWith(color: colors.primary)),
+                    for (final scope in entry.scopes)
+                      DeviceBadge(
+                        backgroundColor: colors.secondaryContainer,
+                        foregroundColor: colors.onSecondaryContainer,
+                        label: _scopeLabel(scope),
+                      ),
+                    if (entry.breaking)
+                      DeviceBadge(backgroundColor: colors.errorContainer, foregroundColor: colors.onErrorContainer, label: t.changelogPage.breaking),
                   ],
                 ),
-              ),
-              for (final entry in release.entries)
-                if (entry.category == category)
-                  Padding(
-                    padding: const EdgeInsets.only(top: 6),
-                    child: Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        const Text('•'),
-                        const SizedBox(width: 8),
-                        Expanded(
-                          child: Text.rich(
-                            TextSpan(
-                              children: [
-                                for (final scope in entry.scopes)
-                                  _badge(_scopeLabels[scope.toLowerCase()] ?? scope, scopeBadgeColor, colors.onSecondaryContainer),
-                                if (entry.breaking) _badge('Breaking change', colors.warning.withValues(alpha: 0.15), colors.warning),
-                                ..._spansWithInlineCode(entry.text, codeStyle),
-                              ],
-                            ),
+              Text.rich(
+                TextSpan(
+                  children: [
+                    for (final (index, segment) in text.split('`').indexed)
+                      if (index.isOdd)
+                        TextSpan(text: segment, style: code)
+                      else
+                        for (final (i, part) in segment.split('**').indexed)
+                          TextSpan(
+                            text: part,
+                            style: i.isOdd ? const TextStyle(fontWeight: FontWeight.w600) : null,
                           ),
-                        ),
-                      ],
-                    ),
-                  ),
+                  ],
+                ),
+                style: style,
+              ),
             ],
-        ],
-      ),
+          ),
+        ),
+      ],
     );
   }
-}
-
-InlineSpan _badge(String label, Color backgroundColor, Color foregroundColor) {
-  return WidgetSpan(
-    alignment: PlaceholderAlignment.middle,
-    child: Padding(
-      padding: const EdgeInsets.only(right: 6),
-      child: DeviceBadge(backgroundColor: backgroundColor, foregroundColor: foregroundColor, label: label),
-    ),
-  );
-}
-
-List<InlineSpan> _spansWithInlineCode(String text, TextStyle codeStyle) {
-  return [
-    for (final (index, segment) in text.split('`').indexed) TextSpan(text: segment, style: index.isOdd ? codeStyle : null),
-  ];
 }

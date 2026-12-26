@@ -1,4 +1,5 @@
 // Modified by Cedarflake for Kaze: use the Material text field defaults for each interaction state.
+import 'package:flutter/foundation.dart' show defaultTargetPlatform;
 import 'package:flutter/services.dart';
 import 'package:localsend_app/gen/strings.g.dart';
 import 'package:localsend_app/model/persistence/color_mode.dart';
@@ -21,12 +22,12 @@ Widget withKazeSnackBars(BuildContext context, Widget child) {
 }
 
 ThemeData getTheme(ColorMode colorMode, Color customColor, Brightness brightness, DynamicColors? dynamicColors, {required bool isTv}) {
-  final theme = _getLocalSendTheme(colorMode, customColor, brightness, dynamicColors);
+  final theme = _kazeTheme(colorMode, customColor, brightness, dynamicColors);
   final themed = theme.copyWith(iconTheme: theme.iconTheme.copyWith(weight: 300, opticalSize: 24));
   return isTv ? _withFocusRing(themed) : themed;
 }
 
-ThemeData _getLocalSendTheme(ColorMode colorMode, Color customColor, Brightness brightness, DynamicColors? dynamicColors) {
+ThemeData _kazeTheme(ColorMode colorMode, Color customColor, Brightness brightness, DynamicColors? dynamicColors) {
   final colorScheme = _determineColorScheme(colorMode, customColor, brightness, dynamicColors);
 
   // https://github.com/localsend/localsend/issues/52
@@ -51,9 +52,17 @@ ThemeData _getLocalSendTheme(ColorMode colorMode, Color customColor, Brightness 
     fontFamily = null;
   }
 
+  const expressive = StyleVariant.material3Expressive;
   return ThemeData(
     colorScheme: colorScheme,
     useMaterial3: true,
+    typography: Typography.material2025(platform: defaultTargetPlatform, colorScheme: colorScheme),
+    filledButtonTheme: const FilledButtonThemeData(variant: expressive),
+    outlinedButtonTheme: const OutlinedButtonThemeData(variant: expressive),
+    elevatedButtonTheme: const ElevatedButtonThemeData(variant: expressive),
+    textButtonTheme: const TextButtonThemeData(variant: expressive),
+    iconButtonTheme: const IconButtonThemeData(variant: expressive),
+    floatingActionButtonTheme: const FloatingActionButtonThemeData(variant: expressive),
     // Enable the updated M3 indicator tokens in the pinned Flutter SDK.
     // ignore: deprecated_member_use
     progressIndicatorTheme: const ProgressIndicatorThemeData(year2023: false),
@@ -66,17 +75,6 @@ ThemeData _getLocalSendTheme(ColorMode colorMode, Color customColor, Brightness 
         : null,
     inputDecorationTheme: const InputDecorationThemeData(border: OutlineInputBorder()),
     searchBarTheme: const SearchBarThemeData(elevation: WidgetStatePropertyAll(0)),
-    elevatedButtonTheme: ElevatedButtonThemeData(
-      style: ElevatedButton.styleFrom(
-        foregroundColor: colorScheme.brightness == Brightness.dark ? Colors.white : null,
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-      ),
-    ),
-    textButtonTheme: TextButtonThemeData(
-      style: TextButton.styleFrom(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-      ),
-    ),
     fontFamily: fontFamily,
   );
 }

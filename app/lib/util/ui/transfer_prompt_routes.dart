@@ -1,5 +1,8 @@
 import 'package:localsend_app/feature/transfer/session_commands.dart';
+import 'package:localsend_app/util/native/platform_check.dart';
 import 'package:localsend_app/widget/animations/kaze_motion.dart';
+import 'package:localsend_app/widget/dialogs/transfer_sheet.dart';
+import 'package:localsend_app/widget/dialogs/transfer_steps.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:refena_flutter/refena_flutter.dart';
 import 'package:routerino/routerino.dart';
@@ -66,21 +69,26 @@ Future<void> pushReceiveDetail<W extends Widget>(BuildContext context, String? s
       builder,
     );
 
-Future<T?> showReceiveEditor<T>(BuildContext context, String sessionId, WidgetBuilder builder) {
-  final navigator = Navigator.of(context);
-  return context
+Future<T?> showReceiveEditor<T>(BuildContext context, String sessionId, WidgetBuilder builder) async {
+  final editor = Builder(builder: builder);
+  final route = Theme.of(context).platform.isKazeMobile
+      ? transferSheetRoute<T>(context, editor)
+      : DialogRoute<T>(
+          context: context,
+          builder: (_) => TransferSteps(child: editor),
+          themes: InheritedTheme.capture(from: context, to: Navigator.of(context).context),
+          animationStyle: KazeMotion.modal(context),
+        );
+  final result = await context
       .read(transferPromptRoutesProvider)
       ._push<T>(
         context,
         (direction: ProgressDirection.incoming, sessionId: sessionId),
         TransferPromptRole.receiveOptions,
-        DialogRoute<T>(
-          context: context,
-          builder: builder,
-          themes: InheritedTheme.capture(from: context, to: navigator.context),
-          animationStyle: KazeMotion.modal(context),
-        ),
+        route,
       );
+  await route.completed;
+  return result;
 }
 
 /// A replacement can mount before the old prompt rebuilds. Remove only the

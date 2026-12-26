@@ -45,7 +45,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(result, isFalse);
     await openAndCheck();
-    await tester.tap(find.text(t.general.cancel));
+    await tester.tap(find.text(t.general.stop));
     await tester.pumpAndSettle();
     expect(result, isTrue);
     expect(find.byType(BottomSheet), findsNothing);

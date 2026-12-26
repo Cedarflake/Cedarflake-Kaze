@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:localsend_app/feature/workspace/share_intake.dart';
 import 'package:localsend_app/feature/workspace/workspace_lifecycle.dart';
+import 'package:localsend_app/gen/assets.gen.dart';
 import 'package:localsend_app/model/state/server/server_state.dart';
 import 'package:localsend_app/model/transport/discovery_transport.dart';
 import 'package:localsend_app/provider/app_arguments_provider.dart';
@@ -16,6 +17,7 @@ import 'package:localsend_app/provider/network/server/server_provider.dart';
 import 'package:localsend_app/provider/persistence_provider.dart';
 import 'package:localsend_app/provider/tv_provider.dart';
 import 'package:localsend_app/provider/version_provider.dart';
+import 'package:localsend_app/provider/whats_new_provider.dart';
 import 'package:localsend_app/provider/workspace_provider.dart';
 import 'package:localsend_app/util/native/channel/android_channel.dart';
 import 'package:localsend_app/util/native/share_intake.dart';
@@ -25,6 +27,17 @@ import 'package:refena_flutter/refena_flutter.dart';
 import '../../mocks.mocks.dart';
 
 class _Discovery extends Fake implements DiscoveryTransport {}
+
+class _BundledNotes extends Fake implements AssetBundle {
+  String? version;
+
+  @override
+  Future<String> loadString(String key, {bool cache = true}) async {
+    expect(key, Assets.changelog);
+    if (version == null) throw StateError('Missing bundled notes');
+    return '# Cedarflake Kaze $version\n- New layout';
+  }
+}
 
 class _Server extends ServerService {
   _Server(this.events);
@@ -79,6 +92,45 @@ void main() {
     debugDefaultTargetPlatformOverride = null;
     messenger.setMockMethodCallHandler(android, null);
     messenger.setMockMethodCallHandler(display, null);
+  });
+
+  test('only a newer installed preview shows a banner and a missing asset can be retried', () async {
+    final persistence = MockPersistenceService();
+    final ref = RefenaContainer(
+      overrides: [
+        persistenceProvider.overrideWithValue(persistence),
+        versionProvider.overrideWithFuture((_) async => VersionData(version: '0.1.0', buildNumber: '74')),
+      ],
+    );
+    addTearDown(ref.disposeContainer);
+    final notes = _BundledNotes()..version = '0.1.0-alpha.7';
+    String? previous;
+    when(persistence.isFirstAppStart).thenReturn(true);
+    when(persistence.getWhatsNew()).thenAnswer((_) => previous);
+    when(persistence.setWhatsNew(any)).thenAnswer((call) async {
+      previous = call.positionalArguments.single as String;
+    });
+    await checkInstalledRelease(ref, notes);
+    expect(previous, '0.1.0-alpha.7');
+    expect(ref.read(whatsNewBannerProvider), isNull);
+
+    when(persistence.isFirstAppStart).thenReturn(false);
+    previous = '0.1.0';
+    await checkInstalledRelease(ref, notes);
+    expect(previous, '0.1.0-alpha.7');
+    expect(ref.read(whatsNewBannerProvider), isNull);
+    notes.version = null;
+    await checkInstalledRelease(ref, notes);
+    expect(previous, '0.1.0-alpha.7');
+    expect(ref.read(whatsNewBannerProvider), isNull);
+
+    notes.version = '0.1.0-alpha.8';
+    await checkInstalledRelease(ref, notes);
+    expect(previous, notes.version);
+    expect(ref.read(whatsNewBannerProvider)?.version, notes.version);
+    ref.notifier(whatsNewBannerProvider).setState((_) => null);
+    await checkInstalledRelease(ref, notes);
+    expect(ref.read(whatsNewBannerProvider), isNull);
   });
 
   test('startup awaits Android permission before listener; feedback does not suppress discovery, scan or share intake', () async {

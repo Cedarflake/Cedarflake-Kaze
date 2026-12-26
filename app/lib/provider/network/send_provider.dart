@@ -396,7 +396,7 @@ class SendNotifier extends Notifier<Map<String, SendSessionState>> {
                   return;
                 }
 
-                pin = await _presentation.promptSendPin(showInvalidPin: !pinFirstAttempt);
+                pin = await _presentation.promptSendPin(sessionId: sessionId, showInvalidPin: !pinFirstAttempt);
 
                 pinFirstAttempt = false;
 
@@ -863,7 +863,7 @@ class SendNotifier extends Notifier<Map<String, SendSessionState>> {
             ref.notifier(fileTransferProvider).setStatus(sessionId: sessionId, fileId: event.fileId, status: FileStatus.failed);
             state = state.updateSession(
               sessionId: sessionId,
-              state: (s) => s?.withFileError(event.fileId, event.error),
+              state: (s) => s?.withFileError(event.fileId, event.error, canRetry: event.canRetry),
             );
         }
       }
@@ -1121,13 +1121,14 @@ extension on SendSessionState {
   bool ownsUpload(SendSessionState other) =>
       sessionId == other.sessionId && attemptId == other.attemptId && remoteSessionId == other.remoteSessionId && identical(target, other.target);
 
-  SendSessionState withFileError(String fileId, String? errorMessage) {
+  SendSessionState withFileError(String fileId, String errorMessage, {required bool canRetry}) {
     return copyWith(
       files: {...files}
         ..update(
           fileId,
           (file) => file.copyWith(
             errorMessage: errorMessage,
+            token: canRetry ? file.token : null,
           ),
         ),
     );

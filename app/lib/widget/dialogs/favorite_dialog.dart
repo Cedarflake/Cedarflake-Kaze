@@ -5,11 +5,11 @@ import 'package:localsend_app/provider/peer_registration_provider.dart';
 import 'package:localsend_app/util/ui/transfer_feedback.dart';
 import 'package:localsend_app/widget/dialogs/error_dialog.dart';
 import 'package:localsend_app/widget/dialogs/favorite_edit_dialog.dart';
+import 'package:localsend_app/widget/dialogs/transfer_steps.dart';
 import 'package:localsend_app/widget/loading_content.dart';
 import 'package:material_symbols_icons/symbols.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:refena_flutter/refena_flutter.dart';
-import 'package:routerino/routerino.dart';
 
 /// A dialog showing a list of favorites
 class FavoritesDialog extends StatefulWidget {
@@ -20,19 +20,13 @@ class FavoritesDialog extends StatefulWidget {
 }
 
 class _FavoritesDialogState extends State<FavoritesDialog> with Refena {
-  final _scrollController = ScrollController();
   String? _connectingId;
   bool get _fetching => _connectingId != null;
   ({String id, TransferIssue issue})? _failure;
 
-  @override
-  void dispose() {
-    _scrollController.dispose();
-    super.dispose();
-  }
-
   /// Checks if the device is reachable and pops the dialog with the result if it is.
   Future<void> _checkConnectionToDevice(FavoriteDevice favorite) async {
+    if (_fetching || !mounted || !TransferSteps.isCurrent(context)) return;
     setState(() {
       _connectingId = favorite.id;
       _failure = null;
@@ -41,14 +35,14 @@ class _FavoritesDialogState extends State<FavoritesDialog> with Refena {
     try {
       final device = await ref.read(peerRegistrationProvider).connectFavorite(favorite);
 
-      if (mounted && ModalRoute.isCurrentOf(context) == true) {
-        context.pop(device);
+      if (!mounted || ModalRoute.of(context)?.isActive != true) return;
+      if (TransferSteps.isCurrent(context) && ref.read(favoritesProvider).contains(favorite)) {
+        TransferSteps.finish(context, device);
+      } else {
+        setState(() => _connectingId = null);
       }
     } catch (e) {
-      if (!mounted || ModalRoute.isCurrentOf(context) != true) {
-        // The dialog was closed while the request was running.
-        return;
-      }
+      if (!mounted || ModalRoute.of(context)?.isActive != true) return;
       setState(() {
         _connectingId = null;
         _failure = (id: favorite.id, issue: TransferIssue.identify(e, fallback: TransferIssue.address));
@@ -57,10 +51,8 @@ class _FavoritesDialogState extends State<FavoritesDialog> with Refena {
   }
 
   Future<void> _showDeviceDialog([FavoriteDevice? favorite]) async {
-    await showDialog(
-      context: context,
-      builder: (_) => FavoriteEditDialog(favorite: favorite),
-    );
+    if (_fetching || !mounted || !TransferSteps.isCurrent(context)) return;
+    await TransferSteps.open<void>(context, FavoriteEditDialog(favorite: favorite));
   }
 
   @override
@@ -68,59 +60,48 @@ class _FavoritesDialogState extends State<FavoritesDialog> with Refena {
     final favorites = ref.watch(favoritesProvider);
     final names = ref.watch(deviceNicknamesProvider);
 
-    return AlertDialog(
+    return TransferForm(
+      constraints: TransferForm.deviceConstraints(context),
       insetPadding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
       title: Text(t.dialogs.favoriteDialog.title),
-      content: ConstrainedBox(
-        constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(context).height * 0.6),
-        child: Scrollbar(
-          controller: _scrollController,
-          child: SingleChildScrollView(
-            controller: _scrollController,
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                if (favorites.isEmpty)
-                  Text(
-                    t.dialogs.favoriteDialog.noFavorites,
-                    style: const TextStyle(color: Colors.grey),
-                  )
-                else
-                  for (final favorite in favorites) ...[
-                    Row(
-                      children: [
-                        Expanded(
-                          child: TextButton(
-                            style: TextButton.styleFrom(foregroundColor: Theme.of(context).colorScheme.onSurface),
-                            onPressed: _fetching ? null : () async => await _checkConnectionToDevice(favorite),
-                            child: Align(
-                              alignment: AlignmentDirectional.centerStart,
-                              child: Text('${names[favorite.fingerprint] ?? favorite.alias}\n(${favorite.ip})'),
-                            ),
-                          ),
-                        ),
-                        IconButton(
-                          tooltip: _connectingId == favorite.id ? t.sendTab.connecting : t.general.edit,
-                          onPressed: _fetching ? null : () async => await _showDeviceDialog(favorite),
-                          icon: LoadingContent.action(
-                            busy: _connectingId == favorite.id,
-                            semanticsLabel: t.sendTab.connecting,
-                            content: const Icon(Symbols.edit_rounded),
-                          ),
-                        ),
-                      ],
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          if (favorites.isEmpty)
+            Text(t.dialogs.favoriteDialog.noFavorites, style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant))
+          else
+            for (final favorite in favorites) ...[
+              Row(
+                children: [
+                  Expanded(
+                    child: TextButton(
+                      style: TextButton.styleFrom(foregroundColor: Theme.of(context).colorScheme.onSurface),
+                      onPressed: _fetching ? null : () async => await _checkConnectionToDevice(favorite),
+                      child: Align(
+                        alignment: AlignmentDirectional.centerStart,
+                        child: Text('${names[favorite.fingerprint] ?? favorite.alias}\n(${favorite.ip})'),
+                      ),
                     ),
-                    if (_failure?.id == favorite.id) ConnectionFailureHint(issue: _failure!.issue),
-                  ],
-              ],
-            ),
-          ),
-        ),
+                  ),
+                  IconButton(
+                    tooltip: _connectingId == favorite.id ? t.sendTab.connecting : t.general.edit,
+                    onPressed: _fetching ? null : () async => await _showDeviceDialog(favorite),
+                    icon: LoadingContent.action(
+                      busy: _connectingId == favorite.id,
+                      semanticsLabel: t.sendTab.connecting,
+                      content: const Icon(Symbols.edit_rounded),
+                    ),
+                  ),
+                ],
+              ),
+              if (_failure?.id == favorite.id) ConnectionFailureHint(issue: _failure!.issue),
+            ],
+        ],
       ),
       actions: [
         TextButton(
-          onPressed: () => context.pop(),
+          onPressed: () => TransferSteps.finish(context),
           child: Text(t.general.cancel),
         ),
         FilledButton(

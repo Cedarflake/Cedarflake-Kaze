@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:image_picker/image_picker.dart' show ImagePicker, ImageSource;
 import 'package:localsend_app/model/cross_file.dart';
+import 'package:localsend_app/model/file_access_issue.dart';
 import 'package:localsend_app/util/determine_image_type.dart';
 import 'package:localsend_app/util/image_converter.dart';
 import 'package:localsend_app/util/native/channel/android_channel.dart' as android;
@@ -33,15 +34,42 @@ Future<List<XFile>> pickPlatformFiles({required String mimeType}) {
 
 /// Translate plugin-specific error codes without choosing UI copy. Keep the
 /// original exception available to the caller for logging.
-enum NativePickerFailure { cancelled, busy, pickerFailed, other }
+enum NativePickerFailure { cancelled, busy, pickerFailed, permission, storageFull, readFailed, other }
 
 NativePickerFailure classifyPickerFailure(Object error) {
-  if (error is! PlatformException) return NativePickerFailure.other;
-  return switch (error.code) {
-    'CANCELED' => NativePickerFailure.cancelled,
-    'BUSY' => NativePickerFailure.busy,
-    'PICKER_FAILED' => NativePickerFailure.pickerFailed,
-    _ => NativePickerFailure.other,
+  final code = error is PlatformException ? error.code.toUpperCase() : null;
+  if (error is PlatformException) {
+    switch (code) {
+      case 'CANCELED' || 'CANCELLED':
+        return NativePickerFailure.cancelled;
+      case 'BUSY' || 'ALREADY_ACTIVE' || 'MULTIPLE_REQUEST':
+        return NativePickerFailure.busy;
+      case 'CAMERA_ACCESS_DENIED' || 'CAMERA_ACCESS_RESTRICTED' || 'PHOTO_ACCESS_DENIED' || 'PHOTO_ACCESS_RESTRICTED':
+      case 'PERMISSION_DENIED' || 'EACCES' || 'EPERM':
+        return NativePickerFailure.permission;
+      case 'ENOSPC':
+        return NativePickerFailure.storageFull;
+    }
+    // file_selector_windows returns the HRESULT as a signed 32-bit detail.
+    if (code == 'SYSTEM ERROR' && error.details is int) {
+      switch ((error.details as int).toUnsigned(32)) {
+        case 0x800704C7:
+          return NativePickerFailure.cancelled;
+        case 0x80070005:
+          return NativePickerFailure.permission;
+        case 0x80070027 || 0x80070070:
+          return NativePickerFailure.storageFull;
+      }
+    }
+  }
+  final access = FileAccessIssue.identify(error is PlatformException ? error.message : error);
+  return switch (access) {
+    FileAccessIssue.permission => NativePickerFailure.permission,
+    FileAccessIssue.storage => NativePickerFailure.storageFull,
+    FileAccessIssue.missing => NativePickerFailure.readFailed,
+    null when code == 'PICKER_FAILED' => NativePickerFailure.pickerFailed,
+    null when code == 'ACCESS_FAILED' || code == 'UNKNOWN_PATH' || code == 'OPEN_FAILED' => NativePickerFailure.readFailed,
+    null => NativePickerFailure.other,
   };
 }
 

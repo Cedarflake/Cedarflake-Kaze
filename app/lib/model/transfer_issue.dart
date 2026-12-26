@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:dart_mappable/dart_mappable.dart';
+import 'package:localsend_app/model/file_access_issue.dart';
 import 'package:localsend_app/model/transport/peer_transport.dart';
 
 part 'transfer_issue.mapper.dart';
@@ -32,7 +33,22 @@ enum TransferIssue {
 
     // File events and some platform channels only supply a diagnostic string.
     // Recognize known categories, never splice the diagnostic into the message.
-    final text = (cause is PeerTransportFailure ? cause.message : cause?.toString() ?? '').toLowerCase();
+    final detail = cause is PeerTransportFailure ? cause.message : cause;
+    final text = (detail?.toString() ?? '').split('\nReceive work retained at:').first.toLowerCase();
+    // An HTTP failure describes the peer's response. Do not treat the
+    // response body as a diagnostic from the local filesystem.
+    if (fallback == send && text.startsWith('[')) {
+      if (text.startsWith('[422]')) return checksum;
+      if (text.startsWith('[408]')) return timeout;
+      if (text.startsWith('[410]')) return expired;
+      if (text.startsWith('[500]') || text == '[503] upload target event delivery timed out') return unconfirmed;
+      return send;
+    }
+    if (fallback == receive || fallback == send) {
+      final fileIssue = FileAccessIssue.identify(detail);
+      if (fileIssue == FileAccessIssue.storage) return storage;
+      if (fileIssue != null) return fallback == receive ? save : unreadable;
+    }
     if (text.contains('fingerprint') ||
         text.contains('certificate') ||
         text.contains('is not the saved favorite') ||
@@ -50,7 +66,6 @@ enum TransferIssue {
       return fallback == address ? address : unreachable;
     }
     if (text.contains('checksum mismatch') || text.contains('hash mismatch')) return checksum;
-    if (text.contains('no space left') || text.contains('disk full') || text.contains('enospc')) return storage;
     if (text.contains('connection reset') ||
         text.contains('broken pipe') ||
         text.contains('connection closed') ||
@@ -58,11 +73,7 @@ enum TransferIssue {
         (text.startsWith('expected ') && text.contains(' bytes, received '))) {
       return interrupted;
     }
-    if (text.contains('no such file') ||
-        text.contains('not found') ||
-        text.contains('permission denied') ||
-        text.contains('access is denied') ||
-        text.contains('read-only file system')) {
+    if (text.contains('not found')) {
       if (fallback == receive) return save;
       if (fallback == send) return unreadable;
     }

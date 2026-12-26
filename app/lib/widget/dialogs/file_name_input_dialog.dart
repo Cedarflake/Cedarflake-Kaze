@@ -1,5 +1,6 @@
 import 'package:localsend_app/gen/strings.g.dart';
 import 'package:localsend_app/util/native/filename_policy.dart';
+import 'package:localsend_app/widget/dialogs/transfer_steps.dart';
 import 'package:localsend_app/widget/transfer_controls.dart';
 import 'package:localsend_isolates/util/file_path_helper.dart';
 import 'package:material_ui/material_ui.dart';
@@ -58,7 +59,7 @@ class _FileNameInputDialogState extends State<FileNameInputDialog> {
   }
 
   void _submit() {
-    if (mounted && ModalRoute.isCurrentOf(context) == true) {
+    if (mounted && TransferSteps.isCurrent(context)) {
       String input = _textController.text.trim();
 
       if (!_validate(input)) {
@@ -69,44 +70,34 @@ class _FileNameInputDialogState extends State<FileNameInputDialog> {
         // user forgot extension, we fix it
         input = input.withExtension(widget.originalName.extension);
       }
-      Navigator.of(context).pop(input);
+      TransferSteps.finish(context, input);
     }
   }
 
   @override
   Widget build(BuildContext context) {
-    return AlertDialog(
-      scrollable: true,
+    return TransferForm(
       constraints: transferEditorConstraints,
       insetPadding: transferEditorInsets,
       title: Text(t.dialogs.fileNameInput.title),
+      description: Text(t.dialogs.fileNameInput.original(original: widget.originalName)),
       content: SizedBox(
         width: 400,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Text(t.dialogs.fileNameInput.original(original: widget.originalName)),
-            const SizedBox(height: 16),
-            TextFormField(
-              controller: _textController,
-              autofocus: true,
-              decoration: InputDecoration(errorText: _errorMessage.isEmpty ? null : _errorMessage, errorMaxLines: 3),
-              onChanged: (value) => _validate(value.trim()),
-              onFieldSubmitted: (_) => _submit(),
-            ),
-          ],
+        child: TextFormField(
+          controller: _textController,
+          autofocus: true,
+          decoration: InputDecoration(errorText: _errorMessage.isEmpty ? null : _errorMessage, errorMaxLines: 3),
+          onChanged: (value) => _validate(value.trim()),
+          onEditingComplete: _submit,
         ),
       ),
       actions: [
         TextButton(
-          onPressed: () {
-            if (mounted && ModalRoute.isCurrentOf(context) == true) Navigator.of(context).pop();
-          },
+          onPressed: () => TransferSteps.finish(context),
           child: Text(t.general.cancel),
         ),
         FilledButton(
-          onPressed: _submit,
+          onPressed: _errorMessage.isEmpty ? _submit : null,
           child: Text(t.general.confirm),
         ),
       ],

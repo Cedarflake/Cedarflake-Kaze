@@ -97,21 +97,23 @@ Future<void> initializeWorkspace(Ref ref, {required bool appStart, required Work
   }
 
   await ref.read(workspaceShareIntakeProvider).start(appStart: appStart, onShareFailed: effects.showShareFailed);
+  await checkInstalledRelease(ref, rootBundle);
+}
 
-  final version = (await ref.future(versionProvider)).version;
-  if (!ref.read(persistenceProvider).isFirstAppStart) {
-    final lastVersion = ref.read(persistenceProvider).getWhatsNew();
-    if (lastVersion != null && isNewerVersion(version, lastVersion)) {
-      final releases = parseChangelog(await rootBundle.loadString(Assets.changelog));
-      final release = releases.where((release) => release.version == version).firstOrNull;
-      if (release != null) {
-        // Without a dedicated page, a banner in the receive tab is less intrusive than a popup.
-        ref.notifier(whatsNewBannerProvider).setState((_) => release);
-      }
+Future<void> checkInstalledRelease(Ref ref, AssetBundle bundle) async {
+  try {
+    final version = (await ref.future(versionProvider)).version;
+    final release = installedRelease(version, await bundle.loadString(Assets.changelog));
+    if (ref.container.disposed) return;
+    final persistence = ref.read(persistenceProvider);
+    final lastVersion = persistence.isFirstAppStart ? null : persistence.getWhatsNew();
+    if (release != null && lastVersion != null && isNewerVersion(release.version, lastVersion)) {
+      ref.notifier(whatsNewBannerProvider).setState((_) => release);
     }
+    await persistence.setWhatsNew(release?.version ?? version);
+  } catch (error, stack) {
+    _logger.warning('Could not check the bundled release notes', error, stack);
   }
-
-  await ref.read(persistenceProvider).setWhatsNew(version);
 }
 
 Future<void> _firstTransferScan(Ref ref) async {

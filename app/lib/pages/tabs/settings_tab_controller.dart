@@ -97,42 +97,25 @@ class SettingsTabController extends ReduxNotifier<SettingsTabVm> {
       onTapLanguage: (context) async {
         await context.push(() => const LanguagePage());
       },
-      onToggleAutoStart: (context) async {
-        final bool success;
-        if (state.autoStart) {
-          success = await disableAutoStart();
-        } else {
-          success = await enableAutoStart(startHidden: state.autoStartLaunchHidden);
-        }
-
-        if (success) {
-          redux.dispatch(_SetAutoStartAction(!state.autoStart));
-        }
+      onToggleAutoStart: (_) {
+        final enabled = !state.autoStart;
+        return _saveDesktopSetting(
+          enabled ? enableAutoStart(startHidden: state.autoStartLaunchHidden) : disableAutoStart(),
+          _SetAutoStartAction(enabled),
+        );
       },
-      onToggleAutoStartLaunchHidden: (context) async {
-        if (state.autoStart) {
-          final success = await enableAutoStart(startHidden: !state.autoStartLaunchHidden);
-          if (success) {
-            redux.dispatch(_SetAutoStartLaunchHiddenAction(!state.autoStartLaunchHidden));
-          }
-        }
+      onToggleAutoStartLaunchHidden: (_) async {
+        if (!state.autoStart) return;
+        final enabled = !state.autoStartLaunchHidden;
+        await _saveDesktopSetting(enableAutoStart(startHidden: enabled), _SetAutoStartLaunchHiddenAction(enabled));
       },
-      onToggleShowInContextMenu: (context) async {
-        final bool success;
-        if (state.showInContextMenu) {
-          success = await disableContextMenu();
-        } else {
-          success = await enableContextMenu();
-        }
-        if (success) {
-          redux.dispatch(_SetShowInContextMenuAction(!state.showInContextMenu));
-        }
+      onToggleShowInContextMenu: (_) {
+        final enabled = !state.showInContextMenu;
+        return _saveDesktopSetting(enabled ? enableContextMenu() : disableContextMenu(), _SetShowInContextMenuAction(enabled));
       },
-      onToggleSoftwareRendering: (context) async {
+      onToggleSoftwareRendering: (_) {
         final enabled = !state.softwareRendering;
-        if (await setSoftwareRenderingEnabled(enabled)) {
-          redux.dispatch(_SetSoftwareRenderingAction(enabled));
-        }
+        return _saveDesktopSetting(setSoftwareRenderingEnabled(enabled), _SetSoftwareRenderingAction(enabled));
       },
       onTapRestartServer: (context) async {
         try {
@@ -158,6 +141,11 @@ class SettingsTabController extends ReduxNotifier<SettingsTabVm> {
       onTapStopServer: () async => await _serverService.stopServer(),
       onTapAdvanced: (advanced) => redux.dispatch(SetAdvancedAction(advanced)),
     );
+  }
+
+  Future<void> _saveDesktopSetting(Future<bool> saved, ReduxAction<SettingsTabController, SettingsTabVm> action) async {
+    if (!await saved) throw StateError('The system did not apply the setting.');
+    if (!disposed) redux.dispatch(action);
   }
 
   @override

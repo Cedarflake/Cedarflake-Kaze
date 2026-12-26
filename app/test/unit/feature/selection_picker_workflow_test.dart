@@ -35,6 +35,7 @@ class _Host extends Fake implements SelectionPickerHost {
   PickerFailure failure = PickerFailure.other;
   bool fail = false;
   bool permissionThrows = false;
+  bool permissionGranted = true;
   PickedClipboard clipboard = const PickedClipboardEmpty();
   void Function()? afterRead;
 
@@ -43,6 +44,7 @@ class _Host extends Fake implements SelectionPickerHost {
   @override
   Future<PickedFile?> capturePhoto() async {
     calls.add('camera');
+    if (fail) throw StateError('camera unavailable');
     return photo;
   }
 
@@ -80,14 +82,16 @@ class _Host extends Fake implements SelectionPickerHost {
   }
 
   @override
-  Future<void> requestLegacyStorage() async {
+  Future<bool> requestLegacyStorage() async {
     calls.add('legacy-permission');
     if (permissionThrows) throw StateError('synthetic permission failure');
+    return permissionGranted;
   }
 
   @override
   Future<String?> pickAndroidTree() async {
     calls.add('tree');
+    if (fail) throw StateError('tree unavailable');
     return tree;
   }
 
@@ -121,6 +125,7 @@ class _Presentation implements PickerPresentation, PickerLoading {
   @override
   bool active = true;
   List<PickedFile>? media;
+  bool mediaThrows = false;
   String? message;
   @override
   PickerLoading captureLoading() {
@@ -146,6 +151,7 @@ class _Presentation implements PickerPresentation, PickerLoading {
   @override
   Future<List<PickedFile>?> promptMedia(PickerMediaKind kind) async {
     calls.add(('media', kind));
+    if (mediaThrows) throw StateError('media unavailable');
     return media;
   }
 
@@ -238,6 +244,18 @@ void main() {
     expect(f.selection, ['prior']);
   });
 
+  test('unreadable Android documents never report partial success when nothing was added', () async {
+    final f = _Fixture();
+    await f.pick(PickerSourceKind.file);
+    expect(f.calls.whereType<PickerFeedback>(), [PickerFeedback.readFailed]);
+    expect(f.selection, ['prior']);
+    f.calls.clear();
+    f.host.files = [() async => throw StateError('selected document disappeared')];
+    await f.pick(PickerSourceKind.images);
+    expect(f.calls.whereType<PickerFeedback>(), [PickerFeedback.readFailed]);
+    expect(f.selection, ['prior']);
+  });
+
   test('Android tree branch never requests legacy permission; empty tree is reported only while active', () async {
     final f = _Fixture();
     f.host.files = [_source('folder-item', f.calls)];
@@ -284,6 +302,14 @@ void main() {
     expect(f.calls, ['derived-sdk', 'legacy-permission']);
   });
 
+  test('explicit legacy storage denial stops before the directory picker', () async {
+    final f = _Fixture()..derivedSdk = 26;
+    f.host.permissionGranted = false;
+    await f.pick(PickerSourceKind.folder);
+    expect(f.calls, ['derived-sdk', 'legacy-permission', PickerFeedback.permission]);
+    expect(f.selection, ['prior']);
+  });
+
   test('desktop selected files replace only after successful conversion; empty pick keeps draft', () async {
     final f = _Fixture()
       ..android = false
@@ -301,32 +327,71 @@ void main() {
     expect(f.calls, ['capture-loading', ('directory', null), ('commit-directory', 'fixture', true), 'loading-start', 'loading-end']);
   });
 
-  test('file cancel and busy are silent, Android picker vs unreadable errors and folder busy are distinct', () async {
-    final f = _Fixture();
+  test('file and folder pickers distinguish unavailable prompts, denied access and unreadable selections', () async {
+    for (final android in [true, false]) {
+      final f = _Fixture()..android = android;
+      f.host.fail = true;
+      for (final source in [PickerSourceKind.file, PickerSourceKind.folder]) {
+        for (final (failure, feedback) in [
+          (PickerFailure.cancelled, null),
+          (PickerFailure.busy, null),
+          (PickerFailure.pickerFailed, PickerFeedback.pickerFailed),
+          (PickerFailure.other, PickerFeedback.pickerFailed),
+          (PickerFailure.permission, PickerFeedback.permission),
+          (PickerFailure.storageFull, PickerFeedback.storageFull),
+          (PickerFailure.readFailed, PickerFeedback.readFailed),
+        ]) {
+          f.calls.clear();
+          f.host.failure = failure;
+          await f.pick(source);
+          expect(f.calls.whereType<PickerFeedback>(), [?feedback], reason: 'android=$android, $source, $failure');
+          expect(f.selection, ['prior']);
+        }
+      }
+    }
+  });
+
+  test('the camera and photo library use source-specific feedback unless access was denied', () async {
+    final f = _Fixture()..android = false;
     f.host.fail = true;
-    for (final failure in [PickerFailure.cancelled, PickerFailure.busy]) {
+    f.ui.mediaThrows = true;
+    for (final (source, fallback) in [
+      (PickerSourceKind.camera, PickerFeedback.cameraFailed),
+      (PickerSourceKind.albums, PickerFeedback.mediaFailed),
+    ]) {
+      for (final (failure, expected) in [(PickerFailure.other, fallback), (PickerFailure.permission, PickerFeedback.permission)]) {
+        f.calls.clear();
+        f.host.failure = failure;
+        await f.pick(source);
+        expect(f.calls.whereType<PickerFeedback>(), [expected]);
+      }
+    }
+  });
+
+  test('late source failures keep the previous draft and report just the read error', () async {
+    final f = _Fixture()
+      ..desktop = true
+      ..android = false;
+    Future<CrossFile> inaccessible() async => throw StateError('source lost');
+    f.host.files = [_source('converted', f.calls), inaccessible];
+    f.host.clipboard = PickedClipboardFiles(f.host.files);
+    f.ui.media = f.host.files;
+    f.host.photo = inaccessible;
+    for (final source in [PickerSourceKind.clipboard, PickerSourceKind.file, PickerSourceKind.media, PickerSourceKind.camera]) {
       f.calls.clear();
-      f.host.failure = failure;
-      await f.pick(PickerSourceKind.file);
-      expect(f.calls, ['capture-loading', ('documents', '*/*', null)]);
+      await f.pick(source);
+      expect(f.calls.whereType<PickerFeedback>(), [PickerFeedback.readFailed]);
+      expect(f.selection, ['prior']);
     }
-    for (final item in [(PickerFailure.pickerFailed, PickerFeedback.pickerFailed), (PickerFailure.other, PickerFeedback.unreadableSelection)]) {
-      f.host.failure = item.$1;
-      await f.pick(PickerSourceKind.file);
-      expect(f.calls.last, item.$2);
-    }
-    f.derivedSdk = 26;
-    f.host.failure = PickerFailure.busy;
-    await f.pick(PickerSourceKind.folder);
-    expect(f.calls.last, PickerFeedback.permission);
-    f.android = false;
-    // File BUSY remains silent on desktop too, unlike folder BUSY.
     f.calls.clear();
-    await f.pick(PickerSourceKind.file);
-    expect(f.calls, ['capture-loading', ('platform-files', '*/*')]);
-    f.host.failure = PickerFailure.other;
-    await f.pick(PickerSourceKind.file);
-    expect(f.calls.last, PickerFeedback.permission);
+    f.host.failure = PickerFailure.storageFull;
+    await f.pick(PickerSourceKind.clipboard);
+    expect(f.calls.whereType<PickerFeedback>(), [PickerFeedback.storageFull]);
+    f.calls.clear();
+    f.ui.active = false;
+    await f.pick(PickerSourceKind.clipboard);
+    expect(f.calls.whereType<PickerFeedback>(), isEmpty);
+    expect(f.selection, ['prior']);
   });
 
   test('iOS visual media, text, clipboard, and APK prompts use typed application commands', () async {

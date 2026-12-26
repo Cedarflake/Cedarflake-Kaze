@@ -8,9 +8,9 @@ import 'package:localsend_app/model/workspace/home_tab.dart';
 import 'package:localsend_app/pages/progress_page.dart';
 import 'package:localsend_app/pages/receive_page.dart' hide ReceivePageVm;
 import 'package:localsend_app/pages/send_page.dart';
+import 'package:localsend_app/provider/favorites_provider.dart';
+import 'package:localsend_app/provider/network/send_provider.dart';
 import 'package:localsend_app/provider/workspace_provider.dart';
-import 'package:localsend_app/util/native/channel/android_channel.dart' as android;
-import 'package:localsend_app/util/native/open_folder.dart';
 import 'package:localsend_app/util/native/platform_check.dart';
 import 'package:localsend_app/util/ui/open_file.dart';
 import 'package:localsend_app/util/ui/snackbar.dart';
@@ -18,6 +18,8 @@ import 'package:localsend_app/util/ui/transfer_prompt_routes.dart';
 import 'package:localsend_app/widget/dialogs/loading_dialog.dart';
 import 'package:localsend_app/widget/dialogs/open_file_dialog.dart';
 import 'package:localsend_app/widget/dialogs/pin_dialog.dart';
+import 'package:localsend_app/widget/dialogs/transfer_sheet.dart';
+import 'package:localsend_isolates/model/session_status.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as p;
 import 'package:refena_flutter/addons.dart';
@@ -30,6 +32,8 @@ class RouterTransferPresentation implements TransferPresentation {
   final Ref _ref;
 
   RouterTransferPresentation(this._ref);
+
+  Future<void>? _pinPrompt;
 
   @override
   void showClipboardUnavailable() {
@@ -170,9 +174,9 @@ class RouterTransferPresentation implements TransferPresentation {
               label: folder ? t.receiveHistoryPage.openFolder : t.general.open,
               onPressed: () async {
                 if (openGallery) {
-                  await android.openGallery();
+                  await openTransferGallery(context);
                 } else if (folder) {
-                  await openFolder(folderPath: completion.destinationDirectory);
+                  await openTransferFolder(context, completion.destinationDirectory);
                 } else if (context.mounted && filePath != null) {
                   await openFile(context, completion.fileType, filePath, fileName: completion.fileName);
                 }
@@ -197,11 +201,39 @@ class RouterTransferPresentation implements TransferPresentation {
   }
 
   @override
-  Future<String?> promptSendPin({required bool showInvalidPin}) {
-    return showDialog<String>(
-      context: Routerino.context,
-      builder: (_) => PinDialog(obscureText: true, showInvalidPin: showInvalidPin),
-    );
+  Future<String?> promptSendPin({required String sessionId, required bool showInvalidPin}) async {
+    // Several recipients can ask simultaneously. Wait for the previous
+    // surface to leave the overlay, without retaining its PIN.
+    final previous = _pinPrompt;
+    final dismissed = Completer<void>();
+    _pinPrompt = dismissed.future;
+    try {
+      if (previous != null) await previous;
+      final context = Routerino.navigatorKey.currentContext;
+      if (_ref.container.disposed || context == null || !context.mounted) return null;
+      final session = _ref.read(sendProvider)[sessionId];
+      if (session == null || session.status != SessionStatus.waiting) return null;
+      final recipient = session.target;
+      return await openTransferPanel<String>(
+        context,
+        Builder(
+          builder: (context) {
+            final waiting = context.watch(sendProvider.select((s) => s[sessionId]?.status == SessionStatus.waiting));
+            final nickname = context.watch(deviceNicknamesProvider.select((s) => s[recipient.fingerprint]));
+            return PinDialog(
+              obscureText: true,
+              showInvalidPin: showInvalidPin,
+              recipient: recipient,
+              nickname: nickname,
+              closeWhenCurrent: !waiting,
+            );
+          },
+        ),
+      );
+    } finally {
+      if (identical(_pinPrompt, dismissed.future)) _pinPrompt = null;
+      dismissed.complete();
+    }
   }
 
   @override

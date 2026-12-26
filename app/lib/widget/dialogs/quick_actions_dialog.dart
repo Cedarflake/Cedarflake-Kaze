@@ -1,8 +1,10 @@
 import 'package:localsend_app/gen/strings.g.dart';
 import 'package:localsend_app/provider/selection/selected_receiving_files_provider.dart';
 import 'package:localsend_app/util/native/filename_policy.dart';
+import 'package:localsend_app/widget/dialogs/transfer_steps.dart';
 import 'package:localsend_app/widget/transfer_controls.dart';
 import 'package:localsend_app/widget/tv_focus_ring.dart';
+import 'package:localsend_isolates/util/file_path_helper.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:refena_flutter/refena_flutter.dart';
 import 'package:uuid/uuid.dart';
@@ -39,13 +41,21 @@ class _QuickActionsDialogState extends State<QuickActionsDialog> with Refena {
 
   // random
   final _randomUuid = const Uuid().v4();
+  late final _names = ref.read(selectedReceivingFilesProvider).values;
+  late final _sortedFirst = _names.reduce((a, b) => a.compareTo(b) < 0 ? a : b);
 
   bool get _isValid => _prefix.isEmpty || isAllowedFilename(_prefix);
 
   @override
   Widget build(BuildContext context) {
     final counter = _action == _QuickAction.counter;
-    final example = counter ? '$_prefix${_padZero ? '04' : '4'}' : _randomUuid;
+    final number = _padZero ? '1'.padLeft(_names.length.toString().length, '0') : '1';
+    final first = _names.isEmpty
+        ? null
+        : counter && _sortBeforehand
+        ? _sortedFirst
+        : _names.first;
+    final example = first?.withFileNameKeepExtension(counter ? '$_prefix$number' : _randomUuid);
     Widget option(String label, bool value, ValueChanged<bool> change) => TvFocusRing.around(
       shape: transferTileShape,
       child: CheckboxListTile(
@@ -57,8 +67,7 @@ class _QuickActionsDialogState extends State<QuickActionsDialog> with Refena {
       ),
     );
 
-    return AlertDialog(
-      scrollable: true,
+    return TransferForm(
       constraints: transferEditorConstraints,
       insetPadding: transferEditorInsets,
       title: Text(t.dialogs.quickActions.title),
@@ -92,28 +101,26 @@ class _QuickActionsDialogState extends State<QuickActionsDialog> with Refena {
               option(t.dialogs.quickActions.sortBeforeCount, _sortBeforehand, (value) => _sortBeforehand = value),
               const SizedBox(height: 8),
             ],
-            Text(
-              '${t.general.example}: $example.jpg',
-              style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant),
-            ),
+            if (example != null && (!counter || _isValid))
+              Text(
+                '${t.general.example}: $example',
+                style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant),
+              ),
           ],
         ),
       ),
       actions: [
         TextButton(
-          onPressed: () {
-            if (mounted && ModalRoute.isCurrentOf(context) == true) Navigator.of(context).pop();
-          },
+          onPressed: () => TransferSteps.finish(context),
           child: Text(t.general.cancel),
         ),
         FilledButton(
           onPressed: counter && !_isValid
               ? null
               : () {
-                  if (!mounted || ModalRoute.isCurrentOf(context) != true) return;
-                  final route = ModalRoute.of(context)!;
+                  if (!TransferSteps.isCurrent(context)) return;
                   if (widget.canApply?.call() == false) {
-                    route.navigator?.pop();
+                    TransferSteps.finish(context);
                     return;
                   }
                   switch (_action) {
@@ -130,7 +137,7 @@ class _QuickActionsDialogState extends State<QuickActionsDialog> with Refena {
                       ref.notifier(selectedReceivingFilesProvider).applyRandom();
                       break;
                   }
-                  if (route.isCurrent) route.navigator?.pop();
+                  TransferSteps.finish(context);
                 },
           child: Text(t.general.confirm),
         ),

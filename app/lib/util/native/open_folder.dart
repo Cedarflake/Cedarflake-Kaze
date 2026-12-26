@@ -66,6 +66,9 @@ Future<void> openFolder({
 
   final result = await OpenFile.open(folderPath);
   _logger.info('Open folder result: ${result.type.name}');
+  if (result.type != ResultType.done) {
+    throw FileSystemException('Could not open folder (${result.type.name})');
+  }
 }
 
 /// Opens [folderPath] in the platform's file manager with [fileName] selected.
@@ -73,7 +76,7 @@ Future<void> openFolder({
 Future<bool> _showInFileManager({required String folderPath, required String fileName}) async {
   final separator = defaultTargetPlatform == TargetPlatform.windows ? '\\' : '/';
   final filePath = folderPath.endsWith(separator) ? '$folderPath$fileName' : '$folderPath$separator$fileName';
-  if (!File(filePath).existsSync()) {
+  if (!await File(filePath).exists()) {
     return false;
   }
 

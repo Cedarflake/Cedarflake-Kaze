@@ -69,13 +69,9 @@ class RecipientStrip extends StatelessWidget {
                   padding: EdgeInsets.zero,
                   backgroundColor: colors.primary,
                   label: Icon(Symbols.check_rounded, size: 14, weight: 500, color: colors.onPrimary),
-                  child: Material(
-                    color: Colors.transparent,
-                    shape: CircleBorder(side: BorderSide(width: 2, color: active ? colors.primary : Colors.transparent)),
-                    child: Padding(
-                      padding: const EdgeInsets.all(4),
-                      child: DeviceAvatar(device: device),
-                    ),
+                  child: Padding(
+                    padding: const EdgeInsets.all(4),
+                    child: DeviceAvatar(device: device, selected: active),
                   ),
                 ),
                 const SizedBox(height: 4),

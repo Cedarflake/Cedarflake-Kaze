@@ -9,19 +9,36 @@ import 'package:localsend_isolates/model/device.dart';
 import 'package:material_symbols_icons/symbols.dart';
 import 'package:material_ui/material_ui.dart';
 
-class DeviceAvatar extends StatelessWidget {
-  const DeviceAvatar({required this.device, super.key});
+String deviceLabel(Device device, String? nickname) =>
+    nickname == null || nickname == device.alias ? device.alias : t.deviceDetailsPage.nameWithNickname(nickname: nickname, name: device.alias);
+
+class DeviceFavoriteButton extends StatelessWidget {
+  const DeviceFavoriteButton({required this.device, required this.isFavorite, required this.onTap, this.style, super.key});
+
   final Device device;
+  final bool isFavorite;
+  final VoidCallback onTap;
+  final ButtonStyle? style;
 
   @override
-  Widget build(BuildContext context) {
-    final colors = Theme.of(context).colorScheme;
-    return CircleAvatar(
-      backgroundColor: colors.primaryContainer,
-      foregroundColor: colors.onPrimaryContainer,
-      child: Icon(device.deviceType.icon, size: 22),
-    );
-  }
+  Widget build(BuildContext context) => IconButton(
+    tooltip: t.deviceDetailsPage.favorite,
+    style: style,
+    isSelected: isFavorite,
+    iconSize: 28,
+    icon: const Icon(Symbols.star_rounded),
+    selectedIcon: const Icon(Symbols.star_rounded, fill: 1),
+    onPressed: device.fingerprint.trim().isEmpty || (!isFavorite && device.ip == null) ? null : onTap,
+  );
+}
+
+class DeviceAvatar extends StatelessWidget {
+  const DeviceAvatar({required this.device, this.selected = false, super.key});
+  final Device device;
+  final bool selected;
+
+  @override
+  Widget build(BuildContext context) => TransferEmblem(icon: device.deviceType.icon, active: selected);
 }
 
 class DeviceListTile extends StatelessWidget {
@@ -61,12 +78,12 @@ class DeviceListTile extends StatelessWidget {
     if (flat) {
       final colors = Theme.of(context).colorScheme;
       final details = selectOnTap ? device.ip : info ?? device.ip ?? device.deviceModel ?? 'WebRTC';
-      final avatar = DeviceAvatar(device: device);
+      final avatar = DeviceAvatar(device: device, selected: checked == true);
       final label = nameOverride ?? device.alias;
       final desktop = selectOnTap && Theme.of(context).platform.isKazeDesktop;
       final title = Text(
         label,
-        style: Theme.of(context).textTheme.bodyLarge?.copyWith(fontWeight: FontWeight.w500),
+        style: checked == true ? Theme.of(context).textTheme.bodyLargeEmphasized : Theme.of(context).textTheme.bodyLarge,
         maxLines: compact || selectOnTap ? 1 : 2,
         overflow: TextOverflow.ellipsis,
       );
@@ -83,14 +100,56 @@ class DeviceListTile extends StatelessWidget {
         onPressed: onDetailsTap,
         icon: Icon(Symbols.info_rounded, size: selectOnTap ? 24 : 20),
       );
+      final stacked = selectOnTap && MediaQuery.textScalerOf(context).scale(14) > 20;
+      final actions = compact && !selectOnTap && onFavoriteTap == null && checked == null
+          ? const TransferRowArrow()
+          : Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                if (onFavoriteTap != null)
+                  DeviceFavoriteButton(
+                    device: device,
+                    style: actionStyle,
+                    isFavorite: isFavorite,
+                    onTap: onFavoriteTap!,
+                  ),
+                detailsButton,
+                if (checked != null)
+                  Checkbox(
+                    materialTapTargetSize: selectOnTap ? (desktop ? MaterialTapTargetSize.shrinkWrap : MaterialTapTargetSize.padded) : null,
+                    visualDensity: selectOnTap ? VisualDensity.standard : null,
+                    shape: const CircleBorder(),
+                    markInsets: const EdgeInsets.all(2),
+                    value: checked,
+                    semanticLabel: nameOverride ?? device.alias,
+                    onChanged: onTap == null ? null : (_) => onTap!(),
+                  ),
+              ],
+            );
+      final subtitle = compact || details == null || details.isEmpty
+          ? null
+          : progress == null
+          ? Text(
+              details,
+              style: Theme.of(context).textTheme.bodySmall?.copyWith(color: colors.onSurfaceVariant),
+              overflow: TextOverflow.ellipsis,
+              maxLines: selectOnTap ? 1 : 2,
+            )
+          : LinearProgressIndicator(value: progress);
       return Material(
         color: Colors.transparent,
         child: ListTile(
           selected: checked ?? false,
+          selectedTileColor: colors.primaryContainer,
+          selectedColor: colors.onPrimaryContainer,
           onTap: selectOnTap ? onTap : onDetailsTap,
           shape: transferTileShape,
           minTileHeight: selectOnTap ? 72 : null,
-          titleAlignment: selectOnTap ? ListTileTitleAlignment.center : null,
+          titleAlignment: stacked
+              ? ListTileTitleAlignment.top
+              : selectOnTap
+              ? ListTileTitleAlignment.center
+              : null,
           contentPadding: EdgeInsetsDirectional.only(
             start: 12,
             end: compact
@@ -102,42 +161,17 @@ class DeviceListTile extends StatelessWidget {
           horizontalTitleGap: selectOnTap ? 8 : 12,
           leading: avatar,
           title: selectOnTap ? Tooltip(message: [label, ?details].join('\n'), excludeFromSemantics: true, child: title) : title,
-          subtitle: compact || details == null || details.isEmpty
-              ? null
-              : progress == null
-              ? Text(
-                  details,
-                  style: Theme.of(context).textTheme.bodySmall?.copyWith(color: colors.onSurfaceVariant),
-                  overflow: TextOverflow.ellipsis,
-                  maxLines: selectOnTap ? 1 : 2,
+          subtitle: stacked
+              ? Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    ?subtitle,
+                    Align(alignment: AlignmentDirectional.centerEnd, child: actions),
+                  ],
                 )
-              : LinearProgressIndicator(value: progress),
-          trailing: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              if (onFavoriteTap != null)
-                IconButton(
-                  tooltip: t.deviceDetailsPage.favorite,
-                  style: actionStyle,
-                  isSelected: isFavorite,
-                  iconSize: 28,
-                  icon: const Icon(Symbols.star_rounded),
-                  selectedIcon: const Icon(Symbols.star_rounded, fill: 1),
-                  onPressed: device.fingerprint.isEmpty || device.ip == null ? null : onFavoriteTap,
-                ),
-              detailsButton,
-              if (checked != null)
-                Checkbox(
-                  materialTapTargetSize: selectOnTap ? (desktop ? MaterialTapTargetSize.shrinkWrap : MaterialTapTargetSize.padded) : null,
-                  visualDensity: selectOnTap ? VisualDensity.standard : null,
-                  shape: const CircleBorder(),
-                  markInsets: const EdgeInsets.all(2),
-                  value: checked,
-                  semanticLabel: nameOverride ?? device.alias,
-                  onChanged: onTap == null ? null : (_) => onTap!(),
-                ),
-            ],
-          ),
+              : subtitle,
+          trailing: stacked ? null : actions,
         ),
       );
     }

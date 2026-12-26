@@ -24,7 +24,7 @@ abstract interface class TransferPresentation {
   void showReceiveCompletion(ReceiveCompletion completion);
 
   void showSendWaiting(String sessionId);
-  Future<String?> promptSendPin({required bool showInvalidPin});
+  Future<String?> promptSendPin({required String sessionId, required bool showInvalidPin});
   void returnToSendHome(String sessionId);
   void showSendProgress(String sessionId, {required bool background, required void Function() onClosed});
 

@@ -204,6 +204,36 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  for (final mismatch in [false, true]) {
+    testWidgets('a covered favorite can be retried after its connection completes (mismatch=$mismatch)', (tester) async {
+      final gate = Completer<void>();
+      final http = _Http(
+        _AnsweringClient(certFingerprint: mismatch ? 'OTHER' : 'FAVORITE', claimedFingerprint: 'FAVORITE', answerAfter: gate.future),
+      );
+      await _pickFavorite(tester, http, pending: true);
+      unawaited(
+        showDialog<void>(
+          context: tester.element(find.byType(FavoritesDialog)),
+          builder: (_) => const AlertDialog(title: Text('Incoming request')),
+        ),
+      );
+      await tester.pump();
+      gate.complete();
+      await tester.pumpAndSettle();
+      expect(find.text('Incoming request'), findsOneWidget);
+
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(find.byType(FavoritesDialog), findsOneWidget);
+      expect(find.byType(LoadingIndicator), findsNothing);
+      await tester.tap(find.text('Favorite\n(192.168.1.2)'));
+      await tester.pumpAndSettle();
+      expect(http.pins, ['FAVORITE', 'FAVORITE']);
+      expect(find.byType(FavoritesDialog), mismatch ? findsOneWidget : findsNothing);
+      if (mismatch) expect(find.text(t.failures.identity), findsOneWidget);
+    });
+  }
+
   testWidgets('connection error remains scrollable in a short dialog with large text', (tester) async {
     tester.view.physicalSize = const Size(640, 280);
     tester.view.devicePixelRatio = 1;

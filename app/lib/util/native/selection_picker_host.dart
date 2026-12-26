@@ -4,6 +4,7 @@ import 'package:localsend_app/util/native/cross_file_converters.dart';
 import 'package:localsend_app/util/native/file_picker.dart' as native;
 import 'package:localsend_app/util/native/pick_directory_path.dart';
 import 'package:localsend_app/util/native/storage_permission.dart';
+import 'package:permission_handler/permission_handler.dart' show PermissionStatus;
 import 'package:wechat_assets_picker/wechat_assets_picker.dart';
 
 class NativeSelectionPickerHost implements SelectionPickerHost {
@@ -66,8 +67,9 @@ class NativeSelectionPickerHost implements SelectionPickerHost {
           .toList();
 
   @override
-  Future<void> requestLegacyStorage() async {
-    await requestLegacyStoragePermission();
+  Future<bool> requestLegacyStorage() async {
+    final status = await requestLegacyStoragePermission();
+    return status == PermissionStatus.granted || status == PermissionStatus.limited;
   }
 
   @override
@@ -85,12 +87,23 @@ class NativeSelectionPickerHost implements SelectionPickerHost {
   Future<String?> pickDirectory({required int? androidSdkInt}) => pickDirectoryPath(androidSdkInt: androidSdkInt);
 
   @override
-  PickerFailure classifyFailure(Object error) => switch (native.classifyPickerFailure(error)) {
-    native.NativePickerFailure.cancelled => PickerFailure.cancelled,
-    native.NativePickerFailure.busy => PickerFailure.busy,
-    native.NativePickerFailure.pickerFailed => PickerFailure.pickerFailed,
-    native.NativePickerFailure.other => PickerFailure.other,
-  };
+  PickerFailure classifyFailure(Object error) {
+    // wechat_assets_picker exposes a denied photo library request as a StateError.
+    if (error is StateError &&
+        (error.message == 'Permission state error with ${PermissionState.denied}.' ||
+            error.message == 'Permission state error with ${PermissionState.restricted}.')) {
+      return PickerFailure.permission;
+    }
+    return switch (native.classifyPickerFailure(error)) {
+      native.NativePickerFailure.cancelled => PickerFailure.cancelled,
+      native.NativePickerFailure.busy => PickerFailure.busy,
+      native.NativePickerFailure.pickerFailed => PickerFailure.pickerFailed,
+      native.NativePickerFailure.permission => PickerFailure.permission,
+      native.NativePickerFailure.storageFull => PickerFailure.storageFull,
+      native.NativePickerFailure.readFailed => PickerFailure.readFailed,
+      native.NativePickerFailure.other => PickerFailure.other,
+    };
+  }
 
   @override
   Future<PickedClipboard> readClipboard() async => switch (await native.readClipboardSelection()) {

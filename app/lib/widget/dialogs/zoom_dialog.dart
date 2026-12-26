@@ -1,4 +1,5 @@
 import 'package:localsend_app/gen/strings.g.dart';
+import 'package:localsend_app/widget/dialogs/transfer_steps.dart';
 import 'package:localsend_app/widget/web_download_requests.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -18,8 +19,7 @@ class ZoomDialog extends StatelessWidget {
     final width = MediaQuery.of(context).size.width * .80;
     final fontSize = width / 400 * 48;
 
-    return AlertDialog(
-      scrollable: true,
+    return TransferForm(
       title: Text(t.dialogs.zoom.title),
       content: Column(
         mainAxisSize: MainAxisSize.min,
