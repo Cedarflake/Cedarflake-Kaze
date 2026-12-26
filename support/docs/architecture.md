@@ -246,7 +246,11 @@ The empty state follows scan completion.
 HTTP replies retain the relevant IPv4 interface or IPv6 link-local scope.
 The [device store](../../packages/core/src/discovery/store.rs) groups observations
 by fingerprint, excludes the local device and drops plaintext channels after
-pinned HTTPS verification. Only reachable devices are transfer targets.
+pinned HTTPS verification. The [presence monitor](../../app/lib/service/network/peer_presence.dart)
+checks up to three known LAN peers every five seconds while the app is visible.
+It retries a missed reply before removing an address and considers only
+same-protocol alternatives. New registrations, network changes and suspension
+invalidate outstanding checks. Favorites and active sessions remain independent.
 
 ## Files and profiles
 

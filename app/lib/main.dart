@@ -11,6 +11,7 @@ import 'package:localsend_app/model/persistence/color_mode.dart';
 import 'package:localsend_app/pages/home_page.dart';
 import 'package:localsend_app/provider/animation_provider.dart';
 import 'package:localsend_app/provider/local_ip_provider.dart';
+import 'package:localsend_app/provider/network/nearby_devices_provider.dart';
 import 'package:localsend_app/provider/network/server/server_provider.dart';
 import 'package:localsend_app/provider/settings_provider.dart';
 import 'package:localsend_app/provider/transport_provider.dart';
@@ -106,6 +107,7 @@ Future<void> prepareMobileFirstFrame(Ref ref, RendererBinding binding) async {
 /// destination is not overwritten by an incomplete staged transfer.
 @visibleForTesting
 Future<void> disposeAppNetwork(Ref ref) async {
+  if (ref.container.exists(nearbyDevicesProvider)) ref.redux(nearbyDevicesProvider).notifier.setVisible(false);
   try {
     await Future.wait([
       ref.notifier(serverProvider).stopServer(),
@@ -120,6 +122,10 @@ Future<void> disposeAppNetwork(Ref ref) async {
 /// Activity host. Both MainActivity and ShareActivity share one FlutterEngine.
 @visibleForTesting
 void handleAppLifecycleState(Ref ref, AppLifecycleState state) {
+  if (ref.container.exists(nearbyDevicesProvider)) {
+    // Inactive desktop windows remain visible next to other applications.
+    ref.redux(nearbyDevicesProvider).notifier.setVisible(state == AppLifecycleState.resumed || state == AppLifecycleState.inactive);
+  }
   switch (state) {
     case AppLifecycleState.resumed:
       ref.redux(localIpProvider).dispatch(InitLocalIpAction());

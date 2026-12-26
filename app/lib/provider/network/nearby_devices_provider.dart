@@ -8,6 +8,7 @@ import 'package:localsend_app/model/transport/discovery_transport.dart';
 import 'package:localsend_app/provider/favorites_provider.dart';
 import 'package:localsend_app/provider/logging/discovery_logs_provider.dart';
 import 'package:localsend_app/provider/transport_provider.dart';
+import 'package:localsend_app/service/network/peer_presence.dart';
 import 'package:localsend_isolates/model/device.dart';
 import 'package:localsend_isolates/model/discovery_event.dart';
 import 'package:refena_flutter/refena_flutter.dart';
@@ -31,12 +32,36 @@ class NearbyDevicesService extends ReduxNotifier<NearbyDevicesState> {
   final DiscoveryLogger _discoveryLogger;
   Set<String>? _unconfirmed;
   int _networkGeneration = 0;
+  PeerPresence? _presence;
+  bool _visible = true;
 
   NearbyDevicesService({
     required this._discovery,
     required this._favoriteService,
     required DiscoveryLogger discoveryLogs,
   }) : _discoveryLogger = discoveryLogs;
+
+  void monitorPeers(CheckAddress check) {
+    _presence ??= PeerPresence(
+      devices: () => state.devices,
+      scanning: () => _unconfirmed != null || state.runningFavoriteScan || state.runningIps.isNotEmpty,
+      favorite: (id) => _favoriteService.state.firstWhereOrNull((device) => device.fingerprint == id),
+      check: check,
+      update: (peer, replacement) => redux.dispatch(_UpdatePresence(peer, replacement)),
+    );
+    _presence!.setVisible(_visible);
+  }
+
+  void setVisible(bool visible) {
+    _visible = visible;
+    _presence?.setVisible(visible);
+  }
+
+  @override
+  void dispose() {
+    setVisible(false);
+    super.dispose();
+  }
 
   @override
   NearbyDevicesState init() => const NearbyDevicesState(
@@ -79,6 +104,7 @@ class InvalidateNetworkDevices extends ReduxAction<NearbyDevicesService, NearbyD
   @override
   NearbyDevicesState reduce() {
     notifier._networkGeneration++;
+    notifier._presence?.invalidate();
     return state.copyWith(devices: {});
   }
 }
@@ -121,6 +147,7 @@ class RegisterDeviceAction extends AsyncReduxAction<NearbyDevicesService, Nearby
     assert(device.ip?.isNotEmpty ?? false, 'IP must not be empty');
     final generation = notifier._networkGeneration;
     notifier._unconfirmed?.remove(device.fingerprint);
+    notifier._presence?.observed(device.fingerprint);
 
     final favoriteDevice = notifier._favoriteService.state.firstWhereOrNull((e) => e.fingerprint == device.fingerprint);
     if (favoriteDevice != null && (favoriteDevice.customAlias || favoriteDevice.alias != device.alias)) {
@@ -130,9 +157,26 @@ class RegisterDeviceAction extends AsyncReduxAction<NearbyDevicesService, Nearby
       await Future.microtask(() {});
     }
     if (generation != notifier._networkGeneration) return state;
-    return state.copyWith(
-      devices: {...state.devices}..update(device.fingerprint, (_) => device, ifAbsent: () => device),
-    );
+    return state.copyWith(devices: {...state.devices, device.fingerprint: device});
+  }
+}
+
+class _UpdatePresence extends ReduxAction<NearbyDevicesService, NearbyDevicesState> {
+  _UpdatePresence(this.peer, this.replacement);
+
+  final Device peer;
+  final Device? replacement;
+
+  @override
+  NearbyDevicesState reduce() {
+    if (!identical(state.devices[peer.fingerprint], peer)) return state;
+    final devices = {...state.devices};
+    if (replacement case final next?) {
+      devices[peer.fingerprint] = next;
+    } else {
+      devices.remove(peer.fingerprint);
+    }
+    return state.copyWith(devices: devices);
   }
 }
 

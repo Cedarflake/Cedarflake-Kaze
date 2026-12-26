@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_displaymode/flutter_displaymode.dart';
 import 'package:localsend_app/feature/workspace/share_intake.dart';
 import 'package:localsend_app/gen/assets.gen.dart';
+import 'package:localsend_app/provider/http_provider.dart';
 import 'package:localsend_app/provider/network/nearby_devices_provider.dart';
 import 'package:localsend_app/provider/network/scan_facade.dart';
 import 'package:localsend_app/provider/network/server/server_provider.dart';
@@ -62,7 +63,9 @@ Future<void> initializeWorkspace(Ref ref, {required bool appStart, required Work
   }
 
   try {
-    ref.redux(nearbyDevicesProvider).dispatchAsync(StartDiscoveryListener()); // ignore: unawaited_futures
+    final discovery = ref.redux(nearbyDevicesProvider);
+    discovery.notifier.monitorPeers((fingerprint, channel) => ref.read(httpProvider).isReachable(fingerprint, channel));
+    unawaited(discovery.dispatchAsync(StartDiscoveryListener()));
   } catch (e) {
     _logger.warning('Starting discovery listener failed', e);
   }
