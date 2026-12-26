@@ -21,24 +21,15 @@ library;
 import 'dart:convert';
 import 'dart:io';
 
-import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart' show ExternalLibrary;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:localsend_isolates/model/stored_security_context.dart';
 import 'package:localsend_isolates/rust/api/crypto.dart' hide SecurityContext;
-import 'package:localsend_isolates/rust/frb_generated.dart';
+import 'package:localsend_isolates/util/rust_init.dart';
 import 'package:localsend_isolates/util/show_instance.dart';
 
-const _token = 'show-token-3165';
+import '../native_library.dart';
 
-/// Cargo writes the library under a different name per platform.
-File _findDylib() {
-  final base = '${Directory.current.path}/../../target/debug';
-  return [
-    File('$base/librust_lib_localsend_app.dylib'),
-    File('$base/librust_lib_localsend_app.so'),
-    File('$base/rust_lib_localsend_app.dll'),
-  ].firstWhere((f) => f.existsSync(), orElse: () => File('$base/librust_lib_localsend_app.dylib'));
-}
+const _token = 'show-token-3165';
 
 /// What the stub server saw of a handover request.
 class _Received {
@@ -49,14 +40,12 @@ class _Received {
 }
 
 void main() {
+  final library = nativeTestLibraryPath();
   late StoredSecurityContext identity;
 
   setUpAll(() async {
-    final dylib = _findDylib();
-    if (!dylib.existsSync()) {
-      return;
-    }
-    await RustLib.init(externalLibrary: ExternalLibrary.open(dylib.path));
+    if (library == null) return;
+    await initRustLib(nativeLibraryPath: library);
     final generated = await generateSecurityContext();
     identity = StoredSecurityContext(
       privateKey: generated.privateKey,
@@ -107,7 +96,7 @@ void main() {
   }
 
   test('hands the arguments to the running instance over TLS', () async {
-    if (!_findDylib().existsSync()) {
+    if (library == null) {
       markTestSkipped('Rust dylib not built (cargo build -p rust_lib_localsend_app)');
       return;
     }
@@ -142,7 +131,7 @@ void main() {
   });
 
   test('does not exit when the running instance rejects the request', () async {
-    if (!_findDylib().existsSync()) {
+    if (library == null) {
       markTestSkipped('Rust dylib not built (cargo build -p rust_lib_localsend_app)');
       return;
     }
@@ -163,7 +152,7 @@ void main() {
   });
 
   test('reports no running instance when nothing listens', () async {
-    if (!_findDylib().existsSync()) {
+    if (library == null) {
       markTestSkipped('Rust dylib not built (cargo build -p rust_lib_localsend_app)');
       return;
     }

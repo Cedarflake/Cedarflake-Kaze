@@ -16,6 +16,8 @@ import 'package:localsend_isolates/util/file_hash.dart';
 import 'package:localsend_isolates/util/rust_init.dart';
 import 'package:path/path.dart' as p;
 
+import '../../native_library.dart';
+
 class _Server extends HttpServerService {
   final decisions = <(String, List<String>?)>[];
   final canceled = <String>[];
@@ -124,16 +126,10 @@ RsServerEvent_FileUpload _upload(String id, FileDto file, String attempt) => RsS
 Future<Stream<RsServerEvent>> _open(HttpServerService _) async => const Stream.empty();
 
 void main() {
-  final libraryDirectory = Platform.environment['FRB_DART_LOAD_EXTERNAL_LIBRARY_NATIVE_LIB_DIR'];
-  final libraryName = Platform.isWindows
-      ? 'rust_lib_localsend_app.dll'
-      : Platform.isLinux
-      ? 'librust_lib_localsend_app.so'
-      : 'librust_lib_localsend_app.dylib';
-  final library = libraryDirectory == null ? null : File(p.join(libraryDirectory, libraryName));
-  final hasLibrary = library?.existsSync() == true;
+  final library = nativeTestLibraryPath(requireEnvironment: true);
+  final hasLibrary = library != null;
   setUpAll(() async {
-    if (hasLibrary) await initRustLib(nativeLibraryPath: library!.path);
+    if (hasLibrary) await initRustLib(nativeLibraryPath: library);
   });
   test('child serializes overlapping start/stop and retains the exact failed stop until recovery', () async {
     final servers = [_Server(), _Server()];

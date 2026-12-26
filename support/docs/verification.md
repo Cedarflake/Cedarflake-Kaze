@@ -104,12 +104,13 @@ flutter test test/task/server/file_saver_test.dart test/task/server/file_saver_t
 flutter test test/task/server/cancel_session_repro_test.dart test/util/rust_test.dart
 ```
 
-PR and full release checks build and test the Rust bridge before Flutter. For
-local native tests, build `rust_lib_localsend_app` from the workspace root and
-set `FRB_DART_LOAD_EXTERNAL_LIBRARY_NATIVE_LIB_DIR` to the absolute path of
-`target/debug/` in the test process. Check the skipped count in both suites.
-A missing host library skips native cases, including
-[receive cancellation](../../packages/localsend_isolates/test/task/server/cancel_session_repro_test.dart).
+PR and full release checks build and test the Rust bridge before Flutter.
+For local builds, run `cargo build --locked --lib -p rust_lib_localsend_app`
+from the workspace root. Set `FRB_DART_LOAD_EXTERNAL_LIBRARY_NATIVE_LIB_DIR`
+to the absolute path of `target/debug/` or the directory containing the packaged
+host library for the same revision. Both suites fail if the configured library
+is missing. Without the variable, only tests that support the default debug
+path can run native code. Check the skipped count in both suites.
 `flutter test` runs a package's full suite. `--plain-name` filters by case.
 
 ## Real transfers and UI

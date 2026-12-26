@@ -6,11 +6,10 @@ library;
 import 'dart:convert';
 import 'dart:io';
 
-import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart' show ExternalLibrary;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:localsend_isolates/rust/api/server.dart';
-import 'package:localsend_isolates/rust/frb_generated.dart';
-import 'package:path/path.dart' as p;
+
+import '../../native_library.dart';
 
 const _web = WebParams(
   mode: WebMode.disabled(),
@@ -32,17 +31,7 @@ const _web = WebParams(
 
 void main() {
   test('inline checksum verification precedes every receive event, but remains optional', () async {
-    final libraryName = Platform.isWindows
-        ? 'rust_lib_localsend_app.dll'
-        : Platform.isLinux
-        ? 'librust_lib_localsend_app.so'
-        : 'librust_lib_localsend_app.dylib';
-    final dll = File(p.join(Directory.current.path, '../../target/debug', libraryName));
-    if (!dll.existsSync()) {
-      markTestSkipped('Rust library not built (cargo build -p rust_lib_localsend_app)');
-      return;
-    }
-    await RustLib.init(externalLibrary: ExternalLibrary.open(dll.path));
+    if (!await initNativeTestLibrary()) return;
 
     const correct = 'ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad';
     final cases = <(String, String?, bool)>[

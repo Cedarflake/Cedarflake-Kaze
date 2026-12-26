@@ -3,33 +3,20 @@
 @Timeout(Duration(minutes: 1))
 library;
 
-import 'dart:io';
-
-import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart' show ExternalLibrary;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:localsend_isolates/model/device.dart';
 import 'package:localsend_isolates/model/device_info_result.dart';
 import 'package:localsend_isolates/model/dto/multicast_dto.dart';
 import 'package:localsend_isolates/model/stored_security_context.dart';
 import 'package:localsend_isolates/rust/api/crypto.dart' as crypto;
-import 'package:localsend_isolates/rust/frb_generated.dart';
 import 'package:localsend_isolates/src/isolate/dto/discovery_config.dart';
 import 'package:localsend_isolates/src/task/discovery/discovery.dart';
 
+import '../../native_library.dart';
+
 void main() {
   test('real native discovery reads injected config and stops after a valid empty log query', () async {
-    final directory = Platform.environment['FRB_DART_LOAD_EXTERNAL_LIBRARY_NATIVE_LIB_DIR'];
-    final name = Platform.isWindows
-        ? 'rust_lib_localsend_app.dll'
-        : Platform.isLinux
-        ? 'librust_lib_localsend_app.so'
-        : 'librust_lib_localsend_app.dylib';
-    final library = directory == null ? null : File('$directory/$name');
-    if (library == null || !library.existsSync()) {
-      markTestSkipped('Set FRB_DART_LOAD_EXTERNAL_LIBRARY_NATIVE_LIB_DIR to a built host library.');
-      return;
-    }
-    await RustLib.init(externalLibrary: ExternalLibrary.open(library.path));
+    if (!await initNativeTestLibrary(requireEnvironment: true)) return;
     final identity = await crypto.generateSecurityContext();
     final config = DiscoveryConfig(
       securityContext: StoredSecurityContext(

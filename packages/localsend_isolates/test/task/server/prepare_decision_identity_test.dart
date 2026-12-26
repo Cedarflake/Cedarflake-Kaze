@@ -7,27 +7,17 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
-import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart' show ExternalLibrary;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:localsend_isolates/model/file_type.dart';
 import 'package:localsend_isolates/rust/api/server.dart';
-import 'package:localsend_isolates/rust/frb_generated.dart';
 import 'package:localsend_isolates/util/rust.dart';
 import 'package:path/path.dart' as p;
 
+import '../../native_library.dart';
+
 void main() {
   test('old prepare and attempt responders cannot seize the live request; HTTP waits for exact publication ack', () async {
-    final libraryName = Platform.isWindows
-        ? 'rust_lib_localsend_app.dll'
-        : Platform.isLinux
-        ? 'librust_lib_localsend_app.so'
-        : 'librust_lib_localsend_app.dylib';
-    final library = File(p.join(Directory.current.path, '../../target/debug', libraryName));
-    if (!library.existsSync()) {
-      markTestSkipped('Rust dylib not built (cargo build -p rust_lib_localsend_app)');
-      return;
-    }
-    await RustLib.init(externalLibrary: ExternalLibrary.open(library.path));
+    if (!await initNativeTestLibrary()) return;
     final listener = await ServerSocket.bind(InternetAddress.loopbackIPv4, 0);
     final port = listener.port;
     await listener.close();

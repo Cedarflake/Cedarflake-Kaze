@@ -20,6 +20,8 @@ import 'package:localsend_isolates/src/task/server/storage/receive_journal.dart'
 import 'package:localsend_isolates/util/rust_init.dart';
 import 'package:path/path.dart' as p;
 
+import '../../native_library.dart';
+
 const _web = WebParams(
   mode: WebMode.disabled(),
   i18N: WebI18n(
@@ -53,16 +55,10 @@ Future<T> _next<T extends RsServerEvent>(StreamIterator<RsServerEvent> iterator)
 }
 
 void main() {
-  final libraryDirectory = Platform.environment['FRB_DART_LOAD_EXTERNAL_LIBRARY_NATIVE_LIB_DIR'];
-  final libraryName = Platform.isWindows
-      ? 'rust_lib_localsend_app.dll'
-      : Platform.isLinux
-      ? 'librust_lib_localsend_app.so'
-      : 'librust_lib_localsend_app.dylib';
-  final library = libraryDirectory == null ? null : File(p.join(libraryDirectory, libraryName));
-  final hasLibrary = library?.existsSync() == true;
+  final library = nativeTestLibraryPath(requireEnvironment: true);
+  final hasLibrary = library != null;
   setUpAll(() async {
-    if (hasLibrary) await initRustLib(nativeLibraryPath: library!.path);
+    if (hasLibrary) await initRustLib(nativeLibraryPath: library);
   });
 
   test('same-address browsers keep separate prompts and grants for a memory-only download', () async {
