@@ -268,7 +268,9 @@ class PersistenceService {
 
   Future<void> setFavorites(List<FavoriteDevice> entries) async {
     final favoritesRaw = entries.map((entry) => jsonEncode(entry.toJson())).toList();
-    await _prefs.setStringList(_favorites, favoritesRaw);
+    if (!await _prefs.setStringList(_favorites, favoritesRaw)) {
+      throw StateError('Could not persist favorite devices');
+    }
   }
 
   String getShowToken() {

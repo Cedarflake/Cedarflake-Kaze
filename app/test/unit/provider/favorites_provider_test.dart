@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
@@ -57,6 +58,35 @@ void main() {
 
     expect(service.state, [device]);
     verify(persistenceService.setFavorites([device]));
+  });
+
+  test('legacy addresses for one identity lose automatic acceptance together without changing other devices', () async {
+    final first = _createDevice('1');
+    final duplicate = _createDevice('2').copyWith(ip: '1.2.3.5');
+    final other = _createDevice('3', fingerprint: 'different');
+    when(persistenceService.getFavorites()).thenReturn([first, duplicate, other]);
+    final service = ReduxNotifier.test(redux: FavoritesService(persistenceService));
+    expect(service.state, [first, other]);
+    await service.dispatchAsync(AddFavoriteAction(duplicate));
+    await service.dispatchAsync(RemoveFavoriteAction(deviceFingerprint: first.fingerprint, deviceId: duplicate.id));
+    expect(service.state, [first, other]);
+    verifyNever(persistenceService.setFavorites(any));
+    await service.dispatchAsync(RemoveFavoriteAction(deviceFingerprint: first.fingerprint, deviceId: first.id));
+    expect(service.state, [other]);
+    verify(persistenceService.setFavorites([other])).called(1);
+  });
+
+  test('a delayed unfavorite cannot be overwritten by a discovery update queued against the old id', () async {
+    final original = _createDevice('1');
+    final service = ReduxNotifier.test(redux: FavoritesService(persistenceService), initialState: [original]);
+    final gate = Completer<void>();
+    when(persistenceService.setFavorites(any)).thenAnswer((_) => gate.future);
+    final remove = service.dispatchAsync(RemoveFavoriteAction(deviceFingerprint: original.fingerprint));
+    final refresh = service.dispatchAsync(UpdateFavoriteAction(original.copyWith(ip: '10.0.1.3')));
+    gate.complete();
+    await Future.wait([remove, refresh]);
+    expect(service.state, isEmpty);
+    verify(persistenceService.setFavorites([])).called(1);
   });
 
   test('Should update a favorite device', () async {
