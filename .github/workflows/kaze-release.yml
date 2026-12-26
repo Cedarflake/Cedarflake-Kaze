@@ -182,6 +182,7 @@ jobs:
           "$tools/apksigner" verify "$apk"
           "$tools/aapt" dump badging "$apk" > "$RUNNER_TEMP/kaze-debug.txt"
           grep -F "package: name='com.cedarflake.kaze.debug'" "$RUNNER_TEMP/kaze-debug.txt"
+          grep -Fx "application-label:'Kaze Debug'" "$RUNNER_TEMP/kaze-debug.txt"
           unzip -tq "$apk" 'lib/x86_64/librust_lib_localsend_app.so'
       - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
         if: inputs.target == 'device-check'
