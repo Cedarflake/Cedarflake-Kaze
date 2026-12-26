@@ -4,8 +4,8 @@ use crate::frb_generated::StreamSink;
 use flutter_rust_bridge::frb;
 pub use localsend::http::client::{ClientError, LsHttpClientVersion};
 pub use localsend::http::dto::{
-    PrepareUploadRequestDto, PrepareUploadResponseDto, PrepareUploadResult,
-    RegisterDto, RegisterResponseDto,
+    PrepareUploadRequestDto, PrepareUploadResponseDto, PrepareUploadResult, RegisterDto,
+    RegisterResponseDto,
 };
 use localsend::model::discovery::ProtocolType;
 use localsend::util::error::ErrorChain;
@@ -231,6 +231,14 @@ pub enum RsHttpClientError {
     Json(String),
     Io(String),
     Other(String),
+
+    /// Parsed invalid response with a usable exact peer session ID. The
+    /// independently bounded cancellation may not have been acknowledged.
+    InvalidPrepareResponse {
+        status: u16,
+        remote_session_id: String,
+        cancellation_acknowledged: bool,
+    },
 }
 
 impl From<ClientError> for RsHttpClientError {
@@ -247,6 +255,15 @@ impl From<ClientError> for RsHttpClientError {
             ClientError::StatusCode(e) => RsHttpClientError::StatusCode {
                 status: e.status,
                 message: e.message,
+            },
+            ClientError::InvalidPrepareResponse {
+                status,
+                remote_session_id,
+                cancellation_acknowledged,
+            } => RsHttpClientError::InvalidPrepareResponse {
+                status,
+                remote_session_id,
+                cancellation_acknowledged,
             },
             ClientError::Reqwest(e) => RsHttpClientError::Reqwest(ErrorChain(&e).to_string()),
             ClientError::Json(e) => RsHttpClientError::Json(e.to_string()),

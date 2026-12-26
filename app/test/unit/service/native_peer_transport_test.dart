@@ -296,6 +296,65 @@ void main() {
     expect(attemptedPorts, [original.port, imposter.port, moved.port]);
     expect(unauthorizedRequests, 0);
   }, skip: library.existsSync() ? false : missingLibrary);
+  test('native invalid prepare failure preserves the exact known ID and its unconfirmed cancellation', () async {
+    var cancelCount = 0;
+    var prepares = 0;
+    String? slot;
+    final server = await startStub((request) async {
+      await request.drain<void>();
+      if (request.uri.path.endsWith('/cancel')) {
+        expect(request.uri.queryParameters['sessionId'], 'remote-invalid');
+        cancelCount++;
+        if (cancelCount == 1) {
+          await reply(request, 403);
+        } else {
+          slot = null;
+          await reply(request, 200);
+        }
+      } else {
+        prepares++;
+        if (slot != null) {
+          await reply(request, 409);
+        } else if (prepares == 1) {
+          slot = 'remote-invalid';
+          await reply(request, 200, {
+            'sessionId': slot,
+            'files': {'not-offered': 'token'},
+          });
+        } else {
+          await reply(request, 200, {
+            'sessionId': 'remote-new',
+            'files': {'file-1': 'token'},
+          });
+        }
+      }
+    });
+    final target = Device.empty.copyWith(fingerprint: identity.certificateHash, ip: '127.0.0.1', port: server.port, https: true);
+    final pinned = transport.pinnedTo(target);
+    late final PeerInvalidPrepareFailure invalid;
+    try {
+      await pinned.prepareUpload(offer: offer, pin: null, cancellation: transport.createCancellation());
+      fail('invalid accepted map must not succeed');
+    } on PeerInvalidPrepareFailure catch (error) {
+      invalid = error;
+    }
+    expect(invalid.statusCode, 200);
+    expect(invalid.remoteSessionId, 'remote-invalid');
+    expect(invalid.cancellationAcknowledged, isFalse);
+    expect(cancelCount, 1);
+    expect(slot, 'remote-invalid');
+    final retirement = RemoteSendRetirement(
+      timeout: const Duration(seconds: 8),
+      cancelRemote: (peer, id) => transport.pinnedTo(peer).cancel(id),
+    );
+    expect(await retirement.retire(localId: 'local-a', peer: target, remoteId: invalid.remoteSessionId), isTrue);
+    expect(retirement.beginPrepareWhenReady('local-b', target), isNull);
+    final next = await pinned.prepareUpload(offer: offer, pin: null, cancellation: transport.createCancellation());
+    retirement.finishPrepare('local-b');
+    expect(next.response?.sessionId, 'remote-new');
+    expect(prepares, 2);
+    expect(cancelCount, 2);
+  }, skip: library.existsSync() ? false : missingLibrary);
   test('native status and cancellation preserve typed failure and do not invent a completed response', () async {
     var calls = 0;
     final received = Completer<void>();

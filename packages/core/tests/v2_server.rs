@@ -9,16 +9,16 @@ use localsend::http::dto_v2::{PrepareUploadRequestDtoV2, RegisterDtoV2};
 use localsend::http::server::common::save::FileUploadTarget;
 use localsend::http::server::v2::{PrepareUploadDecisionV2, ServerEventV2, SessionEndReasonV2};
 use localsend::http::server::web::WebConfig;
-use localsend::http::server::{start_with_port, ServerConfigV2, ServerHandle};
+use localsend::http::server::{ServerConfigV2, ServerHandle, start_with_port};
 use localsend::http::state::ClientInfo;
 use localsend::model::discovery::ProtocolType;
 use localsend::model::transfer::{FileContent, FileDto, FileMetadata};
 use std::collections::HashMap;
 use std::path::PathBuf;
-use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::Arc;
+use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::Duration;
-use tokio::sync::{mpsc, oneshot, Mutex};
+use tokio::sync::{Mutex, mpsc, oneshot};
 use tokio_stream::wrappers::ReceiverStream;
 use tokio_util::sync::CancellationToken;
 
@@ -2033,9 +2033,11 @@ async fn test_publication_grant_holds_slot_and_http_success_until_actual_ack_eve
         403
     );
     server.expect_busy(&files).await;
-    assert!(tokio::time::timeout(Duration::from_millis(30), &mut upload)
-        .await
-        .is_err());
+    assert!(
+        tokio::time::timeout(Duration::from_millis(30), &mut upload)
+            .await
+            .is_err()
+    );
 
     // This is the actual publish operation, not just a successful writer.
     tokio::fs::rename(&path, &published).await.unwrap();
@@ -2071,9 +2073,11 @@ async fn test_publication_error_returns_http_failure_and_releases_slot_preservin
     let (_, ack) = server
         .grant(&previous.session_id, "file", path.clone())
         .await;
-    assert!(tokio::time::timeout(Duration::from_millis(30), &mut upload)
-        .await
-        .is_err());
+    assert!(
+        tokio::time::timeout(Duration::from_millis(30), &mut upload)
+            .await
+            .is_err()
+    );
     ack.send(Err("destination publication failed".into()))
         .unwrap();
     assert_eq!(
@@ -2351,7 +2355,10 @@ async fn fixture_request_line(stream: &mut tokio::net::TcpStream) -> String {
 
 async fn fixture_respond(stream: &mut tokio::net::TcpStream, status: &str, body: &str) {
     use tokio::io::AsyncWriteExt;
-    let response = format!("HTTP/1.1 {status}\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}", body.len());
+    let response = format!(
+        "HTTP/1.1 {status}\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}",
+        body.len()
+    );
     stream.write_all(response.as_bytes()).await.unwrap();
     stream.shutdown().await.unwrap();
 }
@@ -2385,9 +2392,11 @@ async fn test_prepare_protocol_client_rejects_invalid_status_and_accepted_map() 
         let port = listener.local_addr().unwrap().port();
         let peer = tokio::spawn(async move {
             let (mut stream, _) = listener.accept().await.unwrap();
-            assert!(fixture_request_line(&mut stream)
-                .await
-                .contains("/prepare-upload"));
+            assert!(
+                fixture_request_line(&mut stream)
+                    .await
+                    .contains("/prepare-upload")
+            );
             fixture_respond(&mut stream, status, body).await;
             drop(stream);
             if retire {
@@ -2419,10 +2428,27 @@ async fn test_prepare_protocol_client_rejects_invalid_status_and_accepted_map() 
         )
         .await
         .expect("prepare invalid response must finish");
-        assert!(
-            result.is_err(),
-            "invalid response accepted: {status} {body}"
-        );
+        if retire {
+            match result {
+                Err(ClientError::InvalidPrepareResponse {
+                    status: actual,
+                    remote_session_id,
+                    cancellation_acknowledged: true,
+                }) => {
+                    assert_eq!(actual, status[..3].parse::<u16>().unwrap());
+                    assert_eq!(remote_session_id, "remote-proof");
+                }
+                Err(other) => panic!(
+                    "known invalid acceptance must report exact acknowledged retirement: {other:?}"
+                ),
+                Ok(_) => panic!("invalid acceptance succeeded"),
+            }
+        } else {
+            assert!(
+                matches!(result, Err(ClientError::StatusCode(_))),
+                "invalid response without usable ID must fail without guessing identity"
+            );
+        }
         peer.await.unwrap();
     }
 }
@@ -2433,9 +2459,11 @@ async fn test_prepare_protocol_cancel_rejects_http_failure() {
     let port = listener.local_addr().unwrap().port();
     let peer = tokio::spawn(async move {
         let (mut stream, _) = listener.accept().await.unwrap();
-        assert!(fixture_request_line(&mut stream)
-            .await
-            .contains("/cancel?sessionId=remote-proof"));
+        assert!(
+            fixture_request_line(&mut stream)
+                .await
+                .contains("/cancel?sessionId=remote-proof")
+        );
         fixture_respond(&mut stream, "403 Forbidden", "").await;
     });
     let client = LsHttpClientV2::try_new_without_cert().unwrap();
@@ -2455,9 +2483,11 @@ async fn test_prepare_protocol_cancel_does_not_accept_a_stalled_success_body() {
     let port = listener.local_addr().unwrap().port();
     let peer = tokio::spawn(async move {
         let (mut stream, _) = listener.accept().await.unwrap();
-        assert!(fixture_request_line(&mut stream)
-            .await
-            .contains("/cancel?sessionId=remote-proof"));
+        assert!(
+            fixture_request_line(&mut stream)
+                .await
+                .contains("/cancel?sessionId=remote-proof")
+        );
         stream
             .write_all(b"HTTP/1.1 200 OK\r\nContent-Length: 8\r\nConnection: close\r\n\r\n")
             .await
@@ -2486,9 +2516,11 @@ async fn test_prepare_protocol_client_reports_unconfirmed_remote_retirement() {
     let port = listener.local_addr().unwrap().port();
     let peer = tokio::spawn(async move {
         let (mut first, _) = listener.accept().await.unwrap();
-        assert!(fixture_request_line(&mut first)
-            .await
-            .contains("/prepare-upload"));
+        assert!(
+            fixture_request_line(&mut first)
+                .await
+                .contains("/prepare-upload")
+        );
         fixture_respond(
             &mut first,
             "200 OK",
@@ -2497,9 +2529,11 @@ async fn test_prepare_protocol_client_reports_unconfirmed_remote_retirement() {
         .await;
         drop(first);
         let (mut cancel, _) = listener.accept().await.unwrap();
-        assert!(fixture_request_line(&mut cancel)
-            .await
-            .contains("/cancel?sessionId=remote-proof"));
+        assert!(
+            fixture_request_line(&mut cancel)
+                .await
+                .contains("/cancel?sessionId=remote-proof")
+        );
         fixture_respond(&mut cancel, "403 Forbidden", "").await;
     });
     let client = LsHttpClientV2::try_new_without_cert().unwrap();
@@ -2518,11 +2552,13 @@ async fn test_prepare_protocol_client_reports_unconfirmed_remote_retirement() {
     .await
     .expect("invalid response retirement is bounded");
     match result {
-        Err(ClientError::StatusCode(error)) => assert!(error
-            .message
-            .unwrap()
-            .contains("cancellation not acknowledged")),
-        _ => panic!("unconfirmed exact cancellation must be reported as failed"),
+        Err(ClientError::InvalidPrepareResponse {
+            status: 200,
+            remote_session_id,
+            cancellation_acknowledged: false,
+        }) => assert_eq!(remote_session_id, "remote-proof"),
+        Err(other) => panic!("unconfirmed exact cancellation must preserve known ID: {other:?}"),
+        Ok(_) => panic!("invalid acceptance succeeded"),
     }
     peer.await.unwrap();
 }

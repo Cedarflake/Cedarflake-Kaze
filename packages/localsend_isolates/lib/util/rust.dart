@@ -107,6 +107,10 @@ extension HumanErrorMessageExt on Object {
     final e = this;
     return switch (e) {
       rust_http.RsHttpClientError_StatusCode(:final status, :final message) when message != null => '[$status] $message',
+      rust_http.RsHttpClientError_InvalidPrepareResponse(:final status, :final cancellationAcknowledged) =>
+        cancellationAcknowledged
+            ? '[$status] Invalid prepare-upload response'
+            : '[$status] Invalid prepare-upload response; receiver cancellation not acknowledged',
       rust_http.RsHttpClientError_Unreachable(:final field0) => field0,
       AnyhowException(:final message) => message,
       _ => e.toString(),

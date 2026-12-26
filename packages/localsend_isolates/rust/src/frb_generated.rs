@@ -4895,6 +4895,16 @@ impl SseDecode for crate::api::http::RsHttpClientError {
                 let mut var_field0 = <String>::sse_decode(deserializer);
                 return crate::api::http::RsHttpClientError::Other(var_field0);
             }
+            6 => {
+                let mut var_status = <u16>::sse_decode(deserializer);
+                let mut var_remoteSessionId = <String>::sse_decode(deserializer);
+                let mut var_cancellationAcknowledged = <bool>::sse_decode(deserializer);
+                return crate::api::http::RsHttpClientError::InvalidPrepareResponse {
+                    status: var_status,
+                    remote_session_id: var_remoteSessionId,
+                    cancellation_acknowledged: var_cancellationAcknowledged,
+                };
+            }
             _ => {
                 unimplemented!("");
             }
@@ -6431,6 +6441,17 @@ impl flutter_rust_bridge::IntoDart for crate::api::http::RsHttpClientError {
             crate::api::http::RsHttpClientError::Other(field0) => {
                 [5.into_dart(), field0.into_into_dart().into_dart()].into_dart()
             }
+            crate::api::http::RsHttpClientError::InvalidPrepareResponse {
+                status,
+                remote_session_id,
+                cancellation_acknowledged,
+            } => [
+                6.into_dart(),
+                status.into_into_dart().into_dart(),
+                remote_session_id.into_into_dart().into_dart(),
+                cancellation_acknowledged.into_into_dart().into_dart(),
+            ]
+            .into_dart(),
             _ => {
                 unimplemented!("");
             }
@@ -7921,6 +7942,16 @@ impl SseEncode for crate::api::http::RsHttpClientError {
             crate::api::http::RsHttpClientError::Other(field0) => {
                 <i32>::sse_encode(5, serializer);
                 <String>::sse_encode(field0, serializer);
+            }
+            crate::api::http::RsHttpClientError::InvalidPrepareResponse {
+                status,
+                remote_session_id,
+                cancellation_acknowledged,
+            } => {
+                <i32>::sse_encode(6, serializer);
+                <u16>::sse_encode(status, serializer);
+                <String>::sse_encode(remote_session_id, serializer);
+                <bool>::sse_encode(cancellation_acknowledged, serializer);
             }
             _ => {
                 unimplemented!("");

@@ -56,7 +56,7 @@ extension RsHttpClientErrorPatterns on RsHttpClientError {
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeMap<TResult extends Object?>({TResult Function( RsHttpClientError_StatusCode value)?  statusCode,TResult Function( RsHttpClientError_Unreachable value)?  unreachable,TResult Function( RsHttpClientError_Reqwest value)?  reqwest,TResult Function( RsHttpClientError_Json value)?  json,TResult Function( RsHttpClientError_Io value)?  io,TResult Function( RsHttpClientError_Other value)?  other,required TResult orElse(),}){
+@optionalTypeArgs TResult maybeMap<TResult extends Object?>({TResult Function( RsHttpClientError_StatusCode value)?  statusCode,TResult Function( RsHttpClientError_Unreachable value)?  unreachable,TResult Function( RsHttpClientError_Reqwest value)?  reqwest,TResult Function( RsHttpClientError_Json value)?  json,TResult Function( RsHttpClientError_Io value)?  io,TResult Function( RsHttpClientError_Other value)?  other,TResult Function( RsHttpClientError_InvalidPrepareResponse value)?  invalidPrepareResponse,required TResult orElse(),}){
 final _that = this;
 switch (_that) {
 case RsHttpClientError_StatusCode() when statusCode != null:
@@ -65,7 +65,8 @@ return unreachable(_that);case RsHttpClientError_Reqwest() when reqwest != null:
 return reqwest(_that);case RsHttpClientError_Json() when json != null:
 return json(_that);case RsHttpClientError_Io() when io != null:
 return io(_that);case RsHttpClientError_Other() when other != null:
-return other(_that);case _:
+return other(_that);case RsHttpClientError_InvalidPrepareResponse() when invalidPrepareResponse != null:
+return invalidPrepareResponse(_that);case _:
   return orElse();
 
 }
@@ -83,7 +84,7 @@ return other(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult map<TResult extends Object?>({required TResult Function( RsHttpClientError_StatusCode value)  statusCode,required TResult Function( RsHttpClientError_Unreachable value)  unreachable,required TResult Function( RsHttpClientError_Reqwest value)  reqwest,required TResult Function( RsHttpClientError_Json value)  json,required TResult Function( RsHttpClientError_Io value)  io,required TResult Function( RsHttpClientError_Other value)  other,}){
+@optionalTypeArgs TResult map<TResult extends Object?>({required TResult Function( RsHttpClientError_StatusCode value)  statusCode,required TResult Function( RsHttpClientError_Unreachable value)  unreachable,required TResult Function( RsHttpClientError_Reqwest value)  reqwest,required TResult Function( RsHttpClientError_Json value)  json,required TResult Function( RsHttpClientError_Io value)  io,required TResult Function( RsHttpClientError_Other value)  other,required TResult Function( RsHttpClientError_InvalidPrepareResponse value)  invalidPrepareResponse,}){
 final _that = this;
 switch (_that) {
 case RsHttpClientError_StatusCode():
@@ -92,7 +93,8 @@ return unreachable(_that);case RsHttpClientError_Reqwest():
 return reqwest(_that);case RsHttpClientError_Json():
 return json(_that);case RsHttpClientError_Io():
 return io(_that);case RsHttpClientError_Other():
-return other(_that);}
+return other(_that);case RsHttpClientError_InvalidPrepareResponse():
+return invalidPrepareResponse(_that);}
 }
 /// A variant of `map` that fallback to returning `null`.
 ///
@@ -106,7 +108,7 @@ return other(_that);}
 /// }
 /// ```
 
-@optionalTypeArgs TResult? mapOrNull<TResult extends Object?>({TResult? Function( RsHttpClientError_StatusCode value)?  statusCode,TResult? Function( RsHttpClientError_Unreachable value)?  unreachable,TResult? Function( RsHttpClientError_Reqwest value)?  reqwest,TResult? Function( RsHttpClientError_Json value)?  json,TResult? Function( RsHttpClientError_Io value)?  io,TResult? Function( RsHttpClientError_Other value)?  other,}){
+@optionalTypeArgs TResult? mapOrNull<TResult extends Object?>({TResult? Function( RsHttpClientError_StatusCode value)?  statusCode,TResult? Function( RsHttpClientError_Unreachable value)?  unreachable,TResult? Function( RsHttpClientError_Reqwest value)?  reqwest,TResult? Function( RsHttpClientError_Json value)?  json,TResult? Function( RsHttpClientError_Io value)?  io,TResult? Function( RsHttpClientError_Other value)?  other,TResult? Function( RsHttpClientError_InvalidPrepareResponse value)?  invalidPrepareResponse,}){
 final _that = this;
 switch (_that) {
 case RsHttpClientError_StatusCode() when statusCode != null:
@@ -115,7 +117,8 @@ return unreachable(_that);case RsHttpClientError_Reqwest() when reqwest != null:
 return reqwest(_that);case RsHttpClientError_Json() when json != null:
 return json(_that);case RsHttpClientError_Io() when io != null:
 return io(_that);case RsHttpClientError_Other() when other != null:
-return other(_that);case _:
+return other(_that);case RsHttpClientError_InvalidPrepareResponse() when invalidPrepareResponse != null:
+return invalidPrepareResponse(_that);case _:
   return null;
 
 }
@@ -132,7 +135,7 @@ return other(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>({TResult Function( int status,  String? message)?  statusCode,TResult Function( String field0)?  unreachable,TResult Function( String field0)?  reqwest,TResult Function( String field0)?  json,TResult Function( String field0)?  io,TResult Function( String field0)?  other,required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>({TResult Function( int status,  String? message)?  statusCode,TResult Function( String field0)?  unreachable,TResult Function( String field0)?  reqwest,TResult Function( String field0)?  json,TResult Function( String field0)?  io,TResult Function( String field0)?  other,TResult Function( int status,  String remoteSessionId,  bool cancellationAcknowledged)?  invalidPrepareResponse,required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case RsHttpClientError_StatusCode() when statusCode != null:
 return statusCode(_that.status,_that.message);case RsHttpClientError_Unreachable() when unreachable != null:
@@ -140,7 +143,8 @@ return unreachable(_that.field0);case RsHttpClientError_Reqwest() when reqwest !
 return reqwest(_that.field0);case RsHttpClientError_Json() when json != null:
 return json(_that.field0);case RsHttpClientError_Io() when io != null:
 return io(_that.field0);case RsHttpClientError_Other() when other != null:
-return other(_that.field0);case _:
+return other(_that.field0);case RsHttpClientError_InvalidPrepareResponse() when invalidPrepareResponse != null:
+return invalidPrepareResponse(_that.status,_that.remoteSessionId,_that.cancellationAcknowledged);case _:
   return orElse();
 
 }
@@ -158,7 +162,7 @@ return other(_that.field0);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>({required TResult Function( int status,  String? message)  statusCode,required TResult Function( String field0)  unreachable,required TResult Function( String field0)  reqwest,required TResult Function( String field0)  json,required TResult Function( String field0)  io,required TResult Function( String field0)  other,}) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>({required TResult Function( int status,  String? message)  statusCode,required TResult Function( String field0)  unreachable,required TResult Function( String field0)  reqwest,required TResult Function( String field0)  json,required TResult Function( String field0)  io,required TResult Function( String field0)  other,required TResult Function( int status,  String remoteSessionId,  bool cancellationAcknowledged)  invalidPrepareResponse,}) {final _that = this;
 switch (_that) {
 case RsHttpClientError_StatusCode():
 return statusCode(_that.status,_that.message);case RsHttpClientError_Unreachable():
@@ -166,7 +170,8 @@ return unreachable(_that.field0);case RsHttpClientError_Reqwest():
 return reqwest(_that.field0);case RsHttpClientError_Json():
 return json(_that.field0);case RsHttpClientError_Io():
 return io(_that.field0);case RsHttpClientError_Other():
-return other(_that.field0);}
+return other(_that.field0);case RsHttpClientError_InvalidPrepareResponse():
+return invalidPrepareResponse(_that.status,_that.remoteSessionId,_that.cancellationAcknowledged);}
 }
 /// A variant of `when` that fallback to returning `null`
 ///
@@ -180,7 +185,7 @@ return other(_that.field0);}
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>({TResult? Function( int status,  String? message)?  statusCode,TResult? Function( String field0)?  unreachable,TResult? Function( String field0)?  reqwest,TResult? Function( String field0)?  json,TResult? Function( String field0)?  io,TResult? Function( String field0)?  other,}) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>({TResult? Function( int status,  String? message)?  statusCode,TResult? Function( String field0)?  unreachable,TResult? Function( String field0)?  reqwest,TResult? Function( String field0)?  json,TResult? Function( String field0)?  io,TResult? Function( String field0)?  other,TResult? Function( int status,  String remoteSessionId,  bool cancellationAcknowledged)?  invalidPrepareResponse,}) {final _that = this;
 switch (_that) {
 case RsHttpClientError_StatusCode() when statusCode != null:
 return statusCode(_that.status,_that.message);case RsHttpClientError_Unreachable() when unreachable != null:
@@ -188,7 +193,8 @@ return unreachable(_that.field0);case RsHttpClientError_Reqwest() when reqwest !
 return reqwest(_that.field0);case RsHttpClientError_Json() when json != null:
 return json(_that.field0);case RsHttpClientError_Io() when io != null:
 return io(_that.field0);case RsHttpClientError_Other() when other != null:
-return other(_that.field0);case _:
+return other(_that.field0);case RsHttpClientError_InvalidPrepareResponse() when invalidPrepareResponse != null:
+return invalidPrepareResponse(_that.status,_that.remoteSessionId,_that.cancellationAcknowledged);case _:
   return null;
 
 }
@@ -600,6 +606,78 @@ class _$RsHttpClientError_OtherCopyWithImpl<$Res>
   return _then(RsHttpClientError_Other(
 null == field0 ? _self.field0 : field0 // ignore: cast_nullable_to_non_nullable
 as String,
+  ));
+}
+
+
+}
+
+/// @nodoc
+
+
+class RsHttpClientError_InvalidPrepareResponse extends RsHttpClientError {
+  const RsHttpClientError_InvalidPrepareResponse({required this.status, required this.remoteSessionId, required this.cancellationAcknowledged}): super._();
+
+
+ final  int status;
+ final  String remoteSessionId;
+ final  bool cancellationAcknowledged;
+
+/// Create a copy of RsHttpClientError
+/// with the given fields replaced by the non-null parameter values.
+@JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+$RsHttpClientError_InvalidPrepareResponseCopyWith<RsHttpClientError_InvalidPrepareResponse> get copyWith => _$RsHttpClientError_InvalidPrepareResponseCopyWithImpl<RsHttpClientError_InvalidPrepareResponse>(this, _$identity);
+
+
+
+@override
+bool operator ==(Object other) {
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is RsHttpClientError_InvalidPrepareResponse&&(identical(other.status, status) || other.status == status)&&(identical(other.remoteSessionId, remoteSessionId) || other.remoteSessionId == remoteSessionId)&&(identical(other.cancellationAcknowledged, cancellationAcknowledged) || other.cancellationAcknowledged == cancellationAcknowledged));
+}
+
+
+@override
+int get hashCode {
+    return Object.hash(runtimeType,status,remoteSessionId,cancellationAcknowledged);
+}
+
+@override
+String toString() {
+    return 'RsHttpClientError.invalidPrepareResponse(status: $status, remoteSessionId: $remoteSessionId, cancellationAcknowledged: $cancellationAcknowledged)';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class $RsHttpClientError_InvalidPrepareResponseCopyWith<$Res> implements $RsHttpClientErrorCopyWith<$Res> {
+  factory $RsHttpClientError_InvalidPrepareResponseCopyWith(RsHttpClientError_InvalidPrepareResponse value, $Res Function(RsHttpClientError_InvalidPrepareResponse) _then) = _$RsHttpClientError_InvalidPrepareResponseCopyWithImpl;
+@useResult
+$Res call({
+ int status, String remoteSessionId, bool cancellationAcknowledged
+});
+
+
+
+
+}
+/// @nodoc
+class _$RsHttpClientError_InvalidPrepareResponseCopyWithImpl<$Res>
+    implements $RsHttpClientError_InvalidPrepareResponseCopyWith<$Res> {
+  _$RsHttpClientError_InvalidPrepareResponseCopyWithImpl(this._self, this._then);
+
+  final RsHttpClientError_InvalidPrepareResponse _self;
+  final $Res Function(RsHttpClientError_InvalidPrepareResponse) _then;
+
+/// Create a copy of RsHttpClientError
+/// with the given fields replaced by the non-null parameter values.
+@pragma('vm:prefer-inline') $Res call({Object? status = null,Object? remoteSessionId = null,Object? cancellationAcknowledged = null,}) {
+  return _then(RsHttpClientError_InvalidPrepareResponse(
+status: null == status ? _self.status : status // ignore: cast_nullable_to_non_nullable
+as int,remoteSessionId: null == remoteSessionId ? _self.remoteSessionId : remoteSessionId // ignore: cast_nullable_to_non_nullable
+as String,cancellationAcknowledged: null == cancellationAcknowledged ? _self.cancellationAcknowledged : cancellationAcknowledged // ignore: cast_nullable_to_non_nullable
+as bool,
   ));
 }
 

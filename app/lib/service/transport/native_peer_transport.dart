@@ -185,6 +185,13 @@ PeerTransportFailure _nativeFailure(Object error) {
   final message = error.humanErrorMessage;
   final description = error.toString();
   return switch (error) {
+    RsHttpClientError_InvalidPrepareResponse() => PeerInvalidPrepareFailure(
+      message,
+      message, // the exact remote ID is typed capability data, not a log string
+      statusCode: error.status,
+      remoteSessionId: error.remoteSessionId,
+      cancellationAcknowledged: error.cancellationAcknowledged,
+    ),
     RsHttpClientError_StatusCode() => PeerStatusFailure(message, description, error.status),
     RsHttpClientError_Unreachable() => PeerUnreachableFailure(message, description, error.field0),
     RsHttpClientError_Reqwest() => PeerResponseFailure(message, description),

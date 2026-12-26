@@ -39,6 +39,22 @@ class PeerTransportFailure implements Exception {
   String toString() => description;
 }
 
+/// A parsed invalid prepare offer response. The adapter preserves the exact
+/// known remote ID and cancellation outcome; a caller never guesses an ID.
+class PeerInvalidPrepareFailure extends PeerTransportFailure {
+  final int statusCode;
+  final String remoteSessionId;
+  final bool cancellationAcknowledged;
+
+  const PeerInvalidPrepareFailure(
+    super.message,
+    super.description, {
+    required this.statusCode,
+    required this.remoteSessionId,
+    required this.cancellationAcknowledged,
+  });
+}
+
 class PeerStatusFailure extends PeerTransportFailure {
   final int statusCode;
 

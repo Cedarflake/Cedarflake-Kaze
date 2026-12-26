@@ -3376,6 +3376,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
         return RsHttpClientError_Other(
           dco_decode_String(raw[1]),
         );
+      case 6:
+        return RsHttpClientError_InvalidPrepareResponse(
+          status: dco_decode_u_16(raw[1]),
+          remoteSessionId: dco_decode_String(raw[2]),
+          cancellationAcknowledged: dco_decode_bool(raw[3]),
+        );
       default:
         throw Exception('unreachable');
     }
@@ -4844,6 +4850,15 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       case 5:
         var var_field0 = sse_decode_String(deserializer);
         return RsHttpClientError_Other(var_field0);
+      case 6:
+        var var_status = sse_decode_u_16(deserializer);
+        var var_remoteSessionId = sse_decode_String(deserializer);
+        var var_cancellationAcknowledged = sse_decode_bool(deserializer);
+        return RsHttpClientError_InvalidPrepareResponse(
+          status: var_status,
+          remoteSessionId: var_remoteSessionId,
+          cancellationAcknowledged: var_cancellationAcknowledged,
+        );
       default:
         throw UnimplementedError('');
     }
@@ -6308,6 +6323,15 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       case RsHttpClientError_Other(field0: final field0):
         sse_encode_i_32(5, serializer);
         sse_encode_String(field0, serializer);
+      case RsHttpClientError_InvalidPrepareResponse(
+        status: final status,
+        remoteSessionId: final remoteSessionId,
+        cancellationAcknowledged: final cancellationAcknowledged,
+      ):
+        sse_encode_i_32(6, serializer);
+        sse_encode_u_16(status, serializer);
+        sse_encode_String(remoteSessionId, serializer);
+        sse_encode_bool(cancellationAcknowledged, serializer);
     }
   }
 

@@ -159,6 +159,14 @@ sealed class RsHttpClientError with _$RsHttpClientError implements FrbException 
   const factory RsHttpClientError.other(
     String field0,
   ) = RsHttpClientError_Other;
+
+  /// Parsed invalid response with a usable exact peer session ID. The
+  /// independently bounded cancellation may not have been acknowledged.
+  const factory RsHttpClientError.invalidPrepareResponse({
+    required int status,
+    required String remoteSessionId,
+    required bool cancellationAcknowledged,
+  }) = RsHttpClientError_InvalidPrepareResponse;
 }
 
 @freezed

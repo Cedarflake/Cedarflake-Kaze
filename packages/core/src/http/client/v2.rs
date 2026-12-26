@@ -299,27 +299,24 @@ impl LsHttpClientV2 {
             // session. Retire only its usable exact ID on this same peer.
             // Never send an automatic HTTPS cancellation via an unpinned
             // discovery client. Once known, cleanup has its own finite bound.
-            let mut unconfirmed = false;
             if let Some(body) = result.response.as_ref() {
                 if !body.session_id.trim().is_empty() {
-                    unconfirmed = if protocol == ProtocolType::Http || self.peer_pinned {
+                    let acknowledged = if protocol == ProtocolType::Http || self.peer_pinned {
                         self.cancel(protocol, ip, port, &body.session_id)
                             .await
-                            .is_err()
+                            .is_ok()
                     } else {
-                        true
+                        false
                     };
+                    if !acknowledged {
+                        tracing::warn!("Could not retire invalid prepare-upload response");
+                    }
+                    return Err(ClientError::InvalidPrepareResponse {
+                        status: result.status_code,
+                        remote_session_id: body.session_id.clone(),
+                        cancellation_acknowledged: acknowledged,
+                    });
                 }
-            }
-            if unconfirmed {
-                tracing::warn!("Could not retire invalid prepare-upload response");
-                return Err(ClientError::StatusCode(StatusCodeError {
-                    status: result.status_code,
-                    message: Some(
-                        "Invalid prepare-upload response; receiver cancellation not acknowledged"
-                            .to_string(),
-                    ),
-                }));
             }
             return Err(invalid_prepare(result.status_code));
         }

@@ -9,6 +9,7 @@ import 'package:localsend_app/model/state/send/send_session_state.dart';
 import 'package:localsend_app/model/state/send/sending_file.dart';
 import 'package:localsend_app/model/state/settings_state.dart';
 import 'package:localsend_app/model/transfer_notifications.dart';
+import 'package:localsend_app/model/transport/peer_transport.dart';
 import 'package:localsend_app/provider/device_info_provider.dart';
 import 'package:localsend_app/provider/file_transfer_provider.dart';
 import 'package:localsend_app/provider/http_provider.dart';
@@ -170,6 +171,45 @@ class _RetirementHttpClient extends Fake implements RsHttpClient {
   }
 }
 
+class _InvalidPreparePeer extends Fake implements PinnedPeerTransport {
+  _InvalidPreparePeer(this.delegate, this.client, this.acknowledged);
+  final PinnedPeerTransport delegate;
+  final _RetirementHttpClient client;
+  final bool acknowledged;
+
+  @override
+  Future<PrepareResult> prepareUpload({required PrepareOffer offer, required String? pin, required TransferCancellation cancellation}) async {
+    final invalid = client.prepares == 0;
+    final result = await delegate.prepareUpload(offer: offer, pin: pin, cancellation: cancellation);
+    if (!invalid) return result;
+    final remoteId = result.response!.sessionId;
+    if (acknowledged) client.remoteBusy = null;
+    throw PeerInvalidPrepareFailure(
+      'Invalid prepare-upload response',
+      'synthetic exact invalid response',
+      statusCode: 200,
+      remoteSessionId: remoteId,
+      cancellationAcknowledged: acknowledged,
+    );
+  }
+
+  @override
+  Future<void> cancel(String remoteSessionId) => delegate.cancel(remoteSessionId);
+}
+
+class _InvalidPrepareTransport extends Fake implements PeerTransport {
+  _InvalidPrepareTransport(this.delegate, this.client, this.acknowledged);
+  final PeerTransport delegate;
+  final _RetirementHttpClient client;
+  final bool acknowledged;
+
+  @override
+  PinnedPeerTransport pinnedTo(Device target) => _InvalidPreparePeer(delegate.pinnedTo(target), client, acknowledged);
+
+  @override
+  TransferCancellation createCancellation() => delegate.createCancellation();
+}
+
 const _retireSource = CrossFile(
   name: 'fixture.bin',
   fileType: FileType.other,
@@ -182,7 +222,12 @@ const _retireSource = CrossFile(
   lastAccessed: null,
 );
 
-({RefenaContainer ref, _RetirementHttpClient client}) _retirementFixture({bool lateFirst = false, bool firstWorkerIncomplete = false}) {
+({RefenaContainer ref, _RetirementHttpClient client}) _retirementFixture({
+  bool lateFirst = false,
+  bool firstWorkerIncomplete = false,
+  bool invalidFirst = false,
+  bool invalidAcknowledged = false,
+}) {
   final client = _RetirementHttpClient(lateFirst: lateFirst);
   final persistence = MockPersistenceService();
   when(persistence.isSaveToHistory()).thenReturn(true);
@@ -194,7 +239,10 @@ const _retireSource = CrossFile(
       settingsProvider.overrideWithNotifier((_) => _TestSettingsService(persistence)),
       transferNotificationsProvider.overrideWithValue(notices),
       tvProvider.overrideWithValue(false),
-      httpProvider.overrideWithBuilder((_) => NativePeerTransport(_HttpClientCollection(client))),
+      httpProvider.overrideWithBuilder((_) {
+        final native = NativePeerTransport(_HttpClientCollection(client));
+        return invalidFirst ? _InvalidPrepareTransport(native, client, invalidAcknowledged) : native;
+      }),
       deviceFullInfoProvider.overrideWithBuilder((_) => _createDevice(fingerprint: 'self')),
       parentIsolateProvider.overrideWithReducer(
         notifier: (_) => IsolateController(initialState: ParentIsolateState.initial(_SyncState())),
@@ -204,7 +252,7 @@ const _retireSource = CrossFile(
           IsolateHttpUploadFilesAction: (state) {
             final task = ++queued;
             final fileId = client.lastOffer!.files.keys.single;
-            final events = task == 1 && !lateFirst
+            final events = task == 1 && !lateFirst && !invalidFirst
                 ? <HttpUploadEvent>[
                     if (!firstWorkerIncomplete) HttpUploadFileFailedEvent(fileId: fileId, error: 'Synthetic source cannot open before HTTP claim'),
                   ]
@@ -1052,6 +1100,62 @@ void main() {
       expect(ref.read(receiveHistoryProvider), history);
     });
   }
+  for (final lateFirst in [false, true]) {
+    test('known invalid prepare with failed native retirement blocks next peer prepare until exact cancel ACK (late=$lateFirst)', () async {
+      debugDefaultTargetPlatformOverride = TargetPlatform.windows;
+      addTearDown(() => debugDefaultTargetPlatformOverride = null);
+      final f = _retirementFixture(invalidFirst: true, lateFirst: lateFirst);
+      final sender = f.ref.notifier(sendProvider);
+      final target = _createDevice(fingerprint: 'peer');
+      final first = sender.startSession(target: target, files: [_retireSource], background: true);
+      await f.client.firstPrepare.future;
+      final localA = f.ref.read(sendProvider).keys.single;
+      if (lateFirst) {
+        sender.cancelSession(localA);
+      } else {
+        await first;
+        expect(f.ref.read(sendProvider)[localA]?.status, SessionStatus.finishedWithErrors);
+      }
+      final delivered = <String>[];
+      final next = sender.startSession(target: target, files: [_retireSource], background: true, onDelivered: delivered.add);
+      try {
+        if (lateFirst) {
+          await Future<void>.delayed(Duration.zero);
+          expect(f.client.prepares, 1);
+          f.client.firstResponse.complete();
+          await first;
+        }
+        await Future<void>.delayed(Duration.zero);
+        expect(f.client.canceled, ['remote-1']);
+        expect(f.client.prepares, 1);
+        expect(delivered, isEmpty);
+      } finally {
+        if (!f.client.firstResponse.isCompleted) f.client.firstResponse.complete();
+        if (!f.client.cancelGate.isCompleted) f.client.cancelGate.complete();
+        await first;
+        await next;
+      }
+      expect(f.client.prepares, 2);
+      expect(delivered, hasLength(1));
+      expect(f.client.canceled, ['remote-1']);
+    });
+  }
+
+  test('known invalid prepare whose native cancellation was acknowledged never sends duplicate retirement', () async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.windows;
+    addTearDown(() => debugDefaultTargetPlatformOverride = null);
+    final f = _retirementFixture(invalidFirst: true, invalidAcknowledged: true);
+    final sender = f.ref.notifier(sendProvider);
+    final target = _createDevice(fingerprint: 'peer');
+    await sender.startSession(target: target, files: [_retireSource], background: true);
+    expect(f.ref.read(sendProvider).values.single.status, SessionStatus.finishedWithErrors);
+    expect(f.client.canceled, isEmpty);
+    final delivered = <String>[];
+    await sender.startSession(target: target, files: [_retireSource], background: true, onDelivered: delivered.add);
+    expect(f.client.prepares, 2);
+    expect(delivered, hasLength(1));
+    expect(f.client.canceled, isEmpty);
+  });
   test('a foreground send can finish in place without clearing a replacement draft or incoming progress', () async {
     final client = _HttpClient();
     final ref = RefenaContainer(

@@ -305,6 +305,18 @@ class SendNotifier extends Notifier<Map<String, SendSessionState>> {
             // Every answered request is reported: a failure observed in the
             // meantime (e.g. while the PIN dialog was open) must be overwritten.
             _reportOutbound(target);
+          } on PeerInvalidPrepareFailure catch (e) {
+            // Native parsed this exact peer-issued ID before rejecting the
+            // invalid response. Its bounded cancellation may have failed.
+            // Register it even if the local prepare was already canceled,
+            // before this prepare lease is settled for the next batch.
+            if (!e.cancellationAcknowledged && e.remoteSessionId.trim().isNotEmpty) {
+              unawaited(_remoteRetirement.retire(localId: sessionId, peer: target, remoteId: e.remoteSessionId));
+            }
+            if (state[sessionId]?.status != SessionStatus.waiting) return;
+            _reportOutbound(target);
+            _commitTerminal(sessionId, SessionStatus.finishedWithErrors, unfinished: FileStatus.failed, errorMessage: peerErrorMessage(e));
+            return;
           } on PeerStatusFailure catch (e) {
             if (state[sessionId]?.status != SessionStatus.waiting) return;
             // Declined, busy, wrong PIN, ...: the peer answered, so it was reached.

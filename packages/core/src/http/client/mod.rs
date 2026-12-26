@@ -31,6 +31,16 @@ pub enum ClientError {
     #[error(transparent)]
     StatusCode(StatusCodeError),
 
+    /// A parsed but invalid acceptance with a usable exact peer session ID.
+    /// Preserve whether its independent cancellation was acknowledged.
+    #[error(
+        "Invalid prepare-upload response (HTTP {status}); cancellation acknowledged: {cancellation_acknowledged}"
+    )]
+    InvalidPrepareResponse {
+        status: u16,
+        remote_session_id: String,
+        cancellation_acknowledged: bool,
+    },
     #[error(transparent)]
     Reqwest(#[from] reqwest::Error),
 
