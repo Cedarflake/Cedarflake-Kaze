@@ -123,7 +123,7 @@ impl ReceiveSessionRuntime {
         sender_ip: PeerIp,
     ) -> Result<UploadClaim, ReceiveSessionError> {
         let attempt_id = Uuid::new_v4().to_string();
-        let (file, cancel, work) = {
+        let (file, cancel, work, attempt) = {
             let mut slot = self.slot.lock().await;
             let Some(SessionStateV2::Active(session)) = slot.as_mut() else {
                 return Err(
@@ -158,13 +158,14 @@ impl ReceiveSessionRuntime {
             let dto = file.dto.clone();
             session.idle_deadline = None;
             session.changed.notify_one();
-            (dto, session.cancel.clone(), work)
+            (dto, session.cancel.clone(), work, file.attempts)
         };
         let guard = UploadGuard::new(
             self.clone(),
             session_id.to_string(),
             file_id.to_string(),
             attempt_id.clone(),
+            attempt,
             work,
         );
         Ok(UploadClaim {
@@ -607,6 +608,7 @@ pub(super) struct UploadGuard {
     session_id: String,
     file_id: String,
     attempt_id: String,
+    attempt: u8,
     armed: bool,
 }
 
@@ -616,6 +618,7 @@ impl UploadGuard {
         session_id: String,
         file_id: String,
         attempt_id: String,
+        attempt: u8,
         work: tokio::sync::SemaphorePermit<'static>,
     ) -> Self {
         Self {
@@ -624,6 +627,7 @@ impl UploadGuard {
             session_id,
             file_id,
             attempt_id,
+            attempt,
             armed: true,
         }
     }
@@ -641,7 +645,13 @@ impl UploadGuard {
                 .map_err(|_| ReceiveSessionError::CoordinatorLost)?
         } else {
             let result = validated.result;
-            drop(validated.report());
+            // Keep the HTTP 422 response stable, but tell the local writer
+            // when it can retire the retry target before the batch ends.
+            if result == SaveResult::HashMismatch && self.attempt >= MAX_UPLOAD_ATTEMPTS {
+                validated.abort("Checksum mismatch: retry limit reached");
+            } else {
+                drop(validated.report());
+            }
             self.finish(result).await;
             if cancel.is_cancelled() {
                 return Err(ReceiveSessionError::UploadCancelled);
@@ -1058,7 +1068,7 @@ mod prepare_identity_tests {
         file: &str,
         attempt: &str,
     ) -> UploadGuard {
-        {
+        let number = {
             let mut slot = v2.slot.lock().await;
             let Some(SessionStateV2::Active(session)) = slot.as_mut() else {
                 panic!()
@@ -1069,12 +1079,14 @@ mod prepare_identity_tests {
             value.attempts += 1;
             session.idle_deadline = None;
             session.changed.notify_one();
-        }
+            value.attempts
+        };
         UploadGuard::new(
             v2,
             "session-a".into(),
             file.into(),
             attempt.into(),
+            number,
             RECEIVE_WORK.try_acquire().unwrap(),
         )
     }

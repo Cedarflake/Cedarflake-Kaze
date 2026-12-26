@@ -386,6 +386,23 @@ void main() {
     expect(end.interruptedFileIds, {'disconnect'});
     expect(directory.listSync(), hasLength(4));
 
+    // An exhausted token releases its staging area before the rest of the
+    // batch finishes. A healthy file must still be accepted on this session.
+    final (exhausted, tokens) = await prepare({
+      'bad': ('bad.txt', 3, abcSha256),
+      'good': ('good.txt', 3, abcSha256),
+    });
+    for (var attempt = 0; attempt < 3; attempt++) {
+      expect(await upload(exhausted, 'bad', tokens, 'xyz'), 422);
+    }
+    await received<HttpServerFileUploadResultEvent>(
+      (event) => event.sessionId == exhausted && event.error == 'Checksum mismatch: retry limit reached',
+    );
+    await until(() => stagedFiles().isEmpty, 'Exhausted token held a reservation until the end of the batch');
+    expect(await upload(exhausted, 'good', tokens, 'abc'), 200);
+    expect(File(p.join(directory.path, 'good.txt')).readAsStringSync(), 'abc');
+    expect(File(p.join(directory.path, 'bad.txt')).existsSync(), isFalse);
+
     // Force the real isolate down gallery publication on a host with no
     // gallery plugin; a SAF fallback is intentionally not a filesystem path.
     // The HTTP response must fail after the full verified write, not succeed

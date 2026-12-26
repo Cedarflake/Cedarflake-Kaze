@@ -382,8 +382,8 @@ class ReceiveSessionCoordinator {
           emitFailed(e, recoveredPath: target.recoverablePath);
         } else {
           emitFailed(e);
-          // Rust permits another attempt only after a checksum mismatch. Keep
-          // that target for a retry; other ungranted writes can be discarded.
+          // Only this exact recoverable mismatch leaves a pending token.
+          // Exhausted attempts must release their storage and work lease.
           if (error != 'Checksum mismatch') {
             await queue.discardIncomplete();
           }
