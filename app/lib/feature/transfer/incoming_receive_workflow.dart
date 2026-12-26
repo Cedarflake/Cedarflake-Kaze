@@ -114,6 +114,14 @@ class IncomingReceiveWorkflow {
   bool get _inWorkspace =>
       !_owner.webUpload && (checkPlatformIsDesktop() || (checkPlatform([TargetPlatform.android, TargetPlatform.iOS]) && !_deps.isTv()));
 
+  void _rejectPrepare(String sessionId) {
+    try {
+      _deps.serverTransport().decideUpload(sessionId, null);
+    } catch (error, stack) {
+      _logger.warning('Could not reject the receive request', error, stack);
+    }
+  }
+
   /// A sender requests to upload files.
   /// The Rust server already checked the PIN and enforces that only one
   /// session can be active at a time.
@@ -123,11 +131,7 @@ class IncomingReceiveWorkflow {
     // existing UI session or consume its one-shot destination.
     if (event.files.isEmpty || event.files.entries.any((entry) => entry.key.trim().isEmpty || entry.key != entry.value.id)) {
       _logger.warning('Rejecting prepare event with inconsistent file identity');
-      try {
-        _deps.serverTransport().decideUpload(event.sessionId, null);
-      } catch (e) {
-        _logger.warning('Could not reject invalid prepare event', e);
-      }
+      _rejectPrepare(event.sessionId);
       return;
     }
     final previous = _owner.receiveSession;
@@ -167,8 +171,8 @@ class IncomingReceiveWorkflow {
       if (!_isPending(sessionId, epoch)) return;
       _pendingPrepareId = null;
       _logger.warning('Cannot resolve the receive folder', error, stackTrace);
-      _deps.serverTransport().decideUpload(sessionId, null);
-      _presentation.showReceiveDestinationError();
+      _rejectPrepare(sessionId);
+      if (epoch == _prepareEpoch) _presentation.showReceiveDestinationError();
       return;
     }
     if (!_isPending(sessionId, epoch)) return;
@@ -510,13 +514,9 @@ class IncomingReceiveWorkflow {
       // exactly this request rather than leave its slot waiting or report
       // ordinary empty acceptance as a completed inline transfer.
       _logger.warning('Rejecting invalid receive selection');
-      try {
-        _deps.serverTransport().decideUpload(sessionId, null);
-      } catch (error, stackTrace) {
-        _logger.warning('Could not reject invalid receive selection', error, stackTrace);
-      } finally {
-        if (_isWaiting(sessionId, epoch)) closeSession(sessionId);
-      }
+      _rejectPrepare(sessionId);
+      if (!_isWaiting(sessionId, epoch)) return;
+      closeSession(sessionId);
       _presentation.showInvalidReceiveSelection();
       return;
     }
@@ -589,8 +589,9 @@ class IncomingReceiveWorkflow {
       return;
     }
 
-    _deps.serverTransport().decideUpload(sessionId, null);
-    closeSession(sessionId);
+    final epoch = _prepareEpoch;
+    _rejectPrepare(sessionId);
+    if (_isWaiting(sessionId, epoch)) closeSession(sessionId);
   }
 
   /// Updates the destination directory for the current session.

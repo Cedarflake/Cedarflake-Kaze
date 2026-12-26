@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:localsend_app/feature/transfer/session_commands.dart';
 import 'package:localsend_app/gen/strings.g.dart';
 import 'package:localsend_app/model/persistence/color_mode.dart';
 import 'package:localsend_app/model/state/server/receive_session_state.dart';
@@ -11,17 +12,22 @@ import 'package:localsend_app/model/state/settings_state.dart';
 import 'package:localsend_app/model/transport/worker_configuration.dart';
 import 'package:localsend_app/pages/receive_options_page.dart';
 import 'package:localsend_app/pages/receive_page.dart';
+import 'package:localsend_app/pages/verify_page.dart';
 import 'package:localsend_app/provider/network/server/server_provider.dart';
 import 'package:localsend_app/provider/persistence_provider.dart';
 import 'package:localsend_app/provider/selection/selected_receiving_files_provider.dart';
 import 'package:localsend_app/provider/settings_provider.dart';
 import 'package:localsend_app/provider/transport_provider.dart';
 import 'package:localsend_app/provider/tv_provider.dart';
+import 'package:localsend_app/util/ui/transfer_prompt_routes.dart';
 import 'package:localsend_app/widget/custom_checkbox.dart';
+import 'package:localsend_app/widget/dialogs/file_name_input_dialog.dart';
+import 'package:localsend_app/widget/dialogs/quick_actions_dialog.dart';
 import 'package:localsend_isolates/model/device.dart';
 import 'package:localsend_isolates/model/dto/file_dto.dart';
 import 'package:localsend_isolates/model/file_type.dart';
 import 'package:localsend_isolates/model/session_status.dart';
+import 'package:localsend_isolates/model/stored_security_context.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mockito/mockito.dart';
 import 'package:refena_flutter/addons.dart';
@@ -96,6 +102,26 @@ const _sender = Device(
   channels: [],
 );
 
+final _detailFixture = ServerState(
+  alias: 'A',
+  port: 53317,
+  https: false,
+  session: ReceiveSessionState(
+    sessionId: 'reused-id',
+    status: SessionStatus.waiting,
+    sender: _sender,
+    senderAlias: _sender.alias,
+    files: const {'file-id': ReceivingFile(file: _file, token: null, desiredName: null, path: null, savedToGallery: false, errorMessage: null)},
+    startTime: null,
+    endTime: null,
+    destinationDirectory: '/synthetic-a',
+    cacheDirectory: '/synthetic-cache',
+    saveToGallery: false,
+    createdDirectories: {},
+  ),
+  web: null,
+);
+
 void main() {
   late int accepted;
   late int declined;
@@ -145,14 +171,21 @@ void main() {
     String? message,
     String? terminalError,
     SessionStatus status = SessionStatus.waiting,
+    ViewProvider<ReceivePageVm>? provider,
   }) async {
     final persistence = MockPersistenceService();
     when(persistence.getFavorites()).thenReturn([]);
+    when(persistence.getDeviceNicknames()).thenReturn({});
+    when(persistence.getSecurityContext())
+        .thenReturn(const StoredSecurityContext(privateKey: '', publicKey: '', certificate: '', certificateHash: 'fixture'));
     await tester.pumpWidget(
       RefenaScope(
         overrides: [
           persistenceProvider.overrideWithValue(persistence),
           selectedReceivingFilesProvider.overrideWithNotifier((_) => _TestSelection({_file.id: _file.fileName})),
+          serverProvider.overrideWithNotifier((_) => _OptionsServer(_detailFixture)),
+          workerConfigurationProvider.overrideWithValue(_NoWorkerConfiguration()),
+          tvProvider.overrideWithValue(false),
         ],
         child: MaterialApp(
           home: Scaffold(
@@ -161,19 +194,20 @@ void main() {
                 onPressed: () => showReceiveRequest(
                   context,
                   desktop: desktop,
-                  ViewProvider(
-                    (_) => ReceivePageVm(
-                      status: status,
-                      sender: _sender,
-                      showSenderInfo: true,
-                      files: const [_file],
-                      message: message,
-                      terminalError: terminalError,
-                      onAccept: () => accepted++,
-                      onDecline: () => declined++,
-                      onClose: () => closed++,
-                    ),
-                  ),
+                  provider ??
+                      ViewProvider(
+                        (_) => ReceivePageVm(
+                          status: status,
+                          sender: _sender,
+                          showSenderInfo: true,
+                          files: const [_file],
+                          message: message,
+                          terminalError: terminalError,
+                          onAccept: () => accepted++,
+                          onDecline: () => declined++,
+                          onClose: () => closed++,
+                        ),
+                      ),
                 ),
                 child: const Text('open'),
               ),
@@ -194,11 +228,16 @@ void main() {
     final persistence = MockPersistenceService();
     when(persistence.getFavorites()).thenReturn([]);
     when(persistence.getDeviceNicknames()).thenReturn({});
+    when(persistence.getSecurityContext())
+        .thenReturn(const StoredSecurityContext(privateKey: '', publicKey: '', certificate: '', certificateHash: 'fixture'));
     final ref = RefenaContainer(
       overrides: [
         persistenceProvider.overrideWithValue(persistence),
         settingsProvider.overrideWithNotifier((_) => _TestSettingsService(persistence)),
         selectedReceivingFilesProvider.overrideWithNotifier((_) => _TestSelection({_file.id: _file.fileName})),
+        serverProvider.overrideWithNotifier((_) => _OptionsServer(_detailFixture)),
+        workerConfigurationProvider.overrideWithValue(_NoWorkerConfiguration()),
+        tvProvider.overrideWithValue(false),
       ],
     );
     addTearDown(ref.disposeContainer);
@@ -234,6 +273,442 @@ void main() {
     );
     await tester.pumpAndSettle();
     return navigator;
+  }
+
+  // Retain the actual button callback and change only the authority or the
+  // Navigator stack. Platform calls use synthetic method-channel fixtures.
+  for (final desktop in [true, false]) {
+    for (final terminal in [SessionStatus.canceledBySender, SessionStatus.finishedWithErrors]) {
+      testWidgets('modal dismissal reads authoritative terminal without repaint ($desktop, $terminal)', (tester) async {
+        var current = SessionStatus.waiting;
+        final vm = ReceivePageVm(
+          sessionId: 'same-id',
+          status: SessionStatus.waiting,
+          sender: _sender,
+          showSenderInfo: true,
+          files: const [_file],
+          message: null,
+          readCurrentStatus: () => current,
+          onAccept: () => accepted++,
+          onDecline: () {
+            if (current == SessionStatus.waiting) declined++;
+          },
+          onClose: () => closed++,
+        );
+        await openRequest(tester, desktop: desktop, provider: ViewProvider((_) => vm));
+        final navigator = Navigator.of(tester.element(find.byType(desktop ? Dialog : BottomSheet)));
+        current = terminal;
+        await navigator.maybePop();
+        await tester.pumpAndSettle();
+        expect(find.text('open'), findsOneWidget);
+        expect(find.byType(desktop ? Dialog : BottomSheet), findsNothing);
+        expect(closed, 1, reason: 'terminal A must be retired even when its waiting view did not rebuild');
+        expect(declined, 0);
+        expect(accepted, 0);
+      });
+    }
+    for (final action in ['copy', 'open', 'inline close', 'decline', 'terminal close']) {
+      for (final covered in [false, true]) {
+        testWidgets('modal $action stale same ID or covered route cannot act ($desktop, covered=$covered)', (tester) async {
+          var live = true;
+          var platformCalls = 0;
+          const launcher = MethodChannel('plugins.flutter.io/url_launcher');
+          tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(SystemChannels.platform, (call) async {
+            if (call.method == 'Clipboard.setData') platformCalls++;
+            return null;
+          });
+          tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(launcher, (call) async {
+            platformCalls++;
+            return true;
+          });
+          addTearDown(() {
+            tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(SystemChannels.platform, null);
+            tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(launcher, null);
+          });
+          final vm = ReceivePageVm(
+            sessionId: 'reused-id',
+            status: action == 'terminal close' ? SessionStatus.canceledBySender : SessionStatus.waiting,
+            sender: _sender,
+            showSenderInfo: true,
+            files: const [_file],
+            message: ['copy', 'open', 'inline close'].contains(action) ? 'https://example.org/fixture' : null,
+            isCurrentRequest: () => live,
+            onAccept: () {
+              if (live) accepted++;
+            },
+            onDecline: () {
+              if (live) declined++;
+            },
+            onClose: () {
+              if (live) closed++;
+            },
+          );
+          await openRequest(tester, desktop: desktop, provider: ViewProvider((_) => vm));
+          final modal = find.byType(desktop ? Dialog : BottomSheet);
+          final route = ModalRoute.of(tester.element(modal))!;
+          final navigator = route.navigator!;
+          final callback = switch (action) {
+            'copy' => tester.widget<FilledButton>(find.widgetWithText(FilledButton, t.general.copy)).onPressed!,
+            'open' => tester.widget<FilledButton>(find.widgetWithText(FilledButton, t.general.open)).onPressed!,
+            'inline close' => tester.widget<TextButton>(find.widgetWithText(TextButton, t.general.close)).onPressed!,
+            'decline' when desktop => tester.widget<TextButton>(find.widgetWithText(TextButton, t.general.decline)).onPressed!,
+            'decline' => tester.widget<FilledButton>(find.widgetWithText(FilledButton, t.general.decline)).onPressed!,
+            _ => tester.widget<FilledButton>(find.widgetWithText(FilledButton, t.general.close)).onPressed!,
+          };
+          final b = MaterialPageRoute<void>(builder: (_) => const Scaffold(body: Text('modal cover B')));
+          if (covered) {
+            unawaited(navigator.push(b));
+            await tester.pumpAndSettle();
+          } else {
+            live = false;
+          }
+          callback();
+          await tester.pumpAndSettle();
+          expect(covered ? b.isCurrent : route.isCurrent, isTrue);
+          expect(route.isActive, isTrue);
+          expect(platformCalls, 0);
+          expect(accepted, 0);
+          expect(declined, 0);
+          expect(closed, 0);
+        });
+      }
+    }
+    for (final openLink in [false, true]) {
+      testWidgets('modal async platform action completion must not accept or notify covered B ($desktop, open=$openLink)', (tester) async {
+        final result = Completer<Object?>();
+        var operations = 0;
+        const raw = '  https://example.org/fixture  ';
+        const launcher = MethodChannel('plugins.flutter.io/url_launcher');
+        tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(SystemChannels.platform, (call) {
+          if (call.method == 'Clipboard.setData') {
+            expect(call.arguments['text'], raw);
+            operations++;
+            return result.future;
+          }
+          return Future<Object?>.value();
+        });
+        tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(launcher, (call) {
+          expect(call.arguments['url'], raw.trim());
+          operations++;
+          return result.future;
+        });
+        addTearDown(() {
+          tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(SystemChannels.platform, null);
+          tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(launcher, null);
+        });
+        await openRequest(tester, desktop: desktop, message: raw);
+        final navigator = Navigator.of(tester.element(find.byType(desktop ? Dialog : BottomSheet)));
+        final action = tester.widget<FilledButton>(find.widgetWithText(FilledButton, openLink ? t.general.open : t.general.copy)).onPressed!;
+        action();
+        action();
+        await tester.pump();
+        expect(operations, 1);
+        expect(accepted, 0);
+        final b = MaterialPageRoute<void>(builder: (_) => const Scaffold(body: Text('modal async B')));
+        unawaited(navigator.push(b));
+        await tester.pumpAndSettle();
+        result.complete(openLink ? false : null);
+        await tester.pumpAndSettle();
+        expect(b.isCurrent, isTrue);
+        expect(accepted, 0);
+        expect(find.byType(SnackBar), findsNothing);
+        expect(declined, 0);
+        expect(closed, 0);
+      });
+    }
+  }
+
+  for (final desktop in [true, false]) {
+    for (final action in ['copy', 'open', 'inline close', 'decline', 'selection']) {
+      testWidgets('modal stale waiting $action cannot act before the same-generation cancellation paints ($desktop)', (tester) async {
+        var current = SessionStatus.waiting;
+        var calls = 0;
+        const launcher = MethodChannel('plugins.flutter.io/url_launcher');
+        tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(SystemChannels.platform, (call) async {
+          if (call.method == 'Clipboard.setData') calls++;
+          return null;
+        });
+        tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(launcher, (_) async {
+          calls++;
+          return true;
+        });
+        addTearDown(() {
+          tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(SystemChannels.platform, null);
+          tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(launcher, null);
+        });
+        final vm = ReceivePageVm(
+          sessionId: 'same-id',
+          status: SessionStatus.waiting,
+          sender: _sender,
+          showSenderInfo: true,
+          files: const [_file],
+          message: ['copy', 'open', 'inline close'].contains(action) ? 'https://example.org/fixture' : null,
+          readCurrentStatus: () => current,
+          onAccept: () => accepted++,
+          onDecline: () => declined++,
+          onClose: () => closed++,
+        );
+        await openRequest(tester, desktop: desktop, provider: ViewProvider((_) => vm));
+        final modal = find.byType(desktop ? Dialog : BottomSheet);
+        final route = ModalRoute.of(tester.element(modal))!;
+        final selection = tester.element(modal).ref.read(selectedReceivingFilesProvider);
+        final callback = switch (action) {
+          'copy' => tester.widget<FilledButton>(find.widgetWithText(FilledButton, t.general.copy)).onPressed!,
+          'open' => tester.widget<FilledButton>(find.widgetWithText(FilledButton, t.general.open)).onPressed!,
+          'inline close' => tester.widget<TextButton>(find.widgetWithText(TextButton, t.general.close)).onPressed!,
+          'decline' when desktop => tester.widget<TextButton>(find.widgetWithText(TextButton, t.general.decline)).onPressed!,
+          'decline' => tester.widget<FilledButton>(find.widgetWithText(FilledButton, t.general.decline)).onPressed!,
+          _ => () => tester.widget<CheckboxListTile>(find.byType(CheckboxListTile)).onChanged!(false),
+        };
+        current = SessionStatus.canceledBySender;
+        callback();
+        await tester.pumpAndSettle();
+        expect(route.isCurrent, isTrue);
+        expect(tester.element(modal).ref.read(selectedReceivingFilesProvider), selection);
+        expect(calls, 0);
+        expect(accepted, 0);
+        expect(declined, 0);
+        expect(closed, 0);
+        await route.navigator!.maybePop();
+        await tester.pumpAndSettle();
+        expect(closed, 1);
+        expect(declined, 0);
+      });
+    }
+
+    for (final action in ['inline close', 'decline', 'terminal close']) {
+      testWidgets('modal authorized $action may synchronously cover A and only A retires ($desktop)', (tester) async {
+        late NavigatorState navigator;
+        final b = MaterialPageRoute<void>(builder: (_) => const Scaffold(body: Text('synchronous B')));
+        void submit() {
+          unawaited(navigator.push(b));
+        }
+
+        final vm = ReceivePageVm(
+          sessionId: 'A',
+          status: action == 'terminal close' ? SessionStatus.canceledBySender : SessionStatus.waiting,
+          sender: _sender,
+          showSenderInfo: true,
+          files: const [_file],
+          message: action == 'inline close' ? 'fixture' : null,
+          onAccept: () {
+            accepted++;
+            submit();
+          },
+          onDecline: () {
+            declined++;
+            submit();
+          },
+          onClose: () {
+            closed++;
+            submit();
+          },
+        );
+        await openRequest(tester, desktop: desktop, provider: ViewProvider((_) => vm));
+        final route = ModalRoute.of(tester.element(find.byType(desktop ? Dialog : BottomSheet)))!;
+        navigator = route.navigator!;
+        final label = action == 'decline' ? t.general.decline : t.general.close;
+        await tester.tap(find.text(label));
+        await tester.pumpAndSettle();
+        expect(b.isCurrent, isTrue);
+        expect(route.isActive, isFalse);
+        expect(accepted, action == 'inline close' ? 1 : 0);
+        expect(declined, action == 'decline' ? 1 : 0);
+        expect(closed, action == 'terminal close' ? 1 : 0);
+        navigator.pop();
+        await tester.pumpAndSettle();
+        expect(find.text('open'), findsOneWidget);
+        expect(find.byType(desktop ? Dialog : BottomSheet), findsNothing);
+      });
+    }
+
+    testWidgets('modal late platform completion after dismissal cannot consult retired authority or accept ($desktop)', (tester) async {
+      final operation = Completer<Object?>();
+      var retired = false;
+      var readsAfterRetirement = 0;
+      var started = false;
+      tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(SystemChannels.platform, (call) {
+        if (call.method == 'Clipboard.setData') {
+          started = true;
+          return operation.future;
+        }
+        return Future<Object?>.value();
+      });
+      addTearDown(() => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(SystemChannels.platform, null));
+      final vm = ReceivePageVm(
+        sessionId: 'A',
+        status: SessionStatus.waiting,
+        sender: _sender,
+        showSenderInfo: true,
+        files: const [_file],
+        message: 'fixture',
+        isCurrentRequest: () {
+          if (retired) readsAfterRetirement++;
+          return !retired;
+        },
+        onAccept: () => accepted++,
+        onDecline: () => declined++,
+        onClose: () => closed++,
+      );
+      await openRequest(tester, desktop: desktop, provider: ViewProvider((_) => vm));
+      final navigator = Navigator.of(tester.element(find.byType(desktop ? Dialog : BottomSheet)));
+      await tester.tap(find.text(t.general.copy));
+      await tester.pump();
+      expect(started, isTrue);
+      await navigator.maybePop();
+      await tester.pumpAndSettle();
+      expect(declined, 1);
+      retired = true;
+      final b = MaterialPageRoute<void>(builder: (_) => const Scaffold(body: Text('later B')));
+      unawaited(navigator.push(b));
+      await tester.pumpAndSettle();
+      operation.complete(null);
+      await tester.pumpAndSettle();
+      expect(b.isCurrent, isTrue);
+      expect(readsAfterRetirement, 0);
+      expect(accepted, 0);
+      expect(declined, 1);
+      expect(closed, 0);
+      expect(find.byType(SnackBar), findsNothing);
+    });
+  }
+
+  for (final host in ['standalone', 'desktop', 'phone']) {
+    testWidgets('retiring a prompt under a new receive removes only the old route ($host)', (tester) async {
+      final active = StateProvider<bool>((_) => true);
+      final provider = ViewProvider((ref) {
+        final live = ref.watch(active);
+        return ReceivePageVm(
+          sessionId: 'reused-id',
+          status: live ? SessionStatus.canceledBySender : null,
+          sender: _sender,
+          showSenderInfo: true,
+          files: const [_file],
+          message: null,
+          isCurrentRequest: () => ref.read(active),
+          onAccept: () => accepted++,
+          onDecline: () => declined++,
+          onClose: () => closed++,
+        );
+      });
+      if (host == 'standalone') {
+        await mountOwnedReceiveRoute(tester, null, provider: provider);
+      } else {
+        await openRequest(tester, desktop: host == 'desktop', provider: provider);
+      }
+      final prompt = tester.element(
+        find.byType(switch (host) {
+          'standalone' => ReceivePage,
+          'desktop' => Dialog,
+          _ => BottomSheet,
+        }),
+      );
+      final route = ModalRoute.of(prompt)!;
+      final navigator = route.navigator!;
+      prompt.ref.notifier(active).setState((_) => false);
+      final b = MaterialPageRoute<void>(builder: (_) => const Scaffold(body: Text('same-ID B')));
+      unawaited(navigator.push(b));
+      await tester.pumpAndSettle();
+      expect(b.isCurrent, isTrue);
+      expect(route.isActive, isFalse);
+      navigator.pop();
+      await tester.pumpAndSettle();
+      expect(find.text(host == 'standalone' ? 'retained anchor' : 'open'), findsOneWidget);
+      final scope = navigator.context.ref.container;
+      expect(scope.exists(provider), isFalse);
+      if (host == 'standalone') {
+        // The presenter reads the prompt before pushing it. It can already be stale at first build.
+        scope.read(provider);
+        unawaited(navigator.push<void>(MaterialPageRoute(builder: (_) => ReceivePage(provider))));
+        await tester.pumpAndSettle();
+        expect(scope.exists(provider), isFalse);
+        expect(find.text('retained anchor'), findsOneWidget);
+      }
+      expect([accepted, declined, closed], [0, 0, 0]);
+    });
+
+    for (final detail in ['verify', 'inline verify', 'options']) {
+      for (final invalidation in ['covered', 'retired', 'cancel-before-frame', 'valid']) {
+        testWidgets('$host stale $detail action cannot open a route ($invalidation)', (tester) async {
+          var live = true;
+          var current = SessionStatus.waiting;
+          final vm = ReceivePageVm(
+            sessionId: 'reused-id',
+            status: SessionStatus.waiting,
+            sender: _sender,
+            showSenderInfo: true,
+            files: const [_file],
+            message: detail == 'inline verify' ? 'fixture' : null,
+            isCurrentRequest: () => live,
+            readCurrentStatus: () => current,
+            onAccept: () => accepted++,
+            onDecline: () => declined++,
+            onClose: () => closed++,
+          );
+          late NavigatorState navigator;
+          late ModalRoute<dynamic> route;
+          late VoidCallback action;
+          if (host == 'standalone') {
+            navigator = await mountOwnedReceiveRoute(tester, vm);
+            route = ModalRoute.of(tester.element(find.byType(ReceivePage)))!;
+            final label = detail == 'options' ? t.receiveOptionsPage.title : t.verifyPage.title;
+            final type = detail == 'inline verify' ? ElevatedButton : TextButton;
+            final button = tester.widget<ButtonStyleButton>(find.widgetWithText(type, label));
+            action = button.onPressed!;
+          } else {
+            final desktop = host == 'desktop';
+            await openRequest(tester, desktop: desktop, provider: ViewProvider((_) => vm));
+            route = ModalRoute.of(tester.element(find.byType(desktop ? Dialog : BottomSheet)))!;
+            navigator = route.navigator!;
+            action = tester
+                .widget<IconButton>(
+                  find.byWidgetPredicate(
+                    (widget) => widget is IconButton && widget.tooltip == (detail == 'options' ? t.receiveOptionsPage.title : t.verifyPage.title),
+                  ),
+                )
+                .onPressed!;
+          }
+          final b = MaterialPageRoute<void>(builder: (_) => const Scaffold(body: Text('details cover B')));
+          if (invalidation == 'covered') {
+            unawaited(navigator.push(b));
+            await tester.pumpAndSettle();
+          } else if (invalidation == 'retired') {
+            live = false;
+          } else if (invalidation == 'cancel-before-frame') {
+            current = SessionStatus.canceledBySender;
+          }
+          action();
+          await tester.pumpAndSettle();
+          if (invalidation == 'valid') {
+            expect(detail == 'options' ? find.byType(ReceiveOptionsPage) : find.byType(VerifyPage), findsOneWidget);
+            expect(route.isActive, isTrue);
+            final routes = navigator.context.ref.read(transferPromptRoutesProvider);
+            if (detail == 'options' && host != 'standalone') {
+              final edit = host == 'desktop' ? find.byTooltip(t.dialogs.quickActions.title) : find.byIcon(Icons.edit).last;
+              await tester.ensureVisible(edit);
+              await tester.tap(edit);
+              await tester.pumpAndSettle();
+              expect(find.byType(host == 'desktop' ? QuickActionsDialog : FileNameInputDialog), findsOneWidget);
+            }
+            unawaited(navigator.push(b));
+            await tester.pumpAndSettle();
+            routes.retire((direction: ProgressDirection.incoming, sessionId: 'reused-id'), TransferPromptRole.receiveOptions);
+            await tester.pumpAndSettle();
+            expect(b.isCurrent, isTrue);
+            navigator.pop();
+            await tester.pumpAndSettle();
+            expect(find.byType(QuickActionsDialog), findsNothing);
+            expect(find.byType(FileNameInputDialog), findsNothing);
+          }
+          expect(invalidation == 'covered' ? b.isCurrent : route.isCurrent, isTrue);
+          expect(find.byType(VerifyPage), findsNothing);
+          expect(find.byType(ReceiveOptionsPage), findsNothing);
+          expect(accepted, 0);
+          expect(declined, 0);
+          expect(closed, 0);
+        });
+      }
+    }
   }
 
   for (final action in ['inline close', 'copy', 'open', 'decline', 'canceled close']) {

@@ -26,7 +26,8 @@ class ReceivePageVm {
   final List<FileDto> files;
   final String? message;
   final String? terminalError;
-  final bool isLink;
+  final Uri? link;
+  bool get isLink => link != null;
   final bool Function() _isCurrentRequest;
   final SessionStatus? Function() _readCurrentStatus;
   final bool Function(Map<String, String>, void Function()) _acceptLiveSelection;
@@ -60,7 +61,14 @@ class ReceivePageVm {
              onAccept();
              return true;
            }),
-       isLink = message != null && !message.trim().contains(RegExp(r'\s')) && (Uri.tryParse(message.trim())?.isAbsolute ?? false);
+       link = _messageLink(message);
+
+  static Uri? _messageLink(String? message) {
+    final text = message?.trim();
+    if (text == null || text.contains(RegExp(r'\s'))) return null;
+    final uri = Uri.tryParse(text);
+    return uri != null && uri.isAbsolute ? uri : null;
+  }
 
   bool get isCurrentRequest => _isCurrentRequest();
 

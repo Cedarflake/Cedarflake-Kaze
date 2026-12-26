@@ -29,12 +29,43 @@ import 'package:localsend_isolates/util/file_size_helper.dart';
 import 'package:material_symbols_icons/symbols.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:refena_flutter/refena_flutter.dart';
-import 'package:routerino/routerino.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 export 'package:localsend_app/feature/transfer/receive_prompt.dart';
 
 part 'receive_request.dart';
+
+/// A captured presentation callback may act only on its own still-current
+/// route and exact live request state. In particular, being mounted alone
+/// does not authorize an old callback through a covering route.
+bool _ownsReceiveRoute(
+  BuildContext context,
+  ModalRoute<dynamic> route,
+  ReceivePageVm vm,
+  ReceivePageVm Function() readCurrent, {
+  required bool resolved,
+}) {
+  if (!context.mounted || resolved || !route.isCurrent || !identical(ModalRoute.of(context), route) || !vm.isCurrentRequest) return false;
+  final current = readCurrent();
+  return current.isCurrentRequest &&
+      current.sessionId == vm.sessionId &&
+      vm.status != null &&
+      vm.currentStatus == vm.status &&
+      current.currentStatus == vm.status &&
+      current.status == vm.status &&
+      current.message == vm.message;
+}
+
+/// Call only after capturing this exact route while it was authorized.
+/// A synchronous decision callback can cover it; never pop the new top route.
+void _dismissReceiveRoute(ModalRoute<dynamic> route, NavigatorState? navigator) {
+  if (navigator == null || !identical(route.navigator, navigator) || !route.isActive || route.isFirst) return;
+  if (route.isCurrent) {
+    navigator.pop();
+  } else {
+    navigator.removeRoute(route);
+  }
+}
 
 class ReceivePage extends StatefulWidget {
   final ViewProvider<ReceivePageVm> vm;
@@ -49,18 +80,8 @@ class _ReceivePageState extends State<ReceivePage> with Refena {
   bool _resolved = false;
   bool _messageActionPending = false;
 
-  bool _ownsRoute(ReceivePageVm vm, ModalRoute<dynamic> route) {
-    if (!mounted || _resolved || !route.isCurrent || !identical(ModalRoute.of(context), route) || !vm.isCurrentRequest) return false;
-    final current = ref.read(widget.vm);
-    // A canceled request can still be the same generation on this route.
-    // Do not execute a previously captured waiting-state action or preview.
-    return current.isCurrentRequest &&
-        current.sessionId == vm.sessionId &&
-        vm.currentStatus == vm.status &&
-        current.currentStatus == vm.status &&
-        current.status == vm.status &&
-        current.message == vm.message;
-  }
+  bool _ownsRoute(ReceivePageVm vm, ModalRoute<dynamic> route) =>
+      mounted && _ownsReceiveRoute(context, route, vm, () => ref.read(widget.vm), resolved: _resolved);
 
   ModalRoute<dynamic>? _currentRoute(ReceivePageVm vm) {
     if (!mounted) return null;
@@ -69,15 +90,18 @@ class _ReceivePageState extends State<ReceivePage> with Refena {
   }
 
   void _dismissOwnedRoute(ModalRoute<dynamic> route, NavigatorState? navigator) {
-    // This route was verified current before the decision. A synchronous
-    // decision callback may replace or cover it; retire only this exact
-    // route, never whichever route is now at the top.
-    if (!mounted || navigator == null || !identical(route.navigator, navigator) || !route.isActive || route.isFirst) return;
-    if (route.isCurrent) {
-      navigator.pop();
-    } else {
-      navigator.removeRoute(route);
-    }
+    if (mounted) _dismissReceiveRoute(route, navigator);
+  }
+
+  Future<void> _showVerification(ReceivePageVm vm) async {
+    if (_currentRoute(vm) == null) return;
+    final fingerprint = CombinedFingerprint.load(context, vm.sender.fingerprint);
+    await pushReceiveDetail(context, vm.sessionId, () => VerifyPage(fingerprint: fingerprint));
+  }
+
+  Future<void> _showReceiveOptions(ReceivePageVm vm) async {
+    if (_currentRoute(vm) == null || vm.status != SessionStatus.waiting) return;
+    await pushReceiveDetail(context, vm.sessionId, () => ReceiveOptionsPage(vm));
   }
 
   void _accept(ReceivePageVm vm) {
@@ -103,8 +127,11 @@ class _ReceivePageState extends State<ReceivePage> with Refena {
     if (route == null || vm.status != SessionStatus.waiting) return;
     final navigator = route.navigator;
     _resolved = true;
-    vm.onDecline();
-    _dismissOwnedRoute(route, navigator);
+    try {
+      vm.onDecline();
+    } finally {
+      _dismissOwnedRoute(route, navigator);
+    }
   }
 
   void _closeTerminal(ReceivePageVm vm) {
@@ -112,8 +139,11 @@ class _ReceivePageState extends State<ReceivePage> with Refena {
     if (route == null || (vm.status != SessionStatus.canceledBySender && vm.status != SessionStatus.finishedWithErrors)) return;
     final navigator = route.navigator;
     _resolved = true;
-    vm.onClose();
-    _dismissOwnedRoute(route, navigator);
+    try {
+      vm.onClose();
+    } finally {
+      _dismissOwnedRoute(route, navigator);
+    }
   }
 
   void _onPopped(ReceivePageVm vm, bool didPop) {
@@ -140,7 +170,7 @@ class _ReceivePageState extends State<ReceivePage> with Refena {
     var succeeded = false;
     try {
       if (openLink) {
-        succeeded = await launchUrl(Uri.parse(message), mode: LaunchMode.externalApplication);
+        succeeded = vm.link != null && await launchUrl(vm.link!, mode: LaunchMode.externalApplication);
       } else {
         await Clipboard.setData(ClipboardData(text: message));
         succeeded = true;
@@ -164,31 +194,23 @@ class _ReceivePageState extends State<ReceivePage> with Refena {
 
   @override
   Widget build(BuildContext context) {
-    final vm = context.watch(
-      widget.vm,
+    context.watch(
+      widget.vm.select((vm) => vm.status),
       listener: (prev, next) {
-        if (prev.status != next.status) {
-          // ignore: discarded_futures
-          TaskbarHelper.visualizeStatus(next.status);
-        }
+        if (prev.status != next.status) unawaited(TaskbarHelper.visualizeStatus(next.status));
       },
     );
-
-    if (vm.status == null && vm.message == null) {
-      return const Scaffold(
-        body: SizedBox(),
-      );
-    }
-
-    final nickname = ref.watch(deviceNicknamesProvider.select((names) => names[vm.sender.fingerprint]));
-
     return ViewModelBuilder(
-      provider: (ref) => widget.vm,
-      dispose: (ref) {
-        ref.dispose(widget.vm);
-        unawaited(TaskbarHelper.clearProgressBar());
-      },
+      provider: (_) => widget.vm,
+      dispose: (_) => unawaited(TaskbarHelper.clearProgressBar()),
       builder: (context, vm) {
+        // Mount the provider owner even if a newer request arrived before this frame.
+        if (!_resolved && vm.sessionId != null && (!vm.isCurrentRequest || vm.status == null)) {
+          _resolved = true;
+          retireReceivePrompt(context, vm.sessionId!);
+        }
+        if (vm.status == null && vm.message == null) return const Scaffold(body: SizedBox());
+        final nickname = context.watch(deviceNicknamesProvider.select((names) => names[vm.sender.fingerprint]));
         return PopScope(
           onPopInvokedWithResult: (didPop, result) => _onPopped(vm, didPop),
           canPop: true,
@@ -264,13 +286,7 @@ class _ReceivePageState extends State<ReceivePage> with Refena {
                                               mainAxisAlignment: MainAxisAlignment.center,
                                               children: [
                                                 TextButton.icon(
-                                                  onPressed: !vm.sender.https
-                                                      ? null
-                                                      : () async => await context.push(
-                                                          () => VerifyPage(
-                                                            fingerprint: CombinedFingerprint.load(context, vm.sender.fingerprint),
-                                                          ),
-                                                        ),
+                                                  onPressed: !vm.sender.https ? null : () => _showVerification(vm),
                                                   style: TextButton.styleFrom(
                                                     foregroundColor: Theme.of(context).colorScheme.onSurface,
                                                   ),
@@ -281,9 +297,7 @@ class _ReceivePageState extends State<ReceivePage> with Refena {
                                                   style: TextButton.styleFrom(
                                                     foregroundColor: Theme.of(context).colorScheme.onSurface,
                                                   ),
-                                                  onPressed: () async {
-                                                    await pushReceiveOptions(context, vm.sessionId, () => ReceiveOptionsPage(vm));
-                                                  },
+                                                  onPressed: vm.status == SessionStatus.waiting ? () => _showReceiveOptions(vm) : null,
                                                   icon: const Icon(Symbols.settings_rounded),
                                                   label: Text(t.receiveOptionsPage.title),
                                                 ),
@@ -318,11 +332,7 @@ class _ReceivePageState extends State<ReceivePage> with Refena {
                                                 children: [
                                                   if (vm.showSenderInfo)
                                                     ElevatedButton.icon(
-                                                      onPressed: () async => await context.push(
-                                                        () => VerifyPage(
-                                                          fingerprint: CombinedFingerprint.load(context, vm.sender.fingerprint),
-                                                        ),
-                                                      ),
+                                                      onPressed: () => _showVerification(vm),
                                                       icon: Icon(Symbols.verified_user_rounded),
                                                       label: Text(t.verifyPage.title),
                                                     ),

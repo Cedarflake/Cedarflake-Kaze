@@ -3,7 +3,6 @@ import 'package:localsend_app/gen/strings.g.dart';
 import 'package:localsend_app/util/native/filename_policy.dart';
 import 'package:localsend_isolates/util/file_path_helper.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:routerino/routerino.dart';
 
 class FileNameInputDialog extends StatefulWidget {
   final String originalName;
@@ -29,7 +28,7 @@ class _FileNameInputDialogState extends State<FileNameInputDialog> {
   }
 
   bool _validate(String input) {
-    if (_textController.text.isEmpty) {
+    if (input.isEmpty) {
       setState(() {
         _errorMessage = t.sanitization.empty;
       });
@@ -52,11 +51,17 @@ class _FileNameInputDialogState extends State<FileNameInputDialog> {
     return true;
   }
 
+  @override
+  void dispose() {
+    _textController.dispose();
+    super.dispose();
+  }
+
   void _submit() {
-    if (mounted) {
+    if (mounted && ModalRoute.isCurrentOf(context) == true) {
       String input = _textController.text.trim();
 
-      if (!_validate(_textController.text)) {
+      if (!_validate(input)) {
         return;
       }
 
@@ -64,7 +69,7 @@ class _FileNameInputDialogState extends State<FileNameInputDialog> {
         // user forgot extension, we fix it
         input = input.withExtension(widget.originalName.extension);
       }
-      context.pop(input);
+      Navigator.of(context).pop(input);
     }
   }
 
@@ -98,7 +103,9 @@ class _FileNameInputDialogState extends State<FileNameInputDialog> {
       ),
       actions: [
         TextButton(
-          onPressed: () => context.pop(),
+          onPressed: () {
+            if (mounted && ModalRoute.isCurrentOf(context) == true) Navigator.of(context).pop();
+          },
           child: Text(t.general.cancel),
         ),
         ElevatedButton(

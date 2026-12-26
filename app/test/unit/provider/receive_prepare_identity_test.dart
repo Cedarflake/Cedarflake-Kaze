@@ -51,6 +51,13 @@ class _PrepareDecisions extends Fake implements ServerTransport {
 }
 
 class _ClosedServerTransport extends Fake implements ServerTransport {
+  final declined = <String>[];
+  @override
+  void decideUpload(String sessionId, HttpServerReceiveConfig? config) {
+    if (config == null) declined.add(sessionId);
+    throw StateError('synthetic closed connector');
+  }
+
   final canceled = <String>[];
   @override
   void cancelReceive(String sessionId) {
@@ -843,53 +850,58 @@ void main() {
       }
     });
   }
-  test('headless receive effects explicitly decline the exact request when presentation cannot mount', () async {
-    debugDefaultTargetPlatformOverride = TargetPlatform.android;
-    final persistence = MockPersistenceService();
-    when(persistence.getFavorites()).thenReturn([]);
-    when(persistence.getDeviceNicknames()).thenReturn({});
-    final observer = _DecisionObserver();
-    final presentation = _UnavailablePresentation();
-    final ref = RefenaContainer(
-      observers: [observer],
-      overrides: [
-        transferPresentationProvider.overrideWithValue(presentation),
-        persistenceProvider.overrideWithValue(persistence),
-        settingsProvider.overrideWithNotifier((_) => _TestSettings(persistence, autoAccept: false)),
-        tvProvider.overrideWithValue(false),
-        parentIsolateProvider.overrideWithReducer(
-          notifier: (_) => IsolateController(initialState: ParentIsolateState.initial(_Sync())),
-          reducer: {IsolateHttpServerPrepareUploadDecisionAction: null},
-        ),
-      ],
-    );
-    addTearDown(ref.disposeContainer);
-    ServerState? state = const ServerState(alias: 'receiver', port: 53317, https: false, session: null, web: null);
-    var failDirectory = false;
-    final receiver = bindIncomingReceiveWorkflow(
-      ref,
-      owner: ServerSessionStateOwner(readState: () => state, writeState: (next) => state = next),
-      resolveCacheDirectory: () async => '/cache',
-      resolveDestinationDirectory: () async {
-        if (failDirectory) throw const FileSystemException('unavailable');
-        return '/destination';
-      },
-    );
-    await receiver.onPrepareUpload(request('a'));
-    expect(presentation.prompts, hasLength(1));
-    expect(observer.decisions.single.sessionId, 'a');
-    expect(observer.decisions.single.config, isNull);
-    expect(state?.session, isNull);
-    expect(ref.read(fileTransferProvider).getData(), isEmpty);
+  for (final disconnected in [false, true]) {
+    test('headless receive declines only its request and releases it (disconnected=$disconnected)', () async {
+      debugDefaultTargetPlatformOverride = TargetPlatform.android;
+      final persistence = MockPersistenceService();
+      when(persistence.getFavorites()).thenReturn([]);
+      when(persistence.getDeviceNicknames()).thenReturn({});
+      final observer = _DecisionObserver();
+      final presentation = _UnavailablePresentation();
+      final closed = _ClosedServerTransport();
+      final ref = RefenaContainer(
+        observers: [observer],
+        overrides: [
+          if (disconnected) serverTransportProvider.overrideWithValue(closed),
+          transferPresentationProvider.overrideWithValue(presentation),
+          persistenceProvider.overrideWithValue(persistence),
+          settingsProvider.overrideWithNotifier((_) => _TestSettings(persistence, autoAccept: false)),
+          tvProvider.overrideWithValue(false),
+          parentIsolateProvider.overrideWithReducer(
+            notifier: (_) => IsolateController(initialState: ParentIsolateState.initial(_Sync())),
+            reducer: {IsolateHttpServerPrepareUploadDecisionAction: null},
+          ),
+        ],
+      );
+      addTearDown(ref.disposeContainer);
+      ServerState? state = const ServerState(alias: 'receiver', port: 53317, https: false, session: null, web: null);
+      var failDirectory = false;
+      final receiver = bindIncomingReceiveWorkflow(
+        ref,
+        owner: ServerSessionStateOwner(readState: () => state, writeState: (next) => state = next),
+        resolveCacheDirectory: () async => '/cache',
+        resolveDestinationDirectory: () async {
+          if (failDirectory) throw const FileSystemException('unavailable');
+          return '/destination';
+        },
+      );
+      await receiver.onPrepareUpload(request('a'));
+      expect(presentation.prompts, hasLength(1));
+      Iterable<String> rejected() => disconnected ? closed.declined : observer.decisions.map((d) => d.sessionId);
+      expect(rejected(), ['a']);
+      if (!disconnected) expect(observer.decisions.single.config, isNull);
+      expect(state?.session, isNull);
+      expect(ref.read(fileTransferProvider).getData(), isEmpty);
 
-    failDirectory = true;
-    await receiver.onPrepareUpload(request('b'));
-    expect(observer.decisions.map((d) => d.sessionId), ['a', 'b']);
-    expect(observer.decisions.last.config, isNull);
-    expect(presentation.prompts, hasLength(1));
-    expect(presentation.destinationErrors, 1);
-    expect(state?.session, isNull);
-  });
+      failDirectory = true;
+      await receiver.onPrepareUpload(request('b'));
+      expect(rejected(), ['a', 'b']);
+      if (!disconnected) expect(observer.decisions.last.config, isNull);
+      expect(presentation.prompts, hasLength(1));
+      expect(presentation.destinationErrors, 1);
+      expect(state?.session, isNull);
+    });
+  }
   test('exact receive cancellation retires local A and notifies its peer even when the connector and peer are unavailable', () async {
     final transport = _ClosedServerTransport();
     final peer = _PeerCancel();

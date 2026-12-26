@@ -1,4 +1,5 @@
 import 'package:localsend_app/feature/transfer/session_commands.dart';
+import 'package:localsend_app/widget/animations/kaze_motion.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:refena_flutter/refena_flutter.dart';
 import 'package:routerino/routerino.dart';
@@ -8,7 +9,9 @@ enum TransferPromptRole { waiting, receiveOptions, progress }
 /// Presentation-only navigation handles. No transfer state is changed by
 /// retiring a route; never pop through another session's page or dialog.
 class TransferPromptRoutes {
-  final _routes = <(ProgressSessionRef, TransferPromptRole), Set<Route<dynamic>>>{};
+  // Each detail remembers its original prompt, including nested editors.
+  // An incoming session ID can be reused before the old prompt leaves the stack.
+  final _routes = <(ProgressSessionRef, TransferPromptRole), Map<Route<dynamic>, Route<dynamic>?>>{};
 
   Future<void> push<W extends Widget>(
     BuildContext context,
@@ -16,18 +19,17 @@ class TransferPromptRoutes {
     TransferPromptRole role,
     W Function() builder, {
     RouterinoTransition? transition,
-  }) async {
-    final route = (transition ?? Routerino.transition).getRoute<void, W>(builder);
+  }) => _push<void>(context, session, role, (transition ?? Routerino.transition).getRoute<void, W>(builder));
+
+  Future<T?> _push<T>(BuildContext context, ProgressSessionRef? session, TransferPromptRole role, Route<T> route) async {
     final navigator = Navigator.of(context);
-    if (session == null) {
-      await navigator.push(route);
-      return;
-    }
+    if (session == null) return navigator.push(route);
     final key = (session, role);
     final owned = _routes.putIfAbsent(key, () => {});
-    owned.add(route);
+    final parent = role == TransferPromptRole.receiveOptions ? ModalRoute.of(context) : null;
+    owned[route] = owned[parent] ?? parent;
     try {
-      await navigator.push(route);
+      return await navigator.push(route);
     } finally {
       owned.remove(route);
       if (owned.isEmpty && identical(_routes[key], owned)) _routes.remove(key);
@@ -36,11 +38,17 @@ class TransferPromptRoutes {
 
   /// Returns whether this exact route owned the foreground before retirement.
   /// An unrelated route, even above an older matching route, is never popped.
-  bool retire(ProgressSessionRef session, TransferPromptRole role) {
-    final routes = _routes.remove((session, role));
-    if (routes == null) return false;
+  bool retire(ProgressSessionRef session, TransferPromptRole role, {Route<dynamic>? owner}) {
+    final key = (session, role);
+    final owned = _routes[key];
+    if (owned == null) return false;
+    final routes = owned.keys.where((route) => owner == null || identical(owned[route], owner)).toList();
+    for (final route in routes) {
+      owned.remove(route);
+    }
+    if (owned.isEmpty) _routes.remove(key);
     final wasCurrent = routes.any((route) => route.isCurrent && !route.isFirst);
-    for (final route in routes.toList()) {
+    for (final route in routes.reversed) {
       if (route.isActive && !route.isFirst) route.navigator?.removeRoute(route);
     }
     return wasCurrent;
@@ -49,7 +57,7 @@ class TransferPromptRoutes {
 
 final transferPromptRoutesProvider = Provider((_) => TransferPromptRoutes());
 
-Future<void> pushReceiveOptions<W extends Widget>(BuildContext context, String? sessionId, W Function() builder) => context
+Future<void> pushReceiveDetail<W extends Widget>(BuildContext context, String? sessionId, W Function() builder) => context
     .read(transferPromptRoutesProvider)
     .push(
       context,
@@ -57,3 +65,32 @@ Future<void> pushReceiveOptions<W extends Widget>(BuildContext context, String? 
       TransferPromptRole.receiveOptions,
       builder,
     );
+
+Future<T?> showReceiveEditor<T>(BuildContext context, String sessionId, WidgetBuilder builder) {
+  final navigator = Navigator.of(context);
+  return context
+      .read(transferPromptRoutesProvider)
+      ._push<T>(
+        context,
+        (direction: ProgressDirection.incoming, sessionId: sessionId),
+        TransferPromptRole.receiveOptions,
+        DialogRoute<T>(
+          context: context,
+          builder: builder,
+          themes: InheritedTheme.capture(from: context, to: navigator.context),
+          animationStyle: KazeMotion.modal(context),
+        ),
+      );
+}
+
+/// A replacement can mount before the old prompt rebuilds. Remove only the
+/// exact chain after the frame, without submitting a second user decision.
+void retireReceivePrompt(BuildContext context, String sessionId) {
+  final route = ModalRoute.of(context);
+  if (route == null || route.isFirst) return;
+  final prompts = context.read(transferPromptRoutesProvider);
+  WidgetsBinding.instance.addPostFrameCallback((_) {
+    prompts.retire((direction: ProgressDirection.incoming, sessionId: sessionId), TransferPromptRole.receiveOptions, owner: route);
+    if (route.isActive && !route.isFirst) route.navigator?.removeRoute(route);
+  });
+}

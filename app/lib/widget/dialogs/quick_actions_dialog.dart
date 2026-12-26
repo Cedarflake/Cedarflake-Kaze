@@ -5,7 +5,6 @@ import 'package:localsend_app/util/native/filename_policy.dart';
 import 'package:localsend_app/widget/labeled_checkbox.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:refena_flutter/refena_flutter.dart';
-import 'package:routerino/routerino.dart';
 import 'package:uuid/uuid.dart';
 
 enum _QuickAction {
@@ -139,7 +138,9 @@ class _QuickActionsDialogState extends State<QuickActionsDialog> with Refena {
       ),
       actions: [
         TextButton(
-          onPressed: () => context.pop(),
+          onPressed: () {
+            if (mounted && ModalRoute.isCurrentOf(context) == true) Navigator.of(context).pop();
+          },
           child: Text(t.general.cancel),
         ),
         ElevatedButton(
@@ -148,8 +149,10 @@ class _QuickActionsDialogState extends State<QuickActionsDialog> with Refena {
             foregroundColor: Theme.of(context).colorScheme.onPrimary,
           ),
           onPressed: () {
+            if (!mounted || ModalRoute.isCurrentOf(context) != true) return;
+            final route = ModalRoute.of(context)!;
             if (widget.canApply?.call() == false) {
-              context.pop();
+              route.navigator?.pop();
               return;
             }
             switch (_action) {
@@ -169,7 +172,7 @@ class _QuickActionsDialogState extends State<QuickActionsDialog> with Refena {
                 ref.notifier(selectedReceivingFilesProvider).applyRandom();
                 break;
             }
-            context.pop();
+            if (route.isCurrent) route.navigator?.pop();
           },
           child: Text(t.general.confirm),
         ),

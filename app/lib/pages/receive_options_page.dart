@@ -7,6 +7,7 @@ import 'package:localsend_app/util/file_type_ext.dart';
 import 'package:localsend_app/util/native/directories.dart';
 import 'package:localsend_app/util/native/platform_check.dart';
 import 'package:localsend_app/util/ui/directory_picker.dart';
+import 'package:localsend_app/util/ui/transfer_prompt_routes.dart';
 import 'package:localsend_app/widget/custom_checkbox.dart';
 import 'package:localsend_app/widget/custom_dropdown_button.dart';
 import 'package:localsend_app/widget/custom_icon_button.dart';
@@ -36,10 +37,14 @@ class ReceiveOptionsPage extends StatelessWidget {
       );
     }
     final selectState = ref.watch(selectedReceivingFilesProvider);
-    bool isCurrent() {
+    final route = ModalRoute.of(context);
+    bool isLive() {
+      if (!context.mounted || route?.isActive != true || !vm.isCurrentRequest) return false;
       final current = ref.read(serverProvider)?.session;
-      return vm.isCurrentRequest && current?.sessionId == vm.sessionId && current?.status == SessionStatus.waiting;
+      return current?.sessionId == vm.sessionId && current?.status == SessionStatus.waiting;
     }
+
+    bool isCurrent() => route?.isCurrent == true && isLive();
 
     return Scaffold(
       appBar: AppBar(
@@ -62,6 +67,7 @@ class ReceiveOptionsPage extends StatelessWidget {
                         padding: const EdgeInsets.only(left: 10),
                         child: CustomIconButton(
                           onPressed: () async {
+                            if (!isCurrent()) return;
                             final directory = await pickDirectoryForApp(ref);
                             if (directory != null && isCurrent()) {
                               ref.notifier(serverProvider).setSessionDestinationDir(receiveSession.sessionId, directory);
@@ -123,10 +129,7 @@ class ReceiveOptionsPage extends StatelessWidget {
                       child: CustomIconButton(
                         onPressed: () async {
                           if (!isCurrent()) return;
-                          await showDialog(
-                            context: context,
-                            builder: (_) => QuickActionsDialog(canApply: isCurrent),
-                          );
+                          await showReceiveEditor<void>(context, receiveSession.sessionId, (_) => QuickActionsDialog(canApply: isLive));
                         },
                         child: const Icon(Icons.tips_and_updates),
                       ),
@@ -185,14 +188,18 @@ class ReceiveOptionsPage extends StatelessWidget {
                       onPressed: selectState[file.id] == null
                           ? null
                           : () async {
-                              final result = await showDialog<String>(
-                                context: context,
-                                builder: (_) => FileNameInputDialog(
+                              if (!isCurrent()) return;
+                              final name = ref.read(selectedReceivingFilesProvider)[file.id];
+                              if (name == null) return;
+                              final result = await showReceiveEditor<String>(
+                                context,
+                                receiveSession.sessionId,
+                                (_) => FileNameInputDialog(
                                   originalName: file.fileName,
-                                  initialName: selectState[file.id]!,
+                                  initialName: name,
                                 ),
                               );
-                              if (result != null && isCurrent()) {
+                              if (result != null && isCurrent() && ref.read(selectedReceivingFilesProvider)[file.id] == name) {
                                 ref.notifier(selectedReceivingFilesProvider).rename(file.id, result);
                               }
                             },

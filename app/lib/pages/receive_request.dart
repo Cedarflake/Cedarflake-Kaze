@@ -1,36 +1,101 @@
 part of 'receive_page.dart';
 
-/// Use the same route name on both hosts so cancellation can close verification and file options.
+/// Desktop and phone share the same session-bound prompt and child routes.
 Future<void> showReceiveRequest(BuildContext context, ViewProvider<ReceivePageVm> provider, {required bool desktop}) async {
   final ref = context.ref;
+  final initialVm = ref.read(provider);
   var resolved = false;
+  var messageActionPending = false;
   Future<void>? dismissed;
   Widget? lastRequest;
   Widget request(BuildContext context) {
-    dismissed ??= ModalRoute.of<void>(context)?.completed;
-    void accept() {
-      if (resolved || ModalRoute.isCurrentOf(context) != true) return;
-      final vm = ref.read(provider);
+    final route = ModalRoute.of<void>(context)!;
+    final navigator = route.navigator;
+    dismissed ??= route.completed;
+    ReceivePageVm? renderedVm;
+
+    bool owns(ReceivePageVm vm) =>
+        context.mounted &&
+        !resolved &&
+        initialVm.isCurrentRequest &&
+        _ownsReceiveRoute(context, route, vm, () => ref.read(provider), resolved: resolved);
+
+    void accept(ReceivePageVm vm) {
+      if (!owns(vm)) return;
       final accepted = vm.tryAccept(
         ref.read(selectedReceivingFilesProvider),
         beforeAccept: () {
           resolved = true;
-          Navigator.pop(context);
+          _dismissReceiveRoute(route, navigator);
         },
       );
-      if (!accepted && vm.status == SessionStatus.waiting && vm.isCurrentRequest) {
+      if (!accepted && owns(vm) && vm.status == SessionStatus.waiting) {
         context.showSnackBar(t.sendTab.selectFiles);
       }
+    }
+
+    void dismiss(ReceivePageVm vm) {
+      if (!owns(vm)) return;
+      final status = vm.currentStatus;
+      if (status != SessionStatus.waiting && status != SessionStatus.canceledBySender && status != SessionStatus.finishedWithErrors) return;
+      resolved = true;
+      try {
+        if (status == SessionStatus.waiting) {
+          vm.onDecline();
+        } else {
+          vm.onClose();
+        }
+      } finally {
+        _dismissReceiveRoute(route, navigator);
+      }
+    }
+
+    Future<void> messageAction(ReceivePageVm vm, {required bool openLink}) async {
+      final message = vm.message;
+      if (!owns(vm) || message == null || vm.status != SessionStatus.waiting || messageActionPending) return;
+      messageActionPending = true;
+      var succeeded = false;
+      try {
+        if (openLink) {
+          succeeded = vm.link != null && await launchUrl(vm.link!, mode: LaunchMode.externalApplication);
+        } else {
+          await Clipboard.setData(ClipboardData(text: message));
+          succeeded = true;
+        }
+      } on PlatformException {
+        succeeded = false;
+      } finally {
+        messageActionPending = false;
+      }
+      if (!context.mounted || !owns(vm)) return;
+      if (!succeeded) {
+        context.showSnackBar(t.general.error);
+        return;
+      }
+      if (!openLink && desktop) context.showSnackBar(t.general.copiedToClipboard);
+      accept(vm);
     }
 
     final content = Consumer(
       builder: (context, ref) {
         // Respond immediately, but don't paint a cleared or replacement session on the way out.
         if (resolved && lastRequest != null) return lastRequest!;
+        final vm = ref.watch(provider);
+        final id = initialVm.sessionId;
+        if (id != null && (!initialVm.isCurrentRequest || !vm.isCurrentRequest || vm.sessionId != id || vm.status == null)) {
+          resolved = true;
+          retireReceivePrompt(context, id);
+          return lastRequest ?? const SizedBox.shrink();
+        }
+        renderedVm = vm;
         return lastRequest = _ReceiveRequest(
-          vm: ref.watch(provider),
+          vm: vm,
           selected: ref.watch(selectedReceivingFilesProvider),
-          onAccept: accept,
+          canAct: () => owns(vm),
+          onAccept: () => accept(vm),
+          onDismiss: () => dismiss(vm),
+          onCopy: () => messageAction(vm, openLink: false),
+          onOpen: () => messageAction(vm, openLink: true),
           desktop: desktop,
         );
       },
@@ -42,14 +107,18 @@ Future<void> showReceiveRequest(BuildContext context, ViewProvider<ReceivePageVm
         autofocus: true,
         onKeyEvent: (node, event) {
           if (event is KeyDownEvent && event.logicalKey == LogicalKeyboardKey.escape) {
-            Navigator.pop(context);
+            // Escape, like system Back, dismisses only this route. Settlement
+            // below consults the exact authority, including an unpainted terminal.
+            if (!resolved && context.mounted && route.isCurrent && identical(ModalRoute.of(context), route)) {
+              _dismissReceiveRoute(route, navigator);
+            }
             return KeyEventResult.handled;
           }
           if (node.hasPrimaryFocus &&
               event is KeyDownEvent &&
               (event.logicalKey == LogicalKeyboardKey.enter || event.logicalKey == LogicalKeyboardKey.numpadEnter) &&
               HardwareKeyboard.instance.logicalKeysPressed.length == 1) {
-            accept();
+            if (renderedVm case final vm?) accept(vm);
             return KeyEventResult.handled;
           }
           return KeyEventResult.ignored;
@@ -83,8 +152,11 @@ Future<void> showReceiveRequest(BuildContext context, ViewProvider<ReceivePageVm
     if (!resolved) {
       resolved = true;
       final vm = ref.read(provider);
-      if (vm.status == SessionStatus.waiting) vm.onDecline();
-      if (vm.status == SessionStatus.canceledBySender || vm.status == SessionStatus.finishedWithErrors) vm.onClose();
+      if (initialVm.isCurrentRequest && vm.isCurrentRequest && vm.sessionId == initialVm.sessionId) {
+        final status = vm.currentStatus;
+        if (status == SessionStatus.waiting) vm.onDecline();
+        if (status == SessionStatus.canceledBySender || status == SessionStatus.finishedWithErrors) vm.onClose();
+      }
     }
   } finally {
     await dismissed;
@@ -93,12 +165,25 @@ Future<void> showReceiveRequest(BuildContext context, ViewProvider<ReceivePageVm
 }
 
 class _ReceiveRequest extends StatelessWidget {
-  const _ReceiveRequest({required this.vm, required this.selected, required this.onAccept, required this.desktop});
+  const _ReceiveRequest({
+    required this.vm,
+    required this.selected,
+    required this.canAct,
+    required this.onAccept,
+    required this.onDismiss,
+    required this.onCopy,
+    required this.onOpen,
+    required this.desktop,
+  });
   final bool desktop;
 
   final ReceivePageVm vm;
   final Map<String, String> selected;
+  final bool Function() canAct;
   final VoidCallback onAccept;
+  final VoidCallback onDismiss;
+  final VoidCallback onCopy;
+  final VoidCallback onOpen;
 
   @override
   Widget build(BuildContext context) {
@@ -136,7 +221,11 @@ class _ReceiveRequest extends StatelessWidget {
           ? IconButton(
               tooltip: t.verifyPage.title,
               icon: const Icon(Symbols.verified_user_rounded),
-              onPressed: () => context.push(() => VerifyPage(fingerprint: CombinedFingerprint.load(context, device.fingerprint))),
+              onPressed: () {
+                if (!canAct()) return;
+                final fingerprint = CombinedFingerprint.load(context, device.fingerprint);
+                unawaited(pushReceiveDetail(context, vm.sessionId, () => VerifyPage(fingerprint: fingerprint)));
+              },
             )
           : null,
     );
@@ -151,7 +240,11 @@ class _ReceiveRequest extends StatelessWidget {
         IconButton(
           tooltip: t.receiveOptionsPage.title,
           icon: const Icon(Symbols.tune_rounded),
-          onPressed: () => pushReceiveOptions(context, vm.sessionId, () => ReceiveOptionsPage(vm)),
+          onPressed: () {
+            if (canAct() && vm.status == SessionStatus.waiting) {
+              unawaited(pushReceiveDetail(context, vm.sessionId, () => ReceiveOptionsPage(vm)));
+            }
+          },
         ),
       ],
     );
@@ -169,7 +262,7 @@ class _ReceiveRequest extends StatelessWidget {
         secondary: SizedBox.square(dimension: kMinInteractiveDimension, child: Icon(file.fileType.icon)),
         value: selected.containsKey(file.id),
         onChanged: (checked) {
-          if (!vm.isCurrentRequest) return;
+          if (!canAct() || vm.status != SessionStatus.waiting) return;
           final selection = context.notifier(selectedReceivingFilesProvider);
           if (checked == true) {
             selection.select(file);
@@ -232,7 +325,7 @@ class _ReceiveRequest extends StatelessWidget {
             ),
             const SizedBox(height: 12),
             if (terminal)
-              FilledButton.tonal(onPressed: () => Navigator.pop(context), child: Text(t.general.close))
+              FilledButton.tonal(onPressed: onDismiss, child: Text(t.general.close))
             else if (message != null)
               OverflowBar(
                 alignment: MainAxisAlignment.end,
@@ -240,35 +333,13 @@ class _ReceiveRequest extends StatelessWidget {
                 children: [
                   TextButton(onPressed: onAccept, child: Text(t.general.close)),
                   FilledButton.tonalIcon(
-                    onPressed: () async {
-                      try {
-                        await Clipboard.setData(ClipboardData(text: message));
-                      } on PlatformException {
-                        if (context.mounted) context.showSnackBar(t.general.error);
-                        return;
-                      }
-                      if (!context.mounted) return;
-                      if (desktop) context.showSnackBar(t.general.copiedToClipboard);
-                      onAccept();
-                    },
+                    onPressed: onCopy,
                     icon: const Icon(Symbols.content_copy_rounded),
                     label: Text(t.general.copy),
                   ),
                   if (vm.isLink)
                     FilledButton.icon(
-                      onPressed: () async {
-                        try {
-                          final opened = await launchUrl(Uri.parse(message), mode: LaunchMode.externalApplication);
-                          if (!context.mounted) return;
-                          if (opened) {
-                            onAccept();
-                          } else {
-                            context.showSnackBar(t.general.error);
-                          }
-                        } on PlatformException {
-                          if (context.mounted) context.showSnackBar(t.general.error);
-                        }
-                      },
+                      onPressed: onOpen,
                       icon: const Icon(Symbols.open_in_new_rounded),
                       label: Text(t.general.open),
                     ),
@@ -279,7 +350,7 @@ class _ReceiveRequest extends StatelessWidget {
                 alignment: MainAxisAlignment.end,
                 spacing: 12,
                 children: [
-                  TextButton(onPressed: () => Navigator.pop(context), child: Text(t.general.decline)),
+                  TextButton(onPressed: onDismiss, child: Text(t.general.decline)),
                   FilledButton.icon(
                     onPressed: selected.isEmpty || vm.status != SessionStatus.waiting ? null : onAccept,
                     icon: const Icon(Symbols.download_rounded),
@@ -291,7 +362,7 @@ class _ReceiveRequest extends StatelessWidget {
               Row(
                 children: [
                   Expanded(
-                    child: FilledButton.tonal(onPressed: () => Navigator.pop(context), child: Text(t.general.decline)),
+                    child: FilledButton.tonal(onPressed: onDismiss, child: Text(t.general.decline)),
                   ),
                   const SizedBox(width: 12),
                   Expanded(
