@@ -1180,7 +1180,8 @@ void main() {
     );
     await tester.tap(find.text('workspace'));
     await tester.pumpAndSettle();
-    expect(find.textContaining('Receive request expired'), findsOneWidget);
+    expect(find.textContaining(t.failures.expiredHint), findsOneWidget);
+    expect(find.textContaining('Receive request expired'), findsNothing);
     final expiredButton = find.widgetWithText(ElevatedButton, t.general.close);
     expect(expiredButton, findsOneWidget);
     final delayed = tester.widget<ElevatedButton>(expiredButton).onPressed!;
@@ -1423,8 +1424,9 @@ void main() {
         status: SessionStatus.finishedWithErrors,
         terminalError: 'Receive request expired while waiting for a decision',
       );
-      expect(find.text(t.progressPage.total.title.finishedError), findsOneWidget);
-      expect(find.textContaining('expired while waiting for a decision'), findsOneWidget);
+      expect(find.text(t.failures.expired), findsOneWidget);
+      expect(find.text(t.failures.expiredHint), findsOneWidget);
+      expect(find.textContaining('expired while waiting for a decision'), findsNothing);
       expect(find.text(t.receivePage.canceled), findsNothing);
       expect(find.text(t.general.accept), findsNothing);
       await tester.tap(find.text(t.general.close));

@@ -59,7 +59,7 @@ Future<void> sendBatch(
         background: background,
         presentationActive: () => context.mounted,
       );
-  if (!sent && context.mounted) context.showSnackBar(t.general.error);
+  if (!sent && context.mounted) context.showSnackBar(t.failures.sendHint);
 }
 
 /// The tile supplies a local session ID, not a discovery lookup. A disappearing

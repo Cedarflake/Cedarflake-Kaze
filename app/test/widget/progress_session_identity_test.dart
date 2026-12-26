@@ -65,7 +65,6 @@ SendSessionState _outgoing(String id, {SessionStatus status = SessionStatus.send
     startTime: null,
     endTime: null,
     sendingTasks: [],
-    errorMessage: null,
   );
 }
 

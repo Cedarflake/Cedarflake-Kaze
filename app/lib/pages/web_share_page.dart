@@ -1,12 +1,11 @@
 // Modified by Cedarflake for Kaze: offer downloads from a scoped sharing surface.
-import 'package:flutter/services.dart';
 import 'package:localsend_app/gen/strings.g.dart';
 import 'package:localsend_app/model/cross_file.dart';
 import 'package:localsend_app/provider/local_ip_provider.dart';
 import 'package:localsend_app/provider/network/server/server_provider.dart';
 import 'package:localsend_app/provider/settings_provider.dart';
 import 'package:localsend_app/util/native/platform_check.dart';
-import 'package:localsend_app/util/ui/snackbar.dart';
+import 'package:localsend_app/util/ui/clipboard.dart';
 import 'package:localsend_app/widget/animations/kaze_motion.dart';
 import 'package:localsend_app/widget/dialogs/pin_dialog.dart';
 import 'package:localsend_app/widget/dialogs/qr_dialog.dart';
@@ -55,7 +54,6 @@ class _WebSharePageState extends State<WebSharePage> with Refena {
   bool _encrypted = false;
   bool _closeRequested = false;
   String? _pin;
-  String? _error;
 
   @override
   void initState() {
@@ -69,7 +67,6 @@ class _WebSharePageState extends State<WebSharePage> with Refena {
   Future<void> _start({bool updatePin = false}) async {
     setState(() {
       _phase = _ServerState.initializing;
-      _error = null;
     });
     final settings = ref.read(settingsProvider);
     try {
@@ -89,12 +86,10 @@ class _WebSharePageState extends State<WebSharePage> with Refena {
       if (!mounted) return;
       if (ref.read(serverProvider)?.webDownloadState == null) throw StateError(t.general.offline);
       setState(() => _phase = _ServerState.running);
-    } catch (error) {
+    } catch (error, stack) {
+      _logger.warning('Could not prepare a download link', error, stack);
       if (!mounted) return;
-      setState(() {
-        _error = error.toString();
-        _phase = _ServerState.error;
-      });
+      setState(() => _phase = _ServerState.error);
     }
     if (_closeRequested) await _close();
   }
@@ -133,7 +128,6 @@ class _WebSharePageState extends State<WebSharePage> with Refena {
     final server = context.watch(serverProvider);
     final downloads = server?.webDownloadState;
     final ips = context.watch(localIpProvider.select((state) => state.localIps));
-    final error = _error;
     final pin = server?.web?.pin;
     return PopScope(
       canPop: false,
@@ -168,14 +162,14 @@ class _WebSharePageState extends State<WebSharePage> with Refena {
                       key: const PageStorageKey('web-sharing'),
                       padding: widget.inDialog ? const EdgeInsets.fromLTRB(20, 12, 20, 24) : const EdgeInsets.fromLTRB(16, 12, 16, 24),
                       children: [
-                        if (downloads == null || server == null || error != null)
+                        if (downloads == null || server == null || _phase == _ServerState.error)
                           SettingsSection(
                             title: t.webSharePage.error,
                             children: [
                               SettingsRow(
                                 icon: Symbols.link_off_rounded,
                                 label: t.general.restart,
-                                description: error ?? t.general.offline,
+                                description: t.failures.shareLink,
                                 onTap: _start,
                                 trailing: const Icon(Symbols.refresh_rounded),
                               ),
@@ -285,10 +279,7 @@ class _ShareLink extends StatelessWidget {
     final copy = IconButton(
       tooltip: t.general.copy,
       icon: const Icon(Symbols.content_copy_rounded, size: 20),
-      onPressed: () async {
-        await Clipboard.setData(ClipboardData(text: url));
-        if (context.mounted && checkPlatformIsDesktop()) context.showSnackBar(t.general.copiedToClipboard);
-      },
+      onPressed: () => context.copyWithFeedback(url, showSuccess: checkPlatformIsDesktop()),
     );
     if (compact) {
       return ListTile(

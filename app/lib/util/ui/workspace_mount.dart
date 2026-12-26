@@ -26,7 +26,7 @@ class _MountedWorkspaceEffects implements WorkspaceLifecycleEffects {
 
   @override
   void showServerStartError(Object error) {
-    if (context.mounted) context.showSnackBar(error.toString());
+    if (context.mounted) context.showSnackBar(t.failures.receiver);
   }
 
   @override

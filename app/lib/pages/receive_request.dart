@@ -70,7 +70,7 @@ Future<void> showReceiveRequest(BuildContext context, ViewProvider<ReceivePageVm
       }
       if (!context.mounted || !owns(vm)) return;
       if (!succeeded) {
-        context.showSnackBar(t.general.error);
+        context.showSnackBar(openLink ? t.failures.openLink : t.failures.copy);
         return;
       }
       if (!openLink && desktop) context.showSnackBar(t.general.copiedToClipboard);
@@ -215,8 +215,9 @@ class _ReceiveRequest extends StatelessWidget {
     final terminal = canceled || failed;
     final total = vm.files.where((file) => selected.containsKey(file.id)).fold<int>(0, (sum, file) => sum + file.size);
     final device = vm.sender;
-    final title = failed
-        ? t.progressPage.total.title.finishedError
+    final failure = failed ? TransferIssue.identify(vm.terminalError, fallback: TransferIssue.receive).feedback : null;
+    final title = failure != null
+        ? failure.title
         : canceled
         ? t.receivePage.canceled
         : message == null
@@ -342,9 +343,9 @@ class _ReceiveRequest extends StatelessWidget {
                     shrinkWrap: true,
                     slivers: [
                       if (!paired) SliverList.list(children: [heading, sender, if (!terminal && folder != null) folder]),
-                      if (failed && vm.terminalError != null)
+                      if (failure != null)
                         SliverToBoxAdapter(
-                          child: Padding(padding: const EdgeInsets.symmetric(vertical: 8), child: Text(vm.terminalError!)),
+                          child: Padding(padding: const EdgeInsets.symmetric(vertical: 8), child: Text(failure.hint)),
                         ),
                       if (!terminal)
                         if (message != null)

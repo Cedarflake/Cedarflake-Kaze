@@ -4,6 +4,7 @@ import 'package:localsend_app/model/persistence/favorite_device.dart';
 import 'package:localsend_app/provider/favorites_provider.dart';
 import 'package:localsend_app/provider/peer_registration_provider.dart';
 import 'package:localsend_app/provider/settings_provider.dart';
+import 'package:localsend_app/util/ui/transfer_feedback.dart';
 import 'package:localsend_app/widget/dialogs/error_dialog.dart';
 import 'package:localsend_app/widget/dialogs/favorite_delete_dialog.dart';
 import 'package:localsend_app/widget/loading_content.dart';
@@ -31,7 +32,8 @@ class _FavoriteEditDialogState extends State<FavoriteEditDialog> with Refena {
   final _portController = TextEditingController();
   final _aliasController = TextEditingController();
   bool _fetching = false;
-  String? _error;
+  TransferIssue? _error;
+  bool _saveFailed = false;
   String? _portError;
 
   @override
@@ -114,15 +116,11 @@ class _FavoriteEditDialogState extends State<FavoriteEditDialog> with Refena {
                 label: Text(t.general.delete),
               ),
             ],
-            if (_error != null)
+            if (_error case final issue?) ConnectionFailureHint(issue: issue),
+            if (_saveFailed)
               Padding(
-                padding: const EdgeInsets.only(top: 10),
-                child: Row(
-                  children: [
-                    Text(t.general.error, style: TextStyle(color: Theme.of(context).colorScheme.warning)),
-                    ErrorInfoButton(error: _error!),
-                  ],
-                ),
+                padding: const EdgeInsets.only(top: 12),
+                child: Text(t.failures.favorite, style: TextStyle(color: Theme.of(context).colorScheme.error)),
               ),
           ],
         ),
@@ -136,7 +134,7 @@ class _FavoriteEditDialogState extends State<FavoriteEditDialog> with Refena {
           onPressed: _fetching
               ? null
               : () async {
-                  if (_ipController.text.isEmpty) {
+                  if (_ipController.text.trim().isEmpty) {
                     return;
                   }
 
@@ -145,28 +143,21 @@ class _FavoriteEditDialogState extends State<FavoriteEditDialog> with Refena {
                     setState(() => _portError = t.dialogs.favoriteEditDialog.invalidPort);
                     return;
                   }
-                  setState(() => _portError = null);
-
-                  if (widget.favorite != null) {
-                    // Update existing favorite
-                    final existingFavorite = widget.favorite!;
-                    final ip = _ipController.text;
-                    await ref.notifier(deviceNicknamesProvider).rename(existingFavorite.fingerprint, _aliasController.text);
-                    if (existingFavorite.ip != ip || existingFavorite.port != port) {
-                      await ref.redux(favoritesProvider).dispatchAsync(UpdateFavoriteAction(existingFavorite.copyWith(ip: ip, port: port)));
-                    }
-                    if (context.mounted && ModalRoute.isCurrentOf(context) == true) {
-                      context.pop();
-                    }
-                  } else {
-                    // Add new favorite
-                    final ip = _ipController.text;
-                    setState(() {
-                      _error = null;
-                      _fetching = true;
-                    });
-
-                    try {
+                  setState(() {
+                    _portError = null;
+                    _saveFailed = false;
+                    _error = null;
+                    _fetching = true;
+                  });
+                  final ip = _ipController.text.trim();
+                  var saving = widget.favorite != null;
+                  try {
+                    if (widget.favorite case final existingFavorite?) {
+                      await ref.notifier(deviceNicknamesProvider).rename(existingFavorite.fingerprint, _aliasController.text);
+                      if (existingFavorite.ip != ip || existingFavorite.port != port) {
+                        await ref.redux(favoritesProvider).dispatchAsync(UpdateFavoriteAction(existingFavorite.copyWith(ip: ip, port: port)));
+                      }
+                    } else {
                       final device = await ref
                           .read(peerRegistrationProvider)
                           .identifyForFavorite(
@@ -176,6 +167,7 @@ class _FavoriteEditDialogState extends State<FavoriteEditDialog> with Refena {
                           );
                       if (!context.mounted || ModalRoute.isCurrentOf(context) != true) return;
 
+                      saving = true;
                       final name = _aliasController.text.trim();
                       if (name.isNotEmpty || widget.prefilledDevice != null) {
                         await ref.notifier(deviceNicknamesProvider).rename(device.fingerprint, name);
@@ -193,20 +185,15 @@ class _FavoriteEditDialogState extends State<FavoriteEditDialog> with Refena {
                               ),
                             ),
                           );
-
-                      if (context.mounted && ModalRoute.isCurrentOf(context) == true) {
-                        context.pop();
-                      }
-                    } catch (e) {
-                      if (!context.mounted || ModalRoute.isCurrentOf(context) != true) {
-                        // The dialog was closed while the request was running.
-                        return;
-                      }
-                      setState(() {
-                        _fetching = false;
-                        _error = e.toString();
-                      });
                     }
+                    if (context.mounted && ModalRoute.isCurrentOf(context) == true) context.pop();
+                  } catch (e) {
+                    if (!context.mounted || ModalRoute.isCurrentOf(context) != true) return;
+                    setState(() {
+                      _fetching = false;
+                      _saveFailed = saving;
+                      if (!saving) _error = TransferIssue.identify(e, fallback: TransferIssue.address);
+                    });
                   }
                 },
           child: LoadingContent.action(busy: _fetching, semanticsLabel: t.sendTab.connecting, content: Text(t.general.confirm)),

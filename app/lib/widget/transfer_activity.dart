@@ -19,6 +19,7 @@ import 'package:localsend_app/util/native/platform_check.dart';
 import 'package:localsend_app/util/native/taskbar_helper.dart';
 import 'package:localsend_app/util/notification_strings.dart';
 import 'package:localsend_app/util/ui/open_file.dart';
+import 'package:localsend_app/util/ui/transfer_feedback.dart';
 import 'package:localsend_app/widget/animations/kaze_motion.dart';
 import 'package:localsend_app/widget/dialogs/error_dialog.dart';
 import 'package:localsend_app/widget/file_thumbnail.dart';
@@ -185,6 +186,14 @@ class TransferSummary extends StatelessWidget {
     final status = session.status;
     final active = status == SessionStatus.sending || status == SessionStatus.waiting;
     final hashing = status == SessionStatus.waiting && outgoing != null && outgoing.hashedFileCount < outgoing.files.length;
+    final singleError = incoming?.files.values.singleOrNull?.errorMessage ?? outgoing?.files.values.singleOrNull?.errorMessage;
+    final problem = status == SessionStatus.finishedWithErrors
+        ? (outgoing?.issue ??
+                  (singleError == null
+                      ? null
+                      : TransferIssue.identify(singleError, fallback: incoming == null ? TransferIssue.send : TransferIssue.receive)))
+              ?.feedback
+        : null;
     final title = switch (status) {
       SessionStatus.waiting when hashing => t.sendPage.calculatingChecksum(curr: outgoing.hashedFileCount, n: outgoing.files.length),
       SessionStatus.waiting => t.sendPage.waiting,
@@ -195,7 +204,7 @@ class TransferSummary extends StatelessWidget {
       SessionStatus.tooManyAttempts => t.sendPage.tooManyAttempts,
       SessionStatus.canceledBySender => t.progressPage.total.title.canceledSender,
       SessionStatus.canceledByReceiver => t.progressPage.total.title.canceledReceiver,
-      SessionStatus.finishedWithErrors => outgoing?.errorMessage != null ? t.general.error : t.progressPage.total.title.finishedError,
+      SessionStatus.finishedWithErrors => problem?.title ?? t.failures.summary,
     };
     final files = incoming?.files.values.map((f) => f.file) ?? outgoing!.files.values.map((f) => f.file);
     final transfer = context.read(fileTransferProvider);
@@ -273,8 +282,14 @@ class TransferSummary extends StatelessWidget {
                   )
                 : null,
           ),
-          if (outgoing?.errorMessage case final String error)
-            SelectableText(error, style: theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.error)),
+          if (problem != null)
+            Semantics(
+              liveRegion: true,
+              child: Padding(
+                padding: const EdgeInsetsDirectional.fromSTEB(16, 0, 16, 8),
+                child: Text(problem.hint, style: theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
+              ),
+            ),
           if (showProgress)
             Consumer(
               builder: (context, ref) {
@@ -339,7 +354,7 @@ class _FileRow extends StatelessWidget {
     final label = switch (state) {
       FileStatus.skipped => t.general.skipped,
       FileStatus.finished when gallery => t.progressPage.savedToGallery,
-      FileStatus.failed => t.general.error,
+      FileStatus.failed => send != null ? t.failures.notSent : t.failures.notReceived,
       FileStatus.canceled =>
         status == SessionStatus.canceledByReceiver ? t.progressPage.total.title.canceledReceiver : t.progressPage.total.title.canceledSender,
       FileStatus.sending when running => '${(notifier.getProgress(sessionId: id, fileId: file.id) * 100).floor()}%',
@@ -358,20 +373,12 @@ class _FileRow extends StatelessWidget {
         style: failed ? TextStyle(color: Theme.of(context).colorScheme.error) : null,
       ),
       onTap: path == null ? null : () => openFile(context, file.fileType, path, fileName: name),
-      trailing: failed && (send != null || error != null)
+      trailing: failed && (error != null || (send?.token != null && status == SessionStatus.finishedWithErrors))
           ? Row(
               mainAxisSize: MainAxisSize.min,
               children: [
                 if (error != null)
-                  IconButton(
-                    tooltip: t.general.error,
-                    onPressed: () => showDialog<void>(
-                      context: context,
-                      animationStyle: KazeMotion.modal(context),
-                      builder: (_) => ErrorDialog(error: error),
-                    ),
-                    icon: const Icon(Symbols.info_rounded),
-                  ),
+                  ErrorInfoButton(issue: TransferIssue.identify(error, fallback: send != null ? TransferIssue.send : TransferIssue.receive)),
                 if (send?.token != null && status == SessionStatus.finishedWithErrors)
                   IconButton(
                     tooltip: t.progressPage.retry,

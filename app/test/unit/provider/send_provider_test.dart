@@ -8,6 +8,7 @@ import 'package:localsend_app/model/send_mode.dart';
 import 'package:localsend_app/model/state/send/send_session_state.dart';
 import 'package:localsend_app/model/state/send/sending_file.dart';
 import 'package:localsend_app/model/state/settings_state.dart';
+import 'package:localsend_app/model/transfer_issue.dart';
 import 'package:localsend_app/model/transfer_notifications.dart';
 import 'package:localsend_app/model/transport/peer_transport.dart';
 import 'package:localsend_app/provider/device_info_provider.dart';
@@ -424,7 +425,6 @@ void main() {
       startTime: 10,
       endTime: 20,
       sendingTasks: [],
-      errorMessage: null,
     );
     final sender = _SeededSender({'terminal-B': terminal});
     final ref = RefenaContainer(
@@ -515,7 +515,6 @@ void main() {
       startTime: 10,
       endTime: 20,
       sendingTasks: [],
-      errorMessage: null,
     );
     final sender = _SeededSender({'B': old});
     final notices = _ModeNotices();
@@ -650,8 +649,9 @@ void main() {
     (409, SessionStatus.recipientBusy, FileStatus.skipped),
     (429, SessionStatus.tooManyAttempts, FileStatus.skipped),
     (500, SessionStatus.finishedWithErrors, FileStatus.failed),
+    (null, SessionStatus.finishedWithErrors, FileStatus.failed),
   ]) {
-    test('prepare rejection $code reaches honest local and history terminal before Done', () async {
+    test('prepare failure ${code ?? 'connection refused'} reaches the same session and history result before Done', () async {
       debugDefaultTargetPlatformOverride = TargetPlatform.windows;
       addTearDown(() => debugDefaultTargetPlatformOverride = null);
       final client = _HttpClient();
@@ -683,11 +683,17 @@ void main() {
       await client.prepareUploadCalled.future;
       final id = ref.read(sendProvider).keys.single;
       final fileId = client.payload!.files.keys.single;
-      client.prepareUploadResponse.completeError(RsHttpClientError.statusCode(status: code, message: 'synthetic rejection'));
+      client.prepareUploadResponse.completeError(
+        code == null
+            ? const RsHttpClientError.unreachable('error sending request: tcp connect error: Connection refused (os error 111)')
+            : RsHttpClientError.statusCode(status: code, message: 'synthetic rejection'),
+      );
       await sending;
       await Future<void>.delayed(Duration.zero);
       final session = ref.read(sendProvider)[id]!;
       expect(session.status, expectedSession);
+      if (code == null) expect(session.issue, TransferIssue.unreachable);
+      if (code == 500) expect(session.issue, TransferIssue.send);
       expect(session.endTime, isNotNull);
       expect(ref.read(fileTransferProvider).getStatus(sessionId: id, fileId: fileId), expectedFile);
       final entry = ref.read(receiveHistoryProvider).single;
@@ -980,7 +986,7 @@ void main() {
     expect(f.client.canceled.length, lessThanOrEqualTo(2));
     final blocked = f.ref.read(sendProvider).values.singleWhere((s) => s.sessionId != oldId);
     expect(blocked.status, SessionStatus.finishedWithErrors);
-    expect(blocked.errorMessage, contains('cancellation'));
+    expect(blocked.issue, TransferIssue.previousTransfer);
     f.client.failCancel = false;
     final delivered = <String>[];
     await sender.startSession(target: target, files: [_retireSource], background: true, onDelivered: delivered.add);

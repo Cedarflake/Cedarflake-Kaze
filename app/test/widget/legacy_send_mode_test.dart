@@ -55,7 +55,6 @@ SendSessionState _session(String id, Device target, FileDto file, SessionStatus 
   startTime: null,
   endTime: status == SessionStatus.finished ? 20 : null,
   sendingTasks: [if (status == SessionStatus.sending) SendingTask(taskId: 42)],
-  errorMessage: null,
 );
 
 class _Settings extends Fake implements SettingsState {

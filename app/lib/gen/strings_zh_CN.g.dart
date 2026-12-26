@@ -43,6 +43,8 @@ class TranslationsZhCn extends Translations with BaseTranslations<AppLocale, Tra
   @override
   String get appName => 'Kaze';
   @override
+  late final Translations$failures$zh_CN failures = Translations$failures$zh_CN.internal(_root);
+  @override
   late final Translations$general$zh_CN general = Translations$general$zh_CN.internal(_root);
   @override
   late final Translations$receiveTab$zh_CN receiveTab = Translations$receiveTab$zh_CN.internal(_root);
@@ -96,6 +98,99 @@ class TranslationsZhCn extends Translations with BaseTranslations<AppLocale, Tra
   late final Translations$web$zh_CN web = Translations$web$zh_CN.internal(_root);
   @override
   late final Translations$assetPicker$zh_CN assetPicker = Translations$assetPicker$zh_CN.internal(_root);
+}
+
+// Path: failures
+class Translations$failures$zh_CN extends Translations$failures$en {
+  Translations$failures$zh_CN.internal(TranslationsZhCn root) : this._root = root, super.internal(root);
+
+  final TranslationsZhCn _root; // ignore: unused_field
+
+  // Translations
+  @override
+  String get unreachable => '无法连接到接收设备';
+  @override
+  String get unreachableHint => '请确认两台设备在同一网络，并在接收设备上打开 Kaze、开启接收。';
+  @override
+  String get address => '无法连接到这台设备';
+  @override
+  String get addressHint => '请检查地址和端口，并确认对方已开启接收。';
+  @override
+  String get identity => '无法确认设备身份';
+  @override
+  String get identityHint => '请和对方核对设备信息，再重新选择设备。';
+  @override
+  String get timeout => '连接超时';
+  @override
+  String get timeoutHint => '请检查两台设备的网络连接后重试。';
+  @override
+  String get interrupted => '传输中断';
+  @override
+  String get interruptedHint => '请检查接收记录，重新连接后再发送缺少的文件。';
+  @override
+  String get busy => '上一次传输还未结束';
+  @override
+  String get busyHint => '请稍后再试。';
+  @override
+  String get expired => '接收请求已过期';
+  @override
+  String get expiredHint => '请让对方重新发送。';
+  @override
+  String get checksum => '文件校验未通过';
+  @override
+  String get checksumHint => '收到的内容与原文件不一致，请重新传输。';
+  @override
+  String get storage => '存储空间不足';
+  @override
+  String get storageHint => '请清理存储空间或更换保存目录后重试。';
+  @override
+  String get save => '无法保存文件';
+  @override
+  String get saveHint => '请检查保存目录和写入权限，再让对方重新发送。';
+  @override
+  String get unreadable => '无法读取文件';
+  @override
+  String get unreadableHint => '请确认文件仍在原位置，并重新选择。';
+  @override
+  String get send => '发送未完成';
+  @override
+  String get sendHint => '请检查待发送的内容和接收设备后重试。';
+  @override
+  String get receive => '接收未完成';
+  @override
+  String get receiveHint => '请检查保存目录和网络连接，再让对方重新发送。';
+  @override
+  String get notSent => '未发送';
+  @override
+  String get notReceived => '未接收';
+  @override
+  String get unconfirmed => '无法确认接收结果';
+  @override
+  String get unconfirmedHint => '请先查看接收设备上的文件，再决定是否重发。';
+  @override
+  String get startup => '无法启动 Kaze';
+  @override
+  String get startupHint => '请关闭 Kaze 后重新打开。';
+  @override
+  String get receiver => '无法启动接收服务。请检查网络和端口设置后重试。';
+  @override
+  String get folder => '无法打开文件夹。请确认文件夹仍在原位置。';
+  @override
+  String get destination => '无法使用这个保存目录，请重新选择文件夹。';
+  @override
+  String get copy => '未能复制，请重试。';
+  @override
+  String get openLink => '无法打开链接，请检查网址或复制到浏览器中打开。';
+  @override
+  String get logs => '无法加载连接记录';
+  @override
+  String get shareLink => '请检查网络连接，确认接收服务可用后重试。';
+  @override
+  String get share => '无法发送分享的内容，请重新选择文件或设备。';
+  @override
+  String get favorite => '未能保存收藏，请重试。';
+  @override
+  String get summary => '传输未完成';
 }
 
 // Path: general

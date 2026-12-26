@@ -270,7 +270,6 @@ SendSessionState sendSession(Map<String, SendingFile> files, {SessionStatus stat
   startTime: 100,
   endTime: 200,
   sendingTasks: null,
-  errorMessage: null,
 );
 
 ReceiveSessionState receiveSession(Map<String, ReceivingFile> files) => ReceiveSessionState(

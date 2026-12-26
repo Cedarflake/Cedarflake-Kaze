@@ -18,6 +18,7 @@ import 'package:localsend_app/util/native/taskbar_helper.dart';
 import 'package:localsend_app/util/notification_strings.dart';
 import 'package:localsend_app/util/ui/nav_bar_padding.dart';
 import 'package:localsend_app/util/ui/open_file.dart';
+import 'package:localsend_app/util/ui/transfer_feedback.dart';
 import 'package:localsend_app/widget/dialogs/cancel_session_dialog.dart';
 import 'package:localsend_app/widget/dialogs/error_dialog.dart';
 import 'package:localsend_app/widget/dialogs/transfer_sheet.dart';
@@ -293,12 +294,12 @@ class _ProgressPageState extends State<ProgressPage> with Refena {
 
                 if (index == 1) {
                   // error card
-                  final errorMessage = sendSession?.errorMessage;
-                  if (errorMessage == null) {
+                  final problem = sendSession?.issue?.feedback;
+                  if (problem == null) {
                     return Container();
                   }
 
-                  return SelectableText(errorMessage, style: TextStyle(color: Theme.of(context).colorScheme.warning));
+                  return Text([problem.title, problem.hint].join('\n'), style: Theme.of(context).textTheme.bodyMedium);
                 }
 
                 final file = files[index - 2];
@@ -389,7 +390,13 @@ class _ProgressPageState extends State<ProgressPage> with Refena {
                                         style: TextStyle(color: fileStatus.getColor(context), height: 1),
                                       ),
                                     ),
-                                    if (errorMessage != null) ErrorInfoButton(error: errorMessage),
+                                    if (errorMessage != null)
+                                      ErrorInfoButton(
+                                        issue: TransferIssue.identify(
+                                          errorMessage,
+                                          fallback: receiveSession == null ? TransferIssue.send : TransferIssue.receive,
+                                        ),
+                                      ),
                                   ],
                                 ),
                             ],
@@ -518,7 +525,7 @@ extension on FileStatus {
       case FileStatus.sending:
         return ''; // progress bar will be showed here
       case FileStatus.failed:
-        return t.general.error;
+        return t.failures.summary;
       case FileStatus.canceled:
         return t.general.cancel;
       case FileStatus.finished:
@@ -553,7 +560,7 @@ extension on SessionStatus {
       case SessionStatus.finished:
         return t.general.finished;
       case SessionStatus.finishedWithErrors:
-        return t.progressPage.total.title.finishedError;
+        return t.failures.summary;
       case SessionStatus.canceledBySender:
         return t.progressPage.total.title.canceledSender;
       case SessionStatus.canceledByReceiver:

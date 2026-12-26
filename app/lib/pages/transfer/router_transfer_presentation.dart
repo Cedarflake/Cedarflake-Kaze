@@ -33,7 +33,7 @@ class RouterTransferPresentation implements TransferPresentation {
 
   @override
   void showReceiveDestinationError() {
-    Routerino.navigatorKey.currentContext?.showSnackBar('${t.settingsTab.receive.destination} · ${t.general.error}');
+    Routerino.navigatorKey.currentContext?.showSnackBar(t.failures.destination);
   }
 
   @override

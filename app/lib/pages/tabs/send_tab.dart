@@ -633,7 +633,7 @@ extension on SessionStatus {
       case SessionStatus.finished:
         return t.general.finished;
       case SessionStatus.finishedWithErrors:
-        return t.progressPage.total.title.finishedError;
+        return t.failures.summary;
       case SessionStatus.canceledBySender:
         return t.progressPage.total.title.canceledSender;
       case SessionStatus.canceledByReceiver:

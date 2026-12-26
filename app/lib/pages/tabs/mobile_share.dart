@@ -67,7 +67,7 @@ class _SharePanelState extends State<_SharePanel> {
       android: Theme.of(context).platform == TargetPlatform.android,
       presentationActive: () => mounted,
     );
-    if (result == ShareSendResult.failed && mounted) context.showSnackBar(t.general.error);
+    if (result == ShareSendResult.failed && mounted) context.showSnackBar(t.failures.share);
   }
 
   void _applyReturn(ShareTransferAttempt attempt, SharePresentation presentation, ShareReturnClaim claim, ShareReturnEffect effect) {

@@ -65,6 +65,7 @@ import 'package:localsend_app/util/native/open_folder.dart';
 import 'package:localsend_app/util/native/platform_check.dart';
 import 'package:localsend_app/util/ui/file_picker.dart';
 import 'package:localsend_app/util/ui/plugin_material.dart';
+import 'package:localsend_app/util/ui/transfer_feedback.dart';
 import 'package:localsend_app/widget/animations/kaze_motion.dart';
 import 'package:localsend_app/widget/animations/kaze_page_transition.dart';
 import 'package:localsend_app/widget/dialogs/address_input_dialog.dart';
@@ -283,7 +284,6 @@ class _PhoneSender extends SendNotifier {
         startTime: null,
         endTime: null,
         sendingTasks: null,
-        errorMessage: null,
       ),
     };
     onSessionCreated?.call(id);
@@ -294,8 +294,16 @@ class _PhoneSender extends SendNotifier {
     }
   }
 
-  void respond(String id, SessionStatus status) {
-    state = {...state, id: state[id]!.copyWith(status: status)};
+  void respond(String id, SessionStatus status, {TransferIssue? issue, String? fileFailure}) {
+    final session = state[id]!;
+    state = {
+      ...state,
+      id: session.copyWith(
+        status: status,
+        issue: issue,
+        files: fileFailure == null ? session.files : session.files.map((k, f) => MapEntry(k, f.copyWith(errorMessage: fileFailure))),
+      ),
+    };
     if (status != SessionStatus.sending) results[id]!.complete();
   }
 }
@@ -991,6 +999,47 @@ void main() {
     expect(ref.read(desktopRecipientProvider).resolve(devices), [devices.first, devices.last]);
     expect(ref.read(selectedSendingFilesProvider), isEmpty);
   });
+
+  testWidgets('connection and unknown file failures never render transport diagnostics', (tester) async {
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final desktop = defaultTargetPlatform == TargetPlatform.windows;
+    tester.view.physicalSize = desktop ? const Size(1000, 680) : const Size(390, 730);
+    final sender = _PhoneSender();
+    await tester.pumpWidget(workspaceFixture(defaultTargetPlatform, [], liveSelection: true, sender: sender));
+    await tester.pumpAndSettle();
+    final ref = tester.element(find.byType(TransferWorkspace)).ref;
+    ref.redux(selectedSendingFilesProvider).dispatch(AddMessageAction(message: 'draft'));
+    final files = ref.read(selectedSendingFilesProvider);
+    for (final problem in [TransferIssue.unreachable, null]) {
+      final sending = sender.startSession(target: _peer, files: files, background: true);
+      await tester.pumpAndSettle();
+      const diagnostic = 'StateError: raw platform payload (os error 111)';
+      ref.notifier(fileTransferProvider).setStatus(sessionId: 'peer', fileId: '0', status: FileStatus.failed);
+      sender.respond('peer', SessionStatus.finishedWithErrors, issue: problem, fileFailure: problem == null ? diagnostic : null);
+      await sending;
+      await tester.pumpAndSettle();
+      expect(find.textContaining(t.failures.notSent), findsOneWidget);
+      expect(find.textContaining('os error'), findsNothing);
+      if (problem != null) {
+        expect(find.text(t.failures.unreachable), findsOneWidget);
+        expect(find.text(t.failures.unreachableHint), findsOneWidget);
+      } else {
+        final detail = find.byTooltip(t.failures.send);
+        await tester.ensureVisible(detail);
+        await tester.tap(detail);
+        await tester.pumpAndSettle();
+        expect(find.descendant(of: find.byType(AlertDialog), matching: find.text(t.failures.sendHint)), findsOneWidget);
+        expect(find.textContaining('raw platform'), findsNothing);
+        await tester.tap(find.text(t.general.close));
+        await tester.pumpAndSettle();
+      }
+      await tester.tap(find.text(t.general.done));
+      await tester.pumpAndSettle();
+      expect(ref.read(selectedSendingFilesProvider), same(files));
+      expect(tester.takeException(), isNull);
+    }
+  }, variant: TargetPlatformVariant({TargetPlatform.windows, TargetPlatform.android}));
 
   testWidgets('one desktop action sends each batch to all checked peers and keeps a failed draft', (tester) async {
     tester.view.devicePixelRatio = 1;
@@ -2775,7 +2824,7 @@ void main() {
     expect(tester.takeException(), isNull);
     await tester.binding.handlePopRoute();
     await tester.pumpAndSettle();
-    final logError = find.text(t.general.error);
+    final logError = find.text(t.failures.logs);
     await tester.ensureVisible(logError);
     expect(logError, findsOneWidget);
     expect(find.text(t.deviceDetailsPage.logs.empty), findsNothing, reason: 'unavailable discovery is a failed read, not an empty log');

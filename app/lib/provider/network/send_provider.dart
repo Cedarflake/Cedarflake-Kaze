@@ -9,6 +9,7 @@ import 'package:localsend_app/model/cross_file.dart';
 import 'package:localsend_app/model/send_mode.dart';
 import 'package:localsend_app/model/state/send/send_session_state.dart';
 import 'package:localsend_app/model/state/send/sending_file.dart';
+import 'package:localsend_app/model/transfer_issue.dart';
 import 'package:localsend_app/model/transport/peer_transport.dart';
 import 'package:localsend_app/model/transport/upload_transport.dart';
 import 'package:localsend_app/provider/device_info_provider.dart';
@@ -166,7 +167,6 @@ class SendNotifier extends Notifier<Map<String, SendSessionState>> {
         startTime: null,
         endTime: null,
         sendingTasks: [],
-        errorMessage: null,
       ),
     );
 
@@ -275,7 +275,7 @@ class SendNotifier extends Notifier<Map<String, SendSessionState>> {
         sessionId,
         SessionStatus.finishedWithErrors,
         unfinished: FileStatus.failed,
-        errorMessage: 'Previous session cancellation was not acknowledged',
+        issue: TransferIssue.previousTransfer,
       );
       return;
     }
@@ -315,7 +315,12 @@ class SendNotifier extends Notifier<Map<String, SendSessionState>> {
             }
             if (state[sessionId]?.status != SessionStatus.waiting) return;
             _reportOutbound(target);
-            _commitTerminal(sessionId, SessionStatus.finishedWithErrors, unfinished: FileStatus.failed, errorMessage: peerErrorMessage(e));
+            _commitTerminal(
+              sessionId,
+              SessionStatus.finishedWithErrors,
+              unfinished: FileStatus.failed,
+              issue: TransferIssue.identify(e, fallback: TransferIssue.send),
+            );
             return;
           } on PeerStatusFailure catch (e) {
             if (state[sessionId]?.status != SessionStatus.waiting) return;
@@ -356,11 +361,17 @@ class SendNotifier extends Notifier<Map<String, SendSessionState>> {
                 _commitTerminal(sessionId, SessionStatus.tooManyAttempts, unfinished: FileStatus.skipped);
                 return;
               default:
-                _commitTerminal(sessionId, SessionStatus.finishedWithErrors, unfinished: FileStatus.failed, errorMessage: peerErrorMessage(e));
+                _commitTerminal(
+                  sessionId,
+                  SessionStatus.finishedWithErrors,
+                  unfinished: FileStatus.failed,
+                  issue: TransferIssue.identify(e, fallback: TransferIssue.send),
+                );
                 return;
             }
           } catch (e) {
             if (state[sessionId]?.status != SessionStatus.waiting) return;
+            _logger.warning('Could not prepare the transfer', e);
             if (e is PeerUnreachableFailure) {
               // Only a request without any response says that the address
               // cannot be dialed; a canceled request does not.
@@ -369,7 +380,12 @@ class SendNotifier extends Notifier<Map<String, SendSessionState>> {
               // The peer answered, its response just could not be read.
               _reportOutbound(target);
             }
-            _commitTerminal(sessionId, SessionStatus.finishedWithErrors, unfinished: FileStatus.failed, errorMessage: peerErrorMessage(e));
+            _commitTerminal(
+              sessionId,
+              SessionStatus.finishedWithErrors,
+              unfinished: FileStatus.failed,
+              issue: TransferIssue.identify(e, fallback: TransferIssue.send),
+            );
             return;
           }
         } while (invalidPin);
@@ -432,7 +448,8 @@ class SendNotifier extends Notifier<Map<String, SendSessionState>> {
           _commitTerminal(sessionId, SessionStatus.declined, unfinished: FileStatus.skipped);
           return;
         case InvalidPrepareResponse(:final reason, :final remoteSessionId):
-          _commitTerminal(sessionId, SessionStatus.finishedWithErrors, unfinished: FileStatus.failed, errorMessage: reason);
+          _logger.warning('Receiver returned an invalid prepare response: $reason');
+          _commitTerminal(sessionId, SessionStatus.finishedWithErrors, unfinished: FileStatus.failed, issue: TransferIssue.unconfirmed);
           if (remoteSessionId != null) unawaited(_remoteRetirement.retire(localId: sessionId, peer: target, remoteId: remoteSessionId));
           return;
         case PreparedUpload(:final upload):
@@ -532,10 +549,10 @@ class SendNotifier extends Notifier<Map<String, SendSessionState>> {
   /// Commit the semantic result first, including a stable end timestamp.
   /// Capture history from the exact terminal session before any view can
   /// retire its live progress map. Receipt writing never drives transfer state.
-  SendSessionState? _commitTerminal(String sessionId, SessionStatus status, {FileStatus? unfinished, String? errorMessage}) {
+  SendSessionState? _commitTerminal(String sessionId, SessionStatus status, {FileStatus? unfinished, TransferIssue? issue}) {
     final current = state[sessionId];
     if (current == null || (current.status != SessionStatus.waiting && current.status != SessionStatus.sending)) return null;
-    final terminal = current.copyWith(status: status, endTime: _nextEndTime(current), errorMessage: errorMessage);
+    final terminal = current.copyWith(status: status, endTime: _nextEndTime(current), issue: issue);
     state = state.updateSession(sessionId: sessionId, state: (_) => terminal);
     if (unfinished != null) {
       final progress = ref.notifier(fileTransferProvider);
@@ -620,6 +637,7 @@ class SendNotifier extends Notifier<Map<String, SendSessionState>> {
       state: (_) => current.copyWith(
         attemptId: attemptId,
         status: SessionStatus.sending,
+        issue: null,
         files: {...current.files, id: file.copyWith(errorMessage: null)},
       ),
     );
@@ -752,7 +770,12 @@ class SendNotifier extends Notifier<Map<String, SendSessionState>> {
       _logger.warning('Error while sending files', e, st);
       final error = peerErrorMessage(e);
       _invalidateUnfinishedTokens(sessionId, errorMessage: error);
-      _commitTerminal(sessionId, SessionStatus.finishedWithErrors, unfinished: FileStatus.failed, errorMessage: error);
+      _commitTerminal(
+        sessionId,
+        SessionStatus.finishedWithErrors,
+        unfinished: FileStatus.failed,
+        issue: TransferIssue.identify(e, fallback: TransferIssue.unconfirmed),
+      );
     } finally {
       state = state.updateSession(
         sessionId: sessionId,

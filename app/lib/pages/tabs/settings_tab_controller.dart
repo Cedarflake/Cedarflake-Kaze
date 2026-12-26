@@ -1,5 +1,6 @@
 import 'package:localsend_app/config/theme.dart';
 import 'package:localsend_app/feature/network/restart_configured_server.dart';
+import 'package:localsend_app/gen/strings.g.dart';
 import 'package:localsend_app/model/persistence/color_mode.dart';
 import 'package:localsend_app/model/state/server/server_state.dart';
 import 'package:localsend_app/pages/language_page.dart';
@@ -16,6 +17,7 @@ import 'package:localsend_app/widget/animations/kaze_motion.dart';
 import 'package:localsend_app/widget/dialogs/custom_color_dialog.dart';
 import 'package:localsend_isolates/model/device_info_result.dart';
 import 'package:localsend_isolates/util/sleep.dart';
+import 'package:logging/logging.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:refena_flutter/refena_flutter.dart';
 import 'package:routerino/routerino.dart';
@@ -140,17 +142,17 @@ class SettingsTabController extends ReduxNotifier<SettingsTabVm> {
               state.portController.text = newServerState.port.toString();
             },
           );
-        } catch (e) {
-          // ignore: use_build_context_synchronously
-          context.showSnackBar(e.toString());
+        } catch (e, stack) {
+          Logger('ReceiveSettings').warning('Could not start the receiver', e, stack);
+          if (context.mounted) context.showSnackBar(t.failures.receiver);
         }
       },
       onTapStartServer: (context) async {
         try {
           await _serverService.startServerFromSettings();
-        } catch (e) {
-          // ignore: use_build_context_synchronously
-          context.showSnackBar(e.toString());
+        } catch (e, stack) {
+          Logger('ReceiveSettings').warning('Could not start the receiver', e, stack);
+          if (context.mounted) context.showSnackBar(t.failures.receiver);
         }
       },
       onTapStopServer: () async => await _serverService.stopServer(),

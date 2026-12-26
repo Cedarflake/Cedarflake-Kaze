@@ -1,5 +1,4 @@
 // Modified by Cedarflake for Kaze: keep local device details next to the transfer status.
-import 'package:flutter/services.dart';
 import 'package:localsend_app/config/theme.dart';
 import 'package:localsend_app/gen/strings.g.dart';
 import 'package:localsend_app/pages/changelog_page.dart';
@@ -12,7 +11,7 @@ import 'package:localsend_app/provider/whats_new_provider.dart';
 import 'package:localsend_app/provider/workspace_provider.dart';
 import 'package:localsend_app/util/native/directories.dart';
 import 'package:localsend_app/util/native/platform_check.dart';
-import 'package:localsend_app/util/ui/snackbar.dart';
+import 'package:localsend_app/util/ui/clipboard.dart';
 import 'package:localsend_app/widget/animations/kaze_motion.dart';
 import 'package:localsend_app/widget/dialogs/transfer_sheet.dart';
 import 'package:localsend_app/widget/dialogs/whats_new_dialog.dart';
@@ -216,10 +215,7 @@ class _DeviceInfo extends StatelessWidget {
                             IconButton(
                               tooltip: t.general.copy,
                               icon: const Icon(Symbols.content_copy_rounded, size: 18),
-                              onPressed: () async {
-                                await Clipboard.setData(ClipboardData(text: ip));
-                                if (context.mounted) context.showSnackBar(t.general.copiedToClipboard);
-                              },
+                              onPressed: () => context.copyWithFeedback(ip),
                             ),
                           ],
                         ),

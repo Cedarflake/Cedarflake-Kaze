@@ -17,6 +17,7 @@ class SendSessionStateMapper extends ClassMapperBase<SendSessionState> {
       MapperContainer.globals.use(_instance = SendSessionStateMapper._());
       DeviceMapper.ensureInitialized();
       SendingFileMapper.ensureInitialized();
+      TransferIssueMapper.ensureInitialized();
     }
     return _instance!;
   }
@@ -77,10 +78,11 @@ class SendSessionStateMapper extends ClassMapperBase<SendSessionState> {
       v.sendingTasks;
   static const Field<SendSessionState, List<SendingTask>> _f$sendingTasks =
       Field('sendingTasks', _$sendingTasks);
-  static String? _$errorMessage(SendSessionState v) => v.errorMessage;
-  static const Field<SendSessionState, String> _f$errorMessage = Field(
-    'errorMessage',
-    _$errorMessage,
+  static TransferIssue? _$issue(SendSessionState v) => v.issue;
+  static const Field<SendSessionState, TransferIssue> _f$issue = Field(
+    'issue',
+    _$issue,
+    opt: true,
   );
 
   @override
@@ -96,7 +98,7 @@ class SendSessionStateMapper extends ClassMapperBase<SendSessionState> {
     #startTime: _f$startTime,
     #endTime: _f$endTime,
     #sendingTasks: _f$sendingTasks,
-    #errorMessage: _f$errorMessage,
+    #issue: _f$issue,
   };
 
   static SendSessionState _instantiate(DecodingData data) {
@@ -112,7 +114,7 @@ class SendSessionStateMapper extends ClassMapperBase<SendSessionState> {
       startTime: data.dec(_f$startTime),
       endTime: data.dec(_f$endTime),
       sendingTasks: data.dec(_f$sendingTasks),
-      errorMessage: data.dec(_f$errorMessage),
+      issue: data.dec(_f$issue),
     );
   }
 
@@ -200,7 +202,7 @@ abstract class SendSessionStateCopyWith<$R, $In extends SendSessionState, $Out>
     int? startTime,
     int? endTime,
     List<SendingTask>? sendingTasks,
-    String? errorMessage,
+    TransferIssue? issue,
   });
   SendSessionStateCopyWith<$R2, $In, $Out2> $chain<$R2, $Out2>(
     Then<$Out2, $R2> t,
@@ -252,7 +254,7 @@ class _SendSessionStateCopyWithImpl<$R, $Out>
     Object? startTime = $none,
     Object? endTime = $none,
     Object? sendingTasks = $none,
-    Object? errorMessage = $none,
+    Object? issue = $none,
   }) => $apply(
     FieldCopyWithData({
       if (sessionId != null) #sessionId: sessionId,
@@ -266,7 +268,7 @@ class _SendSessionStateCopyWithImpl<$R, $Out>
       if (startTime != $none) #startTime: startTime,
       if (endTime != $none) #endTime: endTime,
       if (sendingTasks != $none) #sendingTasks: sendingTasks,
-      if (errorMessage != $none) #errorMessage: errorMessage,
+      if (issue != $none) #issue: issue,
     }),
   );
   @override
@@ -282,7 +284,7 @@ class _SendSessionStateCopyWithImpl<$R, $Out>
     startTime: data.get(#startTime, or: $value.startTime),
     endTime: data.get(#endTime, or: $value.endTime),
     sendingTasks: data.get(#sendingTasks, or: $value.sendingTasks),
-    errorMessage: data.get(#errorMessage, or: $value.errorMessage),
+    issue: data.get(#issue, or: $value.issue),
   );
 
   @override

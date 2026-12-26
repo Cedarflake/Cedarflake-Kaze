@@ -159,7 +159,7 @@ class _PickerPresentation implements PickerPresentation {
         await showDialog<void>(
           context: context,
           animationStyle: KazeMotion.modal(context),
-          builder: (_) => ErrorDialog(error: feedback == PickerFeedback.pickerFailed ? t.sendTab.pickerFailed : t.sendTab.unreadableSelection),
+          builder: (_) => ErrorDialog(message: feedback == PickerFeedback.pickerFailed ? t.sendTab.pickerFailed : t.sendTab.unreadableSelection),
         );
       case PickerFeedback.permission:
         await showDialog(context: context, animationStyle: KazeMotion.modal(context), builder: (_) => const NoPermissionDialog());

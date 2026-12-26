@@ -284,7 +284,7 @@ void main() {
 
       verifyNever(persistence.setFavorites(any));
       expect(find.byType(FavoriteEditDialog), findsOneWidget);
-      expect(find.text(t.general.error), findsOneWidget);
+      expect(find.text(t.failures.identity), findsOneWidget);
     });
   });
 }

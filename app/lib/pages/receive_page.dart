@@ -17,6 +17,7 @@ import 'package:localsend_app/util/native/directories.dart';
 import 'package:localsend_app/util/native/platform_check.dart';
 import 'package:localsend_app/util/native/taskbar_helper.dart';
 import 'package:localsend_app/util/ui/snackbar.dart';
+import 'package:localsend_app/util/ui/transfer_feedback.dart';
 import 'package:localsend_app/util/ui/transfer_prompt_routes.dart';
 import 'package:localsend_app/widget/animations/kaze_motion.dart';
 import 'package:localsend_app/widget/device_bage.dart';
@@ -188,7 +189,7 @@ class _ReceivePageState extends State<ReceivePage> with Refena {
     // generation or dismiss another route that appeared while awaiting it.
     if (!mounted || !_ownsRoute(vm, route)) return;
     if (!succeeded) {
-      context.showSnackBar(t.general.error);
+      context.showSnackBar(openLink ? t.failures.openLink : t.failures.copy);
       return;
     }
     if (!openLink && checkPlatformIsDesktop()) context.showSnackBar(t.general.copiedToClipboard);
@@ -433,13 +434,14 @@ class _Actions extends StatelessWidget {
     final colorMode = context.watch(settingsProvider.select((state) => state.colorMode));
 
     if (vm.status == SessionStatus.finishedWithErrors) {
+      final problem = TransferIssue.identify(vm.terminalError, fallback: TransferIssue.receive).feedback;
       return Column(
         mainAxisSize: MainAxisSize.min,
         children: [
           Padding(
             padding: const EdgeInsets.only(bottom: 20),
             child: Text(
-              [t.progressPage.total.title.finishedError, if (vm.terminalError != null) vm.terminalError!].join('\n'),
+              [problem.title, problem.hint].join('\n'),
               style: TextStyle(color: Theme.of(context).colorScheme.error),
               textAlign: TextAlign.center,
             ),

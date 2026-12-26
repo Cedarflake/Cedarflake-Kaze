@@ -1,12 +1,12 @@
 // Modified by Cedarflake for Kaze: share device names and favorite actions with the desktop list.
-import 'package:flutter/services.dart';
 import 'package:localsend_app/gen/strings.g.dart';
 import 'package:localsend_app/pages/verify_page.dart';
 import 'package:localsend_app/provider/favorites_provider.dart';
 import 'package:localsend_app/provider/transport_provider.dart';
 import 'package:localsend_app/util/favorites.dart';
 import 'package:localsend_app/util/system_date_time_formatter.dart';
-import 'package:localsend_app/util/ui/snackbar.dart';
+import 'package:localsend_app/util/ui/clipboard.dart';
+import 'package:localsend_app/util/ui/transfer_feedback.dart';
 import 'package:localsend_app/widget/big_button.dart';
 import 'package:localsend_app/widget/dialogs/favorite_delete_dialog.dart';
 import 'package:localsend_app/widget/dialogs/favorite_edit_dialog.dart';
@@ -214,22 +214,9 @@ class _DeviceDetailsPageState extends State<DeviceDetailsPage> with Refena {
                 icon: const Icon(Symbols.content_copy_rounded),
                 onPressed: _logs.isEmpty
                     ? null
-                    : () async {
-                        try {
-                          await Clipboard.setData(
-                            ClipboardData(
-                              text: _logs.map((log) => '[${SystemDateTimeFormatter.time(context, log.timestamp)}] ${log.description}').join('\n'),
-                            ),
-                          );
-                          if (context.mounted) {
-                            context.showSnackBar(t.general.copiedToClipboard);
-                          }
-                        } catch (e) {
-                          if (context.mounted) {
-                            context.showSnackBar('${t.general.error}: $e');
-                          }
-                        }
-                      },
+                    : () => context.copyWithFeedback(
+                        _logs.map((log) => '[${SystemDateTimeFormatter.time(context, log.timestamp)}] ${log.description}').join('\n'),
+                      ),
               ),
             ],
           ),
@@ -240,7 +227,7 @@ class _DeviceDetailsPageState extends State<DeviceDetailsPage> with Refena {
             Row(
               children: [
                 Expanded(
-                  child: Text(t.general.error, style: TextStyle(color: Theme.of(context).colorScheme.error)),
+                  child: Text(t.failures.logs, style: TextStyle(color: Theme.of(context).colorScheme.error)),
                 ),
                 TextButton(onPressed: () => _loadLogs(ref), child: Text(t.progressPage.retry)),
               ],
@@ -489,7 +476,7 @@ extension on DeviceLog {
       DeviceLogOutboundFailed(:final channel, :final error) => t.deviceDetailsPage.logs.outboundFailed(
         protocol: channel.protocolLabel,
         host: channel.host,
-        error: error,
+        error: TransferIssue.identify(error, fallback: TransferIssue.address).feedback.title,
       ),
       DeviceLogInbound(:final channel) => t.deviceDetailsPage.logs.inbound(protocol: channel.protocolLabel, host: channel.host),
       DeviceLogMulticastInbound(:final host) => t.deviceDetailsPage.logs.multicastInbound(host: host),

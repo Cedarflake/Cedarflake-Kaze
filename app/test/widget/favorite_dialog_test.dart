@@ -158,7 +158,7 @@ void main() {
 
     expect(picked, isNull);
     expect(find.byType(FavoritesDialog), findsOneWidget);
-    expect(find.text(t.general.error), findsOneWidget);
+    expect(find.text(t.failures.identity), findsOneWidget);
   });
 
   testWidgets('without encryption a device claiming another fingerprint is not the favorite', (tester) async {
@@ -168,7 +168,7 @@ void main() {
 
     expect(picked, isNull);
     expect(find.byType(FavoritesDialog), findsOneWidget);
-    expect(find.text(t.general.error), findsOneWidget);
+    expect(find.text(t.failures.identity), findsOneWidget);
   });
 
   testWidgets('a slow favorite shows one delayed indicator and preserves the device label', (tester) async {
@@ -263,15 +263,18 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(client.registerCalled, isTrue);
-    expect(find.text(t.general.error), findsOneWidget);
+    expect(find.text(t.failures.address), findsOneWidget);
+    expect(find.textContaining('device unavailable'), findsNothing);
+    final hint = find.text(t.failures.addressHint);
+    await tester.ensureVisible(hint);
+    await tester.pumpAndSettle();
+    final viewport = tester.getRect(find.byType(SingleChildScrollView).first);
+    expect(tester.getTopLeft(hint).dy, greaterThanOrEqualTo(viewport.top - 1));
+    expect(tester.getTopLeft(hint).dy, lessThan(viewport.bottom));
+    await Scrollable.ensureVisible(tester.element(hint), alignment: 1);
+    await tester.pumpAndSettle();
+    expect(tester.getBottomLeft(hint).dy, lessThanOrEqualTo(viewport.bottom + 1));
+    expect(tester.getBottomLeft(hint).dy, greaterThan(viewport.top));
     expect(tester.takeException(), isNull);
-
-    final details = find.byTooltip(t.dialogs.errorDialog.title);
-    await tester.ensureVisible(details);
-    await tester.pumpAndSettle();
-    expect(details.hitTestable(), findsOneWidget);
-    await tester.tap(details);
-    await tester.pumpAndSettle();
-    expect(find.textContaining('device unavailable'), findsOneWidget);
   });
 }

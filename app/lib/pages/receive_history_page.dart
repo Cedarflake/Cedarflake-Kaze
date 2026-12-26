@@ -77,7 +77,7 @@ class _HistoryList extends StatelessWidget {
         final destination = context.read(settingsProvider).destination ?? await getDefaultDestinationDirectory();
         await openFolder(folderPath: destination);
       } on Exception {
-        if (context.mounted) context.showSnackBar('${t.receiveHistoryPage.openFolder} · ${t.general.error}');
+        if (context.mounted) context.showSnackBar(t.failures.folder);
       }
     }
 
@@ -182,14 +182,14 @@ String _outgoingStatus(String? status) => switch (status) {
   'declined' => t.sendPage.rejected,
   'recipientBusy' => t.sendPage.busy,
   'tooManyAttempts' => t.sendPage.tooManyAttempts,
-  'finishedWithErrors' => t.progressPage.total.title.finishedError,
+  'finishedWithErrors' => t.failures.send,
   _ => t.general.unknown,
 };
 
 String _outgoingFileStatus(ReceiveHistoryEntry entry) => switch (entry.outgoingFileStatus) {
   'finished' => t.general.finished,
   'skipped' => t.general.skipped,
-  'failed' => t.general.error,
+  'failed' => t.failures.notSent,
   _ => _outgoingStatus(entry.outgoingStatus),
 };
 
