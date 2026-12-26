@@ -87,6 +87,7 @@
     "receiveHere": "在此接收下一批檔案",
     "currentBatch": "本次接收",
     "nextBatch": "下一批檔案將儲存至",
+    "restoreFolder": "還原預設資料夾",
     "invalidFolder": "請選擇一個現有資料夾來接收下一批檔案。",
     "shareFailed": "部分分享的檔案無法開啟，請在 Kaze 中重新選擇。",
     "pickerFailed": "無法開啟系統選擇器，請從檔案管理員分享給 Kaze。",

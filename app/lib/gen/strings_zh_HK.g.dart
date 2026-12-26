@@ -238,6 +238,8 @@ class Translations$sendTab$zh_HK extends Translations$sendTab$en {
   @override
   String get nextBatch => '下一批檔案會儲存到';
   @override
+  String get restoreFolder => '還原預設資料夾';
+  @override
   String get invalidFolder => '請揀一個現有資料夾接收下一批檔案。';
   @override
   String get shareFailed => '部分分享嘅檔案開唔到，請喺 Kaze 重新揀選。';

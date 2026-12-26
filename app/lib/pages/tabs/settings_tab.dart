@@ -235,15 +235,15 @@ class _SettingsSections extends StatelessWidget {
                       await settings.setDestination(directory);
                     },
                   ),
-                if (nextFolder != null && checkPlatformIsDesktop())
+                if (nextFolder case (path: final path?, revision: _) when checkPlatformIsDesktop())
                   SettingsRow(
                     icon: Symbols.folder_open_rounded,
                     label: t.sendTab.nextBatch,
-                    description: destinationLabel(nextFolder),
+                    description: destinationLabel(path),
                     trailing: IconButton(
-                      tooltip: t.general.cancel,
-                      onPressed: () => context.notifier(nextReceiveFolderProvider).clear(),
-                      icon: const Icon(Symbols.close_rounded),
+                      tooltip: t.sendTab.restoreFolder,
+                      onPressed: () => context.notifier(nextReceiveFolderProvider).undo(nextFolder),
+                      icon: const Icon(Symbols.undo_rounded),
                     ),
                   ),
                 SettingsChoice<QuickSaveMode>(

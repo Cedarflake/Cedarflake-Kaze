@@ -87,6 +87,7 @@
     "receiveHere": "Receive next batch here",
     "currentBatch": "Last received",
     "nextBatch": "The next batch will be saved to",
+    "restoreFolder": "Use default folder",
     "invalidFolder": "Choose one existing folder for the next transfer.",
     "shareFailed": "Some shared files could not be opened. Select them again in Kaze.",
     "pickerFailed": "Couldn't open the system picker. Try sharing the files to Kaze from your file manager.",

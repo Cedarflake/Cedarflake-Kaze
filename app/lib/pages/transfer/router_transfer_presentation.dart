@@ -19,6 +19,7 @@ import 'package:localsend_app/widget/dialogs/loading_dialog.dart';
 import 'package:localsend_app/widget/dialogs/open_file_dialog.dart';
 import 'package:localsend_app/widget/dialogs/pin_dialog.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:path/path.dart' as p;
 import 'package:refena_flutter/addons.dart';
 import 'package:refena_flutter/refena_flutter.dart';
 import 'package:routerino/routerino.dart';
@@ -229,8 +230,8 @@ class RouterTransferPresentation implements TransferPresentation {
     final context = _ref.read(navigationProvider).key.currentContext;
     if (context != null && context.mounted) {
       context.showSnackBar(
-        '${t.sendTab.nextBatch}\n$selected',
-        action: SnackBarAction(label: t.general.cancel, onPressed: onCancel),
+        '${t.sendTab.nextBatch}\n${p.basename(selected)}',
+        action: SnackBarAction(label: t.sendTab.mobile.undo, onPressed: onCancel),
       );
     }
   }

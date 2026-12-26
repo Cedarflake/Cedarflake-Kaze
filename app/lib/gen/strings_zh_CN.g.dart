@@ -240,6 +240,8 @@ class Translations$sendTab$zh_CN extends Translations$sendTab$en {
   @override
   String get nextBatch => '下一批文件将保存到';
   @override
+  String get restoreFolder => '恢复默认目录';
+  @override
   String get invalidFolder => '请选择一个现有文件夹来接收下一批文件。';
   @override
   String get shareFailed => '有些分享的文件打不开，请在 Kaze 中重新选择。';

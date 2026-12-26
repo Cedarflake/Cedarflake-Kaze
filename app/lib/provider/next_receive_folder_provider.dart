@@ -5,34 +5,34 @@ import 'package:refena_flutter/refena_flutter.dart';
 
 export 'package:localsend_app/model/receive_here_intent.dart';
 
-final nextReceiveFolderProvider = NotifierProvider<NextReceiveFolder, String?>((ref) => NextReceiveFolder());
+final nextReceiveFolderProvider = NotifierProvider<NextReceiveFolder, ReceiveFolderChoice?>((ref) => NextReceiveFolder());
 
 typedef ReceiveFolderChoice = ({int revision, String? path});
 
 /// Holds a one-shot destination only in this process. A request is not a transfer
 /// until accepted, and changing the destination must not retarget an active batch.
-class NextReceiveFolder extends Notifier<String?> {
+class NextReceiveFolder extends Notifier<ReceiveFolderChoice?> {
   int _revision = 0;
   String? _pendingSession;
 
   @override
-  String? init() => null;
+  ReceiveFolderChoice? init() => null;
 
   Future<ReceiveFolderChoice> choose(String? path) async {
     final revision = ++_revision;
     final directory = path == null ? null : await existingAbsoluteDirectory(path);
+    final choice = (revision: revision, path: directory);
     if (revision == _revision && directory != null) {
       _pendingSession = null;
-      state = directory;
+      state = choice;
     }
-    return (revision: revision, path: directory);
+    return choice;
   }
 
-  bool isCurrent(ReceiveFolderChoice choice) => choice.revision == _revision && (choice.path == null || choice.path == state);
+  bool isCurrent(ReceiveFolderChoice choice) => choice.revision == _revision && (choice.path == null || choice == state);
 
-  void clear() {
-    _revision++;
-    _consume();
+  void undo(ReceiveFolderChoice choice) {
+    if (state == choice) _consume();
   }
 
   void _consume() {
@@ -43,11 +43,11 @@ class NextReceiveFolder extends Notifier<String?> {
   String? forRequest({required String sessionId, required Iterable<FileDto> files, required String? senderFingerprint}) {
     if (state == null || senderFingerprint == null || senderFingerprint.isEmpty || files.isEmpty || isMessageRequestOf(files)) return null;
     _pendingSession = sessionId;
-    return state;
+    return state?.path;
   }
 
   void accepted({required String sessionId, required String directory}) {
     // Accepting an earlier offer leaves a later Explorer lookup in flight.
-    if (_pendingSession == sessionId && directory == state) _consume();
+    if (_pendingSession == sessionId && directory == state?.path) _consume();
   }
 }

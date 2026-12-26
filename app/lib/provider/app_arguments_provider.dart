@@ -28,12 +28,7 @@ class HandleAppStartArgumentsAction extends AsyncGlobalAction {
       if (!folder.isCurrent(choice)) return;
       final presentation = ref.read(transferPresentationProvider);
       if (choice.path case final selected?) {
-        presentation.showNextReceiveFolder(
-          selected,
-          onCancel: () {
-            if (folder.isCurrent(choice)) folder.clear();
-          },
-        );
+        presentation.showNextReceiveFolder(selected, onCancel: () => folder.undo(choice));
       } else {
         presentation.showInvalidReceiveFolder();
       }

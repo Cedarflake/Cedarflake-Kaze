@@ -30,7 +30,7 @@ void main() {
     expect(request('declined'), path);
     expect(request('accepted'), path);
     folder.accepted(sessionId: 'declined', directory: path);
-    expect(ref.read(nextReceiveFolderProvider), path);
+    expect(ref.read(nextReceiveFolderProvider)?.path, path);
     folder.accepted(sessionId: 'accepted', directory: path);
     expect(ref.read(nextReceiveFolderProvider), isNull);
     expect(request('second'), isNull);
@@ -45,21 +45,24 @@ void main() {
     folder.accepted(sessionId: 'old', directory: path);
     expect(request('new'), path);
     folder.accepted(sessionId: 'new', directory: 'different');
-    expect(ref.read(nextReceiveFolderProvider), path);
-    folder.clear();
+    expect(ref.read(nextReceiveFolderProvider)?.path, path);
+    folder.undo(first);
+    expect(ref.read(nextReceiveFolderProvider), second);
+    folder.undo(second);
     expect(request('canceled'), isNull);
   });
 
-  test('a superseded or canceled directory lookup cannot restore a stale choice', () async {
+  test('undo applies to the displayed choice without discarding a newer lookup', () async {
     final older = folder.choose(Directory.current.parent.path);
     final newest = folder.choose(Directory.current.path);
     expect(folder.isCurrent(await older), isFalse);
     expect(folder.isCurrent(await newest), isTrue);
     expect(request('current'), path);
     final pending = folder.choose(Directory.current.parent.path);
-    folder.clear();
-    expect(folder.isCurrent(await pending), isFalse);
+    folder.undo(ref.read(nextReceiveFolderProvider)!);
     expect(request('after-cancel'), isNull);
+    expect(folder.isCurrent(await pending), isTrue);
+    expect(request('after-pending'), isNotNull);
   });
 
   test('rejects a relative path and a file without overwriting the previous choice', () async {

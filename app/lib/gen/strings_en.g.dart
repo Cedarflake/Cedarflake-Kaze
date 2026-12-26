@@ -270,6 +270,9 @@ class Translations$sendTab$en {
   /// en: 'The next batch will be saved to'
   String get nextBatch => 'The next batch will be saved to';
 
+  /// en: 'Use default folder'
+  String get restoreFolder => 'Use default folder';
+
   /// en: 'Choose one existing folder for the next transfer.'
   String get invalidFolder => 'Choose one existing folder for the next transfer.';
 
