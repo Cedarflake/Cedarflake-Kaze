@@ -279,7 +279,11 @@ class ServerService extends Notifier<ServerState?> {
     if (!identical(_generation, generation) || generation.stopping) {
       if (event is HttpServerFileUploadResultEvent) {
         final receipt = ReceivedFileHistory.fromReceipt(event);
-        if (receipt != null) unawaited(ref.read(transferHistoryRecorderProvider).recordRetiredPublication(receipt));
+        if (receipt != null) {
+          final retained = event.receipt?.clipboard;
+          if (retained != null) ref.notifier(clipboardPeersProvider).track(retained);
+          unawaited(ref.read(transferHistoryRecorderProvider).recordRetiredPublication(receipt));
+        }
       } else if (event is HttpServerSessionEndEvent && event.inlineReceipt != null) {
         unawaited(ref.read(transferHistoryRecorderProvider).recordDeliveredMessage(event, includePreview: false));
       }

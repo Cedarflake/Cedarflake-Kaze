@@ -46,6 +46,33 @@ class NativeClipboardHost implements ClipboardHost {
     return modified == null || modified.millisecondsSinceEpoch == info.modified.millisecondsSinceEpoch;
   }
 
+  static final _batch = RegExp(r'^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$');
+
+  @override
+  Future<bool> isRetired(String batchId, String path) async {
+    if (!_batch.hasMatch(batchId) || !supportsFiles || !p.isAbsolute(path)) return false;
+    final root = await _root();
+    final inbox = p.join(root, 'inbox');
+    final batch = p.join(inbox, batchId);
+    if (p.dirname(path) != batch || p.normalize(path) != path || p.basename(path).contains(':')) return false;
+    // FileSystemEntity.type also reports notFound on permission failures.
+    // A history link is retired only on a confirmed missing path.
+    try {
+      for (final directory in [root, inbox, batch]) {
+        final type = await FileSystemEntity.type(directory, followLinks: false);
+        if (type == FileSystemEntityType.link || type == FileSystemEntityType.file) return false;
+        if (!p.equals(await Directory(directory).resolveSymbolicLinks(), directory)) return false;
+      }
+      if (await FileSystemEntity.type(path, followLinks: false) != FileSystemEntityType.notFound) return false;
+      await File(path).length();
+    } on PathNotFoundException {
+      return true;
+    } on FileSystemException {
+      return false;
+    }
+    return false;
+  }
+
   @override
   Future<String> reserve(String localBatchId) async => clipboardReserve(root: await _root(), batchId: localBatchId);
 
@@ -68,7 +95,8 @@ class NativeClipboardHost implements ClipboardHost {
     final root = await _root();
     final protected = <String>{...activePaths};
     if (Platform.isAndroid) {
-      final open = await _android.invokeListMethod<String>('protectedPaths');
+      final uris = activePaths.where((path) => path.startsWith('content://') && path.contains('.clipboard/batch/')).toList();
+      final open = await _android.invokeListMethod<String>('protectedPaths', uris);
       if (open == null) return const {};
       protected.addAll(open);
     } else if (!Platform.isWindows) {

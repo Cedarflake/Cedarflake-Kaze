@@ -34,11 +34,17 @@ private fun Context.clipboardFile(batch: String, name: String): File {
 class ClipboardFileProvider : FileProvider() {
     companion object {
         private val readers = mutableMapOf<String, Int>()
+        var onReleased: (() -> Unit)? = null
         fun openPaths(): Set<String> = synchronized(readers) { readers.keys.toSet() }
 
         private fun released(path: String) = synchronized(readers) {
             val count = readers.getOrDefault(path, 1)
-            if (count <= 1) readers.remove(path) else readers[path] = count - 1
+            if (count <= 1) {
+                readers.remove(path)
+                onReleased?.invoke()
+            } else {
+                readers[path] = count - 1
+            }
         }
     }
 
@@ -77,18 +83,39 @@ internal class KazeClipboard(private val app: Context, messenger: BinaryMessenge
         methods.setMethodCallHandler { call, result ->
             try {
                 when (call.method) {
+                    "readSelection" -> result.success(readSelection())
                     "writeFiles" -> {
                         val paths = (call.arguments as List<*>).map { it as String }
                         writeFiles(paths)
                         result.success(true)
                     }
-                    "protectedPaths" -> result.success(protectedPaths())
+                    "protectedPaths" -> result.success(protectedPaths(call.arguments as List<*>))
                     else -> result.notImplemented()
                 }
             } catch (_: Exception) {
                 result.error("CLIPBOARD_UNAVAILABLE", null, null)
             }
         }
+    }
+
+    // One user-initiated snapshot. ClipboardManager can return null on
+    // an empty clipboard or loss of focus; both must complete the call.
+    private fun readSelection(): Map<String, Any> {
+        val clip = manager.primaryClip ?: return emptyMap()
+        val uris = mutableListOf<String>()
+        var text: String? = null
+        for (i in 0 until clip.itemCount) {
+            val item = clip.getItemAt(i)
+            val uri = item.uri
+            if (uri?.scheme == "content" && !uri.authority.isNullOrEmpty()) {
+                uris.add(uri.toString())
+            }
+            if (text == null) {
+                text = item.text?.toString() ?: uri?.takeIf { it.scheme == "https" || it.scheme == "http" }?.toString()
+            }
+        }
+        if (uris.isNotEmpty()) return mapOf("files" to uris)
+        return text?.let { mapOf("text" to it) } ?: emptyMap()
     }
 
     private fun writeFiles(paths: List<String>) {
@@ -112,9 +139,21 @@ internal class KazeClipboard(private val app: Context, messenger: BinaryMessenge
 
     // Loss of focus can make a nonempty clipboard appear empty. Defer expiry.
     // The description identifies our own grant without reading other clips.
-    private fun protectedPaths(): List<String>? {
+    private fun protectedPaths(activeUris: List<*>): List<String>? {
         if (KazeEngineHost.owner?.hasWindowFocus() != true) return null
         val paths = ClipboardFileProvider.openPaths().toMutableList()
+        // A retained draft can point to one of our files by content URI
+        // before any descriptor is open. Do not resolve external providers.
+        for (raw in activeUris) {
+            val uri = Uri.parse(raw as String)
+            if (uri.scheme != "content" || uri.authority != "${app.packageName}.clipboard") continue
+            val parts = uri.pathSegments
+            if (parts.size != 3 || parts[0] != "batch") continue
+            val batch = parts[1]
+            if (runCatching { UUID.fromString(batch).toString() }.getOrNull() == batch) {
+                paths.add(File(app.inbox.canonicalFile, batch).path)
+            }
+        }
         val description = manager.primaryClipDescription
         if (description == null && manager.hasPrimaryClip()) return null
         val marker = if (Build.VERSION.SDK_INT >= 24) description?.extras?.getString(BATCH_KEY) else null
@@ -127,10 +166,12 @@ internal class KazeClipboard(private val app: Context, messenger: BinaryMessenge
 
     override fun onListen(arguments: Any?, events: EventChannel.EventSink) {
         sink = events
+        ClipboardFileProvider.onReleased = { sink?.success(null) }
         manager.addPrimaryClipChangedListener(listener)
     }
 
     override fun onCancel(arguments: Any?) {
+        ClipboardFileProvider.onReleased = null
         manager.removePrimaryClipChangedListener(listener)
         sink = null
     }

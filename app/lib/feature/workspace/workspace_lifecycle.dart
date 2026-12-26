@@ -8,11 +8,10 @@ import 'package:localsend_app/provider/clipboard_provider.dart';
 import 'package:localsend_app/provider/http_provider.dart';
 import 'package:localsend_app/provider/network/nearby_devices_provider.dart';
 import 'package:localsend_app/provider/network/scan_facade.dart';
-import 'package:localsend_app/provider/network/send_provider.dart';
 import 'package:localsend_app/provider/network/server/server_provider.dart';
 import 'package:localsend_app/provider/network/webrtc/signaling_provider.dart';
 import 'package:localsend_app/provider/persistence_provider.dart';
-import 'package:localsend_app/provider/selection/selected_sending_files_provider.dart';
+import 'package:localsend_app/provider/selection/selection_services_provider.dart';
 import 'package:localsend_app/provider/tv_provider.dart';
 import 'package:localsend_app/provider/version_provider.dart';
 import 'package:localsend_app/provider/whats_new_provider.dart';
@@ -20,7 +19,6 @@ import 'package:localsend_app/provider/workspace_provider.dart';
 import 'package:localsend_app/util/changelog.dart';
 import 'package:localsend_app/util/native/channel/android_channel.dart';
 import 'package:localsend_app/util/native/platform_check.dart';
-import 'package:localsend_isolates/model/session_status.dart';
 import 'package:logging/logging.dart';
 import 'package:refena_flutter/refena_flutter.dart';
 
@@ -65,10 +63,7 @@ Future<void> initializeWorkspace(Ref ref, {required bool appStart, required Work
         .notifier(clipboardPeersProvider)
         .startRetention(
           () => {
-            for (final file in ref.read(selectedSendingFilesProvider)) ?file.path,
-            for (final session in ref.read(sendProvider).values)
-              if (session.status == SessionStatus.waiting || session.status == SessionStatus.sending)
-                for (final file in session.files.values) ?file.path,
+            ...ref.read(sourceReferencesProvider).retainedPaths,
             if (ref.read(serverProvider)?.webDownloadState case final web?)
               for (final file in web.files.values) ?file.path,
           },

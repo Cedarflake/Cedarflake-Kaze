@@ -3,6 +3,8 @@ import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:localsend_app/feature/transfer/transfer_presentation.dart';
+import 'package:localsend_app/model/clipboard_host.dart';
 import 'package:localsend_app/model/cross_file.dart';
 import 'package:localsend_app/model/send_mode.dart';
 import 'package:localsend_app/model/state/send/send_session_state.dart';
@@ -11,6 +13,8 @@ import 'package:localsend_app/model/state/settings_state.dart';
 import 'package:localsend_app/model/transfer_issue.dart';
 import 'package:localsend_app/model/transfer_notifications.dart';
 import 'package:localsend_app/model/transport/peer_transport.dart';
+import 'package:localsend_app/model/transport/upload_transport.dart';
+import 'package:localsend_app/provider/clipboard_provider.dart';
 import 'package:localsend_app/provider/device_info_provider.dart';
 import 'package:localsend_app/provider/file_transfer_provider.dart';
 import 'package:localsend_app/provider/http_provider.dart';
@@ -23,6 +27,7 @@ import 'package:localsend_app/provider/selection/selection_services_provider.dar
 import 'package:localsend_app/provider/settings_provider.dart';
 import 'package:localsend_app/provider/transfer_services_provider.dart';
 import 'package:localsend_app/provider/transfer_session_commands_provider.dart';
+import 'package:localsend_app/provider/transport_provider.dart';
 import 'package:localsend_app/provider/tv_provider.dart';
 import 'package:localsend_app/service/transport/native_peer_transport.dart';
 import 'package:localsend_isolates/isolate.dart';
@@ -83,6 +88,50 @@ class _ModeNotices extends Fake implements TransferNotifications {
   void start({required String sessionId, required bool receiving}) => started.add(sessionId);
   @override
   void stop(String sessionId) => stopped.add(sessionId);
+}
+
+class _ClipboardReader extends Fake implements ClipboardHost {
+  final checks = <CrossFile>[];
+  Future<bool> Function(CrossFile)? onCheck;
+
+  @override
+  Future<bool> stillReadable(CrossFile file) async {
+    checks.add(file);
+    final check = onCheck;
+    if (check == null) return true;
+    return check(file);
+  }
+}
+
+class _ClipboardFeedback extends Fake implements TransferPresentation {
+  int missing = 0;
+  int revoked = 0;
+  @override
+  void showMissingClipboardFile() => missing++;
+  @override
+  void showClipboardRevoked() => revoked++;
+}
+
+class _RetryWorker extends Fake implements UploadTransport {
+  final queued = <UploadFile>[];
+  Completer<void>? recovery;
+
+  @override
+  Future<void>? recoverIfNeeded(bool Function() hasNoActiveJobs) => recovery?.future;
+
+  @override
+  UploadRun queue({required String? remoteSessionId, required List<UploadFile> files, required Device device}) {
+    final file = files.single;
+    queued.add(file);
+    return UploadRun(
+      taskId: queued.length,
+      events: Stream<HttpUploadEvent>.value(
+        queued.length == 1
+            ? HttpUploadFileFailedEvent(fileId: file.fileId, error: 'Synthetic source failure')
+            : HttpUploadFileFinishedEvent(fileId: file.fileId),
+      ),
+    );
+  }
 }
 
 class _CancellationToken extends Fake implements RsCancellationToken {
@@ -1009,6 +1058,190 @@ void main() {
     expect(f.client.canceled, ['remote-1']);
     expect(old.files.values.single.token, isNull);
     expect(f.client.remoteBusy, isNull);
+  });
+  group('clipboard retry', () {
+    late RefenaContainer ref;
+    late _RetirementHttpClient client;
+    late _SeededSender sender;
+    late _ClipboardReader host;
+    late _ClipboardFeedback feedback;
+    late _RetryWorker worker;
+    late SendSessionState failed;
+    final source = _retireSource.copyWith(
+      path: '/clipboard/fixture.bin',
+      bytes: null,
+      fromClipboard: true,
+      lastModified: '2026-11-12T10:08:09.123456789Z',
+      lastAccessed: '2026-11-12T10:08:10.987654321Z',
+    );
+
+    setUp(() {
+      debugDefaultTargetPlatformOverride = TargetPlatform.windows;
+      addTearDown(() => debugDefaultTargetPlatformOverride = null);
+      final persistence = MockPersistenceService();
+      when(persistence.getClipboardPeers()).thenReturn({'peer'});
+      when(persistence.isSaveToHistory()).thenReturn(false);
+      client = _RetirementHttpClient(lateFirst: true);
+      sender = _SeededSender({});
+      host = _ClipboardReader();
+      feedback = _ClipboardFeedback();
+      worker = _RetryWorker();
+      ref = RefenaContainer(
+        overrides: [
+          persistenceProvider.overrideWithValue(persistence),
+          settingsProvider.overrideWithNotifier((_) => _TestSettingsService(persistence)),
+          transferNotificationsProvider.overrideWithValue(_ModeNotices()),
+          tvProvider.overrideWithValue(false),
+          clipboardHostProvider.overrideWithValue(host),
+          transferPresentationProvider.overrideWithValue(feedback),
+          uploadTransportProvider.overrideWithValue(worker),
+          sendProvider.overrideWithNotifier((_) => sender),
+          httpProvider.overrideWithBuilder((_) => NativePeerTransport(_HttpClientCollection(client))),
+          deviceFullInfoProvider.overrideWithBuilder((_) => _createDevice(fingerprint: 'self')),
+          parentIsolateProvider.overrideWithReducer(
+            notifier: (_) => IsolateController(initialState: ParentIsolateState.initial(_SyncState())),
+            reducer: {IsolateDiscoveryReportOutboundAction: null},
+          ),
+        ],
+      );
+      addTearDown(ref.disposeContainer);
+    });
+
+    Future<void> send() => ref
+        .notifier(sendProvider)
+        .startSession(
+          target: _createDevice(fingerprint: 'peer'),
+          files: [source],
+          background: true,
+        );
+
+    Future<void> failFirstUpload() async {
+      client.firstResponse.complete();
+      await send();
+      failed = ref.read(sendProvider).values.single;
+      expect(failed.status, SessionStatus.finishedWithErrors);
+      expect(failed.files.values.single.file.metadata?.kazeClipboard, isTrue);
+      expect(host.checks, [source]);
+    }
+
+    Future<void> retry() => sender.retryFile(sessionId: failed.sessionId, file: failed.files.values.single);
+
+    test('revocation while the peer considers the first offer retires its slot without an upload or a second read', () async {
+      final pending = send();
+      await client.firstPrepare.future.timeout(const Duration(seconds: 2));
+      await ref.notifier(clipboardPeersProvider).setEnabled('peer', false);
+      client.cancelGate.complete();
+      client.firstResponse.complete();
+      await pending;
+      expect(host.checks, [source]);
+      expect(worker.queued, isEmpty);
+      expect(client.canceled, ['remote-1']);
+      expect(feedback.revoked, 1);
+      expect(ref.read(sendProvider), isEmpty);
+    });
+
+    test('checks the original timestamps once, rejects replacement, then sends the restored source with its original token', () async {
+      await failFirstUpload();
+      final replacement = source.copyWith(lastModified: '2026-11-12T10:09:00Z');
+      ref.redux(selectedSendingFilesProvider).dispatch(RestoreSelectionAction([replacement]));
+      host.onCheck = (file) async => file.lastModified == replacement.lastModified;
+      await retry();
+      expect(host.checks, [source, source]);
+      expect(worker.queued, hasLength(1));
+      expect(feedback.missing, 1);
+      expect(ref.read(selectedSendingFilesProvider).single, same(replacement));
+
+      final next = ref.read(sendProvider).values.single;
+      expect(next.status, SessionStatus.finishedWithErrors);
+      host.onCheck = (file) async => file.lastModified == source.lastModified;
+      await sender.retryFile(sessionId: next.sessionId, file: next.files.values.single);
+      expect(host.checks, [source, source, source]);
+      expect(worker.queued, hasLength(2));
+      expect(worker.queued.last.remoteFileToken, worker.queued.first.remoteFileToken);
+      expect(worker.queued.last.filePath, source.path);
+      expect(ref.read(sendProvider), isEmpty);
+    });
+
+    test('revocation during worker recovery prevents the source read and any further upload', () async {
+      await failFirstUpload();
+      final recovery = worker.recovery = Completer<void>();
+      final pending = retry();
+      await ref.notifier(clipboardPeersProvider).setEnabled('peer', false);
+      recovery.complete();
+      await pending;
+      expect(worker.queued, hasLength(1));
+      expect(host.checks, [source]);
+      expect(feedback.revoked, 1);
+    });
+
+    test('duplicate taps share one check and revocation during that check prevents the retry', () async {
+      await failFirstUpload();
+      final gate = Completer<bool>();
+      host.onCheck = (_) => gate.future;
+      final pending = retry();
+      final duplicate = retry();
+      await ref.notifier(clipboardPeersProvider).setEnabled('peer', false);
+      gate.complete(true);
+      await Future.wait([pending, duplicate]);
+      expect(host.checks, [source, source]);
+      expect(worker.queued, hasLength(1));
+      expect(feedback.revoked, 1);
+      final next = ref.read(sendProvider).values.single;
+      await sender.retryFile(sessionId: next.sessionId, file: next.files.values.single);
+      expect(host.checks, hasLength(2));
+      expect(feedback.revoked, 2);
+      expect(ref.read(sendProvider).values.single, same(next));
+    });
+
+    test('loss of source access leaves the token available for a later retry', () async {
+      await failFirstUpload();
+      host.onCheck = (_) async => throw StateError('Permission expired');
+      await retry();
+      expect(worker.queued, hasLength(1));
+      expect(feedback.missing, 1);
+      final next = ref.read(sendProvider).values.single;
+      expect(next.status, SessionStatus.finishedWithErrors);
+      expect(next.files.values.single.token, failed.files.values.single.token);
+    });
+
+    test('canceling during validation retires the remote and ignores a late source failure', () async {
+      await failFirstUpload();
+      final gate = Completer<bool>();
+      host.onCheck = (_) => gate.future;
+      final pending = retry();
+      client.cancelGate.complete();
+      sender.cancelSession(failed.sessionId);
+      gate.complete(false);
+      await pending;
+      expect(client.canceled, ['remote-1']);
+      expect(worker.queued, hasLength(1));
+      expect(ref.read(sendProvider), isEmpty);
+      expect(ref.read(fileTransferProvider).getData(), isEmpty);
+      expect(feedback.missing, 0);
+    });
+
+    for (final change in ['attempt', 'target', 'worker', 'file']) {
+      test('a delayed source check cannot restart a replaced $change', () async {
+        await failFirstUpload();
+        final gate = Completer<bool>();
+        host.onCheck = (_) => gate.future;
+        final pending = retry();
+        final checking = ref.read(sendProvider).values.single;
+        final replacement = switch (change) {
+          'target' => checking.copyWith(target: _createDevice(fingerprint: 'other')),
+          'worker' => checking.copyWith(sendingTasks: [SendingTask(taskId: 42)]),
+          'file' => checking.copyWith(files: checking.files.map((id, file) => MapEntry(id, file.copyWith(token: 'new-token')))),
+          _ => checking.copyWith(attemptId: 'new-attempt'),
+        };
+        sender.replaceForTest(replacement);
+        gate.complete(true);
+        await pending;
+        expect(worker.queued, hasLength(1));
+        expect(ref.read(sendProvider).values.single, same(replacement));
+        expect(feedback.missing, 0);
+        expect(feedback.revoked, 0);
+      });
+    }
   });
   for (final historyIntent in ['clear', 'delete-complete', 'disabled']) {
     test('real outgoing retry records only the new retry result after $historyIntent', () async {

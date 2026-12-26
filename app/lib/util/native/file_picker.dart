@@ -72,13 +72,19 @@ final class EmptyClipboardSelection extends ClipboardSelection {
 }
 
 Future<ClipboardSelection> readClipboardSelection() async {
+  if (!kIsWeb && defaultTargetPlatform == TargetPlatform.android) {
+    final data = await const MethodChannel('kaze/clipboard').invokeMapMethod<String, Object?>('readSelection');
+    final files = (data?['files'] as List?)?.whereType<String>().where((path) => path.startsWith('content://')).toList();
+    if (files != null && files.isNotEmpty) return ClipboardFileSelection(files.map((path) => XFile(path)).toList());
+    final text = data?['text'];
+    return text is String && text.isNotEmpty ? ClipboardTextSelection(text) : const EmptyClipboardSelection();
+  }
   // A file list may also advertise a text description or image preview.
   // Treat only native file items as paths, never plaintext or web URLs.
   if (!kIsWeb && defaultTargetPlatform != TargetPlatform.iOS) {
     try {
       final files = await Pasteboard.files();
-      final android = defaultTargetPlatform == TargetPlatform.android;
-      final paths = files.where((item) => android ? item.startsWith('content://') : p.isAbsolute(item));
+      final paths = files.where(p.isAbsolute);
       if (paths.isNotEmpty) return ClipboardFileSelection(paths.map((file) => XFile(file)).toList());
     } on MissingPluginException {
       // Older platform implementations may support only text and images.

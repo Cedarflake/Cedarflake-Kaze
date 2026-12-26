@@ -100,7 +100,31 @@ void main() {
     expect(await readClipboardSelection(), isA<EmptyClipboardSelection>());
   });
 
+  test('an empty Android clipboard completes immediately and provider files stay typed', () async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.android;
+    addTearDown(() => debugDefaultTargetPlatformOverride = null);
+    const channel = MethodChannel('kaze/clipboard');
+    addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
+    var payload = <String, Object>{};
+    messenger.setMockMethodCallHandler(channel, (call) async {
+      expect(call.method, 'readSelection');
+      return payload;
+    });
+    expect(await readClipboardSelection(), isA<EmptyClipboardSelection>());
+    payload = {'text': '/storage/emulated/0/Download/note.txt'};
+    expect(await readClipboardSelection(), isA<ClipboardTextSelection>());
+    const uri = 'content://com.cedarflake.kaze.clipboard/batch/5eed/name.txt';
+    payload = {
+      'files': [uri],
+      'text': 'file name',
+    };
+    final files = await readClipboardSelection() as ClipboardFileSelection;
+    expect(files.files.single.path, uri);
+  });
+
   test('clipboard bitmap without a file item uses typed bytes from a synthetic fixture', () async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.windows;
+    addTearDown(() => debugDefaultTargetPlatformOverride = null);
     final dir = await Directory.systemTemp.createTemp('kaze-clipboard-fixture-');
     final file = File('${dir.path}${Platform.pathSeparator}fixture.png');
     final image = Uint8List.fromList([137, 80, 78, 71, 13, 10, 26, 10, 1]);

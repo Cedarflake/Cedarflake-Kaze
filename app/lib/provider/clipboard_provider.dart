@@ -11,40 +11,44 @@ import 'package:localsend_isolates/server_events.dart' show ClipboardRetention;
 import 'package:logging/logging.dart';
 import 'package:refena_flutter/refena_flutter.dart';
 
+typedef ClipboardPeerState = ({Set<String> enabled, bool saving, Map<String, bool> unsaved});
+
 final clipboardHostProvider = Provider<ClipboardHost>((_) => NativeClipboardHost());
-final clipboardPeersProvider = NotifierProvider<ClipboardPeers, Set<String>>((_) => ClipboardPeers());
+final clipboardPeersProvider = NotifierProvider<ClipboardPeers, ClipboardPeerState>((_) => ClipboardPeers());
 
 /// Shared by the workspace and the share host. A favorite or a nickname
 /// never implicitly grants permission to replace the system clipboard.
-class ClipboardPeers extends Notifier<Set<String>> {
+class ClipboardPeers extends Notifier<ClipboardPeerState> {
   late final _host = ref.read(clipboardHostProvider);
   ClipboardSync? _sync;
-  ClipboardSync get sync => _sync ??= ClipboardSync(host: _host, enabled: (peer) => !disposed && state.contains(peer));
+  ClipboardSync get sync => _sync ??= ClipboardSync(host: _host, enabled: (peer) => !disposed && state.enabled.contains(peer));
   ClipboardRetentionQueue? _retention;
-  bool _saving = false;
 
   @override
-  Set<String> init() => Set.unmodifiable(ref.read(persistenceProvider).getClipboardPeers());
+  ClipboardPeerState init() =>
+      (enabled: Set<String>.unmodifiable(ref.read(persistenceProvider).getClipboardPeers()), saving: false, unsaved: const <String, bool>{});
 
-  Future<bool> setEnabled(String fingerprint, bool enabled) async {
-    if (_saving || fingerprint.trim().isEmpty) return false;
-    _saving = true;
-    final updated = {...state};
+  Future<void> setEnabled(String fingerprint, bool enabled) async {
+    if (state.saving || fingerprint.trim().isEmpty) return;
+    final updated = {...state.enabled};
     if (enabled) {
       updated.add(fingerprint);
     } else {
       updated.remove(fingerprint);
-      state = Set.unmodifiable(updated);
     }
+    // Disable immediately, even when the persistent store is unavailable.
+    // New permission takes effect only after a successful save.
+    state = (enabled: enabled ? state.enabled : Set<String>.unmodifiable(updated), saving: true, unsaved: state.unsaved);
     try {
       await ref.read(persistenceProvider).setClipboardPeers(updated);
-      if (enabled && !disposed) state = Set.unmodifiable(updated);
-      return true;
+      if (disposed) return;
+      final pending = {...state.unsaved}..removeWhere((key, value) => updated.contains(key) == value);
+      state = (enabled: Set<String>.unmodifiable(updated), saving: false, unsaved: Map<String, bool>.unmodifiable(pending));
     } catch (e, st) {
+      if (!disposed) {
+        state = (enabled: state.enabled, saving: false, unsaved: Map<String, bool>.unmodifiable({...state.unsaved, fingerprint: enabled}));
+      }
       Logger('ClipboardPreferences').warning('Could not save clipboard permissions', e, st);
-      return false;
-    } finally {
-      _saving = false;
     }
   }
 
@@ -75,7 +79,15 @@ class ClipboardPeers extends Notifier<Set<String>> {
       },
     );
     await queue.start();
+    if (disposed) return;
+    try {
+      await ref.redux(receiveHistoryProvider).dispatchAsync(ReconcileClipboardHistoryAction(host.isRetired));
+    } catch (e, st) {
+      Logger('ClipboardRetention').warning('Could not reconcile clipboard history', e, st);
+    }
   }
+
+  void retryReleased() => _retention?.retryReleased();
 
   void track(ClipboardRetention retention) => _retention?.track(retention);
 

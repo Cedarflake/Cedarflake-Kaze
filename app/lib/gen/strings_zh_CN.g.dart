@@ -131,6 +131,8 @@ class Translations$failures$zh_CN extends Translations$failures$en {
   @override
   String get clipboardWriteHint => '内容已收到，可在 Kaze 中手动复制。';
   @override
+  String get clipboardRevoked => '已关闭与这台设备的剪贴板同步。请重新选择内容并发送。';
+  @override
   String get clipboardMissing => '复制的文件已失效，请重新复制。';
   @override
   String get unreachable => '无法连接到接收设备';
@@ -574,6 +576,10 @@ class Translations$deviceDetailsPage$zh_CN extends Translations$deviceDetailsPag
   String get clipboardSync => '同步剪贴板';
   @override
   String get clipboardSyncHint => '两端都开启后，从剪贴板发送的内容会替换对方的剪贴板。文件在 Kaze 中保留 24 小时。';
+  @override
+  String get clipboardNotSaved => '未能保存设置，剪贴板同步仍为关闭状态。';
+  @override
+  String get clipboardRevokePending => '已暂停同步。请重试保存，否则重启 Kaze 后会恢复同步。';
   @override
   String get clipboardUnavailable => '需要使用可验证身份的加密连接。';
   @override

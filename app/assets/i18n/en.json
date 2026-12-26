@@ -9,6 +9,7 @@
   "failures": {
     "clipboardWrite": "Couldn't update the clipboard",
     "clipboardWriteHint": "Received in Kaze. Copy it from the transfer instead.",
+    "clipboardRevoked": "Clipboard sync is off for this device. Start a new transfer to send normally.",
     "clipboardMissing": "A copied file is no longer available. Copy it again.",
     "unreachable": "Can’t reach the receiving device",
     "unreachableHint": "Connect both devices to the same network. Open Kaze on the other device and turn on receiving.",
@@ -354,6 +355,8 @@
   "deviceDetailsPage": {
     "clipboardSync": "Sync clipboard",
     "clipboardSyncHint": "Enable on both devices. Sending from the clipboard replaces the other clipboard. Files stay in Kaze for 24 hours.",
+    "clipboardNotSaved": "Couldn’t save this setting. Sync is off.",
+    "clipboardRevokePending": "Sync is off for now. Retry saving before restarting Kaze.",
     "clipboardUnavailable": "Requires a verified encrypted connection.",
     "title": "Device Details",
     "nickname": "Nickname",

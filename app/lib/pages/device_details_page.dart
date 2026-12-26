@@ -7,7 +7,6 @@ import 'package:localsend_app/provider/transport_provider.dart';
 import 'package:localsend_app/util/favorites.dart';
 import 'package:localsend_app/util/system_date_time_formatter.dart';
 import 'package:localsend_app/util/ui/clipboard.dart';
-import 'package:localsend_app/util/ui/snackbar.dart';
 import 'package:localsend_app/util/ui/transfer_feedback.dart';
 import 'package:localsend_app/widget/big_button.dart';
 import 'package:localsend_app/widget/dialogs/favorite_delete_dialog.dart';
@@ -120,7 +119,9 @@ class _DeviceDetailsPageState extends State<DeviceDetailsPage> with Refena {
     final name = deviceLabel(device, nickname);
     final favoriteEntry = ref.watch(favoritesProvider).findDevice(device);
     final httpChannels = device.channels.whereType<HttpChannel>().toList();
-    final syncEnabled = ref.watch(clipboardPeersProvider.select((peers) => peers.contains(device.fingerprint)));
+    final clipboard = ref.watch(clipboardPeersProvider);
+    final syncEnabled = clipboard.enabled.contains(device.fingerprint);
+    final unsaved = clipboard.unsaved[device.fingerprint];
     final canSync = device.https && device.fingerprint.trim().isNotEmpty;
     return Scaffold(
       appBar: AppBar(
@@ -201,13 +202,24 @@ class _DeviceDetailsPageState extends State<DeviceDetailsPage> with Refena {
             title: Text(t.deviceDetailsPage.clipboardSync),
             subtitle: Text(canSync ? t.deviceDetailsPage.clipboardSyncHint : t.deviceDetailsPage.clipboardUnavailable),
             value: syncEnabled,
-            onChanged: canSync || syncEnabled
-                ? (enabled) async {
-                    final saved = await ref.notifier(clipboardPeersProvider).setEnabled(device.fingerprint, enabled);
-                    if (!saved && context.mounted) context.showSnackBar(t.failures.clipboardWrite);
-                  }
+            onChanged: !clipboard.saving && (canSync || syncEnabled)
+                ? (enabled) => ref.notifier(clipboardPeersProvider).setEnabled(device.fingerprint, enabled)
                 : null,
           ),
+          if (unsaved != null)
+            ListTile(
+              contentPadding: EdgeInsets.zero,
+              title: Text(
+                unsaved ? t.deviceDetailsPage.clipboardNotSaved : t.deviceDetailsPage.clipboardRevokePending,
+                style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: Theme.of(context).colorScheme.error),
+              ),
+              trailing: TextButton(
+                onPressed: clipboard.saving || (unsaved && !canSync)
+                    ? null
+                    : () => ref.notifier(clipboardPeersProvider).setEnabled(device.fingerprint, unsaved),
+                child: Text(t.progressPage.retry),
+              ),
+            ),
           if (httpChannels.isNotEmpty) ...[
             const SizedBox(height: 24),
             TransferSectionHeader(title: t.deviceDetailsPage.channels.title, actions: const []),

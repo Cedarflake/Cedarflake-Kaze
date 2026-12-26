@@ -67,7 +67,7 @@ class ClipboardRetentionQueue {
     _timer = Timer(next.difference(now()), _sweep);
   }
 
-  void _changed() {
+  void retryReleased() {
     if (_disposed || _parked.isEmpty) return;
     final when = now().add(const Duration(seconds: 1));
     for (final item in _parked.values) {
@@ -106,7 +106,7 @@ class ClipboardRetentionQueue {
       if (paths.isNotEmpty) await onRemoved(paths);
       if (_disposed) return;
       if (_parked.isNotEmpty) {
-        _listener ??= changes().listen((_) => _changed(), onError: (Object e) => _log.fine('Clipboard notifications unavailable', e));
+        _listener ??= changes().listen((_) => retryReleased(), onError: (Object e) => _log.fine('Clipboard notifications unavailable', e));
       } else {
         unawaited(_listener?.cancel());
         _listener = null;

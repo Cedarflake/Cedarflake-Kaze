@@ -10,6 +10,7 @@ import 'package:localsend_app/gen/strings.g.dart';
 import 'package:localsend_app/model/persistence/color_mode.dart';
 import 'package:localsend_app/pages/home_page.dart';
 import 'package:localsend_app/provider/animation_provider.dart';
+import 'package:localsend_app/provider/clipboard_provider.dart';
 import 'package:localsend_app/provider/local_ip_provider.dart';
 import 'package:localsend_app/provider/network/nearby_devices_provider.dart';
 import 'package:localsend_app/provider/network/server/server_provider.dart';
@@ -128,6 +129,7 @@ void handleAppLifecycleState(Ref ref, AppLifecycleState state) {
   }
   switch (state) {
     case AppLifecycleState.resumed:
+      if (ref.container.exists(clipboardPeersProvider)) ref.notifier(clipboardPeersProvider).retryReleased();
       ref.redux(localIpProvider).dispatch(InitLocalIpAction());
       if (checkPlatform([TargetPlatform.iOS, TargetPlatform.android])) {
         // The OS may silently invalidate sockets when an app is suspended.

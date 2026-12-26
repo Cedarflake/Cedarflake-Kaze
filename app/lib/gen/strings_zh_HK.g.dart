@@ -129,6 +129,8 @@ class Translations$failures$zh_HK extends Translations$failures$en {
   @override
   String get clipboardWriteHint => '已收到內容，可在 Kaze 手動複製。';
   @override
+  String get clipboardRevoked => '已關閉與此裝置的剪貼簿同步。請重新選擇內容並傳送。';
+  @override
   String get clipboardMissing => '複製的檔案已失效，請重新複製。';
   @override
   String get unreachable => '連接唔到接收裝置';
@@ -572,6 +574,10 @@ class Translations$deviceDetailsPage$zh_HK extends Translations$deviceDetailsPag
   String get clipboardSync => '同步剪貼簿';
   @override
   String get clipboardSyncHint => '雙方開啟後，從剪貼簿傳送的內容會取代對方的剪貼簿。檔案會在 Kaze 保留 24 小時。';
+  @override
+  String get clipboardNotSaved => '未能儲存設定，剪貼簿同步仍然關閉。';
+  @override
+  String get clipboardRevokePending => '已暫停同步。請重試儲存，否則重新啟動 Kaze 後會恢復同步。';
   @override
   String get clipboardUnavailable => '需要使用可驗證身分的加密連線。';
   @override

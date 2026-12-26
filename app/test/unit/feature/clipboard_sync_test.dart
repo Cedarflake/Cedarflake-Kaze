@@ -6,9 +6,15 @@ import 'package:localsend_app/feature/transfer/clipboard_sync.dart';
 import 'package:localsend_app/model/clipboard_host.dart';
 import 'package:localsend_app/model/cross_file.dart';
 import 'package:localsend_app/model/cross_file_message.dart';
+import 'package:localsend_app/provider/clipboard_provider.dart';
+import 'package:localsend_app/provider/persistence_provider.dart';
 import 'package:localsend_isolates/model/device.dart';
 import 'package:localsend_isolates/model/dto/file_dto.dart';
 import 'package:localsend_isolates/model/file_type.dart';
+import 'package:mockito/mockito.dart' show any, when;
+import 'package:refena_flutter/refena_flutter.dart';
+
+import '../../mocks.mocks.dart';
 
 class _Host extends Fake implements ClipboardHost {
   final first = Completer<void>();
@@ -26,6 +32,27 @@ class _Host extends Fake implements ClipboardHost {
 }
 
 void main() {
+  test('failed revocation blocks writes immediately and stays visible until saved', () async {
+    final storage = MockPersistenceService();
+    when(storage.getClipboardPeers()).thenReturn({'known'});
+    final first = Completer<void>();
+    when(storage.setClipboardPeers(any)).thenAnswer((_) => first.future);
+    final host = _Host();
+    final ref = RefenaContainer(overrides: [persistenceProvider.overrideWithValue(storage), clipboardHostProvider.overrideWithValue(host)]);
+    addTearDown(ref.disposeContainer);
+    final control = ref.notifier(clipboardPeersProvider);
+    final saving = control.setEnabled('known', false);
+    expect(await control.sync.text('known', 'ignored'), ClipboardDelivery.skipped);
+    first.completeError(StateError('storage unavailable'));
+    await saving;
+    expect(ref.read(clipboardPeersProvider).unsaved, {'known': false});
+    expect(await control.sync.text('known', 'ignored'), ClipboardDelivery.skipped);
+    expect(host.calls, isEmpty);
+    when(storage.setClipboardPeers(any)).thenAnswer((_) async {});
+    await control.setEnabled('known', false);
+    expect(ref.read(clipboardPeersProvider).unsaved, isEmpty);
+    expect(ref.read(clipboardPeersProvider).enabled, isEmpty);
+  });
   test('only explicit clipboard batches to authorized peers qualify, and the receiver checks the verified transport', () async {
     final host = _Host();
     final sync = ClipboardSync(host: host, enabled: (peer) => peer == 'known');

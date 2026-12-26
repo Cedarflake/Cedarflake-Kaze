@@ -8,6 +8,7 @@ import 'package:refena_flutter/refena_flutter.dart';
 abstract interface class TransferPresentation {
   void showClipboardUnavailable();
   void showMissingClipboardFile();
+  void showClipboardRevoked();
   void showReceiveDestinationError();
   void showReceiveConfirmationFailure();
   void showInvalidReceiveSelection();

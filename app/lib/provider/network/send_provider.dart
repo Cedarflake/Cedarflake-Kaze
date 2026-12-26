@@ -303,7 +303,7 @@ class SendNotifier extends Notifier<Map<String, SendSessionState>> {
           invalidPin = false;
           try {
             // An intervening hash calculation or PIN prompt may outlive consent.
-            if (clipboard && !ref.notifier(clipboardPeersProvider).sync.shouldMark(target, files)) {
+            if (clipboard && !_clipboardAllowed(target, files)) {
               cancelSession(sessionId);
               return;
             }
@@ -640,23 +640,32 @@ class SendNotifier extends Notifier<Map<String, SendSessionState>> {
     final progress = ref.notifier(fileTransferProvider);
     if (progress.getStatus(sessionId: sessionId, fileId: id) != FileStatus.failed) return;
 
-    final attemptId = _uuid.v4();
-    _retriedHistoryFiles.putIfAbsent(sessionId, () => {}).add(id);
-    state = state.updateSession(
-      sessionId: sessionId,
-      state: (_) => current.copyWith(
-        attemptId: attemptId,
-        status: SessionStatus.sending,
-        issue: null,
-        files: {...current.files, id: file.copyWith(errorMessage: null)},
-      ),
+    final clipboard = file.clipboardSource;
+    if (clipboard != null && !_clipboardAllowed(current.target, [clipboard])) return;
+
+    final attempt = current.copyWith(
+      attemptId: _uuid.v4(),
+      status: SessionStatus.sending,
+      issue: null,
+      files: {...current.files, id: file.copyWith(errorMessage: null)},
     );
+    _retriedHistoryFiles.putIfAbsent(sessionId, () => {}).add(id);
+    state = state.updateSession(sessionId: sessionId, state: (_) => attempt);
     progress
       ..setStatus(sessionId: sessionId, fileId: id, status: FileStatus.queue)
       ..setProgress(sessionId: sessionId, fileId: id, progress: 0);
     _startNotification(sessionId);
-    await _sendFiles(sessionId: sessionId, files: [file]);
-    if (state[sessionId]?.attemptId == attemptId) _finish(sessionId: sessionId);
+    await _sendFiles(sessionId: sessionId, files: [file], clipboardRetry: clipboard);
+    final result = disposed ? null : state[sessionId];
+    if (result == null || !attempt.ownsUpload(result) || (result.sendingTasks?.isNotEmpty ?? false)) return;
+    if (progress.getStatus(sessionId: sessionId, fileId: id) == FileStatus.queue && !identical(result.files, attempt.files)) return;
+    _finish(sessionId: sessionId);
+  }
+
+  bool _clipboardAllowed(Device target, List<CrossFile> sources) {
+    if (ref.notifier(clipboardPeersProvider).sync.shouldMark(target, sources)) return true;
+    _presentation.showClipboardRevoked();
+    return false;
   }
 
   /// Sends the given [files] as one isolate task.
@@ -666,6 +675,7 @@ class SendNotifier extends Notifier<Map<String, SendSessionState>> {
   Future<void> _sendFiles({
     required String sessionId,
     required List<SendingFile> files,
+    CrossFile? clipboardRetry,
   }) async {
     final sessionState = state[sessionId];
     if (sessionState == null) {
@@ -690,12 +700,39 @@ class SendNotifier extends Notifier<Map<String, SendSessionState>> {
 
     final worker = ref.read(uploadTransportProvider);
     UploadRun? taskResult;
+    bool ownsAttempt() {
+      final current = disposed ? null : state[sessionId];
+      if (current == null || current.status != SessionStatus.sending || !sessionState.ownsUpload(current)) return false;
+      final task = taskResult;
+      if (task != null) return current.sendingTasks?.any((entry) => entry.taskId == task.taskId) ?? false;
+      return identical(current.files, sessionState.files) && (current.sendingTasks?.isEmpty ?? true);
+    }
+
     // If a previous task lost its worker, recover only between transfers.
     // Keep genuinely active jobs intact, and share one restart across callers.
     try {
       final recovery = worker.recoverIfNeeded(() => state.values.every((s) => s.sendingTasks?.isEmpty ?? true));
       if (recovery != null) await recovery;
-      if (state[sessionId]?.status != SessionStatus.sending) return;
+      if (!ownsAttempt()) return;
+      if (clipboardRetry == null) {
+        // The peer may have accepted the offer after consent was withdrawn.
+        final clipboard = files.first.clipboardSource;
+        if (clipboard != null && !_clipboardAllowed(sessionState.target, [clipboard])) {
+          cancelSession(sessionId);
+          return;
+        }
+      } else {
+        // Recovery can take time. Inspect only the source bound to this token,
+        // once the worker is ready, and never the user's current selection.
+        final snapshot = [clipboardRetry];
+        if (recovery != null && !_clipboardAllowed(sessionState.target, snapshot)) return;
+        final missing = await ref.notifier(clipboardPeersProvider).sync.missingFiles(snapshot);
+        if (!ownsAttempt() || !_clipboardAllowed(sessionState.target, snapshot)) return;
+        if (missing.isNotEmpty) {
+          _presentation.showMissingClipboardFile();
+          return;
+        }
+      }
       final result = worker.queue(remoteSessionId: sessionState.remoteSessionId, files: uploadFiles, device: sessionState.target);
 
       taskResult = result;
@@ -719,7 +756,7 @@ class SendNotifier extends Notifier<Map<String, SendSessionState>> {
       )) {
         // A late event from a canceled or dismissed session must not recreate
         // its progress map or change its terminal status back to failure.
-        if (state[sessionId]?.status != SessionStatus.sending) break;
+        if (!ownsAttempt()) break;
         switch (event) {
           case HttpUploadFileStartedEvent():
             _logger.info('File upload started');
@@ -757,7 +794,7 @@ class SendNotifier extends Notifier<Map<String, SendSessionState>> {
             );
         }
       }
-      if (state[sessionId]?.status == SessionStatus.sending &&
+      if (ownsAttempt() &&
           uploadFiles.any(
             (file) => const {FileStatus.queue, FileStatus.sending}.contains(
               ref.read(fileTransferProvider).getStatus(sessionId: sessionId, fileId: file.fileId),
@@ -766,12 +803,12 @@ class SendNotifier extends Notifier<Map<String, SendSessionState>> {
         throw StateError('Upload worker ended before all files completed');
       }
     } catch (e, st) {
-      if (state[sessionId]?.status != SessionStatus.sending) return;
+      if (!ownsAttempt()) return;
+      final current = state[sessionId]!;
       worker.markUnhealthyIfNeeded(error: e, taskQueued: taskResult != null);
       // A broken worker/stream does not establish which accepted writes were
       // published. Stop this exact session and retire its remote slot. Never
       // replay an unresolved token; later callbacks cannot mutate terminal UI.
-      final current = state[sessionId]!;
       _cancelRunningRequests(current);
       final remoteId = current.remoteSessionId;
       if (remoteId != null) {
@@ -787,12 +824,16 @@ class SendNotifier extends Notifier<Map<String, SendSessionState>> {
         issue: TransferIssue.identify(e, fallback: TransferIssue.unconfirmed),
       );
     } finally {
-      state = state.updateSession(
-        sessionId: sessionId,
-        state: (s) => s?.copyWith(
-          sendingTasks: s.sendingTasks?.where((task) => task.taskId != taskResult?.taskId).toList(),
-        ),
-      );
+      final task = taskResult;
+      final current = disposed ? null : state[sessionId];
+      if (task != null && current != null && sessionState.ownsUpload(current)) {
+        state = state.updateSession(
+          sessionId: sessionId,
+          state: (s) => s?.copyWith(
+            sendingTasks: s.sendingTasks?.where((entry) => entry.taskId != task.taskId).toList(),
+          ),
+        );
+      }
     }
   }
 
@@ -1002,6 +1043,9 @@ extension on Map<String, SendSessionState> {
 }
 
 extension on SendSessionState {
+  bool ownsUpload(SendSessionState other) =>
+      sessionId == other.sessionId && attemptId == other.attemptId && remoteSessionId == other.remoteSessionId && identical(target, other.target);
+
   SendSessionState withFileError(String fileId, String? errorMessage) {
     return copyWith(
       files: {...files}
@@ -1011,6 +1055,25 @@ extension on SendSessionState {
             errorMessage: errorMessage,
           ),
         ),
+    );
+  }
+}
+
+extension on SendingFile {
+  CrossFile? get clipboardSource {
+    final metadata = file.metadata;
+    if (metadata == null || metadata.kazeClipboard != true) return null;
+    return CrossFile(
+      name: file.fileName,
+      fileType: file.fileType,
+      size: file.size,
+      thumbnail: thumbnail,
+      asset: asset,
+      path: path,
+      bytes: bytes,
+      fromClipboard: true,
+      lastModified: metadata.lastModified,
+      lastAccessed: metadata.lastAccessed,
     );
   }
 }

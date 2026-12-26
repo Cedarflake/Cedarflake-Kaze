@@ -112,6 +112,9 @@ class Translations$failures$en {
   /// en: 'Received in Kaze. Copy it from the transfer instead.'
   String get clipboardWriteHint => 'Received in Kaze. Copy it from the transfer instead.';
 
+  /// en: 'Clipboard sync is off for this device. Start a new transfer to send normally.'
+  String get clipboardRevoked => 'Clipboard sync is off for this device. Start a new transfer to send normally.';
+
   /// en: 'A copied file is no longer available. Copy it again.'
   String get clipboardMissing => 'A copied file is no longer available. Copy it again.';
 
@@ -704,6 +707,12 @@ class Translations$deviceDetailsPage$en {
 
   /// en: 'Enable on both devices. Sending from the clipboard replaces the other clipboard. Files stay in Kaze for 24 hours.'
   String get clipboardSyncHint => 'Enable on both devices. Sending from the clipboard replaces the other clipboard. Files stay in Kaze for 24 hours.';
+
+  /// en: 'Couldn’t save this setting. Sync is off.'
+  String get clipboardNotSaved => 'Couldn’t save this setting. Sync is off.';
+
+  /// en: 'Sync is off for now. Retry saving before restarting Kaze.'
+  String get clipboardRevokePending => 'Sync is off for now. Retry saving before restarting Kaze.';
 
   /// en: 'Requires a verified encrypted connection.'
   String get clipboardUnavailable => 'Requires a verified encrypted connection.';
