@@ -16,6 +16,7 @@ extension TransferIssueText on TransferIssue {
     return switch (this) {
       TransferIssue.unreachable => (title: messages.unreachable, hint: messages.unreachableHint),
       TransferIssue.address => (title: messages.address, hint: messages.addressHint),
+      TransferIssue.localAddress => (title: messages.localAddress, hint: messages.localAddressHint),
       TransferIssue.identity => (title: messages.identity, hint: messages.identityHint),
       TransferIssue.timeout => (title: messages.timeout, hint: messages.timeoutHint),
       TransferIssue.interrupted => (title: messages.interrupted, hint: messages.interruptedHint),

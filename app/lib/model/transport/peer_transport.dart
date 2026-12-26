@@ -27,6 +27,10 @@ class PrepareResult {
   const PrepareResult({required this.statusCode, required this.response});
 }
 
+class LocalPeerException implements Exception {
+  const LocalPeerException();
+}
+
 /// Preserve both the existing human-facing error and diagnostic description
 /// without exposing generated native exceptions to the application.
 class PeerTransportFailure implements Exception {

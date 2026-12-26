@@ -118,6 +118,12 @@ class Translations$failures$en {
   /// en: 'Check the address and port, and make sure the other device is ready to receive.'
   String get addressHint => 'Check the address and port, and make sure the other device is ready to receive.';
 
+  /// en: 'This address belongs to this device'
+  String get localAddress => 'This address belongs to this device';
+
+  /// en: 'Enter the address of the device you want to connect to.'
+  String get localAddressHint => 'Enter the address of the device you want to connect to.';
+
   /// en: 'Couldn’t verify this device'
   String get identity => 'Couldn’t verify this device';
 

@@ -11,6 +11,8 @@
     "unreachableHint": "請確認兩部裝置連上同一個網絡，並喺接收裝置開啟 Kaze 同接收功能。",
     "address": "連接唔到呢部裝置",
     "addressHint": "請檢查地址同連接埠，並確認對方已開啟接收功能。",
+    "localAddress": "呢個地址指向本機",
+    "localAddressHint": "請輸入另一部裝置嘅地址。",
     "identity": "無法確認裝置身份",
     "identityHint": "請同對方核對裝置資料，再重新揀選裝置。",
     "timeout": "連線逾時",

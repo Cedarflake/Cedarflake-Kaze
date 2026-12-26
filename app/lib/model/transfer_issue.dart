@@ -10,6 +10,7 @@ part 'transfer_issue.mapper.dart';
 enum TransferIssue {
   unreachable,
   address,
+  localAddress,
   identity,
   timeout,
   interrupted,
@@ -24,6 +25,7 @@ enum TransferIssue {
   unconfirmed;
 
   static TransferIssue identify(Object? cause, {required TransferIssue fallback}) {
+    if (cause is LocalPeerException) return localAddress;
     if (cause is TimeoutException) return timeout;
     if (cause is PeerResponseFailure || cause is PeerInvalidPrepareFailure) return unconfirmed;
     if (cause is PeerStatusFailure) return fallback;

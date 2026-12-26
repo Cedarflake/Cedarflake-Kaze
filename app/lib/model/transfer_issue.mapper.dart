@@ -31,6 +31,8 @@ class TransferIssueMapper extends EnumMapper<TransferIssue> {
         return TransferIssue.unreachable;
       case r'address':
         return TransferIssue.address;
+      case r'localAddress':
+        return TransferIssue.localAddress;
       case r'identity':
         return TransferIssue.identity;
       case r'timeout':
@@ -67,6 +69,8 @@ class TransferIssueMapper extends EnumMapper<TransferIssue> {
         return r'unreachable';
       case TransferIssue.address:
         return r'address';
+      case TransferIssue.localAddress:
+        return r'localAddress';
       case TransferIssue.identity:
         return r'identity';
       case TransferIssue.timeout:

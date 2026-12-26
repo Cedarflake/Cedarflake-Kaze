@@ -1,11 +1,12 @@
 import 'dart:async';
 
 import 'package:localsend_app/model/persistence/favorite_device.dart';
+import 'package:localsend_app/model/transfer_issue.dart';
 import 'package:localsend_app/model/transport/peer_transport.dart';
 import 'package:localsend_isolates/model/device.dart';
 
 /// Resolves user-entered and known peers, with a single owner of the
-/// discovery-versus-pinned registration policy. Dialogs only receive Devices.
+/// discovery-versus-pinned registration policy.
 class PeerRegistrationService {
   PeerRegistrationService({required this._https, required this._sender, required this._transport});
 
@@ -13,43 +14,29 @@ class PeerRegistrationService {
   final Device Function() _sender;
   final PeerTransport Function() _transport;
 
-  /// Returns the first device found, or the final observed failure if all
-  /// candidates complete without one. Preserve the parallel suffix search.
-  Future<({Device? device, String? error})> findCandidates(List<String> candidates, int port) async {
-    final https = _https();
-    final completion = Completer<void>();
-    Device? foundDevice;
-    String? error;
-    final payload = _sender();
+  /// A suffix may match several local interfaces. Only a remote peer can win.
+  Future<({Device? device, TransferIssue? error})> findCandidates(List<String> candidates, int port) async {
+    if (candidates.isEmpty) return (device: null, error: TransferIssue.address);
+    final completion = Completer<({Device? device, TransferIssue? error})>();
+    var remaining = candidates.length;
+    TransferIssue? failure;
+    Future<void> tryAddress(String ip) async {
+      try {
+        final peer = await _register(ip: ip, port: port, expectedFingerprint: null, mismatchMessage: '');
+        if (!completion.isCompleted) completion.complete((device: peer, error: null));
+      } catch (e) {
+        if (completion.isCompleted) return;
+        if (failure != TransferIssue.localAddress) {
+          failure = TransferIssue.identify(e, fallback: TransferIssue.address);
+        }
+        if (--remaining == 0) completion.complete((device: null, error: failure));
+      }
+    }
 
-    final futures = [
-      for (final ip in candidates)
-        () async {
-          try {
-            final response = await _transport().register(
-              sender: payload,
-              ip: ip,
-              port: port,
-              https: https,
-              expectedFingerprint: null,
-              mismatchMessage: '',
-            );
-            if (!completion.isCompleted) {
-              foundDevice = response;
-              completion.complete();
-            }
-          } catch (e) {
-            error = e.toString();
-            rethrow;
-          }
-        }(),
-    ];
-
-    // A failed candidate cannot win before the remaining candidates finish.
-    try {
-      await Future.any([completion.future, Future.wait(futures)]);
-    } catch (_) {}
-    return (device: foundDevice, error: error);
+    for (final ip in candidates) {
+      unawaited(tryAddress(ip));
+    }
+    return completion.future;
   }
 
   Future<Device> connectFavorite(FavoriteDevice favorite) {
@@ -78,7 +65,7 @@ class PeerRegistrationService {
   }) async {
     final https = _https();
     final payload = _sender();
-    return _transport().register(
+    final peer = await _transport().register(
       sender: payload,
       ip: ip,
       port: port,
@@ -86,5 +73,8 @@ class PeerRegistrationService {
       expectedFingerprint: expectedFingerprint,
       mismatchMessage: mismatchMessage,
     );
+    // A forwarded address can lead back to this instance even on a different IP.
+    if (payload.fingerprint.isNotEmpty && peer.fingerprint == payload.fingerprint) throw const LocalPeerException();
+    return peer;
   }
 }

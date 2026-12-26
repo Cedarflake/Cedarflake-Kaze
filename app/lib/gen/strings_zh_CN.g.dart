@@ -135,6 +135,10 @@ class Translations$failures$zh_CN extends Translations$failures$en {
   @override
   String get addressHint => '请检查地址和端口，并确认对方已开启接收。';
   @override
+  String get localAddress => '这个地址指向本机';
+  @override
+  String get localAddressHint => '请输入另一台设备的地址。';
+  @override
   String get identity => '无法确认设备身份';
   @override
   String get identityHint => '请和对方核对设备信息，再重新选择设备。';

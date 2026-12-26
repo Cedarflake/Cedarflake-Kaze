@@ -3,6 +3,8 @@ import 'dart:async';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:localsend_app/model/persistence/favorite_device.dart';
 import 'package:localsend_app/model/state/settings_state.dart';
+import 'package:localsend_app/model/transfer_issue.dart';
+import 'package:localsend_app/model/transport/peer_transport.dart';
 import 'package:localsend_app/provider/device_info_provider.dart';
 import 'package:localsend_app/provider/http_provider.dart';
 import 'package:localsend_app/provider/peer_registration_provider.dart';
@@ -87,6 +89,28 @@ void main() {
     expect(found.ip, '192.0.2.2');
     expect(found.https, true);
     expect(clients.fingerprints, isEmpty);
+  });
+
+  test('a forwarded address resolving to this certificate cannot win discovery or become a favorite', () async {
+    final clients = _Clients();
+    final ref = _container(clients, https: true);
+    addTearDown(ref.disposeContainer);
+    final service = ref.read(peerRegistrationProvider);
+    const local = '192.0.2.1';
+    const other = '192.0.2.2';
+    final first = service.findCandidates([local, other], 53317);
+    clients.discovery.pending.remove(local)!.complete(response(certificate: 'self'));
+    clients.discovery.pending[other]!.complete(response(certificate: 'other', claim: 'self'));
+    expect((await first).device?.fingerprint, 'other');
+
+    final loop = service.findCandidates([local], 53317);
+    clients.discovery.pending.remove(local)!.complete(response(certificate: 'self'));
+    expect(await loop, (device: null, error: TransferIssue.localAddress));
+
+    final favorite = service.identifyForFavorite(ip: local, port: 53317);
+    final check = expectLater(favorite, throwsA(isA<LocalPeerException>()));
+    clients.discovery.pending.remove(local)!.complete(response(certificate: 'self'));
+    await check;
   });
 
   test('known favorites use a pinned client and the certificate identity rather than a body claim', () async {

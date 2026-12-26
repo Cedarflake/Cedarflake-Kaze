@@ -72,7 +72,7 @@ class _AddressInputDialogState extends State<AddressInputDialog> with Refena {
     } else {
       setState(() {
         _fetching = false;
-        _error = TransferIssue.identify(result.error, fallback: TransferIssue.address);
+        _error = result.error;
       });
     }
   }

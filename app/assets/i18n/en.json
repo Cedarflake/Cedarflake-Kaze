@@ -11,6 +11,8 @@
     "unreachableHint": "Connect both devices to the same network. Open Kaze on the other device and turn on receiving.",
     "address": "Can’t reach this device",
     "addressHint": "Check the address and port, and make sure the other device is ready to receive.",
+    "localAddress": "This address belongs to this device",
+    "localAddressHint": "Enter the address of the device you want to connect to.",
     "identity": "Couldn’t verify this device",
     "identityHint": "Check the device details with the other person, then select the device again.",
     "timeout": "Connection timed out",
