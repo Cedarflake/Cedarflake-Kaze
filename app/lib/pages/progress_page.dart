@@ -12,6 +12,7 @@ import 'package:localsend_app/provider/network/send_provider.dart';
 import 'package:localsend_app/provider/network/server/server_provider.dart';
 import 'package:localsend_app/provider/settings_provider.dart';
 import 'package:localsend_app/provider/transfer_session_commands_provider.dart';
+import 'package:localsend_app/util/message_preview.dart';
 import 'package:localsend_app/util/native/directories.dart';
 import 'package:localsend_app/util/native/open_folder.dart';
 import 'package:localsend_app/util/native/platform_check.dart';
@@ -25,6 +26,7 @@ import 'package:localsend_app/widget/dialogs/error_dialog.dart';
 import 'package:localsend_app/widget/dialogs/transfer_sheet.dart';
 import 'package:localsend_app/widget/file_thumbnail.dart';
 import 'package:localsend_isolates/model/file_status.dart';
+import 'package:localsend_isolates/model/file_type.dart';
 import 'package:localsend_isolates/model/session_status.dart';
 import 'package:localsend_isolates/util/file_size_helper.dart';
 import 'package:localsend_isolates/util/file_speed_helper.dart';
@@ -318,6 +320,10 @@ class _ProgressPageState extends State<ProgressPage> with Refena {
                   filePath = null;
                 }
 
+                final message = file.fileType == FileType.text ? sendSession?.files[file.id]?.bytes : null;
+                final label = message == null
+                    ? ReceivedContent.displayName(ReceivedContent.publishedName(fileName, receiveSession == null ? null : filePath))
+                    : createMessageLabel(message);
                 final String? errorMessage;
                 if (receiveSession != null) {
                   errorMessage = receiveSession.files[file.id]?.errorMessage;
@@ -364,7 +370,7 @@ class _ProgressPageState extends State<ProgressPage> with Refena {
                                 children: [
                                   Flexible(
                                     child: Text(
-                                      ReceivedContent.displayName(ReceivedContent.publishedName(fileName, receiveSession == null ? null : filePath)),
+                                      label,
                                       style: const TextStyle(fontSize: 16, height: 1),
                                       maxLines: 1,
                                       overflow: TextOverflow.fade,

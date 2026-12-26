@@ -125,7 +125,7 @@ class SendNotifier extends Notifier<Map<String, SendSessionState>> {
 
     // The ids are assigned upfront, so the checksums calculated below
     // can be mapped back to the corresponding file.
-    final selectedFiles = files.map((file) => (id: _uuid.v4(), file: file)).toList();
+    final selectedFiles = nameMessagesForTransfer(files).map((file) => (id: _uuid.v4(), file: file)).toList();
 
     state = state.updateSession(
       sessionId: sessionId,

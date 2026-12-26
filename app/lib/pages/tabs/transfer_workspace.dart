@@ -177,7 +177,7 @@ class PendingFileList extends StatelessWidget {
 
   String _name(CrossFile file) {
     final bytes = file.bytes;
-    if (file.fileType == FileType.text && bytes != null) return createMessageLabel(bytes).replaceAll('\n', ' ');
+    if (file.fileType == FileType.text && bytes != null) return createMessageLabel(bytes);
     return file.name;
   }
 

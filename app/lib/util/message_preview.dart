@@ -31,7 +31,8 @@ String createMessageLabel(List<int> bytes) {
   final label = const Utf8Decoder(allowMalformed: true).convert(bytes, 0, min(bytes.length, _labelBytes));
   // A character cut off at the end decodes to a replacement character.
   final trimmed = bytes.length > _labelBytes && label.endsWith('�') ? label.substring(0, label.length - 1) : label;
-  return bytes.length > _labelBytes ? '$trimmed…' : trimmed;
+  final line = trimmed.replaceAll(RegExp(r'[\r\n]+'), ' ');
+  return bytes.length > _labelBytes ? '$line…' : line;
 }
 
 bool isMessagePreviewWithinLimit(String preview) {

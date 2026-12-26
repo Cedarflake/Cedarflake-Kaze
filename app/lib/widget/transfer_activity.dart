@@ -14,6 +14,7 @@ import 'package:localsend_app/provider/network/send_provider.dart';
 import 'package:localsend_app/provider/network/server/server_provider.dart';
 import 'package:localsend_app/provider/settings_provider.dart';
 import 'package:localsend_app/provider/transfer_session_commands_provider.dart';
+import 'package:localsend_app/util/message_preview.dart';
 import 'package:localsend_app/util/native/directories.dart';
 import 'package:localsend_app/util/native/open_folder.dart';
 import 'package:localsend_app/util/native/platform_check.dart';
@@ -347,6 +348,7 @@ class _FileRow extends StatelessWidget {
     final notifier = context.watch(fileTransferProvider);
     final state = notifier.getStatus(sessionId: id, fileId: file.id);
     final name = receive?.desiredName ?? file.fileName;
+    final message = file.fileType == FileType.text ? send?.bytes : null;
     final gallery = receive?.savedToGallery == true;
     final path = state == FileStatus.finished ? receive?.path : null;
     final error = receive?.errorMessage ?? send?.errorMessage;
@@ -366,7 +368,9 @@ class _FileRow extends StatelessWidget {
       contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
       titleAlignment: ListTileTitleAlignment.center,
       leading: SmartFileThumbnail(bytes: send?.thumbnail, asset: send?.asset, path: path ?? send?.path, fileType: file.fileType),
-      title: TransferFileName(ReceivedContent.publishedName(name, gallery ? null : path)),
+      title: message == null
+          ? TransferFileName(ReceivedContent.publishedName(name, gallery ? null : path))
+          : transferItemTitle(createMessageLabel(message), style: null, isMessage: true),
       subtitle: Text(
         transferFileDetails(name, [file.size.asReadableFileSize, ?label].join(' · ')),
         maxLines: 1,

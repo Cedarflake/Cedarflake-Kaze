@@ -1044,11 +1044,14 @@ void main() {
     await tester.pumpWidget(workspaceFixture(defaultTargetPlatform, [], liveSelection: true, sender: sender));
     await tester.pumpAndSettle();
     final ref = tester.element(find.byType(TransferWorkspace)).ref;
-    ref.redux(selectedSendingFilesProvider).dispatch(AddMessageAction(message: 'draft'));
+    const message = 'notes\nhttps://example.com/details';
+    ref.redux(selectedSendingFilesProvider).dispatch(AddMessageAction(message: message));
     final files = ref.read(selectedSendingFilesProvider);
     for (final problem in [TransferIssue.unreachable, null]) {
       final sending = sender.startSession(target: _peer, files: files, background: true);
       await tester.pumpAndSettle();
+      expect(find.text('notes https://example.com/details'), findsOneWidget);
+      expect(find.text(files.single.name), findsNothing);
       const diagnostic = 'StateError: raw platform payload (os error 111)';
       ref.notifier(fileTransferProvider).setStatus(sessionId: 'peer', fileId: '0', status: FileStatus.failed);
       sender.respond('peer', SessionStatus.finishedWithErrors, issue: problem, fileFailure: problem == null ? diagnostic : null);

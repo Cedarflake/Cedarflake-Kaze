@@ -1,5 +1,6 @@
 import 'package:localsend_app/feature/transfer/server_session_owner.dart';
 import 'package:localsend_app/model/cross_file.dart';
+import 'package:localsend_app/model/cross_file_message.dart';
 import 'package:localsend_app/model/state/send/web/web_download_file.dart';
 import 'package:localsend_app/model/state/send/web/web_download_session.dart';
 import 'package:localsend_app/model/state/send/web/web_download_state.dart';
@@ -28,7 +29,7 @@ class WebDownloadWorkflow {
     return WebDownloadState(
       sessions: {},
       files: Map.fromEntries(
-        files.map((file) {
+        nameMessagesForTransfer(files).map((file) {
           final id = _uuid.v4();
           return MapEntry(
             id,
