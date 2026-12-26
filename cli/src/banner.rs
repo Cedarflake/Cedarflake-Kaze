@@ -4,7 +4,7 @@ use localsend::http::server::ServerHandle;
 use std::net::SocketAddr;
 
 pub fn render(storage: &Repository, server: &ServerHandle) -> String {
-    let title = concat!("Kaze CLI v", env!("CARGO_PKG_VERSION")).bold();
+    let title = concat!("Kaze CLI v", env!("KAZE_CLI_VERSION")).bold();
     let listening = match listening_lines(&server.local_addresses(), "https") {
         lines if lines.is_empty() => " - (no network interface found)".to_string(),
         lines => lines.join("\n"),

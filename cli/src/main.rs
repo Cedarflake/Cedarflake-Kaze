@@ -32,7 +32,7 @@ pub enum Command {
 
 /// Kaze CLI
 #[derive(Parser)]
-#[command(version, about, after_help = HELP_SECTIONS)]
+#[command(version = env!("KAZE_CLI_VERSION"), about, after_help = HELP_SECTIONS)]
 pub struct Args {
     /// Device name shown to other devices [default: config.toml, else the hostname]
     #[arg(long, env = "KAZE_ALIAS")]
