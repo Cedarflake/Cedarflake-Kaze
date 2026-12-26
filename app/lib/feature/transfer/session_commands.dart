@@ -122,11 +122,12 @@ class TransferSessionCommands {
   }
 
   void cancelOutgoing(String id) => _cancelOutgoing(id);
-  bool retireOutgoing(String id) {
-    final current = _sendStates()[id];
+  bool retireOutgoing(SendSessionState snapshot) {
+    final current = _sendStates()[snapshot.sessionId];
     if (current == null) return true;
-    if (!canDismissSend(current)) return false;
-    _closeOutgoing(id);
+    // A retry can finish with the same ID and status as the previous attempt.
+    if (!identical(current, snapshot) || !canDismissSend(current)) return false;
+    _closeOutgoing(snapshot.sessionId);
     return true;
   }
 
@@ -151,38 +152,22 @@ class TransferSessionCommands {
     if (previousResults.isNotEmpty) _archiveModeResults(previousResults);
   }
 
-  void completeOutgoing(SendSessionState snapshot) {
-    if (canDismissSend(snapshot) && _sendStates()[snapshot.sessionId]?.status == snapshot.status) _closeOutgoing(snapshot.sessionId);
-  }
-
-  void stopFromSummary({required String sessionId, required SessionStatus status, required bool incoming, void Function()? onCancelOutgoing}) {
-    final active = status == SessionStatus.waiting || status == SessionStatus.sending;
-    if (incoming) {
+  void stopFromSummary(SessionState snapshot, {void Function()? onCancelOutgoing}) {
+    if (snapshot is ReceiveSessionState) {
       final current = _serverState()?.session;
-      if (current?.sessionId != sessionId || current?.status != status) return;
-      if (active) {
-        _cancelIncoming(sessionId);
-      } else {
-        _closeIncoming(sessionId);
+      if (current?.sessionId != snapshot.sessionId || current?.status != snapshot.status) return;
+      if (_active(snapshot.status)) {
+        _cancelIncoming(snapshot.sessionId);
+      } else if (identical(current, snapshot)) {
+        _closeIncoming(snapshot.sessionId);
       }
-    } else {
-      final current = _sendStates()[sessionId];
-      if (current?.status != status) return;
-      if (active) {
+    } else if (snapshot is SendSessionState) {
+      if (canDismissSend(snapshot)) {
+        retireOutgoing(snapshot);
+      } else if (_sendStates()[snapshot.sessionId]?.status == snapshot.status) {
         onCancelOutgoing?.call();
-        _cancelOutgoing(sessionId);
-      } else if (canDismissSend(current)) {
-        _closeOutgoing(sessionId);
+        _cancelOutgoing(snapshot.sessionId);
       }
-    }
-  }
-
-  void autoFinish(String sessionId, {required bool incoming}) {
-    if (incoming) {
-      final current = _serverState()?.session;
-      if (current?.sessionId == sessionId && current?.status == SessionStatus.finished) _closeIncoming(sessionId);
-    } else if (_sendStates()[sessionId]?.status == SessionStatus.finished) {
-      _closeOutgoing(sessionId);
     }
   }
 }

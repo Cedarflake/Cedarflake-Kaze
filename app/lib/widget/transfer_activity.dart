@@ -47,7 +47,7 @@ ReceiveSessionState? workspaceReceiveSession(BuildContext context) {
 enum TransferCompletionPlacement { header, sectionEnd, external }
 
 void _closeCompletedSend(BuildContext context, SendSessionState send) {
-  context.read(transferSessionCommandsProvider).completeOutgoing(send);
+  context.read(transferSessionCommandsProvider).retireOutgoing(send);
 }
 
 /// A session-scoped completion action, outside the scrolling file list when possible.
@@ -154,9 +154,8 @@ class TransferSummary extends StatelessWidget {
   final VoidCallback? onCancel;
 
   Future<void> _stop(BuildContext context) async {
-    final id = receive?.sessionId ?? send!.sessionId;
-    final status = receive?.status ?? send!.status;
-    if (status == SessionStatus.sending) {
+    final SessionState snapshot = receive ?? send!;
+    if (snapshot.status == SessionStatus.sending) {
       final cancel = await showDialog<bool>(
         context: context,
         animationStyle: KazeMotion.modal(context),
@@ -171,14 +170,7 @@ class TransferSummary extends StatelessWidget {
       );
       if (!context.mounted || cancel != true) return;
     }
-    context
-        .read(transferSessionCommandsProvider)
-        .stopFromSummary(
-          sessionId: id,
-          status: status,
-          incoming: receive != null,
-          onCancelOutgoing: onCancel,
-        );
+    context.read(transferSessionCommandsProvider).stopFromSummary(snapshot, onCancelOutgoing: onCancel);
   }
 
   @override
@@ -404,7 +396,7 @@ class TransferMonitor extends StatefulWidget {
 }
 
 class _TransferMonitorState extends State<TransferMonitor> {
-  final _timers = <String, Timer>{};
+  final _timers = Map<SessionState, Timer>.identity();
   bool _awake = false;
   SessionStatus? _lastStatus;
 
@@ -437,22 +429,21 @@ class _TransferMonitorState extends State<TransferMonitor> {
       for (final s in outgoing) s.sessionId: s,
     };
     final autoFinish = sessions.isNotEmpty && context.watch(settingsProvider.select((s) => s.autoFinish));
-    _timers.removeWhere((id, timer) {
-      if (autoFinish && sessions[id]?.status == SessionStatus.finished) return false;
+    final finished = Set<SessionState>.identity();
+    if (autoFinish) finished.addAll(sessions.values.where((session) => session.status == SessionStatus.finished));
+    _timers.removeWhere((session, timer) {
+      if (finished.contains(session)) return false;
       timer.cancel();
       return true;
     });
-    if (autoFinish) {
-      for (final MapEntry(:key, :value) in sessions.entries) {
-        if (value.status != SessionStatus.finished) continue;
-        _timers.putIfAbsent(
-          key,
-          () => Timer(const Duration(seconds: 3), () {
-            _timers.remove(key);
-            context.read(transferSessionCommandsProvider).autoFinish(key, incoming: value is ReceiveSessionState);
-          }),
-        );
-      }
+    for (final session in finished) {
+      _timers.putIfAbsent(
+        session,
+        () => Timer(const Duration(seconds: 3), () {
+          _timers.remove(session);
+          context.read(transferSessionCommandsProvider).stopFromSummary(session);
+        }),
+      );
     }
     final active = sessions.values.where((s) => s.status == SessionStatus.sending);
     unawaited(_setAwake(active.isNotEmpty));

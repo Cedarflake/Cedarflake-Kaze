@@ -285,7 +285,7 @@ final sendTabVmProvider = ViewProvider((ref) {
       if (!context.mounted || await openExistingForPeer(context, device)) return;
       if (session != null) {
         // close old session
-        if (!ref.read(transferSessionCommandsProvider).retireOutgoing(session.sessionId)) return;
+        if (!ref.read(transferSessionCommandsProvider).retireOutgoing(session)) return;
       }
 
       await ref

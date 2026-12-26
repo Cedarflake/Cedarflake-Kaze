@@ -117,24 +117,25 @@ void main() {
   test('summary/auto-finish check exact session and status before mutation; route commands maintain order', () async {
     final fixture = _Fixture();
     final commands = fixture.commands;
-    commands.stopFromSummary(sessionId: 'old', status: SessionStatus.sending, incoming: true);
-    commands.stopFromSummary(sessionId: 'incoming', status: SessionStatus.finished, incoming: true);
-    commands.autoFinish('old', incoming: true);
+    commands.stopFromSummary(_receive(SessionStatus.sending).copyWith(sessionId: 'old'));
+    commands.stopFromSummary(_receive(SessionStatus.finished));
     expect(fixture.calls, isEmpty);
-    commands.stopFromSummary(sessionId: 'incoming', status: SessionStatus.sending, incoming: true);
-    commands.stopFromSummary(
-      sessionId: 'outgoing',
-      status: SessionStatus.sending,
-      incoming: false,
-      onCancelOutgoing: () => fixture.calls.add('on-cancel'),
-    );
+    commands.stopFromSummary(fixture.server!.session!);
+    commands.stopFromSummary(fixture.sends['outgoing']!, onCancelOutgoing: () => fixture.calls.add('on-cancel'));
     expect(fixture.calls, ['cancel-incoming', 'on-cancel', 'cancel-outgoing']);
     final finished = _send(SessionStatus.finished);
-    commands.completeOutgoing(finished);
+    expect(commands.retireOutgoing(finished), isFalse);
+    final oldResult = _send(SessionStatus.finishedWithErrors);
+    fixture.sends['outgoing'] = _send(SessionStatus.finishedWithErrors);
+    commands.stopFromSummary(oldResult);
+    expect(commands.retireOutgoing(oldResult), isFalse);
+    final oldReceive = _receive(SessionStatus.finished);
+    fixture.server = fixture.server!.copyWith(session: _receive(SessionStatus.finished));
+    commands.stopFromSummary(oldReceive);
     expect(fixture.calls, hasLength(3));
     fixture.sends['outgoing'] = finished;
-    commands.completeOutgoing(finished);
-    commands.autoFinish('outgoing', incoming: false);
+    expect(commands.retireOutgoing(finished), isTrue);
+    commands.stopFromSummary(finished);
     commands.setProgressRouteBackground('outgoing', true);
     await commands.selectSendMode(SendMode.multiple);
     await commands.selectSendMode(SendMode.single);
@@ -153,12 +154,13 @@ void main() {
 
   test('mode persistence captures only previous terminal identities and direct retire cannot close a fresh retry', () async {
     final fixture = _Fixture();
-    fixture.sends['previous'] = _send(SessionStatus.finished).copyWith(sessionId: 'previous');
+    final previous = _send(SessionStatus.finished).copyWith(sessionId: 'previous');
+    fixture.sends['previous'] = previous;
     fixture.modeGate = Completer<void>();
     final switching = fixture.commands.selectSendMode(SendMode.single);
     fixture.sends['new'] = _send(SessionStatus.finished).copyWith(sessionId: 'new');
     fixture.sends['previous'] = _send(SessionStatus.sending).copyWith(sessionId: 'previous');
-    expect(fixture.commands.retireOutgoing('previous'), isFalse);
+    expect(fixture.commands.retireOutgoing(previous), isFalse);
     fixture.modeGate!.complete();
     await switching;
     expect(fixture.calls, ['mode-single', 'archive-[previous]']);
