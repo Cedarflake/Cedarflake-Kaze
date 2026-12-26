@@ -6,6 +6,7 @@ import 'package:flutter/gestures.dart';
 import 'package:localsend_app/config/theme.dart';
 import 'package:localsend_app/feature/transfer/session_commands.dart';
 import 'package:localsend_app/gen/strings.g.dart';
+import 'package:localsend_app/model/received_content.dart';
 import 'package:localsend_app/provider/file_transfer_provider.dart';
 import 'package:localsend_app/provider/network/send_provider.dart';
 import 'package:localsend_app/provider/network/server/server_provider.dart';
@@ -363,7 +364,7 @@ class _ProgressPageState extends State<ProgressPage> with Refena {
                                 children: [
                                   Flexible(
                                     child: Text(
-                                      fileName,
+                                      ReceivedContent.displayName(ReceivedContent.publishedName(fileName, receiveSession == null ? null : filePath)),
                                       style: const TextStyle(fontSize: 16, height: 1),
                                       maxLines: 1,
                                       overflow: TextOverflow.fade,

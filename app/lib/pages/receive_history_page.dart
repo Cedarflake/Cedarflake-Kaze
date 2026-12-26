@@ -327,7 +327,7 @@ class _HistoryDetail extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     const SizedBox(height: 3),
-                    transferItemTitle(entry.fileName, style: Theme.of(context).textTheme.titleMedium, isMessage: entry.isMessage),
+                    transferItemTitle(entry.itemName, style: Theme.of(context).textTheme.titleMedium, isMessage: entry.isMessage),
                     Text(
                       transferFileDetails(
                         entry.fileName,

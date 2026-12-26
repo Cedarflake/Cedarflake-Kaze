@@ -196,7 +196,7 @@ ReceiveSessionState _incomingFile(SessionStatus status, {String id = 'receive'})
       file: _sampleFile,
       token: null,
       desiredName: _sampleFile.fileName,
-      path: status == SessionStatus.finished ? 'Downloads/report.pdf' : null,
+      path: status == SessionStatus.finished ? '/Downloads/report (2).pdf' : null,
       savedToGallery: false,
       errorMessage: null,
     ),
@@ -739,6 +739,7 @@ void main() {
       progress.setStatus(sessionId: 'receive', fileId: _sampleFile.id, status: FileStatus.finished);
       server.show(_incomingFile(SessionStatus.finished));
       await tester.pumpAndSettle();
+      expect(find.text('report (2)'), findsOneWidget);
       expect(find.text(t.progressPage.titleReceiving), findsNothing);
       expect(find.text(t.progressPage.received), findsOneWidget);
       expect(find.text('my draft'), findsNothing);
@@ -1678,7 +1679,7 @@ void main() {
     await prepareHistory(tester);
     await tester.pumpWidget(SDTFScope(child: workspaceFixture(TargetPlatform.windows, [], liveSelection: true)));
     final context = tester.element(find.byType(TransferWorkspace));
-    Future<void> receive(String session, String name) async {
+    Future<void> receive(String session, String name, {String? savedAs}) async {
       await context
           .redux(receiveHistoryProvider)
           .dispatchAsync(
@@ -1687,7 +1688,7 @@ void main() {
               entryId: name,
               fileName: name,
               fileType: FileType.other,
-              path: 'C:/Test/Kaze/$name',
+              path: 'C:\\Test\\Kaze\\${savedAs ?? name}',
               savedToGallery: false,
               isMessage: false,
               fileSize: 120,
@@ -1706,18 +1707,19 @@ void main() {
     expect(find.text('https://example.com/notes'), findsOneWidget);
     expect(find.text(t.sendTab.currentBatch), findsNothing);
     await receive('next', 'one.pdf');
-    await receive('next', 'two.pdf');
+    await receive('next', 'two.pdf', savedAs: 'two (2).pdf');
     expect(find.text('https://example.com/notes'), findsOneWidget);
     expect(find.text(t.sendTab.currentBatch), findsNothing);
     expect(find.text('one.pdf'), findsNothing);
-    expect(find.text('two.pdf'), findsNothing);
+    expect(find.text('two (2).pdf'), findsNothing);
     selection.dispatch(ClearSelectionAction());
     await tester.pumpAndSettle();
     expect(find.text(t.sendTab.currentBatch), findsOneWidget);
     expect(find.text('old.pdf'), findsNothing);
     expect(find.text('one.pdf'), findsOneWidget);
-    expect(find.text('two.pdf'), findsOneWidget);
-    for (final name in ['one.pdf', 'two.pdf']) {
+    expect(find.text('two.pdf'), findsNothing);
+    expect(find.text('two (2).pdf'), findsOneWidget);
+    for (final name in ['one.pdf', 'two (2).pdf']) {
       final row = find.ancestor(of: find.text(name), matching: find.byType(ListTile)).first;
       final action = find.descendant(of: row, matching: find.byTooltip(t.receiveHistoryPage.entryActions.showInFolder));
       final bounds = tester.getRect(row);
@@ -1734,12 +1736,12 @@ void main() {
     expect(find.byTooltip(t.receiveHistoryPage.deleteHistory), findsOneWidget);
     expect(find.text('old.pdf'), findsNothing);
     expect(find.text('one.pdf'), findsNothing);
-    expect(find.text('two.pdf'), findsNothing);
+    expect(find.text('two (2).pdf'), findsNothing);
     await tester.tap(find.textContaining(t.progressPage.fileCount(n: 2)));
     await tester.pumpAndSettle();
     expect(find.text('old.pdf'), findsNothing);
     expect(find.text('one.pdf'), findsOneWidget);
-    expect(find.text('two.pdf'), findsOneWidget);
+    expect(find.text('two (2).pdf'), findsOneWidget);
 
     expect(find.byType(WorkspaceRail), findsOneWidget);
     expect(find.byTooltip(t.receiveHistoryPage.deleteHistory), findsNothing);

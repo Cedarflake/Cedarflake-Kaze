@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:localsend_app/feature/transfer/session_commands.dart';
 import 'package:localsend_app/gen/strings.g.dart';
+import 'package:localsend_app/model/received_content.dart';
 import 'package:localsend_app/model/state/send/send_session_state.dart';
 import 'package:localsend_app/model/state/send/sending_file.dart';
 import 'package:localsend_app/model/state/server/receive_session_state.dart';
@@ -365,7 +366,7 @@ class _FileRow extends StatelessWidget {
       contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
       titleAlignment: ListTileTitleAlignment.center,
       leading: SmartFileThumbnail(bytes: send?.thumbnail, asset: send?.asset, path: path ?? send?.path, fileType: file.fileType),
-      title: TransferFileName(name),
+      title: TransferFileName(ReceivedContent.publishedName(name, gallery ? null : path)),
       subtitle: Text(
         transferFileDetails(name, [file.size.asReadableFileSize, ?label].join(' · ')),
         maxLines: 1,

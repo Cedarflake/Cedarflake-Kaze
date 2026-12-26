@@ -18,6 +18,7 @@ import 'package:localsend_app/util/message_preview.dart';
 import 'package:localsend_app/util/native/open_folder.dart';
 import 'package:localsend_app/util/native/platform_check.dart';
 import 'package:localsend_app/util/ui/file_picker.dart';
+import 'package:localsend_app/util/ui/history_entry_presentation.dart';
 import 'package:localsend_app/widget/animations/kaze_motion.dart';
 import 'package:localsend_app/widget/dialogs/message_input_dialog.dart';
 import 'package:localsend_app/widget/dialogs/recipient_picker.dart';
@@ -350,7 +351,7 @@ class _DesktopActivity extends StatelessWidget {
               contentPadding: const EdgeInsetsDirectional.fromSTEB(12, 0, 8, 0),
               titleAlignment: ListTileTitleAlignment.center,
               leading: Icon(entry.fileType.icon, color: theme.colorScheme.primary),
-              title: transferItemTitle(entry.fileName, style: theme.textTheme.bodyLarge, isMessage: entry.isMessage),
+              title: transferItemTitle(entry.itemName, style: theme.textTheme.bodyLarge, isMessage: entry.isMessage),
               subtitle: Text(
                 transferFileDetails(entry.fileName, '${entry.senderAlias} · ${entry.fileSize.asReadableFileSize}', isMessage: entry.isMessage),
                 maxLines: 1,

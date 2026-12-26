@@ -1,11 +1,14 @@
 import 'package:flutter/widgets.dart';
 import 'package:localsend_app/gen/strings.g.dart';
 import 'package:localsend_app/model/persistence/receive_history_entry.dart';
+import 'package:localsend_app/model/received_content.dart';
 import 'package:localsend_app/util/native/directories.dart';
 import 'package:localsend_app/util/native/open_folder.dart';
 import 'package:localsend_app/util/system_date_time_formatter.dart';
 
 extension ReceiveHistoryEntryPresentation on ReceiveHistoryEntry {
+  String get itemName => isOutgoing || isMessage || savedToGallery ? fileName : ReceivedContent.publishedName(fileName, path);
+
   String? get locationLabel {
     if (isOutgoing || isMessage) return null;
     if (savedToGallery) return t.progressPage.savedToGallery;

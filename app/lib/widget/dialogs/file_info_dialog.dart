@@ -43,7 +43,7 @@ class FileInfoDialog extends StatelessWidget {
             Table(
               columnWidths: const {0: IntrinsicColumnWidth()},
               children: [
-                if (!entry.isMessage) row(labels.fileName, ReceivedContent.displayName(entry.fileName)),
+                if (!entry.isMessage) row(labels.fileName, ReceivedContent.displayName(entry.itemName)),
                 if (entry.locationLabel case final location?) row(labels.path, location),
                 row(labels.size, entry.fileSize.asReadableFileSize),
                 row(entry.isOutgoing ? t.settingsTab.network.alias : labels.sender, ReceivedContent.displayName(entry.senderAlias)),

@@ -9,6 +9,21 @@ abstract final class ReceivedContent {
 
   static String displayName(String name) => name.replaceAll(_formatting, '\uFFFD');
 
+  /// Show the published leaf after a collision, keeping the sender's relative
+  /// folder. Provider handles do not describe a filename.
+  static String publishedName(String requested, String? path) {
+    if (path == null) return requested;
+    final String leaf;
+    if (p.posix.isAbsolute(path)) {
+      leaf = p.posix.basename(path);
+    } else if (p.windows.isAbsolute(path)) {
+      leaf = p.windows.basename(path);
+    } else {
+      return requested;
+    }
+    return requested.substring(0, requested.lastIndexOf('/') + 1) + leaf;
+  }
+
   static Uri? webLink(String? message) {
     final text = message?.trim();
     if (text == null || _formatting.hasMatch(text) || text.contains(RegExp(r'[\s\\]'))) return null;
