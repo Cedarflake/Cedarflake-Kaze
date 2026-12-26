@@ -17,6 +17,9 @@ abstract class SessionState {
 @MappableClass()
 class ReceiveSessionState with ReceiveSessionStateMappable implements SessionState {
   final String sessionId;
+
+  /// Local history identity stays fixed when a failed file is retried.
+  final String batchId;
   @override
   final String attemptId;
 
@@ -47,6 +50,7 @@ class ReceiveSessionState with ReceiveSessionStateMappable implements SessionSta
 
   const ReceiveSessionState({
     required this.sessionId,
+    String? batchId,
     String? attemptId,
     required this.status,
     required this.sender,
@@ -58,7 +62,8 @@ class ReceiveSessionState with ReceiveSessionStateMappable implements SessionSta
     required this.cacheDirectory,
     required this.saveToGallery,
     required this.createdDirectories,
-  }) : attemptId = attemptId ?? sessionId;
+  }) : batchId = batchId ?? attemptId ?? sessionId,
+       attemptId = attemptId ?? sessionId;
 
   /// Returns the message of this request if this is a "message request".
   /// Message requests must contain a single small text file with preview included.

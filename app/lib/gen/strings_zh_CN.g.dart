@@ -127,6 +127,12 @@ class Translations$failures$zh_CN extends Translations$failures$en {
 
   // Translations
   @override
+  String get clipboardWrite => '未能更新剪贴板';
+  @override
+  String get clipboardWriteHint => '内容已收到，可在 Kaze 中手动复制。';
+  @override
+  String get clipboardMissing => '复制的文件已失效，请重新复制。';
+  @override
   String get unreachable => '无法连接到接收设备';
   @override
   String get unreachableHint => '请确认两台设备在同一网络，并在接收设备上打开 Kaze、开启接收。';
@@ -478,6 +484,22 @@ class Translations$receiveHistoryPage$zh_CN extends Translations$receiveHistoryP
 
   // Translations
   @override
+  String get partial => '部分完成';
+  @override
+  String get timedOut => '已超时';
+  @override
+  String get declined => '已拒绝';
+  @override
+  String get withdrawn => '已撤回';
+  @override
+  String get canceled => '已取消';
+  @override
+  String get failed => '失败';
+  @override
+  String get clipboardFile => '剪贴板文件';
+  @override
+  String get clipboardExpired => '剪贴板文件已过期';
+  @override
   String get earlier => '旧版记录';
   @override
   String itemCount({required num n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('zh'))(
@@ -548,6 +570,12 @@ class Translations$deviceDetailsPage$zh_CN extends Translations$deviceDetailsPag
   final TranslationsZhCn _root; // ignore: unused_field
 
   // Translations
+  @override
+  String get clipboardSync => '同步剪贴板';
+  @override
+  String get clipboardSyncHint => '两端都开启后，从剪贴板发送的内容会替换对方的剪贴板。文件在 Kaze 中保留 24 小时。';
+  @override
+  String get clipboardUnavailable => '需要使用可验证身份的加密连接。';
   @override
   String get title => '设备详情';
   @override

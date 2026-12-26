@@ -4,6 +4,11 @@ import 'package:localsend_isolates/model/file_type.dart';
 
 part 'receive_history_entry.mapper.dart';
 
+/// Missing on previously published files and messages. Non-deliveries never
+/// carry a local path or an inline message body.
+@MappableEnum()
+enum ReceiveOutcome { failed, expired, declined, canceledBySender, canceledByReceiver, interrupted }
+
 @MappableClass()
 class ReceiveHistoryEntry with ReceiveHistoryEntryMappable {
   final String id;
@@ -13,6 +18,10 @@ class ReceiveHistoryEntry with ReceiveHistoryEntryMappable {
   final String? outgoingStatus;
   final String? outgoingFileStatus;
   bool get isOutgoing => outgoingStatus != null;
+
+  final ReceiveOutcome? incomingOutcome;
+  final bool clipboardFile;
+  bool get received => !isOutgoing && incomingOutcome == null;
 
   /// The name of the file.
   /// If [isMessage] is true, this is the message content.
@@ -34,6 +43,8 @@ class ReceiveHistoryEntry with ReceiveHistoryEntryMappable {
     this.batchId,
     this.outgoingStatus,
     this.outgoingFileStatus,
+    this.incomingOutcome,
+    this.clipboardFile = false,
     required this.fileName,
     required this.fileType,
     required this.path,

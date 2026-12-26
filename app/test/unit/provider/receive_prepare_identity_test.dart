@@ -6,6 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:localsend_app/feature/transfer/receive_prompt.dart';
 import 'package:localsend_app/feature/transfer/server_session_owner.dart';
 import 'package:localsend_app/feature/transfer/transfer_presentation.dart';
+import 'package:localsend_app/model/persistence/receive_history_entry.dart';
 import 'package:localsend_app/model/state/server/receive_session_state.dart';
 import 'package:localsend_app/model/state/server/receiving_file.dart';
 import 'package:localsend_app/model/state/server/server_state.dart';
@@ -517,7 +518,8 @@ void main() {
       when(persistence.getFavorites()).thenReturn([]);
       when(persistence.getDeviceNicknames()).thenReturn({});
       when(persistence.getReceiveHistory()).thenReturn([]);
-      when(persistence.isSaveToHistory()).thenReturn(false);
+      when(persistence.isSaveToHistory()).thenReturn(true);
+      when(persistence.setReceiveHistory(any)).thenAnswer((_) async {});
       final observer = _DecisionObserver();
       final presentation = _RecordingPresentation();
       final ref = RefenaContainer(
@@ -568,6 +570,13 @@ void main() {
         expect(presentation.prompts, isEmpty);
         expect(observer.decisions.single.config?.inlineMessage, 'hello');
         receiver.onPrepareUploadAborted(HttpServerPrepareUploadAbortedEvent(sessionId: 'a'));
+        if (ref.read(receiveHistoryProvider).isEmpty) {
+          await ref.stream(receiveHistoryProvider).firstWhere((event) => event.next.isNotEmpty).timeout(const Duration(seconds: 2));
+        }
+        final withdrawn = ref.read(receiveHistoryProvider).single;
+        expect(withdrawn.incomingOutcome, ReceiveOutcome.canceledBySender);
+        expect(withdrawn.fileName, isEmpty);
+        expect(withdrawn.isMessage, isTrue);
         expect(ref.read(currentReceiveBatchProvider), isEmpty);
         expect(presentation.prompts, isEmpty);
       } else {

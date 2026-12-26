@@ -6,6 +6,7 @@ import 'package:localsend_app/feature/transfer/server_session_owner.dart';
 import 'package:localsend_app/feature/transfer/transfer_history_recorder.dart';
 import 'package:localsend_app/feature/transfer/transfer_presentation.dart';
 import 'package:localsend_app/feature/transfer/transfer_progress_reporter.dart';
+import 'package:localsend_app/model/persistence/receive_history_entry.dart';
 import 'package:localsend_app/model/received_content.dart';
 import 'package:localsend_app/model/state/server/receive_session_state.dart';
 import 'package:localsend_app/model/state/server/receiving_file.dart';
@@ -408,6 +409,7 @@ class IncomingReceiveWorkflow {
           status: hasError ? SessionStatus.finishedWithErrors : SessionStatus.finished,
           endTime: DateTime.now().millisecondsSinceEpoch,
         );
+        if (hasError) unawaited(_deps.history().recordUnreceived(session, ReceiveOutcome.failed));
         final settings = _deps.settings();
         // Only auto-close fully successful sessions: a failed file may still be
         // retried by the sender (e.g. after a checksum mismatch), which requires
@@ -488,11 +490,12 @@ class IncomingReceiveWorkflow {
       _invalidatePendingDecision();
       if (receiveSession == null || receiveSession.sessionId != event.sessionId) return;
       if (receiveSession.message != null) {
-        closeSession(event.sessionId);
+        closeSession(event.sessionId, outcome: ReceiveOutcome.expired);
         return;
       }
       const error = 'Receive request expired while waiting for a decision';
       if (receiveSession.status == SessionStatus.waiting) {
+        unawaited(_deps.history().recordUnreceived(receiveSession, ReceiveOutcome.expired));
         _presentation.closeReceiveOptions(event.sessionId);
         final ids = receiveSession.files.keys.toSet();
         _deps.fileTransfer().setStatuses(
@@ -501,7 +504,7 @@ class IncomingReceiveWorkflow {
         );
         _owner.finishUnreportedFiles(receiveSession, ids, error, DateTime.now().millisecondsSinceEpoch);
       } else {
-        _finishUnreportedFiles(receiveSession, error);
+        _finishUnreportedFiles(receiveSession, error, ReceiveOutcome.expired);
       }
       return;
     }
@@ -514,15 +517,15 @@ class IncomingReceiveWorkflow {
         // Normal file results are delivered before publication ack. Guard
         // against a lost/late result after a bounded publication timeout:
         // end any outstanding UI state instead of leaving a frozen transfer.
-        _finishUnreportedFiles(receiveSession, 'Upload ended without a publication result');
+        _finishUnreportedFiles(receiveSession, 'Upload ended without a publication result', ReceiveOutcome.failed);
       case ServerSessionEndReason.expired:
-        _finishUnreportedFiles(receiveSession, 'Upload session expired while waiting for a file');
+        _finishUnreportedFiles(receiveSession, 'Upload session expired while waiting for a file', ReceiveOutcome.expired);
       case ServerSessionEndReason.cancelled:
         _cancelBySender(event.interruptedFileIds);
     }
   }
 
-  void _finishUnreportedFiles(ReceiveSessionState session, String error) {
+  void _finishUnreportedFiles(ReceiveSessionState session, String error, ReceiveOutcome outcome) {
     if (session.status != SessionStatus.sending && session.status != SessionStatus.finishedWithErrors) return;
     final transfer = _deps.fileTransfer();
     final unfinished = {
@@ -532,6 +535,7 @@ class IncomingReceiveWorkflow {
           file.file.id,
     };
     if (unfinished.isEmpty) return;
+    unawaited(_deps.history().recordUnreceived(session, outcome));
     transfer.setStatuses(sessionId: session.sessionId, statuses: {for (final id in unfinished) id: FileStatus.failed});
     _deps.notifications().stop(session.sessionId);
     _owner.finishUnreportedFiles(session, unfinished, error, DateTime.now().millisecondsSinceEpoch);
@@ -548,7 +552,7 @@ class IncomingReceiveWorkflow {
     }
 
     if (receiveSession.message != null) {
-      closeSession(event.sessionId);
+      closeSession(event.sessionId, outcome: ReceiveOutcome.canceledBySender);
       return;
     }
     _cancelBySender();
@@ -570,7 +574,7 @@ class IncomingReceiveWorkflow {
       _logger.warning('Rejecting invalid receive selection');
       _rejectPrepare(sessionId);
       if (!_isWaiting(sessionId, epoch)) return;
-      closeSession(sessionId);
+      closeSession(sessionId, outcome: ReceiveOutcome.failed);
       _presentation.showInvalidReceiveSelection();
       return;
     }
@@ -626,7 +630,7 @@ class IncomingReceiveWorkflow {
       if (!_isPending(id, epoch)) return;
       _rejectPrepare(id);
       if (!_isPending(id, epoch)) return;
-      closeSession(id);
+      closeSession(id, outcome: ReceiveOutcome.failed);
       _presentation.showReceiveConfirmationFailure();
     }
   }
@@ -634,7 +638,7 @@ class IncomingReceiveWorkflow {
   HttpServerReceiveConfig _buildReceiveConfig(ReceiveSessionState session, Map<String, String> fileNameMap) {
     return HttpServerReceiveConfig(
       sessionId: session.sessionId,
-      localBatchId: session.attemptId,
+      localBatchId: session.batchId,
       senderAlias: session.senderAlias,
       inlineMessage: session.message,
       fileNameMap: fileNameMap,
@@ -653,7 +657,7 @@ class IncomingReceiveWorkflow {
 
     final epoch = _prepareEpoch;
     _rejectPrepare(sessionId);
-    if (_isWaiting(sessionId, epoch)) closeSession(sessionId);
+    if (_isWaiting(sessionId, epoch)) closeSession(sessionId, outcome: ReceiveOutcome.declined);
   }
 
   Future<void> _restoreDefaultFolder(String sessionId, int epoch, String expected) async {
@@ -701,7 +705,7 @@ class IncomingReceiveWorkflow {
     } catch (e) {
       _logger.warning('Failed to cancel receive transport', e);
     } finally {
-      closeSession(sessionId);
+      closeSession(sessionId, outcome: ReceiveOutcome.canceledByReceiver);
     }
     try {
       await _deps.peerTransport().pinnedTo(session.sender).cancel(sessionId);
@@ -710,8 +714,12 @@ class IncomingReceiveWorkflow {
     }
   }
 
-  void closeSession(String sessionId) {
-    if (_owner.receiveSession?.sessionId != sessionId) return;
+  void closeSession(String sessionId, {ReceiveOutcome outcome = ReceiveOutcome.interrupted}) {
+    final session = _owner.receiveSession;
+    if (session == null || session.sessionId != sessionId) return;
+    if (session.status == SessionStatus.waiting || session.status == SessionStatus.sending) {
+      unawaited(_deps.history().recordUnreceived(session, outcome));
+    }
     invalidatePendingPrepare();
     _deps.notifications().stop(sessionId);
 
@@ -737,6 +745,7 @@ class IncomingReceiveWorkflow {
       }
     }
     if (canceled.isEmpty && receiveSession.status == SessionStatus.finishedWithErrors) return;
+    unawaited(_deps.history().recordUnreceived(receiveSession, ReceiveOutcome.canceledBySender));
     _deps.notifications().stop(id);
     if (canceled.isNotEmpty) transfer.setStatuses(sessionId: id, statuses: canceled);
 

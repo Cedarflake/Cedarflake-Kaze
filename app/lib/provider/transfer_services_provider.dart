@@ -11,10 +11,7 @@ final transferNotificationsProvider = Provider<TransferNotifications>((_) => con
 
 final transferHistoryRecorderProvider = Provider(
   (ref) => TransferHistoryRecorder(
-    persistIncoming: (action) async {
-      await ref.redux(receiveHistoryProvider).dispatchAsync(action);
-    },
-    persistOutgoing: (action) async {
+    persist: (action) async {
       await ref.redux(receiveHistoryProvider).dispatchAsync(action);
     },
     recordingEnabled: () => ref.read(persistenceProvider).isSaveToHistory(),

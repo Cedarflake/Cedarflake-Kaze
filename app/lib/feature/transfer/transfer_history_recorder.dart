@@ -4,6 +4,7 @@ import 'package:localsend_app/model/persistence/receive_history_entry.dart';
 import 'package:localsend_app/model/state/send/send_session_state.dart';
 import 'package:localsend_app/model/state/server/receive_session_state.dart';
 import 'package:localsend_app/model/state/server/receiving_file.dart';
+import 'package:localsend_app/model/transfer_issue.dart';
 import 'package:localsend_app/provider/file_transfer_provider.dart';
 import 'package:localsend_app/provider/receive_history_provider.dart';
 import 'package:localsend_isolates/model/file_type.dart';
@@ -84,16 +85,14 @@ class _PendingOutgoingReceipt {
 /// Captures file status synchronously before retirement, then awaits history.
 class TransferHistoryRecorder {
   TransferHistoryRecorder({
-    required this._persistIncoming,
-    required this._persistOutgoing,
+    required this._persist,
     required this._recordingEnabled,
     required this._isOutgoingSettled,
     required this._beginBatch,
     required this._progress,
   });
 
-  final Future<void> Function(AddHistoryEntryAction) _persistIncoming;
-  final Future<void> Function(AddOutgoingHistoryBatchAction) _persistOutgoing;
+  final Future<void> Function(HistoryUpdate) _persist;
   final bool Function() _recordingEnabled;
   final bool Function(String sessionId, DateTime generation) _isOutgoingSettled;
   final void Function(String sessionId, String localBatchId) _beginBatch;
@@ -111,7 +110,7 @@ class TransferHistoryRecorder {
   Future<void> _recordReceived(ReceivedFileHistory history, {required bool includePreview}) async {
     final entry = history._entry;
     try {
-      await _persistIncoming(
+      await _persist(
         AddHistoryEntryAction(
           sessionId: includePreview ? history._sessionId : null,
           localBatchId: entry.batchId,
@@ -128,6 +127,36 @@ class TransferHistoryRecorder {
       );
     } catch (e, st) {
       _receiveLogger.warning('Published file could not be saved to history', e, st);
+    }
+  }
+
+  Future<void> recordUnreceived(ReceiveSessionState session, ReceiveOutcome outcome) async {
+    if (session.status == SessionStatus.finished) return;
+    try {
+      if (!_recordingEnabled()) return;
+      final message = session.message != null;
+      final offered = session.status == SessionStatus.waiting;
+      final time = DateTime.now().toUtc();
+      final entries = <ReceiveHistoryEntry>[
+        for (final file in session.files.values)
+          if ((offered || file.desiredName != null) && file.path == null && !file.savedToGallery)
+            ReceiveHistoryEntry(
+              id: file.file.id,
+              batchId: session.batchId,
+              incomingOutcome: outcome,
+              fileName: message ? '' : file.desiredName ?? file.file.fileName,
+              fileType: file.file.fileType,
+              path: null,
+              savedToGallery: false,
+              isMessage: message,
+              fileSize: file.file.size,
+              senderAlias: session.senderAlias,
+              timestamp: time,
+            ),
+      ];
+      if (entries.isNotEmpty) await _persist(AddUnreceivedItemsAction(entries));
+    } catch (e, st) {
+      _historyLogger.warning('Could not record a receive outcome', e, st);
     }
   }
 
@@ -151,7 +180,10 @@ class TransferHistoryRecorder {
         ReceiveHistoryEntry(
           id: sending.file.id,
           batchId: session.sessionId,
-          outgoingStatus: session.status.name,
+          outgoingStatus:
+              session.status == SessionStatus.finishedWithErrors && (session.issue == TransferIssue.timeout || session.issue == TransferIssue.expired)
+              ? 'expired'
+              : session.status.name,
           outgoingFileStatus: progress.getStatus(sessionId: session.sessionId, fileId: sending.file.id).name,
           fileName: sending.file.preview ?? sending.file.fileName,
           fileType: sending.file.fileType,
@@ -228,7 +260,7 @@ class TransferHistoryRecorder {
   Future<void> _persistOutgoingReceipt(_PendingOutgoingReceipt receipt) async {
     try {
       await Future<void>.sync(
-        () => _persistOutgoing(
+        () => _persist(
           AddOutgoingHistoryBatchAction(
             receipt.entries,
             retryFileIds: receipt.retryFileIds,
@@ -269,7 +301,7 @@ class TransferHistoryRecorder {
     localBatchId ??= const Uuid().v4();
     if (includePreview) _beginBatch(sessionId, localBatchId);
     try {
-      await _persistIncoming(
+      await _persist(
         AddHistoryEntryAction(
           sessionId: includePreview ? sessionId : null,
           localBatchId: localBatchId,

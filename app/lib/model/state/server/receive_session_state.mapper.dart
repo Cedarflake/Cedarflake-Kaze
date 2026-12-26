@@ -29,6 +29,12 @@ class ReceiveSessionStateMapper extends ClassMapperBase<ReceiveSessionState> {
     'sessionId',
     _$sessionId,
   );
+  static String _$batchId(ReceiveSessionState v) => v.batchId;
+  static const Field<ReceiveSessionState, String> _f$batchId = Field(
+    'batchId',
+    _$batchId,
+    opt: true,
+  );
   static String _$attemptId(ReceiveSessionState v) => v.attemptId;
   static const Field<ReceiveSessionState, String> _f$attemptId = Field(
     'attemptId',
@@ -85,6 +91,7 @@ class ReceiveSessionStateMapper extends ClassMapperBase<ReceiveSessionState> {
   @override
   final MappableFields<ReceiveSessionState> fields = const {
     #sessionId: _f$sessionId,
+    #batchId: _f$batchId,
     #attemptId: _f$attemptId,
     #status: _f$status,
     #sender: _f$sender,
@@ -101,6 +108,7 @@ class ReceiveSessionStateMapper extends ClassMapperBase<ReceiveSessionState> {
   static ReceiveSessionState _instantiate(DecodingData data) {
     return ReceiveSessionState(
       sessionId: data.dec(_f$sessionId),
+      batchId: data.dec(_f$batchId),
       attemptId: data.dec(_f$attemptId),
       status: data.dec(_f$status),
       sender: data.dec(_f$sender),
@@ -195,6 +203,7 @@ abstract class ReceiveSessionStateCopyWith<
   get files;
   $R call({
     String? sessionId,
+    String? batchId,
     String? attemptId,
     SessionStatus? status,
     Device? sender,
@@ -238,6 +247,7 @@ class _ReceiveSessionStateCopyWithImpl<$R, $Out>
   @override
   $R call({
     String? sessionId,
+    Object? batchId = $none,
     Object? attemptId = $none,
     SessionStatus? status,
     Device? sender,
@@ -252,6 +262,7 @@ class _ReceiveSessionStateCopyWithImpl<$R, $Out>
   }) => $apply(
     FieldCopyWithData({
       if (sessionId != null) #sessionId: sessionId,
+      if (batchId != $none) #batchId: batchId,
       if (attemptId != $none) #attemptId: attemptId,
       if (status != null) #status: status,
       if (sender != null) #sender: sender,
@@ -269,6 +280,7 @@ class _ReceiveSessionStateCopyWithImpl<$R, $Out>
   @override
   ReceiveSessionState $make(CopyWithData data) => ReceiveSessionState(
     sessionId: data.get(#sessionId, or: $value.sessionId),
+    batchId: data.get(#batchId, or: $value.batchId),
     attemptId: data.get(#attemptId, or: $value.attemptId),
     status: data.get(#status, or: $value.status),
     sender: data.get(#sender, or: $value.sender),

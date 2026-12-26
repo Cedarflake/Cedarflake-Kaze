@@ -106,6 +106,15 @@ class Translations$failures$en {
 
   // Translations
 
+  /// en: 'Couldn't update the clipboard'
+  String get clipboardWrite => 'Couldn\'t update the clipboard';
+
+  /// en: 'Received in Kaze. Copy it from the transfer instead.'
+  String get clipboardWriteHint => 'Received in Kaze. Copy it from the transfer instead.';
+
+  /// en: 'A copied file is no longer available. Copy it again.'
+  String get clipboardMissing => 'A copied file is no longer available. Copy it again.';
+
   /// en: 'Can’t reach the receiving device'
   String get unreachable => 'Can’t reach the receiving device';
 
@@ -578,6 +587,30 @@ class Translations$receiveHistoryPage$en {
 
   // Translations
 
+  /// en: 'Partially completed'
+  String get partial => 'Partially completed';
+
+  /// en: 'Timed out'
+  String get timedOut => 'Timed out';
+
+  /// en: 'Declined'
+  String get declined => 'Declined';
+
+  /// en: 'Withdrawn'
+  String get withdrawn => 'Withdrawn';
+
+  /// en: 'Canceled'
+  String get canceled => 'Canceled';
+
+  /// en: 'Failed'
+  String get failed => 'Failed';
+
+  /// en: 'Clipboard file'
+  String get clipboardFile => 'Clipboard file';
+
+  /// en: 'Clipboard file expired'
+  String get clipboardExpired => 'Clipboard file expired';
+
   /// en: 'Earlier records'
   String get earlier => 'Earlier records';
 
@@ -665,6 +698,15 @@ class Translations$deviceDetailsPage$en {
   final Translations _root; // ignore: unused_field
 
   // Translations
+
+  /// en: 'Sync clipboard'
+  String get clipboardSync => 'Sync clipboard';
+
+  /// en: 'Enable on both devices. Sending from the clipboard replaces the other clipboard. Files stay in Kaze for 24 hours.'
+  String get clipboardSyncHint => 'Enable on both devices. Sending from the clipboard replaces the other clipboard. Files stay in Kaze for 24 hours.';
+
+  /// en: 'Requires a verified encrypted connection.'
+  String get clipboardUnavailable => 'Requires a verified encrypted connection.';
 
   /// en: 'Device Details'
   String get title => 'Device Details';

@@ -162,7 +162,7 @@ class _OutgoingHistoryGeneration {
 
 /// Concurrent file completions must read the previous committed state. Refena
 /// runs after() once the state is committed, including on write failure.
-abstract class _HistoryUpdate extends AsyncReduxAction<ReceiveHistoryService, List<ReceiveHistoryEntry>> {
+sealed class HistoryUpdate extends AsyncReduxAction<ReceiveHistoryService, List<ReceiveHistoryEntry>> {
   final _done = Completer<void>();
 
   @override
@@ -174,10 +174,28 @@ abstract class _HistoryUpdate extends AsyncReduxAction<ReceiveHistoryService, Li
 
   @override
   void after() => _done.complete();
+
+  Future<bool> persistReceived(List<ReceiveHistoryEntry> updated, {int attempts = 3}) async {
+    // Keep the immutable receipt and its exact pair through a bounded retry.
+    // This action is serialized with all other history mutations, so a retry
+    // cannot write an older snapshot over a newer batch.
+    for (var attempt = 1; attempt <= attempts; attempt++) {
+      if (!notifier._persistence.isSaveToHistory()) return false;
+      try {
+        await notifier._persistence.setReceiveHistory(updated);
+        return true;
+      } catch (e, st) {
+        _logger.warning('Could not persist received file history (attempt $attempt/$attempts)', e, st);
+        if (attempt == attempts) rethrow;
+        await Future<void>.delayed(Duration(milliseconds: 50 * attempt));
+      }
+    }
+    return false;
+  }
 }
 
 /// Adds a history entry.
-class AddHistoryEntryAction extends _HistoryUpdate {
+class AddHistoryEntryAction extends HistoryUpdate {
   final String? sessionId;
 
   /// For a published receipt, the local batch UUID allocated when this
@@ -234,7 +252,7 @@ class AddHistoryEntryAction extends _HistoryUpdate {
       final previous = state.firstWhereOrNull((existing) => existing.batchId == batchId && existing.id == entryId);
       // Replayed and out-of-order receipts must not duplicate or replace a
       // later committed receipt with stale location metadata.
-      if (previous == entry || (previous != null && previous.timestamp.isAfter(timestamp))) {
+      if (previous == entry || (previous != null && previous.received && previous.timestamp.isAfter(timestamp))) {
         return state;
       }
     }
@@ -254,21 +272,7 @@ class AddHistoryEntryAction extends _HistoryUpdate {
             ...state.where((existing) => existing.batchId == null).take(batchId == null ? _maxUnbatchedEntries - 1 : _maxUnbatchedEntries),
           ];
 
-    // Keep the immutable receipt and its exact pair through a bounded retry.
-    // This action is serialized with all other history mutations, so a retry
-    // cannot write an older snapshot over a newer batch.
-    final attempts = localBatchId == null ? 1 : 3;
-    for (var attempt = 1; attempt <= attempts; attempt++) {
-      if (!notifier._persistence.isSaveToHistory()) return state;
-      try {
-        await notifier._persistence.setReceiveHistory(updated);
-        break;
-      } catch (e, st) {
-        _logger.warning('Could not persist received file history (attempt $attempt/$attempts)', e, st);
-        if (attempt == attempts) rethrow;
-        await Future<void>.delayed(Duration(milliseconds: 50 * attempt));
-      }
-    }
+    if (!await persistReceived(updated, attempts: localBatchId == null ? 1 : 3)) return state;
 
     if (sessionId != null) {
       notifier._batch?.record(sessionId!, entry, boundReceipt: localBatchId != null);
@@ -277,9 +281,43 @@ class AddHistoryEntryAction extends _HistoryUpdate {
   }
 }
 
+/// A late publication may replace a failed attempt. A failed attempt may
+/// never replace a real file or bring an older batch back to the front.
+class AddUnreceivedItemsAction extends HistoryUpdate {
+  AddUnreceivedItemsAction(Iterable<ReceiveHistoryEntry> entries) : entries = List.unmodifiable(entries);
+
+  final List<ReceiveHistoryEntry> entries;
+
+  @override
+  Future<List<ReceiveHistoryEntry>> reduce() async {
+    if (entries.isEmpty || !notifier._persistence.isSaveToHistory()) return state;
+    final batch = entries.first.batchId;
+    if (batch == null ||
+        entries.any(
+          (e) => e.batchId != batch || e.isOutgoing || e.incomingOutcome == null || e.path != null || e.isMessage && e.fileName.isNotEmpty,
+        )) {
+      throw StateError('Invalid unreceived history entries');
+    }
+    final existing = state.where((e) => e.batchId == batch);
+    if (existing.any((e) => e.isOutgoing)) throw StateError('History batch already belongs to a send');
+    final ids = existing.map((e) => e.id).toSet();
+    final missing = entries.where((e) => ids.add(e.id)).toList();
+    if (missing.isEmpty) return state;
+    final index = state.lastIndexWhere((e) => e.batchId == batch);
+    final updated = index < 0
+        ? [
+            ...missing,
+            ...historyBatches(state).take(_maxHistoryBatches - 1).expand((batch) => batch),
+            ...state.where((entry) => entry.batchId == null),
+          ]
+        : [...state.take(index + 1), ...missing, ...state.skip(index + 1)];
+    return await persistReceived(updated) ? updated : state;
+  }
+}
+
 /// Saves one complete outgoing batch without changing the current received batch.
 /// Batch IDs are local session IDs; repeated saves replace the same batch.
-class AddOutgoingHistoryBatchAction extends _HistoryUpdate {
+class AddOutgoingHistoryBatchAction extends HistoryUpdate {
   final List<ReceiveHistoryEntry> entries;
   final Set<String> retryFileIds;
   final bool recordingAllowedAtCapture;
@@ -365,7 +403,7 @@ class AddOutgoingHistoryBatchAction extends _HistoryUpdate {
 }
 
 /// Removes a history entry.
-class RemoveHistoryEntryAction extends _HistoryUpdate {
+class RemoveHistoryEntryAction extends HistoryUpdate {
   final String entryId;
   final String? batchId;
 
@@ -391,7 +429,7 @@ class RemoveHistoryEntryAction extends _HistoryUpdate {
 }
 
 /// Removes all history entries.
-class RemoveAllHistoryEntriesAction extends _HistoryUpdate {
+class RemoveAllHistoryEntriesAction extends HistoryUpdate {
   @override
   Future<List<ReceiveHistoryEntry>> reduce() async {
     await notifier._persistence.setReceiveHistory([]);

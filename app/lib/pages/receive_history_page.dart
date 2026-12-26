@@ -172,11 +172,26 @@ String _batchSummary(BuildContext context, List<ReceiveHistoryEntry> batch) {
   final total = batch.fold<int>(0, (sum, item) => sum + item.fileSize);
   if (latest.batchId == null) return '${t.receiveHistoryPage.itemCount(n: batch.length)} · ${total.asReadableFileSize}';
   final kind = latest.isMessage ? t.sendTab.picker.text : t.progressPage.fileCount(n: batch.length);
-  return [kind, total.asReadableFileSize, if (latest.isOutgoing) _outgoingStatus(latest.outgoingStatus), latest.timestampString(context)].join(' · ');
+  return [kind, total.asReadableFileSize, _batchResult(batch), latest.timestampString(context)].join(' · ');
+}
+
+String _batchResult(List<ReceiveHistoryEntry> batch) {
+  final first = batch.first;
+  if (first.isOutgoing) {
+    if (batch.any((e) => e.outgoingFileStatus == 'finished') && batch.any((e) => e.outgoingFileStatus != 'finished')) {
+      return t.receiveHistoryPage.partial;
+    }
+    return _outgoingStatus(first.outgoingStatus);
+  }
+  final failed = batch.where((entry) => !entry.received);
+  if (failed.isEmpty) return t.progressPage.received;
+  if (batch.any((entry) => entry.received)) return t.receiveHistoryPage.partial;
+  return failed.first.receiveResult;
 }
 
 String _outgoingStatus(String? status) => switch (status) {
   'finished' => t.progressPage.sent,
+  'expired' => t.receiveHistoryPage.timedOut,
   'canceledBySender' => t.progressPage.total.title.canceledSender,
   'canceledByReceiver' => t.progressPage.total.title.canceledReceiver,
   'declined' => t.sendPage.rejected,
@@ -271,7 +286,7 @@ class _HistoryDetail extends StatelessWidget {
     final canReveal = revealTarget != null && !checkPlatform([TargetPlatform.iOS]);
     final caption = Theme.of(context).textTheme.bodySmall?.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant);
     return InkWell(
-      onTap: !entry.isOutgoing && (entry.path != null || entry.isMessage)
+      onTap: entry.received && (entry.path != null || entry.isMessage)
           ? () async {
               if (entry.isMessage) {
                 final vm = ViewProvider((ref) {
@@ -334,7 +349,7 @@ class _HistoryDetail extends StatelessWidget {
                         [
                           if (entry.batchId == null) entry.senderAlias,
                           entry.fileSize.asReadableFileSize,
-                          if (entry.isOutgoing) _outgoingFileStatus(entry),
+                          if (entry.isOutgoing) _outgoingFileStatus(entry) else if (entry.batchId != null) entry.receiveResult,
                           if (entry.batchId == null) entry.timestampString(context),
                         ].join(' · '),
                         isMessage: entry.isMessage,

@@ -215,6 +215,30 @@ void main() {
       expect(preview.state, batches.first);
     });
 
+    test('partial failures stay out of the preview and a real retry receipt wins in the same batch', () async {
+      final preview = Notifier.test(notifier: CurrentReceiveBatch());
+      final service = ReduxNotifier.test(redux: ReceiveHistoryService(persistenceService, preview.notifier));
+      preview.notifier.beginSession(sessionId: 'a', localBatchId: 'batch');
+      await service.dispatchAsync(receipt('a', 'batch', 'done.jpg'));
+      ReceiveHistoryEntry failed(String id) => _createEntry(id).copyWith(
+        path: null,
+        savedToGallery: false,
+        incomingOutcome: ReceiveOutcome.expired,
+        batchId: 'batch',
+        timestamp: DateTime.utc(2026, 2),
+      );
+      await service.dispatchAsync(AddUnreceivedItemsAction([failed('done.jpg'), failed('retry.jpg')]));
+      expect(historyBatches(service.state).single, hasLength(2));
+      expect(preview.state.single.id, 'done.jpg');
+      final restored = ReceiveHistoryEntry.fromJson(service.state.last.toJson());
+      expect(restored.incomingOutcome, ReceiveOutcome.expired);
+      expect(restored.path, isNull);
+      await service.dispatchAsync(receipt('a', 'batch', 'retry.jpg'));
+      await service.dispatchAsync(AddUnreceivedItemsAction([failed('retry.jpg')]));
+      expect(historyBatches(service.state).single.every((e) => e.received), isTrue);
+      expect(preview.state.map((e) => e.id), ['retry.jpg', 'done.jpg']);
+    });
+
     test('identical receipts are idempotent and stale locations cannot replace a newer receipt', () async {
       final service = ReduxNotifier.test(redux: ReceiveHistoryService(persistenceService));
       final time = DateTime.utc(2026, 1, 2);

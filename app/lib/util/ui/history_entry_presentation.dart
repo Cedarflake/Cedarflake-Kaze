@@ -7,7 +7,21 @@ import 'package:localsend_app/util/native/open_folder.dart';
 import 'package:localsend_app/util/system_date_time_formatter.dart';
 
 extension ReceiveHistoryEntryPresentation on ReceiveHistoryEntry {
-  String get itemName => isOutgoing || isMessage || savedToGallery ? fileName : ReceivedContent.publishedName(fileName, path);
+  String get itemName {
+    if (isMessage && incomingOutcome != null) return t.sendTab.picker.text;
+    return isOutgoing || isMessage || savedToGallery ? fileName : ReceivedContent.publishedName(fileName, path);
+  }
+
+  String get receiveResult => switch (incomingOutcome) {
+    ReceiveOutcome.failed => t.receiveHistoryPage.failed,
+    ReceiveOutcome.expired => t.receiveHistoryPage.timedOut,
+    ReceiveOutcome.declined => t.receiveHistoryPage.declined,
+    ReceiveOutcome.canceledBySender => t.receiveHistoryPage.withdrawn,
+    ReceiveOutcome.canceledByReceiver => t.receiveHistoryPage.canceled,
+    ReceiveOutcome.interrupted => t.failures.interrupted,
+    null when clipboardFile => path == null ? t.receiveHistoryPage.clipboardExpired : t.receiveHistoryPage.clipboardFile,
+    null => t.progressPage.received,
+  };
 
   String? get locationLabel {
     if (isOutgoing || isMessage) return null;

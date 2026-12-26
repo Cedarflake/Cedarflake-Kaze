@@ -7,6 +7,9 @@
     "manualHint": "Kaze saved this file but won’t launch it. Check its name and source before opening it."
   },
   "failures": {
+    "clipboardWrite": "Couldn't update the clipboard",
+    "clipboardWriteHint": "Received in Kaze. Copy it from the transfer instead.",
+    "clipboardMissing": "A copied file is no longer available. Copy it again.",
     "unreachable": "Can’t reach the receiving device",
     "unreachableHint": "Connect both devices to the same network. Open Kaze on the other device and turn on receiving.",
     "address": "Can’t reach this device",
@@ -306,6 +309,14 @@
     "blacklist": "Blacklist"
   },
   "receiveHistoryPage": {
+    "partial": "Partially completed",
+    "timedOut": "Timed out",
+    "declined": "Declined",
+    "withdrawn": "Withdrawn",
+    "canceled": "Canceled",
+    "failed": "Failed",
+    "clipboardFile": "Clipboard file",
+    "clipboardExpired": "Clipboard file expired",
     "earlier": "Earlier records",
     "itemCount(plural, param=n)": {
       "one": "1 item",
@@ -341,6 +352,9 @@
     "deleteAll": "Delete all"
   },
   "deviceDetailsPage": {
+    "clipboardSync": "Sync clipboard",
+    "clipboardSyncHint": "Enable on both devices. Sending from the clipboard replaces the other clipboard. Files stay in Kaze for 24 hours.",
+    "clipboardUnavailable": "Requires a verified encrypted connection.",
     "title": "Device Details",
     "nickname": "Nickname",
     "nameWithNickname": "{nickname} ({name})",
