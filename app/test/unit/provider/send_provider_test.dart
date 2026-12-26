@@ -1145,6 +1145,8 @@ void main() {
         expect(ids, hasLength(2));
         sender.cancelSession(ids.first);
         if (!keepSecond) sender.cancelSession(ids.last);
+        await pending.first.timeout(const Duration(seconds: 1));
+        if (!keepSecond) await pending.last.timeout(const Duration(seconds: 1));
         gate.complete(false);
         await Future.wait(pending);
         expect(ref.read(sendProvider), isEmpty);
@@ -1153,6 +1155,34 @@ void main() {
       }
       expect(client.prepares, 0);
       expect(host.checks, [source, source]);
+    });
+
+    test('a fresh send of the same selection cannot inherit a canceled source check', () async {
+      final draft = [source, source.copyWith(path: '/clipboard/two.bin')];
+      final old = Completer<bool>();
+      host.onCheck = (_) => old.future;
+      Future<void> start() => ref
+          .notifier(sendProvider)
+          .startSession(
+            target: _createDevice(fingerprint: 'peer'),
+            files: draft,
+            background: true,
+          );
+      final canceled = start();
+      sender.cancelSession(ref.read(sendProvider).keys.single);
+      await canceled.timeout(const Duration(seconds: 1));
+      final next = Completer<bool>();
+      host.onCheck = (_) => next.future;
+      final replacement = start();
+      expect(host.checks, [source, source]);
+      old.complete(false);
+      await Future<void>.delayed(Duration.zero);
+      expect(host.checks, [source, source]);
+      expect(feedback.missing, 0);
+      next.complete(false);
+      await replacement;
+      expect(feedback.missing, 1);
+      expect(client.prepares, 0);
     });
 
     test('one submission owns preflight and revocation cannot turn sync into a regular send', () async {
@@ -1303,8 +1333,9 @@ void main() {
       final pending = retry();
       client.cancelGate.complete();
       sender.cancelSession(failed.sessionId);
+      await pending.timeout(const Duration(seconds: 1));
       gate.complete(false);
-      await pending;
+      await Future<void>.delayed(Duration.zero);
       expect(client.canceled, ['remote-1']);
       expect(worker.queued, hasLength(1));
       expect(ref.read(sendProvider), isEmpty);

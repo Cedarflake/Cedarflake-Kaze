@@ -66,9 +66,10 @@ class ClipboardSync {
     return true;
   }
 
-  Future<Set<CrossFile>> missingFiles(Iterable<CrossFile> files) async {
+  Future<Set<CrossFile>> missingFiles(Iterable<CrossFile> files, {bool Function()? active}) async {
     final missing = Set<CrossFile>.identity();
     for (final file in files) {
+      if (_disposed || active?.call() == false) break;
       if (!file.fromClipboard || file.path == null) continue;
       try {
         if (!await host.stillReadable(file)) missing.add(file);

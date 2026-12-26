@@ -58,6 +58,7 @@ class SendNotifier extends Notifier<Map<String, SendSessionState>> {
   // Explorer and paste can replace the draft while its previous batch is still in flight.
   final _drafts = <String, List<CrossFile>>{};
   final _retriedHistoryFiles = <String, Set<String>>{};
+  final _cancelSourceChecks = <String, void Function()>{};
   final Duration uploadIdleTimeout;
   final Duration uploadPublicationTimeout;
   final Duration remoteRetirementTimeout;
@@ -109,6 +110,28 @@ class SendNotifier extends Notifier<Map<String, SendSessionState>> {
 
   bool syncsClipboard(Device target, List<CrossFile> files) =>
       files.isNotEmpty && files.first.fromClipboard && ref.notifier(clipboardPeersProvider).sync.shouldMark(target, files);
+
+  // Platform reads can outlive a transfer. Let each recipient stop waiting
+  // independently even when another recipient still needs the same check.
+  Future<T?> _checkSources<T extends Object>(String sessionId, Future<T> Function() check) async {
+    final canceled = Completer<T?>();
+    void cancel() => canceled.complete(null);
+    _cancelSourceChecks[sessionId] = cancel;
+    try {
+      return await Future.any<T?>([check(), canceled.future]);
+    } finally {
+      if (identical(_cancelSourceChecks[sessionId], cancel)) _cancelSourceChecks.remove(sessionId);
+    }
+  }
+
+  @override
+  void dispose() {
+    for (final cancel in _cancelSourceChecks.values) {
+      cancel();
+    }
+    _cancelSourceChecks.clear();
+    super.dispose();
+  }
 
   /// If [background] is true, then the session closes itself on success and no pages will be open
   /// If [background] is false, the workspace or a standalone page keeps the result visible until dismissed.
@@ -197,8 +220,8 @@ class SendNotifier extends Notifier<Map<String, SendSessionState>> {
     if (hasClipboardPaths) {
       bool waiting() => !disposed && state[sessionId]?.status == SessionStatus.waiting;
       if (!waiting()) return;
-      final valid = await ref.notifier(clipboardPeersProvider).validate(files, active: waiting);
-      if (!waiting()) return;
+      final valid = await _checkSources(sessionId, () => ref.notifier(clipboardPeersProvider).validate(files, active: waiting));
+      if (valid == null || !waiting()) return;
       if (!valid) {
         _failMissingSource(sessionId);
         return;
@@ -574,7 +597,7 @@ class SendNotifier extends Notifier<Map<String, SendSessionState>> {
       files: files.values.toList(),
     );
 
-    return _finish(sessionId: sessionId);
+    return !disposed && _finish(sessionId: sessionId);
   }
 
   /// Commit the semantic result first, including a stable end timestamp.
@@ -754,8 +777,8 @@ class SendNotifier extends Notifier<Map<String, SendSessionState>> {
 
       if (!authorized()) return;
       if (sources.any((source) => source.path != null)) {
-        final missing = await ref.notifier(clipboardPeersProvider).sync.missingFiles(sources);
-        if (!ownsAttempt() || !authorized()) return;
+        final missing = await _checkSources(sessionId, () => ref.notifier(clipboardPeersProvider).sync.missingFiles(sources, active: ownsAttempt));
+        if (missing == null || !ownsAttempt() || !authorized()) return;
         if (missing.isNotEmpty) {
           _presentation.showMissingClipboardFile();
           if (!retry) {
@@ -996,6 +1019,7 @@ class SendNotifier extends Notifier<Map<String, SendSessionState>> {
   }
 
   void _cancelRunningRequests(SendSessionState state) {
+    _cancelSourceChecks.remove(state.sessionId)?.call();
     _hashCancelTokens.remove(state.sessionId)?.cancel();
     _prepareUploadCancelTokens.remove(state.sessionId)?.cancel();
 
