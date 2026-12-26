@@ -1,5 +1,7 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:localsend_app/feature/transfer/transfer_history_recorder.dart';
 import 'package:localsend_app/feature/transfer/transfer_progress_reporter.dart';
@@ -18,8 +20,10 @@ import 'package:localsend_isolates/model/dto/file_dto.dart';
 import 'package:localsend_isolates/model/file_status.dart';
 import 'package:localsend_isolates/model/file_type.dart';
 import 'package:localsend_isolates/model/session_status.dart';
+import 'package:localsend_isolates/util/foreground_service.dart';
 import 'package:mockito/mockito.dart';
 import 'package:refena_flutter/refena_flutter.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../mocks.mocks.dart';
 
@@ -34,6 +38,49 @@ class _NotificationSink extends Fake implements TransferNotifications {
 }
 
 void main() {
+  test('a dismissed notification request can retry but a refusal never blocks or interrupts later transfers', () async {
+    final binding = TestWidgetsFlutterBinding.ensureInitialized();
+    debugDefaultTargetPlatformOverride = TargetPlatform.android;
+    SharedPreferences.setMockInitialValues({});
+    const channel = MethodChannel('flutter_foreground_task/methods');
+    var prompts = 0;
+    var starts = 0;
+    var running = false;
+    final messenger = binding.defaultBinaryMessenger;
+    messenger.setMockMethodCallHandler(channel, (call) async {
+      switch (call.method) {
+        case 'checkNotificationPermission':
+          return 1; // The plugin reports denied even before the first prompt.
+        case 'requestNotificationPermission':
+          if (++prompts == 1) throw PlatformException(code: 'PermissionRequestCancelledException');
+          return 1;
+        case 'isRunningService':
+          return running;
+        case 'startService':
+          starts++;
+          running = true;
+          return null;
+        case 'stopService':
+          running = false;
+          return null;
+        default:
+          throw MissingPluginException(call.method);
+      }
+    });
+    addTearDown(() {
+      messenger.setMockMethodCallHandler(channel, null);
+      debugDefaultTargetPlatformOverride = null;
+    });
+    for (var batch = 0; batch < 3; batch++) {
+      ForegroundService.start(channelName: 'Transfers', title: 'Sending', text: 'Sample');
+      expect(await ForegroundService.settleStart(), isTrue);
+      ForegroundService.stop();
+      expect(await ForegroundService.settleStart(), isFalse);
+    }
+    expect(prompts, 2);
+    expect(starts, 3);
+  });
+
   test('notification reporter honors native throttle before touching app progress and sends exactly one session snapshot', () {
     final progress = FileTransferNotifier();
     final notifications = _NotificationSink();
