@@ -8,10 +8,10 @@ void initLogger(Level level) {
 
     if (record.error != null) {
       // ignore: avoid_print
-      print(record.error);
+      print(level == Level.ALL ? record.error : record.error.runtimeType);
     }
 
-    if (record.stackTrace != null) {
+    if (level == Level.ALL && record.stackTrace != null) {
       // ignore: avoid_print
       print(record.stackTrace);
     }

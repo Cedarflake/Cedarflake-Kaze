@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:localsend_app/model/state/settings_state.dart';
 import 'package:localsend_app/model/transport/server_transport.dart';
 import 'package:localsend_app/model/transport/worker_configuration.dart';
+import 'package:localsend_app/provider/logging/http_logs_provider.dart';
 import 'package:localsend_app/provider/network/server/server_provider.dart';
 import 'package:localsend_app/provider/persistence_provider.dart';
 import 'package:localsend_app/provider/receive_history_provider.dart';
@@ -182,6 +183,23 @@ HttpServerFileUploadResultEvent _lateReceipt(String id) => HttpServerFileUploadR
   ),
 );
 void main() {
+  test('HTTP diagnostics retain recent operations without file paths, tokens, or per-chunk events', () {
+    final ref = RefenaContainer();
+    addTearDown(ref.disposeContainer);
+    final logs = ref.notifier(httpLogsProvider);
+    for (var i = 0; i < 200; i++) {
+      logs.addLog('request $i');
+    }
+    logs.observe(HttpServerFileUploadProgressEvent(sessionId: 'private-id', fileId: 'private-file', progress: .5));
+    logs.observe(_lateReceipt('private-id'));
+    final entries = ref.read(httpLogsProvider);
+    expect(entries, hasLength(200));
+    expect(entries.first.log, 'request 1');
+    expect(entries.last.log, 'Upload published');
+    logs.clear();
+    expect(ref.read(httpLogsProvider), isEmpty);
+  });
+
   test('concurrent start calls serialize to one native generation', () async {
     final f = _lifecycleFixture();
     final a = f.service.startServer(alias: 'A', port: 53317, https: true);
@@ -257,6 +275,7 @@ void main() {
     expect(f.ref.read(currentReceiveBatchProvider), [bEntry]);
     expect(f.ref.read(serverProvider)?.alias, 'B');
     expect(f.ref.read(serverProvider)?.port, 53318);
+    expect(f.ref.read(httpLogsProvider).map((entry) => entry.log), ['Listener started', 'Listener stopped', 'Listener started']);
     expect(f.transport.streams.length, 2);
     expect(f.transport.stops, 1);
   });

@@ -293,7 +293,7 @@ class DiscoveryService {
     if (discovery == null || ip == null) {
       // A device lost here re-appears on its next register request, which the
       // announcement sent when the discovery (re)starts triggers by itself.
-      _logger.info('Discovery is not running, skipping device ${device.alias} ($ip)');
+      _logger.info('Discovery stopped before inbound registration');
       return;
     }
 
@@ -311,13 +311,13 @@ class DiscoveryService {
   Future<void> reportOutbound(String fingerprint, HttpChannel channel, {String? error}) async {
     final discovery = _discovery;
     if (discovery == null) {
-      _logger.info('Discovery is not running, skipping outcome of ${channel.host}:${channel.port}');
+      _logger.info('Discovery stopped before outbound registration');
       return;
     }
 
     final known = await discovery.reportOutbound(fingerprint: fingerprint, channel: channel.toRsDeviceChannel(), error: error);
     if (!known) {
-      _logger.info('Unknown device, skipping outcome of ${channel.host}:${channel.port}');
+      _logger.info('Skipping outbound registration for an unknown device');
     }
   }
 }

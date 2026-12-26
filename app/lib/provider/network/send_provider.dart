@@ -215,7 +215,7 @@ class SendNotifier extends Notifier<Map<String, SendSessionState>> {
               // Sending the checksum is optional, so a file that cannot be read
               // here still gets a chance to be sent.
               // Errors caused by the cancellation are not logged.
-              _logger.warning('Could not calculate the checksum of ${file.name}', e);
+              _logger.warning('Could not calculate a file checksum', e);
             }
           }
 
@@ -622,7 +622,7 @@ class SendNotifier extends Notifier<Map<String, SendSessionState>> {
     if (isRetry) {
       if (ref.read(fileTransferProvider).getStatus(sessionId: sessionId, fileId: file.file.id) != FileStatus.failed) return;
       _retriedHistoryFiles.putIfAbsent(sessionId, () => {}).add(file.file.id);
-      _logger.info('Retrying ${file.file.fileName}');
+      _logger.info('Retrying failed upload');
 
       ref.notifier(fileTransferProvider).setStatus(sessionId: sessionId, fileId: file.file.id, status: FileStatus.queue);
       state = state.updateSession(
@@ -714,7 +714,7 @@ class SendNotifier extends Notifier<Map<String, SendSessionState>> {
         if (state[sessionId]?.status != SessionStatus.sending) break;
         switch (event) {
           case HttpUploadFileStartedEvent():
-            _logger.info('Sending ${state[sessionId]?.files[event.fileId]?.file.fileName}');
+            _logger.info('File upload started');
             ref.notifier(fileTransferProvider).setStatus(sessionId: sessionId, fileId: event.fileId, status: FileStatus.sending);
             ref.notifier(fileTransferProvider).setProgress(sessionId: sessionId, fileId: event.fileId, progress: 0);
           case HttpUploadFileProgressEvent():
@@ -741,7 +741,7 @@ class SendNotifier extends Notifier<Map<String, SendSessionState>> {
             _logger.info('Receiver cancelled the active upload through its HTTP response.');
             cancelSessionByReceiver(sessionId);
           case HttpUploadFileFailedEvent():
-            _logger.warning('Error while sending file ${state[sessionId]?.files[event.fileId]?.file.fileName}: ${event.error}');
+            _logger.warning('File upload failed');
             ref.notifier(fileTransferProvider).setStatus(sessionId: sessionId, fileId: event.fileId, status: FileStatus.failed);
             state = state.updateSession(
               sessionId: sessionId,

@@ -83,6 +83,18 @@ void main() {
     expect(ref.read(discoveryLoggerProvider).map((e) => e.log), ['[DISCOVER] Nice Banana (192.168.1.2, model: Pixel)']);
   });
 
+  test('discovery diagnostics rotate and keep each peer observation on one line', () {
+    final ref = createContainer([]);
+    addTearDown(ref.disposeContainer);
+    final logs = ref.notifier(discoveryLoggerProvider);
+    for (var i = 0; i < 201; i++) {
+      logs.addLog('device\r\n$i');
+    }
+    expect(ref.read(discoveryLoggerProvider), hasLength(200));
+    expect(ref.read(discoveryLoggerProvider).first.log, 'device 1');
+    expect(ref.read(discoveryLoggerProvider).last.log, 'device 200');
+  });
+
   test('Should replace a device by its updated state', () async {
     final untested = _createDevice(fingerprint: '111', outbound: ChannelOutbound.untested);
     final failed = _createDevice(fingerprint: '111', outbound: ChannelOutbound.failed);

@@ -53,7 +53,7 @@ Future<void> openFolder({
     }
 
     final result = await _showInFileManager(folderPath: folderPath, fileName: fileName);
-    _logger.info('Open folder result: $result, path: $folderPath, file: $fileName');
+    _logger.info('Reveal selection succeeded: $result');
     if (result) {
       return;
     }
@@ -65,7 +65,7 @@ Future<void> openFolder({
   }
 
   final result = await OpenFile.open(folderPath);
-  _logger.info('Open folder result: ${result.message}, path: $folderPath');
+  _logger.info('Open folder result: ${result.type.name}');
 }
 
 /// Opens [folderPath] in the platform's file manager with [fileName] selected.

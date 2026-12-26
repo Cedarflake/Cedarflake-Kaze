@@ -90,7 +90,7 @@ class IsolateServerTransport implements ServerTransport {
         fileDescriptor = null;
       }
     } catch (e, st) {
-      _logger.severe('Failed to resolve source for web download file $fileId', e, st);
+      _logger.severe('Could not access a browser download source', e, st);
       // Unblock the request only for this exact session and file.
       _dispatcher().dispatch(IsolateHttpServerFailFileDownloadAction(sessionId: sessionId, fileId: fileId));
       return;

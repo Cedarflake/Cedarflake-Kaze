@@ -119,7 +119,7 @@ Future<FileSaveTarget> prepareFileSaveTarget({
   }
 
   Future<FileSaveTarget> prepareSaf(String parentUri, String finalName) async {
-    _logger.info('Using SAF to save file to $parentUri as $finalName');
+    _logger.info('Using a document provider for this receive');
     final createdFile = await android_channel.createFileAndroid(
       parentUri: parentUri,
       fileName: finalName,
@@ -276,7 +276,7 @@ Future<FileSaveTarget> reopenFileSaveTarget(FileSaveTarget target) async {
 
   // The descriptor of the previous attempt was consumed by it, so the SAF
   // document has to be opened again.
-  _logger.info('Reopening ${target.displayPath}');
+  _logger.info('Reopening the reserved receive target');
   final fd = await android_channel.openFileForWritingAndroid(uri: target.displayPath);
   if (target._ownsPendingMedia) {
     return FileSaveTarget._pendingMedia(uri: target.displayPath, fd: fd, gallery: target.mediaStoreGallery!);

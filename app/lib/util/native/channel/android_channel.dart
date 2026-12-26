@@ -67,7 +67,7 @@ Future<bool> requestLocalNetworkPermissionAndroid() async {
 Future<void> openContentUri({
   required String uri,
 }) async {
-  _logger.info('Opening content URI: $uri');
+  _logger.info('Opening a shared document');
   await _methodChannel.invokeMethod('openContentUri', {
     'uri': uri,
   });

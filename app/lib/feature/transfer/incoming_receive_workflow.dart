@@ -178,8 +178,7 @@ class IncomingReceiveWorkflow {
     if (!_isPending(sessionId, epoch)) return;
     final senderFavorite = senderFingerprint != null && _deps.isFavorite(senderFingerprint);
 
-    _logger.info('Session Id: $sessionId');
-    _logger.info('Destination Directory: $destinationDir');
+    _logger.info('Received an offer for ${files.length} items');
 
     _owner.beginReceive(
       ReceiveSessionState(
@@ -278,7 +277,7 @@ class IncomingReceiveWorkflow {
     final receiveState = _owner.receiveSession;
     const allowedStates = {SessionStatus.sending, SessionStatus.finishedWithErrors};
     if (receiveState == null || receiveState.sessionId != event.sessionId || !allowedStates.contains(receiveState.status)) {
-      _logger.warning('Failing upload of file ${event.fileId}: no matching active session');
+      _logger.warning('Rejecting an upload without an active session');
       // Fail the upload (and any further ones) by cancelling the session on the Rust side.
       _cancelOrphanUpload(event.sessionId);
       return;
@@ -287,7 +286,7 @@ class IncomingReceiveWorkflow {
     final fileId = event.fileId;
     final receivingFile = receiveState.files[fileId];
     if (receivingFile == null || receivingFile.desiredName == null) {
-      _logger.warning('Unexpected fileId: $fileId');
+      _logger.warning('Unknown file in receive session');
       _cancelOrphanUpload(event.sessionId);
       return;
     }
@@ -352,7 +351,7 @@ class IncomingReceiveWorkflow {
       final fileId = event.fileId;
       final receivingFile = receiveState.files[fileId];
       if (receivingFile == null || receivingFile.desiredName == null) {
-        _logger.warning('Unexpected fileId: $fileId');
+        _logger.warning('Unknown file in receive session');
         return;
       }
 

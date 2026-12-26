@@ -27,12 +27,12 @@ Future<void> scanFileAndroid({required String path}) async {
         })
         .timeout(const Duration(seconds: 30));
     if (scanned != true) {
-      _logger.warning('Android media scan returned no URI for the saved file: $path');
+      _logger.warning('Android media scan returned no URI for the saved file');
     }
   } on TimeoutException {
-    _logger.warning('Android media scan timed out after 30 seconds for the saved file: $path');
+    _logger.warning('Android media scan timed out after 30 seconds for the saved file');
   } catch (e, st) {
-    _logger.warning('Android media scan failed for the saved file: $path', e, st);
+    _logger.warning('Android media scan failed for the saved file', e, st);
   }
 }
 
@@ -56,7 +56,7 @@ Future<String> createDirectory({
   required String documentUri,
   required String directoryName,
 }) async {
-  _logger.info('Resolving directory "$directoryName" in $documentUri');
+  _logger.info('Resolving a document tree directory');
   final result = await _methodChannel.invokeMethod<String>('createDirectory', {
     'documentUri': documentUri,
     'directoryName': directoryName,

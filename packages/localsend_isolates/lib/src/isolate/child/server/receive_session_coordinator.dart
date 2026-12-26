@@ -109,7 +109,7 @@ class ReceiveSessionCoordinator {
     final attemptId = event.attemptId;
     final file = event.file;
     if (session == null || session.config.sessionId != sessionId || !session.config.fileNameMap.containsKey(fileId)) {
-      _logger.warning('Rejecting upload of file $fileId: no matching active session');
+      _logger.warning('Rejecting an upload without an active session');
       // Reject the upload (and any further ones) by cancelling the session.
       unawaited(_server.cancelSession(sessionId: sessionId));
       return;
@@ -119,7 +119,7 @@ class ReceiveSessionCoordinator {
     // Attempts of the same file are queued instead.
     final queue = session.uploads.putIfAbsent(
       fileId,
-      () => FileSaveQueue(onError: (e, st) => _logger.severe('Unexpected error while receiving file $fileId', e, st)),
+      () => FileSaveQueue(onError: (e, st) => _logger.severe('Unexpected receive failure', e, st)),
     );
     // Snapshot previous retirements before adding this action, so cancellation
     // of this session cannot make it wait for its own queue.
@@ -228,7 +228,7 @@ class ReceiveSessionCoordinator {
     } catch (error, stackTrace) {
       // Never retire a replacement session that arrived while awaiting.
       if (accepted != null && identical(_session, accepted)) _replaceSession(null);
-      _logger.warning('Prepare-upload decision no longer applies: ${decision.sessionId}', error, stackTrace);
+      _logger.warning('Prepare-upload decision no longer applies', error, stackTrace);
     }
   }
 
@@ -275,7 +275,7 @@ class ReceiveSessionCoordinator {
       );
     }
 
-    _logger.info('Saving ${dartFile.fileName}');
+    _logger.info('Saving a received file');
 
     final queue = session.uploads[fileId]!;
     final requiresPlatformPublication = shouldSaveToGallery || config.destinationDirectory.startsWith('content://');
@@ -378,7 +378,7 @@ class ReceiveSessionCoordinator {
       final savedToGallery = publication.savedToGallery;
       final publicationFailure = publication.error;
       if (publicationFailure == null) {
-        _logger.info('Saved ${dartFile.fileName}.');
+        _logger.info('Published a received file');
       } else {
         _logger.severe('Failed to post-process file', publicationFailure, publication.stackTrace);
       }
@@ -419,7 +419,7 @@ class ReceiveSessionCoordinator {
             error: publicationFailure?.humanErrorMessage,
           );
         } catch (e, st) {
-          _logger.warning('Publication ack no longer applies to $sessionId/$fileId/$attemptId', e, st);
+          _logger.warning('Publication acknowledgement no longer applies', e, st);
         }
       }
     } finally {

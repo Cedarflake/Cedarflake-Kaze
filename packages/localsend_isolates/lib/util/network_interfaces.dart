@@ -22,7 +22,7 @@ Future<List<NetworkInterface>> getNetworkInterfaces({
       networkBlacklist: digestedBlacklist,
       interface: interface.addresses.map((a) => a.address).toList(),
     )) {
-      _logger.info('Ignore network interface ${interface.name} (${interface.addresses.map((a) => a.address).toList()})');
+      _logger.fine('Skipping an excluded network interface');
       continue;
     }
     result.add(interface);

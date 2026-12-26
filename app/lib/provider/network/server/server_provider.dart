@@ -19,6 +19,7 @@ import 'package:localsend_app/provider/favorites_provider.dart';
 import 'package:localsend_app/provider/file_transfer_provider.dart';
 import 'package:localsend_app/provider/http_provider.dart';
 import 'package:localsend_app/provider/logging/discovery_logs_provider.dart';
+import 'package:localsend_app/provider/logging/http_logs_provider.dart';
 import 'package:localsend_app/provider/network/send_provider.dart';
 import 'package:localsend_app/provider/next_receive_folder_provider.dart';
 import 'package:localsend_app/provider/receive_history_provider.dart';
@@ -260,6 +261,7 @@ class ServerService extends Notifier<ServerState?> {
       _logger.info('Server started. (Port: $port, $protocol only)');
       return generation.config;
     } catch (error, stack) {
+      ref.notifier(httpLogsProvider).addLog('Listener start failed');
       _logger.warning('Failed to start server', error, stack);
       // A timed-out dispatch may still own a listener. Keep this generation
       // fenced until the worker explicitly acknowledges stop.
@@ -284,6 +286,7 @@ class ServerService extends Notifier<ServerState?> {
       if (!generation.started.isCompleted) {
         // Commit live server state in the same event turn as Started, before
         // a following prepare/upload event may be processed.
+        ref.notifier(httpLogsProvider).observe(event);
         generation.ready = true;
         state = generation.config;
         generation.started.complete();
@@ -294,6 +297,7 @@ class ServerService extends Notifier<ServerState?> {
       _logger.warning('Server event before listener startup was confirmed');
       return;
     }
+    if (event is! HttpServerFileUploadProgressEvent) ref.notifier(httpLogsProvider).observe(event);
     _handleEvent(event);
   }
 
@@ -334,6 +338,7 @@ class ServerService extends Notifier<ServerState?> {
         await generation.subscription?.cancel();
       }
       if (identical(_generation, generation)) _generation = null;
+      ref.notifier(httpLogsProvider).addLog('Listener stopped');
       _logger.info('Server stopped.');
     } finally {
       // An unconfirmed stop cannot be advertised as online and cannot permit
@@ -468,7 +473,7 @@ class ServerService extends Notifier<ServerState?> {
   /// e.g. because iOS reclaimed it while the app was suspended.
   /// The Rust server has already stopped itself at this point.
   Future<void> _restartAfterListenerFailure(String error) async {
-    _logger.warning('The server listener failed: $error. Restarting server.');
+    _logger.warning('Listener failed. Restarting server.');
     final generation = _generation;
     if (generation != null) await _restartDeadServer(generation);
   }
@@ -485,7 +490,7 @@ class ServerService extends Notifier<ServerState?> {
     try {
       await listenerProbe(current.port).timeout(startupTimeout);
     } catch (e) {
-      _logger.warning('The server did not accept a probe connection: $e. Restarting server.');
+      _logger.warning('Listener probe failed (${e.runtimeType}). Restarting server.');
       await _restartDeadServer(generation);
     } finally {
       generation.probing = false;

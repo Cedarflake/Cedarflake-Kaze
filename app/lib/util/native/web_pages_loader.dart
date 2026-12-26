@@ -33,7 +33,7 @@ Future<String?> _readOptionalFile(String filePath) async {
     }
     return await file.readAsString();
   } catch (e) {
-    _logger.warning('Failed to read custom web page: $filePath', e);
+    _logger.warning('Failed to read a custom web page', e);
     return null;
   }
 }

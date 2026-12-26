@@ -1,32 +1,30 @@
+// Modified by Cedarflake for Kaze: capture HTTP operations without request payloads.
 import 'package:localsend_app/model/log_entry.dart';
-import 'package:logging/logging.dart';
+import 'package:localsend_app/provider/logging/bounded_log.dart';
+import 'package:localsend_isolates/server_events.dart';
 import 'package:refena_flutter/refena_flutter.dart';
 
-final _logger = Logger('HTTP');
+final httpLogsProvider = NotifierProvider<HttpLogsService, List<LogEntry>>((ref) => HttpLogsService());
 
-/// Contains the discovery logs for debugging purposes.
-final httpLogsProvider = NotifierProvider<HttpLogsService, List<LogEntry>>((ref) {
-  return HttpLogsService();
-});
-
-class HttpLogsService extends Notifier<List<LogEntry>> {
-  @override
-  List<LogEntry> init() {
-    return [];
+class HttpLogsService extends BoundedLog {
+  void observe(HttpServerEvent event) {
+    final message = switch (event) {
+      HttpServerStartedEvent() => 'Listener started',
+      HttpServerRegisterEvent() => 'Peer registration',
+      HttpServerPrepareUploadEvent(:final files) => 'Upload requested (${files.length} items)',
+      HttpServerPrepareUploadAbortedEvent() => 'Upload request withdrawn',
+      HttpServerFileUploadEvent() => 'Upload started',
+      HttpServerFileUploadProgressEvent() => null,
+      HttpServerFileUploadResultEvent(cancelled: true) => 'Upload canceled',
+      HttpServerFileUploadResultEvent(error: != null) => 'Upload failed',
+      HttpServerFileUploadResultEvent() => 'Upload published',
+      HttpServerSessionEndEvent(:final reason) => 'Receive session ended (${reason.name})',
+      HttpServerCancelReceivedEvent() => 'Cancellation requested',
+      HttpServerWebPrepareDownloadEvent() => 'Browser access requested',
+      HttpServerWebFileDownloadEvent() => 'Browser requested a file',
+      HttpServerShowEvent() => null,
+      HttpServerListenerFailedEvent() => 'Listener failed',
+    };
+    if (message != null) addLog(message);
   }
-
-  void addLog(String log) {
-    _logger.info(log);
-    state = [
-      ...state,
-      LogEntry(timestamp: DateTime.now(), log: log),
-    ].take(200).toList();
-  }
-
-  void clear() {
-    state = [];
-  }
-
-  @override
-  String describeState(List<LogEntry> state) => '${state.length} logs';
 }

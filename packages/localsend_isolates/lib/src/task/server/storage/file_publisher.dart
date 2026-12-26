@@ -55,7 +55,7 @@ Future<(bool, String?)> saveCachedFileToGallery({
     if (documentUri != null) {
       throw FileSystemException('Gallery fallback is not a filesystem destination', cachedPath);
     }
-    _logger.info('Moving file from $cachedPath to $fallbackPath');
+    _logger.info('Using the fallback receive directory');
     return (false, publishFileSaveTarget(target, destinationPath: fallbackPath));
   }
 
