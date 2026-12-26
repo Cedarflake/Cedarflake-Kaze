@@ -6,6 +6,7 @@ use super::{
 };
 use anyhow::{Context, Result, ensure};
 use std::{
+    collections::HashMap,
     fs,
     io::{ErrorKind, Read},
     path::{Path, PathBuf},
@@ -23,6 +24,8 @@ use unix::{object, physical_directory, remove};
 const ROOT: &str = "kaze-clipboard-v1";
 const LIFETIME: Duration = Duration::from_secs(24 * 60 * 60);
 const MAGIC: &[u8; 8] = b"KAZECB01";
+const COMMITTED: &[u8; 8] = b"KAZECB02";
+const PENDING: &[u8; 8] = b"KAZECP01";
 const MAX_RECEIPT: u64 = 2048;
 
 fn directory(parent: &Path, name: &str, create: bool) -> Result<PathBuf> {
@@ -67,38 +70,113 @@ fn display(path: &Path) -> Result<String> {
 
 /// One fresh directory per locally generated receive batch.
 pub fn clipboard_reserve(root: String, batch_id: String) -> Result<String> {
-    batch(&batch_id)?;
+    let id = batch(&batch_id)?;
     let root = cache(&root, true)?;
-    read_key(&root)?;
+    let key = read_key(&root)?;
     let dir = directory(&root, "inbox", true)?.join(batch_id);
     fs::create_dir(&dir)?;
-    display(&physical_directory(&dir)?)
+    let (_handle, parent, _, _) = object(&dir, true, false)?;
+    create_record(
+        &dir.with_extension("batch"),
+        &reservation(&key, id, &parent),
+    )?;
+    display(&dir)
 }
 
-fn proof(file: &Identity, size: u64) -> Vec<u8> {
+fn reservation(key: &[u8; 32], id: Uuid, parent: &Identity) -> Vec<u8> {
+    let mut bytes = b"KAZECR01".to_vec();
+    bytes.extend_from_slice(id.as_bytes());
+    put_id(&mut bytes, parent);
+    seal(key, bytes)
+}
+
+fn read_marker(path: &Path, delete: bool) -> Result<(fs::File, Vec<u8>)> {
+    let (marker, _, len, _) = object(path, false, delete)?;
+    ensure!(len <= MAX_RECEIPT, "Oversized receipt");
     let mut bytes = Vec::new();
-    put_id(&mut bytes, file);
-    bytes.extend_from_slice(&size.to_le_bytes());
-    bytes
+    (&marker).take(MAX_RECEIPT + 1).read_to_end(&mut bytes)?;
+    ensure!(bytes.len() as u64 == len, "Receipt changed");
+    Ok((marker, bytes))
+}
+
+fn leaf(path: &Path) -> Result<&str> {
+    path.file_name()
+        .and_then(|s| s.to_str())
+        .context("Invalid clipboard name")
+}
+
+// Renaming changes ctime. Until the post-rename receipt exists, bind the
+// verified bytes and modification time as well as the physical file identity.
+fn contents(mut handle: &fs::File, size: u64) -> Result<[u8; 32]> {
+    ensure!(size <= 128 * 1024 * 1024, "Oversized clipboard file");
+    let mut digest = ring::digest::Context::new(&ring::digest::SHA256);
+    let mut buffer = [0; 64 * 1024];
+    let mut count = 0;
+    loop {
+        let n = handle.read(&mut buffer)?;
+        if n == 0 {
+            break;
+        }
+        count += n as u64;
+        ensure!(count <= size, "Clipboard file grew");
+        digest.update(&buffer[..n]);
+    }
+    ensure!(count == size, "Short clipboard file");
+    Ok(digest.finish().as_ref().try_into().expect("SHA-256 digest"))
+}
+
+fn modified(file: &fs::File) -> Result<i128> {
+    Ok(
+        match file.metadata()?.modified()?.duration_since(UNIX_EPOCH) {
+            Ok(d) => d.as_nanos() as i128,
+            Err(e) => -(e.duration().as_nanos() as i128),
+        },
+    )
 }
 
 /// Capture the private stage before publication. A replacement at the
 /// destination must never be enrolled as the file Kaze produced.
 pub fn clipboard_stage_proof(path: String) -> Result<Vec<u8>> {
     let path = Path::new(&path);
-    let dir = physical_directory(path.parent().context("Missing stage directory")?)?;
+    let stage = physical_directory(path.parent().context("Missing stage directory")?)?;
+    let name = leaf(path)?;
     ensure!(
-        dir.file_name()
-            .and_then(|n| n.to_str())
-            .is_some_and(|s| s.starts_with(STAGE_PREFIX)),
-        "Not a receive stage"
+        leaf(&stage)?.starts_with(STAGE_PREFIX) && safe_filename(name),
+        "Invalid clipboard stage"
     );
-    let (_, id, size, _) = object(
-        &dir.join(path.file_name().context("Missing stage")?),
-        false,
-        false,
+    let dir = stage.parent().context("Missing clipboard batch")?;
+    let batch = batch(leaf(dir)?)?;
+    let inbox = dir.parent().context("Missing inbox")?;
+    let root = cache(&display(inbox.parent().context("Missing cache")?)?, false)?;
+    ensure!(directory(&root, "inbox", false)? == inbox, "Wrong inbox");
+    let (_parent, parent, _, _) = object(dir, true, false)?;
+    let (_, reserved) = read_marker(&dir.with_extension("batch"), false)?;
+    let key = read_key(&root)?;
+    ensure!(
+        reserved == reservation(&key, batch, &parent),
+        "Unreserved clipboard directory"
+    );
+    let (handle, file, size, _) = object(&stage.join(name), false, false)?;
+    let stamp = modified(&handle)?;
+    let digest = contents(&handle, size)?;
+    ensure!(modified(&handle)? == stamp, "Clipboard stage changed");
+    let id = Uuid::new_v4();
+    let mut bytes = PENDING.to_vec();
+    bytes.extend_from_slice(id.as_bytes());
+    bytes.extend_from_slice(batch.as_bytes());
+    let started = u64::try_from(SystemTime::now().duration_since(UNIX_EPOCH)?.as_millis())?;
+    bytes.extend_from_slice(&started.to_le_bytes());
+    put_id(&mut bytes, &parent);
+    put_id(&mut bytes, &file);
+    bytes.extend_from_slice(&size.to_le_bytes());
+    bytes.extend_from_slice(&stamp.to_le_bytes());
+    bytes.extend_from_slice(&digest);
+    put_str(&mut bytes, name)?;
+    create_record(
+        &root.join(format!("{}.pending", id.simple())),
+        &seal(&key, bytes),
     )?;
-    Ok(proof(&id, size))
+    Ok(id.as_bytes().to_vec())
 }
 
 pub fn clipboard_record(
@@ -124,43 +202,107 @@ fn record(
     completed: SystemTime,
 ) -> Result<ClipboardDeadline> {
     let root = cache(root, false)?;
-    let id = batch(batch_id)?;
-    let name = path
-        .file_name()
-        .and_then(|s| s.to_str())
-        .context("Missing clipboard name")?;
-    ensure!(safe_filename(name), "Invalid clipboard name");
-    let dir = directory(&root, "inbox", false)?.join(batch_id);
-    ensure!(
-        physical_directory(path.parent().context("Missing batch")?)? == dir,
-        "Wrong batch"
-    );
-    let (_dir, parent, _, _) = object(&dir, true, false)?;
-    let (_handle, file, size, changed) = object(&dir.join(name), false, false)?;
-    ensure!(
-        proof(&file, size) == stage,
-        "Clipboard publication identity changed"
-    );
-    let entry = Uuid::new_v4();
-    let mut bytes = MAGIC.to_vec();
-    bytes.extend_from_slice(entry.as_bytes());
-    bytes.extend_from_slice(id.as_bytes());
+    let intent = Uuid::from_slice(stage)?;
+    let batch = batch(batch_id)?;
     let received = u64::try_from(completed.duration_since(UNIX_EPOCH)?.as_millis())?;
+    finish_pending(
+        &root,
+        &read_key(&root)?,
+        intent,
+        Some((batch, path, received)),
+        None,
+    )
+}
+
+// A live publisher knows the actual collision-safe name. After a restart only
+// the signed destination is eligible. Never search for a moved file by name.
+fn finish_pending(
+    root: &Path,
+    key: &[u8; 32],
+    intent: Uuid,
+    published: Option<(Uuid, &Path, u64)>,
+    committed: Option<Uuid>,
+) -> Result<ClipboardDeadline> {
+    let pending = root.join(format!("{}.pending", intent.simple()));
+    let (marker, bytes) = read_marker(&pending, true)?;
+    let mut reader = Reader(unseal(key, &bytes)?);
+    ensure!(
+        reader.take(8)? == PENDING && reader.take(16)? == intent.as_bytes(),
+        "Wrong pending receipt"
+    );
+    let id = Uuid::from_bytes(reader.array()?);
+    let started = u64::from_le_bytes(reader.array()?);
+    let parent = reader.identity()?;
+    let file = reader.identity()?;
+    let size = u64::from_le_bytes(reader.array()?);
+    let stamp = i128::from_le_bytes(reader.array()?);
+    let digest = reader.array::<32>()?;
+    let original = reader.string(1024)?;
+    ensure!(
+        reader.0.is_empty() && safe_filename(&original),
+        "Invalid pending receipt"
+    );
+    let inbox = directory(root, "inbox", false)?;
+    let dir = inbox.join(id.to_string());
+    if let Some(entry) = committed {
+        // Interrupted after committing the receipt, before removing the intent.
+        let receipt = root.join(format!("{}.owned", entry.simple()));
+        let owned = read_receipt(key, &inbox, &receipt, entry, false)?;
+        ensure!(
+            owned.intent == Some(intent)
+                && owned.parent == parent
+                && owned.file == file
+                && owned.len == size,
+            "Conflicting receipt"
+        );
+        let _ = remove(&marker, &pending, false);
+        return Ok(owned.deadline);
+    }
+    let (name, received) = if let Some((batch, path, received)) = published {
+        ensure!(
+            id == batch && physical_directory(path.parent().context("Missing batch")?)? == dir,
+            "Wrong batch"
+        );
+        (leaf(path)?, received)
+    } else {
+        (original.as_str(), started)
+    };
+    ensure!(safe_filename(name), "Invalid clipboard name");
+    let path = dir.join(name);
+    let (_dir, actual, _, _) = object(&dir, true, false)?;
+    ensure!(parent == actual, "Clipboard directory changed");
+    let (handle, actual, len, changed) = object(&path, false, false)?;
+    // Normal publication just moved this verified stage. Only an interrupted
+    // publication has an unobserved interval requiring a second contents read.
+    ensure!(
+        file == actual
+            && size == len
+            && modified(&handle)? == stamp
+            && (published.is_some() || contents(&handle, size)? == digest),
+        "Clipboard publication changed"
+    );
+    // A torn final write must not occupy the only possible receipt name.
+    // Each commit has a fresh ID and authenticates the intent it settled.
+    let entry = Uuid::new_v4();
+    let receipt = root.join(format!("{}.owned", entry.simple()));
+    let mut bytes = COMMITTED.to_vec();
+    bytes.extend_from_slice(entry.as_bytes());
+    bytes.extend_from_slice(intent.as_bytes());
+    bytes.extend_from_slice(id.as_bytes());
     bytes.extend_from_slice(&received.to_le_bytes());
     put_id(&mut bytes, &parent);
     put_id(&mut bytes, &file);
     bytes.extend_from_slice(&size.to_le_bytes());
     bytes.extend_from_slice(&changed.to_le_bytes());
     put_str(&mut bytes, name)?;
-    create_record(
-        &root.join(format!("{}.owned", entry.simple())),
-        &seal(&read_key(&root)?, bytes),
-    )?;
-    ClipboardDeadline::new(entry, received, path)
+    create_record(&receipt, &seal(key, bytes))?;
+    let _ = remove(&marker, &pending, false);
+    ClipboardDeadline::new(entry, received, &path)
 }
 
 struct Receipt {
     marker: fs::File,
+    intent: Option<Uuid>,
     deadline: ClipboardDeadline,
     parent: Identity,
     file: Identity,
@@ -191,15 +333,16 @@ fn read_receipt(
     id: Uuid,
     delete: bool,
 ) -> Result<Receipt> {
-    let (marker, _, len, _) = object(receipt, false, delete)?;
-    ensure!(len <= MAX_RECEIPT, "Oversized receipt");
-    let mut bytes = Vec::new();
-    (&marker).take(MAX_RECEIPT + 1).read_to_end(&mut bytes)?;
+    let (marker, bytes) = read_marker(receipt, delete)?;
     let mut reader = Reader(unseal(key, &bytes)?);
-    ensure!(
-        reader.take(8)? == MAGIC && reader.take(16)? == id.as_bytes(),
-        "Wrong receipt"
-    );
+    let version = reader.take(8)?;
+    ensure!(reader.take(16)? == id.as_bytes(), "Wrong receipt");
+    let intent = if version == COMMITTED {
+        Some(Uuid::from_bytes(reader.array()?))
+    } else {
+        ensure!(version == MAGIC, "Unknown receipt");
+        None
+    };
     let batch = Uuid::from_bytes(reader.array()?);
     let received = u64::from_le_bytes(reader.array()?);
     let parent = reader.identity()?;
@@ -214,6 +357,7 @@ fn read_receipt(
     let path = inbox.join(batch.to_string()).join(name);
     Ok(Receipt {
         marker,
+        intent,
         deadline: ClipboardDeadline::new(id, received, &path)?,
         parent,
         file,
@@ -233,16 +377,45 @@ pub fn clipboard_deadlines(root: String) -> Result<Vec<ClipboardDeadline>> {
     let key = read_key(&root)?;
     let inbox = directory(&root, "inbox", false)?;
     let mut deadlines = Vec::new();
-    for entry in fs::read_dir(&root)?.take(MAX_SCAN).flatten() {
-        let Some(id) = entry
-            .file_name()
-            .to_str()
-            .and_then(|s| parse_id(s, "", ".owned"))
-        else {
+    let mut committed = HashMap::new();
+    let mut pending = Vec::new();
+    let mut entries = fs::read_dir(&root)?;
+    let mut complete = true;
+    for entry in entries.by_ref().take(MAX_SCAN) {
+        let Ok(entry) = entry else {
+            complete = false;
             continue;
         };
-        if let Ok(owned) = read_receipt(&key, &inbox, &entry.path(), id, false) {
-            deadlines.push(owned.deadline);
+        let name = entry.file_name();
+        let Some(name) = name.to_str() else { continue };
+        if let Some(id) = parse_id(name, "", ".pending") {
+            pending.push(id);
+        } else if let Some(id) = parse_id(name, "", ".owned") {
+            match read_receipt(&key, &inbox, &entry.path(), id, false) {
+                Ok(owned) => {
+                    if let Some(intent) = owned.intent {
+                        committed.insert(intent, id);
+                    }
+                    deadlines.push(owned.deadline);
+                }
+                // A busy receipt may already settle an intent. Defer recovery
+                // until a complete index can be read, without another scan.
+                Err(e) if e.is::<std::io::Error>() && !missing(&e) => complete = false,
+                Err(_) => {}
+            }
+        }
+    }
+    if !complete || entries.next().is_some() {
+        return Ok(deadlines);
+    }
+    // Finish only after enumeration so a newly created receipt cannot be
+    // returned twice. An existing receipt, even if unreadable, is never replaced.
+    for id in pending {
+        let existing = committed.get(&id).copied();
+        if let Ok(deadline) = finish_pending(&root, &key, id, None, existing)
+            && existing.is_none()
+        {
+            deadlines.push(deadline);
         }
     }
     Ok(deadlines)
@@ -278,7 +451,7 @@ fn expire(
         let path = root.join(format!("{value}.owned"));
         // An unreadable, damaged or busy entry cannot authorize a deletion.
         if let Ok(owned) = read_receipt(&key, &inbox, &path, id, true)
-            && retire(&path, owned, protected, now).is_ok()
+            && retire(&key, &path, owned, protected, now).is_ok()
         {
             expired.push(value.clone());
         }
@@ -286,9 +459,16 @@ fn expire(
     Ok(expired)
 }
 
-fn retire(receipt: &Path, owned: Receipt, protected: &[String], now: u64) -> Result<()> {
+fn retire(
+    key: &[u8; 32],
+    receipt: &Path,
+    owned: Receipt,
+    protected: &[String],
+    now: u64,
+) -> Result<()> {
     let Receipt {
         marker,
+        intent: _,
         deadline,
         parent,
         file,
@@ -318,8 +498,17 @@ fn retire(receipt: &Path, owned: Receipt, protected: &[String], now: u64) -> Res
         let _guard = windows_clipboard::protect(&path)?;
         remove(&handle, &path, false)?;
         drop(handle);
+        #[cfg(all(windows, not(test)))]
+        drop(_guard);
         // Never recurse. A nonempty batch or a busy directory stays in place.
-        let _ = remove(&directory, &dir, true);
+        if remove(&directory, &dir, true).is_ok() {
+            let reserved = dir.with_extension("batch");
+            if let Ok((marker, bytes)) = read_marker(&reserved, true)
+                && bytes == reservation(key, batch(leaf(&dir)?)?, &parent)
+            {
+                let _ = remove(&marker, &reserved, false);
+            }
+        }
         Ok(())
     })();
     if let Err(e) = result
@@ -466,8 +655,7 @@ mod unix {
 mod tests {
     use super::*;
 
-    #[test]
-    fn expires_only_unchanged_inactive_publications_after_a_day() -> Result<()> {
+    fn fixture() -> Result<(PathBuf, String, String, PathBuf, PathBuf)> {
         let parent = fs::canonicalize(std::env::temp_dir())?.join(Uuid::new_v4().to_string());
         fs::create_dir(&parent)?;
         let root = display(&parent.join(ROOT))?;
@@ -475,6 +663,140 @@ mod tests {
         let dir = PathBuf::from(clipboard_reserve(root.clone(), batch.clone())?);
         let stage = dir.join(format!("{STAGE_PREFIX}{}", Uuid::new_v4()));
         fs::create_dir(&stage)?;
+        Ok((parent, root, batch, dir, stage))
+    }
+
+    fn cleanup(parent: PathBuf) -> Result<()> {
+        // The fixture is a fresh, private directory under the physical temp root.
+        ensure!(
+            parent.parent() == Some(fs::canonicalize(std::env::temp_dir())?.as_path())
+                && fs::canonicalize(&parent)? == parent,
+            "Fixture moved"
+        );
+        fs::remove_dir_all(parent)?;
+        Ok(())
+    }
+
+    #[test]
+    fn recovers_only_after_the_verified_file_moved_and_keeps_the_original_deadline() -> Result<()> {
+        let (parent, root, _, dir, stage) = fixture()?;
+        let index = cache(&root, false)?;
+        let source = stage.join("notes.txt");
+        let target = dir.join("notes.txt");
+        fs::write(&source, b"verified")?;
+        let proof = clipboard_stage_proof(display(&source)?)?;
+        let intent = Uuid::from_slice(&proof)?.simple().to_string();
+        let pending = index.join(format!("{intent}.pending"));
+        let bytes = fs::read(&pending)?;
+        let started = u64::from_le_bytes(bytes[40..48].try_into()?);
+        assert!(clipboard_deadlines(root.clone())?.is_empty());
+        assert_eq!(fs::read(&source)?, b"verified");
+
+        fs::rename(&source, &target)?;
+        fs::remove_dir(stage)?;
+        // Restart after rename, before the publisher could call clipboard_record.
+        let leases = clipboard_deadlines(root.clone())?;
+        assert_eq!(leases.len(), 1);
+        assert_eq!(leases[0].path, display(&target)?);
+        let due = UNIX_EPOCH + Duration::from_millis(started) + LIFETIME;
+        assert_eq!(
+            UNIX_EPOCH + Duration::from_millis(leases[0].expires_at_ms),
+            due
+        );
+        assert!(!pending.exists());
+
+        // A torn final record cannot block a new commit or be overwritten.
+        let torn = index.join(format!("{}.owned", leases[0].id));
+        fs::write(&torn, COMMITTED)?;
+        fs::write(&pending, &bytes)?;
+        let recovered = clipboard_deadlines(root.clone())?;
+        assert_eq!(recovered.len(), 1);
+        assert_ne!(recovered[0].id, leases[0].id);
+        assert_eq!(recovered[0].expires_at_ms, leases[0].expires_at_ms);
+        assert_eq!(fs::read(&torn)?, COMMITTED);
+        assert!(!pending.exists());
+
+        // Simulate termination between committing the final receipt and cleanup.
+        fs::write(&pending, bytes)?;
+        let restored = clipboard_deadlines(root.clone())?;
+        assert_eq!(restored.len(), 1);
+        assert_eq!(restored[0].id, recovered[0].id);
+        assert!(!pending.exists());
+        let ids = vec![recovered[0].id.clone()];
+        assert!(expire(&index, &ids, &[], due - Duration::from_millis(1))?.is_empty());
+        assert_eq!(expire(&index, &ids, &[], due)?, ids);
+        assert!(!target.exists());
+        assert!(!dir.with_extension("batch").exists());
+        assert!(clipboard_deadlines(root)?.is_empty());
+        cleanup(parent)
+    }
+
+    #[test]
+    fn pending_receipts_do_not_adopt_conflicts_edits_or_replaced_directories() -> Result<()> {
+        let (parent, root, batch, dir, stage) = fixture()?;
+        let index = cache(&root, false)?;
+        let prepare = |name: &str| -> Result<Vec<u8>> {
+            let source = stage.join(name);
+            fs::write(&source, b"original")?;
+            clipboard_stage_proof(display(&source)?)
+        };
+        let conflict = dir.join("old.txt");
+        fs::write(&conflict, b"original")?;
+        let proof = prepare("old.txt")?;
+        let numbered = dir.join("old (2).txt");
+        fs::rename(stage.join("old.txt"), &numbered)?;
+        assert!(record(&root, &batch, &conflict, &proof, SystemTime::now()).is_err());
+
+        let edited = dir.join("edited.txt");
+        prepare("edited.txt")?;
+        fs::rename(stage.join("edited.txt"), &edited)?;
+        let modified = fs::metadata(&edited)?.modified()?;
+        fs::write(&edited, b"new data")?;
+        fs::File::options()
+            .write(true)
+            .open(&edited)?
+            .set_modified(modified)?;
+
+        let proof_damaged = prepare("damaged.txt")?;
+        let pending = index.join(format!(
+            "{}.pending",
+            Uuid::from_slice(&proof_damaged)?.simple()
+        ));
+        let mut bytes = fs::read(&pending)?;
+        bytes[40] ^= 1;
+        fs::write(pending, bytes)?;
+        fs::rename(stage.join("damaged.txt"), dir.join("damaged.txt"))?;
+        assert!(clipboard_deadlines(root.clone())?.is_empty());
+        // Only the live publisher can attest the alternate collision-safe name.
+        let lease = record(&root, &batch, &numbered, &proof, SystemTime::now())?;
+        assert_eq!(lease.path, display(&numbered)?);
+        let ids = vec![lease.id];
+        assert_eq!(
+            expire(&index, &ids, &[], SystemTime::now() + LIFETIME)?,
+            ids
+        );
+        assert_eq!(fs::read(&conflict)?, b"original");
+        assert_eq!(fs::read(&edited)?, b"new data");
+        assert_eq!(fs::read(dir.join("damaged.txt"))?, b"original");
+
+        let old = parent.join("moved");
+        prepare("moved.txt")?;
+        fs::rename(&dir, &old)?;
+        fs::create_dir(&dir)?;
+        fs::rename(
+            old.join(leaf(&stage)?).join("moved.txt"),
+            dir.join("moved.txt"),
+        )?;
+        fs::create_dir(&stage)?;
+        assert!(prepare("unreserved.txt").is_err());
+        assert!(clipboard_deadlines(root)?.is_empty());
+        assert_eq!(fs::read(dir.join("moved.txt"))?, b"original");
+        cleanup(parent)
+    }
+
+    #[test]
+    fn expires_only_unchanged_inactive_publications_after_a_day() -> Result<()> {
+        let (parent, root, batch, dir, stage) = fixture()?;
         let start = UNIX_EPOCH + Duration::from_secs(1_800_000_000);
         let due = start + LIFETIME;
         let mut ids = Vec::new();
@@ -500,8 +822,15 @@ mod tests {
             ids.push(entry.id);
         }
         fs::remove_dir(&stage)?;
-        assert_eq!(clipboard_deadlines(root.clone())?.len(), names.len());
         let root_dir = cache(&root, false)?;
+        // Receipts created before pre-registration must keep their original lifetime.
+        let legacy = root_dir.join(format!("{}.owned", ids[0]));
+        let key = read_key(&root_dir)?;
+        let mut bytes = unseal(&key, &fs::read(&legacy)?)?.to_vec();
+        bytes[..8].copy_from_slice(MAGIC);
+        bytes.drain(24..40);
+        fs::write(legacy, seal(&key, bytes))?;
+        assert_eq!(clipboard_deadlines(root.clone())?.len(), names.len());
         let original = dir.join(names[0]);
         let held = fs::File::open(&original)?;
         #[cfg(unix)]
@@ -530,13 +859,6 @@ mod tests {
         assert_eq!(fs::read(dir.join("untracked.txt"))?, b"untracked");
         assert_eq!(fs::read(parent.join("moved"))?, b"original");
         assert!(clipboard_reserve(root, "../untrusted".into()).is_err());
-        // The fixture is a fresh, private directory under the physical temp root.
-        ensure!(
-            parent.parent() == Some(fs::canonicalize(std::env::temp_dir())?.as_path())
-                && fs::canonicalize(&parent)? == parent,
-            "Fixture moved"
-        );
-        fs::remove_dir_all(parent)?;
-        Ok(())
+        cleanup(parent)
     }
 }

@@ -126,10 +126,16 @@ Future<({FilePublicationResult result, ClipboardRetention? clipboard})> publishC
 }) async {
   String? published;
   try {
-    if (target.path == null || p.basename(destinationDirectory) != batchId || p.dirname(target.displayPath) != destinationDirectory) {
+    final staged = target.path;
+    if (staged == null ||
+        p.basename(destinationDirectory) != batchId ||
+        p.dirname(target.displayPath) != destinationDirectory ||
+        !p.equals(p.dirname(p.dirname(staged)), destinationDirectory) ||
+        p.basename(staged) != p.basename(target.displayPath)) {
       throw StateError('Unexpected clipboard destination');
     }
-    final proof = await clipboardStageProof(path: target.path!);
+    // The durable intent must precede either publication path.
+    final proof = await clipboardStageProof(path: staged);
     final stage = target.journal;
     published = stage == null ? publishFileSaveTarget(target) : await journalPublish(stage: stage);
     final receipt = await clipboardRecord(
