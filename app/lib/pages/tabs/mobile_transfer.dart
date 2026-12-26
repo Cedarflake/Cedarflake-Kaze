@@ -229,14 +229,15 @@ class _MobileDevicesPageState extends State<MobileDevicesPage> {
     final sending = context.watch(sendProvider).values;
     final idle = receiving == null && sending.isEmpty;
     final files = incoming == null && idle ? widget.vm.selectedFiles : const <CrossFile>[];
+    final split = WorkspaceSurface.usesTwoPanes(context);
     context.watch(desktopRecipientProvider);
-    if (files.isNotEmpty && !_pickerOpen && !_busy) {
+    if (incoming == null && idle && (split || files.isNotEmpty) && !_pickerOpen && !_busy) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (!mounted ||
             _pickerOpen ||
             _busy ||
             context.read(homePageControllerProvider).sharedFiles != null ||
-            context.read(sendTabVmProvider).selectedFiles.isEmpty) {
+            (!split && context.read(sendTabVmProvider).selectedFiles.isEmpty)) {
           return;
         }
         _targets.syncLive(context.read(desktopRecipientProvider), context.read(sendTabVmProvider).nearbyDevices);
@@ -244,7 +245,6 @@ class _MobileDevicesPageState extends State<MobileDevicesPage> {
     }
     if (incoming != null && Theme.of(context).platform == TargetPlatform.android) return const SizedBox.expand();
     final compact = WorkspaceSurface.isCompact(context);
-    final split = WorkspaceSurface.usesTwoPanes(context);
     final usableWidth = MediaQuery.sizeOf(context).width - MediaQuery.paddingOf(context).horizontal - 32;
     // Keep each summary attached to its file list if several sessions are visible.
     final paired = CompactTransferColumns.fits(context, usableWidth) && sending.length + (receiving == null ? 0 : 1) <= 1;

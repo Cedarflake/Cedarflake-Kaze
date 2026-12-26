@@ -2883,6 +2883,16 @@ void main() {
     );
     await tester.pumpAndSettle();
     final ref = tester.element(find.byType(TransferWorkspace)).ref;
+    // The two-pane tablet shows the device list before the user selects content.
+    tester.view.physicalSize = const Size(1138, 640);
+    ref.notifier(peers).setState((_) => [_peer]);
+    await tester.pumpAndSettle();
+    final check = find.descendant(of: find.byKey(const ValueKey('devices-surface')), matching: find.byType(Checkbox));
+    expect(tester.widget<Checkbox>(check).value, isTrue);
+    expect(sent, isEmpty);
+    ref.notifier(peers).setState((_) => []);
+    await tester.pumpAndSettle();
+    tester.view.physicalSize = const Size(390, 844);
     ref.redux(selectedSendingFilesProvider).dispatch(AddMessageAction(message: 'memory fixture'));
     await tester.pumpAndSettle();
     expect(find.widgetWithText(FilledButton, t.sendTab.chooseDevice), findsOneWidget);
