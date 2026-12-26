@@ -452,6 +452,12 @@ impl RsHttpServer {
                 break;
             }
         }
+        // Stop can win the select after the HTTP thread committed an inline
+        // delivery. Its slot is already empty and no file event will follow.
+        // Reconcile the exact observed decision once before closing the sink.
+        if !sink_failed && self.instance.stopped.is_cancelled() {
+            sink_failed = !self.reconcile_prepare(&mut emit).await;
+        }
         // This handle's event stream is single-use. If delivery failed,
         // nobody can safely present another request on this listener.
         // Retire the exact server; retain any failed authority and granted

@@ -74,6 +74,14 @@ async fn fixture_on_port(port: u16) -> Fixture {
 }
 
 async fn prepare(port: u16, id: &str) -> Result<PrepareUploadResultV2, ClientError> {
+    offer(port, id, None).await
+}
+
+async fn offer(
+    port: u16,
+    id: &str,
+    text: Option<&str>,
+) -> Result<PrepareUploadResultV2, ClientError> {
     LsHttpClientV2::try_new_without_cert()
         .unwrap()
         .prepare_upload(
@@ -97,10 +105,15 @@ async fn prepare(port: u16, id: &str) -> Result<PrepareUploadResultV2, ClientErr
                     FileDto {
                         id: id.into(),
                         file_name: format!("{id}.bin"),
-                        size: 1,
-                        file_type: "application/octet-stream".into(),
+                        size: text.map_or(1, |message| message.len() as u64),
+                        file_type: if text.is_some() {
+                            "text/plain"
+                        } else {
+                            "application/octet-stream"
+                        }
+                        .into(),
                         sha256: None,
-                        preview: None,
+                        preview: text.map(String::from),
                         metadata: None,
                     },
                 )]
@@ -137,6 +150,63 @@ fn start_observer(
             .await
     });
     (rx, worker)
+}
+
+#[tokio::test]
+async fn stop_after_http_204_drains_the_inline_receipt_exactly_once() {
+    let f = fixture().await;
+    let pending = tokio::spawn(offer(f.port, "first", Some("message")));
+    // Present the request and pause the observer until after port release.
+    let event = tokio::time::timeout(BOUND, async {
+        f.server
+            .event_rx
+            .lock()
+            .await
+            .as_mut()
+            .unwrap()
+            .recv()
+            .await
+            .unwrap()
+    })
+    .await
+    .unwrap();
+    let mut presented = Vec::new();
+    assert!(
+        f.server
+            .handle_server_event(
+                &mut |event| {
+                    presented.push(event);
+                    Ok(())
+                },
+                event
+            )
+            .await
+    );
+    let RsServerEvent::PrepareUpload { session_id, .. } = presented.pop().unwrap() else {
+        panic!("missing inline offer");
+    };
+    f.server
+        .respond_prepare_upload(session_id.clone(), Some(vec![]))
+        .await
+        .unwrap();
+    assert_eq!(
+        tokio::time::timeout(BOUND, pending)
+            .await
+            .unwrap()
+            .unwrap()
+            .unwrap()
+            .status_code,
+        204
+    );
+    f.server.instance.stop().await;
+    let (mut observed, worker) = start_observer(f.server.clone());
+    assert!(
+        matches!(next(&mut observed).await, RsServerEvent::SessionEnd {
+        session_id: id, reason: SessionEndReasonV2::Finished
+    } if id == session_id)
+    );
+    assert!(tokio::time::timeout(BOUND, worker).await.unwrap().unwrap());
+    assert!(observed.recv().await.is_none());
 }
 
 #[tokio::test]
