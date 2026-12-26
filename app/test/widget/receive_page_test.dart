@@ -30,6 +30,7 @@ import 'package:localsend_isolates/model/file_type.dart';
 import 'package:localsend_isolates/model/session_status.dart';
 import 'package:localsend_isolates/model/stored_security_context.dart';
 import 'package:localsend_isolates/rust/frb_generated.dart';
+import 'package:material_symbols_icons/symbols.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mockito/mockito.dart';
 import 'package:refena_flutter/addons.dart';
@@ -216,7 +217,9 @@ void main() {
                           files: const [_file],
                           message: message,
                           terminalError: terminalError,
-                          destinationDirectory: restoreFolder == null ? null : '/very/long/path/to/the/project/NextBatch',
+                          destinationDirectory: restoreFolder == null
+                              ? null
+                              : '/very/long/path/to/the/project/NextBatch with a very long folder name',
                           restoreDefaultFolder: restoreFolder,
                           onAccept: () => accepted++,
                           onDecline: () => declined++,
@@ -1397,10 +1400,21 @@ void main() {
       expect(inset, closeTo(kMinInteractiveDimension / 2, .5));
       expect(tester.getTopRight(find.byType(CheckboxListTile)).dx - tester.getCenter(checkbox).dx, closeTo(inset, .5));
       if (desktop) {
-        final restore = find.byTooltip(t.sendTab.restoreFolder);
-        expect(tester.getTopLeft(find.text('NextBatch')).dx, closeTo(tester.getTopLeft(find.text(_sender.alias)).dx, .5));
-        expect(tester.getCenter(restore).dx, closeTo(tester.getCenter(checkbox).dx, .5));
-        await tester.tap(restore);
+        final folder = find.text('NextBatch with a very long folder name');
+        expect(tester.getCenter(find.byIcon(Symbols.folder_open_rounded)).dx, closeTo(tester.getCenter(avatar).dx, .5));
+        expect(tester.getCenter(folder).dy, closeTo(tester.getCenter(find.text(t.general.accept)).dy, 1));
+        expect(tester.getTopRight(folder).dx, lessThan(tester.getTopLeft(find.text(t.general.decline)).dx));
+        expect(tester.widget<Text>(folder).maxLines, 1);
+        await tester.tap(folder);
+        await tester.pumpAndSettle();
+        expect(find.textContaining('project', findRichText: true), findsOneWidget);
+        await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+        await tester.pumpAndSettle();
+        expect(find.text(t.sendTab.restoreFolder), findsNothing);
+        expect(declined, 0);
+        await tester.tap(folder);
+        await tester.pumpAndSettle();
+        await tester.tap(find.text(t.sendTab.restoreFolder));
         await tester.pump();
         await tester.sendKeyEvent(LogicalKeyboardKey.enter);
         await tester.tap(find.text(t.general.accept));

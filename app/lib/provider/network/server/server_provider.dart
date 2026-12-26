@@ -632,7 +632,7 @@ ViewProvider<ReceivePageVm> _receivePrompt(
     showSenderInfo: session == null || session.sender.fingerprint.isNotEmpty,
     files: session?.files.values.map((f) => f.file).toList() ?? [],
     message: message,
-    destinationDirectory: folder == null ? null : session?.destinationDirectory,
+    destinationDirectory: message == null ? session?.destinationDirectory : null,
     restoreDefaultFolder:
         folder != null &&
             session?.status == SessionStatus.waiting &&

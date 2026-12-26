@@ -2069,6 +2069,10 @@ void main() {
     final bar = tester.widget<SnackBar>(notice);
     expect(SnackBarTheme.of(tester.element(notice)).behavior, SnackBarBehavior.floating);
     expect(bar.persist, isFalse);
+    final description = bar.content as Text;
+    expect(description.data, isNot(contains('\n')));
+    expect(description.maxLines, 1);
+    expect(description.overflow, TextOverflow.ellipsis);
     final surface = find.descendant(of: notice, matching: find.byType(Material)).first;
     expect(tester.getSize(surface).width, 480);
     expect(tester.getCenter(surface).dx, tester.getCenter(find.byType(Scaffold)).dx);

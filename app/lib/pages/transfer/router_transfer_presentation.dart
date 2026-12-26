@@ -230,7 +230,8 @@ class RouterTransferPresentation implements TransferPresentation {
     final context = _ref.read(navigationProvider).key.currentContext;
     if (context != null && context.mounted) {
       context.showSnackBar(
-        '${t.sendTab.nextBatch}\n${p.basename(selected)}',
+        '${t.sendTab.nextBatch} ${p.basename(selected)}',
+        maxLines: 1,
         action: SnackBarAction(label: t.sendTab.mobile.undo, onPressed: onCancel),
       );
     }
