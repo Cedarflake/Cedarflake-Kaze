@@ -6,12 +6,13 @@
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 import 'package:freezed_annotation/freezed_annotation.dart' hide protected;
 import 'package:localsend_isolates/rust/api/model.dart';
+import 'package:localsend_isolates/rust/api/receive_journal.dart';
 import 'package:localsend_isolates/rust/frb_generated.dart';
 
 part 'server.freezed.dart';
 
-// These functions are ignored because they are not marked as `pub`: `handle_server_event`, `handle_web_event`, `recv_opt`, `resolve_file_content`, `resolve_upload_target`, `stop`
-// These types are ignored because they are neither used by any `pub` functions nor (for structs and enums) marked `#[frb(unignore)]`: `ServerInstance`
+// These functions are ignored because they are not marked as `pub`: `clear_pending_decision`, `handle_server_event`, `handle_web_event`, `listen_with`, `reconcile_active`, `reconcile_matching_active`, `reconcile_matching_prepare`, `reconcile_prepare`, `recv_opt`, `resolve_file_content`, `resolve_upload_target`, `stop`, `wait_active_outcome`, `wait_prepare_outcome`
+// These types are ignored because they are neither used by any `pub` functions nor (for structs and enums) marked `#[frb(unignore)]`: `ObservedActive`, `ObservedPrepare`, `ServerInstance`
 
 /// Starts the HTTP server on the given port (IPv4 and IPv6).
 /// The server runs until [RsHttpServer::stop] is called.
@@ -38,6 +39,7 @@ Future<RsHttpServer> startServer({
   required bool verifyChecksums,
   required WebParams web,
   String? showToken,
+  bool? loopbackOnly,
 }) => RustLib.instance.api.crateApiServerStartServer(
   port: port,
   tls: tls,
@@ -50,6 +52,7 @@ Future<RsHttpServer> startServer({
   verifyChecksums: verifyChecksums,
   web: web,
   showToken: showToken,
+  loopbackOnly: loopbackOnly,
 );
 
 // Rust type: RustOpaqueMoi<flutter_rust_bridge::for_generated::RustAutoOpaqueInner<RsHttpServer>>
@@ -118,6 +121,7 @@ abstract class RsHttpServer implements RustOpaqueInterface {
     required String attemptId,
     String? path,
     int? fileDescriptor,
+    JournalStage? journal,
     required BigInt fileSize,
   });
 

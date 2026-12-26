@@ -12,7 +12,9 @@ import 'package:localsend_isolates/rust/api/crypto.dart';
 import 'package:localsend_isolates/rust/api/http.dart';
 import 'package:localsend_isolates/rust/api/model.dart';
 import 'package:localsend_isolates/rust/api/server.dart';
+import 'package:localsend_isolates/src/task/server/file_saver.dart';
 import 'package:localsend_isolates/src/task/server/http_server.dart';
+import 'package:localsend_isolates/src/task/server/storage/receive_journal.dart';
 import 'package:localsend_isolates/util/rust_init.dart';
 import 'package:path/path.dart' as p;
 
@@ -64,7 +66,7 @@ void main() {
   test('idle native TLS stop closes its own event stream, not only its port', () async {
     final identity = await generateSecurityContext();
     final port = await _unusedPort();
-    final service = HttpServerService();
+    final service = HttpServerService(loopbackOnly: true);
     final events = await service.start(
       port: port,
       tls: TlsConfig(cert: identity.certificate, privateKey: identity.privateKey),
@@ -96,7 +98,11 @@ void main() {
     final destinationA = File(p.join(directory.path, 'target-a.bin'));
     final destinationB = File(p.join(directory.path, 'target-b.bin'));
     await source.writeAsBytes([42]);
-    await destinationA.create();
+    // The native epoch holds an OS lease until the test process exits.
+    // Keep its private metadata in the package's disposable build state.
+    final journal = Platform.isWindows ? p.join(Directory.current.path, '.dart_tool', 'native-receive-fixture', 'receive-journal-v1') : null;
+    await recoverReceiveJournal(journal);
+    if (journal == null) await destinationA.create();
     await destinationB.create();
     addTearDown(() async {
       for (final file in [source, destinationA, destinationB]) {
@@ -111,8 +117,8 @@ void main() {
       version: LsHttpClientVersion.v2,
       expectedFingerprint: receiver.certificateHash,
     );
-    final a = HttpServerService();
-    final b = HttpServerService();
+    final a = HttpServerService(loopbackOnly: true);
+    final b = HttpServerService(loopbackOnly: true);
 
     Future<StreamIterator<RsServerEvent>> start(HttpServerService service, String alias) async {
       final events = StreamIterator(
@@ -175,17 +181,46 @@ void main() {
           )
           .toList();
       final upload = await _next<RsServerEvent_FileUpload>(events);
+      final useJournal = journal != null && destination == destinationA;
+      final stage = useJournal
+          ? await prepareFileSaveTarget(
+              destinationDirectory: directory.path,
+              cacheDirectory: directory.path,
+              fileName: p.basename(destination.path),
+              saveToGallery: false,
+              createdDirectories: {},
+              fileSize: 1,
+              journalRoot: journal,
+            )
+          : null;
+      if (useJournal) expect(stage?.journal, isNotNull);
       await service
           .respondFileUpload(
             sessionId: upload.sessionId,
             fileId: upload.fileId,
             attemptId: upload.attemptId,
-            path: destination.path,
+            path: useJournal ? null : destination.path,
+            journal: stage?.journal,
             fileDescriptor: null,
             fileSize: 1,
           )
           .drain<void>()
           .timeout(const Duration(seconds: 5)); // irrevocable publication grant
+      if (stage != null) {
+        expect(await destination.exists(), isFalse);
+        expect(await File(stage.path!).readAsBytes(), [42]);
+        final published = await publishVerifiedFile(
+          target: stage,
+          destinationDirectory: directory.path,
+          fileName: p.basename(destination.path),
+          shouldSaveToGallery: false,
+          isImage: false,
+          createdDirectories: {},
+        );
+        expect(published.error, isNull);
+        expect(p.equals(published.path!, destination.resolveSymbolicLinksSync()), isTrue);
+        expect(await File(stage.path!).exists(), isFalse);
+      }
       expect(await destination.readAsBytes(), [42]);
       return (upload, result);
     }

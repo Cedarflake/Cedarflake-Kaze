@@ -5,6 +5,7 @@ import 'package:flutter_rust_bridge/flutter_rust_bridge.dart' show AnyhowExcepti
 import 'package:flutter_test/flutter_test.dart';
 import 'package:localsend_isolates/rust/api/cancel.dart';
 import 'package:localsend_isolates/rust/api/model.dart';
+import 'package:localsend_isolates/rust/api/receive_journal.dart';
 import 'package:localsend_isolates/rust/api/server.dart';
 import 'package:localsend_isolates/src/isolate/child/server/server_generation_owner.dart';
 import 'package:localsend_isolates/src/isolate/dto/http_server_contract.dart';
@@ -50,6 +51,7 @@ class _Server extends HttpServerService {
     required String? path,
     required int? fileDescriptor,
     required int fileSize,
+    JournalStage? journal,
   }) async* {
     writes++;
     targetPath = path;

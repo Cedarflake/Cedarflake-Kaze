@@ -62,6 +62,7 @@ void main() {
       final port = listener.port;
       await listener.close();
       final server = await startServer(
+        loopbackOnly: true,
         port: port,
         tls: null,
         alias: 'inline checksum receiver',

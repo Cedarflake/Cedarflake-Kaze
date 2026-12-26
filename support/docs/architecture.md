@@ -342,10 +342,24 @@ Review dependency direction, not just whether a file moved:
   service ownership from presentation. Avoid renaming or rewriting those
   coherent boundaries just for a directory tree.
 
-Persistent crash-journal integration remains a separate change: recovery must
-use this exact target ownership model. Refactoring alone does not establish
-safety under a crash, a hostile/revoked document provider or a filesystem race.
-Audit the existing preference corruption recovery before treating repair as safe.
+Windows local NTFS and ReFS receives use an authenticated
+[process journal](../../packages/localsend_isolates/rust/src/api/receive_journal.rs)
+under the app's private local data directory. Reservation and reopening bind
+the approved parent, staging directory and file to their physical identities.
+Publication renames the verified open handle without replacing an occupied
+name. Startup inspects authenticated records from dead processes only. It
+never scans destination directories for cleanup candidates. Live leases,
+unknown files, extra occupants, hard links, replaced objects, unreadable
+records, verified copies and ambiguous complete files are retained. An
+explicitly failed attempt can be discarded only after writer release. An
+unmarked interrupted write additionally requires a durable writer contract
+and a size strictly below the expected length. Unsupported volumes and other
+platforms do not run crash-time path deletion.
+
+The CLI keeps its exclusive destination handle through validation. On Windows
+cleanup uses that handle. On Unix it also checks the linked name against the
+open file and refuses changed or multiply linked objects.
+
 Real Activity recreation, vendor-grant handoff and foreground service timing,
 large/repeated transfers, cancellation, device discovery and restart still
 require integration and emulator/desktop checks, not just mocked fixtures.
@@ -575,7 +589,7 @@ state. No new file deletion, cache, permission or network policy is introduced.
   [receive storage policy](../../packages/localsend_isolates/lib/src/task/server/storage/receive_path_policy.dart)
   and [owned target](../../packages/localsend_isolates/lib/src/task/server/storage/file_save_target.dart).
   A fresh transfer must not overwrite an unrelated file. Only retry the same file against
-  its own validated target. Rust writes to the selected path or Android file descriptor.
+  its own validated target. Rust writes to the reserved handle, private staging path or Android file descriptor.
   Android 10+ uses a pending MediaStore row for system Downloads or the corresponding media
   collection. Publish only after verification. A user-picked folder uses its document tree.
   Use `prepareFileSaveTarget` for a new file and `reopenFileSaveTarget` for a retry.

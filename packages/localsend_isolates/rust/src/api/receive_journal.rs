@@ -23,6 +23,7 @@ const MAGIC: &[u8; 8] = b"KAZERJ01";
 
 #[derive(Debug, Clone)]
 pub struct JournalStage {
+    pub root: String,
     pub record_id: String,
     pub path: String,
 }
@@ -80,17 +81,11 @@ fn parse_id(name: &str, prefix: &str, suffix: &str) -> Option<Uuid> {
 }
 // RFC 2104 HMAC-SHA256, with the existing application's SHA-256 primitive.
 fn auth(key: &[u8; 32], data: &[u8]) -> [u8; 32] {
-    use localsend::crypto::hash::sha256;
-    let mut i = Vec::with_capacity(64 + data.len());
-    let mut o = Vec::with_capacity(96);
-    for n in 0..64 {
-        let k = key.get(n).copied().unwrap_or(0);
-        i.push(k ^ 0x36);
-        o.push(k ^ 0x5c);
-    }
-    i.extend_from_slice(data);
-    o.extend_from_slice(&sha256(&i));
-    sha256(&o).try_into().expect("SHA-256 is 32 bytes")
+    let key = ring::hmac::Key::new(ring::hmac::HMAC_SHA256, key);
+    ring::hmac::sign(&key, data)
+        .as_ref()
+        .try_into()
+        .expect("HMAC-SHA256 tag")
 }
 fn seal(key: &[u8; 32], mut bytes: Vec<u8>) -> Vec<u8> {
     bytes.extend_from_slice(&auth(key, &bytes));
@@ -101,14 +96,9 @@ fn unseal<'a>(key: &[u8; 32], bytes: &'a [u8]) -> Result<&'a [u8]> {
         .len()
         .checked_sub(32)
         .context("Short journal record")?;
-    let tag = auth(key, &bytes[..end]);
-    ensure!(
-        tag.iter()
-            .zip(&bytes[end..])
-            .fold(0u8, |v, (a, b)| v | (*a ^ *b))
-            == 0,
-        "Unauthenticated journal record"
-    );
+    let key = ring::hmac::Key::new(ring::hmac::HMAC_SHA256, key);
+    ring::hmac::verify(&key, &bytes[..end], &bytes[end..])
+        .map_err(|_| anyhow::anyhow!("Unauthenticated journal record"))?;
     Ok(&bytes[..end])
 }
 fn safe_filename(s: &str) -> bool {
@@ -301,8 +291,10 @@ fn read_key(root: &Path) -> Result<[u8; 32]> {
         return b.try_into().map_err(|_| anyhow::anyhow!("Invalid key"));
     }
     let mut key = [0u8; 32];
-    key[..16].copy_from_slice(Uuid::new_v4().as_bytes());
-    key[16..].copy_from_slice(Uuid::new_v4().as_bytes());
+    use ring::rand::SecureRandom;
+    ring::rand::SystemRandom::new()
+        .fill(&mut key)
+        .map_err(|_| anyhow::anyhow!("Could not initialize the journal key"))?;
     match create_record(&path, &key) {
         Ok(()) => Ok(key),
         Err(e)
@@ -365,11 +357,25 @@ fn with_epoch<T>(root: &Path, f: impl FnOnce(&mut Epoch) -> Result<T>) -> Result
     }
     f(all.get_mut(root).context("Missing current epoch")?)
 }
+/// Only opt out on a known unsupported volume. A failed identity check or
+/// a damaged journal on a supported drive can never authorize a path fallback.
+pub fn journal_reserve(
+    root: String,
+    destination_parent: String,
+    filename: String,
+    expected_size: u64,
+) -> Result<Option<JournalStage>> {
+    if !platform::supports_target(Path::new(&destination_parent))? {
+        return Ok(None);
+    }
+    journal_create_local_stage(root, destination_parent, filename, expected_size, true).map(Some)
+}
+
 /// Native creation proves ownership, rather than registering a caller's
 /// preexisting path. The caller supplies the same physical destination parent
 /// and sanitized base name it would otherwise use to create a local stage.
 /// Failure never authorizes deleting an existing stage or destination.
-pub fn journal_create_local_stage(
+fn journal_create_local_stage(
     root: String,
     destination_parent: String,
     filename: String,
@@ -412,6 +418,10 @@ pub fn journal_create_local_stage(
         create_record(&record_path(&e.dir, id), &encode(&e.key, &r)?)?;
         e.records += 1;
         Ok(JournalStage {
+            root: root
+                .to_str()
+                .context("Non-Unicode journal root")?
+                .to_owned(),
             record_id: id.simple().to_string(),
             path: {
                 let s = path.to_str().context("Non-Unicode path")?;
@@ -453,11 +463,12 @@ fn mark(root: &str, id: &str, m: Marker) -> Result<()> {
 }
 /// Call after Rust validated success and released the writer, before publish.
 /// If this fails, keep the verified stage, and never mark it failed.
-pub fn journal_mark_verified(root: String, record_id: String) -> Result<()> {
+fn journal_mark_verified(root: String, record_id: String) -> Result<()> {
     mark(&root, &record_id, Marker::Verified)
 }
 /// Terminal failure only after Rust released writer. Not a checksum retry.
-pub fn journal_mark_failed(root: String, record_id: String) -> Result<()> {
+#[cfg(test)]
+fn journal_mark_failed(root: String, record_id: String) -> Result<()> {
     mark(&root, &record_id, Marker::Failed)
 }
 /// Optional live cleanup for a journal-owned failed stage. The same exact
@@ -485,6 +496,41 @@ pub fn journal_discard_failed(root: String, record_id: String) -> Result<bool> {
         }
     })
 }
+/// Only the native writer may reopen a stage. Inspect the handle before
+/// any truncation and deny reuse after verification or terminal failure.
+pub(super) fn open_writer(stage: &JournalStage, size: u64) -> Result<File> {
+    let root = journal_root(&stage.root)?;
+    let id = parse_id(&stage.record_id, "", "").context("Invalid record ID")?;
+    with_epoch(&root, |e| {
+        let r = current_record(e, id)?;
+        ensure!(r.expected == size, "Upload size changed");
+        for marker_type in [Marker::Verified, Marker::Failed] {
+            ensure!(
+                !marker(&e.key, &e.dir, e.id, id, marker_type)?,
+                "Stage already closed"
+            );
+        }
+        platform::open_writer(&r)
+    })
+}
+
+/// Publish only the exact verified stage. The journal names the final parent
+/// and basename. No replacement path or overwrite option crosses the bridge.
+pub fn journal_publish(stage: JournalStage) -> Result<String> {
+    journal_mark_verified(stage.root.clone(), stage.record_id.clone())?;
+    let root = journal_root(&stage.root)?;
+    let id = parse_id(&stage.record_id, "", "").context("Invalid record ID")?;
+    let published = with_epoch(&root, |e| {
+        let record = current_record(e, id)?;
+        platform::publish(&record)
+    })?;
+    // The move has committed. Housekeeping must not change the file result.
+    if journal_finish(stage.root, stage.record_id).is_err() {
+        tracing::warn!("Receive journal cleanup deferred");
+    }
+    Ok(published)
+}
+
 fn retire_metadata(dir: &Path, id: Uuid) -> Result<()> {
     // Index first; never remove a verified marker while its index survives.
     platform::remove_metadata(&record_path(dir, id))?;
@@ -499,7 +545,7 @@ fn retire_metadata(dir: &Path, id: Uuid) -> Result<()> {
 }
 /// Caller has published or discarded the stage. This only retires metadata;
 /// if the exact generated directory survives, retain all markers and index.
-pub fn journal_finish(root: String, record_id: String) -> Result<()> {
+fn journal_finish(root: String, record_id: String) -> Result<()> {
     let root = journal_root(&root)?;
     let id = parse_id(&record_id, "", "").context("Invalid record ID")?;
     with_epoch(&root, |e| {
@@ -546,7 +592,11 @@ fn recover_record(
     let failed = marker(key, dir, epoch, id, Marker::Failed)?;
     ensure!(!(verified && failed), "Conflicting markers");
     if verified {
-        out.retained += 1;
+        if platform::stage_absent(&r)? {
+            retire_metadata(dir, id)?;
+        } else {
+            out.retained += 1;
+        }
         return Ok(());
     }
     match platform::recover_stage(&r, failed)? {
@@ -644,33 +694,42 @@ pub fn journal_recover(root: String) -> Result<JournalRecovery> {
 #[cfg(not(windows))]
 mod platform {
     use super::*;
-    pub const SUPPORTED: bool = false;
-    pub fn physical_directory(_: &Path) -> Result<PathBuf> {
+    pub(super) const SUPPORTED: bool = false;
+    pub(super) fn supports_target(_: &Path) -> Result<bool> {
+        Ok(false)
+    }
+    pub(super) fn open_writer(_: &Record) -> Result<File> {
         bail!("Unsupported")
     }
-    pub fn open_metadata(_: &Path) -> Result<File> {
+    pub(super) fn publish(_: &Record) -> Result<String> {
         bail!("Unsupported")
     }
-    pub fn create_lease(_: &Path) -> Result<File> {
+    pub(super) fn physical_directory(_: &Path) -> Result<PathBuf> {
         bail!("Unsupported")
     }
-    pub fn open_old_lease(_: &Path) -> Result<File> {
+    pub(super) fn open_metadata(_: &Path) -> Result<File> {
         bail!("Unsupported")
     }
-    pub fn create_stage(
+    pub(super) fn create_lease(_: &Path) -> Result<File> {
+        bail!("Unsupported")
+    }
+    pub(super) fn open_old_lease(_: &Path) -> Result<File> {
+        bail!("Unsupported")
+    }
+    pub(super) fn create_stage(
         _: &Path,
         _: Uuid,
         _: &str,
     ) -> Result<(Identity, Identity, Identity, PathBuf)> {
         bail!("Unsupported")
     }
-    pub fn remove_metadata(_: &Path) -> Result<()> {
+    pub(super) fn remove_metadata(_: &Path) -> Result<()> {
         bail!("Unsupported")
     }
-    pub fn stage_absent(_: &Record) -> Result<bool> {
+    pub(super) fn stage_absent(_: &Record) -> Result<bool> {
         bail!("Unsupported")
     }
-    pub fn recover_stage(_: &Record, _: bool) -> Result<Action> {
+    pub(super) fn recover_stage(_: &Record, _: bool) -> Result<Action> {
         bail!("Unsupported")
     }
 }
@@ -681,13 +740,13 @@ mod platform {
     use std::{
         ffi::{OsString, c_void},
         os::windows::{
-            ffi::OsStringExt,
+            ffi::{OsStrExt, OsStringExt},
             fs::{MetadataExt, OpenOptionsExt},
             io::{AsRawHandle, RawHandle},
         },
         path::Prefix,
     };
-    pub const SUPPORTED: bool = true;
+    pub(super) const SUPPORTED: bool = true;
     const READ_ATTRS: u32 = 0x80;
     const DELETE: u32 = 0x10000;
     const READ: u32 = 0x80000000;
@@ -825,7 +884,7 @@ mod platform {
         path.is_absolute()
             && matches!(path.components().next(),Some(std::path::Component::Prefix(p)) if matches!(p.kind(),Prefix::Disk(_)|Prefix::VerbatimDisk(_)))
     }
-    fn supported_fs(f: &File) -> Result<()> {
+    fn supported_fs(f: &File) -> Result<bool> {
         let mut buf = [0u16; 64];
         // SAFETY: optional outputs null; filesystem output has 64 UTF-16 units.
         let ok = unsafe {
@@ -844,11 +903,18 @@ mod platform {
             return Err(std::io::Error::last_os_error().into());
         }
         let len = buf.iter().position(|x| *x == 0).unwrap_or(buf.len());
-        ensure!(
-            matches!(String::from_utf16(&buf[..len])?.as_str(), "NTFS" | "ReFS"),
-            "Unsupported filesystem for stable identity"
-        );
-        Ok(())
+        Ok(matches!(
+            String::from_utf16(&buf[..len])?.as_str(),
+            "NTFS" | "ReFS"
+        ))
+    }
+    pub(super) fn supports_target(path: &Path) -> Result<bool> {
+        if !local_drive(path) {
+            return Ok(false);
+        }
+        no_alias(path)?;
+        let dir = open(path, READ_ATTRS, SHARE_READ | SHARE_WRITE | SHARE_DELETE)?;
+        supported_fs(&dir)
     }
     fn no_alias(path: &Path) -> Result<()> {
         ensure!(local_drive(path), "Not a local absolute Windows path");
@@ -871,11 +937,14 @@ mod platform {
             .custom_flags(OPEN_REPARSE | BACKUP)
             .open(path)?)
     }
-    pub fn physical_directory(path: &Path) -> Result<PathBuf> {
+    pub(super) fn physical_directory(path: &Path) -> Result<PathBuf> {
         no_alias(path)?;
         let f = open(path, READ_ATTRS, SHARE_READ | SHARE_WRITE | SHARE_DELETE)?;
         identity(&f, true)?;
-        supported_fs(&f)?;
+        ensure!(
+            supported_fs(&f)?,
+            "Unsupported filesystem for stable identity"
+        );
         let actual = final_path(&f)?;
         no_alias(&actual)?;
         Ok(actual)
@@ -889,17 +958,20 @@ mod platform {
         )?;
         let (id, _) = identity(&f, true)?;
         ensure!(final_path(&f)? == path, "Directory moved or aliased");
-        supported_fs(&f)?;
+        ensure!(
+            supported_fs(&f)?,
+            "Unsupported filesystem for stable identity"
+        );
         Ok((f, id))
     }
-    pub fn open_metadata(path: &Path) -> Result<File> {
+    pub(super) fn open_metadata(path: &Path) -> Result<File> {
         no_alias(path)?;
         let f = open(path, READ | READ_ATTRS, SHARE_READ)?;
         identity(&f, false)?;
         ensure!(final_path(&f)? == path, "Metadata moved or aliased");
         Ok(f)
     }
-    pub fn create_lease(path: &Path) -> Result<File> {
+    pub(super) fn create_lease(path: &Path) -> Result<File> {
         let f = OpenOptions::new()
             .read(true)
             .write(true)
@@ -911,7 +983,7 @@ mod platform {
         ensure!(final_path(&f)? == path, "Lease moved");
         Ok(f)
     }
-    pub fn open_old_lease(path: &Path) -> Result<File> {
+    pub(super) fn open_old_lease(path: &Path) -> Result<File> {
         no_alias(path)?;
         let f = open(path, READ | WRITE | READ_ATTRS, SHARE_READ | SHARE_WRITE)?;
         identity(&f, false)?;
@@ -935,14 +1007,14 @@ mod platform {
         }
         Ok(())
     }
-    pub fn remove_metadata(path: &Path) -> Result<()> {
+    pub(super) fn remove_metadata(path: &Path) -> Result<()> {
         no_alias(path)?;
         let f = open(path, READ_ATTRS | DELETE, SHARE_READ)?;
         identity(&f, false)?;
         ensure!(final_path(&f)? == path, "Metadata moved");
         delete_exact(&f)
     }
-    pub fn create_stage(
+    pub(super) fn create_stage(
         parent: &Path,
         id: Uuid,
         filename: &str,
@@ -984,11 +1056,98 @@ mod platform {
         ensure!(id == r.parent_id, "Parent identity changed");
         Ok((parent, f))
     }
-    pub fn stage_absent(r: &Record) -> Result<bool> {
+    fn checked_stage(
+        r: &Record,
+        access: u32,
+        remove_directory: bool,
+    ) -> Result<(File, File, File, u64)> {
+        let (parent, parent_handle) = expected_parent(r)?;
+        let dir = parent.join(stage_name(r.id));
+        let (directory_handle, directory_id) = exact_directory(&dir, remove_directory)?;
+        ensure!(directory_id == r.directory_id, "Stage directory changed");
+        let path = dir.join(&r.filename);
+        no_alias(&path)?;
+        let file = open(&path, READ_ATTRS | access, SHARE_READ)?;
+        let (id, size) = identity(&file, false)?;
+        ensure!(
+            id == r.file_id && final_path(&file)? == path,
+            "Receive target changed"
+        );
+        Ok((parent_handle, directory_handle, file, size))
+    }
+    pub(super) fn open_writer(r: &Record) -> Result<File> {
+        let (_parent, _dir, file, _) = checked_stage(r, WRITE, false)?;
+        file.set_len(0)?;
+        Ok(file)
+    }
+
+    fn rename_exclusive(file: &File, to: &Path) -> std::io::Result<()> {
+        use windows_sys::Win32::Storage::FileSystem::{FILE_RENAME_INFO, FileRenameInfo};
+        let name: Vec<u16> = to.as_os_str().encode_wide().collect();
+        let bytes = std::mem::size_of_val(name.as_slice());
+        let capacity = std::mem::size_of::<FILE_RENAME_INFO>() + bytes;
+        let mut storage = vec![0usize; capacity.div_ceil(std::mem::size_of::<usize>())];
+        let info = storage.as_mut_ptr().cast::<FILE_RENAME_INFO>();
+        // SAFETY: storage is pointer-aligned, large enough for the header,
+        // UTF-16 path and terminator. Zeroed flags leave ReplaceIfExists false.
+        // Both the allocation and the verified DELETE handle outlive this call.
+        let ok = unsafe {
+            (*info).FileNameLength = bytes as u32;
+            let dst = std::ptr::addr_of_mut!((*info).FileName).cast::<u16>();
+            std::ptr::copy_nonoverlapping(name.as_ptr(), dst, name.len());
+            SetFileInformationByHandle(
+                file.as_raw_handle(),
+                FileRenameInfo,
+                info.cast(),
+                capacity as u32,
+            )
+        };
+        if ok == 0 {
+            Err(std::io::Error::last_os_error())
+        } else {
+            Ok(())
+        }
+    }
+    pub(super) fn publish(r: &Record) -> Result<String> {
+        let (_parent, dir, file, size) = checked_stage(r, DELETE, true)?;
+        ensure!(size == r.expected, "Verified receive size changed");
+        let parent = Path::new(&r.parent);
+        let name = &r.filename;
+        let split = name.rfind('.').filter(|i| *i > 0).unwrap_or(name.len());
+        let (stem, extension) = name.split_at(split);
+        for n in 1..=10000 {
+            let to = if n == 1 {
+                parent.join(name)
+            } else {
+                parent.join(format!("{stem} ({n}){extension}"))
+            };
+            let path = to.to_str().context("Non-Unicode destination")?;
+            match rename_exclusive(&file, &to) {
+                Ok(()) => {
+                    drop(file);
+                    // Deleting this exact handle fails for a non-empty directory.
+                    if delete_exact(&dir).is_err() {
+                        tracing::warn!("Could not remove empty staging directory");
+                    }
+                    return Ok(path.strip_prefix(r"\\?\").unwrap_or(path).to_owned());
+                }
+                Err(e) if e.kind() == ErrorKind::AlreadyExists => continue,
+                Err(e)
+                    if e.kind() == ErrorKind::PermissionDenied
+                        && fs::symlink_metadata(&to).is_ok() =>
+                {
+                    continue;
+                }
+                Err(e) => return Err(e.into()),
+            }
+        }
+        bail!("Could not find a free file name")
+    }
+    pub(super) fn stage_absent(r: &Record) -> Result<bool> {
         let (parent, _handle) = expected_parent(r)?;
         absent(&parent.join(stage_name(r.id)))
     }
-    pub fn recover_stage(r: &Record, failed: bool) -> Result<Action> {
+    pub(super) fn recover_stage(r: &Record, failed: bool) -> Result<Action> {
         let (parent, _parent) = expected_parent(r)?;
         let dir = parent.join(stage_name(r.id));
         if absent(&dir)? {
@@ -1182,10 +1341,26 @@ mod tests {
             create(&base, "corrupt", 10, b"short", true, None);
             create(&base, "moved-dir", 10, b"short", true, None);
             let finished = create(&base, "published", 4, b"done", true, Some(Marker::Verified));
-            let p = PathBuf::from(&finished.path);
-            fs::rename(&p, base.join("destination").join("published")).unwrap();
-            fs::remove_dir(p.parent().unwrap()).unwrap();
-            journal_finish(root.clone(), finished.record_id).unwrap();
+            journal_publish(finished).unwrap();
+            let collision = base.join("destination").join("相片.PNG");
+            fs::write(&collision, b"existing").unwrap();
+            let retry = create(&base, "相片.PNG", 4, b"old partial data", true, None);
+            let mut file = open_writer(&retry, 4).unwrap();
+            assert_eq!(file.metadata().unwrap().len(), 0);
+            file.write_all(b"done").unwrap();
+            file.sync_all().unwrap();
+            drop(file);
+            let path = journal_publish(retry).unwrap();
+            assert!(path.ends_with("相片 (2).PNG"));
+            assert_eq!(fs::read(path).unwrap(), b"done");
+            assert_eq!(fs::read(collision).unwrap(), b"existing");
+
+            let replaced = create(&base, "retry.bin", 5, b"part", true, None);
+            fs::rename(&replaced.path, base.join("moved")).unwrap();
+            fs::write(&replaced.path, b"other").unwrap();
+            assert!(open_writer(&replaced, 5).is_err());
+            assert!(journal_discard_failed(root.clone(), replaced.record_id).is_err());
+            assert_eq!(fs::read(replaced.path).unwrap(), b"other");
             // Same OS process can never recover its own generation.
             let own = journal_recover(root).unwrap();
             assert_eq!(own.removed, 0);
@@ -1242,7 +1417,11 @@ mod tests {
             fs::create_dir(&destination).unwrap();
             let root = path_str(&private.join(ROOT_NAME));
             let child = Command::new(std::env::current_exe().unwrap())
-                .args(["--exact", "tests::windows::child_fixture", "--nocapture"])
+                .args([
+                    "--exact",
+                    "api::receive_journal::tests::windows::child_fixture",
+                    "--nocapture",
+                ])
                 .env(CHILD_ENV, &base)
                 .spawn()
                 .unwrap();

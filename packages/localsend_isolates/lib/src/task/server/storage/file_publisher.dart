@@ -2,6 +2,7 @@
 import 'dart:io';
 
 import 'package:gal/gal.dart';
+import 'package:localsend_isolates/rust/api/receive_journal.dart';
 import 'package:localsend_isolates/src/task/server/storage/file_save_target.dart';
 import 'package:localsend_isolates/src/task/server/storage/receive_path_policy.dart';
 import 'package:localsend_isolates/util/android_channel.dart';
@@ -84,7 +85,9 @@ Future<FilePublicationResult> publishVerifiedFile({
   String? filePath;
   bool savedToGallery = false;
   try {
-    if (target.mediaStoreGallery case final gallery?) {
+    if (target.journal case final stage?) {
+      filePath = await journalPublish(stage: stage);
+    } else if (target.mediaStoreGallery case final gallery?) {
       await publishMediaFile(target.displayPath);
       savedToGallery = gallery;
       filePath = target.displayPath;

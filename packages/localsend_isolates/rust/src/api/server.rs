@@ -1,3 +1,4 @@
+use super::receive_journal::{self, JournalStage};
 use crate::frb_generated::StreamSink;
 use flutter_rust_bridge::frb;
 pub use localsend::http::dto_v2::RegisterDtoV2;
@@ -241,6 +242,7 @@ pub async fn start_server(
     verify_checksums: bool,
     web: WebParams,
     show_token: Option<String>,
+    loopback_only: Option<bool>,
 ) -> anyhow::Result<RsHttpServer> {
     // Stop a server left over from before a hot restart (its Dart owner died
     // without calling stop)
@@ -283,27 +285,30 @@ pub async fn start_server(
         None => (None, None),
     };
 
-    let handle = localsend::http::server::start_with_port(
-        port,
-        tls,
-        ClientInfo {
-            alias,
-            version,
-            device_model,
-            device_type,
-            token: fingerprint,
-        },
-        internal_config,
-        Some(ServerConfigV2 {
-            pin,
-            verify_checksums,
-            event_tx,
-            receive_timeouts: Default::default(),
-        }),
-        web_config,
-        stop_rx,
-    )
-    .await?;
+    let info = ClientInfo {
+        alias,
+        version,
+        device_model,
+        device_type,
+        token: fingerprint,
+    };
+    let config = Some(ServerConfigV2 {
+        pin,
+        verify_checksums,
+        event_tx,
+        receive_timeouts: Default::default(),
+    });
+    let handle = if loopback_only == Some(true) {
+        localsend::http::server::start_loopback(
+            port, tls, info, internal_config, config, web_config, stop_rx,
+        )
+        .await?
+    } else {
+        localsend::http::server::start_with_port(
+            port, tls, info, internal_config, config, web_config, stop_rx,
+        )
+        .await?
+    };
 
     let instance = Arc::new(ServerInstance {
         handle,
@@ -836,6 +841,7 @@ impl RsHttpServer {
         attempt_id: String,
         path: Option<String>,
         file_descriptor: Option<i32>,
+        journal: Option<JournalStage>,
         file_size: u64,
     ) {
         let result = async {
@@ -865,17 +871,39 @@ impl RsHttpServer {
 
             let (result_tx, result_rx) = oneshot::channel::<Result<(), String>>();
             let (publication_tx, publication_rx) = oneshot::channel::<Result<(), String>>();
-            let target = resolve_upload_target(
-                path,
-                file_descriptor,
-                result_tx,
-                progress_tx,
-                publication_rx,
-            )?;
             let key = (session_id, file_id, attempt_id);
-            // Resolve into an owning target first. If cancellation removed the
-            // responder while Dart was preparing it, dropping the target closes its FD.
-            let Some(target_tx) = self.pending_uploads.lock().await.remove(&key) else {
+            let pending = self.pending_uploads.lock().await.remove(&key);
+            let target = match journal {
+                Some(stage) if file_descriptor.is_none() => {
+                    if pending.as_ref().is_none_or(|tx| tx.is_closed()) {
+                        return Err(anyhow::anyhow!("No pending file upload for this attempt"));
+                    }
+                    anyhow::ensure!(path.is_none(), "Ambiguous upload target");
+                    let file = tokio::task::spawn_blocking(move || {
+                        receive_journal::open_writer(&stage, file_size)
+                    })
+                    .await??;
+                    FileUploadTarget::Open {
+                        file,
+                        result_tx,
+                        progress_tx: Some(progress_tx),
+                        publication_rx: Some(publication_rx),
+                    }
+                }
+                other => {
+                    // Even a cancelled or malformed handoff transfers FD ownership.
+                    let target = resolve_upload_target(
+                        path,
+                        file_descriptor,
+                        result_tx,
+                        progress_tx,
+                        publication_rx,
+                    )?;
+                    anyhow::ensure!(other.is_none(), "Ambiguous upload target");
+                    target
+                }
+            };
+            let Some(target_tx) = pending else {
                 return Err(anyhow::anyhow!("No pending file upload for this attempt"));
             };
 

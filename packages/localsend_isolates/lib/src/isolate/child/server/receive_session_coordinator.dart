@@ -45,11 +45,13 @@ class ReceiveSessionCoordinator {
   ReceiveSessionCoordinator(
     this._server, {
     ReceiveWorkLimiter? workLimiter,
+    this.journalRoot,
     this.retirementTimeout = const Duration(seconds: 5),
     this.publish = publishVerifiedFile,
   }) : _workLimiter = workLimiter ?? ReceiveWorkLimiter.shared;
 
   final HttpServerService _server;
+  final String? journalRoot;
   final Duration retirementTimeout;
   final VerifiedFilePublisher publish;
   _ReceiveSession? _session;
@@ -295,6 +297,8 @@ class ReceiveSessionCoordinator {
       try {
         target = await queue.prepare(
           () => prepareFileSaveTarget(
+            journalRoot: journalRoot,
+            fileSize: dartFile.size,
             destinationDirectory: config.destinationDirectory,
             cacheDirectory: config.cacheDirectory,
             fileName: desiredName,
@@ -325,7 +329,8 @@ class ReceiveSessionCoordinator {
           sessionId: sessionId,
           fileId: fileId,
           attemptId: attemptId,
-          path: target.path,
+          path: target.journal == null ? target.path : null,
+          journal: target.journal,
           fileDescriptor: target.fileDescriptor,
           fileSize: dartFile.size,
         );

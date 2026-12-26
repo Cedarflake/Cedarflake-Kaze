@@ -3321,12 +3321,14 @@ dependencies = [
  "bytes",
  "flutter_rust_bridge",
  "localsend",
+ "ring",
  "tokio",
  "tokio-util",
  "tracing",
  "tracing-android",
  "tracing-subscriber",
  "uuid",
+ "windows-sys 0.61.2",
 ]
 
 [[package]]

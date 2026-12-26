@@ -50,6 +50,7 @@ void main() {
     final tempDir = await Directory.systemTemp.createTemp('cancel_repro');
 
     final server = await startServer(
+      loopbackOnly: true,
       port: _port,
       tls: null,
       alias: 'Receiver',

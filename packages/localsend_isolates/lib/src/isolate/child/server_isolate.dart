@@ -8,11 +8,12 @@ import 'package:localsend_isolates/src/isolate/child/server/server_generation_ow
 import 'package:localsend_isolates/src/isolate/child/sync_provider.dart';
 import 'package:localsend_isolates/src/isolate/dto/http_server_contract.dart';
 import 'package:localsend_isolates/src/isolate/dto/send_to_isolate_data.dart';
+import 'package:localsend_isolates/src/task/server/storage/receive_journal.dart';
 import 'package:localsend_isolates/util/rust.dart';
 import 'package:refena_flutter/refena_flutter.dart';
 import 'package:typed_isolates/typed_isolates.dart';
 
-final _serverGenerationOwnerProvider = Provider((_) => ServerGenerationOwner());
+final _serverGenerationOwnerProvider = Provider((_) => ServerGenerationOwner(journalRoot: receiveJournalRoot()));
 
 Future<void> setupHttpServerIsolate(
   Stream<SendToIsolateData<IsolateTask<BaseHttpServerTask>>> receiveFromMain,
@@ -30,6 +31,7 @@ Future<void> setupHttpServerIsolate(
       BackgroundIsolateBinaryMessenger.ensureInitialized(
         ref.read(syncProvider).rootIsolateToken as RootIsolateToken,
       );
+      await recoverReceiveJournal(ref.read(_serverGenerationOwnerProvider).journalRoot);
     },
     handler: (ref, task) async {
       switch (task.data) {

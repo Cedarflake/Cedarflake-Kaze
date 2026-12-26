@@ -32,6 +32,7 @@ void main() {
     final port = listener.port;
     await listener.close();
     final server = await startServer(
+      loopbackOnly: true,
       port: port,
       tls: null,
       alias: 'receiver',
@@ -60,9 +61,17 @@ void main() {
       ),
       showToken: null,
     );
-    addTearDown(server.stop);
     final events = StreamIterator(server.listen());
-    addTearDown(events.cancel);
+    addTearDown(() async {
+      try {
+        await server.stop();
+        while (await events.moveNext().timeout(const Duration(seconds: 5))) {
+          // Drain terminal observations before releasing the native sink.
+        }
+      } finally {
+        await events.cancel();
+      }
+    });
     final client = HttpClient();
     addTearDown(() => client.close(force: true));
 

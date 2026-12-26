@@ -2,6 +2,7 @@
 import 'dart:io';
 
 import 'package:flutter/services.dart' show PlatformException;
+import 'package:localsend_isolates/rust/api/receive_journal.dart';
 import 'package:localsend_isolates/src/task/server/storage/receive_name_policy.dart';
 import 'package:localsend_isolates/src/task/server/storage/receive_path_policy.dart';
 import 'package:localsend_isolates/util/android_channel.dart' as android_channel;
@@ -31,6 +32,7 @@ class FileSaveTarget {
 
   // Only newly created, app-owned work paths or pending MediaStore entries
   // are eligible for cleanup. A remote filename is never a deletion target.
+  final JournalStage? journal;
   final String? _stagingDirectory;
   final bool _ownsPendingMedia;
 
@@ -39,11 +41,13 @@ class FileSaveTarget {
     required this.fileDescriptor,
     required this.displayPath,
     this.mediaStoreGallery,
-  }) : _stagingDirectory = null,
+  }) : journal = null,
+       _stagingDirectory = null,
        _ownsPendingMedia = false;
 
   FileSaveTarget._staged(
     this._stagingDirectory, {
+    this.journal,
     required String stagedPath,
     required String destinationPath,
   }) : path = stagedPath,
@@ -57,6 +61,7 @@ class FileSaveTarget {
     required int fd,
     required bool gallery,
   }) : path = null,
+       journal = null,
        displayPath = uri,
        fileDescriptor = fd,
        mediaStoreGallery = gallery,
@@ -93,6 +98,8 @@ Future<FileSaveTarget> prepareFileSaveTarget({
   required bool saveToGallery,
   required Set<String> createdDirectories,
   int? androidSdkInt,
+  String? journalRoot,
+  int? fileSize,
 }) async {
   if (ContentUriHelper.isDownloadsCollection(destinationDirectory)) {
     final parts = sanitizeRelativeName(fileName);
@@ -158,6 +165,18 @@ Future<FileSaveTarget> prepareFileSaveTarget({
   // the eventual, peer-named destination is never touched by cancellation.
   final directory = p.dirname(destinationPath);
   requirePhysicalReceiveDirectory(directory);
+  if (journalRoot != null && !saveToGallery) {
+    if (fileSize == null || fileSize < 0) throw ArgumentError.value(fileSize, 'fileSize');
+    final stage = await journalReserve(
+      root: journalRoot,
+      destinationParent: directory,
+      filename: finalName,
+      expectedSize: BigInt.from(fileSize),
+    );
+    if (stage != null) {
+      return FileSaveTarget._staged(p.dirname(stage.path), journal: stage, stagedPath: stage.path, destinationPath: destinationPath);
+    }
+  }
   final staging = Directory(directory).createTempSync(receiveStagingPrefix);
   final target = FileSaveTarget._staged(
     staging.path,
@@ -199,6 +218,7 @@ void _removeEmptyStagingDirectory(FileSaveTarget target) {
 }
 
 void _discardStagedFile(FileSaveTarget target) {
+  if (target.journal != null) throw StateError('Journal cleanup requires file identity');
   _requireStagedFile(target);
   File(target.path!).deleteSync();
   _removeEmptyStagingDirectory(target);
@@ -209,6 +229,7 @@ void _discardStagedFile(FileSaveTarget target) {
 /// The existing name is never opened, truncated, or renamed over. A failed
 /// move keeps the verified work file for recovery.
 String publishFileSaveTarget(FileSaveTarget target, {String? destinationPath}) {
+  if (target.journal != null) throw StateError('Journal publication requires file identity');
   if (target._stagingDirectory == null) {
     return target.displayPath;
   }
@@ -278,7 +299,11 @@ void discardLocalCopyAfterGallery(FileSaveTarget target) {
 /// Discards only a receiver-owned incomplete target after its writer releases
 /// it. External SAF documents and public destination names are not disposable.
 Future<void> discardIncompleteFileSaveTarget(FileSaveTarget target) async {
-  if (target._ownsPendingMedia) {
+  if (target.journal case final stage?) {
+    if (!await journalDiscardFailed(root: stage.root, recordId: stage.recordId)) {
+      _logger.warning('Retained an ambiguous receive stage');
+    }
+  } else if (target._ownsPendingMedia) {
     await android_channel.discardIncompleteMediaFile(target.displayPath);
   } else if (target._stagingDirectory != null) {
     _discardStagedFile(target);

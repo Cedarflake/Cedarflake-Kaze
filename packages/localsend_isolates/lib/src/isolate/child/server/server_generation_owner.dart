@@ -24,6 +24,7 @@ class ServerGenerationOwner {
   ServerGenerationOwner({
     HttpServerService Function()? createServer,
     ReceiveWorkLimiter? workLimiter,
+    this.journalRoot,
     this.retirementTimeout = const Duration(seconds: 5),
     this.publish = publishVerifiedFile,
   }) : _createServer = createServer ?? HttpServerService.new,
@@ -31,6 +32,7 @@ class ServerGenerationOwner {
 
   final HttpServerService Function() _createServer;
   final ReceiveWorkLimiter _workLimiter;
+  final String? journalRoot;
   final Duration retirementTimeout;
   final VerifiedFilePublisher publish;
   Future<void> _tail = Future.value();
@@ -48,7 +50,7 @@ class ServerGenerationOwner {
     final server = _createServer();
     final generation = ServerWorkerGeneration(
       server,
-      ReceiveSessionCoordinator(server, workLimiter: _workLimiter, retirementTimeout: retirementTimeout, publish: publish),
+      ReceiveSessionCoordinator(server, journalRoot: journalRoot, workLimiter: _workLimiter, retirementTimeout: retirementTimeout, publish: publish),
     );
     _active = generation;
     try {

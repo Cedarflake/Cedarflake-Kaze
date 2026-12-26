@@ -1,12 +1,16 @@
 import 'dart:async';
 
 import 'package:localsend_isolates/rust/api/model.dart';
+import 'package:localsend_isolates/rust/api/receive_journal.dart';
 import 'package:localsend_isolates/rust/api/server.dart';
 
 /// Owns one exact native server generation. Keep its handle through the
 /// retirement of any old granted publication or owned target preparation.
 /// A new listener always uses a fresh service, never this handle.
 class HttpServerService {
+  HttpServerService({this.loopbackOnly = false});
+  final bool loopbackOnly;
+
   RsHttpServer? _server;
   bool _starting = false;
   bool _running = false;
@@ -35,6 +39,7 @@ class HttpServerService {
     _starting = true;
     try {
       final server = await startServer(
+        loopbackOnly: loopbackOnly,
         port: port,
         tls: tls,
         alias: alias,
@@ -78,6 +83,7 @@ class HttpServerService {
     required String? path,
     required int? fileDescriptor,
     required int fileSize,
+    JournalStage? journal,
   }) {
     return _requireServer().respondFileUpload(
       sessionId: sessionId,
@@ -86,6 +92,7 @@ class HttpServerService {
       path: path,
       fileDescriptor: fileDescriptor,
       fileSize: BigInt.from(fileSize),
+      journal: journal,
     );
   }
 
