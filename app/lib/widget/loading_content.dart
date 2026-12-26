@@ -8,19 +8,26 @@ const loadingDelay = Duration(milliseconds: 500);
 /// A null child means work is pending. Keep the old layout during quick
 /// refreshes, but never allow interaction with links that are being replaced.
 class LoadingContent extends StatefulWidget {
-  const LoadingContent({this.child, this.label, this.semanticsLabel, super.key}) : _buttonChild = null, _contained = false;
+  const LoadingContent({this.child, this.label, this.semanticsLabel, this.shrinkWrap = false, super.key}) : _buttonChild = null, _contained = false;
 
   const LoadingContent.action({required bool busy, required Widget content, required this.semanticsLabel, super.key})
     : child = busy ? null : content,
+      shrinkWrap = false,
       _buttonChild = content,
       label = null,
       _contained = false;
 
-  const LoadingContent.overlay({required this.semanticsLabel, super.key}) : child = null, label = null, _buttonChild = null, _contained = true;
+  const LoadingContent.overlay({required this.semanticsLabel, super.key})
+    : child = null,
+      label = null,
+      _buttonChild = null,
+      _contained = true,
+      shrinkWrap = false;
 
   final Widget? _buttonChild;
   final bool _contained;
 
+  final bool shrinkWrap;
   final Widget? child;
   final String? label;
   final String? semanticsLabel;
@@ -102,6 +109,7 @@ class _LoadingContentState extends State<LoadingContent> {
       switchOutCurve: KazeMotion.quickEffects,
       child: _showIndicator
           ? Center(
+              heightFactor: widget.shrinkWrap ? 1 : null,
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [

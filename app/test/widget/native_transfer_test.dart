@@ -24,6 +24,7 @@ import 'package:localsend_app/model/state/nearby_devices_state.dart';
 import 'package:localsend_app/model/state/network_state.dart';
 import 'package:localsend_app/model/state/send/send_session_state.dart';
 import 'package:localsend_app/model/state/send/sending_file.dart';
+import 'package:localsend_app/model/state/send/web/web_download_session.dart';
 import 'package:localsend_app/model/state/send/web/web_download_state.dart';
 import 'package:localsend_app/model/state/server/receive_session_state.dart';
 import 'package:localsend_app/model/state/server/receiving_file.dart';
@@ -208,6 +209,21 @@ ReceiveSessionState _incomingFile(SessionStatus status, {String id = 'receive'})
 
 class _Server extends ServerService {
   Duration prepareTime = const Duration(milliseconds: 100);
+
+  void requestDownload() {
+    const request = WebDownloadSession(sessionId: 'web', pending: true, ip: '192.0.2.42', deviceInfo: 'Safari (macOS)');
+    state = state!.updateWebDownloadState((web) => web.copyWith(sessions: {request.sessionId: request}));
+  }
+
+  @override
+  void acceptWebDownloadRequest(String sessionId) {
+    state = state!.updateWebDownloadState((web) => web.copyWith(sessions: {sessionId: web.sessions[sessionId]!.copyWith(pending: false)}));
+  }
+
+  @override
+  void declineWebDownloadRequest(String sessionId) {
+    state = state!.updateWebDownloadState((web) => web.copyWith(sessions: {...web.sessions}..remove(sessionId)));
+  }
 
   void show(ReceiveSessionState session) => state = state!.copyWith(session: session);
 
@@ -522,13 +538,23 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text(t.dialogs.qr.title), findsOneWidget);
     expect(find.byTooltip(t.dialogs.zoom.title), findsNothing);
+    final server = context.ref.notifier(serverProvider) as _Server;
+    server.requestDownload();
+    await tester.pumpAndSettle();
     tester.view.physicalSize = const Size(844, 390);
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
-    await tester.binding.handlePopRoute();
+    await tester.tap(find.text(t.webSharePage.pendingRequests(n: 1)).hitTestable());
     await tester.pumpAndSettle();
     expect(find.byTooltip(t.dialogs.zoom.title), findsNothing);
+    expect(find.text(t.general.accept).hitTestable(), findsOneWidget);
     tester.view.physicalSize = const Size(390, 844);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(t.general.accept));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('192.0.2.42 · ${t.general.accepted}'), findsOneWidget);
+    expect(find.text(t.general.decline), findsNothing);
+    await tester.tap(find.byTooltip(t.general.settings).last);
     await tester.pumpAndSettle();
     await tester.tap(find.text(t.webSharePage.encryption));
     await tester.pump();
@@ -536,8 +562,10 @@ void main() {
     expect(find.byType(LoadingIndicator), findsNothing);
     await tester.pumpAndSettle();
     expect(find.text('https://${_ips.first}:$defaultPort'), findsOneWidget);
-    await tester.binding.handlePopRoute();
+    await tester.tapAt(const Offset(12, 24));
     await tester.pumpAndSettle();
+    expect(find.byType(WebSharePage), findsNothing);
+    expect(context.read(serverProvider)?.web, isNull);
     await open;
   }, variant: phones);
 
@@ -1947,12 +1975,30 @@ void main() {
         expect(find.byType(Dialog), desktop ? findsOneWidget : findsNothing);
         expect(find.byTooltip(t.general.copy), findsNWidgets(2));
         expect(find.byTooltip(t.dialogs.qr.title), findsNWidgets(2));
-        expect(find.byType(Switch), findsNWidgets(3));
+        expect(find.text(t.webSharePage.noRequests), findsNothing);
+        expect(find.text(t.webSharePage.encryption), findsNothing);
+        if (desktop) expect(tester.getSize(find.byType(WebSharePage)).height, lessThan(380));
+        final host = context.ref.notifier(serverProvider) as _Server;
+        host.requestDownload();
+        await tester.pumpAndSettle();
+        expect(find.text(t.general.accept).hitTestable(), findsOneWidget);
+        await tester.tap(find.text(t.general.decline));
+        await tester.pumpAndSettle();
+        expect(find.text('192.0.2.42'), findsNothing);
+        await tester.tap(find.byTooltip(t.general.settings).last);
+        await tester.pumpAndSettle();
+        expect(find.byType(CheckboxMenuButton), findsNWidgets(3));
         await tester.tap(find.text(t.webSharePage.encryption));
         await tester.pumpAndSettle();
         expect(find.text('https://${_ips.first}:$defaultPort'), findsOneWidget);
-        await tester.tap(desktop ? find.byTooltip(t.general.close) : find.byType(BackButton));
+        if (desktop) {
+          await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+        } else {
+          await tester.tap(find.byType(BackButton));
+        }
         await tester.pumpAndSettle();
+        expect(find.byType(WebSharePage), findsNothing);
+        expect(context.read(serverProvider)?.web, isNull);
         await open;
         expect(find.byType(TransferWorkspace), findsOneWidget);
         expect(context.read(serverProvider)?.web, isNull);
