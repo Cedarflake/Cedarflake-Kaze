@@ -7,7 +7,8 @@ use localsend::http::server::common::save::FileUploadTarget;
 use localsend::http::server::internal::{InternalConfig, InternalEvent};
 pub use localsend::http::server::v2::SessionEndReasonV2;
 use localsend::http::server::v2::{
-    PrepareLifecycle, PrepareOutcome, PrepareUploadDecisionV2, ServerEventV2,
+    ActiveSessionLifecycle, ActiveSessionOutcome, PrepareLifecycle, PrepareOutcome,
+    PrepareUploadDecisionV2, ServerEventV2, SessionEndAuthority,
 };
 use localsend::http::server::web::{
     WebConfig, WebDownloadConfig, WebDownloadEvent, WebMode as CoreWebMode,
@@ -120,11 +121,17 @@ struct ObservedPrepare {
     lifecycle: Arc<PrepareLifecycle>,
 }
 
+struct ObservedActive {
+    session_id: String,
+    lifecycle: Arc<ActiveSessionLifecycle>,
+}
+
 pub struct RsHttpServer {
     instance: Arc<ServerInstance>,
     event_rx: Mutex<Option<mpsc::Receiver<ServerEventV2>>>,
     pending_decision: Mutex<Option<(String, oneshot::Sender<PrepareUploadDecisionV2>)>>,
     observed_prepare: Mutex<Option<ObservedPrepare>>,
+    observed_active: Mutex<Option<ObservedActive>>,
     pending_uploads: Mutex<HashMap<(String, String, String), oneshot::Sender<FileUploadTarget>>>,
     pending_publications:
         Mutex<HashMap<(String, String, String), oneshot::Sender<Result<(), String>>>>,
@@ -310,6 +317,7 @@ pub async fn start_server(
         event_rx: Mutex::new(Some(event_rx)),
         pending_decision: Mutex::new(None),
         observed_prepare: Mutex::new(None),
+        observed_active: Mutex::new(None),
         pending_uploads: Mutex::new(HashMap::new()),
         pending_publications: Mutex::new(HashMap::new()),
         web_event_rx: Mutex::new(web_event_rx),
@@ -347,15 +355,18 @@ impl RsHttpServer {
         let mut internal_event_rx = self.internal_event_rx.lock().await.take();
 
         let mut v2_open = true;
+        let mut sink_failed = false;
         loop {
             if self.instance.stopped.is_cancelled() {
                 break;
             }
-            if !self.reconcile_prepare(&mut emit).await {
+            if !self.reconcile_prepare(&mut emit).await || !self.reconcile_active(&mut emit).await {
+                sink_failed = true;
                 break;
             }
             let sink_open = tokio::select! {
                 _ = self.wait_prepare_outcome() => true,
+                _ = self.wait_active_outcome() => true,
                 // ServerHandle itself retains event senders. Stopping the
                 // port is not sufficient to close this stream by channel
                 // exhaustion; explicitly close its own generation listener.
@@ -393,6 +404,7 @@ impl RsHttpServer {
 
             // The Dart listener is gone; the remaining events have no receiver.
             if !sink_open {
+                sink_failed = true;
                 break;
             }
 
@@ -400,9 +412,17 @@ impl RsHttpServer {
                 && web_event_rx.is_none()
                 && internal_event_rx.is_none()
                 && self.observed_prepare.lock().await.is_none()
+                && self.observed_active.lock().await.is_none()
             {
                 break;
             }
+        }
+        // This handle's event stream is single-use. If delivery failed,
+        // nobody can safely present another request on this listener.
+        // Retire the exact server; retain any failed authority and granted
+        // publication handles without reporting a synthetic terminal.
+        if sink_failed {
+            self.instance.stop().await;
         }
         true
     }
@@ -414,6 +434,20 @@ impl RsHttpServer {
             .await
             .as_ref()
             .map(|request| request.lifecycle.clone());
+        if let Some(lifecycle) = lifecycle {
+            lifecycle.wait_for_settlement().await;
+        } else {
+            std::future::pending::<()>().await;
+        }
+    }
+
+    async fn wait_active_outcome(&self) {
+        let lifecycle = self
+            .observed_active
+            .lock()
+            .await
+            .as_ref()
+            .map(|session| session.lifecycle.clone());
         if let Some(lifecycle) = lifecycle {
             lifecycle.wait_for_settlement().await;
         } else {
@@ -463,10 +497,90 @@ impl RsHttpServer {
                 return false;
             }
         }
+        if outcome == PrepareOutcome::Accepted {
+            if let Some(lifecycle) = request.lifecycle.active_session() {
+                let mut active = self.observed_active.lock().await;
+                if active.is_some() {
+                    // The preceding session must settle before a new prepare
+                    // is presented. Never overwrite a retained observation.
+                    tracing::warn!("Unexpected overlapping accepted receive session");
+                    return false;
+                }
+                *active = Some(ObservedActive {
+                    session_id: session_id.clone(),
+                    lifecycle,
+                });
+            }
+        }
         *observed = None;
         drop(observed);
         self.clear_pending_decision(&session_id).await;
         true
+    }
+
+    /// Reconcile the actual accepted session before another prepare can be
+    /// visible. The queue copy is optional; a failed sink retains authority
+    /// and returns false (the listener exits instead of waiting indefinitely).
+    async fn reconcile_active(
+        &self,
+        emit: &mut impl FnMut(RsServerEvent) -> Result<(), ()>,
+    ) -> bool {
+        let mut observed = self.observed_active.lock().await;
+        let Some(session) = observed.as_ref() else {
+            return true;
+        };
+        let session_id = session.session_id.clone();
+        match session.lifecycle.outcome() {
+            ActiveSessionOutcome::Receiving => return true,
+            ActiveSessionOutcome::Ended(reason) => {
+                if !session.lifecycle.deliver_terminal_once(|| {
+                    emit(RsServerEvent::SessionEnd {
+                        session_id: session_id.clone(),
+                        reason,
+                    })
+                    .is_ok()
+                }) {
+                    return false;
+                }
+            }
+            ActiveSessionOutcome::RetiredLocally => {}
+        }
+        *observed = None;
+        drop(observed);
+        self.clear_pending_decision(&session_id).await;
+        self.pending_uploads
+            .lock()
+            .await
+            .retain(|(sid, _, _), _| sid != &session_id);
+        // An irrevocable publication is never discarded just because an
+        // observation ends. Native retirement means its channels are closed
+        // or acknowledged; keep any still-live handle conservatively.
+        self.pending_publications
+            .lock()
+            .await
+            .retain(|_, tx| !tx.is_closed());
+        true
+    }
+
+    async fn reconcile_matching_active(
+        &self,
+        emit: &mut impl FnMut(RsServerEvent) -> Result<(), ()>,
+        session_id: &str,
+        lifecycle: &Arc<ActiveSessionLifecycle>,
+    ) -> bool {
+        let matches = self
+            .observed_active
+            .lock()
+            .await
+            .as_ref()
+            .is_some_and(|session| {
+                session.session_id == session_id && Arc::ptr_eq(&session.lifecycle, lifecycle)
+            });
+        if matches {
+            self.reconcile_active(emit).await
+        } else {
+            true
+        }
     }
 
     async fn reconcile_matching_prepare(
@@ -496,6 +610,11 @@ impl RsHttpServer {
         emit: &mut impl FnMut(RsServerEvent) -> Result<(), ()>,
         event: ServerEventV2,
     ) -> bool {
+        // Settlement is authoritative before any replacement B or late
+        // attempt is forwarded, regardless of the order of queue copies.
+        if !self.reconcile_prepare(emit).await || !self.reconcile_active(emit).await {
+            return false;
+        }
         match event {
             ServerEventV2::Register { ip, info } => emit(RsServerEvent::Register {
                 ip: ip.to_string(),
@@ -511,11 +630,6 @@ impl RsHttpServer {
                 decision_tx,
                 lifecycle,
             } => {
-                // The old observation can settle while a new event is
-                // already queued. Deliver its exact terminal before B.
-                if !self.reconcile_prepare(emit).await {
-                    return false;
-                }
                 if decision_tx.is_closed()
                     || lifecycle.outcome() != PrepareOutcome::AwaitingDecision
                 {
@@ -523,7 +637,9 @@ impl RsHttpServer {
                     // Its terminal token must not be claimed on its behalf.
                     return true;
                 }
-                if self.observed_prepare.lock().await.is_some() {
+                if self.observed_prepare.lock().await.is_some()
+                    || self.observed_active.lock().await.is_some()
+                {
                     // Native allows only one pending request. Never replace
                     // an unresolved observation with a different responder.
                     tracing::warn!("Unexpected overlapping pending prepare");
@@ -555,6 +671,20 @@ impl RsHttpServer {
                 file,
                 target_tx,
             } => {
+                let current = self
+                    .observed_active
+                    .lock()
+                    .await
+                    .as_ref()
+                    .is_some_and(|session| {
+                        session.session_id == session_id
+                            && session.lifecycle.outcome() == ActiveSessionOutcome::Receiving
+                    });
+                if !current || target_tx.is_closed() {
+                    // A stale queued target must not allocate app storage
+                    // after its exact active session/attempt has retired.
+                    return true;
+                }
                 {
                     let mut pending = self.pending_uploads.lock().await;
                     pending.retain(|_, tx| !tx.is_closed());
@@ -577,26 +707,18 @@ impl RsHttpServer {
             }
             ServerEventV2::SessionEnd {
                 session_id,
-                reason,
-                pending_lifecycle,
-            } => {
-                if let Some(lifecycle) = pending_lifecycle {
-                    return self
-                        .reconcile_matching_prepare(emit, &session_id, &lifecycle)
-                        .await;
+                authority,
+                ..
+            } => match authority {
+                SessionEndAuthority::Pending(lifecycle) => {
+                    self.reconcile_matching_prepare(emit, &session_id, &lifecycle)
+                        .await
                 }
-                self.clear_pending_decision(&session_id).await;
-                // Drop stale upload responders of this session (their requests already ended).
-                self.pending_uploads
-                    .lock()
-                    .await
-                    .retain(|(sid, _, _), _| sid != &session_id);
-                self.pending_publications
-                    .lock()
-                    .await
-                    .retain(|(sid, _, _), tx| sid != &session_id && !tx.is_closed());
-                emit(RsServerEvent::SessionEnd { session_id, reason }).is_ok()
-            }
+                SessionEndAuthority::Active(lifecycle) => {
+                    self.reconcile_matching_active(emit, &session_id, &lifecycle)
+                        .await
+                }
+            },
             ServerEventV2::PrepareUploadAborted {
                 session_id,
                 lifecycle,

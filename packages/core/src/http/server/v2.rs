@@ -2,7 +2,8 @@ mod events;
 mod receive_session;
 
 pub use events::{
-    PrepareLifecycle, PrepareOutcome, PrepareUploadDecisionV2, ServerEventV2, SessionEndReasonV2,
+    ActiveSessionLifecycle, ActiveSessionOutcome, PrepareLifecycle, PrepareOutcome,
+    PrepareUploadDecisionV2, ServerEventV2, SessionEndAuthority, SessionEndReasonV2,
 };
 pub(crate) use receive_session::ReceiveSessionRuntime;
 use receive_session::{PrepareClaim, PrepareExpiry, ReceiveSessionError, UploadClaim};

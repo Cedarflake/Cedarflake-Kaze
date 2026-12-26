@@ -1,3 +1,4 @@
+use crate::http::server::v2::ActiveSessionLifecycle;
 use crate::http::server::PeerIp;
 use crate::model::transfer::FileDto;
 use sha2::{Digest, Sha256};
@@ -34,6 +35,7 @@ pub(crate) struct PendingSessionV2 {
 
 pub(crate) struct UploadSessionV2 {
     pub(crate) session_id: String,
+    pub(crate) lifecycle: Arc<ActiveSessionLifecycle>,
 
     /// The IP address of the sender. Uploads are only accepted from this address.
     pub(crate) sender_ip: PeerIp,

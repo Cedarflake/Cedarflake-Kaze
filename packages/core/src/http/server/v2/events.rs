@@ -3,7 +3,7 @@ use crate::http::server::common::save::FileUploadTarget;
 use crate::http::server::PeerIp;
 use crate::model::transfer::FileDto;
 use std::collections::{HashMap, HashSet};
-use std::sync::{Arc, Mutex};
+use std::sync::{Arc, Mutex, OnceLock};
 use tokio::sync::{oneshot, watch};
 
 /// Authoritative result of one exact pending prepare, independent of event
@@ -24,6 +24,7 @@ pub enum PrepareOutcome {
 pub struct PrepareLifecycle {
     outcome: watch::Sender<PrepareOutcome>,
     terminal_delivered: Mutex<bool>,
+    active: OnceLock<Arc<ActiveSessionLifecycle>>,
 }
 
 impl PrepareLifecycle {
@@ -32,7 +33,20 @@ impl PrepareLifecycle {
         Arc::new(Self {
             outcome,
             terminal_delivered: Mutex::new(false),
+            active: OnceLock::new(),
         })
+    }
+
+    /// The accepted ordinary upload has a separate terminal authority.
+    /// Begin it under the exact pending slot lock before publishing Accepted.
+    pub(crate) fn begin_active_session(&self) -> Arc<ActiveSessionLifecycle> {
+        self.active.get_or_init(ActiveSessionLifecycle::new).clone()
+    }
+
+    /// Inline acceptance and declined/aborted requests never start a session.
+    /// A presented observer can retain this authority after prepare settles.
+    pub fn active_session(&self) -> Option<Arc<ActiveSessionLifecycle>> {
+        self.active.get().cloned()
     }
 
     pub fn outcome(&self) -> PrepareOutcome {
@@ -89,6 +103,90 @@ impl PrepareLifecycle {
         *delivered = true;
         true
     }
+}
+
+/// The terminal outcome of one exact, accepted ordinary upload session.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ActiveSessionOutcome {
+    Receiving,
+    Ended(SessionEndReasonV2),
+    /// A local cancellation already belongs to the application's UI.
+    RetiredLocally,
+}
+
+/// Held by the exact active slot and the observer that presented its prepare.
+/// Terminal authority survives a full event queue without global retention.
+#[derive(Debug)]
+pub struct ActiveSessionLifecycle {
+    outcome: watch::Sender<ActiveSessionOutcome>,
+    terminal_delivered: Mutex<bool>,
+}
+
+impl ActiveSessionLifecycle {
+    fn new() -> Arc<Self> {
+        let (outcome, _) = watch::channel(ActiveSessionOutcome::Receiving);
+        Arc::new(Self {
+            outcome,
+            terminal_delivered: Mutex::new(false),
+        })
+    }
+
+    pub fn outcome(&self) -> ActiveSessionOutcome {
+        *self.outcome.borrow()
+    }
+
+    pub async fn wait_for_settlement(&self) {
+        let mut outcome = self.outcome.subscribe();
+        let receiving = *outcome.borrow_and_update() == ActiveSessionOutcome::Receiving;
+        if receiving {
+            let _ = outcome.changed().await;
+        }
+    }
+
+    #[cfg(test)]
+    pub(crate) fn subscribe(&self) -> watch::Receiver<ActiveSessionOutcome> {
+        self.outcome.subscribe()
+    }
+
+    /// Only the exact active slot can settle; publish before releasing it.
+    pub(crate) fn settle(&self, reason: Option<SessionEndReasonV2>) {
+        self.outcome.send_if_modified(|current| {
+            if *current != ActiveSessionOutcome::Receiving {
+                return false;
+            }
+            *current = reason.map_or(
+                ActiveSessionOutcome::RetiredLocally,
+                ActiveSessionOutcome::Ended,
+            );
+            true
+        });
+    }
+
+    /// A failed delivery never consumes the one terminal notification.
+    pub fn deliver_terminal_once(&self, emit: impl FnOnce() -> bool) -> bool {
+        if !matches!(self.outcome(), ActiveSessionOutcome::Ended(_)) {
+            return false;
+        }
+        let mut delivered = self
+            .terminal_delivered
+            .lock()
+            .unwrap_or_else(|error| error.into_inner());
+        if *delivered {
+            return true;
+        }
+        if !emit() {
+            return false;
+        }
+        *delivered = true;
+        true
+    }
+}
+
+/// Queue copies carry their exact authority, never an unbound terminal ID.
+#[derive(Debug)]
+pub enum SessionEndAuthority {
+    Pending(Arc<PrepareLifecycle>),
+    Active(Arc<ActiveSessionLifecycle>),
 }
 
 /// Events emitted by the v2 HTTP server that must be handled by the application.
@@ -181,9 +279,8 @@ pub enum ServerEventV2 {
         /// Why the session ended.
         reason: SessionEndReasonV2,
 
-        /// Present only for a pending human decision that expired; active
-        /// upload session endings retain their existing event semantics.
-        pending_lifecycle: Option<Arc<PrepareLifecycle>>,
+        /// The exact native lifecycle retaining this outcome.
+        authority: SessionEndAuthority,
     },
 
     /// A prepare-upload request was aborted before a session was created,

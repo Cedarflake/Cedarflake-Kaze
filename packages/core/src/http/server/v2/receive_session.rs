@@ -1,4 +1,7 @@
-use super::{PrepareLifecycle, PrepareOutcome, ServerEventV2, SessionEndReasonV2};
+use super::{
+    ActiveSessionLifecycle, ActiveSessionOutcome, PrepareLifecycle, PrepareOutcome, ServerEventV2,
+    SessionEndAuthority, SessionEndReasonV2,
+};
 use crate::http::server::common::save::{SaveResult, ValidatedSave};
 use crate::http::server::common::session::{
     CancelledUploadSession, FileStatusV2, PendingSessionV2, SessionFileV2, SessionStateV2,
@@ -11,7 +14,7 @@ use std::collections::{HashMap, HashSet};
 use std::num::NonZeroUsize;
 use std::sync::Arc;
 use std::time::Duration;
-use tokio::sync::{mpsc, Mutex, Notify};
+use tokio::sync::{mpsc, Mutex, Notify, Semaphore};
 use tokio::time::Instant;
 use tokio_util::sync::CancellationToken;
 use uuid::Uuid;
@@ -23,7 +26,9 @@ pub(crate) struct ReceiveSessionRuntime {
     slot: Mutex<Option<SessionStateV2>>,
     cancelled_sessions: Mutex<LruCache<String, CancelledUploadSession>>,
     event_tx: mpsc::Sender<ServerEventV2>,
-    event_delivery_timeout: Duration,
+    // A single bounded compatibility copy retry for raw queue consumers.
+    terminal_copy_retry: Arc<Semaphore>,
+    terminal_copy_timeout: Duration,
     shutdown: CancellationToken,
 }
 
@@ -63,13 +68,14 @@ impl ReceiveSessionRuntime {
     pub(crate) fn new(
         event_tx: mpsc::Sender<ServerEventV2>,
         shutdown: CancellationToken,
-        event_delivery_timeout: Duration,
+        terminal_copy_timeout: Duration,
     ) -> Arc<Self> {
         Arc::new(Self {
             slot: Mutex::new(None),
             cancelled_sessions: Mutex::new(LruCache::new(NonZeroUsize::new(8).unwrap())),
             event_tx,
-            event_delivery_timeout,
+            terminal_copy_retry: Arc::new(Semaphore::new(1)),
+            terminal_copy_timeout,
             shutdown,
         })
     }
@@ -366,6 +372,7 @@ impl PendingSessionGuard {
         *slot = files.map(|files| {
             SessionStateV2::Active(UploadSessionV2 {
                 session_id: pending.session_id.clone(),
+                lifecycle: self.lifecycle.begin_active_session(),
                 sender_ip: pending.sender_ip,
                 files,
                 cancel: pending.cancel.clone(),
@@ -418,7 +425,7 @@ fn emit_pending_terminal(
         PrepareOutcome::Expired => ServerEventV2::SessionEnd {
             session_id: session_id.to_string(),
             reason: SessionEndReasonV2::Expired,
-            pending_lifecycle: Some(lifecycle),
+            authority: SessionEndAuthority::Pending(lifecycle),
         },
         PrepareOutcome::Aborted => ServerEventV2::PrepareUploadAborted {
             session_id: session_id.to_string(),
@@ -449,27 +456,35 @@ const PUBLICATION_TIMEOUT: Duration = Duration::from_secs(10 * 60);
 /// An active body or a granted publication is not subject to this deadline.
 const SESSION_IDLE_TIMEOUT: Duration = Duration::from_secs(120);
 
-/// Emit the terminal event once, without hanging the HTTP handler or an
-/// orphan reaper forever if the app's event consumer has gone away.
-fn emit_session_end(v2: &ReceiveSessionRuntime, session_id: &str, reason: SessionEndReasonV2) {
-    // Do not suspend the handler between freeing the slot and handing the
-    // terminal event to its consumer; dropping the handler then lost events.
-    let event = ServerEventV2::SessionEnd {
-        session_id: session_id.to_string(),
-        reason,
-        pending_lifecycle: None,
-    };
-    if let Err(tokio::sync::mpsc::error::TrySendError::Full(event)) = v2.event_tx.try_send(event) {
-        let event_tx = v2.event_tx.clone();
-        let event_delivery_timeout = v2.event_delivery_timeout;
-        tokio::spawn(async move {
-            if tokio::time::timeout(event_delivery_timeout, event_tx.send(event))
-                .await
-                .is_err()
-            {
-                tracing::warn!("Session end delivery timed out: {reason:?}");
-            }
-        });
+/// The accepted session's own authority survives even a completely full
+/// queue. A queue copy has at most one bounded compatibility retry per generation.
+fn emit_active_terminal(
+    v2: &ReceiveSessionRuntime,
+    session_id: &str,
+    lifecycle: Arc<ActiveSessionLifecycle>,
+) {
+    if let ActiveSessionOutcome::Ended(reason) = lifecycle.outcome() {
+        let event = ServerEventV2::SessionEnd {
+            session_id: session_id.to_string(),
+            reason,
+            authority: SessionEndAuthority::Active(lifecycle),
+        };
+        if let Err(mpsc::error::TrySendError::Full(event)) = v2.event_tx.try_send(event) {
+            let Ok(permit) = v2.terminal_copy_retry.clone().try_acquire_owned() else {
+                return;
+            };
+            let tx = v2.event_tx.clone();
+            let shutdown = v2.shutdown.clone();
+            let timeout = v2.terminal_copy_timeout;
+            tokio::spawn(async move {
+                let _permit = permit;
+                tokio::select! {
+                    biased;
+                    _ = shutdown.cancelled() => {},
+                    _ = tokio::time::timeout(timeout, tx.send(event)) => {},
+                }
+            });
+        }
     }
 }
 
@@ -482,7 +497,7 @@ async fn cancel_active_session(
     sender: Option<PeerIp>,
     notify_app: bool,
 ) -> bool {
-    let notify = {
+    let retired = {
         let mut slot = v2.slot.lock().await;
         let Some(SessionStateV2::Active(session)) = slot.as_mut() else {
             return false;
@@ -511,14 +526,17 @@ async fn cancel_active_session(
                     file.attempt_id = None;
                 }
             }
-            false
+            None
         } else {
+            let lifecycle = session.lifecycle.clone();
+            // The exact cancellation wins before B may acquire this slot.
+            lifecycle.settle(notify_app.then_some(SessionEndReasonV2::Cancelled));
             *slot = None;
-            notify_app
+            Some(lifecycle)
         }
     };
-    if notify {
-        emit_session_end(v2, session_id, SessionEndReasonV2::Cancelled);
+    if let Some(lifecycle) = retired {
+        emit_active_terminal(v2, session_id, lifecycle);
     }
     true
 }
@@ -546,10 +564,12 @@ async fn watch_idle_session(
                         CancelledUploadSession::expired_from_session(session),
                     );
                     session.cancel.cancel();
+                    let lifecycle = session.lifecycle.clone();
+                    lifecycle.settle(Some(SessionEndReasonV2::Expired));
                     *slot = None;
                     drop(slot);
                     tracing::info!("Upload session expired while idle: {session_id}");
-                    emit_session_end(&v2, &session_id, SessionEndReasonV2::Expired);
+                    emit_active_terminal(&v2, &session_id, lifecycle);
                     return;
                 }
             }
@@ -712,7 +732,7 @@ async fn finalize_file(
     attempt_id: &str,
     result: SaveResult,
 ) {
-    let end_reason = {
+    let retired = {
         let mut slot = v2.slot.lock().await;
         let Some(SessionStateV2::Active(session)) = slot.as_mut() else {
             return;
@@ -747,8 +767,12 @@ async fn finalize_file(
             } else {
                 Some(SessionEndReasonV2::Finished)
             };
+            let lifecycle = session.lifecycle.clone();
+            // Only the exact completed file attempt can settle its session.
+            // A grant remains authoritative until its actual result.
+            lifecycle.settle(reason);
             *slot = None;
-            reason
+            Some(lifecycle)
         } else {
             if !session.has_active_attempt() {
                 session.idle_deadline = Some(Instant::now() + SESSION_IDLE_TIMEOUT);
@@ -756,9 +780,12 @@ async fn finalize_file(
             None
         }
     };
-    if let Some(reason) = end_reason {
-        tracing::info!("Upload session ended: {session_id}, {reason:?}");
-        emit_session_end(v2, session_id, reason);
+    if let Some(lifecycle) = retired {
+        tracing::info!(
+            "Upload session ended: {session_id}, {:?}",
+            lifecycle.outcome()
+        );
+        emit_active_terminal(v2, session_id, lifecycle);
     }
 }
 
@@ -784,7 +811,8 @@ mod prepare_identity_tests {
         (
             Arc::new(ReceiveSessionRuntime {
                 event_tx,
-                event_delivery_timeout: Duration::from_secs(10),
+                terminal_copy_retry: Arc::new(Semaphore::new(1)),
+                terminal_copy_timeout: Duration::from_secs(10),
                 shutdown: CancellationToken::new(),
                 slot: Mutex::new(Some(pending(id))),
                 cancelled_sessions: Mutex::new(LruCache::new(NonZeroUsize::new(8).unwrap())),
@@ -948,6 +976,69 @@ mod prepare_identity_tests {
         (v2, events)
     }
 
+    async fn active_authority(v2: &ReceiveSessionRuntime) -> Arc<ActiveSessionLifecycle> {
+        let slot = v2.slot.lock().await;
+        let Some(SessionStateV2::Active(session)) = slot.as_ref() else {
+            panic!("expected active slot")
+        };
+        session.lifecycle.clone()
+    }
+
+    #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+    async fn active_cancellation_cannot_release_slot_before_its_authority_is_published() {
+        let (runtime, mut events) = accept_two().await;
+        let lifecycle = active_authority(&runtime).await;
+        let observed = lifecycle.subscribe();
+        let publication_gate = observed.borrow();
+        assert_eq!(*publication_gate, ActiveSessionOutcome::Receiving);
+        let ip = PeerIp {
+            ip: "127.0.0.1".parse().unwrap(),
+            scope_id: None,
+        };
+        let cancellation = tokio::spawn({
+            let runtime = runtime.clone();
+            async move { runtime.cancel_from_sender(ip, Some("session-a")).await }
+        });
+        let premature = tokio::time::timeout(Duration::from_millis(250), async {
+            loop {
+                match runtime.claim_prepare(ip).await {
+                    Ok(claim) => return claim,
+                    Err(ReceiveSessionError::Conflict) => tokio::task::yield_now().await,
+                    Err(other) => panic!("unexpected active slot result: {other:?}"),
+                }
+            }
+        })
+        .await
+        .ok();
+        let escaped = premature.is_some();
+        drop(publication_gate);
+        assert!(cancellation.await.unwrap());
+        if let Some(mut premature) = premature {
+            premature.guard.decline().await.unwrap();
+        }
+        assert!(
+            !escaped,
+            "B claimed before active A's terminal was published"
+        );
+        assert_eq!(
+            lifecycle.outcome(),
+            ActiveSessionOutcome::Ended(SessionEndReasonV2::Cancelled)
+        );
+        assert!(matches!(
+            events.recv().await.unwrap(),
+            ServerEventV2::SessionEnd { session_id, reason: SessionEndReasonV2::Cancelled, authority: SessionEndAuthority::Active(exact) }
+            if session_id == "session-a" && Arc::ptr_eq(&exact, &lifecycle)
+        ));
+        let mut b = runtime.claim_prepare(ip).await.unwrap();
+        assert_ne!(b.session_id, "session-a");
+        b.guard.decline().await.unwrap();
+        lifecycle.settle(None);
+        assert_eq!(
+            lifecycle.outcome(),
+            ActiveSessionOutcome::Ended(SessionEndReasonV2::Cancelled)
+        );
+    }
+
     async fn start_attempt(
         v2: Arc<ReceiveSessionRuntime>,
         file: &str,
@@ -971,6 +1062,7 @@ mod prepare_identity_tests {
     #[tokio::test]
     async fn expired_first_upload_releases_exact_slot_and_only_known_tokens_observe_cancel() {
         let (v2, mut events) = accept_two().await;
+        let lifecycle = active_authority(&v2).await;
         {
             let mut slot = v2.slot.lock().await;
             let Some(SessionStateV2::Active(session)) = slot.as_mut() else {
@@ -984,7 +1076,11 @@ mod prepare_identity_tests {
             .unwrap()
             .unwrap();
         assert!(
-            matches!(event, ServerEventV2::SessionEnd { session_id, reason: SessionEndReasonV2::Expired, .. } if session_id == "session-a")
+            matches!(event, ServerEventV2::SessionEnd { session_id, reason: SessionEndReasonV2::Expired, authority: SessionEndAuthority::Active(exact) } if session_id == "session-a" && Arc::ptr_eq(&exact, &lifecycle))
+        );
+        assert_eq!(
+            lifecycle.outcome(),
+            ActiveSessionOutcome::Ended(SessionEndReasonV2::Expired)
         );
         assert!(v2.slot.lock().await.is_none());
         let ip = PeerIp {
@@ -1073,6 +1169,7 @@ mod prepare_identity_tests {
     #[tokio::test]
     async fn publication_timeout_releases_slot_even_after_local_cancel_and_does_not_emit_success() {
         let (v2, mut events) = accept_two().await;
+        let lifecycle = active_authority(&v2).await;
         let guard = start_attempt(v2.clone(), "file-1", "attempt").await;
         let (outcome_tx, outcome_rx) = oneshot::channel();
         let (pub_tx, pub_rx) = oneshot::channel();
@@ -1084,6 +1181,7 @@ mod prepare_identity_tests {
         ));
         assert_eq!(outcome_rx.await.unwrap(), Ok(()));
         assert!(cancel_active_session(&v2, "session-a", None, false).await);
+        assert_eq!(lifecycle.outcome(), ActiveSessionOutcome::Receiving);
         {
             let slot = v2.slot.lock().await;
             let Some(SessionStateV2::Active(session)) = slot.as_ref() else {
@@ -1095,6 +1193,7 @@ mod prepare_identity_tests {
         assert_eq!(coordinator.await.unwrap().unwrap(), SaveResult::Failed);
         assert!(pub_tx.send(Ok(())).is_err());
         assert!(v2.slot.lock().await.is_none());
+        assert_eq!(lifecycle.outcome(), ActiveSessionOutcome::RetiredLocally);
         assert!(events.try_recv().is_err());
     }
 
@@ -1114,6 +1213,54 @@ mod prepare_identity_tests {
         };
         assert_eq!(session.files["file-1"].status, FileStatusV2::Finished);
         assert_eq!(session.files["file-2"].status, FileStatusV2::Pending);
+    }
+
+    #[tokio::test]
+    async fn terminal_copy_retry_is_single_and_stops_with_generation() {
+        let (event_tx, mut events) = mpsc::channel(1);
+        let shutdown = CancellationToken::new();
+        let runtime =
+            ReceiveSessionRuntime::new(event_tx.clone(), shutdown.clone(), Duration::from_secs(30));
+        event_tx
+            .try_send(ServerEventV2::ListenerFailed {
+                error: "fixture".into(),
+            })
+            .unwrap();
+        let a = PrepareLifecycle::new().begin_active_session();
+        a.settle(Some(SessionEndReasonV2::Finished));
+        emit_active_terminal(&runtime, "a", a.clone());
+        assert_eq!(runtime.terminal_copy_retry.available_permits(), 0);
+        let b = PrepareLifecycle::new().begin_active_session();
+        b.settle(Some(SessionEndReasonV2::Cancelled));
+        emit_active_terminal(&runtime, "b", b.clone());
+        assert_eq!(runtime.terminal_copy_retry.available_permits(), 0);
+        assert_eq!(Arc::strong_count(&runtime.terminal_copy_retry), 2);
+        shutdown.cancel();
+        let permit = tokio::time::timeout(
+            Duration::from_secs(1),
+            runtime.terminal_copy_retry.clone().acquire_owned(),
+        )
+        .await
+        .unwrap()
+        .unwrap();
+        drop(permit);
+        assert_eq!(runtime.terminal_copy_retry.available_permits(), 1);
+        assert!(matches!(
+            events.try_recv().unwrap(),
+            ServerEventV2::ListenerFailed { .. }
+        ));
+        assert!(matches!(
+            events.try_recv(),
+            Err(mpsc::error::TryRecvError::Empty)
+        ));
+        assert_eq!(
+            a.outcome(),
+            ActiveSessionOutcome::Ended(SessionEndReasonV2::Finished)
+        );
+        assert_eq!(
+            b.outcome(),
+            ActiveSessionOutcome::Ended(SessionEndReasonV2::Cancelled)
+        );
     }
 
     #[tokio::test]

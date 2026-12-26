@@ -218,5 +218,35 @@ void main() {
       }
     }
     expect(actual, expected);
+
+    // Accepted ordinary sessions retain their own exact terminal authority.
+    // The public FRB stream still projects the same session/reason, followed
+    // by a truly independent next request and no local-cancel phantom.
+    final activeA = prepare('active-a');
+    final activeEvent = await next<RsServerEvent_PrepareUpload>();
+    await server.respondPrepareUpload(sessionId: activeEvent.sessionId, acceptedFileIds: ['same']);
+    expect((await activeA).$1, 200);
+    final remoteCancel = await client.postUrl(url('cancel?sessionId=${activeEvent.sessionId}'));
+    final cancelResult = await remoteCancel.close();
+    expect(cancelResult.statusCode, 200);
+    await cancelResult.drain<void>();
+    final canceled = await next<RsServerEvent_SessionEnd>();
+    expect(canceled.sessionId, activeEvent.sessionId);
+    expect(canceled.reason, SessionEndReasonV2.cancelled);
+
+    final activeB = prepare('active-b');
+    expect(await events.moveNext().timeout(const Duration(seconds: 10)), isTrue);
+    final nextActive = events.current as RsServerEvent_PrepareUpload;
+    expect(nextActive.sessionId, isNot(activeEvent.sessionId));
+    await server.respondPrepareUpload(sessionId: nextActive.sessionId, acceptedFileIds: ['same']);
+    expect((await activeB).$1, 200);
+    await server.cancelSession(sessionId: nextActive.sessionId);
+
+    final afterLocal = prepare('after local retirement', kind: 'text/plain', size: 3, preview: 'abc');
+    expect(await events.moveNext().timeout(const Duration(seconds: 10)), isTrue);
+    final independent = events.current as RsServerEvent_PrepareUpload;
+    expect(independent.sessionId, isNot(nextActive.sessionId));
+    await server.respondPrepareUpload(sessionId: independent.sessionId, acceptedFileIds: []);
+    expect((await afterLocal).$1, 204);
   });
 }

@@ -10,7 +10,8 @@ use crate::util::{self, SpeedMeter};
 use localsend::http::client::v2::LsHttpClientV2;
 use localsend::http::server::common::save::FileUploadTarget;
 use localsend::http::server::v2::{
-    PrepareLifecycle, PrepareOutcome, PrepareUploadDecisionV2, ServerEventV2, SessionEndReasonV2,
+    ActiveSessionLifecycle, ActiveSessionOutcome, PrepareLifecycle, PrepareOutcome,
+    PrepareUploadDecisionV2, ServerEventV2, SessionEndReasonV2,
 };
 use localsend::model::discovery::ProtocolType;
 use localsend::model::transfer::{complete_inline_message as message_of, FileDto};
@@ -153,6 +154,14 @@ fn take_receive_for_local_cancel(
     observation: &mut Option<PrepareObservation>,
 ) -> Option<ReceiveSession> {
     let session = active.as_ref()?;
+    if session.ended.is_some()
+        || session
+            .lifecycle
+            .as_ref()
+            .is_some_and(|lifecycle| lifecycle.outcome() != ActiveSessionOutcome::Receiving)
+    {
+        return None;
+    }
     if let Some(observed) = observation
         .as_mut()
         .filter(|request| request.session_id == session.session_id)
@@ -197,24 +206,30 @@ fn reconcile_prepare_terminal(
         } else {
             SessionEndReasonV2::Cancelled
         };
-        effect = Some(
+        if outcome == PrepareOutcome::Aborted {
             if let Some(request) =
                 pending.take_if(|request| request.session_id == observation.session_id)
             {
-                PrepareTerminalEffect::Log {
+                effect = Some(PrepareTerminalEffect::Log {
                     alias: request.alias,
                     outcome,
+                });
+                return true;
+            }
+        }
+        effect = Some(
+            match apply_receive_session_end(pending, active, &observation.session_id, reason) {
+                ReceiveSessionEndEffect::PendingExpired(alias) => {
+                    PrepareTerminalEffect::Log { alias, outcome }
                 }
-            } else if let ReceiveSessionEndEffect::ActiveEnded =
-                apply_receive_session_end(pending, active, &observation.session_id, reason)
-            {
-                PrepareTerminalEffect::ActiveEnded
-            } else {
-                // A stale UI reply may already have taken its pending value.
-                // Its exact shown observation still receives the terminal.
-                PrepareTerminalEffect::Log {
-                    alias: observation.alias.clone(),
-                    outcome,
+                ReceiveSessionEndEffect::ActiveEnded => PrepareTerminalEffect::ActiveEnded,
+                ReceiveSessionEndEffect::Ignored => {
+                    // A stale UI reply may already have taken its pending value.
+                    // Its exact shown observation still receives the terminal.
+                    PrepareTerminalEffect::Log {
+                        alias: observation.alias.clone(),
+                        outcome,
+                    }
                 }
             },
         );
@@ -232,6 +247,7 @@ struct ReceiveFileAttempt {
 /// An accepted upload session that is being received.
 pub(super) struct ReceiveSession {
     pub(super) session_id: String,
+    lifecycle: Option<Arc<ActiveSessionLifecycle>>,
     pub(super) alias: String,
     pub(super) sender: SenderTarget,
     pub(super) files: HashMap<String, FileDto>,
@@ -258,6 +274,7 @@ impl ReceiveSession {
         let total_bytes = files.values().map(|file| file.size).sum();
         Self {
             session_id,
+            lifecycle: None,
             alias,
             sender,
             files,
@@ -270,6 +287,33 @@ impl ReceiveSession {
             speed: SpeedMeter::new(),
             ended: None,
         }
+    }
+
+    fn observe_accepted(&mut self, observation: &PrepareObservation) {
+        if self.session_id == observation.session_id
+            && observation.lifecycle.outcome() == PrepareOutcome::Accepted
+            && self.lifecycle.is_none()
+        {
+            self.lifecycle = observation.lifecycle.active_session();
+        }
+    }
+
+    /// Observe only the exact ordinary session's native terminal authority.
+    /// The queue copy is optional and must not apply a second terminal.
+    fn reconcile_terminal(&mut self) -> bool {
+        let Some(lifecycle) = self.lifecycle.clone() else {
+            return false;
+        };
+        let ActiveSessionOutcome::Ended(reason) = lifecycle.outcome() else {
+            return false;
+        };
+        let mut applied = false;
+        lifecycle.deliver_terminal_once(|| {
+            self.ended = Some(reason);
+            applied = true;
+            true
+        });
+        applied
     }
 
     /// A token can create another native attempt after checksum failure.
@@ -411,7 +455,20 @@ async fn receive_into(
 }
 
 impl App {
+    fn reconcile_active_observation(&mut self) {
+        if self
+            .receive
+            .as_mut()
+            .is_some_and(ReceiveSession::reconcile_terminal)
+        {
+            self.finish_receive_if_done();
+        }
+    }
+
     pub(super) fn reconcile_prepare_observation(&mut self) {
+        // Reconcile A before any queued B becomes visible, including ticks
+        // when the native terminal event could not enter a full queue.
+        self.reconcile_active_observation();
         let Some(outcome) = self
             .observed_prepare
             .as_ref()
@@ -424,6 +481,9 @@ impl App {
         }
         let observation = self.observed_prepare.take().unwrap();
         if matches!(outcome, PrepareOutcome::Accepted | PrepareOutcome::Declined) {
+            if let Some(session) = self.receive.as_mut() {
+                session.observe_accepted(&observation);
+            }
             match confirm_decision_intent(outcome, observation.intent) {
                 Some(DecisionIntent::Decline) => self.ui.log(
                     Category::Receive,
@@ -468,6 +528,7 @@ impl App {
                 }
                 None => {}
             }
+            self.reconcile_active_observation();
             return;
         }
 
@@ -627,34 +688,11 @@ impl App {
                 file,
                 target_tx,
             } => self.handle_file_upload(session_id, file_id, attempt_id, file, target_tx),
-            ServerEventV2::SessionEnd {
-                session_id,
-                reason,
-                pending_lifecycle,
-            } => {
-                // A pending outcome was already reconciled from the exact
-                // observer above. A never-presented or repeated queue copy
-                // must not create a phantom terminal or clear another prompt.
-                if pending_lifecycle.is_some() {
-                    return;
-                }
-                match apply_receive_session_end(
-                    &mut self.pending,
-                    &mut self.receive,
-                    &session_id,
-                    reason,
-                ) {
-                    ReceiveSessionEndEffect::PendingExpired(alias) => self.ui.log(
-                        Category::Receive,
-                        &format!("{alias}: Receive request expired while waiting for a decision"),
-                    ),
-                    ReceiveSessionEndEffect::ActiveEnded => {
-                        // Per-file results race with this event. Print the
-                        // summary once the last in-flight result arrives.
-                        self.finish_receive_if_done();
-                    }
-                    ReceiveSessionEndEffect::Ignored => {}
-                }
+            ServerEventV2::SessionEnd { .. } => {
+                // Both pending and active terminal queue copies are optional.
+                // Reconcile the exact observed lifecycle, not a stale event
+                // ID; settlement might race the first read above.
+                self.reconcile_prepare_observation();
             }
             ServerEventV2::PrepareUploadAborted { .. } => {
                 // The same exact authoritative pending outcome was observed
@@ -686,14 +724,19 @@ impl App {
         file: FileDto,
         target_tx: oneshot::Sender<FileUploadTarget>,
     ) {
-        let Some(session) = self
-            .receive
-            .as_mut()
-            .filter(|session| session.session_id == session_id)
-        else {
-            // Unknown session: dropping the responder fails the request.
+        let Some(session) = self.receive.as_mut().filter(|session| {
+            session.session_id == session_id
+                && session
+                    .lifecycle
+                    .as_ref()
+                    .is_some_and(|lifecycle| lifecycle.outcome() == ActiveSessionOutcome::Receiving)
+        }) else {
+            // Unknown or ended session: never allocate a file target.
             return;
         };
+        if target_tx.is_closed() {
+            return;
+        }
 
         let progress = Arc::new(AtomicU64::new(0));
         if !session.begin_file_attempt(&file_id, &attempt_id, progress.clone()) {
@@ -931,6 +974,7 @@ mod tests {
         fingerprint: String,
         server: localsend::http::server::ServerHandle,
         events: mpsc::Receiver<super::ServerEventV2>,
+        event_tx: mpsc::Sender<super::ServerEventV2>,
         _stop: oneshot::Sender<()>,
     }
 
@@ -972,8 +1016,9 @@ mod tests {
                 Some(ServerConfigV2 {
                     pin: None,
                     verify_checksums: true,
-                    event_tx,
+                    event_tx: event_tx.clone(),
                     receive_timeouts: ReceivePhaseTimeouts {
+                        event_delivery: Duration::from_millis(100),
                         prepare_decision: decision_timeout,
                         ..Default::default()
                     },
@@ -988,6 +1033,7 @@ mod tests {
                 fingerprint: sender.fingerprint,
                 server,
                 events,
+                event_tx,
                 _stop: stop,
             }
         }
@@ -1405,6 +1451,95 @@ mod tests {
             Some(SessionEndReasonV2::Cancelled)
         ));
         assert!(pending.is_none());
+    }
+
+    #[tokio::test(flavor = "current_thread")]
+    async fn active_cli_terminal_survives_full_queue_and_cannot_change_replacement_receive() {
+        let mut fixture = ActualPrepareFixture::start(Duration::from_secs(2)).await;
+        let (pending, lifecycle, request) = fixture.prepare("accepted A").await;
+        let answer = super::submit_pending_answer(pending, super::Answer::Accept).unwrap();
+        let observed = super::PrepareObservation {
+            session_id: answer.session_id.clone(),
+            alias: answer.alias.clone(),
+            lifecycle,
+            presented: true,
+            local_cancel_reported: false,
+            intent: Some(answer.intent),
+        };
+        let mut a =
+            ReceiveSession::new(answer.session_id, answer.alias, answer.sender, answer.files);
+        let response = tokio::time::timeout(Duration::from_secs(2), request)
+            .await
+            .unwrap()
+            .unwrap()
+            .unwrap();
+        assert_eq!(response.status_code, 200);
+        a.observe_accepted(&observed);
+        assert_eq!(
+            a.lifecycle.as_ref().unwrap().outcome(),
+            super::ActiveSessionOutcome::Receiving
+        );
+
+        for _ in 0..8 {
+            fixture
+                .event_tx
+                .try_send(super::ServerEventV2::ListenerFailed {
+                    error: "occupying queue".into(),
+                })
+                .unwrap();
+        }
+        fixture
+            .client
+            .cancel(
+                ProtocolType::Https,
+                "127.0.0.1",
+                fixture.server.port(),
+                &a.session_id,
+            )
+            .await
+            .unwrap();
+        tokio::time::sleep(Duration::from_millis(200)).await;
+        for _ in 0..8 {
+            assert!(matches!(
+                fixture.events.try_recv().unwrap(),
+                super::ServerEventV2::ListenerFailed { .. }
+            ));
+        }
+        assert!(matches!(
+            fixture.events.try_recv(),
+            Err(mpsc::error::TryRecvError::Empty)
+        ));
+        assert!(a.reconcile_terminal());
+        assert!(matches!(a.ended, Some(SessionEndReasonV2::Cancelled)));
+        assert!(!a.reconcile_terminal());
+
+        let (pending, b_lifecycle, request) = fixture.prepare("replacement B").await;
+        let answer = super::submit_pending_answer(pending, super::Answer::Accept).unwrap();
+        let b_observed = super::PrepareObservation {
+            session_id: answer.session_id.clone(),
+            alias: answer.alias.clone(),
+            lifecycle: b_lifecycle,
+            presented: true,
+            local_cancel_reported: false,
+            intent: Some(answer.intent),
+        };
+        let mut b =
+            ReceiveSession::new(answer.session_id, answer.alias, answer.sender, answer.files);
+        assert_eq!(request.await.unwrap().unwrap().status_code, 200);
+        b.observe_accepted(&observed);
+        assert!(b.lifecycle.is_none(), "A authority cannot be attached to B");
+        b.observe_accepted(&b_observed);
+        assert!(!b.reconcile_terminal());
+        assert!(b.ended.is_none());
+        assert!(fixture.server.cancel_v2_session(&b.session_id).await);
+        assert_eq!(
+            b.lifecycle.as_ref().unwrap().outcome(),
+            super::ActiveSessionOutcome::RetiredLocally
+        );
+        assert!(
+            !b.reconcile_terminal(),
+            "local cancellation must not synthesize a remote/finished terminal"
+        );
     }
 
     fn pending_for_pair(
