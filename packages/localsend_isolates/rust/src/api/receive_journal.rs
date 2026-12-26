@@ -340,7 +340,7 @@ fn new_epoch(root: &Path) -> Result<Epoch> {
         .try_lock()
         .map_err(|e| anyhow::anyhow!("Could not lock process journal lease: {e}"))?;
     // A manifest appears only AFTER the real OS lock has been acquired.
-    create_record(&dir.join("epoch"), &seal(&key, epoch_payload(id)))?;
+    platform::write_manifest(&dir, &lease, id, &key)?;
     Ok(Epoch {
         id,
         dir,
@@ -615,6 +615,10 @@ fn recover_record(
 /// same-process isolate or engine restart must not recover its old writes.
 /// Run from a native background worker, before accepting any new transfers.
 pub fn journal_recover(root: String) -> Result<JournalRecovery> {
+    recover_epochs(root, MAX_SCAN)
+}
+
+fn recover_epochs(root: String, mut budget: usize) -> Result<JournalRecovery> {
     let mut out = JournalRecovery::default();
     if !platform::SUPPORTED {
         out.unsupported = true;
@@ -622,7 +626,6 @@ pub fn journal_recover(root: String) -> Result<JournalRecovery> {
     }
     let root = journal_root(&root)?;
     let key = read_key(&root)?;
-    let mut budget = MAX_SCAN;
     for entry in fs::read_dir(&root)? {
         if budget == 0 {
             out.scan_limit = true;
@@ -652,23 +655,30 @@ pub fn journal_recover(root: String) -> Result<JournalRecovery> {
                 out.skipped_live += 1;
                 return Ok(());
             }
-            ensure!(
-                unseal(&key, &required(&dir.join("epoch"), 128)?)? == epoch_payload(epoch),
-                "Invalid epoch"
-            );
+            let sealed = required(&dir.join("epoch"), 192)?;
+            let payload = unseal(&key, &sealed)?;
+            // Old manifests authenticate the UUID but do not authorize
+            // removal of the directory or its lease.
+            let legacy = payload == epoch_payload(epoch);
             let lease = platform::open_old_lease(&dir.join("lease"))?;
             if lease.try_lock().is_err() {
                 out.skipped_live += 1;
                 return Ok(());
             }
+            if !legacy {
+                platform::verify_manifest(&dir, &lease, epoch, payload)?;
+            }
             let mut count = 0;
+            let mut complete = true;
             for entry in fs::read_dir(&dir)? {
                 if budget == 0 || count >= MAX_RECORDS {
                     out.scan_limit = true;
+                    complete = false;
                     break;
                 }
                 budget -= 1;
                 let Ok(entry) = entry else {
+                    complete = false;
                     out.invalid += 1;
                     continue;
                 };
@@ -681,10 +691,13 @@ pub fn journal_recover(root: String) -> Result<JournalRecovery> {
                 };
                 count += 1;
                 if recover_record(&root, &dir, &key, epoch, id, &mut out).is_err() {
+                    complete = false;
                     out.invalid += 1;
                 }
             }
-            drop(lease);
+            if !legacy && complete {
+                platform::retire_empty_epoch(&dir, lease, epoch, &sealed, &key)?;
+            }
             Ok(())
         })();
         if attempt.is_err() {
@@ -728,6 +741,21 @@ mod platform {
         bail!("Unsupported")
     }
     pub(super) fn open_old_lease(_: &Path) -> Result<File> {
+        bail!("Unsupported")
+    }
+    pub(super) fn write_manifest(_: &Path, _: &File, _: Uuid, _: &[u8; 32]) -> Result<()> {
+        bail!("Unsupported")
+    }
+    pub(super) fn verify_manifest(_: &Path, _: &File, _: Uuid, _: &[u8]) -> Result<()> {
+        bail!("Unsupported")
+    }
+    pub(super) fn retire_empty_epoch(
+        _: &Path,
+        _: File,
+        _: Uuid,
+        _: &[u8],
+        _: &[u8; 32],
+    ) -> Result<()> {
         bail!("Unsupported")
     }
     pub(super) fn create_stage(
@@ -1003,6 +1031,101 @@ mod platform {
         identity(&f, false)?;
         ensure!(final_path(&f)? == path, "Lease moved");
         Ok(f)
+    }
+    fn manifest_payload(
+        epoch: Uuid,
+        directory: &Identity,
+        lease: &File,
+        manifest: &File,
+    ) -> Result<Vec<u8>> {
+        let (lease, len) = identity(lease, false)?;
+        ensure!(len == 0, "Unexpected lease contents");
+        let mut payload = b"KAZERJ02/epoch/".to_vec();
+        payload.extend_from_slice(epoch.as_bytes());
+        put_id(&mut payload, directory);
+        put_id(&mut payload, &lease);
+        put_id(&mut payload, &identity(manifest, false)?.0);
+        Ok(payload)
+    }
+    pub(super) fn write_manifest(
+        dir: &Path,
+        lease: &File,
+        epoch: Uuid,
+        key: &[u8; 32],
+    ) -> Result<()> {
+        let (_directory, id) = exact_directory(dir, false)?;
+        let path = dir.join("epoch");
+        let mut manifest = OpenOptions::new()
+            .read(true)
+            .write(true)
+            .create_new(true)
+            .share_mode(0)
+            .custom_flags(OPEN_REPARSE)
+            .open(&path)?;
+        ensure!(final_path(&manifest)? == path, "Manifest moved");
+        let bytes = seal(key, manifest_payload(epoch, &id, lease, &manifest)?);
+        manifest.write_all(&bytes)?;
+        manifest.sync_all()?;
+        Ok(())
+    }
+    pub(super) fn verify_manifest(
+        dir: &Path,
+        lease: &File,
+        epoch: Uuid,
+        payload: &[u8],
+    ) -> Result<()> {
+        let (_directory, id) = exact_directory(dir, false)?;
+        let manifest = open_metadata(&dir.join("epoch"))?;
+        ensure!(
+            payload == manifest_payload(epoch, &id, lease, &manifest)?,
+            "Epoch identity changed"
+        );
+        Ok(())
+    }
+    pub(super) fn retire_empty_epoch(
+        dir: &Path,
+        lease: File,
+        epoch: Uuid,
+        sealed: &[u8],
+        key: &[u8; 32],
+    ) -> Result<()> {
+        // A retained record, stray marker or unfamiliar entry keeps the
+        // complete epoch. Limit the second listing to its two known children.
+        let (directory, id) = exact_directory(dir, true)?;
+        let mut entries = fs::read_dir(dir)?;
+        let (Some(a), Some(b), None) = (entries.next(), entries.next(), entries.next()) else {
+            return Ok(());
+        };
+        let names = [a?.file_name(), b?.file_name()];
+        if !names.contains(&OsString::from("epoch")) || !names.contains(&OsString::from("lease")) {
+            return Ok(());
+        }
+        drop(entries);
+        // The first lock is shareable with a live writer for the liveness
+        // check. Reacquire exclusively and authenticate all three deletion
+        // handles together before retiring any metadata.
+        drop(lease);
+        let lease_path = dir.join("lease");
+        let manifest_path = dir.join("epoch");
+        let lease = open(&lease_path, READ | WRITE | DELETE, 0)?;
+        lease
+            .try_lock()
+            .map_err(|_| anyhow::anyhow!("Epoch busy"))?;
+        let mut manifest = open(&manifest_path, READ | DELETE, 0)?;
+        ensure!(
+            final_path(&lease)? == lease_path
+                && final_path(&manifest)? == manifest_path
+                && seal(key, manifest_payload(epoch, &id, &lease, &manifest)?) == sealed,
+            "Epoch identity changed"
+        );
+        let mut bytes = Vec::new();
+        (&mut manifest).take(193).read_to_end(&mut bytes)?;
+        ensure!(bytes == sealed, "Epoch manifest changed");
+        delete_exact(&manifest)?;
+        delete_exact(&lease)?;
+        drop(manifest);
+        drop(lease);
+        delete_exact(&directory)
     }
     fn delete_exact(f: &File) -> Result<()> {
         let d = Disposition { delete_file: 1 };
@@ -1440,6 +1563,54 @@ mod tests {
                 .map(|e| e.path().join(name))
                 .find(|p| p.is_file())
                 .unwrap()
+        }
+        #[test]
+        fn bounded_recovery_reclaims_only_authenticated_idle_epochs() -> Result<()> {
+            let base = fs::canonicalize(std::env::temp_dir())?
+                .join(format!("kaze-journal-empty-{}", Uuid::new_v4()));
+            fs::create_dir(&base)?;
+            let root = journal_root(&path_str(&base.join(ROOT_NAME)))?;
+            let location = path_str(&root);
+            let empty = (0..6)
+                .map(|_| new_epoch(&root).map(|e| e.dir))
+                .collect::<Result<Vec<_>>>()?;
+            // One root item, its two files and possibly the key fit per pass.
+            assert!(recover_epochs(location.clone(), 4)?.scan_limit);
+            for _ in 1..empty.len() {
+                recover_epochs(location.clone(), 4)?;
+            }
+            assert!(empty.iter().all(|dir| !dir.exists()));
+
+            let live = new_epoch(&root)?;
+            let busy = live.dir.clone();
+            let unknown = new_epoch(&root)?.dir;
+            fs::write(unknown.join("extra"), b"keep")?;
+            let replaced = new_epoch(&root)?.dir;
+            fs::rename(replaced.join("lease"), base.join("original"))?;
+            fs::write(replaced.join("lease"), [])?;
+            let old = new_epoch(&root)?;
+            let legacy = old.dir.clone();
+            fs::write(legacy.join("epoch"), seal(&old.key, epoch_payload(old.id)))?;
+            drop(old);
+            let report = journal_recover(location.clone())?;
+            assert_eq!(report.skipped_live, 1);
+            assert_eq!(report.invalid, 1);
+            assert!(busy.join("lease").exists());
+            drop(live);
+            journal_recover(location)?;
+            assert!(!busy.exists());
+            assert_eq!(fs::read(unknown.join("extra"))?, b"keep");
+            fs::remove_file(unknown.join("extra"))?;
+            for dir in [legacy, unknown, replaced] {
+                fs::remove_file(dir.join("epoch"))?;
+                fs::remove_file(dir.join("lease"))?;
+                fs::remove_dir(dir)?;
+            }
+            fs::remove_file(base.join("original"))?;
+            fs::remove_file(root.join("key-v1"))?;
+            fs::remove_dir(root)?;
+            fs::remove_dir(base)?;
+            Ok(())
         }
         #[test]
         fn actual_dead_epoch_recovery_preserves_ambiguous_and_unknown() {

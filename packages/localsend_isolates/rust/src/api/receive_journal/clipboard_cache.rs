@@ -11,6 +11,7 @@ use std::{
     fs,
     io::{ErrorKind, Read},
     path::{Path, PathBuf},
+    sync::OnceLock,
     time::{Duration, SystemTime, UNIX_EPOCH},
 };
 use uuid::Uuid;
@@ -28,6 +29,49 @@ const MAGIC: &[u8; 8] = b"KAZECB01";
 const COMMITTED: &[u8; 8] = b"KAZECB02";
 const PENDING: &[u8; 8] = b"KAZECP01";
 const MAX_RECEIPT: u64 = 2048;
+const RESERVATION_LEASE: &str = "reservations-v2.lock";
+
+// A process holds a single shared lock regardless of how many batches it
+// receives. A concurrent startup may reap empty reservations only when no
+// process has a publisher. Existing file receipts expire independently.
+struct Publisher {
+    inbox: PathBuf,
+    identity: Identity,
+    _lease: fs::File,
+}
+
+fn publisher_identity<'a>(
+    inbox: &Path,
+    publisher: &'a OnceLock<Publisher>,
+) -> Result<&'a Identity> {
+    if let Some(owner) = publisher.get() {
+        ensure!(owner.inbox == inbox, "Clipboard storage changed");
+        return Ok(&owner.identity);
+    }
+    let path = inbox.join(RESERVATION_LEASE);
+    match fs::OpenOptions::new()
+        .create_new(true)
+        .write(true)
+        .open(&path)
+    {
+        Ok(_) => {}
+        Err(e) if e.kind() == ErrorKind::AlreadyExists => {}
+        Err(e) => return Err(e.into()),
+    }
+    let (lease, identity, len, _) = object(&path, false, false)?;
+    ensure!(len == 0, "Unexpected reservation lease");
+    #[cfg(windows)]
+    lease.try_lock_shared()?;
+    #[cfg(unix)]
+    unix::try_lock(&lease, libc::LOCK_SH)?;
+    let owner = publisher.get_or_init(|| Publisher {
+        inbox: inbox.to_owned(),
+        identity,
+        _lease: lease,
+    });
+    ensure!(owner.inbox == inbox, "Clipboard storage changed");
+    Ok(&owner.identity)
+}
 
 fn directory(parent: &Path, name: &str, create: bool) -> Result<PathBuf> {
     let path = parent.join(name);
@@ -71,24 +115,62 @@ fn display(path: &Path) -> Result<String> {
 
 /// One fresh directory per locally generated receive batch.
 pub fn clipboard_reserve(root: String, batch_id: String) -> Result<String> {
-    let id = batch(&batch_id)?;
-    let root = cache(&root, true)?;
+    static PUBLISHER: OnceLock<Publisher> = OnceLock::new();
+    reserve(&root, &batch_id, &PUBLISHER)
+}
+
+fn reserve(root: &str, batch_id: &str, publisher: &OnceLock<Publisher>) -> Result<String> {
+    let id = batch(batch_id)?;
+    let root = cache(root, true)?;
     let key = read_key(&root)?;
-    let dir = directory(&root, "inbox", true)?.join(batch_id);
+    let inbox = directory(&root, "inbox", true)?;
+    // Losing the optional lease must not prevent publication or 24-hour
+    // expiry. Such a reservation retains the original, non-reapable format.
+    let owner = publisher_identity(&inbox, publisher).ok();
+    let dir = inbox.join(batch_id);
     fs::create_dir(&dir)?;
     let (_handle, parent, _, _) = object(&dir, true, false)?;
     create_record(
         &dir.with_extension("batch"),
-        &reservation(&key, id, &parent),
+        &reservation(&key, id, &parent, owner),
     )?;
     display(&dir)
 }
 
-fn reservation(key: &[u8; 32], id: Uuid, parent: &Identity) -> Vec<u8> {
-    let mut bytes = b"KAZECR01".to_vec();
+fn reservation(key: &[u8; 32], id: Uuid, parent: &Identity, owner: Option<&Identity>) -> Vec<u8> {
+    let mut bytes = if owner.is_some() {
+        b"KAZECR02"
+    } else {
+        b"KAZECR01"
+    }
+    .to_vec();
     bytes.extend_from_slice(id.as_bytes());
     put_id(&mut bytes, parent);
+    if let Some(owner) = owner {
+        put_id(&mut bytes, owner);
+    }
     seal(key, bytes)
+}
+
+fn verify_reservation(
+    key: &[u8; 32],
+    bytes: &[u8],
+    id: Uuid,
+    parent: &Identity,
+) -> Result<Option<Identity>> {
+    let mut reader = Reader(unseal(key, bytes)?);
+    let version = reader.take(8)?;
+    ensure!(
+        reader.take(16)? == id.as_bytes() && &reader.identity()? == parent,
+        "Unreserved clipboard directory"
+    );
+    let owner = match version {
+        b"KAZECR01" => None,
+        b"KAZECR02" => Some(reader.identity()?),
+        _ => anyhow::bail!("Unknown reservation"),
+    };
+    ensure!(reader.0.is_empty(), "Invalid reservation");
+    Ok(owner)
 }
 
 fn read_marker(path: &Path, delete: bool) -> Result<(fs::File, Vec<u8>)> {
@@ -153,10 +235,7 @@ pub fn clipboard_stage_proof(path: String) -> Result<Vec<u8>> {
     let (_parent, parent, _, _) = object(dir, true, false)?;
     let (_, reserved) = read_marker(&dir.with_extension("batch"), false)?;
     let key = read_key(&root)?;
-    ensure!(
-        reserved == reservation(&key, batch, &parent),
-        "Unreserved clipboard directory"
-    );
+    verify_reservation(&key, &reserved, batch, &parent)?;
     let (handle, file, size, _) = object(&stage.join(name), false, false)?;
     let stamp = modified(&handle)?;
     let digest = contents(&handle, size)?;
@@ -367,8 +446,50 @@ fn read_receipt(
     })
 }
 
-/// Read only the local receipt index on startup. Timers target specific
-/// entries thereafter, without enumerating the cache or user folders.
+// An interrupted request may end before its first file has a deadline.
+// Only inspect signed, direct reservation entries in the private inbox.
+fn reap_empty_reservations(inbox: &Path, key: &[u8; 32]) -> Result<()> {
+    let (lease, identity, len, _) = object(&inbox.join(RESERVATION_LEASE), false, false)?;
+    ensure!(len == 0, "Unexpected reservation lease");
+    #[cfg(windows)]
+    lease.try_lock()?;
+    #[cfg(unix)]
+    unix::try_lock(&lease, libc::LOCK_EX)?;
+    for entry in fs::read_dir(inbox)?.take(MAX_SCAN).flatten() {
+        let name = entry.file_name();
+        let Some(stem) = name.to_str().and_then(|s| s.strip_suffix(".batch")) else {
+            continue;
+        };
+        let Ok(id) = batch(stem) else { continue };
+        let marker = entry.path();
+        let dir = inbox.join(stem);
+        // A concurrent legacy publisher has no shared lock. Do not even
+        // request delete access to its directory or its reservation.
+        if !read_marker(&marker, false).is_ok_and(|(_, bytes)| bytes.starts_with(b"KAZECR02")) {
+            continue;
+        }
+        let Ok((directory, parent, _, _)) = object(&dir, true, true) else {
+            continue;
+        };
+        let Ok((handle, bytes)) = read_marker(&marker, true) else {
+            continue;
+        };
+        if verify_reservation(key, &bytes, id, &parent)
+            .is_ok_and(|owner| owner.as_ref() == Some(&identity))
+            && fs::read_dir(&dir).is_ok_and(|mut children| children.next().is_none())
+            && remove(&directory, &dir, true).is_ok()
+        {
+            drop(directory);
+            if fs::symlink_metadata(&dir).is_err_and(|e| e.kind() == ErrorKind::NotFound) {
+                let _ = remove(&handle, &marker, false);
+            }
+        }
+    }
+    Ok(())
+}
+
+/// Read the local receipt and reservation indexes on startup. Timers
+/// thereafter target specific receipts without enumerating user folders.
 pub fn clipboard_deadlines(root: String) -> Result<Vec<ClipboardDeadline>> {
     let root = match cache(&root, false) {
         Ok(root) => root,
@@ -377,6 +498,8 @@ pub fn clipboard_deadlines(root: String) -> Result<Vec<ClipboardDeadline>> {
     };
     let key = read_key(&root)?;
     let inbox = directory(&root, "inbox", false)?;
+    // A busy or unavailable process lease does not affect ordinary receipts.
+    let _ = reap_empty_reservations(&inbox, &key);
     let mut deadlines = Vec::new();
     let mut committed = HashMap::new();
     let mut pending = Vec::new();
@@ -551,7 +674,7 @@ fn retire(
         if remove(&directory, dir, true).is_ok() {
             let reserved = dir.with_extension("batch");
             if let Ok((marker, bytes)) = read_marker(&reserved, true)
-                && bytes == reservation(key, batch(leaf(dir)?)?, &owned.parent)
+                && verify_reservation(key, &bytes, batch(leaf(dir)?)?, &owned.parent).is_ok()
             {
                 let _ = remove(&marker, &reserved, false);
             }
@@ -719,7 +842,7 @@ mod tests {
         fs::create_dir(&parent)?;
         let root = display(&parent.join(ROOT))?;
         let batch = Uuid::new_v4().to_string();
-        let dir = PathBuf::from(clipboard_reserve(root.clone(), batch.clone())?);
+        let dir = PathBuf::from(reserve(&root, &batch, &OnceLock::new())?);
         let stage = dir.join(format!("{STAGE_PREFIX}{}", Uuid::new_v4()));
         fs::create_dir(&stage)?;
         Ok((parent, root, batch, dir, stage))
@@ -733,6 +856,58 @@ mod tests {
             "Fixture moved"
         );
         fs::remove_dir_all(parent)?;
+        Ok(())
+    }
+
+    #[test]
+    fn startup_reaps_only_empty_reservations_after_all_publishers_exit() -> Result<()> {
+        let parent = fs::canonicalize(std::env::temp_dir())?.join(Uuid::new_v4().to_string());
+        fs::create_dir(&parent)?;
+        let root = parent.join(ROOT);
+        let path = display(&root)?;
+        let inbox = root.join("inbox");
+        let one = OnceLock::new();
+        let two = OnceLock::new();
+        let request = |owner| reserve(&path, &Uuid::new_v4().to_string(), owner).map(PathBuf::from);
+        let empty = request(&one)?;
+        let occupied = request(&one)?;
+        let replaced = request(&two)?;
+        let damaged = request(&two)?;
+        let legacy = request(&two)?;
+        assert_eq!(one.get().unwrap().identity, two.get().unwrap().identity);
+        fs::write(occupied.join("extra"), b"keep")?;
+        fs::rename(&replaced, parent.join("original"))?;
+        fs::create_dir(&replaced)?;
+        fs::write(damaged.with_extension("batch"), b"damaged")?;
+        let id = batch(leaf(&legacy)?)?;
+        let (_, directory_id, _, _) = object(&physical_directory(&legacy)?, true, false)?;
+        fs::write(
+            legacy.with_extension("batch"),
+            reservation(&read_key(&root)?, id, &directory_id, None),
+        )?;
+
+        let scan = || clipboard_deadlines(path.clone());
+        assert!(scan()?.is_empty());
+        assert!(empty.is_dir());
+        drop(one);
+        assert!(scan()?.is_empty());
+        assert!(empty.with_extension("batch").exists());
+        drop(two);
+        assert!(scan()?.is_empty());
+        assert!(!empty.exists());
+        assert!(!empty.with_extension("batch").exists());
+        assert_eq!(fs::read(occupied.join("extra"))?, b"keep");
+        fs::remove_file(occupied.join("extra"))?;
+        for dir in [occupied, replaced, damaged, legacy] {
+            fs::remove_file(dir.with_extension("batch"))?;
+            fs::remove_dir(dir)?;
+        }
+        fs::remove_dir(parent.join("original"))?;
+        fs::remove_file(inbox.join(RESERVATION_LEASE))?;
+        fs::remove_dir(inbox)?;
+        fs::remove_file(root.join("key-v1"))?;
+        fs::remove_dir(root)?;
+        fs::remove_dir(parent)?;
         Ok(())
     }
 
