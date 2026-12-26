@@ -19,6 +19,21 @@ import '../../mocks.mocks.dart';
 class _Host extends Fake implements ClipboardHost {
   final first = Completer<void>();
   final calls = <String>[];
+  final checked = Completer<void>();
+  int releases = 0;
+
+  @override
+  Future<void Function()> holdFiles(Map<String, String> receipts) async {
+    await checked.future;
+    return () => releases++;
+  }
+
+  @override
+  Future<void> writeFiles(List<String> paths) async {
+    calls.addAll(paths);
+    throw StateError('system clipboard busy');
+  }
+
   @override
   bool get supportsFiles => true;
   @override
@@ -106,6 +121,24 @@ void main() {
     expect(host.calls, ['A', 'D']);
     sync.dispose();
     expect(await sync.text('one', 'E'), ClipboardDelivery.skipped);
+  });
+
+  test('file validation releases handles on revocation and platform failure', () async {
+    final host = _Host();
+    final peers = {'one'};
+    final sync = ClipboardSync(host: host, enabled: peers.contains);
+    addTearDown(sync.dispose);
+    const receipts = {'id': '/cache/file'};
+    final pending = sync.files('one', receipts);
+    peers.clear();
+    host.checked.complete();
+    expect(await pending, ClipboardDelivery.skipped);
+    expect(host.calls, isEmpty);
+    expect(host.releases, 1);
+    peers.add('one');
+    expect(await sync.files('one', receipts), ClipboardDelivery.unavailable);
+    expect(host.calls, ['/cache/file']);
+    expect(host.releases, 2);
   });
 
   testWidgets('expiry is single-flight and parks busy copies after one retry until a change', (tester) async {

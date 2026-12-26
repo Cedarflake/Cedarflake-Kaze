@@ -10,5 +10,6 @@ abstract interface class ClipboardHost {
   Future<Set<String>> expire(List<ClipboardRetention> items, Set<String> activePaths);
   Stream<void> changes();
   Future<void> writeText(String text);
+  Future<void Function()> holdFiles(Map<String, String> receipts);
   Future<void> writeFiles(List<String> paths);
 }

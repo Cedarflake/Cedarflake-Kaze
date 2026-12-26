@@ -21,6 +21,7 @@ abstract interface class ReceiveSessionOwner {
     String sessionId, {
     required String fileId,
     required String? path,
+    String? clipboardReceiptId,
     required bool savedToGallery,
     required String? errorMessage,
   });
@@ -109,11 +110,19 @@ class ServerSessionStateOwner implements ReceiveSessionOwner, WebDownloadOwner {
     String sessionId, {
     required String fileId,
     required String? path,
+    String? clipboardReceiptId,
     required bool savedToGallery,
     required String? errorMessage,
   }) => _updateReceive(
     sessionId,
-    (session) => _fileFinished(session, fileId: fileId, path: path, savedToGallery: savedToGallery, errorMessage: errorMessage),
+    (session) => _fileFinished(
+      session,
+      fileId: fileId,
+      path: path,
+      clipboardReceiptId: clipboardReceiptId,
+      savedToGallery: savedToGallery,
+      errorMessage: errorMessage,
+    ),
   );
 
   @override
@@ -176,10 +185,15 @@ ReceiveSessionState _fileFinished(
   ReceiveSessionState session, {
   required String fileId,
   required String? path,
+  String? clipboardReceiptId,
   required bool savedToGallery,
   required String? errorMessage,
 }) => session.copyWith(
-  files: {...session.files}..update(fileId, (file) => file.copyWith(path: path, savedToGallery: savedToGallery, errorMessage: errorMessage)),
+  files: {...session.files}
+    ..update(
+      fileId,
+      (file) => file.copyWith(path: path, clipboardReceiptId: clipboardReceiptId, savedToGallery: savedToGallery, errorMessage: errorMessage),
+    ),
 );
 
 extension on WebDownloadState {

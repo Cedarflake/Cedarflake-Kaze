@@ -272,8 +272,11 @@ Pending writes recheck permission and coalesce to the most recent delivery.
 
 File sync accepts at most 64 safe leaf names and 128 MiB per batch. The receiver
 allocates a private directory and registers each verified file before acknowledging
-publication. Only a complete batch can replace the clipboard. One-shot receive
-folders and gallery destinations remain available for ordinary transfers.
+publication. Before writing the clipboard, the receiver reopens every file
+against its local receipt and rechecks device permission. Missing, replaced
+or expired files leave the current clipboard intact. The receiver holds file
+handles through the platform write and releases them on every exit. One-shot
+receive folders and gallery destinations remain available for ordinary transfers.
 
 [Retention receipts](../../packages/localsend_isolates/rust/src/api/receive_journal/clipboard_cache.rs)
 bind the local batch, directory, file identity, size and change time. Expiry is

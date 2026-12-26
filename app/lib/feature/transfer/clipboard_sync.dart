@@ -21,7 +21,7 @@ class ClipboardSync {
   final bool Function(String fingerprint) enabled;
   bool _disposed = false;
   bool _writing = false;
-  ({String peer, Future<void> Function() write, Completer<ClipboardDelivery> result})? _next;
+  ({String peer, Future<ClipboardDelivery> Function() write, Completer<ClipboardDelivery> result})? _next;
 
   bool _allows(String? peer) => !_disposed && peer != null && peer.trim().isNotEmpty && enabled(peer);
 
@@ -63,13 +63,28 @@ class ClipboardSync {
     return missing;
   }
 
-  Future<ClipboardDelivery> text(String peer, String value) => _submit(peer, () => host.writeText(value));
+  Future<ClipboardDelivery> text(String peer, String value) => _submit(peer, () async {
+    await host.writeText(value);
+    return ClipboardDelivery.copied;
+  });
 
-  Future<ClipboardDelivery> files(String peer, List<String> paths) => _submit(peer, () => host.writeFiles(List.unmodifiable(paths)));
+  Future<ClipboardDelivery> files(String peer, Map<String, String> receipts) {
+    final batch = Map<String, String>.unmodifiable(receipts);
+    return _submit(peer, () async {
+      final release = await host.holdFiles(batch);
+      try {
+        if (!_allows(peer) || _next != null) return ClipboardDelivery.skipped;
+        await host.writeFiles(List.unmodifiable(batch.values));
+        return ClipboardDelivery.copied;
+      } finally {
+        release();
+      }
+    });
+  }
 
   // The native clipboard is a single slot. Keep at most one pending write,
   // and recheck permission after the previous write finishes.
-  Future<ClipboardDelivery> _submit(String peer, Future<void> Function() write) {
+  Future<ClipboardDelivery> _submit(String peer, Future<ClipboardDelivery> Function() write) {
     if (!_allows(peer)) return Future.value(ClipboardDelivery.skipped);
     final result = Completer<ClipboardDelivery>();
     _next?.result.complete(ClipboardDelivery.skipped);
@@ -89,8 +104,7 @@ class ClipboardSync {
             action.result.complete(ClipboardDelivery.skipped);
             continue;
           }
-          await action.write();
-          action.result.complete(ClipboardDelivery.copied);
+          action.result.complete(await action.write());
         } catch (e, st) {
           _log.warning('Could not publish to the system clipboard', e, st);
           action.result.complete(ClipboardDelivery.unavailable);

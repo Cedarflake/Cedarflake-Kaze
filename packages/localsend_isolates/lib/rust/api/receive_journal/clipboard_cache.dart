@@ -6,7 +6,7 @@
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 import 'package:localsend_isolates/rust/frb_generated.dart';
 
-// These functions are ignored because they are not marked as `pub`: `batch`, `cache`, `directory`, `display`, `expire`, `new`, `proof`, `read_receipt`, `record`, `retire`
+// These functions are ignored because they are not marked as `pub`: `batch`, `cache`, `contents`, `directory`, `display`, `expire`, `finish_pending`, `hold`, `leaf`, `modified`, `new`, `open_copy`, `read_marker`, `read_receipt`, `record`, `reservation`, `retire`
 // These types are ignored because they are neither used by any `pub` functions nor (for structs and enums) marked `#[frb(unignore)]`: `Receipt`
 
 /// One fresh directory per locally generated receive batch.
@@ -26,8 +26,14 @@ Future<ClipboardDeadline> clipboardRecord({required String root, required String
 Future<List<ClipboardDeadline>> clipboardDeadlines({required String root}) =>
     RustLib.instance.api.crateApiReceiveJournalClipboardCacheClipboardDeadlines(root: root);
 
+Future<ClipboardLease> clipboardHold({required String root, required Map<String, String> receipts}) =>
+    RustLib.instance.api.crateApiReceiveJournalClipboardCacheClipboardHold(root: root, receipts: receipts);
+
 Future<List<String>> clipboardExpire({required String root, required List<String> ids, required List<String> protectedPaths}) =>
     RustLib.instance.api.crateApiReceiveJournalClipboardCacheClipboardExpire(root: root, ids: ids, protectedPaths: protectedPaths);
+
+// Rust type: RustOpaqueMoi<flutter_rust_bridge::for_generated::RustAutoOpaqueInner<ClipboardLease>>
+abstract class ClipboardLease implements RustOpaqueInterface {}
 
 class ClipboardDeadline {
   final String id;

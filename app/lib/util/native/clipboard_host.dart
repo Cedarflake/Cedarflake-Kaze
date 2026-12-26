@@ -110,6 +110,12 @@ class NativeClipboardHost implements ClipboardHost {
   Future<void> writeText(String text) => Clipboard.setData(ClipboardData(text: text));
 
   @override
+  Future<void Function()> holdFiles(Map<String, String> receipts) async {
+    final lease = await clipboardHold(root: await _root(), receipts: receipts);
+    return lease.dispose;
+  }
+
+  @override
   Future<void> writeFiles(List<String> paths) async {
     if (Platform.isAndroid || Platform.isWindows) {
       if (await _clipboard.invokeMethod<bool>('writeFiles', paths) == true) return;

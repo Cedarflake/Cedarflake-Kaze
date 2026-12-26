@@ -47,6 +47,8 @@ import '../../mocks.mocks.dart';
 
 class _Clipboard extends Fake implements ClipboardHost {
   final writes = <Object>[];
+  final checked = <Map<String, String>>[];
+  bool held = false;
   @override
   bool get supportsFiles => true;
   @override
@@ -54,7 +56,17 @@ class _Clipboard extends Fake implements ClipboardHost {
   @override
   Future<void> writeText(String text) async => writes.add(text);
   @override
-  Future<void> writeFiles(List<String> paths) async => writes.add(paths);
+  Future<void Function()> holdFiles(Map<String, String> receipts) async {
+    checked.add(receipts);
+    held = true;
+    return () => held = false;
+  }
+
+  @override
+  Future<void> writeFiles(List<String> paths) async {
+    expect(held, isTrue);
+    writes.add(paths);
+  }
 }
 
 class _PrepareDecisions extends Fake implements ServerTransport {
@@ -698,7 +710,12 @@ void main() {
       );
       if (file.id == 'b') expect(host.writes, ['text']);
     }
+    await Future<void>.delayed(Duration.zero);
+    expect(host.checked, [
+      {'a': paths.first, 'b': paths.last},
+    ]);
     expect(host.writes, ['text', paths]);
+    expect(host.held, isFalse);
     expect(ref.read(nextReceiveFolderProvider), next);
     await ref.redux(receiveHistoryProvider).dispatchAsync(ExpireClipboardFilesAction({paths.first}));
     final history = ref.read(receiveHistoryProvider);

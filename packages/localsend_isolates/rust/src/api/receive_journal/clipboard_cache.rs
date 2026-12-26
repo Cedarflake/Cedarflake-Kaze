@@ -5,6 +5,7 @@ use super::{
     read_key, safe_filename, seal, unseal,
 };
 use anyhow::{Context, Result, ensure};
+use flutter_rust_bridge::frb;
 use std::{
     collections::HashMap,
     fs,
@@ -421,6 +422,68 @@ pub fn clipboard_deadlines(root: String) -> Result<Vec<ClipboardDeadline>> {
     Ok(deadlines)
 }
 
+impl Receipt {
+    fn open_copy(&self, delete: bool) -> Result<(fs::File, fs::File, PathBuf)> {
+        let visible = Path::new(&self.deadline.path);
+        let dir = physical_directory(visible.parent().context("Invalid batch")?)?;
+        let path = dir.join(visible.file_name().context("Invalid name")?);
+        let (directory, actual, _, _) = object(&dir, true, delete)?;
+        ensure!(actual == self.parent, "Clipboard directory changed");
+        let (handle, actual, size, stamp) = object(&path, false, delete)?;
+        ensure!(
+            self.file == actual && size == self.len && stamp == self.changed,
+            "Clipboard file changed"
+        );
+        Ok((directory, handle, path))
+    }
+}
+
+/// Keeps verified files open only for the native clipboard write. Windows
+/// denies writes and renames through these handles. Unix expiry takes the
+/// corresponding exclusive lock.
+#[frb(opaque)]
+pub struct ClipboardLease {
+    _handles: Vec<fs::File>,
+}
+
+pub fn clipboard_hold(root: String, receipts: HashMap<String, String>) -> Result<ClipboardLease> {
+    hold(&root, &receipts, SystemTime::now())
+}
+
+fn hold(root: &str, receipts: &HashMap<String, String>, now: SystemTime) -> Result<ClipboardLease> {
+    ensure!(
+        (1..=64).contains(&receipts.len()),
+        "Invalid clipboard batch size"
+    );
+    let root = cache(root, false)?;
+    let key = read_key(&root)?;
+    let inbox = directory(&root, "inbox", false)?;
+    let now = now.duration_since(UNIX_EPOCH)?.as_millis();
+    let mut handles = Vec::with_capacity(receipts.len() + 1);
+    let mut parent = None;
+    for (value, path) in receipts {
+        let id = parse_id(value, "", "").context("Invalid clipboard receipt")?;
+        let marker = root.join(format!("{value}.owned"));
+        let owned = read_receipt(&key, &inbox, &marker, id, false)?;
+        ensure!(owned.deadline.path == *path, "Wrong clipboard path");
+        ensure!(
+            now < u128::from(owned.deadline.expires_at_ms),
+            "Clipboard file expired"
+        );
+        let (directory, file, _) = owned.open_copy(false)?;
+        if let Some(expected) = &parent {
+            ensure!(expected == &owned.parent, "Mixed clipboard batches");
+        } else {
+            parent = Some(owned.parent);
+            handles.push(directory);
+        }
+        #[cfg(unix)]
+        unix::try_lock(&file, libc::LOCK_SH)?;
+        handles.push(file);
+    }
+    Ok(ClipboardLease { _handles: handles })
+}
+
 pub fn clipboard_expire(
     root: String,
     ids: Vec<String>,
@@ -466,17 +529,8 @@ fn retire(
     protected: &[String],
     now: u64,
 ) -> Result<()> {
-    let Receipt {
-        marker,
-        intent: _,
-        deadline,
-        parent,
-        file,
-        len,
-        changed,
-    } = owned;
-    ensure!(now >= deadline.expires_at_ms, "Not due");
-    let visible = Path::new(&deadline.path);
+    ensure!(now >= owned.deadline.expires_at_ms, "Not due");
+    let visible = Path::new(&owned.deadline.path);
     let visible_dir = visible.parent().context("Invalid batch")?;
     ensure!(
         !protected
@@ -485,15 +539,8 @@ fn retire(
         "In use"
     );
     let result = (|| -> Result<()> {
-        let dir = physical_directory(visible_dir)?;
-        let path = dir.join(visible.file_name().context("Invalid name")?);
-        let (directory, actual, _, _) = object(&dir, true, true)?;
-        ensure!(actual == parent, "Clipboard directory changed");
-        let (handle, actual, size, stamp) = object(&path, false, true)?;
-        ensure!(
-            file == actual && size == len && stamp == changed,
-            "Clipboard file changed"
-        );
+        let (directory, handle, path) = owned.open_copy(true)?;
+        let dir = path.parent().context("Invalid batch")?;
         #[cfg(all(windows, not(test)))]
         let _guard = windows_clipboard::protect(&path)?;
         remove(&handle, &path, false)?;
@@ -501,10 +548,10 @@ fn retire(
         #[cfg(all(windows, not(test)))]
         drop(_guard);
         // Never recurse. A nonempty batch or a busy directory stays in place.
-        if remove(&directory, &dir, true).is_ok() {
+        if remove(&directory, dir, true).is_ok() {
             let reserved = dir.with_extension("batch");
             if let Ok((marker, bytes)) = read_marker(&reserved, true)
-                && bytes == reservation(key, batch(leaf(&dir)?)?, &parent)
+                && bytes == reservation(key, batch(leaf(dir)?)?, &owned.parent)
             {
                 let _ = remove(&marker, &reserved, false);
             }
@@ -520,7 +567,7 @@ fn retire(
         fs::symlink_metadata(visible).is_err_and(|e| e.kind() == ErrorKind::NotFound),
         "File remains"
     );
-    remove(&marker, receipt, false)?;
+    remove(&owned.marker, receipt, false)?;
     Ok(())
 }
 
@@ -844,11 +891,15 @@ mod tests {
         fs::write(legacy, seal(&key, bytes))?;
         assert_eq!(clipboard_deadlines(root.clone())?.len(), names.len());
         let original = dir.join(names[0]);
-        let held = fs::File::open(&original)?;
-        #[cfg(unix)]
-        unix::try_lock(&held, libc::LOCK_SH)?;
+        let receipt = |i: usize| (ids[i].clone(), display(&dir.join(names[i])).unwrap());
+        let batch = HashMap::from([receipt(0), receipt(2)]);
+        drop(hold(&root, &batch, start)?);
+        assert!(hold(&root, &batch, due).is_err());
+        let held = hold(&root, &HashMap::from([receipt(0)]), start)?;
         fs::rename(dir.join(names[2]), parent.join("moved"))?;
+        assert!(hold(&root, &batch, start).is_err());
         fs::write(dir.join(names[2]), b"new data")?;
+        assert!(hold(&root, &batch, start).is_err());
         fs::write(dir.join(names[3]), b"edited")?;
         fs::hard_link(dir.join(names[4]), parent.join("copy"))?;
         let receipt = root_dir.join(format!("{}.owned", ids[5]));

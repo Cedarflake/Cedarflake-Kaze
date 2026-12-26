@@ -412,7 +412,14 @@ class IncomingReceiveWorkflow {
         _deps.fileTransfer()
           ..setStatus(sessionId: event.sessionId, fileId: fileId, status: FileStatus.finished)
           ..setProgress(sessionId: event.sessionId, fileId: fileId, progress: 1);
-        _owner.recordFileResult(event.sessionId, fileId: fileId, path: filePath, savedToGallery: event.savedToGallery, errorMessage: null);
+        _owner.recordFileResult(
+          event.sessionId,
+          fileId: fileId,
+          path: filePath,
+          clipboardReceiptId: event.receipt?.localBatchId == receiveState.batchId && retained?.path == filePath ? retained?.id : null,
+          savedToGallery: event.savedToGallery,
+          errorMessage: null,
+        );
 
         // Compatibility for synthetic/legacy events without the new receipt.
         history ??= ReceivedFileHistory.fromAcceptedLegacyEvent(event, receiveState, receivingFile);
@@ -490,9 +497,15 @@ class IncomingReceiveWorkflow {
   }
 
   Future<void> _deliverClipboardFiles(ReceiveSessionState session) async {
-    final paths = session.files.values.map((file) => file.path).whereType<String>().toList();
-    if (paths.isEmpty || paths.length != session.files.length) return;
-    final result = await _deps.clipboard().files(session.sender.fingerprint, paths);
+    final receipts = <String, String>{
+      for (final file in session.files.values)
+        if (file case ReceivingFile(:final clipboardReceiptId?, :final path?)) clipboardReceiptId: path,
+    };
+    if (receipts.isEmpty || receipts.length != session.files.length) {
+      _presentation.showClipboardUnavailable();
+      return;
+    }
+    final result = await _deps.clipboard().files(session.sender.fingerprint, receipts);
     if (!identical(_owner.receiveSession, session)) return;
     if (result == ClipboardDelivery.unavailable) _presentation.showClipboardUnavailable();
     if (result == ClipboardDelivery.copied) closeSession(session.sessionId);

@@ -8,6 +8,7 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:ui' show RootIsolateToken;
 
+import 'package:flutter_rust_bridge/flutter_rust_bridge.dart' show AnyhowException;
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart' show ExternalLibrary;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:localsend_isolates/model/device.dart';
@@ -425,6 +426,24 @@ void main() {
     expect(lease.expiresAt.difference(DateTime.now()).inHours, 23);
     expect((await clipboardDeadlines(root: cache)).single.id, lease.id);
     expect(await clipboardExpire(root: cache, ids: [lease.id], protectedPaths: const []), isEmpty);
+    final receipts = {lease.id: lease.path};
+    final held = await clipboardHold(root: cache, receipts: receipts);
+    final original = File(lease.path);
+    final moved = p.join(private, 'moved.txt');
+    try {
+      if (Platform.isWindows) expect(() => original.renameSync(moved), throwsA(isA<FileSystemException>()));
+    } finally {
+      held.dispose();
+    }
+    final modified = original.lastModifiedSync();
+    original.renameSync(moved);
+    original.writeAsStringSync('cached');
+    original.setLastModifiedSync(modified);
+    await expectLater(
+      clipboardHold(root: cache, receipts: receipts),
+      throwsA(isA<AnyhowException>().having((error) => error.message, 'reason', contains('Clipboard file changed'))),
+    );
+    expect(original.readAsStringSync(), 'cached');
     expect(existing.readAsStringSync(), 'previous');
     await received<HttpServerSessionEndEvent>((e) => e.sessionId == clipSession);
 
