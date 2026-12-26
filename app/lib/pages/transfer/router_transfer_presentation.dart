@@ -36,6 +36,11 @@ class RouterTransferPresentation implements TransferPresentation {
   }
 
   @override
+  void showInvalidReceiveSelection() {
+    Routerino.navigatorKey.currentContext?.showSnackBar(t.sendTab.selectFiles);
+  }
+
+  @override
   void showQuickReceiveProgress(String sessionId) {
     _showIncomingProgress(sessionId);
   }

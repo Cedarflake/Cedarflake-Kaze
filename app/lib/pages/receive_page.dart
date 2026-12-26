@@ -289,8 +289,8 @@ class _ReceivePageState extends State<ReceivePage> with Refena {
       // Only while no button is focused, so that Enter still activates the focused button.
       // Select is the OK key of a TV remote (D-pad center).
       case LogicalKeyboardKey.enter || LogicalKeyboardKey.numpadEnter || LogicalKeyboardKey.select when node.hasPrimaryFocus:
-        if (ref.read(selectedReceivingFilesProvider).isNotEmpty) {
-          vm.onAccept();
+        if (!vm.tryAccept(ref.read(selectedReceivingFilesProvider)) && vm.status == SessionStatus.waiting && vm.isCurrentRequest) {
+          context.showSnackBar(t.sendTab.selectFiles);
         }
         return KeyEventResult.handled;
     }
@@ -354,7 +354,13 @@ class _Actions extends StatelessWidget {
       context.global.dispatch(NavigateAction.popUntil<WebSharePage>());
     }
 
-    final onAccept = selectedFiles.isEmpty ? null : vm.onAccept;
+    final onAccept = selectedFiles.isEmpty
+        ? null
+        : () {
+            if (!vm.tryAccept(context.ref.read(selectedReceivingFilesProvider)) && vm.status == SessionStatus.waiting && vm.isCurrentRequest) {
+              context.showSnackBar(t.sendTab.selectFiles);
+            }
+          };
 
     return Column(
       children: [

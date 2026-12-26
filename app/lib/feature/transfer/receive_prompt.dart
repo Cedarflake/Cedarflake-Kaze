@@ -2,6 +2,18 @@ import 'package:localsend_isolates/model/device.dart';
 import 'package:localsend_isolates/model/dto/file_dto.dart';
 import 'package:localsend_isolates/model/session_status.dart';
 
+/// Empty acceptance is valid only for a complete inline message. Ordinary
+/// uploads require a non-empty subset of the exact offered IDs.
+bool isValidReceiveSelection({
+  required Iterable<String> offeredIds,
+  required Map<String, String> selection,
+  required bool inline,
+}) {
+  if (selection.isEmpty) return inline;
+  final ids = offeredIds.toSet();
+  return selection.keys.every(ids.contains);
+}
+
 /// The receive decision and the exact request it applies to, independent of
 /// the page or modal which presents it.
 class ReceivePageVm {
@@ -14,6 +26,8 @@ class ReceivePageVm {
   final List<FileDto> files;
   final String? message;
   final bool isLink;
+  final bool Function() _isCurrentRequest;
+  final bool Function(Map<String, String>, void Function()) _acceptLiveSelection;
   final void Function() onAccept;
   final void Function() onDecline;
   final void Function() onClose;
@@ -25,8 +39,32 @@ class ReceivePageVm {
     required this.showSenderInfo,
     required this.files,
     required this.message,
+    bool Function()? isCurrentRequest,
+    bool Function(Map<String, String>, void Function())? acceptLiveSelection,
     required this.onAccept,
     required this.onDecline,
     required this.onClose,
-  }) : isLink = message != null && !message.trim().contains(RegExp(r'\s')) && (Uri.tryParse(message.trim())?.isAbsolute ?? false);
+  }) : _isCurrentRequest = isCurrentRequest ?? (() => true),
+       _acceptLiveSelection =
+           acceptLiveSelection ??
+           ((candidate, begin) {
+             // History and the legacy standalone presenter have no live server
+             // owner. They still enforce the immutable offered selection.
+             if (!isValidReceiveSelection(offeredIds: files.map((file) => file.id), selection: candidate, inline: message != null)) return false;
+             begin();
+             onAccept();
+             return true;
+           }),
+       isLink = message != null && !message.trim().contains(RegExp(r'\s')) && (Uri.tryParse(message.trim())?.isAbsolute ?? false);
+
+  bool get isCurrentRequest => _isCurrentRequest();
+
+  /// Validate and capture the exact user's selection before dismissal or
+  /// progress. A live owner may reconcile stale IDs but must reject that
+  /// attempt so the user can review and choose again.
+  bool tryAccept(Map<String, String> selected, {void Function()? beforeAccept}) {
+    if (status != SessionStatus.waiting || !isCurrentRequest) return false;
+    final candidate = message != null ? const <String, String>{} : Map<String, String>.unmodifiable(selected);
+    return _acceptLiveSelection(candidate, beforeAccept ?? () {});
+  }
 }

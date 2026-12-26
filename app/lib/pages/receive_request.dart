@@ -11,10 +11,16 @@ Future<void> showReceiveRequest(BuildContext context, ViewProvider<ReceivePageVm
     void accept() {
       if (resolved || ModalRoute.isCurrentOf(context) != true) return;
       final vm = ref.read(provider);
-      if (vm.status != SessionStatus.waiting || (vm.message == null && ref.read(selectedReceivingFilesProvider).isEmpty)) return;
-      resolved = true;
-      Navigator.pop(context);
-      vm.onAccept();
+      final accepted = vm.tryAccept(
+        ref.read(selectedReceivingFilesProvider),
+        beforeAccept: () {
+          resolved = true;
+          Navigator.pop(context);
+        },
+      );
+      if (!accepted && vm.status == SessionStatus.waiting && vm.isCurrentRequest) {
+        context.showSnackBar(t.sendTab.selectFiles);
+      }
     }
 
     final content = Consumer(
@@ -159,6 +165,7 @@ class _ReceiveRequest extends StatelessWidget {
         secondary: SizedBox.square(dimension: kMinInteractiveDimension, child: Icon(file.fileType.icon)),
         value: selected.containsKey(file.id),
         onChanged: (checked) {
+          if (!vm.isCurrentRequest) return;
           final selection = context.notifier(selectedReceivingFilesProvider);
           if (checked == true) {
             selection.select(file);

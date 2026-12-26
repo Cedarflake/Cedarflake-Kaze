@@ -2,11 +2,20 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:localsend_app/gen/strings.g.dart';
 import 'package:localsend_app/model/persistence/color_mode.dart';
+import 'package:localsend_app/model/state/server/receive_session_state.dart';
+import 'package:localsend_app/model/state/server/receiving_file.dart';
+import 'package:localsend_app/model/state/server/server_state.dart';
 import 'package:localsend_app/model/state/settings_state.dart';
+import 'package:localsend_app/model/transport/worker_configuration.dart';
+import 'package:localsend_app/pages/receive_options_page.dart';
 import 'package:localsend_app/pages/receive_page.dart';
+import 'package:localsend_app/provider/network/server/server_provider.dart';
 import 'package:localsend_app/provider/persistence_provider.dart';
 import 'package:localsend_app/provider/selection/selected_receiving_files_provider.dart';
 import 'package:localsend_app/provider/settings_provider.dart';
+import 'package:localsend_app/provider/transport_provider.dart';
+import 'package:localsend_app/provider/tv_provider.dart';
+import 'package:localsend_app/widget/custom_checkbox.dart';
 import 'package:localsend_isolates/model/device.dart';
 import 'package:localsend_isolates/model/dto/file_dto.dart';
 import 'package:localsend_isolates/model/file_type.dart';
@@ -36,6 +45,28 @@ class _TestSelection extends SelectedReceivingFilesNotifier {
 
   @override
   Map<String, String> init() => files;
+}
+
+class _OptionsServer extends ServerService {
+  _OptionsServer(this.initial);
+  final ServerState initial;
+
+  @override
+  ServerState? init() => initial;
+
+  void replace(ServerState next) => state = next;
+}
+
+class _NoWorkerConfiguration extends Fake implements WorkerConfiguration {
+  @override
+  void updateServer({
+    required String alias,
+    required int port,
+    required bool https,
+    required bool serverRunning,
+    required bool download,
+    required bool ifChanged,
+  }) {}
 }
 
 const _file = FileDto(
@@ -147,6 +178,96 @@ void main() {
     expect(find.text(_sender.alias), findsOneWidget);
   }
 
+  testWidgets('an old options checkbox cannot modify a replacement receive with the same IDs', (tester) async {
+    final persistence = MockPersistenceService();
+    final initial = ServerState(
+      alias: 'A',
+      port: 53317,
+      https: false,
+      session: ReceiveSessionState(
+        sessionId: 'same-id',
+        status: SessionStatus.waiting,
+        sender: _sender,
+        senderAlias: _sender.alias,
+        files: const {
+          'file-id': ReceivingFile(file: _file, token: null, desiredName: null, path: null, savedToGallery: false, errorMessage: null),
+        },
+        startTime: null,
+        endTime: null,
+        destinationDirectory: '/synthetic-a',
+        cacheDirectory: '/synthetic-cache',
+        saveToGallery: false,
+        createdDirectories: {},
+      ),
+      web: null,
+    );
+    final server = _OptionsServer(initial);
+    var live = true;
+    await tester.pumpWidget(
+      RefenaScope(
+        overrides: [
+          persistenceProvider.overrideWithValue(persistence),
+          settingsProvider.overrideWithNotifier((_) => _TestSettingsService(persistence)),
+          selectedReceivingFilesProvider.overrideWithNotifier((_) => _TestSelection({_file.id: _file.fileName})),
+          serverProvider.overrideWithNotifier((_) => server),
+          workerConfigurationProvider.overrideWithValue(_NoWorkerConfiguration()),
+          tvProvider.overrideWithValue(false),
+        ],
+        child: MaterialApp(
+          home: ReceiveOptionsPage(
+            ReceivePageVm(
+              sessionId: 'same-id',
+              status: SessionStatus.waiting,
+              sender: _sender,
+              showSenderInfo: true,
+              files: const [_file],
+              message: null,
+              isCurrentRequest: () => live,
+              onAccept: () {},
+              onDecline: () {},
+              onClose: () {},
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    final checkbox = find.byType(CustomCheckbox);
+    expect(checkbox, findsOneWidget);
+    final selection = tester.element(checkbox).ref.notifier(selectedReceivingFilesProvider);
+    final delayedA = tester.widget<CustomCheckbox>(checkbox).onChanged!;
+    live = false;
+    server.replace(
+      initial.copyWith(
+        alias: 'B',
+        session: initial.session!.copyWith(destinationDirectory: '/synthetic-b'),
+      ),
+    );
+    selection.rename(_file.id, 'b-renamed.txt');
+    delayedA(false);
+    expect(selection.state, {_file.id: 'b-renamed.txt'});
+    await tester.pumpAndSettle();
+    expect(checkbox, findsNothing);
+  });
+
+  testWidgets('standalone receive rejects an unknown selection rather than accepting it', (tester) async {
+    await pumpReceivePage(tester);
+    final page = find.byType(ReceivePage);
+    final selection = tester.element(page).ref.notifier(selectedReceivingFilesProvider);
+    selection.select(const FileDto(id: 'old-id', fileName: 'old.bin', size: 1, fileType: FileType.other, hash: null, preview: null, metadata: null));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(t.general.accept));
+    await tester.pumpAndSettle();
+    expect(accepted, 0);
+    expect(declined, 0);
+    expect(find.byType(ReceivePage), findsOneWidget);
+    selection.unselect('old-id');
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(t.general.accept));
+    await tester.pumpAndSettle();
+    expect(accepted, 1);
+  });
+
   testWidgets('desktop receives over the current workspace and Enter accepts exactly once', (tester) async {
     await openRequest(tester, desktop: true);
     expect(find.text('open'), findsOneWidget);
@@ -175,6 +296,46 @@ void main() {
       expect(tester.getTopRight(find.byType(CheckboxListTile)).dx - tester.getCenter(checkbox).dx, closeTo(inset, .5));
       await tester.tap(find.text(t.general.decline));
       await tester.pumpAndSettle();
+    });
+
+    testWidgets('stale selected IDs cannot dismiss the current receive prompt', (tester) async {
+      await openRequest(tester, desktop: desktop);
+      final row = find.byType(CheckboxListTile);
+      final selection = tester.element(row).ref.notifier(selectedReceivingFilesProvider);
+      selection.select(
+        const FileDto(id: 'old-id', fileName: 'old.bin', size: 1, fileType: FileType.other, hash: null, preview: null, metadata: null),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(t.general.accept));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(desktop ? Dialog : BottomSheet), findsOneWidget);
+      expect(accepted, 0);
+      expect(declined, 0);
+      selection.unselect('old-id');
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(t.general.accept));
+      await tester.pumpAndSettle();
+      expect(find.byType(desktop ? Dialog : BottomSheet), findsNothing);
+      expect(accepted, 1);
+      expect(declined, 0);
+    });
+
+    testWidgets('an invalid selection can still be declined without accepting it', (tester) async {
+      await openRequest(tester, desktop: desktop);
+      final selection = tester.element(find.byType(CheckboxListTile)).ref.notifier(selectedReceivingFilesProvider);
+      selection.select(
+        const FileDto(id: 'old-id', fileName: 'old.bin', size: 1, fileType: FileType.other, hash: null, preview: null, metadata: null),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(t.general.accept));
+      await tester.pumpAndSettle();
+      expect(accepted, 0);
+      await tester.tap(find.text(t.general.decline));
+      await tester.pumpAndSettle();
+      expect(find.byType(desktop ? Dialog : BottomSheet), findsNothing);
+      expect(declined, 1);
+      expect(accepted, 0);
     });
 
     testWidgets('clearing the session does not uncheck a closing receive ${desktop ? "dialog" : "sheet"}', (tester) async {

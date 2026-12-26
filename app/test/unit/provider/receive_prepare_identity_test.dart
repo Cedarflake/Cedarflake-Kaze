@@ -20,6 +20,7 @@ import 'package:localsend_app/provider/http_provider.dart';
 import 'package:localsend_app/provider/network/server/server_provider.dart';
 import 'package:localsend_app/provider/persistence_provider.dart';
 import 'package:localsend_app/provider/receive_history_provider.dart';
+import 'package:localsend_app/provider/selection/selected_receiving_files_provider.dart';
 import 'package:localsend_app/provider/settings_provider.dart';
 import 'package:localsend_app/provider/transfer_services_provider.dart';
 import 'package:localsend_app/provider/transport_provider.dart';
@@ -94,6 +95,10 @@ class _RecordingPresentation extends Fake implements TransferPresentation {
   final prompts = <ViewProvider<ReceivePageVm>>[];
   final completions = <ReceiveCompletion>[];
   final progress = <String>[];
+  int invalidSelections = 0;
+
+  @override
+  void showInvalidReceiveSelection() => invalidSelections++;
   @override
   bool showReceivePrompt(ViewProvider<ReceivePageVm> prompt, {required bool inWorkspace}) {
     prompts.add(prompt);
@@ -122,13 +127,18 @@ class _NoWorkerConfiguration extends Fake implements WorkerConfiguration {
 
 class _PromptServer extends ServerService {
   final accepted = <String>[];
+  final acceptedFiles = <Map<String, String>>[];
   final declined = <String>[];
   final closed = <String>[];
   ServerState? get fixtureState => state;
   void replace(ServerState? next) => state = next;
 
   @override
-  Future<void> acceptFileRequest(String sessionId, Map<String, String> fileNameMap) async => accepted.add(sessionId);
+  Future<void> acceptFileRequest(String sessionId, Map<String, String> fileNameMap) async {
+    accepted.add(sessionId);
+    acceptedFiles.add(Map.of(fileNameMap));
+  }
+
   @override
   void declineFileRequest(String sessionId) => declined.add(sessionId);
   @override
@@ -309,7 +319,12 @@ void main() {
     expect(server.declined, isEmpty);
     expect(server.closed, isEmpty);
     expect(ref.read(oldProvider).status, isNull);
+    expect(old.isCurrentRequest, isFalse);
+    var oldDismissed = false;
+    expect(old.tryAccept({'same-file-id': 'old.bin'}, beforeAccept: () => oldDismissed = true), isFalse);
+    expect(oldDismissed, isFalse);
     final current = ref.read(presentation.prompts.last);
+    expect(current.isCurrentRequest, isTrue);
     current.onDecline();
     expect(server.declined, ['same-id']);
 
@@ -325,6 +340,181 @@ void main() {
     current.onClose();
     expect(server.closed, ['same-id']);
   });
+
+  test('an exact receive prompt retains valid renames and does not navigate or accept a stale selection', () async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.android;
+    final persistence = MockPersistenceService();
+    when(persistence.getFavorites()).thenReturn([]);
+    when(persistence.getDeviceNicknames()).thenReturn({});
+    final presentation = _RecordingPresentation();
+    final server = _PromptServer();
+    final ref = RefenaContainer(
+      overrides: [
+        persistenceProvider.overrideWithValue(persistence),
+        settingsProvider.overrideWithNotifier((_) => _TestSettings(persistence, autoAccept: false)),
+        transferPresentationProvider.overrideWithValue(presentation),
+        transferNotificationsProvider.overrideWithValue(_ExactNotices()),
+        tvProvider.overrideWithValue(false),
+        serverProvider.overrideWithNotifier((_) => server),
+        workerConfigurationProvider.overrideWithValue(_NoWorkerConfiguration()),
+      ],
+    );
+    addTearDown(ref.disposeContainer);
+    ref.notifier(serverProvider);
+    server.replace(const ServerState(alias: 'A', port: 53317, https: false, session: null, web: null));
+    final receiver = bindIncomingReceiveWorkflow(
+      ref,
+      owner: ServerSessionStateOwner(readState: () => server.fixtureState, writeState: server.replace),
+      resolveCacheDirectory: () async => '/cache',
+      resolveDestinationDirectory: () async => '/destination',
+    );
+    await receiver.onPrepareUpload(request('a'));
+    final prompt = ref.read(presentation.prompts.single);
+    final selection = ref.notifier(selectedReceivingFilesProvider);
+    selection.rename('same-file-id', 'my-renamed.bin');
+    selection.select(const FileDto(id: 'stale', fileName: 'stale.bin', size: 1, fileType: FileType.other, hash: null, preview: null, metadata: null));
+
+    prompt.onAccept();
+    expect(server.accepted, isEmpty);
+    expect(presentation.progress, isEmpty);
+    expect(server.fixtureState?.session?.status, SessionStatus.waiting);
+    expect(ref.read(selectedReceivingFilesProvider), {'same-file-id': 'my-renamed.bin'});
+
+    expect(
+      prompt.tryAccept(
+        ref.read(selectedReceivingFilesProvider),
+        beforeAccept: () {
+          // A synchronous route observer changes selection as the prompt closes.
+          // The exact accepted snapshot must not be re-read after dismissal.
+          selection.setFiles([]);
+        },
+      ),
+      isTrue,
+    );
+    expect(server.accepted, ['a']);
+    expect(server.acceptedFiles.single, {'same-file-id': 'my-renamed.bin'});
+    expect(presentation.progress, ['a']);
+  });
+
+  for (final invalid in <Map<String, String>>[
+    {},
+    {'stale': 'stale.bin'},
+    {'same-file-id': 'a.bin', 'stale': 'stale.bin'},
+  ]) {
+    test('direct malformed ordinary receive decision releases only its pending request: $invalid', () async {
+      debugDefaultTargetPlatformOverride = TargetPlatform.android;
+      final persistence = MockPersistenceService();
+      when(persistence.getFavorites()).thenReturn([]);
+      when(persistence.getDeviceNicknames()).thenReturn({});
+      final observer = _DecisionObserver();
+      final presentation = _RecordingPresentation();
+      final ref = RefenaContainer(
+        observers: [observer],
+        overrides: [
+          transferPresentationProvider.overrideWithValue(presentation),
+          persistenceProvider.overrideWithValue(persistence),
+          settingsProvider.overrideWithNotifier((_) => _TestSettings(persistence, autoAccept: false)),
+          transferNotificationsProvider.overrideWithValue(_ExactNotices()),
+          deviceInfoProvider.overrideWithBuilder((_) => DeviceInfoResult(deviceType: DeviceType.mobile, deviceModel: 'synthetic', androidSdkInt: 33)),
+          tvProvider.overrideWithValue(false),
+          parentIsolateProvider.overrideWithReducer(
+            notifier: (_) => IsolateController(initialState: ParentIsolateState.initial(_Sync())),
+            reducer: {IsolateHttpServerPrepareUploadDecisionAction: null},
+          ),
+        ],
+      );
+      addTearDown(ref.disposeContainer);
+      ServerState? state = const ServerState(alias: 'receiver', port: 53317, https: false, session: null, web: null);
+      final receiver = bindIncomingReceiveWorkflow(
+        ref,
+        owner: ServerSessionStateOwner(readState: () => state, writeState: (next) => state = next),
+        resolveCacheDirectory: () async => '/cache',
+        resolveDestinationDirectory: () async => '/destination',
+      );
+      await receiver.onPrepareUpload(request('a'));
+      expect(state?.session?.status, SessionStatus.waiting);
+      await receiver.acceptFileRequest('a', invalid);
+      expect(observer.decisions.map((d) => d.sessionId), ['a']);
+      expect(observer.decisions.single.config, isNull);
+      expect(state?.session, isNull);
+      expect(ref.read(fileTransferProvider).getData(), isEmpty);
+      expect(presentation.progress, isEmpty);
+      expect(presentation.invalidSelections, 1);
+
+      await receiver.onPrepareUpload(request('b'));
+      expect(state?.session?.sessionId, 'b');
+      await receiver.acceptFileRequest('a', invalid);
+      expect(observer.decisions, hasLength(1));
+      expect(state?.session?.sessionId, 'b');
+      expect(state?.session?.status, SessionStatus.waiting);
+      await receiver.acceptFileRequest('b', {'same-file-id': 'renamed-b.bin'});
+      expect(observer.decisions.map((d) => d.sessionId), ['a', 'b']);
+      expect(observer.decisions.last.config?.fileNameMap, {'same-file-id': 'renamed-b.bin'});
+      expect(state?.session?.status, SessionStatus.sending);
+    });
+  }
+
+  for (final complete in [true, false]) {
+    test('only a full inline preview permits an empty acceptance: complete=$complete', () async {
+      debugDefaultTargetPlatformOverride = TargetPlatform.android;
+      final persistence = MockPersistenceService();
+      when(persistence.getFavorites()).thenReturn([]);
+      when(persistence.getDeviceNicknames()).thenReturn({});
+      when(persistence.getReceiveHistory()).thenReturn([]);
+      when(persistence.isSaveToHistory()).thenReturn(false);
+      final observer = _DecisionObserver();
+      final presentation = _RecordingPresentation();
+      final ref = RefenaContainer(
+        observers: [observer],
+        overrides: [
+          transferPresentationProvider.overrideWithValue(presentation),
+          persistenceProvider.overrideWithValue(persistence),
+          settingsProvider.overrideWithNotifier((_) => _TestSettings(persistence, autoAccept: false)),
+          transferNotificationsProvider.overrideWithValue(_ExactNotices()),
+          deviceInfoProvider.overrideWithBuilder((_) => DeviceInfoResult(deviceType: DeviceType.mobile, deviceModel: 'synthetic', androidSdkInt: 33)),
+          tvProvider.overrideWithValue(false),
+          parentIsolateProvider.overrideWithReducer(
+            notifier: (_) => IsolateController(initialState: ParentIsolateState.initial(_Sync())),
+            reducer: {IsolateHttpServerPrepareUploadDecisionAction: null},
+          ),
+        ],
+      );
+      addTearDown(ref.disposeContainer);
+      ServerState? state = const ServerState(alias: 'receiver', port: 53317, https: false, session: null, web: null);
+      final receiver = bindIncomingReceiveWorkflow(
+        ref,
+        owner: ServerSessionStateOwner(readState: () => state, writeState: (next) => state = next),
+        resolveCacheDirectory: () async => '/cache',
+        resolveDestinationDirectory: () async => '/destination',
+      );
+      final event = request('a');
+      await receiver.onPrepareUpload(
+        HttpServerPrepareUploadEvent(
+          sessionId: event.sessionId,
+          ip: event.ip,
+          info: event.info,
+          senderFingerprint: event.senderFingerprint,
+          files: {
+            'text': FileDto(
+              id: 'text',
+              fileName: 'hello.txt',
+              size: complete ? 5 : 10,
+              fileType: FileType.text,
+              hash: null,
+              preview: 'hello',
+              metadata: null,
+            ),
+          },
+        ),
+      );
+      expect(state?.session?.message, complete ? 'hello' : null);
+      await receiver.acceptFileRequest('a', {});
+      expect(observer.decisions.single.sessionId, 'a');
+      expect(observer.decisions.single.config?.fileNameMap, complete ? isEmpty : isNull);
+      expect(presentation.invalidSelections, complete ? 0 : 1);
+      expect(state?.session, isNull);
+    });
+  }
 
   for (final latePublication in [false, true]) {
     test('old incoming result/QuickSave completion cannot claim a replacement same-ID generation (late=$latePublication)', () async {

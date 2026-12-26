@@ -27,7 +27,10 @@ class ReceiveOptionsPage extends StatelessWidget {
   Widget build(BuildContext context) {
     final ref = context.ref;
     final receiveSession = ref.watch(serverProvider.select((s) => s?.session));
-    if (receiveSession == null || receiveSession.sessionId != vm.sessionId || receiveSession.status != SessionStatus.waiting) {
+    if (!vm.isCurrentRequest ||
+        receiveSession == null ||
+        receiveSession.sessionId != vm.sessionId ||
+        receiveSession.status != SessionStatus.waiting) {
       return Scaffold(
         body: Container(),
       );
@@ -35,7 +38,7 @@ class ReceiveOptionsPage extends StatelessWidget {
     final selectState = ref.watch(selectedReceivingFilesProvider);
     bool isCurrent() {
       final current = ref.read(serverProvider)?.session;
-      return current?.sessionId == vm.sessionId && current?.status == SessionStatus.waiting;
+      return vm.isCurrentRequest && current?.sessionId == vm.sessionId && current?.status == SessionStatus.waiting;
     }
 
     return Scaffold(
@@ -96,7 +99,9 @@ class ReceiveOptionsPage extends StatelessWidget {
                                 ),
                               );
                             }).toList(),
-                            onChanged: (b) => ref.notifier(serverProvider).setSessionSaveToGallery(receiveSession.sessionId, b),
+                            onChanged: (b) {
+                              if (isCurrent()) ref.notifier(serverProvider).setSessionSaveToGallery(receiveSession.sessionId, b);
+                            },
                           ),
                           if (receiveSession.containsDirectories && !receiveSession.saveToGallery) ...[
                             const SizedBox(width: 10),

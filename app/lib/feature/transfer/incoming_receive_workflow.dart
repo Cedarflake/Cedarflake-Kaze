@@ -485,10 +485,25 @@ class IncomingReceiveWorkflow {
       return;
     }
 
-    if (fileNameMap.keys.any((id) => !session.files.containsKey(id))) return;
+    if (!isValidReceiveSelection(offeredIds: session.files.keys, selection: fileNameMap, inline: session.message != null)) {
+      // Interactive prompts preflight and permit reselection. A malformed
+      // decision reaching this boundary has no reliable pending UI: reject
+      // exactly this request rather than leave its slot waiting or report
+      // ordinary empty acceptance as a completed inline transfer.
+      _logger.warning('Rejecting invalid receive selection');
+      try {
+        _deps.serverTransport().decideUpload(sessionId, null);
+      } catch (error, stackTrace) {
+        _logger.warning('Could not reject invalid receive selection', error, stackTrace);
+      } finally {
+        if (_isWaiting(sessionId, epoch)) closeSession(sessionId);
+      }
+      _presentation.showInvalidReceiveSelection();
+      return;
+    }
     if (fileNameMap.isEmpty) {
-      // nothing selected, the Rust server responds with 204 and creates no session
-      // This usually happens for message transfers
+      // Only a complete inline message may settle without an upload body.
+      // The Rust server responds with 204 and creates no upload session.
       _deps.serverTransport().decideUpload(sessionId, _buildReceiveConfig(session, {}));
       closeSession(sessionId);
       return;

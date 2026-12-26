@@ -580,6 +580,33 @@ ViewProvider<ReceivePageVm> _receivePrompt(String sessionId, String? message, bo
       // No select: comparing the session deeply walks the full files map.
       final current = ref.watch(serverProvider)?.session;
       final session = isCurrentGeneration() && current?.sessionId == sessionId ? current : null;
+      bool isCurrentRequest() => isCurrentGeneration() && ref.read(serverProvider)?.session?.sessionId == sessionId;
+
+      bool validateLiveSelection(Map<String, String> selected) {
+        final live = ref.read(serverProvider)?.session;
+        if (!isCurrentGeneration() || live == null || live.sessionId != sessionId || live.status != SessionStatus.waiting) return false;
+        if (isValidReceiveSelection(offeredIds: live.files.keys, selection: selected, inline: live.message != null)) return true;
+        // Keep the request interactive. Never discard a valid rename and
+        // never edit another generation's selection.
+        ref.notifier(selectedReceivingFilesProvider).retainOffered(live.files.keys);
+        return false;
+      }
+
+      bool acceptLiveSelection(Map<String, String> selected, void Function() beforeAccept) {
+        if (!validateLiveSelection(selected)) return false;
+        beforeAccept();
+        // Dismissing a route can invoke a synchronous observer. A replacement
+        // generation must not receive an old decision, and this exact captured
+        // selection must not be rebuilt from a newly changed UI map.
+        if (!isCurrentRequest() || ref.read(serverProvider)?.session?.status != SessionStatus.waiting) return true;
+        if (message == null) {
+          ref.read(transferPresentationProvider).showAcceptedReceiveProgress(sessionId, inWorkspace: inWorkspace());
+        }
+        if (!isCurrentRequest() || ref.read(serverProvider)?.session?.status != SessionStatus.waiting) return true;
+        unawaited(ref.notifier(serverProvider).acceptFileRequest(sessionId, selected));
+        return true;
+      }
+
       return ReceivePageVm(
         sessionId: sessionId,
         status: session?.status,
@@ -587,16 +614,13 @@ ViewProvider<ReceivePageVm> _receivePrompt(String sessionId, String? message, bo
         showSenderInfo: session == null || session.sender.fingerprint.isNotEmpty,
         files: session?.files.values.map((f) => f.file).toList() ?? [],
         message: message,
-        onAccept: () async {
-          final live = ref.read(serverProvider)?.session;
-          if (!isCurrentGeneration() || live?.sessionId != sessionId || live?.status != SessionStatus.waiting) return;
-          if (message != null) {
-            await ref.notifier(serverProvider).acceptFileRequest(sessionId, {});
-            return;
-          }
-          final selectedFiles = ref.read(selectedReceivingFilesProvider);
-          ref.read(transferPresentationProvider).showAcceptedReceiveProgress(sessionId, inWorkspace: inWorkspace());
-          await ref.notifier(serverProvider).acceptFileRequest(sessionId, selectedFiles);
+        isCurrentRequest: isCurrentRequest,
+        acceptLiveSelection: acceptLiveSelection,
+        onAccept: () {
+          final selectedFiles = message != null
+              ? const <String, String>{}
+              : Map<String, String>.unmodifiable(ref.read(selectedReceivingFilesProvider));
+          acceptLiveSelection(selectedFiles, () {});
         },
         onDecline: () {
           final live = ref.read(serverProvider)?.session;
