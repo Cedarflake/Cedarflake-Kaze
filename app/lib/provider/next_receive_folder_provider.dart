@@ -7,23 +7,35 @@ export 'package:localsend_app/model/receive_here_intent.dart';
 
 final nextReceiveFolderProvider = NotifierProvider<NextReceiveFolder, String?>((ref) => NextReceiveFolder());
 
+typedef ReceiveFolderChoice = ({int revision, String? path});
+
 /// Holds a one-shot destination only in this process. A request is not a transfer
 /// until accepted, and changing the destination must not retarget an active batch.
 class NextReceiveFolder extends Notifier<String?> {
+  int _revision = 0;
   String? _pendingSession;
 
   @override
   String? init() => null;
 
-  Future<bool> choose(String path) async {
-    final directory = await existingAbsoluteDirectory(path);
-    if (directory == null) return false;
-    _pendingSession = null;
-    state = directory;
-    return true;
+  Future<ReceiveFolderChoice> choose(String? path) async {
+    final revision = ++_revision;
+    final directory = path == null ? null : await existingAbsoluteDirectory(path);
+    if (revision == _revision && directory != null) {
+      _pendingSession = null;
+      state = directory;
+    }
+    return (revision: revision, path: directory);
   }
 
+  bool isCurrent(ReceiveFolderChoice choice) => choice.revision == _revision && (choice.path == null || choice.path == state);
+
   void clear() {
+    _revision++;
+    _consume();
+  }
+
+  void _consume() {
     _pendingSession = null;
     state = null;
   }
@@ -35,6 +47,7 @@ class NextReceiveFolder extends Notifier<String?> {
   }
 
   void accepted({required String sessionId, required String directory}) {
-    if (_pendingSession == sessionId && directory == state) clear();
+    // Accepting an earlier offer leaves a later Explorer lookup in flight.
+    if (_pendingSession == sessionId && directory == state) _consume();
   }
 }

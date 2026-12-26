@@ -23,19 +23,19 @@ class HandleAppStartArgumentsAction extends AsyncGlobalAction {
       return;
     }
     if (args.first == receiveHereFlag) {
-      if (args.length == 2 && await ref.notifier(nextReceiveFolderProvider).choose(args[1])) {
-        final presentation = ref.read(transferPresentationProvider);
-        final folder = ref.notifier(nextReceiveFolderProvider);
-        final selected = ref.read(nextReceiveFolderProvider);
-        if (selected == null) return;
+      final folder = ref.notifier(nextReceiveFolderProvider);
+      final choice = await folder.choose(args.length == 2 ? args[1] : null);
+      if (!folder.isCurrent(choice)) return;
+      final presentation = ref.read(transferPresentationProvider);
+      if (choice.path case final selected?) {
         presentation.showNextReceiveFolder(
           selected,
           onCancel: () {
-            if (ref.read(nextReceiveFolderProvider) == selected) folder.clear();
+            if (folder.isCurrent(choice)) folder.clear();
           },
         );
       } else {
-        ref.read(transferPresentationProvider).showInvalidReceiveFolder();
+        presentation.showInvalidReceiveFolder();
       }
       return;
     }
