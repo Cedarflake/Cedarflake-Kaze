@@ -14,7 +14,7 @@ use localsend::http::server::v2::{
     PrepareUploadDecisionV2, ServerEventV2, SessionEndReasonV2,
 };
 use localsend::model::discovery::ProtocolType;
-use localsend::model::transfer::{complete_inline_message as message_of, FileDto};
+use localsend::model::transfer::{FileDto, complete_inline_message as message_of};
 use std::collections::{HashMap, HashSet};
 use std::path::PathBuf;
 use std::sync::Arc;
@@ -411,6 +411,53 @@ impl ReceiveSession {
     }
 }
 
+// The HTTP slot can reopen before a writer's result reaches the CLI event queue.
+// Keep these summaries out of the active request and bound their retained offers.
+const MAX_SETTLING_RECEIVES: usize = 4;
+
+#[derive(Default)]
+pub(super) struct Receives {
+    pub(super) active: Option<ReceiveSession>,
+    settling: Vec<ReceiveSession>,
+}
+
+impl Receives {
+    fn can_start(&self) -> bool {
+        self.active.is_none() && self.settling.len() < MAX_SETTLING_RECEIVES
+    }
+
+    fn account(
+        &mut self,
+        session_id: &str,
+        file_id: &str,
+        attempt_id: &str,
+        success: bool,
+    ) -> Option<&ReceiveSession> {
+        for session in self.active.iter_mut().chain(self.settling.iter_mut()) {
+            if session.session_id == session_id
+                && session.account_file_result(file_id, attempt_id, success)
+            {
+                return Some(session);
+            }
+        }
+        None
+    }
+
+    fn take_finished(&mut self) -> Option<ReceiveSession> {
+        if let Some(session) = self.active.take_if(|session| session.ended.is_some()) {
+            if !session.has_unsettled_attempts() {
+                return Some(session);
+            }
+            self.settling.push(session);
+        }
+        let index = self
+            .settling
+            .iter()
+            .position(|session| !session.has_unsettled_attempts())?;
+        Some(self.settling.swap_remove(index))
+    }
+}
+
 /// Maximum number of files listed in an incoming request prompt.
 const MAX_LISTED_FILES: usize = 20;
 
@@ -458,6 +505,7 @@ impl App {
     fn reconcile_active_observation(&mut self) {
         if self
             .receive
+            .active
             .as_mut()
             .is_some_and(ReceiveSession::reconcile_terminal)
         {
@@ -481,7 +529,7 @@ impl App {
         }
         let observation = self.observed_prepare.take().unwrap();
         if matches!(outcome, PrepareOutcome::Accepted | PrepareOutcome::Declined) {
-            if let Some(session) = self.receive.as_mut() {
+            if let Some(session) = self.receive.active.as_mut() {
                 session.observe_accepted(&observation);
             }
             match confirm_decision_intent(outcome, observation.intent) {
@@ -536,7 +584,7 @@ impl App {
             &observation,
             outcome,
             &mut self.pending,
-            &mut self.receive,
+            &mut self.receive.active,
         ) {
             Some(PrepareTerminalEffect::Log { alias, outcome }) => self.ui.log(
                 Category::Receive,
@@ -577,6 +625,15 @@ impl App {
                     || lifecycle.outcome() != PrepareOutcome::AwaitingDecision
                     || self.observed_prepare.is_some()
                 {
+                    return;
+                }
+
+                if !self.receive.can_start() && message_of(&files).is_none() {
+                    let _ = decision_tx.send(PrepareUploadDecisionV2::Decline);
+                    self.ui.log(
+                        Category::Receive,
+                        "Waiting for earlier files to finish. Try again shortly.",
+                    );
                     return;
                 }
 
@@ -637,7 +694,8 @@ impl App {
                     {
                         // Nothing to confirm: the progress bar and the summary
                         // are the whole story for an auto-accepted request.
-                        self.receive = Some(ReceiveSession::new(session_id, alias, sender, files));
+                        self.receive.active =
+                            Some(ReceiveSession::new(session_id, alias, sender, files));
                         self.observed_prepare.as_mut().unwrap().presented = true;
                     }
                 } else {
@@ -724,7 +782,7 @@ impl App {
         file: FileDto,
         target_tx: oneshot::Sender<FileUploadTarget>,
     ) {
-        let Some(session) = self.receive.as_mut().filter(|session| {
+        let Some(session) = self.receive.active.as_mut().filter(|session| {
             session.session_id == session_id
                 && session
                     .lifecycle
@@ -778,16 +836,12 @@ impl App {
         attempt_id: String,
         result: Result<(), String>,
     ) {
-        let Some(session) = self
-            .receive
-            .as_mut()
-            .filter(|session| session.session_id == session_id)
+        let Some(session) =
+            self.receive
+                .account(&session_id, &file_id, &attempt_id, result.is_ok())
         else {
             return;
         };
-        if !session.account_file_result(&file_id, &attempt_id, result.is_ok()) {
-            return;
-        }
         if let Err(err) = result {
             let name = session
                 .files
@@ -806,14 +860,9 @@ impl App {
     /// Prints the session summary and clears the session once the server
     /// reported its end and no per-file result is outstanding.
     fn finish_receive_if_done(&mut self) {
-        let done = self
-            .receive
-            .as_ref()
-            .is_some_and(|session| session.ended.is_some() && !session.has_unsettled_attempts());
-        if !done {
+        let Some(session) = self.receive.take_finished() else {
             return;
-        }
-        let session = self.receive.take().unwrap();
+        };
         match session.ended.unwrap() {
             SessionEndReasonV2::Finished => {
                 self.ui.log(Category::Receive, &session.finished_summary())
@@ -850,12 +899,13 @@ impl App {
     pub(super) fn cancel_receive(&mut self) {
         self.reconcile_prepare_observation();
         let mut session =
-            take_receive_for_local_cancel(&mut self.receive, &mut self.observed_prepare);
+            take_receive_for_local_cancel(&mut self.receive.active, &mut self.observed_prepare);
         if session.is_none() {
             // Native may have settled between reconciliation and this
             // local action. Honor the actual result before retrying.
             self.reconcile_prepare_observation();
-            session = take_receive_for_local_cancel(&mut self.receive, &mut self.observed_prepare);
+            session =
+                take_receive_for_local_cancel(&mut self.receive.active, &mut self.observed_prepare);
         }
         let Some(session) = session else {
             return;
@@ -933,7 +983,7 @@ impl App {
             // Install before native upload events can be processed. The
             // accepted log and pair authorization remain provisional until
             // the authoritative lifecycle is Accepted.
-            self.receive = Some(ReceiveSession::new(
+            self.receive.active = Some(ReceiveSession::new(
                 submitted.session_id,
                 submitted.alias,
                 submitted.sender,
@@ -1509,9 +1559,17 @@ mod tests {
             fixture.events.try_recv(),
             Err(mpsc::error::TryRecvError::Empty)
         ));
+        assert!(begin_accounting(&mut a, "file", "old-attempt"));
         assert!(a.reconcile_terminal());
         assert!(matches!(a.ended, Some(SessionEndReasonV2::Cancelled)));
         assert!(!a.reconcile_terminal());
+        let old_id = a.session_id.clone();
+        let mut receives = super::Receives {
+            active: Some(a),
+            ..Default::default()
+        };
+        assert!(receives.take_finished().is_none());
+        assert!(receives.can_start());
 
         let (pending, b_lifecycle, request) = fixture.prepare("replacement B").await;
         let answer = super::submit_pending_answer(pending, super::Answer::Accept).unwrap();
@@ -1531,6 +1589,32 @@ mod tests {
         b.observe_accepted(&b_observed);
         assert!(!b.reconcile_terminal());
         assert!(b.ended.is_none());
+        assert!(begin_accounting(&mut b, "file", "new-attempt"));
+        receives.active = Some(b);
+        assert!(!receives.can_start());
+        assert!(
+            receives
+                .account(&old_id, "file", "new-attempt", true)
+                .is_none()
+        );
+        assert!(
+            receives
+                .account(&old_id, "file", "old-attempt", true)
+                .is_some()
+        );
+        let completed = receives.take_finished().unwrap();
+        assert_eq!(completed.session_id, old_id);
+        assert_eq!(completed.finished_files, 1);
+        assert_eq!(completed.ended, Some(SessionEndReasonV2::Cancelled));
+        assert!(
+            receives
+                .account(&old_id, "file", "old-attempt", true)
+                .is_none()
+        );
+        assert!(receives.take_finished().is_none());
+        let mut b = receives.active.take().unwrap();
+        assert_eq!(b.finished_files, 0);
+        assert!(b.has_unsettled_attempts());
         assert!(fixture.server.cancel_v2_session(&b.session_id).await);
         assert_eq!(
             b.lifecycle.as_ref().unwrap().outcome(),
@@ -1653,6 +1737,37 @@ mod tests {
 
     fn begin_accounting(session: &mut ReceiveSession, file_id: &str, attempt_id: &str) -> bool {
         session.begin_file_attempt(file_id, attempt_id, Arc::new(AtomicU64::new(0)))
+    }
+
+    #[test]
+    fn bounded_settlement_keeps_only_exact_unreported_attempts() {
+        let mut receives = super::Receives::default();
+        for n in 0..super::MAX_SETTLING_RECEIVES {
+            assert!(receives.can_start());
+            let mut a = accounting_fixture();
+            assert!(begin_accounting(&mut a, "id", &n.to_string()));
+            a.ended = Some(SessionEndReasonV2::Finished);
+            receives.active = Some(a);
+            assert!(receives.take_finished().is_none());
+        }
+        assert!(!receives.can_start());
+        for n in (0..super::MAX_SETTLING_RECEIVES).rev() {
+            let attempt = n.to_string();
+            assert!(
+                receives
+                    .account("accounting", "id", &attempt, false)
+                    .is_some()
+            );
+            let summary = receives.take_finished().unwrap();
+            assert!(summary.finished_summary().contains("2 failed"));
+            assert!(receives.can_start());
+            assert!(
+                receives
+                    .account("accounting", "id", &attempt, true)
+                    .is_none()
+            );
+        }
+        assert!(receives.settling.is_empty());
     }
 
     #[test]

@@ -49,7 +49,7 @@ impl App {
             }
             None => {}
         }
-        if self.pending.is_some() || self.receive.is_some() {
+        if self.pending.is_some() || self.receive.active.is_some() {
             self.ui.log(
                 Category::Send,
                 "Share via link: not while a receive is active (the server would restart)",
@@ -78,7 +78,7 @@ impl App {
             }
             None => {}
         }
-        if self.pending.is_some() || self.receive.is_some() {
+        if self.pending.is_some() || self.receive.active.is_some() {
             self.ui.log(
                 Category::Receive,
                 "Receive via link: not while a receive is active (the server would restart)",

@@ -30,7 +30,7 @@ impl App {
     pub(super) fn render_status(&mut self) {
         const SEPARATOR: &str = "  |  ";
         let mut transfers = Vec::new();
-        if let Some(session) = &mut self.receive {
+        if let Some(session) = &mut self.receive.active {
             let done = session.done_bytes();
             let speed = session.speed.update(done);
             transfers.push((
