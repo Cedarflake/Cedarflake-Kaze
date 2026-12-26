@@ -1106,7 +1106,7 @@ void main() {
       expect(send, findsNothing);
       expect(find.byType(PendingFileList), findsNothing);
       expect(find.byType(TransferSummary), findsNWidgets(2));
-      expect(find.byType(TransferFileName), findsNWidgets(2));
+      expect(find.text(result.name), findsNWidgets(2));
       sender.respond('peer', SessionStatus.sending);
       ref.notifier(fileTransferProvider)
         ..setStatus(sessionId: 'peer', fileId: '0', status: FileStatus.sending)
@@ -1121,7 +1121,7 @@ void main() {
       await tester.pump();
       expect(ref.read(selectedSendingFilesProvider), isNotEmpty);
       expect(find.byType(PendingFileList), findsNothing);
-      expect(find.byType(TransferFileName), findsOneWidget);
+      expect(find.text(result.name), findsOneWidget);
       if (result == SessionStatus.declined) {
         ref.notifier(fileTransferProvider).setStatus(sessionId: 'tablet', fileId: '0', status: FileStatus.skipped);
       }
