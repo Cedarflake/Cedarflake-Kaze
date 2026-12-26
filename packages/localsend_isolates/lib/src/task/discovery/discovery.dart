@@ -92,6 +92,24 @@ class DiscoveryService {
     }
   }
 
+  // Scans arriving during a rebind await one future. Retire the old socket
+  // before exposing a handle, even if the network changed while open failed.
+  Future<RsDiscovery> _bindCurrent() async {
+    while (!_stopping) {
+      _restartRequested = false;
+      final RsDiscovery discovery;
+      try {
+        discovery = await _bind(_configuration());
+      } catch (_) {
+        if (!_stopping && _restartRequested) continue;
+        rethrow;
+      }
+      if (_stopping || !_restartRequested) return discovery;
+      await discovery.stop();
+    }
+    throw StateError('Discovery stopped while binding');
+  }
+
   Future<void> _runListener(StreamController<DiscoveryEvent> events) async {
     // Announcements are only answered while the server runs: the answer would
     // advertise an HTTP port that nobody listens on otherwise.
@@ -100,17 +118,16 @@ class DiscoveryService {
     });
 
     while (!_stopping) {
-      final syncState = _configuration();
-
       _scanQueued = false;
       final RsDiscovery discovery;
-      final opening = _opening = _bind(syncState);
+      final opening = _opening = _bindCurrent();
       try {
         discovery = await opening;
       } catch (e) {
         _opening = null;
-        _logger.warning('Could not start discovery (group: ${syncState.multicastGroup}, port: ${syncState.port})', e);
         if (_stopping) break;
+        _logger.warning('Could not start discovery (${e.runtimeType})');
+        if (_restartRequested) continue;
         // Wait for the next restart request instead of hot-looping
         _retryCompleter = Completer();
         await _retryCompleter.future;
@@ -119,12 +136,16 @@ class DiscoveryService {
 
       _opening = null;
       if (_stopping) break;
+      if (_restartRequested) {
+        await discovery.stop();
+        continue;
+      }
       _discovery = discovery;
       // A queued scan already includes the announcement burst.
       if (!_scanQueued) unawaited(discovery.announce());
 
       await for (final event in discovery.listen()) {
-        if (!events.isClosed) {
+        if (!_stopping && !_restartRequested && !events.isClosed) {
           events.add(event.toDiscoveryEvent());
         }
       }
@@ -168,10 +189,10 @@ class DiscoveryService {
   void restartListener() {
     if (_stopping) return;
     final discovery = _discovery;
-    if (discovery != null) {
-      // Ends the listen stream, which makes [startListener] rebind.
+    if (discovery != null || _opening != null) {
+      if (_restartRequested) return;
       _restartRequested = true;
-      unawaited(discovery.stop());
+      if (discovery != null) unawaited(discovery.stop());
     } else if (!_retryCompleter.isCompleted) {
       // Starting failed previously; let [startListener] try again.
       _retryCompleter.complete();
@@ -226,7 +247,7 @@ class DiscoveryService {
     final opening = _opening;
     if (opening != null) _scanQueued = true;
     final discovery = _discovery ?? await opening;
-    if (discovery == null) {
+    if (discovery == null || _stopping || _restartRequested || !identical(_discovery, discovery)) {
       _logger.info('Discovery is not running, skipping staged discovery');
       return;
     }

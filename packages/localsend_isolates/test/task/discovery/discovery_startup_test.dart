@@ -262,6 +262,39 @@ void main() {
     await listener;
   });
 
+  for (final oldBindFails in [false, true]) {
+    test('a restart during bind moves the pending scan to the latest network (old bind fails: $oldBindFails)', () async {
+      final old = _Discovery();
+      final currentHandle = _Discovery()..bound.complete(null);
+      final opened = <int>[];
+      final service = create((config) async {
+        opened.add(config.port);
+        return opened.length == 1 ? old : currentHandle;
+      });
+      final listener = service.startListener().drain<void>();
+      addTearDown(() async {
+        await service.stopListener();
+        await listener;
+      });
+      currentHandle.scanned.complete();
+      old.scanned.complete();
+      final pending = scan(service);
+      for (final port in [53318, 53319]) {
+        current = configuration(port: port);
+        service.restartListener();
+      }
+      if (oldBindFails) {
+        old.bound.completeError(StateError('old network disappeared'));
+      } else {
+        old.bound.complete(null);
+      }
+      await pending.timeout(const Duration(seconds: 2));
+      expect(opened, [53317, 53319]);
+      expect((old.stops, old.scans, old.announcements), (1, 0, 0));
+      expect((currentHandle.scans, currentHandle.announcements), (1, 0));
+    });
+  }
+
   test('restart uses a newly supplied immutable config, not an earlier snapshot', () async {
     final old = _Discovery();
     final next = _Discovery();

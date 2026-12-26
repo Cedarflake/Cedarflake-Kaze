@@ -30,6 +30,7 @@ class NearbyDevicesService extends ReduxNotifier<NearbyDevicesState> {
   final FavoritesService _favoriteService;
   final DiscoveryLogger _discoveryLogger;
   Set<String>? _unconfirmed;
+  int _networkGeneration = 0;
 
   NearbyDevicesService({
     required this._discovery,
@@ -72,6 +73,16 @@ class StartDiscoveryListener extends AsyncReduxAction<NearbyDevicesService, Near
   }
 }
 
+/// Discard addresses from a former network. Active sessions keep their
+/// own targets and remembered recipients still require a live fingerprint.
+class InvalidateNetworkDevices extends ReduxAction<NearbyDevicesService, NearbyDevicesState> {
+  @override
+  NearbyDevicesState reduce() {
+    notifier._networkGeneration++;
+    return state.copyWith(devices: {});
+  }
+}
+
 /// Keep the last result visible until discovery finishes. Confirmations arrive
 /// independently on the listener, including peers whose details did not change.
 class RefreshDevicesAction extends AsyncReduxAction<NearbyDevicesService, NearbyDevicesState> {
@@ -108,6 +119,7 @@ class RegisterDeviceAction extends AsyncReduxAction<NearbyDevicesService, Nearby
   @override
   Future<NearbyDevicesState> reduce() async {
     assert(device.ip?.isNotEmpty ?? false, 'IP must not be empty');
+    final generation = notifier._networkGeneration;
     notifier._unconfirmed?.remove(device.fingerprint);
 
     final favoriteDevice = notifier._favoriteService.state.firstWhereOrNull((e) => e.fingerprint == device.fingerprint);
@@ -117,6 +129,7 @@ class RegisterDeviceAction extends AsyncReduxAction<NearbyDevicesService, Nearby
     } else {
       await Future.microtask(() {});
     }
+    if (generation != notifier._networkGeneration) return state;
     return state.copyWith(
       devices: {...state.devices}..update(device.fingerprint, (_) => device, ifAbsent: () => device),
     );

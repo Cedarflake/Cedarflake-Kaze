@@ -56,6 +56,10 @@ void main() {
     gate.complete();
     await scan;
     expect(ref.read(nearbyDevicesProvider).devices.values, [first, added]);
+    final late = devices.dispatchAsync(RegisterDeviceAction(missing));
+    await Future.microtask(() => devices.dispatch(InvalidateNetworkDevices()));
+    await late;
+    expect(ref.read(nearbyDevicesProvider).devices, isEmpty);
   });
 
   test('failed refresh leaves the previous result intact and permits retry', () async {

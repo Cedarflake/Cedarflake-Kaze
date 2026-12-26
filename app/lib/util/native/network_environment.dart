@@ -8,7 +8,12 @@ import 'package:network_info_plus/network_info_plus.dart' as plugin;
 final _logger = Logger('NetworkInfo');
 
 /// Host connectivity changes are signals, not application actions.
-Stream<void> networkConnectivityChanges() => Connectivity().onConnectivityChanged.map((_) {});
+Stream<void> networkConnectivityChanges() {
+  // Windows adapter changes can keep the same connectivity type. Refresh
+  // addresses locally without accessing WLAN location data.
+  if (defaultTargetPlatform == TargetPlatform.windows) return Stream<void>.periodic(const Duration(seconds: 15), (_) {});
+  return Connectivity().onConnectivityChanged.map((_) {});
+}
 
 /// Expose only displayable interface names and addresses, never OS objects.
 Future<List<(String, List<String>)>> listNetworkInterfaceAddresses() async => (await getNetworkInterfaces(
@@ -27,7 +32,6 @@ Future<List<String>> loadLocalIpAddresses({
     filtered: whitelist != null || blacklist?.isNotEmpty == true,
     lookupWifi: () => plugin.NetworkInfo().getWifiIP(),
   );
-  _logger.info('Network state: $addresses');
   return addresses;
 }
 
