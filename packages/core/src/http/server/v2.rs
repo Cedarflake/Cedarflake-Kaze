@@ -21,6 +21,7 @@ use crate::http::server::common::response::{empty_body, BoxedBody, JsonResponse}
 use crate::http::server::common::save::{FileTimestamps, FileUploadTarget, SaveResult};
 use crate::http::server::{common, AppState, RequestClientInfo, V2State};
 use crate::model::discovery::PROTOCOL_VERSION_V2;
+use crate::model::transfer::complete_inline_message;
 use crate::util::filename;
 use hyper::body::Incoming;
 use hyper::{Request, Response, StatusCode};
@@ -201,6 +202,29 @@ pub(crate) async fn prepare_upload(
             StatusCode::FORBIDDEN,
             "Fingerprint does not match the client certificate".to_string(),
         ));
+    }
+
+    // A complete inline message carries all of its UTF-8 bytes here, not
+    // in a later upload body. Verify any declared checksum before claiming
+    // a slot or emitting a preview the application can display or persist.
+    // A missing checksum remains compatible; ordinary files still verify
+    // actual uploaded bytes in the upload handler.
+    if v2.verify_checksums {
+        let inline_with_checksum = complete_inline_message(&payload.files).zip(
+            payload
+                .files
+                .values()
+                .next()
+                .and_then(|file| file.sha256.as_deref()),
+        );
+        if inline_with_checksum.is_some_and(|(preview, expected)| {
+            !crate::crypto::hash::sha256_hex(preview.as_bytes()).eq_ignore_ascii_case(expected)
+        }) {
+            return Err(AppError::Message(
+                StatusCode::UNPROCESSABLE_ENTITY,
+                "Inline message checksum mismatch".to_string(),
+            ));
+        }
     }
 
     let PrepareClaim {

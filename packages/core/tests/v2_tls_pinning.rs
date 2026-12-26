@@ -568,3 +568,170 @@ async fn test_prepare_upload_rejected_when_claim_disagrees_with_cert() {
         .await
         .expect("a lowercase claim of the own fingerprint should be accepted");
 }
+
+/// A complete inline preview carries the file bytes in prepare itself. Its
+/// checksum must be verified before the application (or history) receives it.
+#[tokio::test]
+async fn test_complete_inline_checksum_is_validated_before_any_prepare_event() {
+    use localsend::crypto::hash::sha256_hex;
+    use std::time::Duration;
+    let receiver = generate_identity();
+    let sender = generate_identity();
+    let client = client(&sender, Some(&receiver.fingerprint));
+    let correct = sha256_hex("你好".as_bytes());
+    let wrong = sha256_hex(b"another message");
+    let malformed = "g".repeat(64);
+    let mut observed = Vec::new();
+    let mut expected = Vec::new();
+
+    for verify_checksums in [true, false] {
+        let (event_tx, mut events) = mpsc::channel::<ServerEventV2>(8);
+        let (_stop, stop_rx) = oneshot::channel();
+        let handle = start_with_port(
+            0,
+            Some(TlsConfig {
+                cert: receiver.cert.clone(),
+                private_key: receiver.private_key.clone(),
+            }),
+            ClientInfo {
+                alias: "checksum fixture receiver".into(),
+                version: "2.2".into(),
+                device_model: None,
+                device_type: None,
+                token: receiver.fingerprint.clone(),
+            },
+            None,
+            Some(ServerConfigV2 {
+                pin: None,
+                verify_checksums,
+                event_tx,
+                receive_timeouts: Default::default(),
+            }),
+            WebConfig::default(),
+            stop_rx,
+        )
+        .await
+        .unwrap();
+        let cases = [
+            ("wrong", Some(wrong.clone()), false),
+            ("match", Some(correct.clone()), true),
+            ("nonhex", Some(malformed.clone()), false),
+            ("uppercase", Some(correct.to_ascii_uppercase()), true),
+            ("too-short", Some("00".into()), false),
+            ("missing", None, true),
+            ("empty", Some(String::new()), false),
+            ("next-independent", Some(correct.clone()), true),
+        ];
+        for (label, checksum, valid_when_checked) in cases {
+            let mut file = file_dto(label, 6);
+            file.file_type = "text/plain".into();
+            file.preview = Some("你好".into());
+            file.sha256 = checksum.clone();
+            let prepare = client.prepare_upload(
+                ProtocolType::Https,
+                "127.0.0.1",
+                handle.port(),
+                None,
+                prepare_upload_request(&sender, &[file]),
+                None,
+                CancellationToken::new(),
+            );
+            tokio::pin!(prepare);
+            let mut presented = false;
+            let result = tokio::time::timeout(Duration::from_secs(2), async {
+                tokio::select! {
+                    event = events.recv() => {
+                        let event = event.unwrap();
+                        let ServerEventV2::PrepareUpload { sender_fingerprint, files, decision_tx, .. } = event
+                            else { panic!("{label}: unexpected event {event:?}") };
+                        assert_eq!(sender_fingerprint.as_deref(), Some(sender.fingerprint.as_str()));
+                        assert_eq!(files[label].preview.as_deref(), Some("你好"));
+                        assert_eq!(files[label].sha256, checksum);
+                        presented = true;
+                        decision_tx.send(PrepareUploadDecisionV2::Accept(Default::default())).unwrap();
+                        prepare.await
+                    }
+                    result = &mut prepare => result,
+                }
+            }).await.expect("checksum prepare must settle");
+            let status = match result {
+                Ok(response) => {
+                    assert!(response.response.is_none());
+                    response.status_code
+                }
+                Err(ClientError::StatusCode(error)) => error.status,
+                Err(error) => panic!("{label}: unexpected transport error {error}"),
+            };
+            assert!(
+                events.try_recv().is_err(),
+                "{label}: stale event reached application"
+            );
+            let allowed = !verify_checksums || valid_when_checked;
+            observed.push((verify_checksums, label, status, presented));
+            expected.push((
+                verify_checksums,
+                label,
+                if allowed { 204 } else { 422 },
+                allowed,
+            ));
+        }
+    }
+    assert_eq!(observed, expected);
+}
+
+#[tokio::test]
+async fn test_truncated_text_preview_keeps_ordinary_body_checksum_and_retry() {
+    let receiver = generate_identity();
+    let sender = generate_identity();
+    let server = start_tls_server(&receiver).await;
+    let client = client(&sender, Some(&receiver.fingerprint));
+    let mut file = file_dto("ordinary-text", 6);
+    file.file_type = "text/plain".into();
+    file.preview = Some("abc".into());
+    file.sha256 = Some(localsend::crypto::hash::sha256_hex(b"abcdef"));
+    // The hash describes the entire body, not the advisory preview.
+    let prepared = client
+        .prepare_upload(
+            ProtocolType::Https,
+            "127.0.0.1",
+            server.port,
+            None,
+            prepare_upload_request(&sender, &[file]),
+            None,
+            CancellationToken::new(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(prepared.status_code, 200);
+    let response = prepared.response.unwrap();
+    let token = &response.files["ordinary-text"];
+    let (wrong, sent) = upload_bytes(
+        &client,
+        server.port,
+        &response.session_id,
+        "ordinary-text",
+        token,
+        b"abcxxx",
+    )
+    .await;
+    match wrong {
+        Err(ClientError::StatusCode(error)) => assert_eq!(error.status, 422),
+        _ => panic!("ordinary upload checksum must reject wrong bytes"),
+    }
+    assert_eq!(sent, 6);
+    let (retry, sent) = upload_bytes(
+        &client,
+        server.port,
+        &response.session_id,
+        "ordinary-text",
+        token,
+        b"abcdef",
+    )
+    .await;
+    retry.unwrap();
+    assert_eq!(sent, 6);
+    assert_eq!(
+        server.received.lock().await.last().unwrap(),
+        &("ordinary-text".into(), b"abcdef".to_vec()),
+    );
+}
