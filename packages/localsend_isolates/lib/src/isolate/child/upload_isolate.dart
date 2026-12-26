@@ -26,6 +26,13 @@ final _logger = Logger('HttpUploadWorker');
 /// accepting retries at some point.
 const _maxUploadAttempts = 3;
 
+/// A source rejected before the request or a v2 capacity rejection leaves
+/// the file pending. A later 503 or a broken stream can follow a claim.
+bool canRetryUploadFailure(Object error, {required bool openingSource}) =>
+    openingSource ||
+    error is RsHttpClientError_Io && error.field0 == 'Clipboard source unavailable or changed' ||
+    error is RsHttpClientError_StatusCode && error.status == 503 && error.message == 'Status code: 503 Service Unavailable';
+
 /// Map of cancel tokens for each task.
 /// Task ID -> CancelToken
 final _cancelTokenProvider = Provider((ref) => <int, RsCancellationToken>{});
@@ -73,6 +80,7 @@ Future<void> setupHttpUploadIsolate(
             return;
           }
 
+          var openingSource = false;
           try {
             final filePath = file.filePath;
             final isContentUri = filePath?.startsWith('content://') ?? false;
@@ -88,6 +96,7 @@ Future<void> setupHttpUploadIsolate(
               );
               // The file descriptor is consumed by the upload, so a fresh one
               // is needed for every attempt.
+              openingSource = isContentUri;
               final fileDescriptor = isContentUri
                   ? await getFileDescriptorAndroid(
                       uri: filePath!,
@@ -95,6 +104,7 @@ Future<void> setupHttpUploadIsolate(
                       expectedModified: file.clipboardSource?.modified,
                     )
                   : null;
+              openingSource = false;
 
               try {
                 await ref
@@ -157,6 +167,7 @@ Future<void> setupHttpUploadIsolate(
                 data: HttpUploadFileFailedEvent(
                   fileId: file.fileId,
                   error: e.humanErrorMessage,
+                  canRetry: canRetryUploadFailure(e, openingSource: openingSource),
                 ),
               ),
             );

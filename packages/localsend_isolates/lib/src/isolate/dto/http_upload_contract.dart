@@ -83,8 +83,12 @@ class HttpUploadReceiverCanceledEvent extends HttpUploadEvent {
 class HttpUploadFileFailedEvent extends HttpUploadEvent {
   final String error;
 
+  /// True only when this failed attempt has left the remote file pending.
+  final bool canRetry;
+
   HttpUploadFileFailedEvent({
     required super.fileId,
     required this.error,
+    this.canRetry = false,
   });
 }
