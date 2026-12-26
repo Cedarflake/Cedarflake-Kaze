@@ -26,7 +26,7 @@ use localsend::http::server::{ServerConfigV2, ServerHandle, start_with_port};
 use localsend::model::discovery::ProtocolType;
 use localsend::multicast::{DEFAULT_MULTICAST_GROUP, DEFAULT_MULTICAST_GROUP_V6, DEFAULT_PORT};
 use localsend::util::interface::{InterfaceFilter, local_interface_addresses};
-use receive::{Answer, PendingReceive, ReceiveSession};
+use receive::{Answer, PendingReceive, PrepareObservation, ReceiveSession};
 use sending::{Payload, SendState};
 use std::path::PathBuf;
 use std::sync::Arc;
@@ -56,6 +56,7 @@ pub enum AppEvent {
     ReceiveFileResult {
         session_id: String,
         file_id: String,
+        attempt_id: String,
         result: Result<(), String>,
     },
 
@@ -284,6 +285,7 @@ struct App {
     storage: storage::Repository,
 
     pending: Option<PendingReceive>,
+    observed_prepare: Option<PrepareObservation>,
     receive: Option<ReceiveSession>,
 
     /// The uploads being received, including those of a cancelled session that
@@ -362,6 +364,7 @@ async fn run_interactive(
         unreachable: discovery::UnreachableNotices::new(),
         storage,
         pending: None,
+        observed_prepare: None,
         receive: None,
         uploads: TaskTracker::new(),
         send: None,
@@ -425,8 +428,9 @@ impl App {
             AppEvent::ReceiveFileResult {
                 session_id,
                 file_id,
+                attempt_id,
                 result,
-            } => self.receive_file_result(session_id, file_id, result),
+            } => self.receive_file_result(session_id, file_id, attempt_id, result),
             AppEvent::SendDialed {
                 fingerprint,
                 channel,

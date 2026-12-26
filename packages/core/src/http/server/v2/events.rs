@@ -3,7 +3,93 @@ use crate::http::server::common::save::FileUploadTarget;
 use crate::http::server::PeerIp;
 use crate::model::transfer::FileDto;
 use std::collections::{HashMap, HashSet};
-use tokio::sync::oneshot;
+use std::sync::{Arc, Mutex};
+use tokio::sync::{oneshot, watch};
+
+/// Authoritative result of one exact pending prepare, independent of event
+/// delivery or the application taking its decision responder.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum PrepareOutcome {
+    AwaitingDecision,
+    Accepted,
+    Declined,
+    Expired,
+    Aborted,
+}
+
+/// One bounded authority carried by the prepare and its optional queue
+/// notification. The observer retains the latest outcome even if its event
+/// queue is full, without detached send tasks or a global terminal ledger.
+#[derive(Debug)]
+pub struct PrepareLifecycle {
+    outcome: watch::Sender<PrepareOutcome>,
+    terminal_delivered: Mutex<bool>,
+}
+
+impl PrepareLifecycle {
+    pub(crate) fn new() -> Arc<Self> {
+        let (outcome, _) = watch::channel(PrepareOutcome::AwaitingDecision);
+        Arc::new(Self {
+            outcome,
+            terminal_delivered: Mutex::new(false),
+        })
+    }
+
+    pub fn outcome(&self) -> PrepareOutcome {
+        *self.outcome.borrow()
+    }
+
+    /// Consumers can await settlement without holding a watch read guard
+    /// across an await or delaying the native slot's outcome publication.
+    pub async fn wait_for_settlement(&self) {
+        let mut outcome = self.outcome.subscribe();
+        let awaiting = *outcome.borrow_and_update() == PrepareOutcome::AwaitingDecision;
+        if awaiting {
+            let _ = outcome.changed().await;
+        }
+    }
+
+    #[cfg(test)]
+    pub(crate) fn subscribe(&self) -> watch::Receiver<PrepareOutcome> {
+        self.outcome.subscribe()
+    }
+
+    /// The native pending guard is the sole writer; later callbacks cannot
+    /// overwrite an already-settled decision.
+    pub(crate) fn settle(&self, outcome: PrepareOutcome) {
+        self.outcome.send_if_modified(|current| {
+            if *current != PrepareOutcome::AwaitingDecision {
+                return false;
+            }
+            *current = outcome;
+            true
+        });
+    }
+
+    /// Call only for a request actually presented by this observer. A
+    /// successful exact delivery claims the terminal notification; a failed
+    /// sink does not consume the authoritative state or the right to notify.
+    pub fn deliver_terminal_once(&self, emit: impl FnOnce() -> bool) -> bool {
+        if !matches!(
+            self.outcome(),
+            PrepareOutcome::Expired | PrepareOutcome::Aborted
+        ) {
+            return false;
+        }
+        let mut delivered = self
+            .terminal_delivered
+            .lock()
+            .unwrap_or_else(|error| error.into_inner());
+        if *delivered {
+            return true;
+        }
+        if !emit() {
+            return false;
+        }
+        *delivered = true;
+        true
+    }
+}
 
 /// Events emitted by the v2 HTTP server that must be handled by the application.
 #[derive(Debug)]
@@ -59,6 +145,9 @@ pub enum ServerEventV2 {
 
         /// Channel to send the decision (accept all, a subset, or decline).
         decision_tx: oneshot::Sender<PrepareUploadDecisionV2>,
+
+        /// Reliable exact decision authority even if a queued event expires.
+        lifecycle: Arc<PrepareLifecycle>,
     },
 
     /// An accepted file is being uploaded via `POST /api/localsend/v2/upload`.
@@ -91,6 +180,10 @@ pub enum ServerEventV2 {
 
         /// Why the session ended.
         reason: SessionEndReasonV2,
+
+        /// Present only for a pending human decision that expired; active
+        /// upload session endings retain their existing event semantics.
+        pending_lifecycle: Option<Arc<PrepareLifecycle>>,
     },
 
     /// A prepare-upload request was aborted before a session was created,
@@ -100,6 +193,7 @@ pub enum ServerEventV2 {
     PrepareUploadAborted {
         /// The session ID of the aborted prepare-upload request.
         session_id: String,
+        lifecycle: Arc<PrepareLifecycle>,
     },
 
     /// `POST /api/localsend/v2/cancel` was received for a session this server
@@ -149,4 +243,40 @@ pub enum SessionEndReasonV2 {
 
     /// A pending decision or an accepted idle session expired without progress.
     Expired,
+}
+
+#[cfg(test)]
+mod prepare_lifecycle_tests {
+    use super::*;
+
+    #[test]
+    fn retained_outcome_and_successful_delivery_cannot_be_replaced_or_claimed_by_failure() {
+        let lifecycle = PrepareLifecycle::new();
+        lifecycle.settle(PrepareOutcome::Expired);
+        lifecycle.settle(PrepareOutcome::Accepted);
+        let latest = lifecycle.subscribe();
+        assert_eq!(*latest.borrow(), PrepareOutcome::Expired);
+        let mut attempts = 0;
+        assert!(!lifecycle.deliver_terminal_once(|| {
+            attempts += 1;
+            false
+        }));
+        assert!(lifecycle.deliver_terminal_once(|| {
+            attempts += 1;
+            true
+        }));
+        assert!(lifecycle.deliver_terminal_once(|| panic!("duplicate terminal was routed")));
+        assert_eq!(attempts, 2);
+    }
+
+    #[test]
+    fn normal_decision_settlement_never_claims_a_failure_notification() {
+        for outcome in [PrepareOutcome::Accepted, PrepareOutcome::Declined] {
+            let lifecycle = PrepareLifecycle::new();
+            lifecycle.settle(outcome);
+            assert_eq!(*lifecycle.subscribe().borrow(), outcome);
+            assert!(!lifecycle
+                .deliver_terminal_once(|| panic!("normal decision generated a terminal failure")));
+        }
+    }
 }

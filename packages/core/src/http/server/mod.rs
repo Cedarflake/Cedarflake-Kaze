@@ -123,7 +123,11 @@ impl AppState {
     ) -> Self {
         let v2 = v2_config.map(|config| {
             let shutdown = CancellationToken::new();
-            let receive = ReceiveSessionRuntime::new(config.event_tx.clone(), shutdown.clone());
+            let receive = ReceiveSessionRuntime::new(
+                config.event_tx.clone(),
+                shutdown.clone(),
+                config.receive_timeouts.event_delivery,
+            );
             Arc::new(V2State {
                 pin: config.pin,
                 verify_checksums: config.verify_checksums,

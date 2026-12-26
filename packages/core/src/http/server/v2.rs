@@ -1,9 +1,11 @@
 mod events;
 mod receive_session;
 
-pub use events::{PrepareUploadDecisionV2, ServerEventV2, SessionEndReasonV2};
+pub use events::{
+    PrepareLifecycle, PrepareOutcome, PrepareUploadDecisionV2, ServerEventV2, SessionEndReasonV2,
+};
 pub(crate) use receive_session::ReceiveSessionRuntime;
-use receive_session::{PrepareClaim, ReceiveSessionError, UploadClaim};
+use receive_session::{PrepareClaim, PrepareExpiry, ReceiveSessionError, UploadClaim};
 
 use crate::http::dto_v2::{
     InfoResponseDtoV2, PrepareUploadRequestDtoV2, PrepareUploadResponseDtoV2, RegisterDtoV2,
@@ -132,6 +134,17 @@ pub(crate) async fn info(state: AppState) -> Result<JsonResponse<InfoResponseDto
     })
 }
 
+fn prepare_expiry_error(resolution: PrepareExpiry, expired: AppError) -> AppError {
+    match resolution {
+        PrepareExpiry::Expired => expired,
+        PrepareExpiry::Cancelled => ReceiveSessionError::PrepareCancelled.into(),
+        PrepareExpiry::Stale => AppError::Message(
+            StatusCode::CONFLICT,
+            "Prepare request no longer current".to_string(),
+        ),
+    }
+}
+
 pub(crate) async fn prepare_upload(
     req: Request<Incoming>,
     state: AppState,
@@ -193,6 +206,7 @@ pub(crate) async fn prepare_upload(
     let PrepareClaim {
         session_id,
         cancel: cancelled,
+        lifecycle,
         guard: mut pending_guard,
     } = v2.receive.claim_prepare(client_info.ip).await?;
 
@@ -204,6 +218,7 @@ pub(crate) async fn prepare_upload(
         sender_fingerprint,
         files: payload.files.clone(),
         decision_tx,
+        lifecycle,
     };
     let sent = tokio::select! {
         biased;
@@ -213,14 +228,20 @@ pub(crate) async fn prepare_upload(
     match sent {
         Ok(Ok(())) => {}
         Ok(Err(_)) => {
-            pending_guard.expire(false).await;
-            return Err(AppError::Status(StatusCode::INTERNAL_SERVER_ERROR));
+            let resolution = pending_guard.expire(false).await;
+            return Err(prepare_expiry_error(
+                resolution,
+                AppError::Status(StatusCode::INTERNAL_SERVER_ERROR),
+            ));
         }
         Err(_) => {
-            pending_guard.expire(false).await;
-            return Err(AppError::Message(
-                StatusCode::SERVICE_UNAVAILABLE,
-                "Receive event delivery timed out".to_string(),
+            let resolution = pending_guard.expire(false).await;
+            return Err(prepare_expiry_error(
+                resolution,
+                AppError::Message(
+                    StatusCode::SERVICE_UNAVAILABLE,
+                    "Receive event delivery timed out".to_string(),
+                ),
             ));
         }
     }
@@ -235,8 +256,8 @@ pub(crate) async fn prepare_upload(
             Ok(Ok(decision)) => decision,
             Ok(Err(_)) => return Err(AppError::Status(StatusCode::INTERNAL_SERVER_ERROR)),
             Err(_) => {
-                pending_guard.expire(true).await;
-                return Err(AppError::Message(StatusCode::REQUEST_TIMEOUT, "Receive request expired while waiting for a decision".to_string()));
+                let resolution = pending_guard.expire(true).await;
+                return Err(prepare_expiry_error(resolution, AppError::Message(StatusCode::REQUEST_TIMEOUT, "Receive request expired while waiting for a decision".to_string())));
             }
         }
     };
@@ -268,6 +289,50 @@ pub(crate) async fn prepare_upload(
         },
     }
     .into_response())
+}
+
+type TargetClaimResponse =
+    Result<Result<FileUploadTarget, oneshot::error::RecvError>, tokio::time::error::Elapsed>;
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum TargetClaimFailure {
+    Cancelled,
+    Unavailable,
+    TimedOut,
+}
+
+impl TargetClaimFailure {
+    fn into_app_error(self, cancel: &tokio_util::sync::CancellationToken) -> AppError {
+        match self {
+            Self::Cancelled => ReceiveSessionError::UploadCancelled.into(),
+            Self::Unavailable if cancel.is_cancelled() => {
+                ReceiveSessionError::UploadCancelled.into()
+            }
+            Self::Unavailable => AppError::Status(StatusCode::INTERNAL_SERVER_ERROR),
+            Self::TimedOut if cancel.is_cancelled() => ReceiveSessionError::UploadCancelled.into(),
+            Self::TimedOut => AppError::Message(
+                StatusCode::REQUEST_TIMEOUT,
+                "Receive target claim expired".to_string(),
+            ),
+        }
+    }
+}
+
+/// Preserve target priority: once a target is handed over, the actual writer
+/// owns its release even when cancellation is simultaneously ready.
+async fn wait_upload_target(
+    response: impl std::future::Future<Output = TargetClaimResponse>,
+    cancel: &tokio_util::sync::CancellationToken,
+) -> Result<FileUploadTarget, TargetClaimFailure> {
+    tokio::select! {
+        biased;
+        target = response => match target {
+            Ok(Ok(target)) => Ok(target),
+            Ok(Err(_)) => Err(TargetClaimFailure::Unavailable),
+            Err(_) => Err(TargetClaimFailure::TimedOut),
+        },
+        _ = cancel.cancelled() => Err(TargetClaimFailure::Cancelled),
+    }
 }
 
 pub(crate) async fn upload(
@@ -340,30 +405,20 @@ pub(crate) async fn upload(
         }
     }
 
-    let target = tokio::select! {
-        biased;
-        target = tokio::time::timeout(v2.receive_timeouts.upload_target, target_rx) => target,
-        _ = cancel.cancelled() => return Err(ReceiveSessionError::UploadCancelled.into()),
-    };
-    let target = match target {
-        Ok(Ok(target)) => target,
-        Ok(Err(_)) => {
-            upload_guard.finish(SaveResult::Failed).await;
-            return Err(if cancel.is_cancelled() {
-                ReceiveSessionError::UploadCancelled.into()
-            } else {
-                AppError::Status(StatusCode::INTERNAL_SERVER_ERROR)
-            });
-        }
-        Err(_) => {
-            upload_guard.finish(SaveResult::Failed).await;
-            return Err(AppError::Message(
-                StatusCode::REQUEST_TIMEOUT,
-                "Receive target claim expired".to_string(),
-            ));
+    let target = match wait_upload_target(
+        tokio::time::timeout(v2.receive_timeouts.upload_target, target_rx),
+        &cancel,
+    )
+    .await
+    {
+        Ok(target) => target,
+        Err(failure) => {
+            if failure != TargetClaimFailure::Cancelled {
+                upload_guard.finish(SaveResult::Failed).await;
+            }
+            return Err(failure.into_app_error(&cancel));
         }
     };
-
     let validated = common::save::save_req_to_target(
         req,
         target,
@@ -432,4 +487,55 @@ fn require_v2(state: &AppState) -> Result<Arc<V2State>, AppError> {
         .v2
         .clone()
         .ok_or(AppError::Status(StatusCode::NOT_FOUND))
+}
+
+#[cfg(test)]
+mod target_claim_tests {
+    use super::*;
+
+    #[tokio::test]
+    async fn simultaneous_ready_target_timeout_and_exact_cancellation_report_cancel() {
+        let elapsed: TargetClaimResponse = tokio::time::timeout(
+            std::time::Duration::ZERO,
+            std::future::pending::<Result<FileUploadTarget, oneshot::error::RecvError>>(),
+        )
+        .await;
+        assert!(elapsed.is_err());
+        let cancel = tokio_util::sync::CancellationToken::new();
+        cancel.cancel();
+        let failure = wait_upload_target(std::future::ready(elapsed), &cancel)
+            .await
+            .unwrap_err();
+        assert_eq!(failure, TargetClaimFailure::TimedOut);
+        assert!(matches!(
+            failure.into_app_error(&cancel),
+            AppError::Message(StatusCode::GONE, _)
+        ));
+    }
+
+    #[tokio::test]
+    async fn already_acquired_target_remains_owned_when_cancel_is_ready() {
+        let (binary_tx, mut binary_rx) = tokio::sync::mpsc::channel(1);
+        let (_result_tx, result_rx) = oneshot::channel();
+        let cancel = tokio_util::sync::CancellationToken::new();
+        cancel.cancel();
+        let target = wait_upload_target(
+            std::future::ready(Ok(Ok(FileUploadTarget::Stream {
+                binary_tx,
+                result_rx,
+            }))),
+            &cancel,
+        )
+        .await
+        .unwrap();
+        assert!(matches!(
+            binary_rx.try_recv(),
+            Err(tokio::sync::mpsc::error::TryRecvError::Empty)
+        ));
+        drop(target);
+        assert!(matches!(
+            binary_rx.try_recv(),
+            Err(tokio::sync::mpsc::error::TryRecvError::Disconnected)
+        ));
+    }
 }

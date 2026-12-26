@@ -215,7 +215,7 @@ async fn receive_b(f: &mut Fixture, prepared: &PrepareUploadResponseDtoV2) {
     assert_eq!(consumer.await.unwrap(), b"b");
     assert!(matches!(
         next_event(&mut f.events).await,
-        ServerEventV2::SessionEnd { session_id, reason: SessionEndReasonV2::Finished } if session_id == prepared.session_id
+        ServerEventV2::SessionEnd { session_id, reason: SessionEndReasonV2::Finished, .. } if session_id == prepared.session_id
     ));
 }
 
@@ -255,7 +255,7 @@ async fn pending_decision_expires_and_late_response_cannot_claim_replacement() {
     };
     assert!(matches!(
         next_event(&mut f.events).await,
-        ServerEventV2::SessionEnd { session_id, reason: SessionEndReasonV2::Expired } if session_id == old_id
+        ServerEventV2::SessionEnd { session_id, reason: SessionEndReasonV2::Expired, .. } if session_id == old_id
     ));
     assert!(old_decision.is_closed());
     let new = accept(&mut f, "b", 1).await;

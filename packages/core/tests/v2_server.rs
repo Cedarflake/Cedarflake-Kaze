@@ -115,7 +115,7 @@ async fn start_test_server_with_verification(
                             }
                         }
                     }
-                    ServerEventV2::SessionEnd { session_id, reason } => {
+                    ServerEventV2::SessionEnd { session_id, reason, .. } => {
                         session_ends.lock().await.push((session_id, reason));
                     }
                     ServerEventV2::PrepareUploadAborted { .. } => {}
@@ -1279,7 +1279,7 @@ async fn test_prepare_upload_aborted_by_sender_disconnect() {
                         let _ = decision_tx.send(PrepareUploadDecisionV2::Decline);
                     }
                 }
-                ServerEventV2::PrepareUploadAborted { session_id } => {
+                ServerEventV2::PrepareUploadAborted { session_id, .. } => {
                     if let Some(tx) = aborted_tx.take() {
                         let _ = tx.send(session_id);
                     }
@@ -1382,7 +1382,7 @@ async fn test_prepare_upload_cancelled_by_session_less_cancel() {
                         let _ = decision_tx.send(PrepareUploadDecisionV2::Decline);
                     }
                 }
-                ServerEventV2::PrepareUploadAborted { session_id } => {
+                ServerEventV2::PrepareUploadAborted { session_id, .. } => {
                     if let Some(tx) = aborted_tx.take() {
                         let _ = tx.send(session_id);
                     }
@@ -1515,7 +1515,7 @@ async fn test_prepare_upload_aborted_by_sender_disconnect_tls() {
                         let _ = decision_tx.send(PrepareUploadDecisionV2::Decline);
                     }
                 }
-                ServerEventV2::PrepareUploadAborted { session_id } => {
+                ServerEventV2::PrepareUploadAborted { session_id, .. } => {
                     if let Some(tx) = aborted_tx.take() {
                         let _ = tx.send(session_id);
                     }
@@ -1974,7 +1974,7 @@ impl PublicationTestServer {
             .unwrap()
             .unwrap();
         assert!(
-            matches!(event, ServerEventV2::SessionEnd { session_id, reason: got } if session_id == session && got == reason)
+            matches!(event, ServerEventV2::SessionEnd { session_id, reason: got, .. } if session_id == session && got == reason)
         );
         assert!(self.events.try_recv().is_err());
     }
@@ -2277,7 +2277,7 @@ async fn test_prepare_protocol_invalid_decision_is_not_empty_or_partial_success(
                     }
                     let _ = decision_tx.send(decision);
                 }
-                ServerEventV2::PrepareUploadAborted { session_id } => {
+                ServerEventV2::PrepareUploadAborted { session_id, .. } => {
                     assert!(
                         expected.remove(&session_id),
                         "must retire the exact invalid pending request"

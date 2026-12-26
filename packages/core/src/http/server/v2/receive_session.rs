@@ -1,4 +1,4 @@
-use super::{ServerEventV2, SessionEndReasonV2};
+use super::{PrepareLifecycle, PrepareOutcome, ServerEventV2, SessionEndReasonV2};
 use crate::http::server::common::save::{SaveResult, ValidatedSave};
 use crate::http::server::common::session::{
     CancelledUploadSession, FileStatusV2, PendingSessionV2, SessionFileV2, SessionStateV2,
@@ -23,6 +23,7 @@ pub(crate) struct ReceiveSessionRuntime {
     slot: Mutex<Option<SessionStateV2>>,
     cancelled_sessions: Mutex<LruCache<String, CancelledUploadSession>>,
     event_tx: mpsc::Sender<ServerEventV2>,
+    event_delivery_timeout: Duration,
     shutdown: CancellationToken,
 }
 
@@ -37,9 +38,17 @@ pub(super) enum ReceiveSessionError {
     InvalidDecision,
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(super) enum PrepareExpiry {
+    Expired,
+    Cancelled,
+    Stale,
+}
+
 pub(super) struct PrepareClaim {
     pub(super) session_id: String,
     pub(super) cancel: CancellationToken,
+    pub(super) lifecycle: Arc<PrepareLifecycle>,
     pub(super) guard: PendingSessionGuard,
 }
 
@@ -54,11 +63,13 @@ impl ReceiveSessionRuntime {
     pub(crate) fn new(
         event_tx: mpsc::Sender<ServerEventV2>,
         shutdown: CancellationToken,
+        event_delivery_timeout: Duration,
     ) -> Arc<Self> {
         Arc::new(Self {
             slot: Mutex::new(None),
             cancelled_sessions: Mutex::new(LruCache::new(NonZeroUsize::new(8).unwrap())),
             event_tx,
+            event_delivery_timeout,
             shutdown,
         })
     }
@@ -86,6 +97,7 @@ impl ReceiveSessionRuntime {
         Ok(PrepareClaim {
             session_id,
             cancel,
+            lifecycle: guard.lifecycle.clone(),
             guard,
         })
     }
@@ -223,6 +235,7 @@ async fn cancelled_or_invalid(
 pub(super) struct PendingSessionGuard {
     v2: Arc<ReceiveSessionRuntime>,
     session_id: String,
+    lifecycle: Arc<PrepareLifecycle>,
     armed: bool,
 }
 
@@ -231,17 +244,46 @@ impl PendingSessionGuard {
         Self {
             v2,
             session_id,
+            lifecycle: PrepareLifecycle::new(),
             armed: true,
         }
     }
 
     /// Release the exact expired pending claim before answering the peer.
     /// A prepare event that never reached the app needs no visible expiry.
-    pub(super) async fn expire(&mut self, was_presented: bool) {
-        if clear_pending_session(&self.v2, &self.session_id).await && was_presented {
-            emit_session_end(&self.v2, &self.session_id, SessionEndReasonV2::Expired);
+    pub(super) async fn expire(&mut self, was_presented: bool) -> PrepareExpiry {
+        if !self.armed {
+            return PrepareExpiry::Stale;
+        }
+        let mut slot = self.v2.slot.lock().await;
+        let resolution = match slot.as_ref() {
+            Some(SessionStateV2::Pending(pending)) if pending.session_id == self.session_id => {
+                if pending.cancel.is_cancelled() {
+                    PrepareExpiry::Cancelled
+                } else {
+                    PrepareExpiry::Expired
+                }
+            }
+            _ => PrepareExpiry::Stale,
+        };
+        // Commit the actual exact-guard outcome while the slot is still
+        // owned. B cannot claim it while A's authority still says awaiting.
+        // The lifecycle itself never overwrites a legitimate prior settle.
+        self.lifecycle
+            .settle(if resolution == PrepareExpiry::Expired {
+                PrepareOutcome::Expired
+            } else {
+                PrepareOutcome::Aborted
+            });
+        if resolution != PrepareExpiry::Stale {
+            *slot = None;
         }
         self.armed = false;
+        drop(slot);
+        if was_presented {
+            emit_pending_terminal(&self.v2, &self.session_id, self.lifecycle.clone());
+        }
+        resolution
     }
 
     pub(super) async fn decline(&mut self) -> Result<(), ReceiveSessionError> {
@@ -258,16 +300,9 @@ impl PendingSessionGuard {
         // Accept only an exact subset. An invalid application decision is
         // neither no-selection (204) nor a partially successful prepare.
         if accepted.iter().any(|id| !offered.contains_key(id)) {
-            self.complete(None).await?;
-            // The single slot is already free. Notify only this old pending
-            // request; do not let a blocked application event queue hold it.
-            let _ = tokio::time::timeout(
-                Duration::from_secs(2),
-                self.v2.event_tx.send(ServerEventV2::PrepareUploadAborted {
-                    session_id: self.session_id.clone(),
-                }),
-            )
-            .await;
+            self.complete_with_outcome(None, PrepareOutcome::Aborted)
+                .await?;
+            emit_pending_terminal(&self.v2, &self.session_id, self.lifecycle.clone());
             return Err(ReceiveSessionError::InvalidDecision);
         }
 
@@ -286,7 +321,8 @@ impl PendingSessionGuard {
             })
             .collect();
         if files.is_empty() {
-            self.complete(None).await?;
+            self.complete_with_outcome(None, PrepareOutcome::Accepted)
+                .await?;
             return Ok(None);
         }
         let tokens = files
@@ -302,6 +338,19 @@ impl PendingSessionGuard {
     async fn complete(
         &mut self,
         files: Option<HashMap<String, SessionFileV2>>,
+    ) -> Result<(), ReceiveSessionError> {
+        let outcome = if files.is_some() {
+            PrepareOutcome::Accepted
+        } else {
+            PrepareOutcome::Declined
+        };
+        self.complete_with_outcome(files, outcome).await
+    }
+
+    async fn complete_with_outcome(
+        &mut self,
+        files: Option<HashMap<String, SessionFileV2>>,
+        outcome: PrepareOutcome,
     ) -> Result<(), ReceiveSessionError> {
         let mut slot = self.v2.slot.lock().await;
         let Some(SessionStateV2::Pending(pending)) = slot.as_ref() else {
@@ -324,6 +373,7 @@ impl PendingSessionGuard {
             })
         });
         self.armed = false;
+        self.lifecycle.settle(outcome);
         if accepted {
             tokio::spawn(watch_idle_session(
                 self.v2.clone(),
@@ -342,26 +392,42 @@ impl Drop for PendingSessionGuard {
         }
         let v2 = self.v2.clone();
         let session_id = std::mem::take(&mut self.session_id);
+        let lifecycle = self.lifecycle.clone();
+        // The request cannot be accepted after its owning future disappears.
+        // Publish this before asynchronous slot release so a closed responder
+        // never depends on a full queue to report its exact abort.
+        lifecycle.settle(PrepareOutcome::Aborted);
         tokio::spawn(async move {
             clear_pending_session(&v2, &session_id).await;
-            // The old exact-ID notification may still be needed after a
-            // replacement claims the slot. It cannot clear that replacement.
-            // The slot is already free. Never leave an unbounded event send
-            // task behind when the app is no longer consuming its queue.
-            if tokio::time::timeout(
-                Duration::from_secs(10),
-                v2.event_tx
-                    .send(ServerEventV2::PrepareUploadAborted { session_id }),
-            )
-            .await
-            .is_err()
-            {
-                tracing::warn!("Aborted prepare event delivery timed out");
-            }
+            emit_pending_terminal(&v2, &session_id, lifecycle);
         });
     }
 }
 
+/// Preserve the old exact notification when there is room. The request's
+/// own watch is the authority; a full queue never creates a detached waiting
+/// send or retains a global backlog of pending terminal events.
+fn emit_pending_terminal(
+    v2: &ReceiveSessionRuntime,
+    session_id: &str,
+    lifecycle: Arc<PrepareLifecycle>,
+) {
+    let event = match lifecycle.outcome() {
+        PrepareOutcome::Expired => ServerEventV2::SessionEnd {
+            session_id: session_id.to_string(),
+            reason: SessionEndReasonV2::Expired,
+            pending_lifecycle: Some(lifecycle),
+        },
+        PrepareOutcome::Aborted => ServerEventV2::PrepareUploadAborted {
+            session_id: session_id.to_string(),
+            lifecycle,
+        },
+        _ => return,
+    };
+    if v2.event_tx.try_send(event).is_err() {
+        tracing::debug!("Pending terminal queue unavailable; exact lifecycle retains outcome");
+    }
+}
 async fn clear_pending_session(v2: &ReceiveSessionRuntime, session_id: &str) -> bool {
     let mut slot = v2.slot.lock().await;
     if matches!(slot.as_ref(), Some(SessionStateV2::Pending(pending)) if pending.session_id == session_id)
@@ -389,11 +455,13 @@ fn emit_session_end(v2: &ReceiveSessionRuntime, session_id: &str, reason: Sessio
     let event = ServerEventV2::SessionEnd {
         session_id: session_id.to_string(),
         reason,
+        pending_lifecycle: None,
     };
     if let Err(tokio::sync::mpsc::error::TrySendError::Full(event)) = v2.event_tx.try_send(event) {
         let event_tx = v2.event_tx.clone();
+        let event_delivery_timeout = v2.event_delivery_timeout;
         tokio::spawn(async move {
-            if tokio::time::timeout(Duration::from_secs(10), event_tx.send(event))
+            if tokio::time::timeout(event_delivery_timeout, event_tx.send(event))
                 .await
                 .is_err()
             {
@@ -714,6 +782,7 @@ mod prepare_identity_tests {
         (
             Arc::new(ReceiveSessionRuntime {
                 event_tx,
+                event_delivery_timeout: Duration::from_secs(10),
                 shutdown: CancellationToken::new(),
                 slot: Mutex::new(Some(pending(id))),
                 cancelled_sessions: Mutex::new(LruCache::new(NonZeroUsize::new(8).unwrap())),
@@ -747,7 +816,7 @@ mod prepare_identity_tests {
             .unwrap()
             .unwrap();
         assert!(
-            matches!(event, ServerEventV2::PrepareUploadAborted { session_id } if session_id == "a")
+            matches!(event, ServerEventV2::PrepareUploadAborted { session_id, .. } if session_id == "a")
         );
         assert!(v2.slot.lock().await.is_none());
     }
@@ -764,7 +833,7 @@ mod prepare_identity_tests {
             .unwrap()
             .unwrap();
         assert!(
-            matches!(event, ServerEventV2::PrepareUploadAborted { session_id } if session_id == "a")
+            matches!(event, ServerEventV2::PrepareUploadAborted { session_id, .. } if session_id == "a")
         );
         let mut live = PendingSessionGuard::new(v2.clone(), "b".into());
         live.complete(Some(HashMap::new())).await.unwrap();
@@ -772,6 +841,80 @@ mod prepare_identity_tests {
             matches!(v2.slot.lock().await.as_ref(), Some(SessionStateV2::Active(session)) if session.session_id == "b")
         );
     }
+    #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+    async fn pending_expiry_cannot_release_slot_before_its_authority_is_published() {
+        let (runtime, _) = state("a");
+        let mut guard = PendingSessionGuard::new(runtime.clone(), "a".into());
+        let lifecycle = guard.lifecycle.clone();
+        let observed = lifecycle.subscribe();
+        // Deliberately block the watch writer at its publication operation.
+        // This exposes the old gap deterministically without depending on
+        // how two ordinary tasks happen to be scheduled.
+        let publication_gate = observed.borrow();
+        assert_eq!(*publication_gate, PrepareOutcome::AwaitingDecision);
+        let expiry = tokio::spawn(async move {
+            guard.expire(true).await;
+        });
+        let ip = PeerIp {
+            ip: "127.0.0.1".parse().unwrap(),
+            scope_id: None,
+        };
+        let premature = tokio::time::timeout(Duration::from_millis(250), async {
+            loop {
+                match runtime.claim_prepare(ip).await {
+                    Ok(claim) => return claim,
+                    Err(ReceiveSessionError::Conflict) => tokio::task::yield_now().await,
+                    Err(other) => panic!("unexpected active slot result: {other:?}"),
+                }
+            }
+        })
+        .await
+        .ok();
+        let escaped = premature.is_some();
+        drop(publication_gate);
+        expiry.await.unwrap();
+        if let Some(mut premature) = premature {
+            premature.guard.decline().await.unwrap();
+        }
+        assert!(
+            !escaped,
+            "B claimed a slot while A authority was still awaiting"
+        );
+        assert_eq!(lifecycle.outcome(), PrepareOutcome::Expired);
+        let mut next = runtime.claim_prepare(ip).await.unwrap();
+        assert_ne!(next.session_id, "a");
+        next.guard.decline().await.unwrap();
+    }
+
+    #[tokio::test]
+    async fn pending_expiry_of_stale_guard_cannot_claim_replacement_as_expired() {
+        let (runtime, mut events) = state("replacement-b");
+        let mut stale = PendingSessionGuard::new(runtime.clone(), "a".into());
+        let lifecycle = stale.lifecycle.clone();
+        assert_eq!(stale.expire(true).await, PrepareExpiry::Stale);
+        assert_eq!(lifecycle.outcome(), PrepareOutcome::Aborted);
+        assert!(
+            matches!(runtime.slot.lock().await.as_ref(), Some(SessionStateV2::Pending(pending)) if pending.session_id == "replacement-b")
+        );
+        assert!(
+            matches!(events.recv().await.unwrap(), ServerEventV2::PrepareUploadAborted { session_id, .. } if session_id == "a")
+        );
+    }
+
+    #[tokio::test]
+    async fn pending_expiry_preserves_exact_cancellation_that_already_won_the_slot() {
+        let (runtime, mut events) = state("a");
+        let mut guard = PendingSessionGuard::new(runtime.clone(), "a".into());
+        let lifecycle = guard.lifecycle.clone();
+        assert!(runtime.cancel_from_application("a").await);
+        assert_eq!(guard.expire(true).await, PrepareExpiry::Cancelled);
+        assert_eq!(lifecycle.outcome(), PrepareOutcome::Aborted);
+        assert!(runtime.slot.lock().await.is_none());
+        assert!(
+            matches!(events.recv().await.unwrap(), ServerEventV2::PrepareUploadAborted { session_id, .. } if session_id == "a")
+        );
+    }
+
     fn session_file(id: &str) -> SessionFileV2 {
         SessionFileV2 {
             dto: FileDto {
@@ -839,7 +982,7 @@ mod prepare_identity_tests {
             .unwrap()
             .unwrap();
         assert!(
-            matches!(event, ServerEventV2::SessionEnd { session_id, reason: SessionEndReasonV2::Expired } if session_id == "session-a")
+            matches!(event, ServerEventV2::SessionEnd { session_id, reason: SessionEndReasonV2::Expired, .. } if session_id == "session-a")
         );
         assert!(v2.slot.lock().await.is_none());
         let ip = PeerIp {
@@ -974,7 +1117,8 @@ mod prepare_identity_tests {
     #[tokio::test]
     async fn runtime_claims_only_accepted_files_and_issues_new_attempt_for_retry() {
         let (event_tx, mut events) = mpsc::channel(4);
-        let runtime = ReceiveSessionRuntime::new(event_tx, CancellationToken::new());
+        let runtime =
+            ReceiveSessionRuntime::new(event_tx, CancellationToken::new(), Duration::from_secs(10));
         let ip = PeerIp {
             ip: "127.0.0.1".parse().unwrap(),
             scope_id: None,
@@ -1046,7 +1190,7 @@ mod prepare_identity_tests {
         retry_guard.finish(SaveResult::Success).await;
         assert!(
             matches!(events.recv().await.unwrap(), ServerEventV2::SessionEnd {
-            session_id: ended, reason: SessionEndReasonV2::Finished
+            session_id: ended, reason: SessionEndReasonV2::Finished, ..
         } if ended == session_id)
         );
         assert!(runtime.slot.lock().await.is_none());
@@ -1056,7 +1200,8 @@ mod prepare_identity_tests {
     #[tokio::test]
     async fn runtime_pending_cancel_is_bound_to_the_peer_and_cannot_be_accepted() {
         let (event_tx, mut events) = mpsc::channel(4);
-        let runtime = ReceiveSessionRuntime::new(event_tx, CancellationToken::new());
+        let runtime =
+            ReceiveSessionRuntime::new(event_tx, CancellationToken::new(), Duration::from_secs(10));
         let ip = PeerIp {
             ip: "127.0.0.1".parse().unwrap(),
             scope_id: None,
@@ -1069,6 +1214,7 @@ mod prepare_identity_tests {
             session_id,
             cancel,
             mut guard,
+            ..
         } = runtime.claim_prepare(ip).await.unwrap();
         assert!(!runtime.cancel_from_sender(other, None).await);
         assert!(!runtime.cancel_from_sender(ip, Some("stale")).await);
@@ -1090,7 +1236,7 @@ mod prepare_identity_tests {
             .unwrap()
             .unwrap();
         assert!(
-            matches!(event, ServerEventV2::PrepareUploadAborted { session_id: aborted } if aborted == session_id)
+            matches!(event, ServerEventV2::PrepareUploadAborted { session_id: aborted, .. } if aborted == session_id)
         );
         assert!(runtime.slot.lock().await.is_none());
     }

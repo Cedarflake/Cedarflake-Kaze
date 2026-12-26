@@ -8,7 +8,9 @@ use crate::ui::Category;
 use crate::util::{self, SpeedMeter};
 use localsend::http::client::v2::LsHttpClientV2;
 use localsend::http::server::common::save::FileUploadTarget;
-use localsend::http::server::v2::{PrepareUploadDecisionV2, ServerEventV2, SessionEndReasonV2};
+use localsend::http::server::v2::{
+    PrepareLifecycle, PrepareOutcome, PrepareUploadDecisionV2, ServerEventV2, SessionEndReasonV2,
+};
 use localsend::model::discovery::ProtocolType;
 use localsend::model::transfer::FileDto;
 use std::collections::{HashMap, HashSet};
@@ -38,6 +40,77 @@ pub(super) struct PendingReceive {
     pub(super) verified: bool,
     pub(super) files: HashMap<String, FileDto>,
     pub(super) decision_tx: oneshot::Sender<PrepareUploadDecisionV2>,
+}
+
+/// One observed CLI decision. Keep the exact lifecycle until native commits,
+/// even after consuming the answer sender; an enqueued answer is not proof
+/// that the native pending slot accepted it.
+pub(super) struct PrepareObservation {
+    session_id: String,
+    alias: String,
+    lifecycle: Arc<PrepareLifecycle>,
+    presented: bool,
+    intent: Option<DecisionIntent>,
+}
+
+#[derive(Debug, PartialEq, Eq)]
+enum DecisionIntent {
+    Accept { pair_fingerprint: Option<String> },
+    Decline,
+    InlineMessage(String),
+}
+
+struct SubmittedPendingAnswer {
+    session_id: String,
+    alias: String,
+    sender: SenderTarget,
+    files: HashMap<String, FileDto>,
+    intent: DecisionIntent,
+}
+
+/// No UI or pairing side effects can run before a live responder takes the
+/// user's exact decision. Even that success is only provisional until the
+/// lifecycle confirms it.
+fn submit_pending_answer(
+    pending: PendingReceive,
+    answer: Answer,
+) -> Option<SubmittedPendingAnswer> {
+    if pending.decision_tx.is_closed() {
+        return None;
+    }
+    let (decision, intent) = match answer {
+        Answer::Decline => (PrepareUploadDecisionV2::Decline, DecisionIntent::Decline),
+        Answer::Accept | Answer::AcceptAndPair => {
+            let pair_fingerprint = (matches!(answer, Answer::AcceptAndPair) && pending.verified)
+                .then(|| pending.sender.fingerprint.clone());
+            (
+                PrepareUploadDecisionV2::Accept(pending.files.keys().cloned().collect()),
+                DecisionIntent::Accept { pair_fingerprint },
+            )
+        }
+    };
+    pending.decision_tx.send(decision).ok()?;
+    Some(SubmittedPendingAnswer {
+        session_id: pending.session_id,
+        alias: pending.alias,
+        sender: pending.sender,
+        files: pending.files,
+        intent,
+    })
+}
+
+fn confirm_decision_intent(
+    outcome: PrepareOutcome,
+    intent: Option<DecisionIntent>,
+) -> Option<DecisionIntent> {
+    match (outcome, intent) {
+        (
+            PrepareOutcome::Accepted,
+            Some(intent @ (DecisionIntent::Accept { .. } | DecisionIntent::InlineMessage(_))),
+        ) => Some(intent),
+        (PrepareOutcome::Declined, Some(DecisionIntent::Decline)) => Some(DecisionIntent::Decline),
+        _ => None,
+    }
 }
 
 /// Semantic outcome of a native terminal event. A pending human decision
@@ -70,6 +143,12 @@ fn apply_receive_session_end(
     }
 }
 
+struct ReceiveFileAttempt {
+    attempt_id: String,
+    progress: Arc<AtomicU64>,
+    outcome: Option<bool>,
+}
+
 /// An accepted upload session that is being received.
 pub(super) struct ReceiveSession {
     pub(super) session_id: String,
@@ -80,7 +159,7 @@ pub(super) struct ReceiveSession {
     pub(super) finished_files: usize,
     pub(super) failed_files: usize,
     pub(super) finalized_bytes: u64,
-    pub(super) in_progress: HashMap<String, Arc<AtomicU64>>,
+    attempts: HashMap<String, ReceiveFileAttempt>,
     pub(super) started: Instant,
     pub(super) speed: SpeedMeter,
 
@@ -106,19 +185,104 @@ impl ReceiveSession {
             finished_files: 0,
             failed_files: 0,
             finalized_bytes: 0,
-            in_progress: HashMap::new(),
+            attempts: HashMap::new(),
             started: Instant::now(),
             speed: SpeedMeter::new(),
             ended: None,
         }
     }
 
+    /// A token can create another native attempt after checksum failure.
+    /// Retain only the latest exact attempt for each accepted file, without
+    /// treating duplicate notifications as additional files or successes.
+    fn begin_file_attempt(
+        &mut self,
+        file_id: &str,
+        attempt_id: &str,
+        progress: Arc<AtomicU64>,
+    ) -> bool {
+        if !self.files.contains_key(file_id) {
+            return false;
+        }
+        if let Some(previous) = self.attempts.get(file_id) {
+            if previous.attempt_id == attempt_id || previous.outcome == Some(true) {
+                return false;
+            }
+            if previous.outcome == Some(false) {
+                self.failed_files -= 1;
+            }
+        }
+        self.attempts.insert(
+            file_id.to_string(),
+            ReceiveFileAttempt {
+                attempt_id: attempt_id.to_string(),
+                progress,
+                outcome: None,
+            },
+        );
+        true
+    }
+
+    fn account_file_result(&mut self, file_id: &str, attempt_id: &str, success: bool) -> bool {
+        let Some(file) = self.files.get(file_id) else {
+            return false;
+        };
+        let Some(attempt) = self.attempts.get_mut(file_id) else {
+            return false;
+        };
+        if attempt.attempt_id != attempt_id || attempt.outcome.is_some() {
+            return false;
+        }
+        attempt.outcome = Some(success);
+        if success {
+            self.finished_files += 1;
+            self.finalized_bytes += file.size;
+        } else {
+            self.failed_files += 1;
+        }
+        true
+    }
+
+    fn has_unsettled_attempts(&self) -> bool {
+        self.attempts
+            .values()
+            .any(|attempt| attempt.outcome.is_none())
+    }
+    fn finished_summary(&self) -> String {
+        let mut text = format!(
+            "{}: Received {} file{} ({}, took {})",
+            self.alias,
+            self.finished_files,
+            if self.finished_files == 1 { "" } else { "s" },
+            util::format_bytes(self.finalized_bytes),
+            util::format_duration(self.started.elapsed()),
+        );
+        // If target event delivery failed before any writer existed, there
+        // is no ReceiveFileResult. A Finished native slot does not prove
+        // that every accepted file arrived: count missing exact IDs failed.
+        let missing = self
+            .files
+            .keys()
+            .filter(|id| {
+                self.attempts
+                    .get(*id)
+                    .is_none_or(|attempt| attempt.outcome.is_none())
+            })
+            .count();
+        let failed = self.failed_files + missing;
+        if failed > 0 {
+            text.push_str(&format!(", {failed} failed"));
+        }
+        text
+    }
+
     pub(super) fn done_bytes(&self) -> u64 {
         self.finalized_bytes
             + self
-                .in_progress
+                .attempts
                 .values()
-                .map(|progress| progress.load(Ordering::Relaxed))
+                .filter(|attempt| attempt.outcome.is_none())
+                .map(|attempt| attempt.progress.load(Ordering::Relaxed))
                 .sum::<u64>()
     }
 }
@@ -186,7 +350,122 @@ async fn receive_into(
 }
 
 impl App {
+    pub(super) fn reconcile_prepare_observation(&mut self) {
+        let Some(outcome) = self
+            .observed_prepare
+            .as_ref()
+            .map(|request| request.lifecycle.outcome())
+        else {
+            return;
+        };
+        if outcome == PrepareOutcome::AwaitingDecision {
+            return;
+        }
+        let observation = self.observed_prepare.take().unwrap();
+        if matches!(outcome, PrepareOutcome::Accepted | PrepareOutcome::Declined) {
+            match confirm_decision_intent(outcome, observation.intent) {
+                Some(DecisionIntent::Decline) => self.ui.log(
+                    Category::Receive,
+                    &format!("{}: You declined", observation.alias),
+                ),
+                Some(DecisionIntent::InlineMessage(message)) => self.ui.log(
+                    Category::Receive,
+                    &format!("{}: Message received\n{}", observation.alias, message),
+                ),
+                Some(DecisionIntent::Accept { pair_fingerprint }) => {
+                    self.ui.log(
+                        Category::Receive,
+                        &format!("{}: You accepted", observation.alias),
+                    );
+                    if let Some(fingerprint) = pair_fingerprint {
+                        let channels = self
+                            .discovery
+                            .device_by_fingerprint(&fingerprint)
+                            .map(|stored| crate::storage::PairedChannel::channels_of(&stored))
+                            .unwrap_or_default();
+                        match self.storage.paired.insert(
+                            fingerprint,
+                            observation.alias.clone(),
+                            channels,
+                        ) {
+                            Ok(()) => self.ui.log(
+                                Category::Receive,
+                                &format!(
+                                    "{}: Paired. Future requests are auto-accepted.",
+                                    observation.alias
+                                ),
+                            ),
+                            Err(err) => self.ui.log(
+                                Category::Receive,
+                                &format!(
+                                    "{}: Paired for this run, but saving failed: {err:#}",
+                                    observation.alias
+                                ),
+                            ),
+                        }
+                    }
+                }
+                None => {}
+            }
+            return;
+        }
+
+        if !observation.presented {
+            return;
+        }
+        let lifecycle = observation.lifecycle.clone();
+        let _ = lifecycle.deliver_terminal_once(|| {
+            let reason = if outcome == PrepareOutcome::Expired {
+                SessionEndReasonV2::Expired
+            } else {
+                SessionEndReasonV2::Cancelled
+            };
+            if let Some(pending) = self
+                .pending
+                .take_if(|request| request.session_id == observation.session_id)
+            {
+                self.ui.log(
+                    Category::Receive,
+                    &format!(
+                        "{}: {}",
+                        pending.alias,
+                        if outcome == PrepareOutcome::Expired {
+                            "Receive request expired while waiting for a decision"
+                        } else {
+                            "Aborted by sender"
+                        }
+                    ),
+                );
+            } else if let ReceiveSessionEndEffect::ActiveEnded = apply_receive_session_end(
+                &mut self.pending,
+                &mut self.receive,
+                &observation.session_id,
+                reason,
+            ) {
+                self.finish_receive_if_done();
+            } else {
+                // A stale UI reply may already have taken its pending value.
+                // Its exact shown observation, not a replacement request,
+                // still receives the truthful terminal reason.
+                self.ui.log(
+                    Category::Receive,
+                    &format!(
+                        "{}: {}",
+                        observation.alias,
+                        if outcome == PrepareOutcome::Expired {
+                            "Receive request expired while waiting for a decision"
+                        } else {
+                            "Aborted by sender"
+                        }
+                    ),
+                );
+            }
+            true
+        });
+    }
+
     pub(super) fn handle_server_event(&mut self, event: ServerEventV2) {
+        self.reconcile_prepare_observation();
         match event {
             ServerEventV2::Register { ip, info } => {
                 self.device_confirmed(ip.to_string(), info);
@@ -198,11 +477,15 @@ impl App {
                 sender_fingerprint,
                 files,
                 decision_tx,
+                lifecycle,
             } => {
                 // Queued by a server that has since been stopped (e.g. a web
                 // mode toggle): the sender is gone, and `verified` below would
                 // be judged against the new mode.
-                if decision_tx.is_closed() {
+                if decision_tx.is_closed()
+                    || lifecycle.outcome() != PrepareOutcome::AwaitingDecision
+                    || self.observed_prepare.is_some()
+                {
                     return;
                 }
 
@@ -220,18 +503,30 @@ impl App {
                     self.device_confirmed(ip.to_string(), info.clone());
                 }
 
+                if decision_tx.is_closed()
+                    || lifecycle.outcome() != PrepareOutcome::AwaitingDecision
+                {
+                    return;
+                }
                 let alias = sanitize::single_line(&info.alias);
+                self.observed_prepare = Some(PrepareObservation {
+                    session_id: session_id.clone(),
+                    alias: alias.clone(),
+                    lifecycle,
+                    presented: false,
+                    intent: None,
+                });
                 if let Some(message) = message_of(&files) {
-                    // Nothing to transfer: the text is the request. Accepting
-                    // no file ends the session right away.
-                    let _ = decision_tx.send(PrepareUploadDecisionV2::Accept(HashSet::new()));
-                    self.ui.log(
-                        Category::Receive,
-                        &format!(
-                            "{alias}: Message received\n{}",
-                            sanitize::multi_line(message)
-                        ),
-                    );
+                    // Display an inline receipt only when native confirms
+                    // the submitted decision, not on a stale closed sender.
+                    if decision_tx
+                        .send(PrepareUploadDecisionV2::Accept(HashSet::new()))
+                        .is_ok()
+                    {
+                        self.observed_prepare.as_mut().unwrap().intent =
+                            Some(DecisionIntent::InlineMessage(sanitize::multi_line(message)));
+                    }
+                    self.reconcile_prepare_observation();
                     return;
                 }
 
@@ -251,6 +546,7 @@ impl App {
                         // Nothing to confirm: the progress bar and the summary
                         // are the whole story for an auto-accepted request.
                         self.receive = Some(ReceiveSession::new(session_id, alias, sender, files));
+                        self.observed_prepare.as_mut().unwrap().presented = true;
                     }
                 } else {
                     let total: u64 = files.values().map(|file| file.size).sum();
@@ -289,16 +585,28 @@ impl App {
                         files,
                         decision_tx,
                     });
+                    self.observed_prepare.as_mut().unwrap().presented = true;
                 }
+                self.reconcile_prepare_observation();
             }
             ServerEventV2::FileUpload {
                 session_id,
                 file_id,
+                attempt_id,
                 file,
                 target_tx,
-                ..
-            } => self.handle_file_upload(session_id, file_id, file, target_tx),
-            ServerEventV2::SessionEnd { session_id, reason } => {
+            } => self.handle_file_upload(session_id, file_id, attempt_id, file, target_tx),
+            ServerEventV2::SessionEnd {
+                session_id,
+                reason,
+                pending_lifecycle,
+            } => {
+                // A pending outcome was already reconciled from the exact
+                // observer above. A never-presented or repeated queue copy
+                // must not create a phantom terminal or clear another prompt.
+                if pending_lifecycle.is_some() {
+                    return;
+                }
                 match apply_receive_session_end(
                     &mut self.pending,
                     &mut self.receive,
@@ -317,16 +625,9 @@ impl App {
                     ReceiveSessionEndEffect::Ignored => {}
                 }
             }
-            ServerEventV2::PrepareUploadAborted { session_id } => {
-                if let Some(pending) = &self.pending
-                    && pending.session_id == session_id
-                {
-                    let pending = self.pending.take().unwrap();
-                    self.ui.log(
-                        Category::Receive,
-                        &format!("{}: Aborted by sender", pending.alias),
-                    );
-                }
+            ServerEventV2::PrepareUploadAborted { .. } => {
+                // The same exact authoritative pending outcome was observed
+                // before dispatch; this queue copy has no independent effect.
             }
             ServerEventV2::CancelReceived { ip, session_id } => {
                 if let Some(send) = &self.send
@@ -350,6 +651,7 @@ impl App {
         &mut self,
         session_id: String,
         file_id: String,
+        attempt_id: String,
         file: FileDto,
         target_tx: oneshot::Sender<FileUploadTarget>,
     ) {
@@ -362,6 +664,13 @@ impl App {
             return;
         };
 
+        let progress = Arc::new(AtomicU64::new(0));
+        if !session.begin_file_attempt(&file_id, &attempt_id, progress.clone()) {
+            // Unknown, repeated or already-successful ID: never allocate a
+            // second target in response to that obsolete event.
+            return;
+        }
+
         let destination = &self.storage.destination;
         let path = match util::create_unique(destination, &file.file_name) {
             Ok(path) => path,
@@ -369,15 +678,10 @@ impl App {
                 // Dropping the responder fails the request.
                 let destination = destination.display();
                 let result = Err(format!("Failed to create a file in {destination}: {err}"));
-                self.receive_file_result(session_id, file_id, result);
+                self.receive_file_result(session_id, file_id, attempt_id, result);
                 return;
             }
         };
-
-        let progress = Arc::new(AtomicU64::new(0));
-        session
-            .in_progress
-            .insert(file_id.clone(), progress.clone());
 
         let events_tx = self.events_tx.clone();
         self.uploads.spawn(async move {
@@ -386,6 +690,7 @@ impl App {
                 .send(super::AppEvent::ReceiveFileResult {
                     session_id,
                     file_id,
+                    attempt_id,
                     result,
                 })
                 .await;
@@ -396,6 +701,7 @@ impl App {
         &mut self,
         session_id: String,
         file_id: String,
+        attempt_id: String,
         result: Result<(), String>,
     ) {
         let Some(session) = self
@@ -405,29 +711,20 @@ impl App {
         else {
             return;
         };
-        session.in_progress.remove(&file_id);
-        match result {
-            Ok(()) => {
-                session.finished_files += 1;
-                session.finalized_bytes += session
-                    .files
-                    .get(&file_id)
-                    .map(|file| file.size)
-                    .unwrap_or(0);
-            }
-            Err(err) => {
-                session.failed_files += 1;
-                let name = session
-                    .files
-                    .get(&file_id)
-                    .map(|file| sanitize::single_line(&file.file_name))
-                    .unwrap_or_else(|| sanitize::single_line(&file_id));
-                let alias = session.alias.clone();
-                self.ui.log(
-                    Category::Receive,
-                    &format!("{alias}: Failed to receive {name}: {err}"),
-                );
-            }
+        if !session.account_file_result(&file_id, &attempt_id, result.is_ok()) {
+            return;
+        }
+        if let Err(err) = result {
+            let name = session
+                .files
+                .get(&file_id)
+                .map(|file| sanitize::single_line(&file.file_name))
+                .unwrap_or_else(|| sanitize::single_line(&file_id));
+            let alias = session.alias.clone();
+            self.ui.log(
+                Category::Receive,
+                &format!("{alias}: Failed to receive {name}: {err}"),
+            );
         }
         self.finish_receive_if_done();
     }
@@ -438,25 +735,14 @@ impl App {
         let done = self
             .receive
             .as_ref()
-            .is_some_and(|session| session.ended.is_some() && session.in_progress.is_empty());
+            .is_some_and(|session| session.ended.is_some() && !session.has_unsettled_attempts());
         if !done {
             return;
         }
         let session = self.receive.take().unwrap();
         match session.ended.unwrap() {
             SessionEndReasonV2::Finished => {
-                let mut text = format!(
-                    "{}: Received {} file{} ({}, took {})",
-                    session.alias,
-                    session.finished_files,
-                    if session.finished_files == 1 { "" } else { "s" },
-                    util::format_bytes(session.finalized_bytes),
-                    util::format_duration(session.started.elapsed()),
-                );
-                if session.failed_files > 0 {
-                    text.push_str(&format!(", {} failed", session.failed_files));
-                }
-                self.ui.log(Category::Receive, &text);
+                self.ui.log(Category::Receive, &session.finished_summary())
             }
             SessionEndReasonV2::Expired => {
                 self.ui.log(
@@ -533,71 +819,45 @@ impl App {
     }
 
     pub(super) fn answer_pending(&mut self, answer: Answer) {
+        self.reconcile_prepare_observation();
         let Some(pending) = self.pending.take() else {
             return;
         };
-        match answer {
-            Answer::Decline => {
-                let _ = pending.decision_tx.send(PrepareUploadDecisionV2::Decline);
-                self.ui.log(
-                    Category::Receive,
-                    &format!("{}: You declined", pending.alias),
-                );
-            }
-            Answer::Accept | Answer::AcceptAndPair => {
-                self.ui.log(
-                    Category::Receive,
-                    &format!("{}: You accepted", pending.alias),
-                );
-                // P was not offered for an unverified sender; a stray press
-                // still accepts, but never pairs.
-                if matches!(answer, Answer::AcceptAndPair) && pending.verified {
-                    let channels = self
-                        .discovery
-                        .device_by_fingerprint(&pending.sender.fingerprint)
-                        .map(|stored| crate::storage::PairedChannel::channels_of(&stored))
-                        .unwrap_or_default();
-                    match self.storage.paired.insert(
-                        pending.sender.fingerprint.clone(),
-                        pending.alias.clone(),
-                        channels,
-                    ) {
-                        Ok(()) => self.ui.log(
-                            Category::Receive,
-                            &format!(
-                                "{}: Paired. Future requests are auto-accepted.",
-                                pending.alias
-                            ),
-                        ),
-                        Err(err) => self.ui.log(
-                            Category::Receive,
-                            &format!(
-                                "{}: Paired for this run, but saving failed: {err:#}",
-                                pending.alias
-                            ),
-                        ),
-                    }
-                }
-                let ids: HashSet<String> = pending.files.keys().cloned().collect();
-                if pending
-                    .decision_tx
-                    .send(PrepareUploadDecisionV2::Accept(ids))
-                    .is_err()
-                {
-                    self.ui.log(
-                        Category::Receive,
-                        &format!("{}: request already ended", pending.alias),
-                    );
-                    return;
-                }
-                self.receive = Some(ReceiveSession::new(
-                    pending.session_id,
-                    pending.alias,
-                    pending.sender,
-                    pending.files,
-                ));
-            }
+        if !self.observed_prepare.as_ref().is_some_and(|observed| {
+            observed.session_id == pending.session_id
+                && observed.lifecycle.outcome() == PrepareOutcome::AwaitingDecision
+        }) {
+            return;
         }
+
+        let Some(submitted) = submit_pending_answer(pending, answer) else {
+            // The observation survives this failed send, even though its UI
+            // responder is gone. Its real terminal determines the feedback.
+            self.reconcile_prepare_observation();
+            return;
+        };
+        let accepting = matches!(&submitted.intent, DecisionIntent::Accept { .. });
+        if let Some(observed) = self
+            .observed_prepare
+            .as_mut()
+            .filter(|request| request.session_id == submitted.session_id)
+        {
+            observed.intent = Some(submitted.intent);
+        } else {
+            return;
+        }
+        if accepting {
+            // Install before native upload events can be processed. The
+            // accepted log and pair authorization remain provisional until
+            // the authoritative lifecycle is Accepted.
+            self.receive = Some(ReceiveSession::new(
+                submitted.session_id,
+                submitted.alias,
+                submitted.sender,
+                submitted.files,
+            ));
+        }
+        self.reconcile_prepare_observation();
     }
 }
 
@@ -619,6 +879,173 @@ mod tests {
     use tokio::sync::{mpsc, oneshot};
     use tokio::task::JoinHandle;
 
+    fn pending_for_pair(
+        verified: bool,
+    ) -> (
+        super::PendingReceive,
+        oneshot::Receiver<super::PrepareUploadDecisionV2>,
+    ) {
+        let (decision_tx, decision_rx) = oneshot::channel();
+        (
+            super::PendingReceive {
+                session_id: "synthetic-pair".into(),
+                alias: "synthetic sender".into(),
+                sender: SenderTarget {
+                    host: "127.0.0.1".into(),
+                    port: 53317,
+                    protocol: ProtocolType::Https,
+                    fingerprint: "verified-fixture".into(),
+                },
+                verified,
+                files: text_request("abc", 3),
+                decision_tx,
+            },
+            decision_rx,
+        )
+    }
+
+    #[test]
+    fn expired_or_closed_answer_never_yields_a_pairing_authorization() {
+        let (pending, receiver) = pending_for_pair(true);
+        drop(receiver);
+        assert!(super::submit_pending_answer(pending, super::Answer::AcceptAndPair).is_none());
+
+        // Even a successfully enqueued accept can lose native's expiry race.
+        let (pending, mut receiver) = pending_for_pair(true);
+        let submitted =
+            super::submit_pending_answer(pending, super::Answer::AcceptAndPair).unwrap();
+        assert!(matches!(
+            receiver.try_recv().unwrap(),
+            super::PrepareUploadDecisionV2::Accept(_)
+        ));
+        assert!(
+            super::confirm_decision_intent(super::PrepareOutcome::Expired, Some(submitted.intent))
+                .is_none()
+        );
+
+        let (pending, mut receiver) = pending_for_pair(true);
+        let submitted =
+            super::submit_pending_answer(pending, super::Answer::AcceptAndPair).unwrap();
+        assert!(matches!(
+            receiver.try_recv().unwrap(),
+            super::PrepareUploadDecisionV2::Accept(_)
+        ));
+        assert!(
+            super::confirm_decision_intent(super::PrepareOutcome::Aborted, Some(submitted.intent))
+                .is_none()
+        );
+    }
+
+    #[test]
+    fn only_confirmed_accepted_and_verified_answer_can_authorize_pairing() {
+        for verified in [true, false] {
+            let (pending, mut receiver) = pending_for_pair(verified);
+            let submitted =
+                super::submit_pending_answer(pending, super::Answer::AcceptAndPair).unwrap();
+            assert!(matches!(
+                receiver.try_recv().unwrap(),
+                super::PrepareUploadDecisionV2::Accept(_)
+            ));
+            let confirmed = super::confirm_decision_intent(
+                super::PrepareOutcome::Accepted,
+                Some(submitted.intent),
+            );
+            assert_eq!(
+                confirmed,
+                Some(super::DecisionIntent::Accept {
+                    pair_fingerprint: verified.then(|| "verified-fixture".into()),
+                })
+            );
+        }
+        let (pending, mut receiver) = pending_for_pair(true);
+        let submitted = super::submit_pending_answer(pending, super::Answer::Decline).unwrap();
+        assert!(matches!(
+            receiver.try_recv().unwrap(),
+            super::PrepareUploadDecisionV2::Decline
+        ));
+        assert_eq!(
+            super::confirm_decision_intent(super::PrepareOutcome::Declined, Some(submitted.intent)),
+            Some(super::DecisionIntent::Decline)
+        );
+    }
+
+    fn accounting_fixture() -> ReceiveSession {
+        let mut files = text_request("a", 1);
+        let mut second = files["id"].clone();
+        second.id = "missing".into();
+        second.file_name = "missing.bin".into();
+        files.insert(second.id.clone(), second);
+        ReceiveSession::new(
+            "accounting".into(),
+            "fixture".into(),
+            SenderTarget {
+                host: "127.0.0.1".into(),
+                port: 53317,
+                protocol: ProtocolType::Http,
+                fingerprint: "synthetic".into(),
+            },
+            files,
+        )
+    }
+
+    fn begin_accounting(session: &mut ReceiveSession, file_id: &str, attempt_id: &str) -> bool {
+        session.begin_file_attempt(file_id, attempt_id, Arc::new(AtomicU64::new(0)))
+    }
+
+    #[test]
+    fn accounting_missing_accepted_result_is_a_finished_failure() {
+        let mut session = accounting_fixture();
+        assert!(begin_accounting(&mut session, "id", "first"));
+        assert!(session.account_file_result("id", "first", true));
+        assert!(!session.has_unsettled_attempts());
+        assert!(
+            session.finished_summary().contains("1 failed"),
+            "missing accepted target must not look successful"
+        );
+    }
+
+    #[test]
+    fn accounting_duplicate_file_result_does_not_double_count_success() {
+        let mut session = accounting_fixture();
+        assert!(begin_accounting(&mut session, "id", "first"));
+        assert!(!begin_accounting(&mut session, "id", "first"));
+        assert!(session.account_file_result("id", "first", true));
+        assert!(!session.account_file_result("id", "first", true));
+        assert!(!begin_accounting(
+            &mut session,
+            "id",
+            "not-a-retry-after-success"
+        ));
+        assert_eq!(session.finished_files, 1);
+        assert_eq!(session.finalized_bytes, 1);
+    }
+
+    #[test]
+    fn accounting_unoffered_result_cannot_count_success() {
+        let mut session = accounting_fixture();
+        assert!(!begin_accounting(&mut session, "foreign", "unknown"));
+        assert!(!session.account_file_result("foreign", "unknown", true));
+        assert!(!session.account_file_result("id", "never-claimed", true));
+        assert_eq!(session.finished_files, 0);
+    }
+
+    #[test]
+    fn accounting_successful_retry_replaces_prior_failure() {
+        let mut session = accounting_fixture();
+        assert!(begin_accounting(&mut session, "id", "old"));
+        assert!(session.account_file_result("id", "old", false));
+        assert!(begin_accounting(&mut session, "id", "new"));
+        assert_eq!(session.failed_files, 0);
+        assert!(!session.account_file_result("id", "old", true));
+        assert!(session.has_unsettled_attempts());
+        assert!(session.account_file_result("id", "new", true));
+        assert!(!session.account_file_result("id", "old", false));
+        assert!(!session.account_file_result("id", "new", true));
+        assert_eq!(session.finished_files, 1);
+        assert_eq!(session.failed_files, 0);
+        assert_eq!(session.finalized_bytes, 1);
+        assert!(!session.has_unsettled_attempts());
+    }
     fn text_request(preview: &str, size: u64) -> HashMap<String, FileDto> {
         let file = FileDto {
             id: "id".to_string(),

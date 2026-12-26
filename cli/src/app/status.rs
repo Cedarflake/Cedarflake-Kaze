@@ -9,6 +9,7 @@ use std::time::Duration;
 
 impl App {
     pub(super) fn tick(&mut self) {
+        self.reconcile_prepare_observation();
         if let Overlay::Picker(picker) = &mut self.overlay {
             // Covers terminal resizes; key presses redraw on their own.
             picker.draw();
