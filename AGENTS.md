@@ -1,93 +1,112 @@
-# Cedarflake Kaze · 代理工作规范
+# Cedarflake Kaze engineering guidelines
 
-Kaze 是 Cedarflake 独立维护的 LocalSend 分支，沿用 LocalSend 的协议、Rust 引擎和工作区结构。
-Windows、macOS 和 Linux 共用桌面界面，Android 和 iOS 共用手机界面。发布范围见[打包验证](support/docs/verification.md#packaging-checks)。
-给 LocalSend 投稿时另读[上游贡献要求](https://github.com/localsend/localsend/blob/main/CONTRIBUTING.md)。
+Kaze is Cedarflake's independently maintained fork of LocalSend. It retains the
+LocalSend protocol, Rust engine and workspace structure. Windows, macOS and Linux
+share the desktop UI. Android and iOS share the mobile UI. See
+[packaging checks](support/docs/verification.md#packaging-checks) for release targets.
+Contributions to LocalSend follow its [upstream guidelines](https://github.com/localsend/localsend/blob/main/CONTRIBUTING.md).
 
-## 从哪里开始
+## Scope and references
 
-本文件约定长期工作方式。按任务阅读相关文档，链接中的工程约定在各自范围内生效。
-
-| 要做的事 | 先看哪里 |
+| Task | Reference |
 | --- | --- |
-| 确认产品范围、平台差异和启动方式 | [产品说明](support/readme/README_ZH.md)和[本地启动](support/docs/README.md#run-kaze) |
-| 修改页面、状态、收发、发现、持久化或原生接口 | [架构与传输边界](support/docs/architecture.md)和对应实现 |
-| 选择工具链、生成代码、增删或移动测试、验证改动 | [开发与验证](support/docs/verification.md) |
-| 升级 Flutter、Rust、桥接层或更改宿主线程策略 | [升级回归检查](support/docs/verification.md#upgrade-checks) |
+| Product scope, platform differences and startup | [Product overview](README.md) and [local setup](support/docs/README.md#run-kaze) |
+| UI, state, transfers, discovery, persistence and native APIs | [Architecture](support/docs/architecture.md) and the relevant implementation |
+| Toolchains, code generation, tests and verification | [Development and verification](support/docs/verification.md) |
+| Flutter, Rust, bridge or host threading changes | [Upgrade checks](support/docs/verification.md#upgrade-checks) |
 
-- 当前用户明确要求优先。先看目标仓库、分支、远端、已暂存和未暂存的改动，再核对实现、测试和相关决定。
-  区分已确定的需求、讨论中的建议和实际行为。其他项目的约定只在 Kaze 明确采用的范围内生效。
-- 讨论时给出判断与取舍，实施时一起完成受影响的行为、文案、验证和文档。能从现有资料确定的工程细节自行处理。
-  如果现有资料无法确定交互方式、数据范围或授权，先澄清再做相关部分。遵守已确认的选择和暂停要求。
-- 需要独立审查或可并行的调查时，在允许的范围内明确分工。默认只委派一个独立任务，避免重复调查、
-  同时改写相同文件或争用 SDK、设备、端口。主任务负责整合与核实结果。
+- Current user instructions take precedence. Check the repository, branch, remotes and all staged and unstaged changes,
+  then the implementation and tests. Distinguish confirmed requirements from proposals. Only adopted conventions apply.
+- Discuss recommendations and tradeoffs. Implement related behavior, copy, tests and documentation together.
+  Resolve routine details locally. Clarify unclear interactions, data scope or authorization first. Respect decisions and pauses.
+- For permitted independent review or parallel investigation, delegate one scoped task by default. Avoid duplicate work,
+  overlapping edits and contention for SDKs, devices or ports. The primary agent integrates and verifies results.
 
-## 上下文恢复
+## Session recovery
 
-压缩或恢复会话后，在首次回复（含进度更新）和继续工作前，用会话历史或原始记录找回本任务最近的
-用户消息以及对应的进度和最终回复。摘要、记忆和计划只用来定位记录。
+After compaction or session recovery, read the latest relevant user messages and corresponding progress
+and final replies in the original conversation or transcript before replying or resuming work.
+Use summaries, memory and plans only to locate those records.
 
-1. 对照最新请求、纠正、已接受与否决的方案，区分已答复的问题和待决定的问题。
-2. 核对当前差异、仍在运行的任务、已完成的验证和剩余授权。输入未变时复用有效结果。
-3. 优先处理新的要求，否则从上次未完成的动作继续。交接时保留已完成与待办的界线、约束和下一步。
-   不重复汇报、追问或重启任务。原始记录确实不可用时说明缺口，只追问会影响下一步的关键决定。
+1. Identify current requests, corrections, accepted and rejected options, answered questions and open decisions.
+2. Check the diff, running tasks, completed verification and remaining authorization. Reuse results with unchanged inputs.
+3. Handle new requests first, then resume the last incomplete action. Avoid repeated reports, questions and restarts.
+   Preserve completed work, open items, constraints and the next action at handoff. If records are unavailable,
+   state the gap and ask only about decisions that affect the next action.
 
-## 实现与数据保护
+## Implementation and data protection
 
-- 按[职责与依赖方向](support/docs/architecture.md#dependency-direction-and-responsibilities)组织代码。跨模块调用先明确接口、输入和结果，调用方只依赖公开契约。
-  UI 组件、页面、功能逻辑和服务分目录维护。沿实际调用链检查职责，禁止绕过所属层读写状态、执行 I/O 或反向依赖界面。
-  复用已有抽象，不增加纯转发类、通用服务容器或平行的会话状态。
-- 每个异步操作明确发起者、有效期、取消方式和结束状态。限制并发、队列和内存占用，避免在 UI isolate
-  同步遍历目录、读取大文件或处理网络流。找出错误发生的层级，修复原因，保留失败与重试的可见状态。
-- 发送只读取用户选定的内容。接收只写入获准的目标，按[文件与会话约束](support/docs/architecture.md#files-and-profiles)
-  处理重名、重试、部分文件和权限。清理前确认实际路径、归属和链接边界。不能因重置、测试或迁移改动 LocalSend 的数据。
-- 引入依赖前先查现有实现和已接入的包。确认维护状况、许可与随附声明、平台支持、资源成本和故障恢复。
-  固定新增依赖的可复现版本，保持工作区锁文件一致。替换桥接或传输实现前说明缺口、兼容范围与迁移办法。
-- 遵循各包格式和命名规则。注释解释约束、取舍和必要的 `unsafe` 安全前提。代码、提交、日志、正式文档
-  和界面文案不带对话人设、提示词或工作过程记录。
+- [Module boundaries](support/docs/architecture.md#dependency-direction-and-responsibilities) follow a contract-first design.
+  Define inputs and results before wiring callers to public interfaces. Separate UI components, pages, features and services
+  by directory. Trace actual calls. State changes and I/O belong to their owners. Lower layers cannot depend on presentation.
+  Avoid forwarding classes, generic service containers and duplicate session state.
+- Assign each async operation an owner, lifetime, cancellation path and terminal state. Bound concurrency, queues and
+  memory. Keep synchronous traversal, large reads and network streams off the UI isolate. Fix failures at their source
+  and preserve error and retry states.
+- Read only selected sources and write only to approved [destinations](support/docs/architecture.md#files-and-profiles).
+  Respect collision, retry, partial file and permission rules. Verify physical paths, ownership and links before cleanup.
+  Resets, tests and migrations must leave LocalSend data intact.
+- Check existing code and packages before adding dependencies. Review maintenance, licensing, notices, platform support,
+  resource cost and recovery. Pin versions and update lockfiles. Before replacing a bridge or transport, document the gap,
+  compatibility scope and migration path.
+- Follow package conventions. Comment on constraints, tradeoffs and safety requirements for `unsafe` code.
+  Exclude chat personas, prompts and work logs from source, commits, logs, documentation and UI text.
 
-## Kaze 界面开发
+## User interface
 
-- **优先使用现成组件。** 先看已有页面和[共享主题](app/lib/config/theme.dart)。使用 `material_ui`，
-  桌面导轨沿用 `material_navigation`。插件需要的旧版 Material 类型集中在兼容边界。
-  输入框、搜索栏、菜单、对话框和导航优先使用对应组件及其内置状态和动效。
-- **先核对依据。** 新增或实质改变组件、拿不准交互或平台行为时，查阅 Material 3、Flutter、Android
-  或目标平台的官方文档与示例，核对锁定版本的源码、默认值和可选配置。示例无法访问时说明依据的范围。
-  普通尺寸微调可沿用已核实的结论。
-- 依次考虑共享组件、主题、配置、组合和公开扩展点。仍有缺口时，先说明现有选项及局限并附依据，
-  只自定义缺失的部分。保留键盘、焦点提示、无障碍语义、触控范围和状态反馈。
-- 先在实际页面验证一个完整操作，再推广新模式。桌面窗口只限制最小尺寸，支持调整大小、最大化和还原，始终保留导轨和双栏传输布局，
-  手机单独处理紧凑布局。检查相关的空态、长内容、输入焦点、深浅色和状态切换。
-- 沿用现有动效和滚动行为。过渡中途反向或取消时保持位置连续，尊重减少动态效果的偏好。
-  进度更新时保留焦点和滚动位置，避免逐帧重建整个文件列表。
-- 文案写清正在做什么、影响哪些文件、用户能采取什么操作。区分等待接收、传输中、取消中、失败和完成。
-  使用 Slang 管理可见文本，保留文件名、路径、设备别名和消息原文。技术细节放在适当的诊断入口。
+- Start with existing screens and the [shared theme](app/lib/config/theme.dart). Use `material_ui` components
+  and `material_navigation` for the desktop rail. Isolate legacy Material types at plugin boundaries.
+  Use built-in states and motion for fields, search, menus, dialogs and navigation.
+- For new components, substantial changes or uncertain platform behavior, check official Material 3, Flutter,
+  Android or platform documentation and examples against the pinned source, defaults and options.
+  State any gaps in the available references. Minor sizing changes can reuse verified findings.
+- Prefer shared components, theme settings, configuration, composition and public extensions, in that order.
+  Explain remaining limitations with evidence before adding custom behavior. Preserve keyboard
+  input, visible focus, semantics, touch targets and state feedback.
+- Verify a complete interaction on the actual screen before applying a new pattern elsewhere.
+  Desktop windows enforce only a minimum size and retain the rail and two panes through resize, maximize
+  and restore. Phones have a compact layout. Check empty states, long content, focus, both themes and transitions.
+- Preserve scrolling and motion continuity during reversals and cancellations. Respect reduced motion.
+  Keep focus and scroll position during progress updates. Avoid rebuilding the file list on every frame.
+- UI text describes the operation, affected files and available actions. Distinguish waiting, transferring,
+  canceling, failure and completion. Use Slang for visible strings. Preserve filenames, paths, aliases
+  and message bodies. Place technical detail in diagnostics.
 
-## 验证与交付
+## Verification and delivery
 
-- 按[测试归属](support/docs/verification.md#test-ownership)和[改动范围](support/docs/verification.md#choosing-checks)
-  选择能发现具体回归的最小检查。可见改动要确认正在运行的版本已加载修改，并从真实入口检查操作结果。
-  构建、模拟测试、真实设备和跨设备传输分别说明。未实际检查的部分写清影响。
-- 一条流程要覆盖相关的成功、拒绝、出错、取消、重试、退出和资源释放。优先解决崩溃、数据丢失、
-  错误接收、界面失去响应或虚报成功。报告实际结果和会影响使用的剩余问题，避免为每次修改生成验收记录。
+- Select focused checks by [test ownership](support/docs/verification.md#test-ownership)
+  and [change scope](support/docs/verification.md#choosing-checks). Verify visible changes through the real
+  entry point on a build containing the edits. Report builds, simulations, physical devices and cross-device
+  transfers separately. Identify untested behavior and its impact.
+- Cover relevant success, rejection, failure, cancellation, retry, exit and cleanup paths. Prioritize crashes,
+  data loss, incorrect acceptance, unresponsive UI and false success. Report observed outcomes and remaining
+  issues without adding a separate acceptance document for every change.
 
-## 文档
+## Documentation
 
-- 产品说明归 README，工程规范归本文件和[开发文档](support/docs/README.md)。同一规则只在一处维护，其他入口使用链接。
-- 面向文档的实际读者写作。产品文档写功能、使用条件和操作，工程文档写职责、接口、约束和验证方法。
-  禁止使用 AI 助手向用户答复的口吻，包括对话式开场、复述需求、承诺、自我评价和工作汇报。
-- 修改现有章节时合并重复内容，删除失效说明。长期文档只保留现行规则和必要的设计依据。
-  跨阶段计划只记录范围、依赖和退出条件。临时计划、机器路径、私有样本、凭据和原始日志留在版本库外。
+- Maintain each rule in one place and link to it elsewhere. Product information belongs in the README.
+  Engineering conventions belong here and in the [development guides](support/docs/README.md).
+- Write engineering documentation in English and release notes in Chinese. Preserve localized READMEs.
+  Product documentation covers features, prerequisites and usage. Engineering documentation covers
+  responsibilities, interfaces, constraints and verification.
+- Do not write documentation as an AI assistant's reply. Omit conversational introductions, restatements
+  of the request, promises, self-assessments and progress reports.
+- Consolidate overlapping sections and remove obsolete guidance. Retain current rules and essential design
+  rationale. Limit cross-phase plans to scope, dependencies and exit criteria. Keep temporary plans, machine
+  paths, private samples, credentials and raw logs out of version control.
 
-## Git 与发布
+## Git and releases
 
-- 小改动沿用合适的当前分支，跨层、迁移或独立基础设施改动默认用 `codex/<topic>`。
-  准备已授权的 Kaze 发版时直接在 `main` 操作。继承的 LocalSend 发布工作流、签名和分发渠道不自动用于 Kaze。
-- 只暂存本任务拥有的文件或片段，查看暂存差异并运行 `git diff --cached --check`。
-  保留其他人的工作和暂存状态。提交用英文 Conventional Commits，摘要不超过 20 个单词。
-  PR 说明聚焦修改内容和原因。
-- 常规交付包含向已授权的 Kaze 远端推送本次提交并检查适用的 CI。先核对仓库和分支，
-  `origin` 应指向 Cedarflake 的 Kaze，`upstream` 用于对照 LocalSend。
-  创建远端、向 LocalSend 提交、合并、发版或变更权限需要明确授权。不得擅自重写历史或丢弃改动。
-- 获准合并后，除非用户要求保留，核实目标已包含本次工作、分支没有新增未合并提交或占用的工作树，
-  再安全删除本地和对应远端的任务分支。保留主分支和上游引用。
+- Use the current suitable branch for small changes. Default to `codex/<topic>` for cross-layer changes,
+  migrations and independent infrastructure work. Prepare authorized Kaze releases on `main`.
+  Do not assume inherited LocalSend workflows, signing or distribution channels apply to Kaze.
+- Stage only relevant files or hunks. Review the staged diff and run `git diff --cached --check`.
+  Preserve unrelated edits and staging. Use English Conventional Commits with a summary of at most
+  20 words. Pull requests describe the change and its rationale.
+- Verify the branch and remotes before pushing. `origin` targets Cedarflake's Kaze repository.
+  `upstream` is the LocalSend reference. Push authorized commits to Kaze and check applicable CI.
+  Creating remotes, submitting upstream, merging, releasing and changing permissions require explicit approval.
+  Do not rewrite history or discard edits without authorization.
+- After an authorized merge, verify the target includes the work, the topic branch has no new unmerged commits
+  and no worktree uses it. Unless retention was requested, safely delete the local and remote topic branches.
+  Preserve the main branch and upstream references.
