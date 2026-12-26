@@ -1,17 +1,15 @@
 # Kaze development
 
-- [Agent instructions](../../AGENTS.md) cover project scope, file safety and delivery.
-- [Architecture](architecture.md) maps the workspaces, app state, protocol and platform boundaries.
-- [Verification](verification.md) covers toolchains, generation, test placement and platform checks.
+- [Architecture](architecture.md#dependency-direction-and-responsibilities) — module boundaries, state ownership and public contracts
+- [Transfer lifecycle](architecture.md#transfer-boundaries) — session identity, protocol and storage
+- [Verification](verification.md) — toolchains, tests, integration and packaging
+- [Repository guidelines](../../AGENTS.md) — engineering and delivery conventions
 
 ## Run Kaze
 
-The [product overview](../../README.md) describes sending and receiving files. For a local build,
-use the Flutter SDK in [`.fvmrc`](../../.fvmrc) and the Rust toolchain in
-[`rust-toolchain.toml`](../../rust-toolchain.toml). Follow the
-[toolchain guide](verification.md#toolchains-and-generation) for dependency and code generation commands.
+[Product overview](../../README.md) · [Toolchain setup](verification.md#toolchains-and-generation)
 
-From the repository root, start the Windows app with the matching SDK.
+### Desktop and mobile
 
 ```powershell
 Set-Location app
@@ -19,13 +17,14 @@ flutter pub get --enforce-lockfile
 flutter run -d windows
 ```
 
-Use `-d linux` or `-d macos` on those desktop hosts. For Android and iOS, run `flutter devices`
-in the same directory, then `flutter run -d <device-id>` with the ID of the connected device.
-Apple builds use CocoaPods. Configure your own signing team, app group and provisioning
-for the app and share extension before installing on a physical iPhone.
-Use a second device on the same local network for
-transfer checks. Kaze and LocalSend have separate profiles but share a default port.
-Run one receiver per port on each device.
+The Windows example starts in the repository root. On Linux and macOS the targets are
+`linux` and `macos`. Mobile targets use `flutter devices` and
+`flutter run -d <device-id>` from `app/`. Apple builds require CocoaPods.
+Physical iOS devices also require signing, an app group and provisioning for
+both the app and its share extension.
+
+Kaze and LocalSend have separate profiles and the same default port.
+Concurrent receivers on one host require distinct ports.
 
 ## Run Kaze CLI
 
@@ -40,8 +39,8 @@ kaze-cli send --to "My phone" photo.jpg
 
 Kaze CLI stores its configuration, identity and paired devices in
 `$XDG_CONFIG_HOME/kaze-cli` or `~/.config/kaze-cli`. The first launch creates
-a separate identity. Pair devices again if you previously used LocalSend CLI.
-Its settings and trust records stay in place. Use `KAZE_ALIAS`, `KAZE_PORT`
+a separate identity. LocalSend CLI settings and trust records
+remain separate. Existing peers require a new pairing. Use `KAZE_ALIAS`, `KAZE_PORT`
 and `KAZE_DESTINATION` to override the CLI settings. Explicit flags take precedence.
 
 ## Project references
@@ -53,7 +52,7 @@ and `KAZE_DESTINATION` to override the CLI settings. Explicit flags take precede
 
 ## Dependency Diagram
 
-From the repository root, generate the SVG with [D2](https://d2lang.com):
+[D2](https://d2lang.com) source and output paths are relative to the repository root.
 
 ```sh
 d2 --theme 4 --dark-theme 200 --layout elk --pad 32 support/docs/dependency-hierarchy.d2 support/docs/dependency-hierarchy.svg
