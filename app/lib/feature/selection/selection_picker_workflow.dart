@@ -6,7 +6,7 @@ import 'package:logging/logging.dart';
 
 final _logger = Logger('FilePickerHelper');
 
-enum PickerFeedback { cameraFailed, pickerFailed, unreadableSelection, permission, emptyFolder, emptyClipboard }
+enum PickerFeedback { cameraFailed, pickerFailed, unreadableSelection, permission, emptyFolder, emptyClipboard, clipboardUnavailable }
 
 /// A captured loading effect retains the original navigator even while the
 /// native picker is visible. The UI presents it; the workflow owns its work.
@@ -178,7 +178,15 @@ class SelectionPickerWorkflow {
   }
 
   Future<void> _pickClipboard(PickerPresentation presentation) async {
-    switch (await host.readClipboard()) {
+    final PickedClipboard selection;
+    try {
+      selection = await host.readClipboard();
+    } catch (e) {
+      _logger.warning('Could not read the clipboard', e);
+      if (presentation.active) await presentation.feedback(PickerFeedback.clipboardUnavailable);
+      return;
+    }
+    switch (selection) {
       case PickedClipboardText(:final text):
         commitText(text, replace: replaceDesktop(), fromClipboard: true);
       case PickedClipboardImage(:final bytes, :final name):

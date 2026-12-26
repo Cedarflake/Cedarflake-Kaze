@@ -11,7 +11,7 @@ import 'package:pasteboard/pasteboard.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 
-const _android = MethodChannel('kaze/clipboard');
+const _clipboard = MethodChannel('kaze/clipboard');
 const _changes = EventChannel('kaze/clipboard/changes');
 
 class NativeClipboardHost implements ClipboardHost {
@@ -96,7 +96,7 @@ class NativeClipboardHost implements ClipboardHost {
     final protected = <String>{...activePaths};
     if (Platform.isAndroid) {
       final uris = activePaths.where((path) => path.startsWith('content://') && path.contains('.clipboard/batch/')).toList();
-      final open = await _android.invokeListMethod<String>('protectedPaths', uris);
+      final open = await _clipboard.invokeListMethod<String>('protectedPaths', uris);
       if (open == null) return const {};
       protected.addAll(open);
     } else if (!Platform.isWindows) {
@@ -111,8 +111,8 @@ class NativeClipboardHost implements ClipboardHost {
 
   @override
   Future<void> writeFiles(List<String> paths) async {
-    if (Platform.isAndroid) {
-      if (await _android.invokeMethod<bool>('writeFiles', paths) == true) return;
+    if (Platform.isAndroid || Platform.isWindows) {
+      if (await _clipboard.invokeMethod<bool>('writeFiles', paths) == true) return;
     } else if (supportsFiles && await Pasteboard.writeFiles(paths)) {
       if (const ListEquality<String>().equals(paths, await Pasteboard.files())) return;
     }

@@ -110,6 +110,7 @@ class _Host extends Fake implements SelectionPickerHost {
   @override
   Future<PickedClipboard> readClipboard() async {
     calls.add('clipboard');
+    if (fail) throw StateError('clipboard unavailable');
     return clipboard;
   }
 }
@@ -350,6 +351,10 @@ void main() {
     f.host.clipboard = const PickedClipboardEmpty();
     await f.pick(PickerSourceKind.clipboard);
     expect(f.calls.last, PickerFeedback.emptyClipboard);
+    f.host.fail = true;
+    await f.pick(PickerSourceKind.clipboard);
+    expect(f.calls.last, PickerFeedback.clipboardUnavailable);
+    expect(f.selection, ['clip-file']);
     await f.pick(PickerSourceKind.app);
     expect(f.calls.last, 'apk');
   });

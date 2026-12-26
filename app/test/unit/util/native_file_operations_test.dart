@@ -24,13 +24,14 @@ void main() {
   final messenger = TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
   const documents = MethodChannel('org.localsend.localsend_app/localsend');
   const pasteboard = MethodChannel('pasteboard');
+  const clipboard = MethodChannel('kaze/clipboard');
   const camera = MethodChannel('plugins.flutter.io/image_picker');
   const opener = MethodChannel('open_file');
   const permissions = MethodChannel('flutter.baseflow.com/permissions/methods');
 
   setUpAll(() => RustLib.initMock(api: _Metadata()));
   tearDown(() {
-    for (final channel in [documents, pasteboard, camera, opener, permissions, SystemChannels.platform]) {
+    for (final channel in [documents, clipboard, pasteboard, camera, opener, permissions, SystemChannels.platform]) {
       messenger.setMockMethodCallHandler(channel, null);
     }
   });
@@ -74,7 +75,7 @@ void main() {
   test('native file lists take priority without treating clipboard text or web links as files', () async {
     debugDefaultTargetPlatformOverride = TargetPlatform.windows;
     addTearDown(() => debugDefaultTargetPlatformOverride = null);
-    final path = File('fixture.txt').absolute.path;
+    final path = File('${'子目录/' * 70}fixture.txt').absolute.path;
     String? text = path;
     final attempted = <String>[];
     List<String> files = [path];
@@ -82,31 +83,35 @@ void main() {
       expect(call.method, 'Clipboard.getData');
       return text == null ? null : {'text': text};
     });
-    messenger.setMockMethodCallHandler(pasteboard, (call) async {
+    messenger.setMockMethodCallHandler(clipboard, (call) async {
       attempted.add(call.method);
-      if (call.method == 'image') return null;
-      expect(call.method, 'files');
+      expect(call.method, 'readFiles');
       return files;
+    });
+    messenger.setMockMethodCallHandler(pasteboard, (call) async {
+      expect(call.method, 'image');
+      return null;
     });
     final first = await readClipboardSelection();
     expect(first, isA<ClipboardFileSelection>().having((value) => value.files.single.path, 'file', path));
-    expect(attempted, ['files']);
+    expect(attempted, ['readFiles']);
     files = ['https://example.org/file', 'relative.txt'];
     final second = await readClipboardSelection();
     expect(second, isA<ClipboardTextSelection>().having((value) => value.text, 'text', path));
-    expect(attempted, ['files', 'files']);
+    expect(attempted, ['readFiles', 'readFiles']);
     text = null;
     files = [];
     expect(await readClipboardSelection(), isA<EmptyClipboardSelection>());
+    text = path;
+    messenger.setMockMethodCallHandler(clipboard, (_) async => throw PlatformException(code: 'unavailable'));
+    await expectLater(readClipboardSelection(), throwsA(isA<PlatformException>()));
   });
 
   test('an empty Android clipboard completes immediately and provider files stay typed', () async {
     debugDefaultTargetPlatformOverride = TargetPlatform.android;
     addTearDown(() => debugDefaultTargetPlatformOverride = null);
-    const channel = MethodChannel('kaze/clipboard');
-    addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
     var payload = <String, Object>{};
-    messenger.setMockMethodCallHandler(channel, (call) async {
+    messenger.setMockMethodCallHandler(clipboard, (call) async {
       expect(call.method, 'readSelection');
       return payload;
     });
@@ -134,8 +139,8 @@ void main() {
       await dir.delete();
     });
     messenger.setMockMethodCallHandler(SystemChannels.platform, (call) async => null);
+    messenger.setMockMethodCallHandler(clipboard, (call) async => <String>[]);
     messenger.setMockMethodCallHandler(pasteboard, (call) async {
-      if (call.method == 'files') return <String>[];
       expect(call.method, 'image');
       return Platform.isWindows ? file.path : image;
     });

@@ -153,6 +153,8 @@ class _PickerPresentation implements PickerPresentation {
         context.showSnackBar(t.sendTab.cameraFailed);
       case PickerFeedback.emptyClipboard:
         context.showSnackBar(t.general.noItemInClipboard);
+      case PickerFeedback.clipboardUnavailable:
+        context.showSnackBar(t.failures.copy);
       case PickerFeedback.pickerFailed:
       case PickerFeedback.unreadableSelection:
         // The source sheet covers the home scaffold's snack bars.
