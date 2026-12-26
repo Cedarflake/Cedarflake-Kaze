@@ -16,17 +16,10 @@ import 'package:localsend_isolates/model/stored_security_context.dart';
 import 'package:localsend_isolates/rust/api/crypto.dart' hide SecurityContext;
 import 'package:localsend_isolates/util/rust_init.dart';
 
-File _nativeLibrary() {
-  final base = Directory.current.uri.resolve('../target/debug').toFilePath();
-  return [
-    File('$base/librust_lib_localsend_app.dylib'),
-    File('$base/librust_lib_localsend_app.so'),
-    File('$base/rust_lib_localsend_app.dll'),
-  ].firstWhere((f) => f.existsSync(), orElse: () => File('$base/librust_lib_localsend_app.dylib'));
-}
+import '../native_library.dart';
 
 void main() {
-  final library = _nativeLibrary();
+  final library = nativeTestLibrary();
   late StoredSecurityContext identity;
   late PeerTransport transport;
   final sender = Device.empty.copyWith(alias: 'synthetic sender', fingerprint: 'local-claim', port: 53317, https: true);

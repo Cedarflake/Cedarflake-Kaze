@@ -12,18 +12,11 @@ import 'package:localsend_isolates/rust/api/filename.dart' as rust;
 import 'package:localsend_isolates/util/rust_init.dart';
 import 'package:path/path.dart' as p;
 
-File _nativeLibrary() {
-  final base = Directory.current.uri.resolve('../target/debug').toFilePath();
-  return [
-    File('$base/librust_lib_localsend_app.dylib'),
-    File('$base/librust_lib_localsend_app.so'),
-    File('$base/rust_lib_localsend_app.dll'),
-  ].firstWhere((f) => f.existsSync(), orElse: () => File('$base/librust_lib_localsend_app.dylib'));
-}
+import '../native_library.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
-  final library = _nativeLibrary();
+  final library = nativeTestLibrary();
 
   setUpAll(() async {
     if (library.existsSync()) await initRustLib(nativeLibraryPath: library.path);

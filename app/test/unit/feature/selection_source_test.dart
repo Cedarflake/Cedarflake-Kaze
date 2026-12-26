@@ -13,6 +13,8 @@ import 'package:localsend_isolates/util/rust_init.dart';
 import 'package:path/path.dart' as p;
 import 'package:refena_flutter/refena_flutter.dart';
 
+import '../native_library.dart';
+
 CrossFile _file(String path) => CrossFile(
   name: 'fixture.bin',
   fileType: FileType.other,
@@ -29,15 +31,6 @@ class _Source extends Fake implements SelectionSource {
   List<CrossFile> files = [];
   @override
   Future<List<CrossFile>> readDirectory(String path) async => files;
-}
-
-File _nativeLibrary() {
-  final base = Directory.current.uri.resolve('../target/debug').toFilePath();
-  return [
-    File('$base/librust_lib_localsend_app.dylib'),
-    File('$base/librust_lib_localsend_app.so'),
-    File('$base/rust_lib_localsend_app.dll'),
-  ].firstWhere((f) => f.existsSync(), orElse: () => File('$base/librust_lib_localsend_app.dylib'));
 }
 
 void main() {
@@ -90,7 +83,7 @@ void main() {
     expect(references.retainedPaths, isEmpty);
   });
 
-  final library = _nativeLibrary();
+  final library = nativeTestLibrary();
   test('directory and launch selections skip linked sources and preserve file metadata', () async {
     await initRustLib(nativeLibraryPath: library.path);
     final root = await Directory.systemTemp.createTemp('kaze-native-source-fixture-');
