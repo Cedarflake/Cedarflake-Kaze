@@ -104,8 +104,12 @@ flutter test test/task/server/file_saver_test.dart test/task/server/file_saver_t
 flutter test test/task/server/cancel_session_repro_test.dart test/util/rust_test.dart
 ```
 
-The [native cancellation test](../../packages/localsend_isolates/test/task/server/cancel_session_repro_test.dart)
-requires the host library in `target/debug/`. A missing library skips the case.
+CI builds and tests the Rust bridge before running the Flutter suites. For
+local native tests, build `rust_lib_localsend_app` from the workspace root and
+set `FRB_DART_LOAD_EXTERNAL_LIBRARY_NATIVE_LIB_DIR` to the absolute path of
+`target/debug/` in the test process. Check the skipped count in both suites.
+A missing host library skips native cases, including
+[receive cancellation](../../packages/localsend_isolates/test/task/server/cancel_session_repro_test.dart).
 `flutter test` runs a package's full suite. `--plain-name` filters by case.
 
 ## Real transfers and UI

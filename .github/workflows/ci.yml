@@ -45,9 +45,21 @@ jobs:
 
   test:
     runs-on: ubuntu-latest
+    env:
+      FRB_DART_LOAD_EXTERNAL_LIBRARY_NATIVE_LIB_DIR: ${{ github.workspace }}/target/debug
+      CARGO_PROFILE_DEV_DEBUG: "0"
 
     steps:
       - uses: actions/checkout@v6
+      - name: Setup Rust
+        run: rustup toolchain install --profile minimal
+      - uses: Swatinem/rust-cache@v2
+      - name: Build the native library for Flutter tests
+        run: |
+          cargo build --locked --lib -p rust_lib_localsend_app
+          test -s "$FRB_DART_LOAD_EXTERNAL_LIBRARY_NATIVE_LIB_DIR/librust_lib_localsend_app.so"
+      - name: Test the native bridge
+        run: cargo test --locked --lib -p rust_lib_localsend_app
       - name: Setup Flutter SDK
         uses: flutter-actions/setup-flutter@v4
         with:
