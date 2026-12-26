@@ -159,13 +159,15 @@ class _SettingsService extends SettingsService {
 }
 
 class _Ips extends LocalIpService {
-  _Ips(super.settings);
+  _Ips(super.settings, this.addresses);
+
+  final List<String> addresses;
 
   @override
   get initialAction => null;
 
   @override
-  NetworkState init() => const NetworkState(localIps: _ips, initialized: true);
+  NetworkState init() => NetworkState(localIps: addresses, initialized: true);
 }
 
 class _SettingsController extends SettingsTabController {
@@ -362,6 +364,7 @@ Widget workspaceFixture(
   bool liveSelection = false,
   TransferStartup startup = TransferStartup.ready,
   bool openingShare = false,
+  List<String> localIps = _ips,
   List<Device>? peers,
   StateProvider<List<Device>>? changingPeers,
   SendNotifier? sender,
@@ -386,7 +389,7 @@ Widget workspaceFixture(
       if (sender != null) sendProvider.overrideWithNotifier((_) => sender),
       serverProvider.overrideWithNotifier((_) => startup == TransferStartup.ready ? _Server() : ServerService()),
       settingsProvider.overrideWithNotifier((_) => _SettingsService(persistence, destination)),
-      localIpProvider.overrideWithNotifier((ref) => _Ips(ref.notifier(settingsProvider))),
+      localIpProvider.overrideWithNotifier((ref) => _Ips(ref.notifier(settingsProvider), localIps)),
       settingsTabControllerProvider.overrideWithNotifier((ref) => _SettingsController(ref)),
       nearbyDevicesProvider.overrideWithNotifier((ref) => _Nearby(ref.notifier(favoritesProvider), peers ?? [_peer])),
       sendTabVmProvider.overrideWithBuilder(
@@ -525,7 +528,7 @@ void main() {
     tester.view.devicePixelRatio = 1;
     tester.view.physicalSize = const Size(390, 844);
     addTearDown(tester.view.reset);
-    await tester.pumpWidget(workspaceFixture(defaultTargetPlatform, []));
+    await tester.pumpWidget(workspaceFixture(defaultTargetPlatform, [], localIps: [_ips.first]));
     await tester.pumpAndSettle();
     final context = tester.element(find.byType(TransferWorkspace));
     final open = WebSharePage.open(context, []);
@@ -550,6 +553,9 @@ void main() {
     expect(find.text(t.general.accept).hitTestable(), findsOneWidget);
     tester.view.physicalSize = const Size(390, 844);
     await tester.pumpAndSettle();
+    final links = find.ancestor(of: address, matching: find.byType(Card)).first;
+    final requests = find.text(t.webSharePage.pendingRequests(n: 1));
+    expect(tester.getTopLeft(requests).dy - tester.getBottomLeft(links).dy, closeTo(16, 1));
     await tester.tap(find.text(t.general.accept));
     await tester.pumpAndSettle();
     expect(find.textContaining('192.0.2.42 · ${t.general.accepted}'), findsOneWidget);

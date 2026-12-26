@@ -286,7 +286,10 @@ class _WebSharePageState extends State<WebSharePage> with Refena {
               children: [
                 SizedBox(height: appBar.preferredSize.height, child: appBar),
                 Flexible(
-                  child: ConstrainedBox(constraints: const BoxConstraints(minHeight: 128), child: links),
+                  child: ConstrainedBox(
+                    constraints: BoxConstraints(minHeight: busy ? 128 : 0),
+                    child: links,
+                  ),
                 ),
                 ?approvals,
               ],
