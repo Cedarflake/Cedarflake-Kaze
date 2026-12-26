@@ -7,6 +7,7 @@ import 'package:localsend_app/model/state/server/receiving_file.dart';
 import 'package:localsend_app/model/transfer_issue.dart';
 import 'package:localsend_app/provider/file_transfer_provider.dart';
 import 'package:localsend_app/provider/receive_history_provider.dart';
+import 'package:localsend_isolates/model/file_status.dart';
 import 'package:localsend_isolates/model/file_type.dart';
 import 'package:localsend_isolates/model/session_status.dart';
 import 'package:localsend_isolates/server_events.dart';
@@ -99,6 +100,7 @@ class TransferHistoryRecorder {
   final void Function(String sessionId, String localBatchId) _beginBatch;
   final FileTransferNotifier Function() _progress;
   final _pendingOutgoing = <String, _PendingOutgoingReceipt>{};
+  bool _retrying = false;
   final _lastCapturedOutgoing = <String, DateTime>{};
   final _legacyEndTimes = <String, int>{};
 
@@ -143,7 +145,9 @@ class TransferHistoryRecorder {
         for (final file in session.files.values)
           if ((offered || file.desiredName != null) && file.path == null && !file.savedToGallery)
             ReceiveHistoryEntry(
-              id: file.file.id,
+              // An inline success may arrive after the listener has retired.
+              // It must supersede this provisional row under the same key.
+              id: message ? session.batchId : file.file.id,
               batchId: session.batchId,
               incomingOutcome: outcome,
               fileName: message ? '' : file.desiredName ?? file.file.fileName,
@@ -177,26 +181,30 @@ class TransferHistoryRecorder {
       return;
     }
     final progress = _progress();
-    final entries = [
-      for (final sending in session.files.values)
-        ReceiveHistoryEntry(
-          id: sending.file.id,
-          batchId: session.sessionId,
-          outgoingStatus:
-              session.status == SessionStatus.finishedWithErrors && (session.issue == TransferIssue.timeout || session.issue == TransferIssue.expired)
-              ? 'expired'
-              : session.status.name,
-          outgoingFileStatus: progress.getStatus(sessionId: session.sessionId, fileId: sending.file.id).name,
-          fileName: sending.file.preview ?? sending.file.fileName,
-          fileType: sending.file.fileType,
-          path: null,
-          savedToGallery: false,
-          isMessage: sending.file.fileType == FileType.text && sending.file.preview != null,
-          fileSize: sending.file.size,
-          senderAlias: session.target.alias,
-          timestamp: timestamp,
-        ),
-    ];
+    final entries = session.files.values
+        .map((sending) {
+          final status = progress.getStatus(sessionId: session.sessionId, fileId: sending.file.id);
+          final message = sending.file.fileType == FileType.text && sending.file.preview != null;
+          return ReceiveHistoryEntry(
+            id: sending.file.id,
+            batchId: session.sessionId,
+            outgoingStatus:
+                session.status == SessionStatus.finishedWithErrors &&
+                    (session.issue == TransferIssue.timeout || session.issue == TransferIssue.expired)
+                ? 'expired'
+                : session.status.name,
+            outgoingFileStatus: status.name,
+            fileName: message ? (status == FileStatus.finished ? sending.file.preview! : '') : sending.file.fileName,
+            fileType: sending.file.fileType,
+            path: null,
+            savedToGallery: false,
+            isMessage: message,
+            fileSize: sending.file.size,
+            senderAlias: session.target.alias,
+            timestamp: timestamp,
+          );
+        })
+        .toList(growable: false);
     if (entries.isEmpty) return;
 
     // Same-generation Done/retirement cannot recapture changed live progress
@@ -217,6 +225,7 @@ class TransferHistoryRecorder {
     );
     _pendingOutgoing[session.sessionId] = receipt;
     await _writeOutgoing(receipt);
+    if (_pendingOutgoing.isNotEmpty && !_pendingOutgoing.containsKey(session.sessionId)) await retryPendingOutgoing();
   }
 
   /// Exhausted writes retain their exact snapshot independently of the
@@ -240,10 +249,32 @@ class TransferHistoryRecorder {
     _pendingOutgoing.removeWhere((sessionId, receipt) => receipt.writing == null && _settled(sessionId, receipt.timestamp));
   }
 
-  Future<void> retryPendingOutgoing() async {
+  // A long storage outage must not retain more file lists or message bodies
+  // than can appear in history. An in-flight write keeps its own receipt.
+  void _limitFailedReceipts() {
+    if (_pendingOutgoing.length <= maxHistoryBatches) return;
     _discardSettledReceipts();
-    for (final receipt in _pendingOutgoing.values.toList()) {
-      if (identical(_pendingOutgoing[receipt.sessionId], receipt)) await _writeOutgoing(receipt);
+    final failed = _pendingOutgoing.values.where((receipt) => receipt.writing == null).toList();
+    if (failed.length <= maxHistoryBatches) return;
+    failed.sort((a, b) => b.timestamp.compareTo(a.timestamp));
+    for (final receipt in failed.skip(maxHistoryBatches)) {
+      _pendingOutgoing.remove(receipt.sessionId);
+    }
+  }
+
+  Future<void> retryPendingOutgoing() async {
+    if (_retrying || _pendingOutgoing.isEmpty) return;
+    _retrying = true;
+    try {
+      _discardSettledReceipts();
+      for (final receipt in _pendingOutgoing.values.toList()) {
+        if (receipt.writing != null || !identical(_pendingOutgoing[receipt.sessionId], receipt)) continue;
+        await _writeOutgoing(receipt);
+        // Storage is still unavailable. Do not block unrelated history edits.
+        if (identical(_pendingOutgoing[receipt.sessionId], receipt)) break;
+      }
+    } finally {
+      _retrying = false;
     }
   }
 
@@ -275,6 +306,7 @@ class TransferHistoryRecorder {
       _sendLogger.warning('Could not save outgoing transfer history; terminal receipt retained for retry', e, st);
     } finally {
       receipt.writing = null;
+      _limitFailedReceipts();
     }
   }
 

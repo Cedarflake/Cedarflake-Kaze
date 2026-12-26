@@ -9,7 +9,7 @@ import 'package:logging/logging.dart';
 import 'package:refena_flutter/refena_flutter.dart';
 import 'package:uuid/uuid.dart';
 
-const _maxHistoryBatches = 30;
+const maxHistoryBatches = 30;
 const _maxUnbatchedEntries = 30;
 const _maxPreviewEntries = 30;
 final _logger = Logger('ReceiveHistory');
@@ -310,7 +310,7 @@ class AddHistoryEntryAction extends HistoryUpdate {
           ]
         : [
             entry,
-            ...historyBatches(state).take(batchId == null ? _maxHistoryBatches : _maxHistoryBatches - 1).expand((batch) => batch),
+            ...historyBatches(state).take(batchId == null ? maxHistoryBatches : maxHistoryBatches - 1).expand((batch) => batch),
             ...state.where((existing) => existing.batchId == null).take(batchId == null ? _maxUnbatchedEntries - 1 : _maxUnbatchedEntries),
           ];
 
@@ -349,7 +349,7 @@ class AddUnreceivedItemsAction extends HistoryUpdate {
     final updated = index < 0
         ? [
             ...missing,
-            ...historyBatches(state).take(_maxHistoryBatches - 1).expand((batch) => batch),
+            ...historyBatches(state).take(maxHistoryBatches - 1).expand((batch) => batch),
             ...state.where((entry) => entry.batchId == null),
           ]
         : [...state.take(index + 1), ...missing, ...state.skip(index + 1)];
@@ -418,7 +418,7 @@ class AddOutgoingHistoryBatchAction extends HistoryUpdate {
       final index = batches.indexWhere((batch) => !timestamp.isBefore(_latestTimestamp(batch)));
       batches.insert(index < 0 ? batches.length : index, visible);
       updated = [
-        ...batches.take(_maxHistoryBatches).expand((batch) => batch),
+        ...batches.take(maxHistoryBatches).expand((batch) => batch),
         ...state.where((entry) => entry.batchId == null).take(_maxUnbatchedEntries),
       ];
     }

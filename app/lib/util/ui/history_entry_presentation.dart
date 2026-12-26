@@ -8,7 +8,7 @@ import 'package:localsend_app/util/system_date_time_formatter.dart';
 
 extension ReceiveHistoryEntryPresentation on ReceiveHistoryEntry {
   String get itemName {
-    if (isMessage && incomingOutcome != null) return t.sendTab.picker.text;
+    if (isMessage && (incomingOutcome != null || isOutgoing && fileName.isEmpty)) return t.sendTab.picker.text;
     return isOutgoing || isMessage || savedToGallery ? fileName : ReceivedContent.publishedName(fileName, path);
   }
 
