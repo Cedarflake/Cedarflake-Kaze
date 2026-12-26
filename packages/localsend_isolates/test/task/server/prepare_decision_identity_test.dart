@@ -73,14 +73,14 @@ void main() {
 
     Uri url(String endpoint) => Uri.parse('http://127.0.0.1:$port/api/localsend/v2/$endpoint');
 
-    Future<(int, String)> prepare(String name) async {
+    Future<(int, String)> prepare(String name, {String kind = 'application/octet-stream', int size = 1, String? preview}) async {
       final request = await client.postUrl(url('prepare-upload'));
       request.headers.contentType = ContentType.json;
       request.write(
         jsonEncode({
           'info': {'alias': name, 'version': '2.2', 'fingerprint': name, 'port': 1, 'protocol': 'http', 'download': false},
           'files': {
-            'same': {'id': 'same', 'fileName': '$name.bin', 'size': 1, 'fileType': 'application/octet-stream'},
+            'same': {'id': 'same', 'fileName': '$name.bin', 'size': size, 'fileType': kind, 'preview': ?preview},
           },
         }),
       );
@@ -167,5 +167,19 @@ void main() {
       server.ackFilePublication(sessionId: upload.sessionId, fileId: upload.fileId, attemptId: upload.attemptId),
       throwsA(anything),
     );
+
+    // The real FFI responder cannot acknowledge a truncated text preview as
+    // delivered. Its authoritative abort releases precisely this pending slot.
+    final incomplete = prepare('incomplete', kind: 'text/plain', size: 4, preview: 'abc');
+    final incompleteEvent = await next<RsServerEvent_PrepareUpload>();
+    await server.respondPrepareUpload(sessionId: incompleteEvent.sessionId, acceptedFileIds: []);
+    expect((await incomplete).$1, 500);
+    expect((await next<RsServerEvent_PrepareUploadAborted>()).sessionId, incompleteEvent.sessionId);
+
+    final inline = prepare('complete', kind: 'text/plain', size: 6, preview: '你好');
+    final inlineEvent = await next<RsServerEvent_PrepareUpload>();
+    expect(inlineEvent.sessionId, isNot(incompleteEvent.sessionId));
+    await server.respondPrepareUpload(sessionId: inlineEvent.sessionId, acceptedFileIds: []);
+    expect((await inline).$1, 204);
   });
 }

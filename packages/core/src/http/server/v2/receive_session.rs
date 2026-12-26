@@ -5,7 +5,7 @@ use crate::http::server::common::session::{
     UploadSessionV2,
 };
 use crate::http::server::PeerIp;
-use crate::model::transfer::FileDto;
+use crate::model::transfer::{complete_inline_message, FileDto};
 use lru::LruCache;
 use std::collections::{HashMap, HashSet};
 use std::num::NonZeroUsize;
@@ -291,15 +291,17 @@ impl PendingSessionGuard {
     }
 
     /// Convert the accepted subset to receiver-owned file tokens and commit
-    /// only the exact still-live pending slot. No accepted file means 204.
+    /// only the exact still-live pending slot. Only complete inline text permits 204.
     pub(super) async fn accept(
         &mut self,
         offered: HashMap<String, FileDto>,
         accepted: HashSet<String>,
     ) -> Result<Option<HashMap<String, String>>, ReceiveSessionError> {
-        // Accept only an exact subset. An invalid application decision is
-        // neither no-selection (204) nor a partially successful prepare.
-        if accepted.iter().any(|id| !offered.contains_key(id)) {
+        // Accept only an exact subset. Empty acceptance acknowledges text
+        // already received in full, not an ordinary file or an incomplete preview.
+        if accepted.iter().any(|id| !offered.contains_key(id))
+            || (accepted.is_empty() && complete_inline_message(&offered).is_none())
+        {
             self.complete_with_outcome(None, PrepareOutcome::Aborted)
                 .await?;
             emit_pending_terminal(&self.v2, &self.session_id, self.lifecycle.clone());

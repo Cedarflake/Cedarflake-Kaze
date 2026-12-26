@@ -2224,6 +2224,254 @@ async fn test_prepare_protocol_rejects_noncanonical_and_duplicate_file_ids() {
 }
 
 #[tokio::test]
+async fn test_empty_prepare_acceptance_requires_complete_bounded_text_preview() {
+    let (event_tx, mut events) = mpsc::channel::<ServerEventV2>(16);
+    let (_stop_tx, stop_rx) = oneshot::channel();
+    let handle = start_with_port(
+        0,
+        None,
+        ClientInfo {
+            alias: "inline proof receiver".into(),
+            version: "2.2".into(),
+            device_model: None,
+            device_type: None,
+            token: "inline-proof".into(),
+        },
+        None,
+        Some(ServerConfigV2 {
+            pin: None,
+            verify_checksums: true,
+            event_tx,
+            receive_timeouts: Default::default(),
+        }),
+        WebConfig::default(),
+        stop_rx,
+    )
+    .await
+    .unwrap();
+    let client = LsHttpClientV2::try_new_without_cert().unwrap();
+    let with_preview = |kind: &str, size: u64, preview: &str| {
+        let mut file = file_dto("inline", "inline.txt", size);
+        file.file_type = kind.into();
+        file.preview = Some(preview.into());
+        file
+    };
+    let oversized = "a".repeat(16 * 1024 + 1);
+    let limit = "b".repeat(16 * 1024);
+    let cases = [
+        (
+            "ordinary",
+            vec![file_dto("ordinary", "ordinary.bin", 1)],
+            500,
+            true,
+        ),
+        (
+            "truncated",
+            vec![with_preview("text/plain", 7, "你好")],
+            500,
+            true,
+        ),
+        (
+            "inconsistent length",
+            vec![with_preview("text/plain", 2, "你好")],
+            500,
+            true,
+        ),
+        (
+            "non-text preview",
+            vec![with_preview("application/octet-stream", 1, "x")],
+            500,
+            true,
+        ),
+        (
+            "oversize",
+            vec![with_preview(
+                "text/plain",
+                oversized.len() as u64,
+                &oversized,
+            )],
+            500,
+            true,
+        ),
+        (
+            "oversize false size",
+            vec![with_preview("text/plain", 1, &oversized)],
+            500,
+            true,
+        ),
+        (
+            "multiple files",
+            vec![
+                with_preview("text/plain", 1, "x"),
+                file_dto("other", "other.bin", 1),
+            ],
+            500,
+            true,
+        ),
+        (
+            "full UTF8",
+            vec![with_preview("text/plain", 6, "你好")],
+            204,
+            false,
+        ),
+        (
+            "legacy text",
+            vec![with_preview("text", 3, "abc")],
+            204,
+            false,
+        ),
+        (
+            "exact preview limit",
+            vec![with_preview("text/plain", limit.len() as u64, &limit)],
+            204,
+            false,
+        ),
+        (
+            "empty inline",
+            vec![with_preview("text/plain", 0, "")],
+            204,
+            false,
+        ),
+    ];
+
+    let mut observed = Vec::new();
+    let mut expected = Vec::new();
+    for (label, files, expected_status, expected_abort) in cases {
+        let prepare = client.prepare_upload(
+            ProtocolType::Http,
+            "127.0.0.1",
+            handle.port(),
+            None,
+            prepare_upload_request(&files),
+            None,
+            CancellationToken::new(),
+        );
+        tokio::pin!(prepare);
+        let event = tokio::select! {
+            event = tokio::time::timeout(Duration::from_secs(2), events.recv()) => event.unwrap().unwrap(),
+            _ = &mut prepare => panic!("{label}: prepare did not reach its app decision"),
+        };
+        let ServerEventV2::PrepareUpload {
+            session_id,
+            decision_tx,
+            ..
+        } = event
+        else {
+            panic!("{label}: unexpected event {event:?}")
+        };
+        decision_tx
+            .send(PrepareUploadDecisionV2::Accept(Default::default()))
+            .unwrap();
+        let status = match tokio::time::timeout(Duration::from_secs(2), prepare)
+            .await
+            .expect("prepare hung after empty decision")
+        {
+            Ok(result) => {
+                assert!(result.response.is_none());
+                result.status_code
+            }
+            Err(ClientError::StatusCode(error)) => error.status,
+            Err(error) => panic!("{label}: unexpected transport error: {error}"),
+        };
+        let aborted = match events.try_recv() {
+            Ok(ServerEventV2::PrepareUploadAborted {
+                session_id: aborted_id,
+                ..
+            }) => {
+                assert_eq!(aborted_id, session_id);
+                true
+            }
+            Err(mpsc::error::TryRecvError::Empty) => false,
+            other => panic!("{label}: unexpected terminal event {other:?}"),
+        };
+        observed.push((label, status, aborted));
+        expected.push((label, expected_status, expected_abort));
+    }
+
+    // The old rejected/inline request must release its exact slot, and a
+    // legitimate ordinary accepted subset still receives only that file.
+    let prepare = client.prepare_upload(
+        ProtocolType::Http,
+        "127.0.0.1",
+        handle.port(),
+        None,
+        prepare_upload_request(&[file_dto("b", "b.bin", 1), file_dto("skip", "skip.bin", 1)]),
+        None,
+        CancellationToken::new(),
+    );
+    tokio::pin!(prepare);
+    let event = tokio::select! {
+        event = tokio::time::timeout(Duration::from_secs(2), events.recv()) => event.unwrap().unwrap(),
+        _ = &mut prepare => panic!("new valid prepare did not reach app"),
+    };
+    let ServerEventV2::PrepareUpload { decision_tx, .. } = event else {
+        panic!("unexpected subset event {event:?}")
+    };
+    decision_tx
+        .send(PrepareUploadDecisionV2::Accept(
+            ["b".into()].into_iter().collect(),
+        ))
+        .unwrap();
+    let response = tokio::time::timeout(Duration::from_secs(2), prepare)
+        .await
+        .unwrap()
+        .unwrap();
+    assert_eq!(response.status_code, 200);
+    let accepted = response.response.unwrap();
+    assert_eq!(accepted.files.keys().collect::<Vec<_>>(), vec!["b"]);
+    let upload = upload_bytes(
+        &client,
+        handle.port(),
+        &accepted.session_id,
+        "b",
+        &accepted.files["b"],
+        b"b",
+    );
+    tokio::pin!(upload);
+    let event = tokio::select! {
+        event = tokio::time::timeout(Duration::from_secs(2), events.recv()) => event.unwrap().unwrap(),
+        _ = &mut upload => panic!("new subset upload ended before target"),
+    };
+    let ServerEventV2::FileUpload {
+        session_id,
+        file_id,
+        target_tx,
+        ..
+    } = event
+    else {
+        panic!("unexpected subset upload event {event:?}")
+    };
+    assert_eq!(session_id, accepted.session_id);
+    assert_eq!(file_id, "b");
+    let (binary_tx, mut binary_rx) = mpsc::channel(2);
+    let (result_tx, result_rx) = oneshot::channel();
+    target_tx
+        .send(FileUploadTarget::Stream {
+            binary_tx,
+            result_rx,
+        })
+        .unwrap();
+    let consumer = tokio::spawn(async move {
+        let mut bytes = Vec::new();
+        while let Some(chunk) = binary_rx.recv().await {
+            bytes.extend_from_slice(&chunk);
+        }
+        result_tx.send(Ok(())).unwrap();
+        bytes
+    });
+    tokio::time::timeout(Duration::from_secs(2), upload)
+        .await
+        .unwrap()
+        .unwrap();
+    assert_eq!(consumer.await.unwrap(), b"b");
+    assert!(matches!(
+        tokio::time::timeout(Duration::from_secs(2), events.recv()).await.unwrap().unwrap(),
+        ServerEventV2::SessionEnd { session_id, reason: SessionEndReasonV2::Finished, .. } if session_id == accepted.session_id
+    ));
+    assert_eq!(observed, expected);
+}
+
+#[tokio::test]
 async fn test_prepare_protocol_invalid_decision_is_not_empty_or_partial_success() {
     let (event_tx, mut event_rx) = mpsc::channel::<ServerEventV2>(16);
     let (_stop_tx, stop_rx) = oneshot::channel::<()>();

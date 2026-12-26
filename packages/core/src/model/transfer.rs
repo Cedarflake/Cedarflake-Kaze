@@ -1,6 +1,7 @@
 use bytes::Bytes;
 use futures_util::stream::{Stream, StreamExt};
 use serde::{Deserialize, Serialize};
+use std::collections::HashMap;
 use std::path::PathBuf;
 use std::pin::Pin;
 use tokio::sync::mpsc;
@@ -144,6 +145,26 @@ pub struct FileDto {
     pub preview: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub metadata: Option<FileMetadata>,
+}
+
+/// Maximum UTF-8 bytes carried entirely within a text preview.
+/// Keep aligned with the app's message preview limit.
+pub const MAX_INLINE_MESSAGE_BYTES: usize = 16 * 1024;
+
+/// Returns the entire message only when exactly one offered file is text
+/// and its bounded preview accounts for every declared UTF-8 byte.
+/// Other previews are advisory; they cannot replace a file transfer.
+pub fn complete_inline_message(files: &HashMap<String, FileDto>) -> Option<&str> {
+    if files.len() != 1 {
+        return None;
+    }
+    let file = files.values().next()?;
+    if file.file_type != "text" && !file.file_type.starts_with("text/") {
+        return None;
+    }
+    let preview = file.preview.as_deref()?;
+    (preview.len() <= MAX_INLINE_MESSAGE_BYTES && preview.len() as u64 == file.size)
+        .then_some(preview)
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]

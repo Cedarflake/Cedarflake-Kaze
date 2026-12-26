@@ -2,6 +2,7 @@
 //! active receive session.
 
 use super::App;
+#[cfg(test)]
 use super::sending::MAX_MESSAGE_BYTES;
 use crate::sanitize;
 use crate::ui::Category;
@@ -12,7 +13,7 @@ use localsend::http::server::v2::{
     PrepareLifecycle, PrepareOutcome, PrepareUploadDecisionV2, ServerEventV2, SessionEndReasonV2,
 };
 use localsend::model::discovery::ProtocolType;
-use localsend::model::transfer::FileDto;
+use localsend::model::transfer::{complete_inline_message as message_of, FileDto};
 use std::collections::{HashMap, HashSet};
 use std::path::PathBuf;
 use std::sync::Arc;
@@ -285,25 +286,6 @@ impl ReceiveSession {
                 .map(|attempt| attempt.progress.load(Ordering::Relaxed))
                 .sum::<u64>()
     }
-}
-
-/// Returns the text of a "message request": a single text file whose content
-/// is already included as a preview, so there is nothing left to transfer.
-/// Text larger than [`MAX_MESSAGE_BYTES`] is received as a file instead.
-fn message_of(files: &HashMap<String, FileDto>) -> Option<&str> {
-    if files.len() != 1 {
-        return None;
-    }
-    let file = files.values().next()?;
-    if file.file_type != "text" && !file.file_type.starts_with("text/") {
-        return None;
-    }
-    if file.size > MAX_MESSAGE_BYTES as u64 {
-        return None;
-    }
-    file.preview
-        .as_deref()
-        .filter(|preview| preview.len() <= MAX_MESSAGE_BYTES)
 }
 
 /// Maximum number of files listed in an incoming request prompt.
@@ -1143,6 +1125,14 @@ mod tests {
             message_of(&text_request(&limit, MAX_MESSAGE_BYTES as u64)),
             Some(limit.as_str())
         );
+    }
+
+    #[test]
+    fn truncated_or_inconsistent_utf8_preview_is_not_a_message() {
+        assert_eq!(message_of(&text_request("short", 6)), None);
+        assert_eq!(message_of(&text_request("你好", 2)), None);
+        assert_eq!(message_of(&text_request("你好", 6)), Some("你好"));
+        assert_eq!(message_of(&text_request("a", 0)), None);
     }
 
     #[test]

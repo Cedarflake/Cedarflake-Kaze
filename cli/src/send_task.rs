@@ -10,7 +10,7 @@ use localsend::http::client::ClientError;
 use localsend::http::client::v2::LsHttpClientV2;
 use localsend::http::dto_v2::PrepareUploadRequestDtoV2;
 use localsend::model::discovery::ProtocolType;
-use localsend::model::transfer::{FileContent, FileDto};
+use localsend::model::transfer::{complete_inline_message, FileContent, FileDto};
 use localsend::reqwest;
 use localsend::util::error::ErrorChain;
 use std::collections::HashMap;
@@ -50,7 +50,7 @@ impl SendCancel {
 /// Sends the given files to a device: prepare-upload, then one upload request
 /// per accepted file. Progress is reported through `progress` (cumulative
 /// bytes over all files) and log lines through `events`. A message (a single
-/// file with a preview) usually ends after prepare-upload, as the receiver
+/// text file with a complete bounded preview) ends after prepare-upload, as the receiver
 /// has nothing left to download.
 ///
 /// Emits [AppEvent::SendDialed] once the first request shows whether the
@@ -120,7 +120,7 @@ async fn send_inner(
     };
 
     let offered = files.len();
-    let is_message = offered == 1 && files.values().all(|file| file.preview.is_some());
+    let is_message = complete_inline_message(&files).is_some();
     let payload = PrepareUploadRequestDtoV2 {
         info: identity.register_dto(),
         files: files.clone(),
@@ -418,6 +418,44 @@ mod tests {
         port
     }
 
+    fn synthetic_target(port: u16) -> (Arc<Identity>, StatefulDevice, DeviceChannel) {
+        let cert = localsend::crypto::cert::generate_self_signed().unwrap();
+        let identity = Arc::new(Identity {
+            alias: "synthetic-cli".into(),
+            port: 53317,
+            cert_pem: cert.certificate_pem,
+            key_pem: cert.private_key_pem,
+            fingerprint: cert.fingerprint,
+        });
+        let channel = DeviceChannel::Http(HttpChannel {
+            host: "127.0.0.1".into(),
+            port,
+            protocol: ProtocolType::Http,
+        });
+        let device = StatefulDevice {
+            device: DiscoveredDevice {
+                alias: "synthetic-peer".into(),
+                version: "2.2".into(),
+                device_model: None,
+                device_type: None,
+                fingerprint: "synthetic-http-peer".into(),
+                channel: channel.clone(),
+                download: false,
+            },
+            confirmed: true,
+            verified: false,
+            channels: HashMap::from([(
+                channel.clone(),
+                ChannelState {
+                    outbound: Outbound::Reachable(SystemTime::now()),
+                    inbound: None,
+                },
+            )]),
+            logs: vec![],
+        };
+        (identity, device, channel)
+    }
+
     /// A peer whose prepare response contains a usable remote identity but
     /// accepts a file we never offered. Observe the subsequent exact cancel.
     async fn malformed_prepare_peer(
@@ -497,40 +535,7 @@ mod tests {
     async fn malformed_prepare_is_a_reached_peer_but_never_a_delivered_cli_transfer() {
         for acknowledged in [true, false] {
             let (port, requests) = malformed_prepare_peer(acknowledged).await;
-            let cert = localsend::crypto::cert::generate_self_signed().unwrap();
-            let identity = Arc::new(Identity {
-                alias: "synthetic-cli".into(),
-                port: 53317,
-                cert_pem: cert.certificate_pem,
-                key_pem: cert.private_key_pem,
-                fingerprint: cert.fingerprint,
-            });
-            let channel = DeviceChannel::Http(HttpChannel {
-                host: "127.0.0.1".into(),
-                port,
-                protocol: ProtocolType::Http,
-            });
-            let device = StatefulDevice {
-                device: DiscoveredDevice {
-                    alias: "synthetic-peer".into(),
-                    version: "2.2".into(),
-                    device_model: None,
-                    device_type: None,
-                    fingerprint: "synthetic-http-peer".into(),
-                    channel: channel.clone(),
-                    download: false,
-                },
-                confirmed: true,
-                verified: false,
-                channels: HashMap::from([(
-                    channel.clone(),
-                    ChannelState {
-                        outbound: Outbound::Reachable(SystemTime::now()),
-                        inbound: None,
-                    },
-                )]),
-                logs: vec![],
-            };
+            let (identity, device, channel) = synthetic_target(port);
             let files = HashMap::from([(
                 "offered".into(),
                 FileDto {
@@ -590,6 +595,82 @@ mod tests {
             assert!(requests[0].starts_with("POST /api/localsend/v2/prepare-upload "));
             assert!(requests[1].contains("/cancel?sessionId=known-remote-opaque"));
         }
+    }
+
+    #[tokio::test]
+    async fn cli_204_is_success_only_for_a_complete_bounded_text_preview() {
+        let oversized = "a".repeat(16 * 1024 + 1);
+        let cases = [
+            ("ordinary", "application/octet-stream", 3, None, false),
+            (
+                "non-text-preview",
+                "application/octet-stream",
+                3,
+                Some("abc"),
+                false,
+            ),
+            ("truncated", "text/plain", 4, Some("abc"), false),
+            ("wrong UTF8 byte size", "text/plain", 2, Some("你好"), false),
+            (
+                "oversize preview",
+                "text/plain",
+                oversized.len() as u64,
+                Some(oversized.as_str()),
+                false,
+            ),
+            ("complete UTF8", "text/plain", 6, Some("你好"), true),
+        ];
+        let mut observed_results = Vec::new();
+        let mut expected_results = Vec::new();
+        for (label, kind, size, preview, expected) in cases {
+            let port = peer(Some(
+                "HTTP/1.1 204 No Content\r\nconnection: close\r\n\r\n".into(),
+            ))
+            .await;
+            let (identity, device, _) = synthetic_target(port);
+            let files = HashMap::from([(
+                "offered".into(),
+                FileDto {
+                    id: "offered".into(),
+                    file_name: "fixture.bin".into(),
+                    size,
+                    file_type: kind.into(),
+                    sha256: None,
+                    preview: preview.map(str::to_string),
+                    metadata: None,
+                },
+            )]);
+            let sources = HashMap::from([(
+                "offered".into(),
+                FileSource::Bytes(Bytes::from_static(b"fixture")),
+            )]);
+            let (events, mut observed) = mpsc::channel(8);
+            let progress = Arc::new(AtomicU64::new(0));
+            tokio::time::timeout(
+                Duration::from_secs(5),
+                run_send(
+                    identity,
+                    device,
+                    files,
+                    sources,
+                    progress.clone(),
+                    SendCancel::new(),
+                    events,
+                ),
+            )
+            .await
+            .expect("CLI inline outcome hung");
+            let mut ended = None;
+            while let Some(event) = observed.recv().await {
+                if let AppEvent::SendEnded { success } = event {
+                    assert!(ended.replace(success).is_none());
+                }
+            }
+            assert_eq!(progress.load(Ordering::Relaxed), 0);
+            observed_results.push((label, ended.unwrap()));
+            expected_results.push((label, expected));
+        }
+        assert_eq!(observed_results, expected_results);
     }
 
     /// A loopback port nobody listens on.
