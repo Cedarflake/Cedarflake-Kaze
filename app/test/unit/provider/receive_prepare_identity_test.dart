@@ -322,6 +322,7 @@ void main() {
     expect(server.closed, isEmpty);
     expect(ref.read(oldProvider).status, isNull);
     expect(old.isCurrentRequest, isFalse);
+    expect(old.currentStatus, isNull);
     var oldDismissed = false;
     expect(old.tryAccept({'same-file-id': 'old.bin'}, beforeAccept: () => oldDismissed = true), isFalse);
     expect(oldDismissed, isFalse);
@@ -333,6 +334,8 @@ void main() {
     // A current canceled-by-sender prompt must still be able to close itself.
     receiver.onPrepareUploadAborted(HttpServerPrepareUploadAbortedEvent(sessionId: 'same-id'));
     expect(server.fixtureState?.session?.status, SessionStatus.canceledBySender);
+    expect(current.status, SessionStatus.waiting);
+    expect(current.currentStatus, SessionStatus.canceledBySender);
     // An unattached ViewProvider test read is cached until remounted. The
     // actual owner state and a fresh presentation must both show canceled;
     // even the callback captured while this same request waited can close.

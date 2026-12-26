@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:localsend_app/gen/strings.g.dart';
@@ -22,6 +24,7 @@ import 'package:localsend_isolates/model/file_type.dart';
 import 'package:localsend_isolates/model/session_status.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mockito/mockito.dart';
+import 'package:refena_flutter/addons.dart';
 import 'package:refena_flutter/refena_flutter.dart';
 
 import '../mocks.mocks.dart';
@@ -186,6 +189,464 @@ void main() {
     expect(ModalRoute.of(tester.element(request))?.settings.name, '$ReceivePage');
     expect(find.text(_sender.alias), findsOneWidget);
   }
+
+  Future<NavigatorState> mountOwnedReceiveRoute(WidgetTester tester, ReceivePageVm? vm, {ViewProvider<ReceivePageVm>? provider}) async {
+    final persistence = MockPersistenceService();
+    when(persistence.getFavorites()).thenReturn([]);
+    when(persistence.getDeviceNicknames()).thenReturn({});
+    final ref = RefenaContainer(
+      overrides: [
+        persistenceProvider.overrideWithValue(persistence),
+        settingsProvider.overrideWithNotifier((_) => _TestSettingsService(persistence)),
+        selectedReceivingFilesProvider.overrideWithNotifier((_) => _TestSelection({_file.id: _file.fileName})),
+      ],
+    );
+    addTearDown(ref.disposeContainer);
+    final key = ref.read(navigationProvider).key;
+    await tester.pumpWidget(
+      RefenaScope.withContainer(
+        container: ref,
+        ownsContainer: false,
+        child: MaterialApp(
+          navigatorKey: key,
+          home: const Scaffold(body: Text('root')),
+        ),
+      ),
+    );
+    final navigator = key.currentState!;
+    unawaited(
+      navigator.push<void>(
+        MaterialPageRoute(
+          settings: const RouteSettings(name: 'WebSharePage'),
+          builder: (_) => const Scaffold(body: Text('web anchor')),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    unawaited(navigator.push<void>(MaterialPageRoute(builder: (_) => const Scaffold(body: Text('retained anchor')))));
+    await tester.pumpAndSettle();
+    unawaited(
+      navigator.push<void>(
+        MaterialPageRoute(
+          builder: (_) => ReceivePage(provider ?? ViewProvider((_) => vm!)),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    return navigator;
+  }
+
+  for (final action in ['inline close', 'copy', 'open', 'decline', 'canceled close']) {
+    for (final replaced in [false, true]) {
+      testWidgets('standalone owned route delayed $action cannot affect covered B (replaced=$replaced)', (tester) async {
+        var live = true;
+        var clipboardWrites = 0;
+        var launches = 0;
+        const launcher = MethodChannel('plugins.flutter.io/url_launcher');
+        tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(SystemChannels.platform, (call) async {
+          if (call.method == 'Clipboard.setData') clipboardWrites++;
+          return null;
+        });
+        tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(launcher, (call) async {
+          launches++;
+          return true;
+        });
+        addTearDown(() {
+          tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(SystemChannels.platform, null);
+          tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(launcher, null);
+        });
+        final inline = action == 'inline close' || action == 'copy' || action == 'open';
+        final vm = ReceivePageVm(
+          sessionId: 'same-id',
+          status: action == 'canceled close' ? SessionStatus.canceledBySender : SessionStatus.waiting,
+          sender: _sender,
+          showSenderInfo: true,
+          files: const [_file],
+          message: inline ? 'https://example.org/fixture' : null,
+          isCurrentRequest: () => live,
+          onAccept: () {
+            if (live) accepted++;
+          },
+          onDecline: () {
+            if (live) declined++;
+          },
+          onClose: () {
+            if (live) closed++;
+          },
+        );
+        final navigator = await mountOwnedReceiveRoute(tester, vm);
+        final actionButton = switch (action) {
+          'inline close' => tester.widget<TextButton>(find.widgetWithText(TextButton, t.general.close)).onPressed!,
+          'copy' => tester.widget<ElevatedButton>(find.widgetWithText(ElevatedButton, t.general.copy)).onPressed!,
+          'open' => tester.widget<ElevatedButton>(find.widgetWithText(ElevatedButton, t.general.open)).onPressed!,
+          'decline' => tester.widget<ElevatedButton>(find.widgetWithText(ElevatedButton, t.general.decline)).onPressed!,
+          _ => tester.widget<ElevatedButton>(find.widgetWithText(ElevatedButton, t.general.close)).onPressed!,
+        };
+        if (replaced) live = false;
+        final b = MaterialPageRoute<void>(builder: (_) => const Scaffold(body: Text('outgoing B')));
+        unawaited(navigator.push(b));
+        await tester.pumpAndSettle();
+        actionButton();
+        await tester.pumpAndSettle();
+        expect(b.isCurrent, isTrue, reason: 'old standalone callback must not pop an unrelated transfer route');
+        expect(find.text('outgoing B'), findsOneWidget);
+        expect(accepted, 0);
+        expect(declined, 0);
+        expect(closed, 0);
+        expect(clipboardWrites, 0);
+        expect(launches, 0);
+      });
+    }
+  }
+
+  for (final action in ['inline close', 'copy', 'open', 'decline', 'Escape', 'canceled close', 'expired close', 'canceled Back']) {
+    testWidgets('standalone owned route current $action retires only itself once', (tester) async {
+      var clipboardWrites = 0;
+      var launches = 0;
+      const launcher = MethodChannel('plugins.flutter.io/url_launcher');
+      tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(SystemChannels.platform, (call) async {
+        if (call.method == 'Clipboard.setData') clipboardWrites++;
+        return null;
+      });
+      tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(launcher, (call) async {
+        launches++;
+        return true;
+      });
+      addTearDown(() {
+        tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(SystemChannels.platform, null);
+        tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(launcher, null);
+      });
+      final inline = ['inline close', 'copy', 'open'].contains(action);
+      final terminal = ['canceled close', 'expired close', 'canceled Back'].contains(action);
+      final vm = ReceivePageVm(
+        sessionId: 'A',
+        status: action == 'expired close'
+            ? SessionStatus.finishedWithErrors
+            : terminal
+            ? SessionStatus.canceledBySender
+            : SessionStatus.waiting,
+        sender: _sender,
+        showSenderInfo: true,
+        files: const [_file],
+        message: inline ? 'https://example.org/fixture' : null,
+        onAccept: () => accepted++,
+        onDecline: () => declined++,
+        onClose: () => closed++,
+      );
+      final navigator = await mountOwnedReceiveRoute(tester, vm);
+      if (action == 'Escape') {
+        await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+      } else if (action == 'canceled Back') {
+        await navigator.maybePop();
+      } else {
+        final label = switch (action) {
+          'copy' => t.general.copy,
+          'open' => t.general.open,
+          'decline' => t.general.decline,
+          _ => t.general.close,
+        };
+        await tester.tap(find.text(label));
+      }
+      await tester.pumpAndSettle();
+      expect(find.text('retained anchor'), findsOneWidget, reason: 'closing A must preserve its preceding route');
+      expect(find.byType(ReceivePage), findsNothing);
+      expect(accepted, inline ? 1 : 0);
+      expect(declined, !inline && !terminal ? 1 : 0);
+      expect(closed, terminal ? 1 : 0);
+      expect(clipboardWrites, action == 'copy' ? 1 : 0);
+      expect(launches, action == 'open' ? 1 : 0);
+    });
+  }
+
+  for (final action in ['copy', 'open']) {
+    testWidgets('standalone owned route waits for $action result and rechecks ownership before accepting', (tester) async {
+      var live = true;
+      final operation = Completer<Object?>();
+      var started = false;
+      const launcher = MethodChannel('plugins.flutter.io/url_launcher');
+      tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(SystemChannels.platform, (call) {
+        if (call.method == 'Clipboard.setData') {
+          started = true;
+          return operation.future;
+        }
+        return Future<Object?>.value();
+      });
+      tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(launcher, (call) {
+        started = true;
+        return operation.future;
+      });
+      addTearDown(() {
+        tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(SystemChannels.platform, null);
+        tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(launcher, null);
+      });
+      final navigator = await mountOwnedReceiveRoute(
+        tester,
+        ReceivePageVm(
+          sessionId: 'same-id',
+          status: SessionStatus.waiting,
+          sender: _sender,
+          showSenderInfo: true,
+          files: const [_file],
+          message: 'https://example.org/fixture',
+          isCurrentRequest: () => live,
+          onAccept: () {
+            if (live) accepted++;
+          },
+          onDecline: () {
+            if (live) declined++;
+          },
+          onClose: () {
+            if (live) closed++;
+          },
+        ),
+      );
+      await tester.tap(find.text(action == 'copy' ? t.general.copy : t.general.open));
+      await tester.pumpAndSettle();
+      final acceptedBeforeResult = accepted;
+      final stayedUntilResult = find.byType(ReceivePage).evaluate().isNotEmpty;
+      final b = MaterialPageRoute<void>(builder: (_) => const Scaffold(body: Text('replacement progress')));
+      live = false;
+      unawaited(navigator.push(b));
+      await tester.pumpAndSettle();
+      operation.complete(action == 'open' ? true : null);
+      await tester.pumpAndSettle();
+      expect(started, isTrue);
+      expect(acceptedBeforeResult, 0, reason: 'a pending platform operation is not acceptance');
+      expect(stayedUntilResult, isTrue);
+      expect(b.isCurrent, isTrue);
+      expect(accepted, 0);
+      expect(declined, 0);
+      expect(closed, 0);
+    });
+  }
+
+  testWidgets('standalone owned route accepting files cannot issue a second decline when progress replaces it', (tester) async {
+    late NavigatorState navigator;
+    final vm = ReceivePageVm(
+      sessionId: 'A',
+      status: SessionStatus.waiting,
+      sender: _sender,
+      showSenderInfo: true,
+      files: const [_file],
+      message: null,
+      onAccept: () {
+        accepted++;
+        navigator.pop();
+        unawaited(navigator.push<void>(MaterialPageRoute(builder: (_) => const Scaffold(body: Text('incoming progress A')))));
+      },
+      onDecline: () => declined++,
+      onClose: () => closed++,
+    );
+    navigator = await mountOwnedReceiveRoute(tester, vm);
+    await tester.tap(find.text(t.general.accept));
+    await tester.pumpAndSettle();
+    expect(find.text('incoming progress A'), findsOneWidget);
+    expect(accepted, 1);
+    expect(declined, 0);
+    expect(closed, 0);
+  });
+
+  testWidgets('standalone owned route rejects stale generation even when still foreground and Back may only dismiss it', (tester) async {
+    var live = true;
+    final navigator = await mountOwnedReceiveRoute(
+      tester,
+      ReceivePageVm(
+        sessionId: 'reused-id',
+        status: SessionStatus.waiting,
+        sender: _sender,
+        showSenderInfo: true,
+        files: const [_file],
+        message: 'fixture',
+        isCurrentRequest: () => live,
+        onAccept: () => accepted++,
+        onDecline: () => declined++,
+        onClose: () => closed++,
+      ),
+    );
+    final close = tester.widget<TextButton>(find.widgetWithText(TextButton, t.general.close)).onPressed!;
+    live = false;
+    close();
+    await tester.pumpAndSettle();
+    expect(find.byType(ReceivePage), findsOneWidget);
+    expect(accepted, 0);
+    await navigator.maybePop();
+    await tester.pumpAndSettle();
+    expect(find.text('retained anchor'), findsOneWidget);
+    expect(accepted, 0);
+    expect(declined, 0);
+    expect(closed, 0);
+  });
+
+  testWidgets('standalone owned route delayed callback must not dismiss a covering dialog', (tester) async {
+    final navigator = await mountOwnedReceiveRoute(
+      tester,
+      ReceivePageVm(
+        sessionId: 'A',
+        status: SessionStatus.waiting,
+        sender: _sender,
+        showSenderInfo: true,
+        files: const [_file],
+        message: null,
+        onAccept: () => accepted++,
+        onDecline: () => declined++,
+        onClose: () => closed++,
+      ),
+    );
+    final oldDecline = tester.widget<ElevatedButton>(find.widgetWithText(ElevatedButton, t.general.decline)).onPressed!;
+    unawaited(
+      showDialog<void>(
+        context: navigator.context,
+        builder: (_) => const AlertDialog(title: Text('B confirm dialog')),
+      ),
+    );
+    await tester.pumpAndSettle();
+    oldDecline();
+    await tester.pumpAndSettle();
+    expect(find.text('B confirm dialog'), findsOneWidget);
+    expect(declined, 0);
+  });
+
+  testWidgets('standalone owned route synchronous decision may replace its own page without popping new B', (tester) async {
+    late NavigatorState navigator;
+    final b = MaterialPageRoute<void>(builder: (_) => const Scaffold(body: Text('replacement B')));
+    navigator = await mountOwnedReceiveRoute(
+      tester,
+      ReceivePageVm(
+        sessionId: 'A',
+        status: SessionStatus.waiting,
+        sender: _sender,
+        showSenderInfo: true,
+        files: const [_file],
+        message: null,
+        onAccept: () => accepted++,
+        onDecline: () {
+          declined++;
+          unawaited(navigator.push(b));
+        },
+        onClose: () => closed++,
+      ),
+    );
+    await tester.tap(find.text(t.general.decline));
+    await tester.pumpAndSettle();
+    expect(b.isCurrent, isTrue);
+    expect(declined, 1);
+    expect(find.byType(ReceivePage, skipOffstage: false), findsNothing);
+    navigator.pop();
+    await tester.pumpAndSettle();
+    expect(find.text('retained anchor'), findsOneWidget);
+  });
+
+  testWidgets('standalone owned route stale waiting actions do not act on the same generation after cancellation', (tester) async {
+    final status = StateProvider<SessionStatus>((_) => SessionStatus.waiting);
+    var clipboardWrites = 0;
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(SystemChannels.platform, (call) async {
+      if (call.method == 'Clipboard.setData') clipboardWrites++;
+      return null;
+    });
+    addTearDown(() => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(SystemChannels.platform, null));
+    final provider = ViewProvider(
+      (ref) => ReceivePageVm(
+        sessionId: 'same-generation',
+        status: ref.watch(status),
+        readCurrentStatus: () => ref.read(status),
+        sender: _sender,
+        showSenderInfo: true,
+        files: const [_file],
+        message: 'fixture',
+        onAccept: () {
+          if (ref.read(status) == SessionStatus.waiting) accepted++;
+        },
+        onDecline: () {
+          if (ref.read(status) == SessionStatus.waiting) declined++;
+        },
+        onClose: () => closed++,
+        acceptLiveSelection: (_, begin) {
+          if (ref.read(status) != SessionStatus.waiting) return false;
+          begin();
+          accepted++;
+          return true;
+        },
+      ),
+    );
+    await mountOwnedReceiveRoute(tester, null, provider: provider);
+    final oldCopy = tester.widget<ElevatedButton>(find.widgetWithText(ElevatedButton, t.general.copy)).onPressed!;
+    final oldAccept = tester.widget<TextButton>(find.widgetWithText(TextButton, t.general.close)).onPressed!;
+    final ref = tester.element(find.byType(ReceivePage)).ref;
+    ref.notifier(status).setState((_) => SessionStatus.canceledBySender);
+    await tester.pumpAndSettle();
+    oldCopy();
+    oldAccept();
+    await tester.pumpAndSettle();
+    expect(clipboardWrites, 0);
+    expect(accepted, 0);
+    expect(declined, 0);
+    expect(find.text(t.receivePage.canceled), findsOneWidget);
+    await tester.tap(find.widgetWithText(ElevatedButton, t.general.close));
+    await tester.pumpAndSettle();
+    expect(find.text('retained anchor'), findsOneWidget);
+    expect(closed, 1);
+  });
+
+  testWidgets('standalone owned route stale decline cannot dismiss a newly canceled generation state', (tester) async {
+    final status = StateProvider<SessionStatus>((_) => SessionStatus.waiting);
+    final provider = ViewProvider(
+      (ref) => ReceivePageVm(
+        sessionId: 'same-generation',
+        status: ref.watch(status),
+        readCurrentStatus: () => ref.read(status),
+        sender: _sender,
+        showSenderInfo: true,
+        files: const [_file],
+        message: null,
+        onAccept: () {},
+        onDecline: () {
+          if (ref.read(status) == SessionStatus.waiting) declined++;
+        },
+        onClose: () => closed++,
+      ),
+    );
+    await mountOwnedReceiveRoute(tester, null, provider: provider);
+    final oldDecline = tester.widget<ElevatedButton>(find.widgetWithText(ElevatedButton, t.general.decline)).onPressed!;
+    tester.element(find.byType(ReceivePage)).ref.notifier(status).setState((_) => SessionStatus.canceledBySender);
+    await tester.pumpAndSettle();
+    oldDecline();
+    await tester.pumpAndSettle();
+    expect(find.text(t.receivePage.canceled), findsOneWidget);
+    expect(declined, 0);
+    await tester.tap(find.widgetWithText(ElevatedButton, t.general.close));
+    await tester.pumpAndSettle();
+    expect(find.text('retained anchor'), findsOneWidget);
+    expect(closed, 1);
+  });
+
+  testWidgets('standalone owned route Back uses the same generation latest terminal even before rebuilding', (tester) async {
+    final status = StateProvider<SessionStatus>((_) => SessionStatus.waiting);
+    final provider = ViewProvider(
+      (ref) => ReceivePageVm(
+        sessionId: 'same-generation',
+        status: ref.watch(status),
+        readCurrentStatus: () => ref.read(status),
+        sender: _sender,
+        showSenderInfo: true,
+        files: const [_file],
+        message: null,
+        onAccept: () => accepted++,
+        onDecline: () => declined++,
+        onClose: () => closed++,
+      ),
+    );
+    final navigator = await mountOwnedReceiveRoute(tester, null, provider: provider);
+    final ref = tester.element(find.byType(ReceivePage)).ref;
+    ref.notifier(status).setState((_) => SessionStatus.canceledBySender);
+    expect(ref.read(status), SessionStatus.canceledBySender);
+    // The old PopScope callback is still mounted; no frame has rebuilt it.
+    await navigator.maybePop();
+    await tester.pumpAndSettle();
+    expect(find.text('retained anchor'), findsOneWidget);
+    expect(closed, 1);
+    expect(declined, 0);
+    expect(accepted, 0);
+  });
 
   testWidgets('standalone expired receive closes its own route once and never a covering route', (tester) async {
     final persistence = MockPersistenceService();

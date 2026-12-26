@@ -28,6 +28,7 @@ class ReceivePageVm {
   final String? terminalError;
   final bool isLink;
   final bool Function() _isCurrentRequest;
+  final SessionStatus? Function() _readCurrentStatus;
   final bool Function(Map<String, String>, void Function()) _acceptLiveSelection;
   final void Function() onAccept;
   final void Function() onDecline;
@@ -42,11 +43,13 @@ class ReceivePageVm {
     required this.message,
     this.terminalError,
     bool Function()? isCurrentRequest,
+    SessionStatus? Function()? readCurrentStatus,
     bool Function(Map<String, String>, void Function())? acceptLiveSelection,
     required this.onAccept,
     required this.onDecline,
     required this.onClose,
   }) : _isCurrentRequest = isCurrentRequest ?? (() => true),
+       _readCurrentStatus = readCurrentStatus ?? (() => status),
        _acceptLiveSelection =
            acceptLiveSelection ??
            ((candidate, begin) {
@@ -61,11 +64,16 @@ class ReceivePageVm {
 
   bool get isCurrentRequest => _isCurrentRequest();
 
+  /// The exact request's live decision state, even before its view rebuilds.
+  /// A retired request has no current state. Fixed history views retain the
+  /// status supplied by their immutable model.
+  SessionStatus? get currentStatus => isCurrentRequest ? _readCurrentStatus() : null;
+
   /// Validate and capture the exact user's selection before dismissal or
   /// progress. A live owner may reconcile stale IDs but must reject that
   /// attempt so the user can review and choose again.
   bool tryAccept(Map<String, String> selected, {void Function()? beforeAccept}) {
-    if (status != SessionStatus.waiting || !isCurrentRequest) return false;
+    if (status != SessionStatus.waiting || currentStatus != SessionStatus.waiting) return false;
     final candidate = message != null ? const <String, String>{} : Map<String, String>.unmodifiable(selected);
     return _acceptLiveSelection(candidate, beforeAccept ?? () {});
   }

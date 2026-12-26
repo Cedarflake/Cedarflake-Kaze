@@ -581,6 +581,10 @@ ViewProvider<ReceivePageVm> _receivePrompt(String sessionId, String? message, bo
       final current = ref.watch(serverProvider)?.session;
       final session = isCurrentGeneration() && current?.sessionId == sessionId ? current : null;
       bool isCurrentRequest() => isCurrentGeneration() && ref.read(serverProvider)?.session?.sessionId == sessionId;
+      SessionStatus? readCurrentStatus() {
+        final live = ref.read(serverProvider)?.session;
+        return isCurrentGeneration() && live?.sessionId == sessionId ? live?.status : null;
+      }
 
       bool validateLiveSelection(Map<String, String> selected) {
         final live = ref.read(serverProvider)?.session;
@@ -618,6 +622,7 @@ ViewProvider<ReceivePageVm> _receivePrompt(String sessionId, String? message, bo
             ? session?.files.values.map((file) => file.errorMessage).whereType<String>().firstOrNull
             : null,
         isCurrentRequest: isCurrentRequest,
+        readCurrentStatus: readCurrentStatus,
         acceptLiveSelection: acceptLiveSelection,
         onAccept: () {
           final selectedFiles = message != null

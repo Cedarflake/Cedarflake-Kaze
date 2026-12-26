@@ -8,7 +8,6 @@ import 'package:localsend_app/gen/strings.g.dart';
 import 'package:localsend_app/model/persistence/color_mode.dart';
 import 'package:localsend_app/pages/receive_options_page.dart';
 import 'package:localsend_app/pages/verify_page.dart';
-import 'package:localsend_app/pages/web_share_page.dart';
 import 'package:localsend_app/provider/favorites_provider.dart';
 import 'package:localsend_app/provider/selection/selected_receiving_files_provider.dart';
 import 'package:localsend_app/provider/settings_provider.dart';
@@ -29,7 +28,6 @@ import 'package:localsend_isolates/model/session_status.dart';
 import 'package:localsend_isolates/util/file_size_helper.dart';
 import 'package:material_symbols_icons/symbols.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:refena_flutter/addons.dart';
 import 'package:refena_flutter/refena_flutter.dart';
 import 'package:routerino/routerino.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -48,6 +46,122 @@ class ReceivePage extends StatefulWidget {
 }
 
 class _ReceivePageState extends State<ReceivePage> with Refena {
+  bool _resolved = false;
+  bool _messageActionPending = false;
+
+  bool _ownsRoute(ReceivePageVm vm, ModalRoute<dynamic> route) {
+    if (!mounted || _resolved || !route.isCurrent || !identical(ModalRoute.of(context), route) || !vm.isCurrentRequest) return false;
+    final current = ref.read(widget.vm);
+    // A canceled request can still be the same generation on this route.
+    // Do not execute a previously captured waiting-state action or preview.
+    return current.isCurrentRequest &&
+        current.sessionId == vm.sessionId &&
+        vm.currentStatus == vm.status &&
+        current.currentStatus == vm.status &&
+        current.status == vm.status &&
+        current.message == vm.message;
+  }
+
+  ModalRoute<dynamic>? _currentRoute(ReceivePageVm vm) {
+    if (!mounted) return null;
+    final route = ModalRoute.of(context);
+    return route != null && _ownsRoute(vm, route) ? route : null;
+  }
+
+  void _dismissOwnedRoute(ModalRoute<dynamic> route, NavigatorState? navigator) {
+    // This route was verified current before the decision. A synchronous
+    // decision callback may replace or cover it; retire only this exact
+    // route, never whichever route is now at the top.
+    if (!mounted || navigator == null || !identical(route.navigator, navigator) || !route.isActive || route.isFirst) return;
+    if (route.isCurrent) {
+      navigator.pop();
+    } else {
+      navigator.removeRoute(route);
+    }
+  }
+
+  void _accept(ReceivePageVm vm) {
+    final route = _currentRoute(vm);
+    if (route == null) return;
+    final navigator = route.navigator;
+    final accepted = vm.tryAccept(
+      vm.message != null ? const {} : ref.read(selectedReceivingFilesProvider),
+      beforeAccept: () {
+        _resolved = true;
+        // Inline reception is finished here; an ordinary file request
+        // lets the exact transfer presentation replace its waiting route.
+        if (vm.message != null) _dismissOwnedRoute(route, navigator);
+      },
+    );
+    if (!accepted && _ownsRoute(vm, route) && vm.status == SessionStatus.waiting) {
+      context.showSnackBar(t.sendTab.selectFiles);
+    }
+  }
+
+  void _decline(ReceivePageVm vm) {
+    final route = _currentRoute(vm);
+    if (route == null || vm.status != SessionStatus.waiting) return;
+    final navigator = route.navigator;
+    _resolved = true;
+    vm.onDecline();
+    _dismissOwnedRoute(route, navigator);
+  }
+
+  void _closeTerminal(ReceivePageVm vm) {
+    final route = _currentRoute(vm);
+    if (route == null || (vm.status != SessionStatus.canceledBySender && vm.status != SessionStatus.finishedWithErrors)) return;
+    final navigator = route.navigator;
+    _resolved = true;
+    vm.onClose();
+    _dismissOwnedRoute(route, navigator);
+  }
+
+  void _onPopped(ReceivePageVm vm, bool didPop) {
+    // System Back can leave this precise route. Programmatic replacement or
+    // dismissal after an explicit decision must not submit a second decline.
+    if (!didPop || !mounted || _resolved || !vm.isCurrentRequest) return;
+    final current = ref.read(widget.vm);
+    if (current.sessionId != vm.sessionId || !current.isCurrentRequest) return;
+    final status = current.currentStatus;
+    if (status == null) return;
+    _resolved = true;
+    if (status == SessionStatus.canceledBySender || status == SessionStatus.finishedWithErrors) {
+      current.onClose();
+    } else if (status == SessionStatus.waiting) {
+      current.onDecline();
+    }
+  }
+
+  Future<void> _performMessageAction(ReceivePageVm vm, {required bool openLink}) async {
+    final route = _currentRoute(vm);
+    final message = vm.message;
+    if (route == null || message == null || vm.status != SessionStatus.waiting || _messageActionPending) return;
+    _messageActionPending = true;
+    var succeeded = false;
+    try {
+      if (openLink) {
+        succeeded = await launchUrl(Uri.parse(message), mode: LaunchMode.externalApplication);
+      } else {
+        await Clipboard.setData(ClipboardData(text: message));
+        succeeded = true;
+      }
+    } on PlatformException {
+      succeeded = false;
+    } finally {
+      _messageActionPending = false;
+    }
+
+    // The clipboard/launch result is not permission to accept a new
+    // generation or dismiss another route that appeared while awaiting it.
+    if (!mounted || !_ownsRoute(vm, route)) return;
+    if (!succeeded) {
+      context.showSnackBar(t.general.error);
+      return;
+    }
+    if (!openLink && checkPlatformIsDesktop()) context.showSnackBar(t.general.copiedToClipboard);
+    _accept(vm);
+  }
+
   @override
   Widget build(BuildContext context) {
     final vm = context.watch(
@@ -76,15 +190,7 @@ class _ReceivePageState extends State<ReceivePage> with Refena {
       },
       builder: (context, vm) {
         return PopScope(
-          onPopInvokedWithResult: (didPop, result) {
-            if (didPop) {
-              if (vm.status == SessionStatus.finishedWithErrors) {
-                vm.onClose();
-              } else {
-                vm.onDecline();
-              }
-            }
-          },
+          onPopInvokedWithResult: (didPop, result) => _onPopped(vm, didPop),
           canPop: true,
           child: FocusScope(
             // Nothing inside is focused at first, so Enter can accept and the arrow keys enter the page the default way.
@@ -221,16 +327,9 @@ class _ReceivePageState extends State<ReceivePage> with Refena {
                                                       label: Text(t.verifyPage.title),
                                                     ),
                                                   ElevatedButton.icon(
-                                                    onPressed: () {
-                                                      unawaited(
-                                                        Clipboard.setData(ClipboardData(text: vm.message!)),
-                                                      );
-                                                      if (checkPlatformIsDesktop()) {
-                                                        context.showSnackBar(t.general.copiedToClipboard);
-                                                      }
-                                                      vm.onAccept();
-                                                      context.global.dispatch(NavigateAction.popUntil<WebSharePage>());
-                                                    },
+                                                    onPressed: vm.status == SessionStatus.waiting
+                                                        ? () => _performMessageAction(vm, openLink: false)
+                                                        : null,
                                                     icon: Icon(Symbols.content_copy_rounded),
                                                     label: Text(t.general.copy),
                                                   ),
@@ -240,12 +339,9 @@ class _ReceivePageState extends State<ReceivePage> with Refena {
                                                         backgroundColor: Theme.of(context).colorScheme.primary,
                                                         foregroundColor: Theme.of(context).colorScheme.onPrimary,
                                                       ),
-                                                      onPressed: () {
-                                                        // ignore: discarded_futures
-                                                        launchUrl(Uri.parse(vm.message!), mode: LaunchMode.externalApplication);
-                                                        vm.onAccept();
-                                                        context.global.dispatch(NavigateAction.popUntil<WebSharePage>());
-                                                      },
+                                                      onPressed: vm.status == SessionStatus.waiting
+                                                          ? () => _performMessageAction(vm, openLink: true)
+                                                          : null,
                                                       icon: Icon(Symbols.open_in_new_rounded),
                                                       label: Text(t.general.open),
                                                     ),
@@ -258,7 +354,12 @@ class _ReceivePageState extends State<ReceivePage> with Refena {
                                   ],
                                 ),
                               ),
-                              _Actions(vm),
+                              _Actions(
+                                vm,
+                                onAccept: () => _accept(vm),
+                                onDecline: () => _decline(vm),
+                                onClose: () => _closeTerminal(vm),
+                              ),
                             ],
                           ),
                         );
@@ -276,7 +377,8 @@ class _ReceivePageState extends State<ReceivePage> with Refena {
 
   KeyEventResult _onKeyEvent(ReceivePageVm vm, FocusNode node, KeyEvent event) {
     final keyboard = HardwareKeyboard.instance;
-    if (vm.message != null ||
+    if (_currentRoute(vm) == null ||
+        vm.message != null ||
         vm.status == SessionStatus.canceledBySender ||
         vm.status == SessionStatus.finishedWithErrors ||
         event is! KeyDownEvent ||
@@ -288,15 +390,12 @@ class _ReceivePageState extends State<ReceivePage> with Refena {
     }
     switch (event.logicalKey) {
       case LogicalKeyboardKey.escape:
-        vm.onDecline();
-        context.global.dispatch(NavigateAction.popUntil<WebSharePage>());
+        _decline(vm);
         return KeyEventResult.handled;
       // Only while no button is focused, so that Enter still activates the focused button.
       // Select is the OK key of a TV remote (D-pad center).
       case LogicalKeyboardKey.enter || LogicalKeyboardKey.numpadEnter || LogicalKeyboardKey.select when node.hasPrimaryFocus:
-        if (!vm.tryAccept(ref.read(selectedReceivingFilesProvider)) && vm.status == SessionStatus.waiting && vm.isCurrentRequest) {
-          context.showSnackBar(t.sendTab.selectFiles);
-        }
+        _accept(vm);
         return KeyEventResult.handled;
     }
     return KeyEventResult.ignored;
@@ -305,8 +404,11 @@ class _ReceivePageState extends State<ReceivePage> with Refena {
 
 class _Actions extends StatelessWidget {
   final ReceivePageVm vm;
+  final VoidCallback onAccept;
+  final VoidCallback onDecline;
+  final VoidCallback onClose;
 
-  const _Actions(this.vm);
+  const _Actions(this.vm, {required this.onAccept, required this.onDecline, required this.onClose});
 
   @override
   Widget build(BuildContext context) {
@@ -326,32 +428,12 @@ class _Actions extends StatelessWidget {
           ),
           Center(
             child: ElevatedButton.icon(
-              onPressed: () {
-                // PopScope performs the exact close once this route is
-                // actually popped. Never close an unrelated upper route.
-                if (ModalRoute.isCurrentOf(context) == true && vm.isCurrentRequest && Navigator.canPop(context)) Navigator.pop(context);
-              },
+              onPressed: onClose,
               icon: const Icon(Symbols.check_circle_rounded),
               label: Text(t.general.close),
             ),
           ),
         ],
-      );
-    }
-
-    if (vm.message != null) {
-      return Center(
-        child: TextButton.icon(
-          style: TextButton.styleFrom(
-            foregroundColor: Theme.of(context).colorScheme.onSurface,
-          ),
-          onPressed: () {
-            vm.onAccept();
-            context.global.dispatch(NavigateAction.popUntil<WebSharePage>());
-          },
-          icon: const Icon(Symbols.close_rounded),
-          label: Text(t.general.close),
-        ),
       );
     }
 
@@ -368,10 +450,7 @@ class _Actions extends StatelessWidget {
           ),
           Center(
             child: ElevatedButton.icon(
-              onPressed: () {
-                vm.onClose();
-                context.global.dispatch(NavigateAction.popUntil<WebSharePage>());
-              },
+              onPressed: onClose,
               icon: const Icon(Symbols.check_circle_rounded),
               label: Text(t.general.close),
             ),
@@ -380,18 +459,18 @@ class _Actions extends StatelessWidget {
       );
     }
 
-    void decline() {
-      vm.onDecline();
-      context.global.dispatch(NavigateAction.popUntil<WebSharePage>());
+    if (vm.message != null) {
+      return Center(
+        child: TextButton.icon(
+          style: TextButton.styleFrom(
+            foregroundColor: Theme.of(context).colorScheme.onSurface,
+          ),
+          onPressed: onAccept,
+          icon: const Icon(Symbols.close_rounded),
+          label: Text(t.general.close),
+        ),
+      );
     }
-
-    final onAccept = selectedFiles.isEmpty
-        ? null
-        : () {
-            if (!vm.tryAccept(context.ref.read(selectedReceivingFilesProvider)) && vm.status == SessionStatus.waiting && vm.isCurrentRequest) {
-              context.showSnackBar(t.sendTab.selectFiles);
-            }
-          };
 
     return Column(
       children: [
@@ -404,7 +483,7 @@ class _Actions extends StatelessWidget {
                 backgroundColor: colorMode == ColorMode.yaru ? Theme.of(context).colorScheme.surface : Theme.of(context).colorScheme.error,
                 foregroundColor: colorMode == ColorMode.yaru ? Theme.of(context).colorScheme.onSurface : Theme.of(context).colorScheme.onError,
               ),
-              onPressed: decline,
+              onPressed: onDecline,
               icon: const Icon(Symbols.close_rounded),
               label: Text(t.general.decline),
             ),
@@ -414,7 +493,7 @@ class _Actions extends StatelessWidget {
                 backgroundColor: Theme.of(context).colorScheme.primary,
                 foregroundColor: Theme.of(context).colorScheme.onPrimary,
               ),
-              onPressed: onAccept,
+              onPressed: selectedFiles.isEmpty ? null : onAccept,
               icon: const Icon(Symbols.check_circle_rounded),
               label: Text(t.general.accept),
             ),
