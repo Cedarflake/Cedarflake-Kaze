@@ -105,6 +105,9 @@ class IncomingReceiveWorkflow {
     this.resolveCacheDirectory = getCacheDirectory,
     this.resolveDestinationDirectory = getDefaultDestinationDirectory,
   });
+
+  bool get hasPendingPrepare => _pendingPrepareId != null;
+
   bool _isPending(String sessionId, [int? epoch]) => _pendingPrepareId == sessionId && _owner.running && (epoch == null || epoch == _prepareEpoch);
 
   bool _isWaiting(String sessionId, [int? epoch]) {

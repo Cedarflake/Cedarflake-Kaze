@@ -4,6 +4,7 @@ import 'package:localsend_app/feature/transfer/app_server_event_router.dart';
 import 'package:localsend_app/feature/transfer/incoming_receive_workflow.dart';
 import 'package:localsend_app/feature/transfer/receive_prompt.dart';
 import 'package:localsend_app/feature/transfer/server_session_owner.dart';
+import 'package:localsend_app/feature/transfer/session_commands.dart';
 import 'package:localsend_app/feature/transfer/transfer_history_recorder.dart';
 import 'package:localsend_app/feature/transfer/transfer_presentation.dart';
 import 'package:localsend_app/feature/transfer/web_download_workflow.dart';
@@ -30,6 +31,7 @@ import 'package:localsend_app/provider/settings_provider.dart';
 import 'package:localsend_app/provider/transfer_services_provider.dart';
 import 'package:localsend_app/provider/transport_provider.dart';
 import 'package:localsend_app/provider/tv_provider.dart';
+import 'package:localsend_app/provider/workspace_provider.dart';
 import 'package:localsend_app/util/alias_generator.dart';
 import 'package:localsend_app/util/native/directories.dart';
 import 'package:localsend_app/util/native/loopback_probe.dart';
@@ -43,6 +45,27 @@ import 'package:refena_flutter/refena_flutter.dart';
 
 final _logger = Logger('Server');
 
+enum ReceiverChange {
+  starting,
+  stopping,
+  stopped,
+  startFailed,
+  stopFailed,
+  interrupted;
+
+  bool get pending => this == starting || this == stopping;
+
+  bool get awaitingStopConfirmation => this == stopping || this == stopFailed;
+}
+
+// A listener change can outlive the sheet that requested it.
+final receiverChangeProvider = StateProvider<ReceiverChange?>((_) => null);
+
+final receiverInUseProvider = ViewProvider<bool>((ref) {
+  final receiving = ref.watch(serverProvider.select((server) => server?.session != null || server?.web != null));
+  return receiving || ref.watch(sendProvider.select((sends) => sends.values.any((send) => !canDismissSend(send))));
+});
+
 /// This provider runs the server and provides the current server state.
 /// It is a singleton provider, so only one server can be running at a time.
 /// The server state is null if the server is not running.
@@ -54,7 +77,10 @@ final serverProvider = NotifierProvider<ServerService, ServerState?>(
   (ref) {
     return ServerService();
   },
-  onChanged: (_, next, ref) {
+  onChanged: (previous, next, ref) {
+    if (previous == null && next != null && ref.read(receiverChangeProvider)?.pending == false) {
+      ref.notifier(receiverChangeProvider).setState((_) => null);
+    }
     final settings = ref.read(settingsProvider);
     ref
         .read(workerConfigurationProvider)
@@ -87,7 +113,7 @@ class _ServerGeneration {
 
 class ServerService extends Notifier<ServerState?> {
   late final _sessions = ServerSessionStateOwner(readState: () => state, writeState: (next) => state = next);
-  late final _receiveController = bindIncomingReceiveWorkflow(ref, owner: _sessions);
+  late final _receiveController = bindIncomingReceiveWorkflow(ref, owner: _sessions, resolveCacheDirectory: _resolveCacheDirectory);
   late final _sendController = WebDownloadWorkflow(
     owner: _sessions,
     transport: () => ref.read(serverTransportProvider),
@@ -111,11 +137,13 @@ class ServerService extends Notifier<ServerState?> {
   final Duration startupTimeout;
   final Duration stopTimeout;
   final Future<void> Function(int port) listenerProbe;
+  final Future<String> Function() _resolveCacheDirectory;
 
   ServerService({
     this.startupTimeout = const Duration(seconds: 15),
     this.stopTimeout = const Duration(seconds: 15),
     this.listenerProbe = probeLocalListener,
+    this._resolveCacheDirectory = getCacheDirectory,
   });
 
   Future<T> _serializeLifecycle<T>(Future<T> Function() operation) {
@@ -319,6 +347,48 @@ class ServerService extends Notifier<ServerState?> {
   }
 
   Future<void> stopServer() => _serializeLifecycle(_stopServer);
+
+  /// Change only the listener the user saw. Both its owner and pending work
+  /// can change while an earlier listener operation is settling.
+  Future<void> setReceiving({required bool enabled, required ServerState? expected}) async {
+    final change = ref.notifier(receiverChangeProvider);
+    final current = ref.read(receiverChangeProvider);
+    if (current?.pending == true || ref.read(transferStartupProvider) == TransferStartup.starting || !identical(state, expected)) return;
+    final retryStop = !enabled && current == ReceiverChange.stopFailed;
+    if (!retryStop && enabled == (expected != null)) return;
+    if (ref.read(receiverInUseProvider)) return;
+
+    change.setState((_) => enabled ? ReceiverChange.starting : ReceiverChange.stopping);
+    ReceiverChange? result;
+    try {
+      if (enabled) {
+        await startServerFromSettings();
+      } else {
+        final stopped = await stopIdleReceiver(expected);
+        result = stopped ? ReceiverChange.stopped : ReceiverChange.interrupted;
+      }
+    } catch (error, stack) {
+      _logger.warning('Could not change receiver availability', error, stack);
+      result = enabled ? ReceiverChange.startFailed : ReceiverChange.stopFailed;
+    } finally {
+      if (!ref.container.disposed) change.setState((_) => result);
+    }
+  }
+
+  Future<bool> stopIdleReceiver(ServerState? expected) {
+    final generation = _generation;
+    return _serializeLifecycle(() async {
+      if (ref.container.disposed ||
+          !identical(_generation, generation) ||
+          !identical(state, expected) ||
+          _receiveController.hasPendingPrepare ||
+          ref.read(receiverInUseProvider)) {
+        return false;
+      }
+      await _stopServer();
+      return true;
+    });
+  }
 
   Future<void> _stopServer() async {
     final generation = _generation;

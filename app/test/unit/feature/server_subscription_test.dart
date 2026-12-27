@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:localsend_app/model/state/server/web_share_state.dart';
 import 'package:localsend_app/model/state/settings_state.dart';
 import 'package:localsend_app/model/transport/server_transport.dart';
 import 'package:localsend_app/model/transport/worker_configuration.dart';
@@ -11,6 +12,8 @@ import 'package:localsend_app/provider/persistence_provider.dart';
 import 'package:localsend_app/provider/receive_history_provider.dart';
 import 'package:localsend_app/provider/settings_provider.dart';
 import 'package:localsend_app/provider/transport_provider.dart';
+import 'package:localsend_isolates/model/device.dart';
+import 'package:localsend_isolates/model/dto/file_dto.dart';
 import 'package:localsend_isolates/model/file_type.dart';
 import 'package:localsend_isolates/server_events.dart';
 import 'package:mockito/mockito.dart';
@@ -133,6 +136,7 @@ class _LifecycleTransport extends Fake implements ServerTransport {
   Duration startupTimeout = const Duration(seconds: 15),
   Duration stopTimeout = const Duration(seconds: 15),
   Future<void> Function(int)? listenerProbe,
+  Future<String> Function()? resolveCacheDirectory,
 }) {
   debugDefaultTargetPlatformOverride = TargetPlatform.android;
   addTearDown(() => debugDefaultTargetPlatformOverride = null);
@@ -152,6 +156,7 @@ class _LifecycleTransport extends Fake implements ServerTransport {
           startupTimeout: startupTimeout,
           stopTimeout: stopTimeout,
           listenerProbe: listenerProbe ?? (_) async {},
+          resolveCacheDirectory: resolveCacheDirectory ?? () async => 'cache',
         ),
       ),
     ],
@@ -215,6 +220,99 @@ void main() {
       f.transport.completeStarts();
       await Future.wait([a, b]);
     }
+  });
+
+  test('a queued receiver switch cannot stop a replacement listener', () async {
+    final f = _lifecycleFixture();
+    final first = f.service.startServerFromSettings();
+    await f.transport.startSlots.first.future;
+    f.transport.streams.first.add(HttpServerStartedEvent());
+    final visible = await first;
+    final replacement = f.service.restartServer(alias: 'other', port: 53318, https: true);
+    final toggle = f.service.setReceiving(enabled: false, expected: visible);
+    await f.transport.startSlots[1].future;
+    f.transport.streams[1].add(HttpServerStartedEvent());
+    final second = await replacement;
+    await toggle;
+    expect(f.ref.read(serverProvider), same(second));
+    expect(f.ref.read(receiverChangeProvider), ReceiverChange.interrupted);
+    expect(f.transport.stops, 1);
+    await f.service.setReceiving(enabled: false, expected: visible);
+    expect(f.transport.stops, 1);
+    await f.service.setReceiving(enabled: false, expected: second);
+    expect(f.transport.stops, 2);
+    expect(f.ref.read(serverProvider), isNull);
+  });
+
+  test('the receiver switch cannot interrupt an incoming request still resolving its cache directory', () async {
+    final resolving = Completer<void>();
+    final directory = Completer<String>();
+    final f = _lifecycleFixture(
+      resolveCacheDirectory: () {
+        resolving.complete();
+        return directory.future;
+      },
+    );
+    final starting = f.service.startServerFromSettings();
+    await f.transport.startSlots.first.future;
+    final stream = f.transport.streams.first;
+    stream.add(HttpServerStartedEvent());
+    final online = await starting;
+    stream.add(
+      HttpServerPrepareUploadEvent(
+        sessionId: 'preparing',
+        ip: '192.0.2.1',
+        info: Device.empty,
+        senderFingerprint: null,
+        files: const {'a': FileDto(id: 'a', fileName: 'report', size: 1, fileType: FileType.other, hash: null, preview: null, metadata: null)},
+      ),
+    );
+    await resolving.future.timeout(const Duration(seconds: 2));
+    expect(f.ref.read(serverProvider)?.session, isNull);
+    await f.service.setReceiving(enabled: false, expected: online);
+    expect(f.ref.read(serverProvider), same(online));
+    expect(f.transport.stops, 0);
+    stream.add(HttpServerPrepareUploadAbortedEvent(sessionId: 'preparing'));
+    await Future<void>.delayed(Duration.zero);
+    directory.complete('cache');
+    await f.service.setReceiving(enabled: false, expected: online);
+    expect(f.transport.stops, 1);
+    expect(f.ref.read(receiverChangeProvider), ReceiverChange.stopped);
+  });
+
+  test('the local device switch leaves browser sharing in control of its listener', () async {
+    final f = _lifecycleFixture();
+    final starting = f.service.startServer(alias: 'A', port: 53317, https: true, web: const WebShareUpload(pin: null));
+    await f.transport.startSlots.first.future;
+    f.transport.streams.first.add(HttpServerStartedEvent());
+    final current = await starting;
+    await f.service.setReceiving(enabled: false, expected: current);
+    expect(f.ref.read(serverProvider), same(current));
+    expect(f.transport.stops, 0);
+    expect(f.ref.read(receiverInUseProvider), isTrue);
+  });
+
+  test('a failed stop can be confirmed again without starting a new listener', () async {
+    final f = _lifecycleFixture();
+    final starting = f.service.startServerFromSettings();
+    await f.transport.startSlots.first.future;
+    f.transport.streams.first.add(HttpServerStartedEvent());
+    final online = await starting;
+    f.transport.failStop = true;
+    await f.service.setReceiving(enabled: false, expected: online);
+    expect(f.ref.read(receiverChangeProvider), ReceiverChange.stopFailed);
+    expect(f.ref.read(serverProvider), isNull);
+    f.transport.failStop = false;
+    await f.service.setReceiving(enabled: false, expected: null);
+    expect(f.ref.read(receiverChangeProvider), ReceiverChange.stopped);
+    expect(f.transport.stops, 2);
+    expect(f.transport.streams, hasLength(1));
+    final start = f.service.setReceiving(enabled: true, expected: null);
+    await f.transport.startSlots[1].future;
+    f.transport.streams[1].add(HttpServerStartedEvent());
+    await start;
+    expect(f.ref.read(serverProvider)?.alias, 'fixture');
+    expect(f.ref.read(receiverChangeProvider), isNull);
   });
 
   test('event stream closed before Started fails promptly rather than blocking the server lifecycle', () async {
