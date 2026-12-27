@@ -376,17 +376,11 @@ class _HistoryDetail extends StatelessWidget {
                 ),
               ),
               const SizedBox(width: 10),
-              TransferMenuButton(
+              TransferMenuButton.icon(
                 // A receipt's address may expire while its menu is open.
                 key: ValueKey((entry.batchId, entry.id, entry.path, entry.timestamp)),
                 label: MaterialLocalizations.of(context).showMenuTooltip,
-                consumeOutsideTap: true,
-                button: (focus, toggle, expanded) => IconButton(
-                  focusNode: focus,
-                  onPressed: toggle,
-                  tooltip: MaterialLocalizations.of(context).showMenuTooltip,
-                  icon: const Icon(Symbols.more_vert_rounded),
-                ),
+                icon: Symbols.more_vert_rounded,
                 menuChildren: [
                   for (final item in entry.path == null ? _optionsWithoutOpen : _optionsAll)
                     if (item != _EntryOption.showInFolder || canReveal)

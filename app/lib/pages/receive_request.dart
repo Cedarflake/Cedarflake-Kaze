@@ -576,9 +576,8 @@ class _ReceiveDestination extends StatelessWidget {
   Widget build(BuildContext context) {
     final fullPath = destinationLabel(path);
     final name = p.basename(path);
-    Widget button(VoidCallback open, {FocusNode? focus}) => Tooltip(
-      message: fullPath,
-      child: TextButton.icon(
+    Widget button(VoidCallback open, {FocusNode? focus, bool expanded = false}) {
+      final action = TextButton.icon(
         focusNode: focus,
         style: TextButton.styleFrom(padding: const EdgeInsets.symmetric(horizontal: 12)),
         onPressed: changing ? null : open,
@@ -590,13 +589,23 @@ class _ReceiveDestination extends StatelessWidget {
             content: const Icon(Symbols.folder_open_rounded),
           ),
         ),
-        label: Text(name.isEmpty ? fullPath : name, maxLines: 1, overflow: TextOverflow.ellipsis),
-      ),
-    );
+        label: Semantics(
+          tooltip: fullPath,
+          child: Text(name.isEmpty ? fullPath : name, maxLines: 1, overflow: TextOverflow.ellipsis),
+        ),
+      );
+      // Keep the path on the action when the menu takes over Escape.
+      if (expanded) return action;
+      return Semantics(
+        container: true,
+        child: Tooltip(message: fullPath, excludeFromSemantics: true, child: action),
+      );
+    }
+
     if (onRestore == null) return button(onOptions);
     return TransferMenuButton(
       label: fullPath,
-      button: (focus, toggle, _) => button(toggle, focus: focus),
+      button: (focus, toggle, expanded) => button(toggle, focus: focus, expanded: expanded),
       menuChildren: [
         ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 320),

@@ -138,7 +138,9 @@ across categories. Back clears an idle mobile draft with Undo until replacement.
   installs and migration from the same numeric version set the baseline silently.
   Local device details dismiss only the release the user viewed.
 - [Transfer menus](../../app/lib/widget/transfer_menu_button.dart) bind the trigger and menu
-  to one focus node so keyboard dismissal returns to the trigger.
+  to one focus node so keyboard dismissal returns to the trigger. Keep the menu and
+  adjacent tooltips in separate semantics containers. While a menu is open, keep
+  its trigger named and hide its tooltip so one Escape closes the menu.
   [File actions](../../app/lib/util/ui/open_file.dart) report unavailable folders or photo
   apps without changing a completed transfer. The timed prompt leaves the screen
   before the system opens a document or the app reports that it is unavailable.

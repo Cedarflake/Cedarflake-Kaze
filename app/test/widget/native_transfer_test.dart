@@ -106,6 +106,7 @@ import 'package:routerino/routerino.dart';
 import 'package:system_date_time_format/system_date_time_format.dart';
 
 import '../mocks.mocks.dart';
+import 'support/transfer_menu.dart';
 
 const _timestamp = '2021-01-01T00:00:00.123Z';
 const _document = {'uri': 'content://media/1', 'name': 'photo.jpg', 'size': 2048, 'lastModified': _timestamp};
@@ -2124,13 +2125,14 @@ void main() {
 
   testWidgets('history menus close on removal and a failed edit never deletes a different batch', (tester) async {
     await prepareHistory(tester);
+    final desktop = defaultTargetPlatform == TargetPlatform.windows;
     tester.view.devicePixelRatio = 1;
-    tester.view.physicalSize = const Size(390, 740);
+    tester.view.physicalSize = Size(desktop ? 1000 : 390, 740);
     addTearDown(tester.view.reset);
     final template = ReceiveHistoryEntry(
       id: 'same-id',
       batchId: 'first',
-      fileName: 'first.pdf',
+      fileName: desktop ? 'docs/first.pdf' : 'first.pdf',
       fileType: FileType.other,
       path: null,
       savedToGallery: false,
@@ -2152,12 +2154,20 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    await tester.tap(find.byTooltip(t.receiveHistoryPage.title));
+    await tester.tap(desktop ? find.text(t.receiveHistoryPage.title) : find.byTooltip(t.receiveHistoryPage.title));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Office'));
     await tester.pumpAndSettle();
-    final ref = tester.element(find.text('first.pdf')).ref;
     final menu = find.byIcon(Symbols.more_vert_rounded).first;
+    final ref = tester.element(menu).ref;
+    if (desktop) {
+      await checkTransferMenu(
+        tester,
+        adjacentHint: find.byType(TransferFileName),
+        trigger: menu,
+        item: t.receiveHistoryPage.entryActions.deleteFromHistory,
+      );
+    }
     await tester.tap(menu);
     await tester.pumpAndSettle();
     final delete = find.text(t.receiveHistoryPage.entryActions.deleteFromHistory);
@@ -2178,7 +2188,7 @@ void main() {
     expect(find.text('next.pdf'), findsOneWidget);
     expect(ref.read(receiveHistoryProvider), [next, other]);
     expect(tester.takeException(), isNull);
-  }, variant: const TargetPlatformVariant({TargetPlatform.android}));
+  }, variant: const TargetPlatformVariant({TargetPlatform.android, TargetPlatform.windows}));
 
   testWidgets('earlier receipts open separately and a failed file dialog dismisses only itself', (tester) async {
     await prepareHistory(tester);
@@ -2704,6 +2714,13 @@ void main() {
         await tester.pumpAndSettle();
         expect(find.text('192.0.2.43'), findsNothing);
         expect(find.textContaining('192.0.2.42 · ${t.general.accepted}'), findsOneWidget);
+        if (desktop) {
+          await checkTransferMenu(
+            tester,
+            trigger: find.descendant(of: find.byType(WebSharePage), matching: find.byIcon(Symbols.settings_rounded)),
+            item: t.webSharePage.requirePin,
+          );
+        }
         await tester.tap(find.byTooltip(t.general.settings).last);
         await tester.pumpAndSettle();
         await tester.tap(find.text(t.webSharePage.requirePin));

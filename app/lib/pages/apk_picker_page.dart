@@ -66,9 +66,9 @@ class _ApkPickerPageState extends State<ApkPickerPage> with Refena {
       appBar: AppBar(
         title: Text(labels.title),
         actions: [
-          TransferMenuButton(
+          TransferMenuButton.icon(
             label: labels.filters,
-            consumeOutsideTap: true,
+            icon: Symbols.filter_list_rounded,
             menuChildren: [
               CheckboxMenuButton(
                 value: !_includeSystem,
@@ -83,12 +83,6 @@ class _ApkPickerPageState extends State<ApkPickerPage> with Refena {
                 child: Text(labels.excludeAppsWithoutLaunchIntent),
               ),
             ],
-            button: (focus, toggle, _) => IconButton(
-              focusNode: focus,
-              tooltip: labels.filters,
-              icon: const Icon(Symbols.filter_list_rounded),
-              onPressed: toggle,
-            ),
           ),
         ],
       ),

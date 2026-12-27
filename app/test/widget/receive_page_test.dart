@@ -39,6 +39,7 @@ import 'package:refena_flutter/addons.dart';
 import 'package:refena_flutter/refena_flutter.dart';
 
 import '../mocks.mocks.dart';
+import 'support/transfer_menu.dart';
 
 class _Settings extends Fake implements SettingsState {
   @override
@@ -1429,15 +1430,11 @@ void main() {
         expect(tester.getCenter(folder).dy, closeTo(tester.getCenter(find.text(t.general.accept)).dy, 1));
         expect(tester.getTopRight(folder).dx, lessThan(tester.getTopLeft(find.text(t.general.decline)).dx));
         expect(tester.widget<Text>(folder).maxLines, 1);
-        await tester.tap(folder);
-        await tester.pumpAndSettle();
-        expect(find.textContaining('project', findRichText: true), findsOneWidget);
-        await tester.sendKeyEvent(LogicalKeyboardKey.escape);
-        await tester.pumpAndSettle();
-        expect(find.text(t.sendTab.restoreFolder), findsNothing);
+        await checkTransferMenu(tester, trigger: folder, item: t.sendTab.restoreFolder);
         expect(declined, 0);
         await tester.tap(folder);
         await tester.pumpAndSettle();
+        expect(find.textContaining('project', findRichText: true), findsOneWidget);
         await tester.tap(find.text(t.sendTab.restoreFolder));
         await tester.pump();
         await tester.sendKeyEvent(LogicalKeyboardKey.enter);

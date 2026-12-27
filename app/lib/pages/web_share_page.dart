@@ -218,11 +218,11 @@ class _WebSharePageState extends State<WebSharePage> with Refena {
       scrolledUnderElevation: 0,
       actions: [
         if (ready)
-          TransferMenuButton(
+          TransferMenuButton.icon(
             label: t.general.settings,
+            icon: Symbols.settings_rounded,
             controller: _settingsMenu,
             onClose: _settingsClosed,
-            consumeOutsideTap: true,
             menuChildren: [
               CheckboxMenuButton(
                 value: server.https,
@@ -252,12 +252,6 @@ class _WebSharePageState extends State<WebSharePage> with Refena {
                 child: Text(t.webSharePage.requirePin),
               ),
             ],
-            button: (focus, toggle, _) => IconButton(
-              focusNode: focus,
-              tooltip: t.general.settings,
-              icon: const Icon(Symbols.settings_rounded),
-              onPressed: toggle,
-            ),
           ),
         if (widget.inDialog) IconButton(tooltip: t.general.close, icon: const Icon(Symbols.close_rounded), onPressed: closing ? null : _close),
         const SizedBox(width: 12),

@@ -15,6 +15,28 @@ class TransferMenuButton extends StatefulWidget {
     super.key,
   });
 
+  TransferMenuButton.icon({
+    required String label,
+    required IconData icon,
+    required List<Widget> menuChildren,
+    MenuController? controller,
+    VoidCallback? onClose,
+    Key? key,
+  }) : this(
+         key: key,
+         label: label,
+         controller: controller,
+         onClose: onClose,
+         consumeOutsideTap: true,
+         menuChildren: menuChildren,
+         button: (focus, toggle, expanded) => IconButton(
+           focusNode: focus,
+           onPressed: toggle,
+           tooltip: expanded ? null : label,
+           icon: Icon(icon, semanticLabel: expanded ? label : null),
+         ),
+       );
+
   final String label;
   final Widget Function(FocusNode focus, VoidCallback toggle, bool expanded) button;
   final List<Widget> menuChildren;
@@ -38,21 +60,25 @@ class _TransferMenuButtonState extends State<TransferMenuButton> {
   }
 
   @override
-  Widget build(BuildContext context) => MenuAnchor(
-    controller: widget.controller,
-    onClose: widget.onClose,
-    childFocusNode: _focus,
-    animated: !KazeMotion.reduced(context),
-    semanticLabel: widget.label,
-    consumeOutsideTap: widget.consumeOutsideTap,
-    reservedPadding: const EdgeInsets.all(16),
-    style: widget.style,
-    alignmentOffset: widget.alignmentOffset,
-    menuChildren: widget.menuChildren,
-    builder: (context, controller, _) => widget.button(
-      _focus,
-      () => controller.isOpen ? controller.close() : controller.open(),
-      controller.isOpen,
+  Widget build(BuildContext context) => Semantics(
+    // The menu and a neighbouring filename tooltip need distinct traversal parents.
+    container: true,
+    child: MenuAnchor(
+      controller: widget.controller,
+      onClose: widget.onClose,
+      childFocusNode: _focus,
+      animated: !KazeMotion.reduced(context),
+      semanticLabel: widget.label,
+      consumeOutsideTap: widget.consumeOutsideTap,
+      reservedPadding: const EdgeInsets.all(16),
+      style: widget.style,
+      alignmentOffset: widget.alignmentOffset,
+      menuChildren: widget.menuChildren,
+      builder: (context, controller, _) => widget.button(
+        _focus,
+        () => controller.isOpen ? controller.close() : controller.open(),
+        controller.isOpen,
+      ),
     ),
   );
 }
