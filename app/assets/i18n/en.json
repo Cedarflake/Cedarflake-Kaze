@@ -124,6 +124,12 @@
     "mediaFailed": "Couldn’t open the photo library. Try again or choose a file.",
     "mobile": {
       "chooseContent": "Choose content",
+      "contentHint": "Files, folders, photos, or text",
+      "receiverOff": "Receiving is off",
+      "stoppingReceiver": "Stopping the receiver",
+      "receiverInUse": "You can change this once transfers and sharing have finished.",
+      "receiverChanged": "Receiving status changed. Check it and try again.",
+      "receiverStopFailed": "Couldn’t confirm that receiving stopped.",
       "selected": "{n} selected",
       "clear": "Clear",
       "cleared": "Selection cleared",

@@ -376,7 +376,7 @@ class Translations$sendTab$zh_TW extends Translations$sendTab$en {
   @override
   String get scanning => '正在搜尋附近的裝置';
   @override
-  String get discoveryHint => '請在兩台裝置上開啟 Kaze，並連上同一個區域網路。';
+  String get discoveryHint => '請在同一區域網路的其他裝置上開啟 Kaze。';
   @override
   String sendTo({required Object device}) => '傳送至 ${device}';
   @override
@@ -1161,6 +1161,18 @@ class Translations$sendTab$mobile$zh_TW extends Translations$sendTab$mobile$en {
   // Translations
   @override
   String get chooseContent => '選擇內容';
+  @override
+  String get contentHint => '檔案、資料夾、相片或文字';
+  @override
+  String get receiverOff => '已關閉接收';
+  @override
+  String get stoppingReceiver => '正在關閉接收';
+  @override
+  String get receiverInUse => '傳輸或分享結束後即可變更接收狀態。';
+  @override
+  String get receiverChanged => '接收狀態已變更，請確認後再試。';
+  @override
+  String get receiverStopFailed => '無法確認是否已關閉接收。';
   @override
   String selected({required Object n}) => '已選 ${n} 項';
   @override

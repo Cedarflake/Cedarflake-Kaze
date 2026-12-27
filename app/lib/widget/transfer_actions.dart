@@ -9,6 +9,12 @@ import 'package:material_symbols_icons/symbols.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:refena_flutter/refena_flutter.dart';
 
+IconButton transferRetryButton({required VoidCallback? onPressed}) => IconButton(
+  tooltip: t.progressPage.retry,
+  icon: const Icon(Symbols.refresh_rounded),
+  onPressed: onPressed,
+);
+
 /// The sender keeps a token only if this file can still use the original request.
 Widget? transferFileRetryButton(BuildContext context, {required SessionState session, required String fileId, required FileStatus fileStatus}) {
   if (fileStatus != FileStatus.failed ||
@@ -19,9 +25,7 @@ Widget? transferFileRetryButton(BuildContext context, {required SessionState ses
   }
   final file = session.files[fileId];
   if (file == null || file.token == null) return null;
-  return IconButton(
-    tooltip: t.progressPage.retry,
-    icon: const Icon(Symbols.refresh_rounded),
+  return transferRetryButton(
     onPressed: () => context.notifier(sendProvider).retryFile(sessionId: session.sessionId, file: file),
   );
 }

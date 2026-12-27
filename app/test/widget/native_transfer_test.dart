@@ -195,7 +195,7 @@ class _SettingsController extends SettingsTabController {
 // Use the real settings state without querying desktop integration on startup.
 class _WatchFixtureSettings extends WatchAction<SettingsTabController, SettingsTabVm> {
   @override
-  SettingsTabVm reduce() => state.copyWith(settings: ref.watch(settingsProvider));
+  SettingsTabVm reduce() => state.copyWith(settings: ref.watch(settingsProvider), serverState: ref.watch(serverProvider));
 }
 
 const _sampleFile = FileDto(id: 'sample', fileName: 'report.pdf', size: 2097152, fileType: FileType.other, hash: null, preview: null, metadata: null);
@@ -224,6 +224,9 @@ ReceiveSessionState _incomingFile(SessionStatus status, {String id = 'receive'})
 );
 
 class _Server extends ServerService {
+  Completer<void>? receiverGate;
+  int receiverChanges = 0;
+  bool failReceiver = false;
   Duration prepareTime = const Duration(milliseconds: 100);
   int restores = 0;
   bool rejectPinChange = false;
@@ -244,6 +247,24 @@ class _Server extends ServerService {
 
   @override
   ServerState init() => const ServerState(alias: _name, port: defaultPort, https: true, session: null, web: null);
+
+  @override
+  Future<ServerState?> startServerFromSettings() async {
+    receiverChanges++;
+    await receiverGate?.future;
+    if (failReceiver) throw StateError('internal start error');
+    return state = init();
+  }
+
+  @override
+  Future<bool> stopIdleReceiver(ServerState? expected) async {
+    receiverChanges++;
+    await receiverGate?.future;
+    if (!identical(expected, state)) return false;
+    state = null;
+    if (failReceiver) throw StateError('internal stop error');
+    return true;
+  }
 
   @override
   Future<void> restartServerWithWebDownload({
@@ -453,6 +474,7 @@ Widget workspaceFixture(
     ],
     child: TranslationProvider(
       child: MaterialApp(
+        debugShowCheckedModeBanner: false,
         navigatorKey: navigatorKey,
         scrollBehavior: const KazeScrollBehavior(),
         builder: (context, child) {
@@ -515,6 +537,8 @@ void main() {
     addTearDown(tester.view.reset);
     await tester.pumpWidget(workspaceFixture(defaultTargetPlatform, [], startup: TransferStartup.starting, peers: []));
     final ref = tester.element(find.byType(TransferWorkspace)).ref;
+    final receiver = find.byType(ReceiverStatusButton);
+    expect(tester.getSemantics(receiver).value, contains(t.sendTab.startingReceiver));
     expect(find.text(t.general.offline), findsNothing);
     expect(find.text(t.sendTab.noDevices), findsNothing);
     expect(find.text(t.sendTab.ready), findsNothing);
@@ -524,7 +548,8 @@ void main() {
     await tester.pump(const Duration(milliseconds: 1));
     expect(find.byType(LoadingIndicator), findsOneWidget);
     expect(find.text(t.sendTab.scanning), findsNothing);
-    expect(find.text(t.general.offline), findsOneWidget);
+    expect(tester.getSemantics(receiver).value, contains(t.general.offline));
+    expect(find.descendant(of: receiver, matching: find.byIcon(Symbols.mobile_off_rounded)), findsOneWidget);
     expect(find.text(t.sendTab.noDevices), findsNothing);
     ref.notifier(transferStartupProvider).setState((_) => TransferStartup.ready);
     await tester.pumpAndSettle();
@@ -702,7 +727,8 @@ void main() {
     addTearDown(tester.view.reset);
     await tester.pumpWidget(workspaceFixture(TargetPlatform.android, [], openingShare: true));
     final ref = tester.element(find.byType(HomeShell)).ref;
-    expect(find.text(t.sendTab.ready), findsNothing);
+    expect(find.byType(ReceiverStatusButton), findsNothing);
+    expect(find.byType(TransferBanner), findsNothing);
     expect(find.text(t.sendTab.nearbyDevices), findsNothing);
     await tester.pump(const Duration(milliseconds: 499));
     expect(find.byType(LoadingIndicator), findsNothing);
@@ -714,7 +740,8 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text(t.sendTab.selection.pending), findsOneWidget);
     expect(find.byType(LoadingIndicator), findsNothing);
-    expect(find.text(t.sendTab.ready), findsNothing);
+    expect(find.byType(ReceiverStatusButton), findsNothing);
+    expect(find.byType(TransferBanner), findsNothing);
   });
 
   test('Android announces each read before the corresponding shared batch', () async {
@@ -1808,6 +1835,49 @@ void main() {
     }
     verify(persistence.setDestination(selected)).called(1);
   }, variant: const TargetPlatformVariant({TargetPlatform.android}));
+
+  testWidgets('settings respects a pending phone stop and can retry an unconfirmed stop', (tester) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(390, 844);
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(workspaceFixture(TargetPlatform.android, []));
+    await tester.pumpAndSettle();
+    final server = tester.element(find.byType(TransferWorkspace)).ref.notifier(serverProvider) as _Server;
+    await tester.tap(find.byTooltip(t.sendTab.thisDevice));
+    await tester.pumpAndSettle();
+    final gate = server.receiverGate = Completer<void>();
+    server.failReceiver = true;
+    await tester.tap(find.byType(SwitchListTile));
+    await tester.pump();
+    await tester.binding.handlePopRoute();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 450));
+    await tester.tap(find.byTooltip(t.settingsTab.title));
+    await tester.pumpAndSettle();
+    final pin = find.widgetWithText(SettingsSwitch, t.settingsTab.receive.requirePin);
+    final row = find.widgetWithText(SettingsRow, t.settingsTab.network.server);
+    await Scrollable.ensureVisible(tester.element(row), alignment: .6);
+    await tester.pumpAndSettle();
+    expect(tester.widget<SettingsSwitch>(pin).onChanged, isNull);
+    expect(tester.widget<SettingsRow>(row).description, t.sendTab.mobile.stoppingReceiver);
+    final buttons = find.descendant(of: row, matching: find.byType(IconButton));
+    expect(buttons, findsNWidgets(2));
+    for (final button in tester.widgetList<IconButton>(buttons)) {
+      expect(button.onPressed, isNull);
+    }
+    gate.complete();
+    await tester.pumpAndSettle();
+    expect(tester.widget<SettingsRow>(row).description, t.sendTab.mobile.receiverStopFailed);
+    expect(buttons, findsOneWidget);
+    server.failReceiver = false;
+    await tester.tap(find.descendant(of: row, matching: find.byTooltip(t.progressPage.retry)));
+    await tester.pumpAndSettle();
+    expect(server.receiverChanges, 2);
+    expect(server.restores, 0);
+    expect(tester.widget<SettingsSwitch>(pin).onChanged, isNotNull);
+    expect(find.descendant(of: row, matching: find.byTooltip(t.general.start)), findsOneWidget);
+    expect(tester.widget<SettingsRow>(row).description, t.sendTab.mobile.receiverOff);
+  });
 
   testWidgets('receive PIN settings restart only after a saved change and keep the switch off on failure', (tester) async {
     tester.view.devicePixelRatio = 1;
@@ -3044,21 +3114,34 @@ void main() {
     });
   }
 
-  testWidgets('Android keeps details under the title and connection tools under New device', (tester) async {
+  testWidgets('the phone toolbar opens local details and the primary banner opens the content picker', (tester) async {
     tester.view.devicePixelRatio = 1;
     tester.view.physicalSize = const Size(360, 720);
     addTearDown(tester.view.reset);
-    await tester.pumpWidget(workspaceFixture(TargetPlatform.android, []));
+    await tester.pumpWidget(workspaceFixture(defaultTargetPlatform, []));
     await tester.pumpAndSettle();
-    final status = find.text(t.sendTab.ready);
-    expect(tester.getTopLeft(status).dy, greaterThan(tester.getTopLeft(find.text('Kaze')).dy));
-    final details = tester.getSemantics(find.byType(TransferBanner));
-    expect(details.label, contains(t.sendTab.thisDevice));
-    expect(details.label, contains(_name));
+    final status = find.byType(ReceiverStatusButton);
+    final details = tester.getSemantics(status);
+    expect(details.value, contains(_name));
+    expect(details.value, contains(t.sendTab.ready));
+    expect(find.text(_name), findsNothing);
+    expect(find.text(t.sendTab.ready), findsNothing);
+    expect(find.descendant(of: find.byType(AppBar), matching: status), findsOneWidget);
+    expect(find.descendant(of: status, matching: find.byIcon(Symbols.smartphone_rounded)), findsOneWidget);
+    final choose = find.text(t.sendTab.mobile.chooseContent);
+    expect(choose, findsOneWidget);
+    expect(tester.getBottomLeft(choose).dy, lessThan(tester.getTopLeft(find.text(t.sendTab.nearbyDevices)).dy));
+    await tester.tap(choose);
+    await tester.pumpAndSettle();
+    expect(find.text(t.sendTab.mobile.browse).hitTestable(), findsOneWidget);
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
     final axis = tester.getCenter(find.byTooltip(t.sendTab.mobile.newDevice)).dx;
-    await tester.tap(find.text(_name));
+    await tester.tap(find.byTooltip(t.sendTab.thisDevice));
     await tester.pumpAndSettle();
     expect(find.text(t.sendTab.thisDevice), findsOneWidget);
+    expect(find.text(t.sendTab.ready), findsOneWidget);
+    expect(find.descendant(of: find.byType(BottomSheet), matching: find.byTooltip(t.general.settings)), findsNothing);
     expect(find.text(_ips.first), findsOneWidget);
     final copy = find.byTooltip(t.general.copy);
     expect(copy, findsNWidgets(_ips.length));
@@ -3085,12 +3168,12 @@ void main() {
     await tester.binding.handlePopRoute();
     await tester.pumpAndSettle();
     expect(find.text(_peer.alias), findsOneWidget);
-  });
+  }, variant: phones);
 
   for (final animations in [true, false]) {
-    testWidgets('device details finish closing before settings opens with animations=$animations', (tester) async {
+    testWidgets('tablet device details finish closing before settings opens with animations=$animations', (tester) async {
       tester.view.devicePixelRatio = 1;
-      tester.view.physicalSize = const Size(390, 844);
+      tester.view.physicalSize = const Size(700, 920);
       addTearDown(tester.view.reset);
       await tester.pumpWidget(workspaceFixture(defaultTargetPlatform, [], animations: animations, brightness: Brightness.dark));
       await tester.pumpAndSettle();
@@ -3109,11 +3192,179 @@ void main() {
       expect(sheet, findsNothing);
       final settings = ModalRoute.of(tester.element(find.byType(SettingsSection).first))!;
       if (!animations) expect(settings.transitionDuration, Duration.zero);
-      await tester.pageBack();
+      await tester.binding.handlePopRoute();
       await tester.pumpAndSettle();
       expect(find.text(_name), findsOneWidget);
     }, variant: phones);
   }
+
+  testWidgets('the phone receiver sheet keeps an edited draft and never repeats a pending change', (tester) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(320, 640);
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(workspaceFixture(defaultTargetPlatform, [], liveSelection: true));
+    await tester.pumpAndSettle();
+    final ref = tester.element(find.byType(TransferWorkspace)).ref;
+    final server = ref.notifier(serverProvider) as _Server;
+    final local = find.byTooltip(t.sendTab.thisDevice);
+    final toggle = find.byType(SwitchListTile);
+    ref.redux(selectedSendingFilesProvider).dispatch(AddMessageAction(message: 'keep my draft'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(_peer.alias));
+    await tester.pumpAndSettle();
+    final send = find.text(t.sendTab.sendTo(device: _peer.alias));
+    expect(send.hitTestable(), findsOneWidget);
+    expect(find.byType(TransferBanner), findsNothing);
+    await tester.tap(local);
+    await tester.pumpAndSettle();
+    final gate = server.receiverGate = Completer<void>();
+    await tester.tap(toggle);
+    await tester.tap(toggle);
+    await tester.pump();
+    expect(server.receiverChanges, 1);
+    expect(find.text(t.sendTab.mobile.stoppingReceiver), findsOneWidget);
+    expect(tester.widget<SwitchListTile>(toggle).onChanged, isNull);
+    expect(find.byType(LoadingIndicator), findsNothing);
+    await tester.binding.handlePopRoute();
+    await tester.pump(const Duration(milliseconds: 450));
+    await tester.pump(const Duration(milliseconds: 300));
+    await tester.tap(local);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(tester.widget<SwitchListTile>(toggle).onChanged, isNull);
+    expect(server.receiverChanges, 1);
+    gate.complete();
+    await tester.pumpAndSettle();
+    expect(tester.widget<SwitchListTile>(toggle).value, isFalse);
+    expect(find.text(t.sendTab.mobile.receiverOff), findsOneWidget);
+    expect(find.byIcon(Symbols.mobile_off_rounded), findsOneWidget);
+    expect(find.text(defaultPort.toString()), findsNothing);
+    await tester.tap(toggle);
+    await tester.pumpAndSettle();
+    expect(server.receiverChanges, 2);
+    expect(find.text(t.sendTab.ready), findsOneWidget);
+    expect(find.text(defaultPort.toString()), findsOneWidget);
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(find.text('keep my draft'), findsOneWidget);
+    expect(send.hitTestable(), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  }, variant: phones);
+
+  testWidgets('receiver failures stay in the same sheet with one recovery action', (tester) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(360, 740);
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(workspaceFixture(TargetPlatform.android, []));
+    await tester.pumpAndSettle();
+    final server = tester.element(find.byType(TransferWorkspace)).ref.notifier(serverProvider) as _Server;
+    final toggle = find.byType(SwitchListTile);
+    await tester.tap(find.byTooltip(t.sendTab.thisDevice));
+    await tester.pumpAndSettle();
+    server.failReceiver = true;
+    await tester.tap(toggle);
+    await tester.pumpAndSettle();
+    expect(find.text(t.sendTab.mobile.receiverStopFailed), findsOneWidget);
+    expect(find.textContaining('internal stop error'), findsNothing);
+    final retryButton = find.byTooltip(t.progressPage.retry);
+    expect(retryButton, findsOneWidget);
+    expect(find.text(t.progressPage.retry), findsNothing);
+    expect(tester.getCenter(retryButton).dx, closeTo(tester.getCenter(find.byTooltip(t.general.copy).first).dx, .5));
+    expect(toggle, findsNothing);
+    expect(find.byIcon(Symbols.mobile_alert_rounded), findsOneWidget);
+    expect(find.byIcon(Symbols.mobile_off_rounded), findsNothing);
+    expect(find.byType(BottomSheet), findsOneWidget);
+    expect(find.byType(AlertDialog), findsNothing);
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(find.byIcon(Symbols.mobile_alert_rounded).hitTestable(), findsOneWidget);
+    await tester.tap(find.byTooltip(t.sendTab.thisDevice));
+    await tester.pumpAndSettle();
+    server.failReceiver = false;
+    final retry = server.receiverGate = Completer<void>();
+    await tester.tap(retryButton);
+    await tester.pump();
+    expect(find.byIcon(Symbols.mobile_alert_rounded), findsOneWidget);
+    expect(find.byIcon(Symbols.mobile_off_rounded), findsNothing);
+    expect(toggle, findsNothing);
+    expect(find.text(t.sendTab.mobile.stoppingReceiver), findsOneWidget);
+    expect(tester.widget<IconButton>(find.widgetWithIcon(IconButton, Symbols.refresh_rounded)).onPressed, isNull);
+    retry.complete();
+    await tester.pumpAndSettle();
+    expect(find.text(t.sendTab.mobile.receiverStopFailed), findsNothing);
+    expect(find.byIcon(Symbols.mobile_off_rounded), findsOneWidget);
+    server.failReceiver = true;
+    await tester.tap(toggle);
+    await tester.pumpAndSettle();
+    expect(find.text(t.failures.receiver), findsOneWidget);
+    expect(find.textContaining('internal start error'), findsNothing);
+    expect(retryButton, findsNothing);
+    expect(tester.widget<SwitchListTile>(toggle).value, isFalse);
+    server.failReceiver = false;
+    await tester.tap(toggle);
+    await tester.pumpAndSettle();
+    expect(find.text(t.failures.receiver), findsNothing);
+    expect(tester.widget<SwitchListTile>(toggle).value, isTrue);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('opening local details during a transfer leaves the session intact', (tester) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(390, 844);
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(workspaceFixture(defaultTargetPlatform, []));
+    await tester.pumpAndSettle();
+    final ref = tester.element(find.byType(TransferWorkspace)).ref;
+    final server = ref.notifier(serverProvider) as _Server;
+    final session = _incomingFile(SessionStatus.sending);
+    server.show(session);
+    ref.notifier(fileTransferProvider).setStatus(sessionId: session.sessionId, fileId: _sampleFile.id, status: FileStatus.sending);
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip(t.sendTab.thisDevice));
+    await tester.pumpAndSettle();
+    expect(find.text(t.sendTab.mobile.receiverInUse), findsOneWidget);
+    expect(tester.widget<SwitchListTile>(find.byType(SwitchListTile)).onChanged, isNull);
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(ref.read(serverProvider)?.session, same(session));
+    expect(server.receiverChanges, 0);
+    expect(find.byType(TransferBanner), findsNothing);
+  }, variant: phones);
+
+  testWidgets('a short phone keeps the local port visible and updates a covered send without replacing the sheet', (tester) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(568, 320);
+    tester.view.padding = const FakeViewPadding(top: 24, bottom: 20);
+    addTearDown(tester.view.reset);
+    final sender = _PhoneSender();
+    await tester.pumpWidget(workspaceFixture(defaultTargetPlatform, [], localIps: [_ips.first], sender: sender, liveSelection: true));
+    await tester.pumpAndSettle();
+    final ref = tester.element(find.byType(TransferWorkspace)).ref;
+    await tester.tap(find.byTooltip(t.sendTab.thisDevice));
+    await tester.pumpAndSettle();
+    final sheet = find.byType(BottomSheet);
+    final toggle = find.byType(SwitchListTile);
+    final route = ModalRoute.of(tester.element(sheet));
+    expect(find.byTooltip(t.general.copy).hitTestable(), findsOneWidget);
+    expect(tester.getBottomLeft(find.text(defaultPort.toString())).dy, lessThanOrEqualTo(300));
+    expect(tester.widget<SwitchListTile>(toggle).onChanged, isNotNull);
+    ref.redux(selectedSendingFilesProvider).dispatch(AddMessageAction(message: 'keep sending'));
+    final sending = sender.startSession(target: _peer, files: ref.read(selectedSendingFilesProvider), background: false);
+    await tester.pumpAndSettle();
+    expect(tester.widget<SwitchListTile>(toggle).onChanged, isNull);
+    tester.view.physicalSize = const Size(720, 960);
+    await tester.pumpAndSettle();
+    expect(ModalRoute.of(tester.element(sheet)), same(route));
+    expect(toggle, findsNothing);
+    expect(find.descendant(of: sheet, matching: find.byTooltip(t.general.settings)), findsOneWidget);
+    sender.respond('peer', SessionStatus.finished);
+    await sending;
+    tester.view.physicalSize = const Size(390, 844);
+    await tester.pumpAndSettle();
+    expect(ModalRoute.of(tester.element(sheet)), same(route));
+    expect(tester.widget<SwitchListTile>(toggle).onChanged, isNotNull);
+    expect(tester.takeException(), isNull);
+  }, variant: phones);
 
   testWidgets('history and settings keep the active page across phone and tablet widths', (tester) async {
     final platform = defaultTargetPlatform;

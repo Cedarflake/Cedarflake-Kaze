@@ -224,13 +224,11 @@ class TransferBanner extends StatelessWidget {
     required this.icon,
     required this.onTap,
     this.subtitle,
-    this.offline = false,
     this.compact = false,
     super.key,
   });
 
   final bool compact;
-  final bool offline;
   final IconData icon;
   final String title;
   final Widget? subtitle;
@@ -240,6 +238,7 @@ class TransferBanner extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
+    final largeText = compact && WorkspaceSurface.hasLargeText(context);
     return Material(
       color: colors.primaryContainer,
       borderRadius: BorderRadius.circular(28),
@@ -247,17 +246,17 @@ class TransferBanner extends StatelessWidget {
       child: InkWell(
         onTap: onTap,
         child: CustomPaint(
-          painter: _Breeze(colors.onPrimaryContainer),
+          painter: largeText ? null : _Breeze(colors.onPrimaryContainer),
           child: Padding(
             padding: EdgeInsets.symmetric(horizontal: 16, vertical: compact ? 12 : 24),
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                TransferEmblem(icon: icon, active: true, offline: offline, size: compact ? 48 : 64),
+                TransferEmblem(icon: icon, active: true, size: compact ? 48 : 64),
                 SizedBox(height: compact ? 8 : 16),
                 Text(
                   title,
-                  style: (compact ? theme.textTheme.titleMediumEmphasized : theme.textTheme.titleLargeEmphasized)?.copyWith(
+                  style: (largeText ? theme.textTheme.titleMediumEmphasized : theme.textTheme.titleLargeEmphasized)?.copyWith(
                     color: colors.onPrimaryContainer,
                     fontWeight: FontWeight.w600,
                   ),

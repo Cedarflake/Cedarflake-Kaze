@@ -268,6 +268,11 @@ class TransferAppBar extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final phone = compact && theme.platform.isKazeMobile;
+    final title = Text(
+      'Kaze',
+      overflow: TextOverflow.ellipsis,
+      style: theme.textTheme.titleLargeEmphasized?.copyWith(fontWeight: FontWeight.w600),
+    );
     return AppBar(
       automaticallyImplyLeading: false,
       primary: phone,
@@ -279,17 +284,13 @@ class TransferAppBar extends StatelessWidget {
       titleSpacing: 0,
       leadingWidth: phone ? 68 : 52,
       leading: compact ? const Center(child: KazeLogo(size: 34)) : null,
-      title: Text(
-        'Kaze',
-        overflow: TextOverflow.ellipsis,
-        style: theme.textTheme.titleLargeEmphasized?.copyWith(fontWeight: FontWeight.w600),
-      ),
+      title: phone ? FittedBox(fit: BoxFit.scaleDown, child: title) : title,
       actions: [
+        ReceiverStatusButton(onSettings: () => vm.changeTab(HomeTab.settings)),
         if (phone) ...[
           IconButton(tooltip: t.receiveHistoryPage.title, onPressed: () => vm.changeTab(HomeTab.history), icon: const Icon(Symbols.history_rounded)),
           IconButton(tooltip: t.settingsTab.title, onPressed: () => vm.changeTab(HomeTab.settings), icon: const Icon(Symbols.settings_rounded)),
-        ] else
-          ReceiverStatusButton(inAppBar: true, onSettings: () => vm.changeTab(HomeTab.settings)),
+        ],
         SizedBox(width: compact && !phone ? 8 : 16),
       ],
     );

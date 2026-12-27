@@ -146,7 +146,7 @@ void main() {
       await tester.pumpAndSettle();
       final ref = tester.element(find.byType(TransferWorkspace)).ref;
       ref.notifier(whatsNewBannerProvider).setState((_) => releases.first);
-      await tester.tap(find.text(t.sendTab.ready));
+      await tester.tap(desktop ? find.text(t.sendTab.ready) : find.byTooltip(t.sendTab.thisDevice));
       await tester.pumpAndSettle();
       final label = find.text(t.whatsNewPage.title(version: releases.first.version));
       await tester.ensureVisible(label);

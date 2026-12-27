@@ -9,7 +9,6 @@ import 'package:localsend_app/model/state/send/send_session_state.dart';
 import 'package:localsend_app/pages/device_details_page.dart';
 import 'package:localsend_app/pages/home_page.dart';
 import 'package:localsend_app/pages/tabs/pending_file_list.dart';
-import 'package:localsend_app/pages/tabs/receive_tab.dart';
 import 'package:localsend_app/pages/tabs/send_tab_vm.dart';
 import 'package:localsend_app/pages/tabs/transfer_device_pane.dart';
 import 'package:localsend_app/pages/troubleshoot_page.dart';
@@ -176,7 +175,7 @@ class _MobileDevicesPageState extends State<MobileDevicesPage> {
     final labels = t.sendTab.mobile;
     context.showSnackBar(
       labels.cleared,
-      margin: EdgeInsets.fromLTRB(16, 0, 16, WorkspaceSurface.isCompact(context) ? 80 : 16),
+      margin: const EdgeInsets.fromLTRB(16, 0, 16, 16),
       action: SnackBarAction(
         label: labels.undo,
         onPressed: () {
@@ -259,7 +258,6 @@ class _MobileDevicesPageState extends State<MobileDevicesPage> {
     );
     final header = _DraftHeader(files: files, onAdd: _openPicker, onClear: _clearDraft);
     final draft = files.isNotEmpty;
-    final showSources = !compact && idle && !draft;
     final listTop = compact ? 8.0 : 12.0;
     Widget fileScroll({bool includeHeader = false}) => RefreshIndicator(
       onRefresh: () => _scan(context),
@@ -280,19 +278,14 @@ class _MobileDevicesPageState extends State<MobileDevicesPage> {
                     completionPlacement: completionPlacement,
                   ),
                 if (draft && (paired || includeHeader)) SliverToBoxAdapter(child: header),
-                if (idle && paired && !draft)
-                  SliverFillRemaining(
-                    hasScrollBody: false,
-                    child: ReceiverStatusButton(compactBanner: true, onSettings: () => home.changeTab(HomeTab.settings)),
-                  ),
+                if (idle && paired && !draft) SliverFillRemaining(hasScrollBody: false, child: _ChooseContentBanner(onTap: _openPicker)),
                 if (!paired && !draft && idle)
                   SliverList.list(
                     children: [
                       if (compact) ...[
-                        ReceiverStatusButton(onSettings: () => home.changeTab(HomeTab.settings)),
+                        _ChooseContentBanner(onTap: _openPicker),
                         const SizedBox(height: 16),
-                      ],
-                      if (showSources) ...[
+                      ] else ...[
                         TransferSectionHeader(title: t.sendTab.chooseContent, actions: const []),
                         const SizedBox(height: 12),
                         const _ContentSources(),
@@ -308,30 +301,15 @@ class _MobileDevicesPageState extends State<MobileDevicesPage> {
         ],
       ),
     );
-    final actions = draft
-        ? _SendActions(vm: widget.vm, targets: _targets, files: files, pickOnSend: true, onSend: _busy ? null : _send)
-        : FilledButton.icon(
-            icon: const Icon(Symbols.attach_file_rounded),
-            style: FilledButton.styleFrom(sizeVariant: ButtonSizeVariant.medium, minimumSize: const Size.fromHeight(56)),
-            label: Text(t.sendTab.mobile.chooseContent),
-            onPressed: _openPicker,
-          );
+    final actions = draft ? _SendActions(vm: widget.vm, targets: _targets, files: files, pickOnSend: true, onSend: _busy ? null : _send) : completion;
     final content = paired
         ? Padding(
             padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
             child: CompactTransferColumns(
-              start: draft || !idle
-                  ? fileScroll()
-                  : Column(
-                      children: [
-                        Expanded(child: fileScroll()),
-                        const SizedBox(height: 12),
-                        actions,
-                      ],
-                    ),
+              start: fileScroll(),
               end: _RecipientColumn(
                 devices: sideProgress ?? devices,
-                actions: draft ? actions : completion,
+                actions: actions,
                 onRefresh: () => _scan(context),
               ),
             ),
@@ -365,10 +343,10 @@ class _MobileDevicesPageState extends State<MobileDevicesPage> {
                       )
                     : fileScroll(),
               ),
-              if (completion != null || (idle && (draft || compact)))
+              if (actions != null)
                 Padding(
                   padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
-                  child: completion ?? actions,
+                  child: actions,
                 ),
             ],
           );

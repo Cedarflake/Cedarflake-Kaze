@@ -1449,6 +1449,24 @@ class Translations$sendTab$mobile$en {
   /// en: 'Choose content'
   String get chooseContent => 'Choose content';
 
+  /// en: 'Files, folders, photos, or text'
+  String get contentHint => 'Files, folders, photos, or text';
+
+  /// en: 'Receiving is off'
+  String get receiverOff => 'Receiving is off';
+
+  /// en: 'Stopping the receiver'
+  String get stoppingReceiver => 'Stopping the receiver';
+
+  /// en: 'You can change this once transfers and sharing have finished.'
+  String get receiverInUse => 'You can change this once transfers and sharing have finished.';
+
+  /// en: 'Receiving status changed. Check it and try again.'
+  String get receiverChanged => 'Receiving status changed. Check it and try again.';
+
+  /// en: 'Couldn’t confirm that receiving stopped.'
+  String get receiverStopFailed => 'Couldn’t confirm that receiving stopped.';
+
   /// en: '{n} selected'
   String selected({required Object n}) => '${n} selected';
 

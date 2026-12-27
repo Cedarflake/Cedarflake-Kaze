@@ -18,9 +18,13 @@ import 'package:localsend_app/widget/dialogs/transfer_sheet.dart';
 import 'package:localsend_app/widget/dialogs/transfer_steps.dart';
 import 'package:localsend_app/widget/dialogs/whats_new_dialog.dart';
 import 'package:localsend_app/widget/inline_copy.dart';
+import 'package:localsend_app/widget/loading_content.dart';
 import 'package:localsend_app/widget/responsive_list_view.dart';
+import 'package:localsend_app/widget/transfer_actions.dart';
 import 'package:localsend_app/widget/transfer_controls.dart';
 import 'package:localsend_app/widget/transfer_menu_button.dart';
+import 'package:localsend_app/widget/transfer_notice.dart';
+import 'package:localsend_app/widget/workspace_surface.dart';
 import 'package:material_symbols_icons/symbols.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:refena_flutter/refena_flutter.dart';
@@ -28,26 +32,30 @@ import 'package:routerino/routerino.dart';
 
 enum _DeviceDestination { settings, changelog }
 
+String _receiverLabel({required bool online, required bool starting, ReceiverChange? change}) {
+  if (starting || change == ReceiverChange.starting) return t.sendTab.startingReceiver;
+  if (change == ReceiverChange.stopping) return t.sendTab.mobile.stoppingReceiver;
+  if (online) return t.sendTab.ready;
+  if (change == ReceiverChange.stopFailed) return t.general.unknown;
+  return change == ReceiverChange.stopped ? t.sendTab.mobile.receiverOff : t.general.offline;
+}
+
 class ReceiverStatusButton extends StatelessWidget {
-  const ReceiverStatusButton({required this.onSettings, this.inAppBar = false, this.compactBanner = false});
+  const ReceiverStatusButton({required this.onSettings, super.key});
 
   final VoidCallback onSettings;
-  final bool inAppBar;
-  final bool compactBanner;
 
   @override
   Widget build(BuildContext context) {
     final receiverName = context.watch(serverProvider.select((state) => state?.alias));
     final online = receiverName != null;
     final starting = !online && context.watch(transferStartupProvider) == TransferStartup.starting;
-    final status = starting
-        ? t.sendTab.startingReceiver
-        : online
-        ? t.sendTab.ready
-        : t.general.offline;
+    final theme = Theme.of(context);
+    final phone = theme.platform.isKazeMobile && WorkspaceSurface.isCompact(context);
+    final change = phone ? context.watch(receiverChangeProvider) : null;
+    final status = _receiverLabel(online: online, starting: starting, change: change);
     final name = context.watch(settingsProvider.select((s) => s.alias));
     final alias = receiverName ?? name;
-    final theme = Theme.of(context);
     final colors = theme.colorScheme;
     final hasNextFolder = context.watch(nextReceiveFolderProvider) != null;
     final offline = !online && !starting;
@@ -99,7 +107,7 @@ class ReceiverStatusButton extends StatelessWidget {
       );
     }
 
-    if (Theme.of(context).platform.isKazeMobile || width < 600) {
+    if (theme.platform.isKazeMobile || width < 600) {
       Future<void> showDetails() async {
         final destination = await showTransferSheet<_DeviceDestination>(
           context,
@@ -117,31 +125,22 @@ class ReceiverStatusButton extends StatelessWidget {
         if (destination == _DeviceDestination.changelog) await context.push(() => const ChangelogPage());
       }
 
-      if (!inAppBar) {
+      if (phone) {
+        final icon = !online && change?.awaitingStopConfirmation == true
+            ? Symbols.mobile_alert_rounded
+            : offline
+            ? Symbols.mobile_off_rounded
+            : Symbols.smartphone_rounded;
         return Semantics(
-          button: true,
-          label: t.sendTab.thisDevice,
-          child: TransferBanner(
-            compact: compactBanner,
-            icon: glyph,
-            offline: offline,
-            title: alias,
-            subtitle: Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              spacing: 6,
-              children: [
-                Flexible(
-                  child: Text(
-                    status,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: colors.onPrimaryContainer),
-                  ),
-                ),
-                Icon(Symbols.info_rounded, size: 18, color: colors.onPrimaryContainer),
-              ],
+          value: '$alias · $status',
+          child: IconButton(
+            tooltip: t.sendTab.thisDevice,
+            onPressed: showDetails,
+            icon: LoadingContent.action(
+              busy: change?.pending == true,
+              semanticsLabel: status,
+              content: Icon(icon),
             ),
-            onTap: showDetails,
           ),
         );
       }
@@ -190,38 +189,48 @@ class _DeviceInfo extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final server = context.watch(serverProvider);
+    final (receiverName, port) = context.watch(serverProvider.select((server) => (server?.alias, server?.port)));
     final name = context.watch(settingsProvider.select((settings) => settings.alias));
-    final alias = server?.alias ?? name;
+    final alias = receiverName ?? name;
     final nextFolder = context.watch(nextReceiveFolderProvider);
     final ips = context.watch(localIpProvider.select((state) => state.localIps));
     final device = context.watch(deviceInfoProvider.select((info) => info.deviceType));
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
+    final phone = theme.platform.isKazeMobile && WorkspaceSurface.isCompact(context);
+    final usableWidth = MediaQuery.sizeOf(context).width - MediaQuery.paddingOf(context).horizontal - 32;
+    final paired = phone && !WorkspaceSurface.hasLargeText(context) && CompactTransferColumns.fits(context, usableWidth);
     final caption = theme.textTheme.bodySmall?.copyWith(color: colors.onSurfaceVariant);
+    final identity = Row(
+      children: [
+        TransferEmblem(icon: device.icon),
+        const SizedBox(width: 12),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(t.sendTab.thisDevice, style: caption),
+              const SizedBox(height: 2),
+              SelectableText(alias, style: phone ? theme.textTheme.titleMediumEmphasized : theme.textTheme.titleMedium),
+            ],
+          ),
+        ),
+        if (!phone && onSettings != null) IconButton(tooltip: t.general.settings, icon: const Icon(Symbols.settings_rounded), onPressed: onSettings),
+      ],
+    );
     return Padding(
-      padding: const EdgeInsets.all(16),
+      padding: EdgeInsets.symmetric(horizontal: 16, vertical: paired ? 8 : 16),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Row(
-            children: [
-              TransferEmblem(icon: device.icon),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(t.sendTab.thisDevice, style: caption),
-                    const SizedBox(height: 2),
-                    SelectableText(alias, style: theme.textTheme.titleMedium),
-                  ],
-                ),
-              ),
-              if (onSettings != null) IconButton(tooltip: t.general.settings, icon: const Icon(Symbols.settings_rounded), onPressed: onSettings),
-            ],
-          ),
+          if (paired)
+            CompactTransferColumns(
+              start: ConstrainedBox(constraints: const BoxConstraints(minHeight: 56), child: identity),
+              end: const _ReceiverSwitch(),
+            )
+          else
+            identity,
           if (nextFolder case (path: final path?, revision: _)) ...[
             const SizedBox(height: 16),
             Text(t.sendTab.nextBatch, style: caption),
@@ -236,61 +245,67 @@ class _DeviceInfo extends StatelessWidget {
               ),
             ),
           ],
-          const SizedBox(height: 16),
+          SizedBox(height: paired ? 8 : 16),
           Material(
-            color: theme.brightness == Brightness.dark ? colors.surfaceContainerLow : colors.surfaceContainerLowest,
+            color: !phone && theme.brightness == Brightness.dark ? colors.surfaceContainerLow : colors.surfaceContainerLowest,
             borderRadius: BorderRadius.circular(16),
             child: Padding(
               padding: EdgeInsetsDirectional.fromSTEB(16, 6, theme.platform.isKazeMobile ? 0 : 6, 6),
-              child: Table(
-                defaultVerticalAlignment: TableCellVerticalAlignment.middle,
-                columnWidths: const {0: IntrinsicColumnWidth(), 1: FlexColumnWidth()},
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
                 children: [
-                  for (final (index, ip) in ips.indexed)
-                    TableRow(
-                      children: [
-                        if (index == 0)
-                          TableCell(
-                            verticalAlignment: TableCellVerticalAlignment.top,
-                            child: SizedBox(
-                              height: kMinInteractiveDimension,
-                              child: Align(
-                                alignment: AlignmentDirectional.centerStart,
-                                child: Text('IP', style: caption),
+                  if (phone && !paired) const _ReceiverSwitch(),
+                  Table(
+                    defaultVerticalAlignment: TableCellVerticalAlignment.middle,
+                    columnWidths: const {0: IntrinsicColumnWidth(), 1: FlexColumnWidth()},
+                    children: [
+                      for (final (index, ip) in ips.indexed)
+                        TableRow(
+                          children: [
+                            if (index == 0)
+                              TableCell(
+                                verticalAlignment: TableCellVerticalAlignment.top,
+                                child: SizedBox(
+                                  height: kMinInteractiveDimension,
+                                  child: Align(
+                                    alignment: AlignmentDirectional.centerStart,
+                                    child: Text('IP', style: caption),
+                                  ),
+                                ),
+                              )
+                            else
+                              const SizedBox.shrink(),
+                            InlineCopy(
+                              value: ip,
+                              builder: (copy) => Row(
+                                children: [
+                                  Expanded(
+                                    child: SelectableText(ip, textDirection: TextDirection.ltr, style: theme.textTheme.bodyMedium),
+                                  ),
+                                  copy,
+                                ],
                               ),
                             ),
-                          )
-                        else
-                          const SizedBox.shrink(),
-                        InlineCopy(
-                          value: ip,
-                          builder: (copy) => Row(
-                            children: [
-                              Expanded(
-                                child: SelectableText(ip, textDirection: TextDirection.ltr, style: theme.textTheme.bodyMedium),
-                              ),
-                              copy,
-                            ],
-                          ),
+                          ],
                         ),
-                      ],
-                    ),
-                  if (ips.isEmpty)
-                    TableRow(
-                      children: [
-                        Text('IP', style: caption),
-                        Padding(padding: const EdgeInsets.symmetric(vertical: 10), child: Text(t.general.unknown)),
-                      ],
-                    ),
-                  TableRow(
-                    children: [
-                      Padding(
-                        padding: const EdgeInsetsDirectional.only(end: 20),
-                        child: Text(t.settingsTab.network.port, style: caption),
-                      ),
-                      Padding(
-                        padding: const EdgeInsets.symmetric(vertical: 10),
-                        child: SelectableText(server?.port.toString() ?? t.general.offline, style: theme.textTheme.bodyMedium),
+                      if (ips.isEmpty)
+                        TableRow(
+                          children: [
+                            Text('IP', style: caption),
+                            Padding(padding: const EdgeInsets.symmetric(vertical: 10), child: Text(t.general.unknown)),
+                          ],
+                        ),
+                      TableRow(
+                        children: [
+                          Padding(
+                            padding: const EdgeInsetsDirectional.only(end: 20),
+                            child: Text(t.settingsTab.network.port, style: caption),
+                          ),
+                          Padding(
+                            padding: const EdgeInsets.symmetric(vertical: 10),
+                            child: SelectableText(port?.toString() ?? (phone ? '—' : t.general.offline), style: theme.textTheme.bodyMedium),
+                          ),
+                        ],
                       ),
                     ],
                   ),
@@ -305,6 +320,59 @@ class _DeviceInfo extends StatelessWidget {
             ),
         ],
       ),
+    );
+  }
+}
+
+class _ReceiverSwitch extends StatelessWidget {
+  const _ReceiverSwitch();
+
+  @override
+  Widget build(BuildContext context) {
+    final server = context.watch(serverProvider);
+    final change = context.watch(receiverChangeProvider);
+    final starting = context.watch(transferStartupProvider) == TransferStartup.starting;
+    final inUse = context.watch(receiverInUseProvider);
+    final busy = starting || change?.pending == true || inUse;
+    final online = server != null;
+    final status = _receiverLabel(online: online, starting: starting, change: change);
+    final labels = t.sendTab.mobile;
+    Future<void> setEnabled(bool enabled) => context.notifier(serverProvider).setReceiving(enabled: enabled, expected: server);
+
+    // A timed-out listener can still own the port. Don't display an off
+    // switch until the native side confirms the stop.
+    if (!online && change?.awaitingStopConfirmation == true) {
+      final retrying = change == ReceiverChange.stopping;
+      return Row(
+        spacing: 8,
+        children: [
+          Expanded(
+            child: TransferNotice(
+              error: !retrying,
+              message: retrying ? labels.stoppingReceiver : labels.receiverStopFailed,
+            ),
+          ),
+          transferRetryButton(onPressed: busy ? null : () => setEnabled(false)),
+        ],
+      );
+    }
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        SwitchListTile(
+          contentPadding: const EdgeInsetsDirectional.only(end: 8),
+          title: Text(status, semanticsLabel: '${t.settingsTab.network.server} · $status'),
+          subtitle: inUse ? Text(labels.receiverInUse) : null,
+          value: online,
+          onChanged: busy ? null : setEnabled,
+        ),
+        if (!inUse && (change == ReceiverChange.startFailed || change == ReceiverChange.interrupted))
+          Padding(
+            padding: const EdgeInsetsDirectional.only(end: 16),
+            child: TransferNotice(message: change == ReceiverChange.startFailed ? t.failures.receiver : labels.receiverChanged),
+          ),
+      ],
     );
   }
 }

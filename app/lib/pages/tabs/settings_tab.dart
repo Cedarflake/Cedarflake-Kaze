@@ -23,6 +23,7 @@ import 'package:localsend_app/widget/dialogs/pin_dialog.dart';
 import 'package:localsend_app/widget/dialogs/text_field_with_actions.dart';
 import 'package:localsend_app/widget/dialogs/transfer_sheet.dart';
 import 'package:localsend_app/widget/settings_section.dart';
+import 'package:localsend_app/widget/transfer_actions.dart';
 import 'package:localsend_app/widget/workspace_surface.dart';
 import 'package:localsend_isolates/constants.dart';
 import 'package:localsend_isolates/model/device.dart';
@@ -71,6 +72,9 @@ class _SettingsSections extends StatelessWidget {
         final ref = context.ref;
         final settings = ref.notifier(settingsProvider);
         final server = vm.serverState;
+        final receiverChange = context.watch(receiverChangeProvider);
+        final changingReceiver = receiverChange?.pending == true;
+        final confirmStop = server == null && receiverChange?.awaitingStopConfirmation == true;
         final nextFolder = context.watch(nextReceiveFolderProvider);
         final hasDesktopOptions = checkPlatformIsDesktop() && (checkPlatformIsNotWaylandDesktop() || checkPlatform([TargetPlatform.linux]));
         final quickSave = vm.settings.quickSave
@@ -232,20 +236,22 @@ class _SettingsSections extends StatelessWidget {
                   icon: Symbols.password_rounded,
                   label: t.settingsTab.receive.requirePin,
                   value: vm.settings.receivePin != null,
-                  onChanged: (b) async {
-                    final currentPIN = vm.settings.receivePin;
-                    if (currentPIN != null) {
-                      await settings.setReceivePin(null);
-                    } else {
-                      final newPin = await openTransferPanel<String>(context, const PinDialog(obscureText: false));
+                  onChanged: changingReceiver
+                      ? null
+                      : (b) async {
+                          final currentPIN = vm.settings.receivePin;
+                          if (currentPIN != null) {
+                            await settings.setReceivePin(null);
+                          } else {
+                            final newPin = await openTransferPanel<String>(context, const PinDialog(obscureText: false));
 
-                      if (!context.mounted || newPin == null || newPin.isEmpty) return;
-                      await settings.setReceivePin(newPin);
-                    }
+                            if (!context.mounted || newPin == null || newPin.isEmpty) return;
+                            await settings.setReceivePin(newPin);
+                          }
 
-                    // The pin is enforced by the Rust server, so it needs a restart.
-                    await restartIfRunning();
-                  },
+                          // The pin is enforced by the Rust server, so it needs a restart.
+                          await restartIfRunning();
+                        },
                 ),
                 if (checkPlatformWithGallery())
                   SettingsSwitch(
@@ -278,29 +284,44 @@ class _SettingsSections extends StatelessWidget {
               title: t.settingsTab.network.title,
               children: [
                 SettingsRow(
-                  icon: server == null ? Symbols.wifi_off_rounded : Symbols.wifi_rounded,
-                  label: t.settingsTab.network.server,
-                  description: needsRestart
-                      ? t.settingsTab.network.needRestart
+                  icon: confirmStop
+                      ? Symbols.mobile_alert_rounded
                       : server == null
-                      ? t.general.offline
-                      : t.sendTab.ready,
+                      ? Symbols.wifi_off_rounded
+                      : Symbols.wifi_rounded,
+                  label: t.settingsTab.network.server,
+                  description: switch (receiverChange) {
+                    ReceiverChange.starting => t.sendTab.startingReceiver,
+                    ReceiverChange.stopping => t.sendTab.mobile.stoppingReceiver,
+                    ReceiverChange.stopped when server == null => t.sendTab.mobile.receiverOff,
+                    _ when confirmStop => t.sendTab.mobile.receiverStopFailed,
+                    _ when needsRestart => t.settingsTab.network.needRestart,
+                    _ => server == null ? t.general.offline : t.sendTab.ready,
+                  },
                   trailing: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      if (server == null)
+                      if (confirmStop)
+                        transferRetryButton(
+                          onPressed: changingReceiver ? null : () => ref.notifier(serverProvider).setReceiving(enabled: false, expected: null),
+                        )
+                      else if (server == null)
                         IconButton(
                           tooltip: t.general.start,
-                          onPressed: () => vm.onTapStartServer(context),
+                          onPressed: changingReceiver ? null : () => vm.onTapStartServer(context),
                           icon: const Icon(Symbols.play_arrow_rounded),
                         )
                       else ...[
                         IconButton(
                           tooltip: t.general.restart,
-                          onPressed: () => vm.onTapRestartServer(context),
+                          onPressed: changingReceiver ? null : () => vm.onTapRestartServer(context),
                           icon: const Icon(Symbols.restart_alt_rounded),
                         ),
-                        IconButton(tooltip: t.general.stop, onPressed: vm.onTapStopServer, icon: const Icon(Symbols.stop_circle_rounded)),
+                        IconButton(
+                          tooltip: t.general.stop,
+                          onPressed: changingReceiver ? null : vm.onTapStopServer,
+                          icon: const Icon(Symbols.stop_circle_rounded),
+                        ),
                       ],
                     ],
                   ),

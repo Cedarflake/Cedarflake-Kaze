@@ -1,5 +1,34 @@
 part of 'mobile_transfer.dart';
 
+class _ChooseContentBanner extends StatelessWidget {
+  const _ChooseContentBanner({required this.onTap});
+
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final labels = t.sendTab.mobile;
+    return Semantics(
+      button: true,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: 144),
+        child: TransferBanner(
+          compact: true,
+          icon: Symbols.upload_file_rounded,
+          title: labels.chooseContent,
+          subtitle: Text(
+            labels.contentHint,
+            style: theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.onPrimaryContainer),
+            textAlign: TextAlign.center,
+          ),
+          onTap: onTap,
+        ),
+      ),
+    );
+  }
+}
+
 class _DraftHeader extends StatelessWidget {
   const _DraftHeader({required this.files, required this.onAdd, required this.onClear});
   final List<CrossFile> files;
