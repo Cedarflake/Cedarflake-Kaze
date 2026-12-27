@@ -1,5 +1,7 @@
 # Contributing to Cedarflake Kaze
 
+The [Alpha 8 feature freeze](AGENTS.md#feature-freeze) applies to all apps and the CLI.
+
 Kaze shares one desktop workspace and one phone interface. Read the [product overview](README.md) for the user
 workflow and the [development guide](support/docs/README.md#run-kaze) to run it locally.
 

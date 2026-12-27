@@ -6,6 +6,17 @@ share the desktop UI. Android and iOS share the mobile UI. See
 [packaging checks](support/docs/verification.md#packaging-checks) for release targets.
 Contributions to LocalSend follow its [upstream guidelines](https://github.com/localsend/localsend/blob/main/CONTRIBUTING.md).
 
+## Feature freeze
+
+The apps and CLI are frozen at the [v0.1.0-alpha.8](https://github.com/Cedarflake/Cedarflake-Kaze/releases/tag/v0.1.0-alpha.8)
+feature set. Defer new features and workflow redesigns until the maintainer explicitly lifts the freeze.
+
+Prioritize fixes for transfer reliability, data integrity, security and platform compatibility.
+Keep refactors and dependency updates tied to a specific maintenance need. Preserve existing
+protocol compatibility, signing identities, settings and history across upgrades. Run the
+[checks for the affected behavior](support/docs/verification.md#choosing-checks).
+Translation and documentation corrections remain in scope.
+
 ## Scope and references
 
 | Task | Reference |
