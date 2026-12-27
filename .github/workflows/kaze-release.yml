@@ -4,12 +4,13 @@ on:
   workflow_dispatch:
     inputs:
       target:
-        description: Build all packages, desktop CLIs, a Windows/Android test pair, or one Android ABI
+        description: Build all packages, desktop CLIs, a Windows/emulator pair, an ARM64 phone check, or one Android ABI
         type: choice
         options:
           - all
           - cli
           - device-check
+          - phone-check
           - arm64-v8a
           - armeabi-v7a
           - x86_64
@@ -43,7 +44,10 @@ concurrency:
 
 env:
   VERSION: '0.1.0-alpha.7'
-  ANDROID_ABIS: ${{ inputs.target == 'all' && 'arm64-v8a armeabi-v7a x86_64' || inputs.target == 'device-check' && 'x86_64' || inputs.target }}
+  ANDROID_ABIS: >-
+    ${{ inputs.target == 'all' && 'arm64-v8a armeabi-v7a x86_64' ||
+        inputs.target == 'device-check' && 'x86_64' ||
+        inputs.target == 'phone-check' && 'arm64-v8a' || inputs.target }}
   FLUTTER_SUPPRESS_ANALYTICS: 'true'
 
 jobs:
@@ -129,8 +133,9 @@ jobs:
   android:
     if: >-
       github.repository == 'Cedarflake/Cedarflake-Kaze' &&
-      ((github.ref_type == 'branch' && inputs.target == 'device-check' && !inputs.publish && !inputs.package_tag && !inputs.retry_macos_from) ||
-       (github.ref == 'refs/heads/main' && inputs.target != 'cli' && inputs.target != 'device-check' &&
+      ((github.ref_type == 'branch' && (inputs.target == 'device-check' || inputs.target == 'phone-check') &&
+        !inputs.publish && !inputs.package_tag && !inputs.retry_macos_from) ||
+       (github.ref == 'refs/heads/main' && inputs.target != 'cli' && !endsWith(inputs.target, '-check') &&
         (inputs.target != 'all' || (!inputs.package_tag && !inputs.retry_macos_from))))
     runs-on: ubuntu-24.04
     timeout-minutes: 60
@@ -172,28 +177,30 @@ jobs:
           (cd app && flutter pub get --enforce-lockfile)
           sh support/scripts/remove_proprietary_dependencies.sh
           (cd app && flutter pub get --offline)
-      - name: Build the isolated emulator app
-        if: inputs.target == 'device-check'
+      - name: Build the isolated Android test app
+        if: endsWith(inputs.target, '-check')
         working-directory: app
         run: |
-          flutter build apk --debug --no-pub --target-platform=android-x64
+          flutter build apk --debug --no-pub --target-platform="$APK_PLATFORMS"
           apk=build/app/outputs/flutter-apk/app-debug.apk
           tools="$ANDROID_HOME/build-tools/36.0.0"
           "$tools/apksigner" verify "$apk"
           "$tools/aapt" dump badging "$apk" > "$RUNNER_TEMP/kaze-debug.txt"
           grep -F "package: name='com.cedarflake.kaze.debug'" "$RUNNER_TEMP/kaze-debug.txt"
           grep -Fx "application-label:'Kaze Debug'" "$RUNNER_TEMP/kaze-debug.txt"
-          unzip -tq "$apk" 'lib/x86_64/librust_lib_localsend_app.so'
+          for library in libflutter.so librust_lib_localsend_app.so; do
+            unzip -tq "$apk" "lib/$ANDROID_ABIS/$library"
+          done
       - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
-        if: inputs.target == 'device-check'
+        if: endsWith(inputs.target, '-check')
         with:
-          name: kaze-emulator
+          name: ${{ inputs.target == 'phone-check' && 'kaze-phone' || 'kaze-emulator' }}
           path: app/build/app/outputs/flutter-apk/app-debug.apk
           retention-days: 2
           if-no-files-found: error
           compression-level: 0
       - name: Build and inspect one standalone APK per ABI
-        if: inputs.target != 'device-check'
+        if: "!endsWith(inputs.target, '-check')"
         run: |
           set -euo pipefail
           log="$RUNNER_TEMP/kaze-android-build.log"
@@ -210,7 +217,7 @@ jobs:
           fi
           bash support/scripts/package-kaze-android.sh "$VERSION" $ANDROID_ABIS
       - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
-        if: inputs.target != 'device-check'
+        if: "!endsWith(inputs.target, '-check')"
         with:
           name: kaze-unsigned-input
           path: app/build/app/outputs/flutter-apk/app-*-release.apk
@@ -219,7 +226,7 @@ jobs:
           compression-level: 0
 
   sign-android:
-    if: github.ref == 'refs/heads/main' && inputs.target != 'device-check'
+    if: github.ref == 'refs/heads/main' && !endsWith(inputs.target, '-check')
     needs: android
     runs-on: ubuntu-24.04
     timeout-minutes: 10
