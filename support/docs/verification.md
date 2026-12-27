@@ -173,11 +173,15 @@ An authorized `publish=true` run publishes all eleven files and checksums after 
 | --- | --- |
 | CLI only | `target=cli`, `publish=false`, no recovery inputs. Any branch can build the three archives for verification |
 | Windows and emulator | `target=device-check`, `publish=false`, no recovery inputs. Build the Windows installer and portable ZIP with a check version and an x86_64 debug APK with a separate application ID. Release signing stays disabled |
-| ARM64 phone | `target=phone-check`, `publish=false`, no recovery inputs. Build only the `kaze-phone` debug APK on the selected branch. Verify the device ABI and install `com.cedarflake.kaze.debug` alongside the regular app. Keep existing data if the debug signing certificate differs. |
+| ARM64 phone | `target=phone-check`, `publish=false`, no recovery inputs. Build only the `kaze-phone` debug APK on the selected branch. Install `com.cedarflake.kaze.debug` alongside the regular app. |
 | Single Android ABI | `publish=false` and `target` set to `arm64-v8a`, `armeabi-v7a` or `x86_64` per `adb shell getprop ro.product.cpu.abilist` |
 | Retry macOS before publication | `target=all`, `retry_macos_from` set to the failed run ID, empty `package_tag`. Reuse successful app and CLI jobs from `main` only if changes are limited to the two Kaze workflows and this guide |
 | Recover missing archives | `target=all`, existing `package_tag` and `publish=false`. Build macOS, Linux and iOS artifacts only. Verify the tag commit and preserve existing assets |
 | Standalone macOS | [Kaze macOS](../../.github/workflows/kaze-macos.yml) builds and verifies the universal archive. The Intel runner accepts the original tag as `source` if Apple silicon is unavailable |
+
+Both device checks build Rust for the Flutter target and reject APKs with extra ABIs
+or missing engine libraries. Verify the device ABI before installation. A different
+debug signing certificate prevents an in-place update. Preserve existing app data.
 
 After publication, CI compares public assets with build checksums and updates direct
 download links across all README translations in a single fast-forward commit.

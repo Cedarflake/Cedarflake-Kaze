@@ -181,21 +181,28 @@ jobs:
         if: endsWith(inputs.target, '-check')
         working-directory: app
         run: |
-          flutter build apk --debug --no-pub --target-platform="$APK_PLATFORMS"
-          apk=build/app/outputs/flutter-apk/app-debug.apk
+          set -euo pipefail
+          flutter build apk --debug --no-pub --split-per-abi --target-platform="$APK_PLATFORMS"
+          apk="build/app/outputs/flutter-apk/app-$ANDROID_ABIS-debug.apk"
           tools="$ANDROID_HOME/build-tools/36.0.0"
           "$tools/apksigner" verify "$apk"
           "$tools/aapt" dump badging "$apk" > "$RUNNER_TEMP/kaze-debug.txt"
           grep -F "package: name='com.cedarflake.kaze.debug'" "$RUNNER_TEMP/kaze-debug.txt"
           grep -Fx "application-label:'Kaze Debug'" "$RUNNER_TEMP/kaze-debug.txt"
+          abis=$(unzip -Z1 "$apk" | awk -F/ '$1 == "lib" && NF >= 3 {print $2}' | sort -u)
+          if [[ "$abis" != "$ANDROID_ABIS" ]]; then
+            echo "::error::Expected only $ANDROID_ABIS in $apk, found: $abis"
+            exit 1
+          fi
           for library in libflutter.so librust_lib_localsend_app.so; do
             unzip -tq "$apk" "lib/$ANDROID_ABIS/$library"
           done
+          cp "$apk" "$RUNNER_TEMP/app-debug.apk"
       - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
         if: endsWith(inputs.target, '-check')
         with:
           name: ${{ inputs.target == 'phone-check' && 'kaze-phone' || 'kaze-emulator' }}
-          path: app/build/app/outputs/flutter-apk/app-debug.apk
+          path: ${{ runner.temp }}/app-debug.apk
           retention-days: 2
           if-no-files-found: error
           compression-level: 0
