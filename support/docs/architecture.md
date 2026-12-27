@@ -167,16 +167,24 @@ its return action. Remounting a sheet cannot repeat a send or dismiss a newer sh
   owns the engine, application channels and document workers.
   [MainActivity](../../app/android/app/src/main/kotlin/org/localsend/localsend_app/MainActivity.kt)
   handles task transitions, permissions and URI grants. A share-only task stays
-  transparent and out of Recents until promoted. A normal launcher entry discards
-  an unsubmitted external share. Resume preserves both drafts. Return to the source
-  requires a successful handoff to the foreground service.
+  transparent and out of Recents until promoted. Dismissing an unsubmitted
+  share returns to the source. Opening Kaze from the launcher discards that
+  share and preserves the in-app draft. Send transfers URI grants to the main
+  activity before upload. The workspace displays progress and the result.
+  Back during an active transfer moves the task to the background.
 - **iOS.** Shared attachments use the same workflow. The sheet remains in Kaze
   during transfer. Return depends on acceptance and foreground state.
 - **Android pickers.** [AndroidDocumentPicker](../../app/android/app/src/main/kotlin/org/localsend/localsend_app/AndroidDocumentPicker.kt)
   owns the pending result and last location per action. Images, videos and albums
   use the [system picker](https://developer.android.com/training/data-storage/shared/photo-picker/standard)
-  with a document fallback. Only selected URIs are resolved. Thumbnail work runs
-  separately from reads. A saved receive folder requires a persistent write grant.
+  with a document fallback. Only selected URIs are resolved. A saved receive
+  folder requires a persistent write grant.
+- **Android reads.** [AndroidDescriptorReader](../../app/android/app/src/main/kotlin/org/localsend/localsend_app/AndroidDescriptorReader.kt)
+  opens documents on a bounded worker pool shared across engine restarts.
+  Each upload attempt owns its pending opens. Cancellation and engine retirement
+  signal the provider and discard late results. Kotlin closes unclaimed
+  descriptors. Rust owns each descriptor after handoff. Thumbnail work uses
+  a separate queue.
 
 ## Transfer boundaries
 
@@ -234,6 +242,9 @@ outstanding reservations until the corresponding work settles.
 | Sender wait for publication and acknowledgement | 12 minutes after payload transfer |
 | Cancellation request and acknowledgement | 5 seconds total |
 
+The UI and foreground notification hide live estimates after three seconds
+without byte progress. A notification refresh samples the latest progress of
+each session, including the last change inside its 500 ms update interval.
 Duplicate progress and empty chunks leave the idle deadline unchanged. Writers
 retain their targets across disconnects. A stalled attempt cannot publish a file.
 

@@ -134,8 +134,9 @@ removing test data.
 | Desktop | Minimum size, maximize, restore, saved placement, rail and both panes. Check progress, keyboard focus, cancellation and reduced motion |
 | Windows | Fresh portable launch, discovery without a location prompt and excluded interfaces. Exercise both Explorer actions with Kaze stopped and running |
 | Mobile | Cold launch without an existing process, service or task. Check the first frames, system Back, touch targets, picker cancellation, empty and nested folders |
-| Android sharing | Dismiss a cold gallery share and inspect Recents. Reopen from the launcher with an in-app draft and a pending share. Test resume, secondary display, repeated shares and background continuation |
+| Android sharing | Dismiss a cold gallery share and inspect Recents. Reopen from the launcher with an in-app draft and a pending share. Send with Kaze closed and already running. Rotate the sheet, confirm the workspace owns the transfer, then use Back during upload and verify completion. Repeat on a secondary display |
 | Android storage | Deny library access. Exercise Albums, Images, Videos and audio. Check filtering, multiple selection, missing metadata and lost grants. Compare gallery JPG and PNG modification times separately from capture and creation dates. Verify Downloads, gallery fallback and persisted custom folders |
+| Slow sources | Delay a document open or metadata lookup. Cancel during the delay and send another file. Check that a late result leaves the new transfer intact and the old descriptor closed |
 | Mobile resizing | Rotate phones and tablets across [layout thresholds](architecture.md#workspace-layout). Check split view, cutouts, keyboard, language search and sheet dismissal. Preserve the draft, recipients and active page. Scroll to the last file with actions reachable |
 
 ## Upgrade checks
