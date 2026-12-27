@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:localsend_app/gen/strings.g.dart';
 import 'package:localsend_app/model/cross_file.dart';
 import 'package:localsend_app/pages/selected_files_page.dart';
 import 'package:localsend_app/provider/selection/selected_sending_files_provider.dart';
@@ -51,7 +52,9 @@ void main() {
   testWidgets('short messages remain readable and editable', (tester) async {
     await pumpSelection(tester, '你好');
     expect(find.text('"你好"'), findsOneWidget);
-    expect(find.byIcon(Icons.edit), findsOneWidget);
+    expect(find.byTooltip(t.general.edit), findsOneWidget);
+    expect(find.byTooltip(t.sendTab.selection.remove), findsOneWidget);
+    expect(find.text(t.sendTab.selection.clear), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
@@ -60,10 +63,10 @@ void main() {
     await pumpSelection(tester, text);
     expect(find.textContaining(text), findsNothing);
     expect(find.textContaining('"aaa'), findsOneWidget);
-    expect(find.byIcon(Icons.edit), findsOneWidget);
+    expect(find.byTooltip(t.general.edit), findsOneWidget);
     expect(tester.takeException(), isNull);
 
-    await tester.tap(find.byIcon(Icons.edit));
+    await tester.tap(find.byTooltip(t.general.edit));
     await tester.pumpAndSettle();
     expect(tester.widget<TextFormField>(find.byType(TextFormField)).controller!.text, text);
   });

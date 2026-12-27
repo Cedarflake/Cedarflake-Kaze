@@ -1,8 +1,72 @@
 {
-  "appName": "LocalSend",
+  "appName": "Kaze",
+  "safety": {
+    "unverified": "Overifierad enhet",
+    "review": "Kontrollera avsändaren innan du godkänner",
+    "manual": "Öppna i filhanteraren",
+    "manualHint": "Kaze har sparat filen men öppnar den inte. Kontrollera filnamnet och varifrån filen kommer innan du öppnar den."
+  },
+  "failures": {
+    "historyChange": "Det gick inte att uppdatera historiken. Försök igen.",
+    "deviceName": "Det gick inte att hämta enhetsnamnet. Ange ett namn eller låt Kaze skapa ett.",
+    "setting": "Det gick inte att spara inställningen. Försök igen.",
+    "pinLimit": "Be mottagaren kontrollera PIN-koden och starta om mottagningen innan du skickar igen.",
+    "clipboardRead": "Det gick inte att läsa urklippet. Kopiera innehållet igen och försök på nytt.",
+    "clipboardWrite": "Det gick inte att uppdatera urklippet",
+    "clipboardWriteHint": "Innehållet har tagits emot i Kaze. Kopiera det från överföringen.",
+    "clipboardRevoked": "Urklipp synkroniseras inte med den här enheten. Starta en ny överföring för att skicka som vanligt.",
+    "clipboardMissing": "En kopierad fil är inte längre tillgänglig. Kopiera den igen.",
+    "unreachable": "Det går inte att nå mottagaren",
+    "unreachableHint": "Anslut båda enheterna till samma nätverk. Öppna Kaze på den andra enheten och slå på mottagningen.",
+    "address": "Det går inte att nå enheten",
+    "addressHint": "Kontrollera adressen och porten och se till att den andra enheten är redo att ta emot filer.",
+    "localAddress": "Adressen tillhör den här enheten",
+    "localAddressHint": "Ange adressen till den enhet du vill ansluta till.",
+    "identity": "Enheten kunde inte verifieras",
+    "identityHint": "Jämför enhetsuppgifterna med den andra personen och välj sedan enheten igen.",
+    "timeout": "Tidsgränsen för anslutningen överskreds",
+    "timeoutHint": "Kontrollera anslutningen på båda enheterna och försök igen.",
+    "interrupted": "Överföringen avbröts",
+    "interruptedHint": "Kontrollera vilka filer som kom fram. När anslutningen är tillbaka kan avsändaren skicka de filer som saknas igen.",
+    "busy": "Den förra överföringen håller på att avslutas",
+    "busyHint": "Försök igen om en liten stund.",
+    "expired": "Förfrågan har gått ut",
+    "expiredHint": "Be avsändaren skicka filerna igen.",
+    "checksum": "Filkontrollen misslyckades",
+    "checksumHint": "Mottagna data stämmer inte överens med originalfilen. Försök överföra filen igen.",
+    "storage": "Otillräckligt lagringsutrymme",
+    "storageHint": "Frigör utrymme eller välj en annan mapp. Be sedan avsändaren skicka de filer som saknas igen.",
+    "save": "Det gick inte att spara filen",
+    "saveHint": "Kontrollera målmappen och att du har skrivbehörighet. Be sedan avsändaren försöka igen.",
+    "unreadable": "Det går inte att läsa filen",
+    "unreadableHint": "Kontrollera att filen finns kvar och välj den igen.",
+    "send": "Det gick inte att slutföra sändningen",
+    "sendHint": "Kontrollera de valda filerna och den mottagande enheten och försök igen.",
+    "receive": "Det gick inte att slutföra mottagningen",
+    "receiveHint": "Kontrollera målmappen och nätverket. Be sedan avsändaren försöka igen.",
+    "notSent": "Inte skickat",
+    "notReceived": "Inte mottaget",
+    "unconfirmed": "Leveransen kunde inte bekräftas",
+    "unconfirmedHint": "Kontrollera om filerna redan finns på den mottagande enheten innan du skickar dem igen.",
+    "startup": "Kaze kunde inte starta",
+    "startupHint": "Stäng Kaze och öppna appen igen.",
+    "receiver": "Det gick inte att starta mottagningen. Kontrollera nätverks- och portinställningarna och försök igen.",
+    "folder": "Det gick inte att öppna mappen. Kontrollera att den finns kvar.",
+    "gallery": "Det gick inte att öppna bilderna. Öppna galleriappen för att se vad som sparats.",
+    "destination": "Det går inte att spara i den här mappen. Välj en annan.",
+    "copy": "Det gick inte att kopiera till urklipp. Försök igen.",
+    "openLink": "Det gick inte att öppna länken. Kontrollera adressen eller kopiera den till webbläsaren.",
+    "logs": "Anslutningshistoriken kunde inte läsas in",
+    "refreshLogs": "Uppdateringen misslyckades. De tidigare posterna visas fortfarande.",
+    "shareLink": "Kontrollera nätverket och se till att mottagningen är på. Försök sedan igen.",
+    "share": "Det gick inte att dela innehållet. Välj filerna eller enheten igen.",
+    "favorite": "Det gick inte att uppdatera favoriterna. Försök igen.",
+    "nickname": "Det gick inte att spara smeknamnet. Försök igen.",
+    "summary": "Ofullständig överföring"
+  },
   "general": {
-    "accept": "Acceptera",
-    "accepted": "Accepterad",
+    "accept": "Godkänn",
+    "accepted": "Godkänd",
     "add": "Lägg till",
     "advanced": "Avancerat",
     "cancel": "Avbryt",
@@ -26,9 +90,9 @@
     "online": "Online",
     "open": "Öppna",
     "queue": "Kö",
-    "quickSave": "Snabbspara",
-    "quickSaveFromFavorites": "Snabbspara från favoriter",
-    "renamed": "Namnändrad",
+    "quickSave": "Spara automatiskt",
+    "quickSaveFromFavorites": "Spara automatiskt från favoriter",
+    "renamed": "Namn ändrat",
     "reset": "Ångra ändringar",
     "restart": "Starta om",
     "settings": "Inställningar",
@@ -38,7 +102,7 @@
     "save": "Spara",
     "unchanged": "Oförändrad",
     "unknown": "Okänd",
-    "noItemInClipboard": "Det finns inga objekt i urklipp."
+    "noItemInClipboard": "Urklipp är tomt."
   },
   "receiveTab": {
     "title": "Ta emot",
@@ -48,29 +112,94 @@
       "alias": "Enhetsnamn:"
     },
     "quickSave": {
-      "off": "@:general.off",
-      "favorites": "Favoriter",
-      "on": "@:general.on"
+      "off": "Fråga varje gång",
+      "favorites": "Endast favoriter",
+      "on": "Alla enheter"
     },
     "link": "Ta emot via länk"
   },
   "sendTab": {
+    "storageFull": "Det finns inte plats för de valda objekten. Frigör utrymme på enheten och försök igen.",
+    "readFailed": "Det gick inte att läsa de valda objekten. Kontrollera att de finns kvar och välj dem igen.",
+    "mediaFailed": "Det gick inte att öppna bildbiblioteket. Försök igen eller välj en fil.",
+    "mobile": {
+      "chooseContent": "Välj innehåll",
+      "contentHint": "Filer, mappar, foton eller text",
+      "receiverOff": "Mottagningen är avstängd",
+      "stoppingReceiver": "Stänger av mottagningen",
+      "receiverInUse": "Du kan ändra detta när överföringar och delning har avslutats.",
+      "receiverChanged": "Mottagningsstatusen har ändrats. Kontrollera den och försök igen.",
+      "receiverStopFailed": "Det gick inte att bekräfta att mottagningen stängts av.",
+      "selected": "Valda: {n}",
+      "clear": "Rensa",
+      "cleared": "Valet har rensats",
+      "undo": "Ångra",
+      "newDevice": "Lägg till enhet",
+      "to": "Skicka till",
+      "several": "Skicka till {n} enheter",
+      "link": "Länk",
+      "browse": "Bläddra bland filer",
+      "browseHint": "Välj flera filer i systemets filväljare",
+      "folder": "Välj mapp",
+      "folderHint": "Ta med filer i undermappar",
+      "emptyFolder": "Mappen innehåller inga filer att skicka.",
+      "receive": "Ta emot filer?"
+    },
+    "ready": "Redo att ta emot",
+    "startingReceiver": "Startar mottagningen",
+    "replaceContent": "Ersätt val",
+    "dropToReplace": "Släpp för att ersätta det aktuella valet",
+    "noDevices": "Inga enheter i närheten",
+    "chooseDevice": "Välj enhet",
+    "connectByIp": "Anslut via IP",
+    "preparingShare": "Förbereder delat innehåll",
+    "connecting": "Ansluter till enheten",
+    "scanning": "Söker efter enheter i närheten…",
+    "discoveryHint": "Öppna Kaze på båda enheterna och anslut dem till samma nätverk.",
+    "sendTo": "Skicka till {device}",
+    "ipSuffix": "Sista oktetten",
+    "dropHere": "Släpp filer eller mappar här",
+    "selectFiles": "Välj filer",
+    "receiveHere": "Ta emot nästa överföring här",
+    "currentBatch": "Senast mottaget",
+    "nextBatch": "Nästa överföring sparas i",
+    "restoreFolder": "Använd standardmapp",
+    "invalidFolder": "Välj en enda befintlig mapp för nästa överföring.",
+    "shareFailed": "Vissa delade filer kunde inte öppnas. Välj dem igen i Kaze.",
+    "pickerFailed": "Filväljaren kunde inte öppnas. Försök dela filerna med Kaze från filhanteraren.",
+    "unreadableSelection": "Det gick inte att läsa vissa valda filer. Välj dem igen.",
+    "cameraFailed": "Det gick inte att ta ett foto. Försök igen eller välj ett foto från Album.",
+    "transfers": "Överföringar",
+    "chooseContent": "Välj vad du vill skicka",
+    "transfer": "Överföring",
+    "attribution": "Cedarflake underhåller Kaze som ett fristående projekt baserat på LocalSend.",
     "title": "Skicka",
     "selection": {
-      "title": "Val",
-      "files": "Filer: {files}",
+      "pending": "Redo att skicka",
+      "empty": "Inget valt än",
+      "pasteHint": "Tryck på {shortcut} för att klistra in filer, bilder eller text",
+      "remove": "Ta bort från urvalet",
+      "clear": "Rensa urvalet",
+      "title": "Urval",
+      "files": "Valda: {files}",
       "size": "Storlek: {size}"
     },
     "picker": {
+      "camera": "Kamera",
+      "albums": "Album",
+      "images": "Bilder",
+      "audio": "Ljud",
+      "videos": "Videor",
+      "otherFiles": "Övriga filer",
       "file": "Fil",
       "folder": "Mapp",
       "media": "Medier",
       "text": "Text",
       "app": "App",
-      "clipboard": "Klistra in"
+      "clipboard": "Urklipp"
     },
     "shareIntentInfo": "Du kan också använda funktionen ”Dela” på mobilen för att enklare välja filer.",
-    "nearbyDevices": "Närbelägna enheter",
+    "nearbyDevices": "Enheter i närheten",
     "thisDevice": "Den här enheten",
     "scan": "Sök efter enheter",
     "manualSending": "Skicka manuellt",
@@ -81,8 +210,8 @@
       "link": "Dela via länk"
     },
     "sendModeHelp": "Förklaring",
-    "help": "Kontrollera att målenheten är ansluten till samma Wi-Fi-nätverk.",
-    "placeItems": "Lägg till objekt att dela."
+    "help": "Kontrollera att båda enheterna är anslutna till samma nätverk.",
+    "placeItems": "Släpp objekten för att dela dem."
   },
   "settingsTab": {
     "title": "Inställningar",
@@ -102,16 +231,19 @@
       },
       "language": "Språk",
       "languageOptions": {
-        "system": "System"
+        "system": "System",
+        "search": "Sök språk",
+        "noResults": "Inga matchande språk"
       },
-      "saveWindowPlacement": "Spara fönsterposition vid avslut",
-      "saveWindowPlacementWindows": "Spara fönsterposition vid avslut",
+      "saveWindowPlacement": "Spara fönstrets position vid avslut",
+      "saveWindowPlacementWindows": "Kom ihåg fönstrets storlek och position",
       "alwaysOnTop": "Alltid överst",
       "alwaysOnTopUnavailable": "Stöds inte på Wayland",
       "minimizeToTray": "Minimera till systemfältet eller menyraden vid stängning",
       "launchAtStartup": "Starta automatiskt efter inloggning",
-      "launchMinimized": "Automatisk start: starta dolt",
-      "showInContextMenu": "Visa LocalSend i snabbmenyn",
+      "launchMinimized": "Dölj fönstret vid automatisk start",
+      "showInContextMenu": "Visa Kaze i Utforskarens snabbmenyer",
+      "contextMenuHint": "Högerklicka på filer och välj ”Skicka till → Kaze”. Högerklicka på en tom yta i en mapp för att ta emot filer där.",
       "softwareRendering": "Programvarurendering",
       "softwareRenderingDescription": "Använd om fönstret förblir tomt, får grafikfel eller stängs vid start. Träder i kraft efter en omstart.",
       "animations": "Animationer"
@@ -123,22 +255,29 @@
       "requirePin": "@:webSharePage.requirePin",
       "autoFinish": "Slutför automatiskt",
       "destination": "Spara i mapp",
-      "downloads": "(Nedladdningar)",
+      "downloads": "Hämtade filer",
       "saveToGallery": "Spara medier i galleriet",
       "saveToHistory": "Spara i historiken",
       "verifyChecksums": "Verifiera kontrollsummor när filer tas emot"
     },
     "send": {
       "title": "Skicka",
-      "shareViaLinkAutoAccept": "Acceptera förfrågningar automatiskt i läget ”Dela via länk”",
+      "shareViaLinkAutoAccept": "Godkänn förfrågningar automatiskt vid delning via länk",
       "createChecksums": "Skapa kontrollsummor när filer skickas"
     },
     "network": {
       "title": "Nätverk",
-      "needRestart": "Starta om servern för att tillämpa inställningarna!",
-      "server": "Server",
+      "needRestart": "Starta om mottagningen för att använda ändringarna",
+      "server": "Filmottagning",
       "alias": "Enhetsnamn",
       "deviceType": "Enhetstyp",
+      "deviceTypes": {
+        "mobile": "Mobil enhet",
+        "desktop": "Dator",
+        "web": "Webbläsare",
+        "headless": "Kommandorad",
+        "server": "Server"
+      },
       "deviceModel": "Enhetsmodell",
       "port": "Port",
       "network": "Nätverk",
@@ -146,13 +285,14 @@
         "all": "Alla",
         "filtered": "Filtrerad"
       },
-      "discoveryTimeout": "Tidsgräns för enhetssökning",
+      "discoveryTimeout": "Tidsgräns för enhetssökning (ms)",
+      "invalidTimeout": "Ange ett positivt heltal i millisekunder.",
       "useSystemName": "Använd systemnamn",
-      "generateRandomAlias": "Skapa slumpmässigt enhetsnamn",
-      "portWarning": "Andra enheter kanske inte hittar dig eftersom du använder en anpassad port. (Standard: {defaultPort})",
+      "generateRandomAlias": "Skapa ett enhetsnamn",
+      "portWarning": "Andra enheter kanske inte hittar den här enheten om du använder en annan port. Standardport: {defaultPort}",
       "encryption": "Kryptering",
       "multicastGroup": "Multicast-adress",
-      "multicastGroupWarning": "Andra enheter kanske inte hittar dig eftersom du använder en anpassad multicast-adress. (Standard: {defaultMulticast})"
+      "multicastGroupWarning": "Andra enheter kanske inte hittar den här enheten om du använder en annan multicast-adress. Standardadress: {defaultMulticast}"
     },
     "other": {
       "title": "Övrigt",
@@ -165,35 +305,57 @@
   },
   "troubleshootPage": {
     "title": "Felsökning",
-    "subTitle": "Fungerar inte appen som förväntat? Här finns vanliga lösningar på problem.",
+    "subTitle": "Jämför de här inställningarna på båda enheterna.",
     "solution": "Lösning:",
-    "fixButton": "Åtgärda automatiskt",
+    "fixButton": "Tillåt inkommande anslutningar",
     "firewall": {
-      "symptom": "Den här enheten kan skicka filer till andra enheter, men andra enheter kan inte skicka filer till den.",
-      "solution": "Detta beror troligen på brandväggen. Tillåt inkommande anslutningar via UDP och TCP på port {port}.",
+      "failed": "Det gick inte att slutföra åtgärden. Kontrollera dina behörigheter eller granska brandväggsinställningarna manuellt.",
+      "confirm": "Reglerna tillåter inkommande TCP- och UDP-anslutningar på port {port} för alla nätverksprofiler. Windows kommer att be om administratörsbehörighet.",
+      "preview": "Granska brandväggskommandon",
+      "symptom": "Det går att skicka men inte att ta emot",
+      "solution": "Kontrollera om brandväggen tillåter inkommande TCP- och UDP-anslutningar till Kaze på port {port}.",
       "openFirewall": "Öppna brandväggsinställningarna"
     },
     "noDiscovery": {
-      "symptom": "Denna enhet kan inte upptäcka andra enheter.",
-      "solution": "Kontrollera att alla enheter är anslutna till samma Wi-Fi-nätverk och använder samma konfiguration för port, multicast-adress och kryptering. Försök att ange målenhetens IP-adress manuellt. Om det fungerar kan du lägga till målenheten i favoriterna så att den hittas automatiskt i framtiden."
+      "symptom": "Det går inte att hitta en enhet",
+      "solution": "Anslut båda enheterna till samma lokala nätverk. Jämför port, multicast-adress och kryptering. Du kan också ansluta via IP-adressen i enhetslistan."
     },
     "noConnection": {
-      "symptom": "Enheterna kan varken hitta varandra eller dela filer.",
-      "solution": "Om problemet finns på båda enheterna ska du kontrollera att de är anslutna till samma Wi-Fi-nätverk och använder samma konfiguration för port, multicast-adress och kryptering. Nätverket kan blockera kommunikation mellan enheter på grund av AP-isolering. I så fall måste AP-isolering inaktiveras i routern."
+      "symptom": "Ingen av enheterna kan ansluta",
+      "solution": "Se till att mottagningen är påslagen på båda enheterna. Vissa gästnätverk isolerar enheterna. Prova ett nätverk som låter dem kommunicera."
     }
   },
   "networkInterfacesPage": {
     "title": "Nätverksgränssnitt",
-    "info": "Som standard använder LocalSend alla tillgängliga nätverksgränssnitt. Du kan utesluta oönskade nätverk här. Starta om servern för att tillämpa ändringarna.",
+    "info": "Kaze använder alla tillgängliga nätverk som standard. Välj vilka som ska undantas och starta sedan om mottagningen för att använda ändringarna.",
     "preview": "Förhandsvisning",
-    "whitelist": "Tillåtelselista",
-    "blacklist": "Blockeringslista"
+    "whitelist": "Tillåtna nätverk",
+    "blacklist": "Blockerade nätverk"
   },
   "receiveHistoryPage": {
+    "partial": "Delvis slutförd",
+    "timedOut": "Tidsgränsen överskreds",
+    "declined": "Avböjd",
+    "withdrawn": "Återkallad",
+    "canceled": "Avbruten",
+    "failed": "Misslyckades",
+    "clipboardFile": "Fil från urklipp",
+    "clipboardExpired": "Filen från urklipp har gått ut",
+    "earlier": "Äldre poster",
+    "itemCount(plural, param=n)": {
+      "one": "1 objekt",
+      "other": "{n} objekt"
+    },
+    "batchCount(plural, param=n)": {
+      "one": "1 överföring",
+      "other": "{n} överföringar"
+    },
     "title": "Historik",
     "openFolder": "Öppna mapp",
-    "deleteHistory": "Ta bort historiken",
-    "empty": "Historiken är tom.",
+    "deleteHistory": "Rensa historiken",
+    "empty": "Inga överföringar ännu",
+    "hint": "Här visas filer och meddelanden som du skickar och tar emot.",
+    "disabledHint": "Aktivera ”Spara i historiken” i inställningarna för att spara uppgifter om nya överföringar.",
     "entryActions": {
       "open": "Öppna fil",
       "showInFolder": "Visa i mapp",
@@ -205,37 +367,54 @@
     "title": "Appar (APK)",
     "excludeSystemApps": "Uteslut systemappar",
     "excludeAppsWithoutLaunchIntent": "Uteslut appar som inte kan startas",
+    "filters": "Filtrera appar",
+    "noResults": "Inga matchande appar",
+    "loadFailed": "Det gick inte att läsa in apparna",
     "apps": "{n} appar"
   },
-  "selectedFilesPage": {
-    "deleteAll": "Ta bort alla"
-  },
   "deviceDetailsPage": {
+    "clipboardSync": "Synkronisera urklipp",
+    "clipboardSyncHint": "När synkronisering är aktiverad på båda enheterna ersätter det du skickar via ”Urklipp” innehållet i den andra enhetens urklipp. Kaze sparar filerna i 24 timmar.",
+    "clipboardNotSaved": "Inställningen kunde inte sparas. Synkroniseringen är avstängd.",
+    "clipboardRevokePending": "Synkroniseringen är tillfälligt avstängd. Försök spara igen innan du startar om Kaze.",
+    "clipboardUnavailable": "Kräver en verifierad, krypterad anslutning.",
     "title": "Enhetsdetaljer",
+    "nickname": "Smeknamn",
+    "nameWithNickname": "{nickname} ({name})",
+    "nicknameHint": "Visas bara på den här enheten. Lämna fältet tomt för att använda enhetsnamnet.",
     "favorite": "Favorit",
-    "verify": "Verifiera",
+    "verify": "Verifiera enheten",
+    "verifyHint": "Kontrollera att ikonerna eller fingeravtrycken är likadana på båda enheterna.",
     "info": {
       "name": "Namn",
       "version": "Version",
       "protocol": "Protokoll v{version}"
     },
     "channels": {
-      "title": "Kanaler",
+      "title": "Anslutningsuppgifter",
+      "copy": "Kopiera adress och port",
+      "encrypted": "Krypterad anslutning",
+      "unencrypted": "Okrypterad anslutning",
+      "mixed": "Vissa adresser är okrypterade",
+      "unavailable": "Ingen lokal adress tillgänglig",
       "you": "Du",
-      "outgoing": "Utgående",
-      "incoming": "Inkommande",
+      "outgoing": "Från den här enheten",
+      "incoming": "Från den andra enheten",
+      "unreachable": "Det gick inte att ansluta till någon av adresserna",
       "works": "Fungerar",
       "notTested": "Inte testad",
       "failed": "Misslyckades",
-      "notSeen": "Inte sedd"
+      "notSeen": "Inte mottagen"
     },
     "logs": {
-      "title": "Loggar",
-      "empty": "Inga loggar tillgängliga.",
-      "outbound": "Nådd via {protocol} ({host})",
-      "outboundFailed": "Kunde inte nås via {protocol} ({host}): {error}",
-      "inbound": "Nådde oss via {protocol} ({host})",
-      "multicastInbound": "Annonsering mottagen ({host})"
+      "title": "Anslutningshistorik",
+      "empty": "Inga anslutningar har registrerats ännu.",
+      "refresh": "Uppdatera historiken",
+      "copy": "Kopiera anslutningshistoriken",
+      "outbound": "Ansluten via {protocol} ({host})",
+      "outboundFailed": "Anslutningen via {protocol} ({host}) misslyckades: {error}",
+      "inbound": "Inkommande anslutning via {protocol} ({host})",
+      "multicastInbound": "Multicast-meddelande mottaget ({host})"
     }
   },
   "verifyPage": {
@@ -245,29 +424,39 @@
     "question": "Ser det likadant ut på den andra enheten?"
   },
   "receivePage": {
+    "confirmationFailed": "Mottagningen kunde inte bekräftas. Starta om filmottagningen och be avsändaren försöka igen.",
     "subTitle": {
       "one": "vill skicka en fil till dig",
       "other": "vill skicka {n} filer till dig"
     },
     "subTitleMessage": "skickade ett meddelande till dig:",
     "subTitleLink": "skickade en länk till dig:",
-    "canceled": "Sändaren avbröt begäran."
+    "canceled": "Avsändaren har återkallat förfrågan."
   },
   "receiveOptionsPage": {
-    "title": "Alternativ",
+    "skipped": "Tas inte emot",
+    "selected": "Valda: {selected} av {total}",
+    "title": "Mottagningsalternativ",
     "destination": "@:settingsTab.receive.destination",
-    "appDirectory": "(LocalSend-mappen)",
+    "appDirectory": "Appmapp",
     "saveToGallery": "@:settingsTab.receive.saveToGallery",
     "saveToGalleryOff": "Inaktiverades automatiskt eftersom överföringen innehåller mappar."
   },
   "sendPage": {
     "calculatingChecksum": "Beräknar kontrollsumma ({curr} / {n})",
-    "waiting": "Väntar på svar…",
-    "rejected": "Mottagaren har avvisat begäran.",
-    "tooManyAttempts": "@:web.tooManyAttempts",
+    "waiting": "Väntar på mottagaren",
+    "rejected": "Mottagaren avböjde förfrågan.",
+    "tooManyAttempts": "För många PIN-försök",
     "busy": "Mottagaren är upptagen med en annan förfrågan."
   },
   "progressPage": {
+    "received": "Filer mottagna",
+    "sent": "Filer skickade",
+    "fileCount(plural, param=n)": {
+      "one": "1 fil",
+      "other": "{n} filer"
+    },
+    "retry": "Försök igen",
     "titleSending": "Skickar filer",
     "titleReceiving": "Tar emot filer",
     "savedToGallery": "Sparat bland bilderna",
@@ -275,7 +464,7 @@
       "title": {
         "sending": "Totalt förlopp ({time})",
         "finishedError": "Slutförd med fel",
-        "canceledSender": "Avbruten av sändaren",
+        "canceledSender": "Avbruten av avsändaren",
         "canceledReceiver": "Avbruten av mottagaren"
       },
       "count": "Filer: {curr} / {n}",
@@ -284,10 +473,10 @@
     },
     "remainingTime": {
       "minutesUnit(plural, param=m)": {
-        "other": "{m}min"
+        "other": "{m} min"
       },
       "hoursUnit(plural, param=h)": {
-        "other": "{h}h"
+        "other": "{h} tim"
       },
       "minutes": "{m}:{ss}",
       "hours": "@:.hoursUnit @:.minutesUnit"
@@ -295,35 +484,38 @@
   },
   "webSharePage": {
     "title": "Dela via länk",
-    "loading": "Startar servern…",
-    "stopping": "Stoppar servern…",
-    "error": "Ett fel uppstod när servern skulle startas.",
+    "loading": "Förbereder hämtningslänken",
+    "stopping": "Avslutar länkdelningen",
+    "error": "Det gick inte att skapa hämtningslänken",
     "openLink": {
-      "one": "Öppna denna länk i webbläsaren:",
-      "other": "Öppna en av dessa länkar i webbläsaren:"
+      "one": "Öppna länken i webbläsaren",
+      "other": "Öppna en av länkarna i webbläsaren"
     },
     "requests": "Förfrågningar",
     "noRequests": "Inga förfrågningar ännu.",
     "encryption": "@:settingsTab.network.encryption",
-    "autoAccept": "Acceptera förfrågningar automatiskt",
+    "autoAccept": "Godkänn förfrågningar automatiskt",
     "requirePin": "Kräv PIN-kod",
-    "pinHint": "PIN-koden är \"{pin}\"",
-    "encryptionHint": "LocalSend använder ett självsignerat certifikat. Du måste godkänna det i webbläsaren.",
+    "pinHint": "PIN-koden är ”{pin}”",
+    "encryptionHint": "Kaze använder ett självsignerat certifikat. Webbläsaren kan be dig bekräfta det.",
     "pendingRequests": "Väntande förfrågningar: {n}"
   },
   "webReceivePage": {
     "title": "Ta emot via länk"
   },
   "aboutPage": {
-    "title": "Om LocalSend",
+    "title": "Om Kaze",
     "description": [
-      "LocalSend är en fri app med öppen källkod som gör det möjligt att säkert dela filer och meddelanden med enheter i närheten via det lokala nätverket, utan internetanslutning.",
-      "Appen finns för Android, iOS, macOS, Windows och Linux. Alla nedladdningsalternativ finns på den officiella webbplatsen."
+      "Med Kaze kan du skicka filer, mappar och text mellan enheter i samma lokala nätverk. Du behöver varken ett konto eller en internetanslutning."
     ],
     "author": "Upphovsperson",
     "contributors": "Bidragsgivare",
     "packagers": "Paketerare",
-    "translators": "Översättare"
+    "translators": "Översättare",
+    "licenses": "Licenser för öppen källkod",
+    "diagnostics": "Diagnostik",
+    "project": "Kaze på GitHub",
+    "credits": "Tack till LocalSend"
   },
   "donationPage": {
     "title": "Donera",
@@ -332,8 +524,97 @@
     "thanks": "Tack så mycket!",
     "restore": "Återställ köp"
   },
+  "diagnostics": {
+    "debugMode": "Felsökningsläge",
+    "portableMode": "Portabelt läge",
+    "executable": "Sökväg till programfilen",
+    "workingDirectory": "Arbetsmapp",
+    "settingsPath": "Inställningsfil",
+    "arguments": "Startparametrar",
+    "discovery": "Enhetssökning",
+    "httpLogs": "HTTP-loggar",
+    "copyLogs": "Kopiera alla loggar",
+    "clearLogs": "Rensa loggar",
+    "clearSettings": "Rensa inställningar",
+    "clearWarning": "Dina inställningar, favoriter, din historik och enhetens identitet tas bort. Starta sedan om Kaze.",
+    "resetIdentity": "Återställ enhetens identitet",
+    "resetWarning": "Kaze skapar en ny identitet för den här enheten. Andra enheter behöver verifiera den igen.",
+    "fingerprint": "Certifikatets fingeravtryck (SHA-256)",
+    "certificate": "Certifikat",
+    "publicKey": "Offentlig nyckel"
+  },
   "changelogPage": {
-    "title": "Ändringslogg"
+    "loadFailed": "Det gick inte att läsa in ändringsloggen.",
+    "translation": "Översättning",
+    "mobile": "Mobil",
+    "desktop": "Dator",
+    "breaking": "Inkompatibel ändring",
+    "other": "Övriga ändringar",
+    "fixes": "Felkorrigeringar",
+    "performance": "Prestanda",
+    "security": "Säkerhet",
+    "features": "Nya funktioner",
+    "title": "Ändringslogg",
+    "preview": "Förhandsversion av Kaze",
+    "notes(map)": {
+      "preview": [
+        "Välj en mapp i Utforskaren för nästa omgång filer du tar emot.",
+        "Dela från en Android-app eller välj filer i Kaze och skicka dem till flera enheter.",
+        "Kaze bevarar den ursprungliga ändringstiden när både källan och målet har stöd för det."
+      ],
+      "0.1.0-alpha.8": [
+        "Tryck på enhetsikonen högst upp på mobilen för att se nätverksuppgifter eller slå på och av mottagningen.",
+        "Öppna uppgifterna om den andra enheten på båda enheterna och slå på ”Synkronisera urklipp”. Skicka text eller filer som stöds via ”Urklipp” och klistra sedan in innehållet på den andra enheten. Inget skickas när du bara kopierar.",
+        "I Windows kan du öppna mottagningsmenyn för att se vilken mapp du valt för nästa överföring eller ångra valet. Standardmappen ändras inte.",
+        "Öppna en överföring i historiken för att se vilka filer som kom fram, även om överföringen avbröts eller bara vissa filer togs emot.",
+        "Om en överföring misslyckas förklarar Kaze nu vad som hände och vad du kan göra.",
+        "Hämta det fristående kommandoradsverktyget Kaze CLI för Windows, macOS eller Linux för att skicka filer, mappar och text från en terminal."
+      ],
+      "0.1.0-alpha.7": [
+        "På surfplattor med en kolumn väljer du filer och medier ovanför enhetslistan. Enheter i närheten visas nedanför så snart de blir tillgängliga.",
+        "Tryck på en enhetsrad i tvåkolumnsvyn för att välja enheten. Använd stjärnan för att hantera favoriter och informationsknappen för att visa detaljer.",
+        "På surfplattor med två kolumner kan du trycka på ”Skicka” innan du väljer enhet. Välj en eller flera mottagare eller stäng panelen för att behålla utkastet.",
+        "Valda filer och mottagare finns kvar när du vrider surfplattan, även om du har Favoriter öppet."
+      ],
+      "0.1.0-alpha.6": [
+        "Klicka på ”Skicka” på datorn för att välja en eller flera enheter. Om enheter redan har valts startar överföringen direkt. Kaze kommer ihåg valet till nästa gång.",
+        "Klicka på en enhetsrad på datorn för att välja enheten. Med stjärnan och informationsknappen kan du hantera favoriter och visa detaljer utan att ändra urvalet.",
+        "Enhetsdetaljer, historik och inställningar använder nu samma sidövergångar och följer systemets inställning för minskad rörelse.",
+        "Följ överföringen av varje fil. Det du har valt men inte skickat finns kvar när du stänger resultatet.",
+        "Öppna en överföring i historiken för att se filerna. Äldre poster som saknar gemensamt överföringsnummer visas separat.",
+        "På Android kan du spara mottagna filer i systemmappen Hämtade filer. Foton som delas från galleriet behåller om möjligt sin ursprungliga ändringstid.",
+        "Hämta valda filer eller hela överföringen som en ZIP-fil via en delad länk.",
+        "Välj den APK-fil för Android som passar din enhet för att hämta en mindre uppdatering."
+      ],
+      "0.1.0-alpha.5": [
+        "Leta efter den nya ikonen med en jordekorre på datorn och mobilen.",
+        "Prova de nya kastanjebruna färgerna i ljust eller mörkt tema. Välj ”Kaze” under ”Inställningar → Färg” för att byta från systemets eller dina egna färger.",
+        "På Android syns jordekorren även i temaikoner, snabbinställningar och aviseringar om överföringar.",
+        "På macOS försvinner det senaste resultatet från Dock-symbolen när du stänger resultatet eller startar en ny överföring."
+      ],
+      "0.1.0-alpha.4": [
+        "Vrid mobilen till liggande läge för att se filer och enheter i närheten sida vid sida. Skicka-knappen är synlig när du bläddrar bland filerna.",
+        "Vrid surfplattan eller ändra storlek på den delade vyn utan att förlora urvalet av filer och enheter. Breda fönster visar två kolumner.",
+        "Bläddra bland foton som delas från Android medan miniatyrerna läses in i bakgrunden.",
+        "När du stänger delningspanelen visas inte längre en annan enhet eller en tom Kaze-vy ett kort ögonblick.",
+        "Långa filnamn visas på en rad när du granskar inkommande filer."
+      ],
+      "0.1.0-alpha.3": [
+        "Följ förloppet i överföringsvyn och öppna målmappen från enhetsraden.",
+        "Granska inkommande filer, meddelanden och länkar direkt i överföringsvyn. När du är klar kommer du tillbaka till det tidigare urvalet.",
+        "När du delar från en annan Android-app syns den fortfarande bakom Kaze-panelen.",
+        "Du hittar Kaze under ”Skicka till” i Utforskaren."
+      ],
+      "0.1.0-alpha.2": [
+        "Ändra storlek på datorfönstret, maximera det eller återställ det. Enheter i närheten och valda filer visas fortfarande sida vid sida.",
+        "Aktivera ”Kom ihåg fönstrets storlek och position” i inställningarna för att öppna Kaze i fönstrets senaste normala storlek."
+      ],
+      "0.1.0-alpha.1": [
+        "Skicka filer från datorn eller välj en mapp för nästa inkommande överföring.",
+        "Dela från en app på mobilen, granska urvalet och välj en eller flera enheter.",
+        "Den ursprungliga ändringstiden bevaras när både källan och målet har stöd för det."
+      ]
+    }
   },
   "whatsNewPage": {
     "title": "Nyheter i {version}",
@@ -422,7 +703,7 @@
   },
   "dialogs": {
     "addFile": {
-      "title": "Lägg till i val",
+      "title": "Lägg till i urvalet",
       "content": "Vad vill du lägga till?"
     },
     "openFile": {
@@ -436,16 +717,16 @@
       "recentlyUsed": "Senast använda: "
     },
     "cancelSession": {
-      "title": "Avbryt filöverföring",
-      "content": "Vill du verkligen avbryta filöverföringen?"
+      "title": "Avbryta överföringen?",
+      "content": "Filer som inte har överförts helt behöver skickas igen."
     },
     "cannotOpenFile": {
       "title": "Kan inte öppna fil",
-      "content": "Det gick inte att öppna ”{file}”. Har filen flyttats, bytt namn eller tagits bort?"
+      "content": "Kontrollera om ”{file}” har flyttats, bytt namn eller tagits bort."
     },
     "encryptionDisabledNotice": {
       "title": "Kryptering inaktiverad",
-      "content": "Kommunikationen sker nu via det okrypterade HTTP-protokollet. Aktivera kryptering igen för att använda HTTPS-protokollet."
+      "content": "När krypteringen är avstängd överförs data via okrypterad HTTP."
     },
     "errorDialog": {
       "title": "@:general.error"
@@ -457,11 +738,12 @@
     },
     "favoriteDeleteDialog": {
       "title": "Ta bort från favoriter",
-      "content": "Vill du verkligen ta bort ”{name}” från favoriterna?"
+      "content": "Vill du ta bort ”{name}” från favoriterna?"
     },
     "favoriteEditDialog": {
+      "alreadySaved": "Enheten finns redan bland favoriterna. Välj ”Spara” för att uppdatera uppgifterna.",
       "titleAdd": "Lägg till i favoriter",
-      "titleEdit": "Inställningar",
+      "titleEdit": "Redigera favorit",
       "name": "Enhetens namn",
       "auto": "(automatiskt)",
       "ip": "IP-adress",
@@ -477,7 +759,7 @@
       "time": "Tid:"
     },
     "fileNameInput": {
-      "title": "Ange filnamn",
+      "title": "Byt namn på filen",
       "original": "Original: {original}"
     },
     "historyClearDialog": {
@@ -485,9 +767,10 @@
       "content": "Vill du verkligen rensa hela historiken?"
     },
     "localNetworkUnauthorized": {
-      "title": "@:dialogs.noPermission.title",
-      "description": "LocalSend kan inte hitta andra enheter utan behörighet att söka i det lokala nätverket. Bevilja behörigheten i inställningarna.",
-      "gotoSettings": "Inställningar"
+      "openFailed": "Det gick inte att öppna inställningarna. Kontrollera behörigheterna för Kaze manuellt.",
+      "title": "Tillåt åtkomst till det lokala nätverket",
+      "description": "Ge Kaze åtkomst till det lokala nätverket i systeminställningarna för att hitta enheter i närheten och överföra filer.",
+      "gotoSettings": "Öppna inställningarna"
     },
     "messageInput": {
       "title": "Skriv ett meddelande",
@@ -499,7 +782,7 @@
     },
     "noPermission": {
       "title": "Behörighet saknas",
-      "content": "Nödvändiga behörigheter har inte beviljats. Bevilja dem i inställningarna."
+      "content": "Åtkomst nekad. Kontrollera behörigheterna för Kaze i inställningarna."
     },
     "notAvailableOnPlatform": {
       "title": "Inte tillgängligt",
@@ -509,34 +792,39 @@
       "title": "QR-kod"
     },
     "quickActions": {
-      "title": "Snabbåtgärder",
-      "counter": "Räknare",
-      "prefix": "Prefix",
-      "padZero": "Fyll ut med nollor",
-      "sortBeforeCount": "Sortera alfabetiskt i förväg (A–Ö)",
+      "title": "Byt namn på flera filer",
+      "counter": "Numrering",
+      "prefix": "Namnprefix",
+      "padZero": "Lägg till inledande nollor",
+      "sortBeforeCount": "Sortera först efter namn",
       "random": "Slumpmässig"
     },
     "quickSaveNotice": {
       "title": "@:general.quickSave",
-      "content": "Filförfrågningar accepteras automatiskt. Observera att alla på det lokala nätverket kan skicka filer till dig."
+      "content": "Alla i det här nätverket kan skicka filer till dig utan att fråga först."
     },
     "quickSaveFromFavoritesNotice": {
       "title": "@:general.quickSaveFromFavorites",
       "content": [
-        "Filförfrågningar accepteras nu automatiskt från enheter i din favoritlista."
+        "Kaze tar automatiskt emot filer från enheter i dina favoriter."
       ]
     },
     "pin": {
+      "webHint": "Alla som öppnar hämtningslänken behöver den här PIN-koden.",
+      "receiveHint": "Avsändare behöver den här PIN-koden för att skicka filer till enheten.",
+      "field": "PIN-kod",
+      "retry": "Fel PIN-kod. Försök igen.",
+      "setTitle": "Ange ny PIN-kod",
       "title": "Ange PIN-kod"
     },
     "sendModeHelp": {
       "title": "Sändningslägen",
-      "single": "Skickar filer till en mottagare. Valet rensas när filöverföringen är klar.",
-      "multiple": "Skickar filer till flera mottagare. Valet rensas inte när filöverföringen är klar.",
-      "link": "Mottagare som inte har LocalSend installerat kan ladda ner de valda filerna genom att öppna länken i sin webbläsare."
+      "single": "Skicka till en enhet och rensa urvalet när överföringen är klar.",
+      "multiple": "Behåll urvalet så att du kan skicka det till fler enheter.",
+      "link": "Dela en länk så att andra i samma nätverk kan hämta de valda filerna i en webbläsare."
     },
     "zoom": {
-      "title": "URL"
+      "title": "Förstora länken"
     }
   },
   "sanitization": {
@@ -546,7 +834,7 @@
   "tray": {
     "@info": "Apples riktlinjer är mycket strikta gällande formuleringen ”stäng”.",
     "open": "@:general.open",
-    "close": "Avsluta LocalSend",
+    "close": "Avsluta Kaze",
     "closeWindows": "Avsluta"
   },
   "web": {
@@ -573,7 +861,7 @@
     "unSupportedAssetType": "Filtypen stöds inte.",
     "unableToAccessAll": "Det går inte att komma åt alla filer på enheten",
     "viewingLimitedAssetsTip": "Visa endast filer och album som appen har åtkomst till.",
-    "changeAccessibleLimitedAssets": "Tryck för att uppdatera åtkomliga filer",
+    "changeAccessibleLimitedAssets": "Tryck för att ändra vilka filer appen har åtkomst till",
     "accessAllTip": "Appen har endast åtkomst till vissa filer på enheten. Gå till systeminställningarna och ge appen åtkomst till alla mediefiler på enheten.",
     "goToSystemSettings": "Gå till systeminställningarna",
     "accessLimitedAssets": "Fortsätt med begränsad åtkomst",
@@ -585,7 +873,7 @@
     "sActionPlayHint": "spela upp",
     "sActionPreviewHint": "förhandsvisa",
     "sActionSelectHint": "välj",
-    "sActionSwitchPathLabel": "byt sökväg",
+    "sActionSwitchPathLabel": "byt mapp",
     "sActionUseCameraHint": "använd kameran",
     "sNameDurationLabel": "längd",
     "sUnitAssetCountLabel": "antal"

@@ -1,3 +1,12 @@
+# Cedarflake Kaze 0.1.0-alpha.8
+
+- On your phone, tap the device icon at the top to see your network details or turn receiving on or off.
+- On each device, open the other device’s details and turn on Sync clipboard. Send text or supported files from Clipboard, then paste on the other device. Copying alone never sends anything.
+- On Windows, check or cancel the folder chosen for the next batch from the receiver menu. Your default folder stays the same.
+- Open a transfer in History to see which files arrived, even if the transfer was canceled or only part of the batch arrived.
+- If a transfer fails, Kaze now explains what happened and what you can do next.
+- Download the standalone Kaze CLI for Windows, macOS or Linux to send files, folders and text from a terminal.
+
 # Cedarflake Kaze 0.1.0-alpha.7
 
 - On single-pane tablets, choose files and media above the device list. Nearby devices appear below the controls as they come online.

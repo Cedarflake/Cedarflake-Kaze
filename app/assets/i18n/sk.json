@@ -1,5 +1,69 @@
 {
-  "appName": "LocalSend",
+  "appName": "Kaze",
+  "safety": {
+    "unverified": "Neoverené zariadenie",
+    "review": "Pred prijatím overte zdroj",
+    "manual": "Otvoriť v správcovi súborov",
+    "manualHint": "Kaze súbor uložil, ale nespustí ho. Pred otvorením skontrolujte názov a zdroj súboru."
+  },
+  "failures": {
+    "historyChange": "Históriu sa nepodarilo aktualizovať. Skúste to znova.",
+    "deviceName": "Názov zariadenia sa nepodarilo zistiť. Zadajte ho alebo vygenerujte nový.",
+    "setting": "Nastavenie sa nepodarilo uložiť. Skúste to znova.",
+    "pinLimit": "Požiadajte príjemcu, aby skontroloval PIN a reštartoval príjem. Potom skúste odoslať znova.",
+    "clipboardRead": "Obsah schránky sa nedá prečítať. Skopírujte položku znova a zopakujte akciu.",
+    "clipboardWrite": "Schránku sa nepodarilo aktualizovať",
+    "clipboardWriteHint": "Obsah je v Kaze. Skopírujte ho priamo z prenosu.",
+    "clipboardRevoked": "Synchronizácia schránky s týmto zariadením je vypnutá. Na bežné odoslanie spustite nový prenos.",
+    "clipboardMissing": "Skopírovaný súbor už nie je dostupný. Skopírujte ho znova.",
+    "unreachable": "K prijímajúcemu zariadeniu sa nedá pripojiť",
+    "unreachableHint": "Pripojte obe zariadenia k rovnakej sieti. Na druhom zariadení otvorte Kaze a zapnite príjem.",
+    "address": "K zariadeniu sa nedá pripojiť",
+    "addressHint": "Skontrolujte adresu a port a overte, či je na druhom zariadení zapnutý príjem.",
+    "localAddress": "Táto adresa patrí tomuto zariadeniu",
+    "localAddressHint": "Zadajte adresu zariadenia, ku ktorému sa chcete pripojiť.",
+    "identity": "Identitu zariadenia sa nepodarilo overiť",
+    "identityHint": "Porovnajte údaje o zariadení s druhou stranou a potom zariadenie vyberte znova.",
+    "timeout": "Časový limit pripojenia vypršal",
+    "timeoutHint": "Skontrolujte pripojenie oboch zariadení a skúste to znova.",
+    "interrupted": "Prenos bol prerušený",
+    "interruptedHint": "Skontrolujte, ktoré súbory prišli. Po obnovení pripojenia môže odosielateľ chýbajúce súbory poslať znova.",
+    "busy": "Predchádzajúci prenos sa ešte ukončuje",
+    "busyHint": "Skúste to o chvíľu znova.",
+    "expired": "Platnosť žiadosti vypršala",
+    "expiredHint": "Požiadajte odosielateľa, aby súbory poslal znova.",
+    "checksum": "Overenie súboru zlyhalo",
+    "checksumHint": "Prijaté údaje sa líšia od pôvodného súboru. Skúste prenos zopakovať.",
+    "storage": "Nedostatok miesta v úložisku",
+    "storageHint": "Uvoľnite miesto alebo vyberte iný priečinok. Potom požiadajte odosielateľa, aby znova poslal chýbajúce súbory.",
+    "save": "Súbor sa nepodarilo uložiť",
+    "saveHint": "Skontrolujte cieľový priečinok a oprávnenia na zápis. Potom požiadajte odosielateľa, aby to skúsil znova.",
+    "unreadable": "Súbor sa nedá prečítať",
+    "unreadableHint": "Overte, či je súbor stále na pôvodnom mieste, a vyberte ho znova.",
+    "send": "Odosielanie sa nepodarilo dokončiť",
+    "sendHint": "Skontrolujte vybrané súbory a prijímajúce zariadenie a skúste to znova.",
+    "receive": "Príjem sa nepodarilo dokončiť",
+    "receiveHint": "Skontrolujte cieľový priečinok a pripojenie k sieti. Potom požiadajte odosielateľa, aby to skúsil znova.",
+    "notSent": "Neodoslané",
+    "notReceived": "Neprijaté",
+    "unconfirmed": "Doručenie sa nepodarilo potvrdiť",
+    "unconfirmedHint": "Pred opätovným odoslaním overte, či súbory už nie sú na druhom zariadení.",
+    "startup": "Kaze sa nepodarilo spustiť",
+    "startupHint": "Zatvorte Kaze a znova ho otvorte.",
+    "receiver": "Príjem sa nepodarilo spustiť. Skontrolujte nastavenia siete a portu a skúste to znova.",
+    "folder": "Priečinok sa nedá otvoriť. Overte, či je stále na pôvodnom mieste.",
+    "gallery": "Fotografie sa nedajú otvoriť. Uložené položky nájdete v galérii.",
+    "destination": "Do tohto priečinka sa nedá ukladať. Vyberte iný.",
+    "copy": "Kopírovanie do schránky zlyhalo. Skúste to znova.",
+    "openLink": "Odkaz sa nedá otvoriť. Skontrolujte adresu alebo ju skopírujte do prehliadača.",
+    "logs": "Históriu pripojení sa nepodarilo načítať",
+    "refreshLogs": "Aktualizácia zlyhala. Zobrazujú sa predchádzajúce záznamy.",
+    "shareLink": "Skontrolujte sieť a overte, či je zapnutý príjem. Potom to skúste znova.",
+    "share": "Položky sa nepodarilo zdieľať. Znova vyberte súbory alebo zariadenie.",
+    "favorite": "Obľúbené zariadenia sa nepodarilo aktualizovať. Skúste to znova.",
+    "nickname": "Prezývku sa nepodarilo uložiť. Skúste to znova.",
+    "summary": "Prenos nie je dokončený"
+  },
   "general": {
     "accept": "Prijať",
     "accepted": "Prijaté",
@@ -25,11 +89,11 @@
     "on": "Zapnuté",
     "online": "Online",
     "open": "Otvoriť",
-    "queue": "Fronta",
-    "quickSave": "Rýchle uloženie",
-    "quickSaveFromFavorites": "Rýchle uloženie pre \"Obľúbené\"",
-    "renamed": "Premenovaný",
-    "reset": "Vrátiť späť zmeny",
+    "queue": "Čaká v rade",
+    "quickSave": "Automatické ukladanie",
+    "quickSaveFromFavorites": "Automaticky ukladať z obľúbených zariadení",
+    "renamed": "Premenované",
+    "reset": "Vrátiť zmeny",
     "restart": "Reštartovať",
     "settings": "Nastavenia",
     "skipped": "Preskočené",
@@ -38,7 +102,7 @@
     "save": "Uložiť",
     "unchanged": "Nezmenené",
     "unknown": "Neznáme",
-    "noItemInClipboard": "Žiadne položky v schránke."
+    "noItemInClipboard": "Schránka je prázdna."
   },
   "receiveTab": {
     "title": "Prijať",
@@ -48,29 +112,94 @@
       "alias": "Názov zariadenia:"
     },
     "quickSave": {
-      "off": "@:general.off",
-      "favorites": "Obľúbené",
-      "on": "@:general.on"
+      "off": "Vždy sa opýtať",
+      "favorites": "Len obľúbené zariadenia",
+      "on": "Všetky zariadenia"
     },
     "link": "Prijať cez odkaz"
   },
   "sendTab": {
+    "storageFull": "Na pridanie týchto položiek nie je dosť miesta. Uvoľnite miesto v tomto zariadení a skúste to znova.",
+    "readFailed": "Vybrané položky sa nedajú prečítať. Overte, či sú stále dostupné, a vyberte ich znova.",
+    "mediaFailed": "Knižnica fotografií sa nedá otvoriť. Skúste to znova alebo vyberte súbor.",
+    "mobile": {
+      "chooseContent": "Vybrať obsah",
+      "contentHint": "Súbory, priečinky, fotky alebo text",
+      "receiverOff": "Príjem je vypnutý",
+      "stoppingReceiver": "Vypína sa príjem",
+      "receiverInUse": "Príjem môžete zmeniť po dokončení prenosov a zdieľania.",
+      "receiverChanged": "Stav príjmu sa zmenil. Skontrolujte ho a skúste to znova.",
+      "receiverStopFailed": "Vypnutie príjmu sa nepodarilo potvrdiť.",
+      "selected": "Vybrané: {n}",
+      "clear": "Vymazať",
+      "cleared": "Výber bol vymazaný",
+      "undo": "Späť",
+      "newDevice": "Pridať zariadenie",
+      "to": "Príjemcovia",
+      "several": "Odoslať na zariadenia ({n})",
+      "link": "Odkaz",
+      "browse": "Prehľadávať súbory",
+      "browseHint": "V systémovom okne môžete vybrať viac súborov",
+      "folder": "Vybrať priečinok",
+      "folderHint": "Zahrnúť súbory z podpriečinkov",
+      "emptyFolder": "V priečinku nie sú žiadne súbory na odoslanie.",
+      "receive": "Prijať súbory?"
+    },
+    "ready": "Pripravené na príjem",
+    "startingReceiver": "Spúšťa sa príjem",
+    "replaceContent": "Nahradiť výber",
+    "dropToReplace": "Pustením nahradíte aktuálny výber",
+    "noDevices": "V okolí nie sú žiadne zariadenia",
+    "chooseDevice": "Vybrať zariadenie",
+    "connectByIp": "Pripojiť cez IP",
+    "preparingShare": "Pripravujú sa zdieľané položky",
+    "connecting": "Pripája sa k zariadeniu",
+    "scanning": "Hľadajú sa zariadenia v okolí…",
+    "discoveryHint": "Otvorte Kaze na oboch zariadeniach a pripojte ich k rovnakej sieti.",
+    "sendTo": "Odoslať na {device}",
+    "ipSuffix": "Posledný oktet",
+    "dropHere": "Sem presuňte súbory alebo priečinky",
+    "selectFiles": "Vybrať súbory",
+    "receiveHere": "Prijať ďalšiu dávku sem",
+    "currentBatch": "Naposledy prijaté",
+    "nextBatch": "Ďalšia dávka sa uloží do",
+    "restoreFolder": "Použiť predvolený priečinok",
+    "invalidFolder": "Na ďalší prenos vyberte jeden existujúci priečinok.",
+    "shareFailed": "Niektoré zdieľané súbory sa nedajú otvoriť. Vyberte ich znova v Kaze.",
+    "pickerFailed": "Systémový výber súborov sa nedá otvoriť. Skúste súbory zdieľať do Kaze zo správcu súborov.",
+    "unreadableSelection": "Niektoré vybrané súbory sa nedajú prečítať. Vyberte ich znova.",
+    "cameraFailed": "Fotku sa nepodarilo nasnímať. Skúste to znova alebo vyberte fotku z albumu.",
+    "transfers": "Prenosy",
+    "chooseContent": "Vyberte, čo chcete odoslať",
+    "transfer": "Prenos",
+    "attribution": "Kaze vychádza z projektu LocalSend a nezávisle ho spravuje Cedarflake.",
     "title": "Odoslať",
     "selection": {
+      "pending": "Pripravené na odoslanie",
+      "empty": "Zatiaľ nie je nič vybrané",
+      "pasteHint": "Stlačením {shortcut} vložíte súbory, obrázky alebo text",
+      "remove": "Odobrať z výberu",
+      "clear": "Vymazať výber",
       "title": "Výber",
-      "files": "Súbory: {files}",
+      "files": "Počet vybraných súborov: {files}",
       "size": "Veľkosť: {size}"
     },
     "picker": {
+      "camera": "Fotoaparát",
+      "albums": "Albumy",
+      "images": "Obrázky",
+      "audio": "Zvuk",
+      "videos": "Videá",
+      "otherFiles": "Iné súbory",
       "file": "Súbor",
       "folder": "Priečinok",
       "media": "Médiá",
       "text": "Text",
       "app": "Aplikácia",
-      "clipboard": "Vložiť"
+      "clipboard": "Schránka"
     },
     "shareIntentInfo": "Na jednoduchší výber súborov môžete použiť aj funkciu \"Zdieľať\" vášho mobilného zariadenia.",
-    "nearbyDevices": "Zariadenia v blízkosti",
+    "nearbyDevices": "Zariadenia v okolí",
     "thisDevice": "Toto zariadenie",
     "scan": "Vyhľadať zariadenia",
     "manualSending": "Manuálne odoslanie",
@@ -81,7 +210,7 @@
       "link": "Zdieľať cez odkaz"
     },
     "sendModeHelp": "Vysvetlenie",
-    "help": "Uistite sa, že je požadované zariadenie v rovnakej Wi-Fi sieti.",
+    "help": "Skontrolujte, či sú obe zariadenia v rovnakej sieti.",
     "placeItems": "Umiestnite položky na zdieľanie."
   },
   "settingsTab": {
@@ -98,47 +227,57 @@
       "colorOptions": {
         "system": "Systémová",
         "oled": "OLED",
-        "custom": "Vlastné"
+        "custom": "Vlastná"
       },
       "language": "Jazyk",
       "languageOptions": {
-        "system": "Systémový"
+        "system": "Systémový",
+        "search": "Hľadať jazyk",
+        "noResults": "Nenašiel sa žiadny jazyk"
       },
       "saveWindowPlacement": "Uložiť polohu okna po ukončení",
-      "saveWindowPlacementWindows": "Uložiť polohu okna po ukončení",
+      "saveWindowPlacementWindows": "Zapamätať si veľkosť a polohu okna",
       "alwaysOnTop": "Vždy navrchu",
       "alwaysOnTopUnavailable": "Nepodporované vo Waylande",
-      "minimizeToTray": "Minimalizovať na systémový panel/panel ponuky pri zatvorení",
-      "launchAtStartup": "Autoštart po prihlásení",
-      "launchMinimized": "Autoštart: Spustiť skryté",
-      "showInContextMenu": "Zobraziť LocalSend v kontextovej ponuke",
+      "minimizeToTray": "Pri zatvorení skryť do oblasti oznámení alebo lišty ponúk",
+      "launchAtStartup": "Spustiť automaticky po prihlásení",
+      "launchMinimized": "Pri automatickom spustení skryť okno",
+      "showInContextMenu": "Zobraziť Kaze v ponukách Prieskumníka",
+      "contextMenuHint": "Kliknite pravým tlačidlom na súbory a vyberte Odoslať kam → Kaze. Miesto na príjem vyberiete kliknutím pravým tlačidlom na prázdne miesto v priečinku.",
       "softwareRendering": "Softvérové vykresľovanie",
       "softwareRenderingDescription": "Použite, ak okno zostáva prázdne, má grafické chyby alebo sa pri spustení zavrie. Prejaví sa po reštarte.",
       "animations": "Animácie"
     },
     "receive": {
-      "title": "Prijať",
+      "title": "Príjem",
       "quickSave": "@:general.quickSave",
       "quickSaveFromFavorites": "@:general.quickSaveFromFavorites",
       "requirePin": "@:webSharePage.requirePin",
-      "autoFinish": "Automatické dokončenie",
+      "autoFinish": "Automaticky dokončiť prenos",
       "destination": "Uložiť do priečinka",
-      "downloads": "(Stiahnuté)",
-      "saveToGallery": "Uložiť médiá do galérie",
-      "saveToHistory": "Uložiť do histórie",
+      "downloads": "Stiahnuté súbory",
+      "saveToGallery": "Ukladať médiá do galérie",
+      "saveToHistory": "Ukladať do histórie",
       "verifyChecksums": "Overovať kontrolné súčty pri prijímaní súborov"
     },
     "send": {
-      "title": "Odoslať",
-      "shareViaLinkAutoAccept": "Automaticky prijímať žiadosti v režime \"Zdieľať cez odkaz\"",
+      "title": "Odosielanie",
+      "shareViaLinkAutoAccept": "Pri zdieľaní cez odkaz automaticky prijímať žiadosti",
       "createChecksums": "Vytvárať kontrolné súčty pri odosielaní súborov"
     },
     "network": {
       "title": "Sieť",
-      "needRestart": "Ak chcete použiť nastavenia, reštartujte server!",
-      "server": "Server",
+      "needRestart": "Zmeny sa prejavia po reštartovaní príjmu",
+      "server": "Príjem súborov",
       "alias": "Názov zariadenia",
       "deviceType": "Typ zariadenia",
+      "deviceTypes": {
+        "mobile": "Mobilné zariadenie",
+        "desktop": "Počítač",
+        "web": "Prehliadač",
+        "headless": "Príkazový riadok",
+        "server": "Server"
+      },
       "deviceModel": "Model zariadenia",
       "port": "Port",
       "network": "Sieť",
@@ -146,13 +285,14 @@
         "all": "Všetky",
         "filtered": "Filtrované"
       },
-      "discoveryTimeout": "Časový limit hľadania",
-      "useSystemName": "Použiť systémové meno",
-      "generateRandomAlias": "Generovať náhodnú prezývku",
-      "portWarning": "Iné zariadenia vás nemusia rozpoznať, pretože používate vlastný port. (predvolené: {defaultPort})",
+      "discoveryTimeout": "Časový limit vyhľadávania (ms)",
+      "invalidTimeout": "Zadajte kladný celý počet milisekúnd.",
+      "useSystemName": "Použiť systémový názov",
+      "generateRandomAlias": "Vygenerovať názov zariadenia",
+      "portWarning": "Ak používate vlastný port, ostatné zariadenia vás nemusia nájsť. Predvolený port: {defaultPort}.",
       "encryption": "Šifrovanie",
-      "multicastGroup": "Multicast adresa",
-      "multicastGroupWarning": "Iné zariadenia vás nemusia rozpoznať, pretože používate vlastnú multicast adresu. (predvolené: {defaultMulticast})"
+      "multicastGroup": "Adresa skupinového vysielania",
+      "multicastGroupWarning": "Ak používate vlastnú adresu skupinového vysielania, ostatné zariadenia vás nemusia nájsť. Predvolená adresa: {defaultMulticast}."
     },
     "other": {
       "title": "Iné",
@@ -165,35 +305,61 @@
   },
   "troubleshootPage": {
     "title": "Riešenie problémov",
-    "subTitle": "Aplikácia nefunguje podľa očakávania? Tu nájdete niektoré bežné riešenia problémov.",
+    "subTitle": "Porovnajte tieto nastavenia na oboch zariadeniach.",
     "solution": "Riešenie:",
-    "fixButton": "Opraviť automaticky",
+    "fixButton": "Povoliť prichádzajúce pripojenia",
     "firewall": {
-      "symptom": "Toto zariadenie môže odosielať súbory do iných zariadení, ale iné zariadenia nemôžu odosielať súbory do tohto zariadenia.",
-      "solution": "S najväčšou pravdepodobnosťou ide o problém brány firewall. Môžete to vyriešiť povolením prichádzajúcich spojení (UDP a TCP) na porte {port}.",
-      "openFirewall": "Otvoriť firewall"
+      "failed": "Akciu sa nepodarilo dokončiť. Skontrolujte oprávnenia alebo ručne overte nastavenia brány firewall.",
+      "confirm": "Tieto pravidlá povolia prichádzajúce pripojenia TCP a UDP na porte {port} vo všetkých sieťových profiloch. Windows požiada o oprávnenia správcu.",
+      "preview": "Zobraziť príkazy brány firewall",
+      "symptom": "Odosielanie funguje, príjem nie",
+      "solution": "Overte, či brána firewall povoľuje aplikácii Kaze prichádzajúce pripojenia TCP a UDP na porte {port}.",
+      "openFirewall": "Otvoriť nastavenia brány firewall"
     },
     "noDiscovery": {
-      "symptom": "Toto zariadenie nemôže nájsť iné zariadenia.",
-      "solution": "Uistite sa, že sú všetky zariadenia v rovnakej Wi-Fi sieti a zdieľajú rovnakú konfiguráciu (port, multicast adresa, šifrovanie). Môžete sa pokúsiť zadať IP adresu cieľového zariadenia ručne. Ak to funguje, zvážte pridanie tohto zariadenia do obľúbených položiek, aby mohlo byť v budúcnosti automaticky nájdené."
+      "symptom": "Zariadenie sa nedá nájsť",
+      "solution": "Pripojte obe zariadenia k rovnakej lokálnej sieti. Porovnajte port, adresu skupinového vysielania a nastavenia šifrovania. V zozname zariadení sa môžete pripojiť aj cez IP adresu."
     },
     "noConnection": {
-      "symptom": "Obe zariadenia sa nedokážu navzájom nájsť ani nemôžu zdieľať súbory.",
-      "solution": "Existuje problém na oboch stranách? Ak áno, musíte sa uistiť, že sú obe zariadenia v rovnakej Wi-Fi sieti a majú rovnakú konfiguráciu (port, multicastovú adresu, šifrovanie). Sieť Wi-Fi nemusí umožňovať komunikáciu medzi účastníkmi (izolácia prístupového bodu). V takom prípade musí byť táto možnosť povolená na smerovači."
+      "symptom": "Ani jedno zariadenie sa nemôže pripojiť",
+      "solution": "Skontrolujte, či je na oboch zariadeniach zapnutý príjem. Niektoré hosťovské siete zariadenia navzájom izolujú. Skúste sieť, ktorá umožňuje komunikáciu medzi zariadeniami."
     }
   },
   "networkInterfacesPage": {
     "title": "Sieťové rozhrania",
-    "info": "V predvolenom nastavení LocalSend používa všetky dostupné sieťové rozhrania. Nežiaduce siete tu môžete vylúčiť. Na uplatnenie zmien je potrebné reštartovať server.",
+    "info": "Kaze predvolene používa všetky dostupné siete. Vyberte siete, ktoré chcete vylúčiť, a reštartujte príjem.",
     "preview": "Náhľad",
     "whitelist": "Zoznam povolených",
     "blacklist": "Zoznam zakázaných"
   },
   "receiveHistoryPage": {
+    "partial": "Čiastočne dokončené",
+    "timedOut": "Vypršal časový limit",
+    "declined": "Odmietnuté",
+    "withdrawn": "Odvolané",
+    "canceled": "Zrušené",
+    "failed": "Zlyhalo",
+    "clipboardFile": "Súbor zo schránky",
+    "clipboardExpired": "Platnosť súboru zo schránky vypršala",
+    "earlier": "Staršie záznamy",
+    "itemCount(plural, param=n)": {
+      "one": "{n} položka",
+      "few": "{n} položky",
+      "many": "{n} položky",
+      "other": "{n} položiek"
+    },
+    "batchCount(plural, param=n)": {
+      "one": "{n} prenos",
+      "few": "{n} prenosy",
+      "many": "{n} prenosu",
+      "other": "{n} prenosov"
+    },
     "title": "História",
     "openFolder": "Otvoriť priečinok",
-    "deleteHistory": "Odstrániť históriu",
-    "empty": "História je prázdna.",
+    "deleteHistory": "Vymazať históriu",
+    "empty": "Zatiaľ žiadne prenosy",
+    "hint": "Tu sa zobrazia odoslané a prijaté súbory a správy.",
+    "disabledHint": "Ak chcete zaznamenávať nové prenosy, v nastaveniach zapnite možnosť „Ukladať do histórie“.",
     "entryActions": {
       "open": "Otvoriť súbor",
       "showInFolder": "Zobraziť v priečinku",
@@ -204,38 +370,55 @@
   "apkPickerPage": {
     "title": "Aplikácie (APK)",
     "excludeSystemApps": "Vylúčiť systémové aplikácie",
-    "excludeAppsWithoutLaunchIntent": "Vylúčiť nespustiteľné aplikácie",
-    "apps": "{n} Aplikácie"
-  },
-  "selectedFilesPage": {
-    "deleteAll": "Vymazať všetky"
+    "excludeAppsWithoutLaunchIntent": "Vylúčiť aplikácie, ktoré sa nedajú spustiť",
+    "filters": "Filtrovať aplikácie",
+    "noResults": "Žiadne zodpovedajúce aplikácie",
+    "loadFailed": "Aplikácie sa nepodarilo načítať",
+    "apps": "Aplikácie: {n}"
   },
   "deviceDetailsPage": {
+    "clipboardSync": "Synchronizovať schránku",
+    "clipboardSyncHint": "Ak synchronizáciu povolíte na oboch zariadeniach, odoslaním cez možnosť „Schránka“ nahradíte obsah schránky na druhom zariadení. Kaze uchováva súbory 24 hodín.",
+    "clipboardNotSaved": "Nastavenie sa nepodarilo uložiť. Synchronizácia je vypnutá.",
+    "clipboardRevokePending": "Synchronizácia je dočasne vypnutá. Pred reštartovaním Kaze skúste nastavenie uložiť znova.",
+    "clipboardUnavailable": "Vyžaduje sa overené šifrované pripojenie.",
     "title": "Podrobnosti o zariadení",
+    "nickname": "Prezývka",
+    "nameWithNickname": "{nickname} ({name})",
+    "nicknameHint": "Viditeľná len na tomto zariadení. Ak chcete pôvodný názov, nechajte pole prázdne.",
     "favorite": "Obľúbené",
-    "verify": "Overiť",
+    "verify": "Overiť identitu zariadenia",
+    "verifyHint": "Overte, či sa ikony alebo odtlačky na oboch zariadeniach zhodujú.",
     "info": {
       "name": "Názov",
       "version": "Verzia",
       "protocol": "Protokol v{version}"
     },
     "channels": {
-      "title": "Kanály",
+      "title": "Podrobnosti pripojenia",
+      "copy": "Kopírovať adresu a port",
+      "encrypted": "Šifrované pripojenie",
+      "unencrypted": "Nešifrované pripojenie",
+      "mixed": "Niektoré adresy nepoužívajú šifrovanie",
+      "unavailable": "Nie je dostupná žiadna lokálna adresa",
       "you": "Vy",
-      "outgoing": "Odchádzajúce",
-      "incoming": "Prichádzajúce",
+      "outgoing": "Z tohto zariadenia",
+      "incoming": "Z druhého zariadenia",
+      "unreachable": "Nedá sa pripojiť k žiadnej adrese",
       "works": "Funguje",
       "notTested": "Netestované",
       "failed": "Zlyhalo",
       "notSeen": "Nezaznamenané"
     },
     "logs": {
-      "title": "Záznamy",
-      "empty": "Nie sú k dispozícii žiadne záznamy.",
+      "title": "História pripojení",
+      "empty": "Zatiaľ nebolo zaznamenané žiadne pripojenie.",
+      "refresh": "Obnoviť históriu",
+      "copy": "Kopírovať históriu pripojení",
       "outbound": "Pripojené cez {protocol} ({host})",
       "outboundFailed": "Nepodarilo sa pripojiť cez {protocol} ({host}): {error}",
-      "inbound": "Pripojilo sa k nám cez {protocol} ({host})",
-      "multicastInbound": "Prijaté oznámenie ({host})"
+      "inbound": "Druhé zariadenie sa pripojilo cez {protocol} ({host})",
+      "multicastInbound": "Prijaté oznámenie skupinového vysielania ({host})"
     }
   },
   "verifyPage": {
@@ -245,8 +428,11 @@
     "question": "Vyzerá to na druhom zariadení rovnako?"
   },
   "receivePage": {
+    "confirmationFailed": "Prijatie sa nepodarilo potvrdiť. Reštartujte príjem súborov a požiadajte odosielateľa, aby to skúsil znova.",
     "subTitle": {
-      "one": "vám chce poslať súbor",
+      "one": "vám chce poslať {n} súbor",
+      "few": "vám chce poslať {n} súbory",
+      "many": "vám chce poslať {n} súboru",
       "other": "vám chce poslať {n} súborov"
     },
     "subTitleMessage": "vám poslal správu:",
@@ -254,20 +440,31 @@
     "canceled": "Odosielateľ zrušil žiadosť."
   },
   "receiveOptionsPage": {
-    "title": "Možnosti",
+    "skipped": "Neprijme sa",
+    "selected": "Vybrané: {selected} z {total}",
+    "title": "Možnosti príjmu",
     "destination": "@:settingsTab.receive.destination",
-    "appDirectory": "(Priečinok LocalSend)",
+    "appDirectory": "Priečinok aplikácie",
     "saveToGallery": "@:settingsTab.receive.saveToGallery",
-    "saveToGalleryOff": "Automaticky vypnuté, pretože existujú priečinky."
+    "saveToGalleryOff": "Automaticky vypnuté, pretože prenos obsahuje priečinky."
   },
   "sendPage": {
     "calculatingChecksum": "Výpočet kontrolného súčtu ({curr} / {n})",
-    "waiting": "Čaká sa na odpoveď…",
+    "waiting": "Čaká sa na príjemcu",
     "rejected": "Príjemca zamietol žiadosť.",
-    "tooManyAttempts": "@:web.tooManyAttempts",
-    "busy": "Príjemca je zaneprázdnený inou žiadosťou."
+    "tooManyAttempts": "Príliš veľa pokusov o zadanie PIN kódu",
+    "busy": "Príjemca práve spracúva inú žiadosť."
   },
   "progressPage": {
+    "received": "Súbory prijaté",
+    "sent": "Súbory odoslané",
+    "fileCount(plural, param=n)": {
+      "one": "{n} súbor",
+      "few": "{n} súbory",
+      "many": "{n} súboru",
+      "other": "{n} súborov"
+    },
+    "retry": "Skúsiť znova",
     "titleSending": "Odosielanie súborov",
     "titleReceiving": "Prijímanie súborov",
     "savedToGallery": "Uložené vo Fotkách",
@@ -284,10 +481,10 @@
     },
     "remainingTime": {
       "minutesUnit(plural, param=m)": {
-        "other": "{m}min"
+        "other": "{m} min"
       },
       "hoursUnit(plural, param=h)": {
-        "other": "{h}h"
+        "other": "{h} h"
       },
       "minutes": "{m}:{ss}",
       "hours": "@:.hoursUnit @:.minutesUnit"
@@ -295,35 +492,40 @@
   },
   "webSharePage": {
     "title": "Zdieľať cez odkaz",
-    "loading": "Spúšťa sa server…",
-    "stopping": "Zastavuje sa server…",
-    "error": "Pri spúšťaní servera sa vyskytla chyba.",
+    "loading": "Pripravuje sa odkaz na stiahnutie",
+    "stopping": "Ukončuje sa zdieľanie cez odkaz",
+    "error": "Odkaz na stiahnutie sa nepodarilo pripraviť",
     "openLink": {
-      "one": "Otvorte tento odkaz vo svojom prehliadači:",
-      "other": "Otvorte jeden z týchto odkazov vo svojom prehliadači:"
+      "one": "Otvorte tento odkaz v prehliadači",
+      "few": "V prehliadači otvorte jeden z týchto odkazov",
+      "many": "V prehliadači otvorte jeden z týchto odkazov",
+      "other": "V prehliadači otvorte jeden z týchto odkazov"
     },
     "requests": "Žiadosti",
     "noRequests": "Zatiaľ žiadne žiadosti.",
     "encryption": "@:settingsTab.network.encryption",
     "autoAccept": "Automaticky prijímať žiadosti",
-    "requirePin": "Vyžadovať PIN",
-    "pinHint": "PIN je \"{pin}\"",
-    "encryptionHint": "LocalSend používa certifikát s vlastným podpisom. Musíte ho prijať vo svojom prehliadači.",
+    "requirePin": "Vyžadovať PIN kód",
+    "pinHint": "PIN kód: {pin}",
+    "encryptionHint": "Kaze používa certifikát s vlastným podpisom. Prehliadač vás môže požiadať o jeho potvrdenie.",
     "pendingRequests": "Nespracované žiadosti: {n}"
   },
   "webReceivePage": {
     "title": "Prijať cez odkaz"
   },
   "aboutPage": {
-    "title": "O aplikácii LocalSend",
+    "title": "O aplikácii Kaze",
     "description": [
-      "LocalSend je bezplatná aplikácia s otvoreným zdrojovým kódom, ktorá vám umožňuje bezpečne zdieľať súbory a správy so zariadeniami v okolí cez vašu lokálnu sieť bez potreby pripojenia k internetu.",
-      "Táto aplikácia je dostupná pre Android, iOS, macOS, Windows a Linux. Všetky možnosti stiahnutia nájdete na oficiálnej domovskej stránke."
+      "Kaze prenáša súbory, priečinky a text medzi zariadeniami v rovnakej lokálnej sieti. Nepotrebujete účet ani pripojenie na internet."
     ],
     "author": "Autor",
     "contributors": "Prispievatelia",
-    "packagers": "Zostavovatelia balíkov",
-    "translators": "Prekladatelia"
+    "packagers": "Správcovia balíkov",
+    "translators": "Prekladatelia",
+    "licenses": "Licencie otvoreného softvéru",
+    "diagnostics": "Diagnostika",
+    "project": "Kaze na GitHube",
+    "credits": "Poďakovanie projektu LocalSend"
   },
   "donationPage": {
     "title": "Darovať",
@@ -332,8 +534,97 @@
     "thanks": "Ďakujeme veľmi pekne!",
     "restore": "Obnoviť nákup"
   },
+  "diagnostics": {
+    "debugMode": "Režim ladenia",
+    "portableMode": "Prenosný režim",
+    "executable": "Cesta k spustiteľnému súboru",
+    "workingDirectory": "Pracovný priečinok",
+    "settingsPath": "Súbor nastavení",
+    "arguments": "Parametre spustenia",
+    "discovery": "Vyhľadávanie zariadení",
+    "httpLogs": "Denníky HTTP",
+    "copyLogs": "Kopírovať všetky denníky",
+    "clearLogs": "Vymazať denníky",
+    "clearSettings": "Vymazať nastavenia",
+    "clearWarning": "Odstránia sa nastavenia, obľúbené zariadenia, história a identita zariadenia. Potom reštartujte Kaze.",
+    "resetIdentity": "Obnoviť identitu zariadenia",
+    "resetWarning": "Kaze vytvorí pre toto zariadenie novú identitu. Ostatné zariadenia ju budú musieť znova overiť.",
+    "fingerprint": "Odtlačok certifikátu (SHA-256)",
+    "certificate": "Certifikát",
+    "publicKey": "Verejný kľúč"
+  },
   "changelogPage": {
-    "title": "Zoznam zmien"
+    "loadFailed": "Zoznam zmien sa nepodarilo načítať.",
+    "translation": "Preklady",
+    "mobile": "Mobilné zariadenia",
+    "desktop": "Počítače",
+    "breaking": "Nekompatibilná zmena",
+    "other": "Ďalšie zmeny",
+    "fixes": "Opravy chýb",
+    "performance": "Výkon",
+    "security": "Zabezpečenie",
+    "features": "Nové funkcie",
+    "title": "Zoznam zmien",
+    "preview": "Ukážková verzia Kaze",
+    "notes(map)": {
+      "preview": [
+        "V Prieskumníkovi vyberte priečinok na prijatie ďalšej dávky súborov.",
+        "Zdieľajte obsah z aplikácie pre Android alebo vyberte súbory v Kaze a odošlite ich do viacerých zariadení.",
+        "Ak to zdroj aj cieľ podporujú, Kaze zachová pôvodný čas poslednej úpravy súboru."
+      ],
+      "0.1.0-alpha.8": [
+        "Ťuknutím na ikonu zariadenia v hornej časti obrazovky telefónu zobrazíte údaje o sieti a môžete zapnúť alebo vypnúť príjem.",
+        "Na oboch zariadeniach otvorte podrobnosti o tom druhom a zapnite „Synchronizovať schránku“. Cez možnosť „Schránka“ odošlite text alebo podporované súbory a na druhom zariadení ich prilepte. Samotným skopírovaním sa nič neodošle.",
+        "Vo Windowse môžete v ponuke príjmu skontrolovať alebo zrušiť výber priečinka pre ďalšiu dávku. Predvolený priečinok sa nezmení.",
+        "V histórii otvorte prenos a pozrite sa, ktoré súbory prišli. Platí to aj pre zrušené alebo len čiastočne dokončené prenosy.",
+        "Ak prenos zlyhá, Kaze vysvetlí, čo sa stalo a ako ďalej postupovať.",
+        "Stiahnite si samostatný nástroj Kaze CLI pre Windows, macOS alebo Linux a posielajte súbory, priečinky a text z terminálu."
+      ],
+      "0.1.0-alpha.7": [
+        "Na tablete s jedným stĺpcom vyberáte súbory a médiá nad zoznamom zariadení. Dostupné zariadenia v okolí sa zobrazujú pod ovládacími prvkami.",
+        "V zobrazení s dvoma stĺpcami vyberiete zariadenie ťuknutím na riadok. Hviezdičkou spravujete obľúbené a tlačidlom informácií zobrazíte podrobnosti.",
+        "Na tablete s dvoma stĺpcami ťuknite na „Odoslať“ bez vybraného zariadenia. V ponuke príjemcov vyberte jedno alebo viac zariadení. Ak ju zavriete, výber súborov sa zachová.",
+        "Po otočení tabletu sa zachová výber súborov aj príjemcov, aj keď máte otvorené obľúbené položky."
+      ],
+      "0.1.0-alpha.6": [
+        "Kliknutím na „Odoslať“ v počítači vyberiete jedno alebo viac zariadení. Ak už sú vybrané, prenos sa začne ihneď. Kaze si výber zapamätá pre ďalšiu dávku.",
+        "V počítači vyberiete zariadenie kliknutím na jeho riadok. Hviezdičkou a tlačidlom informácií môžete spravovať obľúbené alebo zobraziť podrobnosti bez zmeny výberu.",
+        "Podrobnosti o zariadení, história a nastavenia používajú rovnaké prechody medzi stránkami a rešpektujú systémové nastavenie obmedzenia pohybu.",
+        "Sledujte priebeh prenosu každého súboru. Po zatvorení výsledkov sa zachová aj doteraz neodoslaný výber.",
+        "V histórii otvorte prenos a prezrite si jeho súbory. Staršie záznamy o prijatí bez čísla dávky sa zobrazujú samostatne.",
+        "V Androide môžete prijaté súbory ukladať do systémového priečinka Stiahnuté súbory. Fotky zdieľané z galérie si zachovajú čas poslednej úpravy, ak je dostupný.",
+        "Zo zdieľaného odkazu môžete stiahnuť vybrané súbory alebo celú dávku v archíve ZIP.",
+        "Ak chcete stiahnuť menšiu aktualizáciu, vyberte balík APK pre svoje zariadenie s Androidom."
+      ],
+      "0.1.0-alpha.5": [
+        "V počítači aj telefóne nájdete novú ikonu s burundukom.",
+        "Vyskúšajte novú gaštanovú paletu vo svetlom aj tmavom režime. Namiesto systémových alebo vlastných farieb vyberte v ponuke Nastavenia → Farba možnosť Kaze.",
+        "V Androide sa burunduk zobrazí aj na tematických ikonách, v rýchlych nastaveniach a v oznámeniach o prenose.",
+        "V macOS sa z ikony v Docku odstráni posledný výsledok, keď zavriete prenos alebo spustíte nový."
+      ],
+      "0.1.0-alpha.4": [
+        "Na telefóne na šírku uvidíte súbory a zariadenia v okolí vedľa seba. Tlačidlo odoslania zostáva poruke aj pri posúvaní zoznamu súborov.",
+        "Po otočení tabletu alebo zmene veľkosti rozdelenej obrazovky sa zachová výber súborov a zariadení. V širokých oknách sa zobrazia dva stĺpce.",
+        "Fotky zdieľané z Androidu môžete prehliadať, kým sa na pozadí načítavajú miniatúry.",
+        "Pri zatváraní panela zdieľania už nepreblikne iné zariadenie ani prázdna obrazovka Kaze.",
+        "Pri kontrole prijímaných súborov sa aj dlhé názvy zobrazia v jednom riadku."
+      ],
+      "0.1.0-alpha.3": [
+        "Na obrazovke prenosu môžete sledovať priebeh a z riadka zariadenia otvoriť cieľový priečinok.",
+        "Prichádzajúce súbory, správy a odkazy môžete skontrolovať priamo na obrazovke prenosu. Potom sa vrátite k predchádzajúcemu výberu.",
+        "Pri zdieľaní z inej aplikácie v Androide zostane pôvodná aplikácia viditeľná za panelom Kaze.",
+        "V Prieskumníkovi nájdete Kaze v ponuke „Odoslať kam“."
+      ],
+      "0.1.0-alpha.2": [
+        "Aj po zmene veľkosti, maximalizovaní alebo obnovení okna v počítači uvidíte zariadenia v okolí a vybrané súbory vedľa seba.",
+        "V nastaveniach zapnite „Zapamätať si veľkosť a polohu okna“. Kaze sa nabudúce otvorí s poslednou veľkosťou bežného okna."
+      ],
+      "0.1.0-alpha.1": [
+        "Posielajte súbory z počítača alebo vyberte priečinok pre ďalšiu dávku prijatých súborov.",
+        "Zdieľajte obsah z aplikácie v telefóne, skontrolujte výber a zvoľte jedno alebo viac zariadení.",
+        "Pôvodný čas poslednej úpravy sa zachová, ak to zdroj aj cieľ podporujú."
+      ]
+    }
   },
   "whatsNewPage": {
     "title": "Novinky vo verzii {version}",
@@ -431,21 +722,21 @@
     },
     "addressInput": {
       "title": "Zadajte adresu",
-      "hashtag": "Hashtag",
+      "hashtag": "Kód #",
       "ip": "IP adresa",
       "recentlyUsed": "Nedávno použité: "
     },
     "cancelSession": {
-      "title": "Zrušiť prenos súborov",
-      "content": "Naozaj chcete zrušiť prenos súborov?"
+      "title": "Zastaviť prenos?",
+      "content": "Súbory, ktoré sa nestihli preniesť celé, bude potrebné odoslať znova."
     },
     "cannotOpenFile": {
       "title": "Nie je možné otvoriť súbor",
-      "content": "Nepodarilo sa otvoriť súbor \"{file}\". Bol tento súbor presunutý, premenovaný alebo odstránený?"
+      "content": "Skontrolujte, či súbor „{file}“ nebol presunutý, premenovaný alebo odstránený."
     },
     "encryptionDisabledNotice": {
       "title": "Šifrovanie je vypnuté",
-      "content": "Komunikácia teraz prebieha cez nešifrovaný protokol HTTP. Ak chcete použiť protokol HTTPS, opäť povoľte šifrovanie."
+      "content": "Ak je šifrovanie vypnuté, prenosy používajú nešifrované pripojenie HTTP."
     },
     "errorDialog": {
       "title": "@:general.error"
@@ -457,11 +748,12 @@
     },
     "favoriteDeleteDialog": {
       "title": "Odstrániť z obľúbených",
-      "content": "Naozaj chcete odstrániť \"{name}\" z obľúbených?"
+      "content": "Odstrániť zariadenie „{name}“ z obľúbených?"
     },
     "favoriteEditDialog": {
+      "alreadySaved": "Zariadenie už je medzi obľúbenými. Uložením aktualizujete jeho údaje.",
       "titleAdd": "Pridať k obľúbeným",
-      "titleEdit": "Nastavenia",
+      "titleEdit": "Upraviť obľúbené zariadenie",
       "name": "Názov zariadenia",
       "auto": "(automaticky)",
       "ip": "IP adresa",
@@ -477,7 +769,7 @@
       "time": "Čas:"
     },
     "fileNameInput": {
-      "title": "Zadajte názov súboru",
+      "title": "Premenovať súbor",
       "original": "Originál: {original}"
     },
     "historyClearDialog": {
@@ -485,21 +777,22 @@
       "content": "Naozaj chcete vymazať celú históriu?"
     },
     "localNetworkUnauthorized": {
-      "title": "@:dialogs.noPermission.title",
-      "description": "LocalSend nemôže nájsť iné zariadenia bez povolenia na prehľadanie lokálnej siete. Povoľte prosím toto povolenie v nastaveniach.",
-      "gotoSettings": "Nastavenia"
+      "openFailed": "Nastavenia sa nedajú otvoriť. Skontrolujte povolenia aplikácie Kaze ručne.",
+      "title": "Povoliť prístup k lokálnej sieti",
+      "description": "Aby Kaze mohol vyhľadávať zariadenia v okolí a prenášať súbory, povoľte mu v systémových nastaveniach prístup k lokálnej sieti.",
+      "gotoSettings": "Otvoriť nastavenia"
     },
     "messageInput": {
       "title": "Napíšte správu",
-      "multiline": "Viacriadková"
+      "multiline": "Viac riadkov"
     },
     "noFiles": {
       "title": "Nie sú vybraté žiadne súbory",
-      "content": "Vyberte prosím aspoň jeden súbor."
+      "content": "Vyberte aspoň jeden súbor."
     },
     "noPermission": {
       "title": "Žiadne povolenie",
-      "content": "Neudelili ste potrebné povolenia. Udeľte ich prosím v nastaveniach."
+      "content": "Prístup bol zamietnutý. Skontrolujte povolenia aplikácie Kaze v nastaveniach."
     },
     "notAvailableOnPlatform": {
       "title": "Nie je k dispozícii",
@@ -509,34 +802,39 @@
       "title": "QR kód"
     },
     "quickActions": {
-      "title": "Rýchle akcie",
-      "counter": "Počítadlo",
-      "prefix": "Predpona",
-      "padZero": "Vyplniť s nulami",
-      "sortBeforeCount": "Vopred zoradiť podľa abecedy (A-Z)",
+      "title": "Hromadné premenovanie",
+      "counter": "Číslovanie",
+      "prefix": "Predpona názvu",
+      "padZero": "Doplniť nuly na začiatok",
+      "sortBeforeCount": "Najprv zoradiť podľa názvu",
       "random": "Náhodne"
     },
     "quickSaveNotice": {
       "title": "@:general.quickSave",
-      "content": "Žiadosti o súbor sú automaticky akceptované. Uvedomte si, že každý v miestnej sieti vám môže posielať súbory."
+      "content": "Ktokoľvek v tejto sieti vám môže posielať súbory bez vášho potvrdenia."
     },
     "quickSaveFromFavoritesNotice": {
       "title": "@:general.quickSaveFromFavorites",
       "content": [
-        "Žiadosti o súbory sa teraz automaticky prijímajú zo zariadení vo vašom zozname obľúbených."
+        "Kaze automaticky prijme súbory z obľúbených zariadení."
       ]
     },
     "pin": {
-      "title": "Zadajte PIN"
+      "webHint": "Na otvorenie odkazu na stiahnutie bude potrebný tento PIN kód.",
+      "receiveHint": "Na odoslanie súborov do tohto zariadenia je potrebné zadať tento PIN kód.",
+      "field": "PIN kód",
+      "retry": "Nesprávny PIN kód. Skúste to znova.",
+      "setTitle": "Nastaviť PIN kód",
+      "title": "Zadajte PIN kód"
     },
     "sendModeHelp": {
       "title": "Režimy odosielania",
-      "single": "Odošle súbory jednému príjemcovi. Výber sa vymaže po dokončení prenosu súborov.",
-      "multiple": "Posiela súbory viacerým príjemcom. Výber sa vymaže po dokončení prenosu súborov.",
-      "link": "Príjemcovia, ktorí nemajú nainštalovaný LocalSend, si môžu stiahnuť vybrané súbory otvorením odkazu vo svojom prehliadači."
+      "single": "Odošle súbory do jedného zariadenia a po dokončení prenosu vymaže výber.",
+      "multiple": "Ponechá výber, aby ste ho mohli odoslať aj do ďalších zariadení.",
+      "link": "Zdieľajte odkaz, aby si ľudia v rovnakej sieti mohli stiahnuť vybrané súbory v prehliadači."
     },
     "zoom": {
-      "title": "URL"
+      "title": "Zväčšiť odkaz"
     }
   },
   "sanitization": {
@@ -546,12 +844,12 @@
   "tray": {
     "@info": "Pokyny spoločnosti Apple sú veľmi prísne, pokiaľ ide o výraz \"blízke\".",
     "open": "@:general.open",
-    "close": "Ukončiť LocalSend",
+    "close": "Ukončiť Kaze",
     "closeWindows": "Ukončiť"
   },
   "web": {
     "waiting": "@:sendPage.waiting",
-    "enterPin": "Zadajte PIN",
+    "enterPin": "Zadajte PIN kód",
     "invalidPin": "Neplatný PIN kód",
     "tooManyAttempts": "Príliš veľa pokusov",
     "rejected": "Odmietnuté",
@@ -566,14 +864,14 @@
     "edit": "Upraviť",
     "gifIndicator": "GIF",
     "loadFailed": "Načítanie zlyhalo",
-    "original": "Pôvod",
+    "original": "Originál",
     "preview": "Ukážka",
     "select": "Vybrať",
     "emptyList": "Prázdny zoznam",
     "unSupportedAssetType": "Nepodporovaný typ súboru.",
     "unableToAccessAll": "Nie je možné získať prístup ku všetkým súborom v zariadení",
-    "viewingLimitedAssetsTip": "Zobraziť iba súbory a albumy, ktoré má aplikácia prístupné.",
-    "changeAccessibleLimitedAssets": "Kliknutím aktualizujete prístupné súbory",
+    "viewingLimitedAssetsTip": "Zobrazia sa len súbory a albumy, ku ktorým má aplikácia prístup.",
+    "changeAccessibleLimitedAssets": "Ťuknutím zmeníte výber prístupných súborov",
     "accessAllTip": "Aplikácia má prístup iba k niektorým súborom v zariadení. Prejdite do systémových nastavení a povoľte aplikácii prístup ku všetkým médiám v zariadení.",
     "goToSystemSettings": "Prejdite do nastavení systému",
     "accessLimitedAssets": "Pokračovať s obmedzeným prístupom",
@@ -584,7 +882,7 @@
     "sTypeOtherLabel": "Iné médiá",
     "sActionPlayHint": "prehrať",
     "sActionPreviewHint": "náhľad",
-    "sActionSelectHint": "vyberať",
+    "sActionSelectHint": "vybrať",
     "sActionSwitchPathLabel": "zmeniť cestu",
     "sActionUseCameraHint": "použiť fotoaparát",
     "sNameDurationLabel": "trvanie",

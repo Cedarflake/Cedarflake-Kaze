@@ -7,6 +7,7 @@
 import 'package:flutter/widgets.dart';
 import 'package:intl/intl.dart';
 import 'package:slang/generated.dart';
+
 import 'strings.g.dart';
 
 // Path: <root>
@@ -40,7 +41,11 @@ class TranslationsKy extends Translations with BaseTranslations<AppLocale, Trans
 
   // Translations
   @override
-  String get appName => 'LocalSend';
+  String get appName => 'Kaze';
+  @override
+  late final _Translations$safety$ky safety = _Translations$safety$ky._(_root);
+  @override
+  late final _Translations$failures$ky failures = _Translations$failures$ky._(_root);
   @override
   late final _Translations$general$ky general = _Translations$general$ky._(_root);
   @override
@@ -57,8 +62,6 @@ class TranslationsKy extends Translations with BaseTranslations<AppLocale, Trans
   late final _Translations$receiveHistoryPage$ky receiveHistoryPage = _Translations$receiveHistoryPage$ky._(_root);
   @override
   late final _Translations$apkPickerPage$ky apkPickerPage = _Translations$apkPickerPage$ky._(_root);
-  @override
-  late final _Translations$selectedFilesPage$ky selectedFilesPage = _Translations$selectedFilesPage$ky._(_root);
   @override
   late final _Translations$deviceDetailsPage$ky deviceDetailsPage = _Translations$deviceDetailsPage$ky._(_root);
   @override
@@ -80,6 +83,8 @@ class TranslationsKy extends Translations with BaseTranslations<AppLocale, Trans
   @override
   late final _Translations$donationPage$ky donationPage = _Translations$donationPage$ky._(_root);
   @override
+  late final _Translations$diagnostics$ky diagnostics = _Translations$diagnostics$ky._(_root);
+  @override
   late final _Translations$changelogPage$ky changelogPage = _Translations$changelogPage$ky._(_root);
   @override
   late final _Translations$whatsNewPage$ky whatsNewPage = _Translations$whatsNewPage$ky._(_root);
@@ -95,6 +100,144 @@ class TranslationsKy extends Translations with BaseTranslations<AppLocale, Trans
   late final _Translations$web$ky web = _Translations$web$ky._(_root);
   @override
   late final _Translations$assetPicker$ky assetPicker = _Translations$assetPicker$ky._(_root);
+}
+
+// Path: safety
+class _Translations$safety$ky extends Translations$safety$en {
+  _Translations$safety$ky._(TranslationsKy root) : this._root = root, super.internal(root);
+
+  final TranslationsKy _root; // ignore: unused_field
+
+  // Translations
+  @override
+  String get unverified => 'Текшериле элек түзмөк';
+  @override
+  String get review => 'Кабыл алардан мурда булагын текшериңиз';
+  @override
+  String get manual => 'Файл башкаргычтан ачыңыз';
+  @override
+  String get manualHint => 'Kaze файлды сактады, бирок аны иштетпейт. Ачардан мурда атын жана булагын текшериңиз.';
+}
+
+// Path: failures
+class _Translations$failures$ky extends Translations$failures$en {
+  _Translations$failures$ky._(TranslationsKy root) : this._root = root, super.internal(root);
+
+  final TranslationsKy _root; // ignore: unused_field
+
+  // Translations
+  @override
+  String get historyChange => 'Таржымал жаңырган жок. Кайра аракет кылыңыз.';
+  @override
+  String get deviceName => 'Түзмөктүн атын алуу мүмкүн болгон жок. Ат жазыңыз же жаңы ат түзүңүз.';
+  @override
+  String get setting => 'Жөндөө сакталган жок. Кайра аракет кылыңыз.';
+  @override
+  String get pinLimit => 'Кайра жөнөтөрдөн мурда алуучудан PIN кодун текшерип, кабыл алууну кайра иштетүүнү сураныңыз.';
+  @override
+  String get clipboardRead => 'Алмашуу буфери окулган жок. Кайра көчүрүп, дагы бир жолу аракет кылыңыз.';
+  @override
+  String get clipboardWrite => 'Алмашуу буфери жаңырган жок';
+  @override
+  String get clipboardWriteHint => 'Мазмун Kaze аркылуу алынды. Аны өткөрүүнүн чоо-жайынан көчүрсөңүз болот.';
+  @override
+  String get clipboardRevoked => 'Бул түзмөк үчүн буферди шайкештештирүү өчүк. Адаттагыдай жөнөтүү үчүн жаңы өткөрүүнү баштаңыз.';
+  @override
+  String get clipboardMissing => 'Көчүрүлгөн файлдардын бири жеткиликсиз. Аны кайра көчүрүңүз.';
+  @override
+  String get unreachable => 'Кабыл алуучу түзмөккө туташуу мүмкүн эмес';
+  @override
+  String get unreachableHint => 'Эки түзмөктү бир тармакка туташтырыңыз. Башка түзмөктөн Kaze колдонмосун ачып, кабыл алууну күйгүзүңүз.';
+  @override
+  String get address => 'Бул түзмөккө туташуу мүмкүн эмес';
+  @override
+  String get addressHint => 'Даректи жана портту текшерип, башка түзмөк кабыл алууга даяр экенин тактаңыз.';
+  @override
+  String get localAddress => 'Бул дарек ушул түзмөккө таандык';
+  @override
+  String get localAddressHint => 'Туташкыңыз келген түзмөктүн дарегин киргизиңиз.';
+  @override
+  String get identity => 'Түзмөк ырасталган жок';
+  @override
+  String get identityHint => 'Түзмөктүн маалыматын экинчи тарап менен салыштырып, түзмөктү кайра тандаңыз.';
+  @override
+  String get timeout => 'Туташуу убактысы бүттү';
+  @override
+  String get timeoutHint => 'Эки түзмөктүн байланышын текшерип, кайра аракет кылыңыз.';
+  @override
+  String get interrupted => 'Өткөрүү үзгүлтүккө учурады';
+  @override
+  String get interruptedHint => 'Кайсы файлдар келгенин текшериңиз. Байланыш калыбына келгенде жөнөтүүчү жетпей калган файлдарды кайра жөнөтө алат.';
+  @override
+  String get busy => 'Мурунку өткөрүү аяктап жатат';
+  @override
+  String get busyHint => 'Бир аздан кийин кайра аракет кылыңыз.';
+  @override
+  String get expired => 'Сурамдын мөөнөтү бүттү';
+  @override
+  String get expiredHint => 'Жөнөтүүчүдөн файлдарды кайра жөнөтүүнү сураныңыз.';
+  @override
+  String get checksum => 'Файл текшерүүдөн өткөн жок';
+  @override
+  String get checksumHint => 'Алынган дайындар баштапкы файлга дал келбейт. Кайра өткөрүңүз.';
+  @override
+  String get storage => 'Сактагычта орун жетишсиз';
+  @override
+  String get storageHint => 'Орун бошотуңуз же башка папканы тандаңыз. Жөнөтүүчүдөн жетпей калган файлдарды кайра жөнөтүүнү сураныңыз.';
+  @override
+  String get save => 'Файл сакталган жок';
+  @override
+  String get saveHint => 'Сактоо папкасын жана жазууга уруксатты текшерип, жөнөтүүчүдөн кайра аракет кылууну сураныңыз.';
+  @override
+  String get unreadable => 'Файлды окуу мүмкүн эмес';
+  @override
+  String get unreadableHint => 'Файл ордунда экенин текшерип, аны кайра тандаңыз.';
+  @override
+  String get send => 'Жөнөтүү аяктаган жок';
+  @override
+  String get sendHint => 'Тандалган файлдарды жана алуучунун түзмөгүн текшерип, кайра аракет кылыңыз.';
+  @override
+  String get receive => 'Кабыл алуу аяктаган жок';
+  @override
+  String get receiveHint => 'Сактоо папкасын жана тармакты текшерип, жөнөтүүчүдөн кайра аракет кылууну сураныңыз.';
+  @override
+  String get notSent => 'Жөнөтүлгөн жок';
+  @override
+  String get notReceived => 'Кабыл алынган жок';
+  @override
+  String get unconfirmed => 'Жеткирилгени ырасталган жок';
+  @override
+  String get unconfirmedHint => 'Кайра жөнөтөрдөн мурда файлдар алуучунун түзмөгүнө жеткенин текшериңиз.';
+  @override
+  String get startup => 'Kaze ишке кирген жок';
+  @override
+  String get startupHint => 'Kaze колдонмосун жаап, кайра ачыңыз.';
+  @override
+  String get receiver => 'Кабыл алуу башталган жок. Тармак менен порттун жөндөөлөрүн текшерип, кайра аракет кылыңыз.';
+  @override
+  String get folder => 'Папка ачылган жок. Папка ордунда экенин текшериңиз.';
+  @override
+  String get gallery => 'Сүрөттөр ачылган жок. Сакталган нерселерди галереядан көрүңүз.';
+  @override
+  String get destination => 'Бул папкага сактоого болбойт. Башка папканы тандаңыз.';
+  @override
+  String get copy => 'Буферге көчүрүлгөн жок. Кайра аракет кылыңыз.';
+  @override
+  String get openLink => 'Шилтеме ачылган жок. Даректи текшериңиз же браузерге көчүрүңүз.';
+  @override
+  String get logs => 'Туташуулардын таржымалы жүктөлгөн жок';
+  @override
+  String get refreshLogs => 'Жаңырган жок. Мурунку жазуулар көрсөтүлүүдө.';
+  @override
+  String get shareLink => 'Тармакты жана кабыл алуу күйүп турганын текшерип, кайра аракет кылыңыз.';
+  @override
+  String get share => 'Бөлүшүү ишке ашкан жок. Файлдарды же түзмөктү кайра тандаңыз.';
+  @override
+  String get favorite => 'Тандалмалар жаңырган жок. Кайра аракет кылыңыз.';
+  @override
+  String get nickname => 'Кошумча ат сакталган жок. Кайра аракет кылыңыз.';
+  @override
+  String get summary => 'Өткөрүү толук аяктаган жок';
 }
 
 // Path: general
@@ -157,7 +300,7 @@ class _Translations$general$ky extends Translations$general$en {
   @override
   String get quickSave => 'Тез сактоо';
   @override
-  String get quickSaveFromFavorites => '"Тандалмалар" үчүн тез сактоо';
+  String get quickSaveFromFavorites => 'Тандалмалардан тез сактоо';
   @override
   String get renamed => 'Аты өзгөртүлдү';
   @override
@@ -207,6 +350,70 @@ class _Translations$sendTab$ky extends Translations$sendTab$en {
 
   // Translations
   @override
+  String get storageFull => 'Буларды кошууга орун жетишсиз. Түзмөктө орун бошотуп, кайра аракет кылыңыз.';
+  @override
+  String get readFailed => 'Тандалган нерселер окулган жок. Жеткиликтүү экенин текшерип, кайра тандаңыз.';
+  @override
+  String get mediaFailed => 'Сүрөттөр жыйнагы ачылган жок. Кайра аракет кылыңыз же файл тандаңыз.';
+  @override
+  late final _Translations$sendTab$mobile$ky mobile = _Translations$sendTab$mobile$ky._(_root);
+  @override
+  String get ready => 'Кабыл алууга даяр';
+  @override
+  String get startingReceiver => 'Кабыл алуу башталууда';
+  @override
+  String get replaceContent => 'Тандоону алмаштыруу';
+  @override
+  String get dropToReplace => 'Учурдагы тандоону алмаштыруу үчүн бул жерге таштаңыз';
+  @override
+  String get noDevices => 'Жакын жерде түзмөк жок';
+  @override
+  String get chooseDevice => 'Түзмөк тандоо';
+  @override
+  String get connectByIp => 'IP аркылуу туташуу';
+  @override
+  String get preparingShare => 'Бөлүшүлүүчү нерселер даярдалууда';
+  @override
+  String get connecting => 'Түзмөккө туташууда';
+  @override
+  String get scanning => 'Жакын жердеги түзмөктөр изделүүдө…';
+  @override
+  String get discoveryHint => 'Эки түзмөктөн тең Kaze колдонмосун ачып, аларды бир тармакка туташтырыңыз.';
+  @override
+  String sendTo({required Object device}) => 'Алуучу: ${device}';
+  @override
+  String get ipSuffix => 'Акыркы октет';
+  @override
+  String get dropHere => 'Файлдарды же папкаларды бул жерге таштаңыз';
+  @override
+  String get selectFiles => 'Файлдарды тандоо';
+  @override
+  String get receiveHere => 'Кийинки топтомду бул жерге алуу';
+  @override
+  String get currentBatch => 'Акыркы алынгандар';
+  @override
+  String get nextBatch => 'Кийинки топтом сакталуучу жер';
+  @override
+  String get restoreFolder => 'Демейки папканы колдонуу';
+  @override
+  String get invalidFolder => 'Кийинки өткөрүү үчүн бар папканы тандаңыз.';
+  @override
+  String get shareFailed => 'Бөлүшүлгөн айрым файлдар ачылган жок. Аларды Kaze колдонмосунан кайра тандаңыз.';
+  @override
+  String get pickerFailed => 'Тутумдун файл тандагычы ачылган жок. Файл башкаргычтан Kaze аркылуу бөлүшүп көрүңүз.';
+  @override
+  String get unreadableSelection => 'Айрым файлдар окулган жок. Аларды кайра тандаңыз.';
+  @override
+  String get cameraFailed => 'Сүрөткө тартуу мүмкүн болгон жок. Кайра аракет кылыңыз же альбомдон тандаңыз.';
+  @override
+  String get transfers => 'Өткөрүүлөр';
+  @override
+  String get chooseContent => 'Жөнөтүлө турган мазмунду тандаңыз';
+  @override
+  String get transfer => 'Өткөрүү';
+  @override
+  String get attribution => 'Kaze колдонмосу LocalSend негизинде түзүлгөн. Аны Cedarflake өз алдынча өнүктүрөт.';
+  @override
   String get title => 'Жөнөтүү';
   @override
   late final _Translations$sendTab$selection$ky selection = _Translations$sendTab$selection$ky._(_root);
@@ -229,7 +436,7 @@ class _Translations$sendTab$ky extends Translations$sendTab$en {
   @override
   String get sendModeHelp => 'Түшүндүрмө';
   @override
-  String get help => 'Кабыл алуучу сиз менен бир Wi-Fi тармагында экенин текшериңиз.';
+  String get help => 'Эки түзмөк тең бир тармакка туташканын текшериңиз.';
   @override
   String get placeItems => 'Бөлүшө турган элементтерди кошуңуз.';
 }
@@ -267,11 +474,11 @@ class _Translations$troubleshootPage$ky extends Translations$troubleshootPage$en
   @override
   String get title => 'Көйгөйлөрдү чечүү';
   @override
-  String get subTitle => 'Тиркеме туура эмес иштеп жатабы? Бул жерден кеңири таралган көйгөйлөрдүн чечимдерин таба аласыз.';
+  String get subTitle => 'Эки түзмөктөгү ушул жөндөөлөрдү салыштырыңыз.';
   @override
   String get solution => 'Чечим:';
   @override
-  String get fixButton => 'Автоматтык түрдө оңдоо';
+  String get fixButton => 'Кирген туташууларга уруксат берүү';
   @override
   late final _Translations$troubleshootPage$firewall$ky firewall = _Translations$troubleshootPage$firewall$ky._(_root);
   @override
@@ -291,7 +498,7 @@ class _Translations$networkInterfacesPage$ky extends Translations$networkInterfa
   String get title => 'Тармак интерфейстери';
   @override
   String get info =>
-      'Демейки боюнча, LocalSend колдо бар бардык тармак интерфейстерин колдонот. Керексиз тармактарды бул жерден чыгарып салсаңыз болот. Өзгөртүүлөрдү колдонуу үчүн серверди кайра иштетүү керек.';
+      'Kaze демейки боюнча бардык жеткиликтүү тармактарды колдонот. Колдонулбай турган тармактарды тандап, кабыл алууну кайра иштетиңиз.';
   @override
   String get preview => 'Алдын ала көрүү';
   @override
@@ -308,13 +515,45 @@ class _Translations$receiveHistoryPage$ky extends Translations$receiveHistoryPag
 
   // Translations
   @override
+  String get partial => 'Жарым-жартылай аяктады';
+  @override
+  String get timedOut => 'Убактысы бүттү';
+  @override
+  String get declined => 'Четке кагылды';
+  @override
+  String get withdrawn => 'Артка чакырылды';
+  @override
+  String get canceled => 'Жокко чыгарылды';
+  @override
+  String get failed => 'Ишке ашкан жок';
+  @override
+  String get clipboardFile => 'Буфердеги файл';
+  @override
+  String get clipboardExpired => 'Буфердеги файлдын мөөнөтү бүттү';
+  @override
+  String get earlier => 'Мурунку жазуулар';
+  @override
+  String itemCount({required num n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('ky'))(
+    n,
+    other: '${n} нерсе',
+  );
+  @override
+  String batchCount({required num n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('ky'))(
+    n,
+    other: '${n} өткөрүү',
+  );
+  @override
   String get title => 'Тарых';
   @override
   String get openFolder => 'Папканы ачуу';
   @override
   String get deleteHistory => 'Тарыхты тазалоо';
   @override
-  String get empty => 'Тарых бош.';
+  String get empty => 'Азырынча өткөрүү жок';
+  @override
+  String get hint => 'Жөнөтүлгөн жана алынган файлдар менен билдирүүлөр бул жерден көрүнөт.';
+  @override
+  String get disabledHint => 'Жаңы өткөрүүлөрдү жазып туруу үчүн жөндөөлөрдөн «Таржымалга сактоо» параметрин күйгүзүңүз.';
   @override
   late final _Translations$receiveHistoryPage$entryActions$ky entryActions = _Translations$receiveHistoryPage$entryActions$ky._(_root);
 }
@@ -333,18 +572,13 @@ class _Translations$apkPickerPage$ky extends Translations$apkPickerPage$en {
   @override
   String get excludeAppsWithoutLaunchIntent => 'Ишке киргизүүгө мүмкүн болбогон тиркемелерди көрсөтпөө';
   @override
-  String apps({required Object n}) => '${n} тиркеме';
-}
-
-// Path: selectedFilesPage
-class _Translations$selectedFilesPage$ky extends Translations$selectedFilesPage$en {
-  _Translations$selectedFilesPage$ky._(TranslationsKy root) : this._root = root, super.internal(root);
-
-  final TranslationsKy _root; // ignore: unused_field
-
-  // Translations
+  String get filters => 'Колдонмолорду чыпкалоо';
   @override
-  String get deleteAll => 'Бардыгын өчүрүү';
+  String get noResults => 'Ылайыктуу колдонмо жок';
+  @override
+  String get loadFailed => 'Колдонмолор жүктөлгөн жок';
+  @override
+  String apps({required Object n}) => '${n} тиркеме';
 }
 
 // Path: deviceDetailsPage
@@ -355,11 +589,30 @@ class _Translations$deviceDetailsPage$ky extends Translations$deviceDetailsPage$
 
   // Translations
   @override
+  String get clipboardSync => 'Буферди шайкештештирүү';
+  @override
+  String get clipboardSyncHint =>
+      'Эки түзмөктө тең күйүп турса, буферден жөнөтүлгөн мазмун башка түзмөктүн буферин алмаштырат. Файлдар Kaze колдонмосунда 24 саат сакталат.';
+  @override
+  String get clipboardNotSaved => 'Жөндөө сакталган жок. Шайкештештирүү өчүк.';
+  @override
+  String get clipboardRevokePending => 'Шайкештештирүү убактылуу өчүк. Kaze колдонмосун өчүрүп-күйгүзөрдөн мурда кайра сактап көрүңүз.';
+  @override
+  String get clipboardUnavailable => 'Ырасталган жана шифрленген туташуу керек.';
+  @override
   String get title => 'Түзмөк жөнүндө маалымат';
+  @override
+  String get nickname => 'Кошумча ат';
+  @override
+  String nameWithNickname({required Object nickname, required Object name}) => '${nickname} (${name})';
+  @override
+  String get nicknameHint => 'Ушул түзмөктө гана көрүнөт. Түзмөктүн өз атын колдонуу үчүн бош калтырыңыз.';
   @override
   String get favorite => 'Тандалма';
   @override
-  String get verify => 'Текшерүү';
+  String get verify => 'Түзмөктүн аныктыгын текшерүү';
+  @override
+  String get verifyHint => 'Эки түзмөктө сүрөтчөлөр же санарип издер дал келерин текшериңиз.';
   @override
   late final _Translations$deviceDetailsPage$info$ky info = _Translations$deviceDetailsPage$info$ky._(_root);
   @override
@@ -393,10 +646,12 @@ class _Translations$receivePage$ky extends Translations$receivePage$en {
 
   // Translations
   @override
+  String get confirmationFailed => 'Кабыл алуу ырасталган жок. Кабыл алууну кайра иштетип, жөнөтүүчүдөн дагы аракет кылууну сураныңыз.';
+  @override
   String subTitle({required num n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('ky'))(
     n,
-    one: 'сизге файл жөнөткүсү келип жатат',
-    other: 'сизге ${n} файл жөнөткүсү келип жатат',
+    one: 'сизге файл жөнөткүсү келет',
+    other: 'сизге ${n} файл жөнөткүсү келет',
   );
   @override
   String get subTitleMessage => 'сизге билдирүү жөнөттү:';
@@ -414,11 +669,15 @@ class _Translations$receiveOptionsPage$ky extends Translations$receiveOptionsPag
 
   // Translations
   @override
-  String get title => 'Параметрлер';
+  String get skipped => 'Кабыл алынбайт';
+  @override
+  String selected({required Object total, required Object selected}) => '${total} ичинен ${selected} тандалды';
+  @override
+  String get title => 'Кабыл алуу параметрлери';
   @override
   String get destination => _root.settingsTab.receive.destination;
   @override
-  String get appDirectory => '(LocalSend папкасы)';
+  String get appDirectory => 'Колдонмо папкасы';
   @override
   String get saveToGallery => _root.settingsTab.receive.saveToGallery;
   @override
@@ -435,11 +694,11 @@ class _Translations$sendPage$ky extends Translations$sendPage$en {
   @override
   String calculatingChecksum({required Object curr, required Object n}) => 'Текшерүү суммасын эсептөө (${curr} / ${n})';
   @override
-  String get waiting => 'Жооп күтүлүүдө…';
+  String get waiting => 'Алуучу күтүлүүдө';
   @override
   String get rejected => 'Кабыл алуучу сурамды четке какты.';
   @override
-  String get tooManyAttempts => _root.web.tooManyAttempts;
+  String get tooManyAttempts => 'PIN кодду киргизүү аракеттери өтө көп';
   @override
   String get busy => 'Кабыл алуучу башка сурамды аткарып жатат.';
 }
@@ -451,6 +710,17 @@ class _Translations$progressPage$ky extends Translations$progressPage$en {
   final TranslationsKy _root; // ignore: unused_field
 
   // Translations
+  @override
+  String get received => 'Алынган файлдар';
+  @override
+  String get sent => 'Жөнөтүлгөн файлдар';
+  @override
+  String fileCount({required num n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('ky'))(
+    n,
+    other: '${n} файл',
+  );
+  @override
+  String get retry => 'Кайра аракет кылуу';
   @override
   String get titleSending => 'Файлдар жөнөтүлүүдө';
   @override
@@ -473,16 +743,16 @@ class _Translations$webSharePage$ky extends Translations$webSharePage$en {
   @override
   String get title => 'Шилтеме аркылуу бөлүшүү';
   @override
-  String get loading => 'Сервер ишке киргизилүүдө…';
+  String get loading => 'Жүктөп алуу шилтемеси даярдалууда';
   @override
-  String get stopping => 'Сервер токтотулууда…';
+  String get stopping => 'Шилтеме аркылуу бөлүшүү токтотулууда';
   @override
-  String get error => 'Серверди ишке киргизүүдө ката кетти.';
+  String get error => 'Жүктөп алуу шилтемеси даярдалган жок';
   @override
   String openLink({required num n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('ky'))(
     n,
-    one: 'Бул шилтемени браузерде ачыңыз:',
-    other: 'Бул шилтемелердин бирин браузерде ачыңыз:',
+    one: 'Бул шилтемени браузерде ачыңыз',
+    other: 'Шилтемелердин бирин браузерде ачыңыз',
   );
   @override
   String get requests => 'Сурамдар';
@@ -497,7 +767,7 @@ class _Translations$webSharePage$ky extends Translations$webSharePage$en {
   @override
   String pinHint({required Object pin}) => 'PIN-код: "${pin}"';
   @override
-  String get encryptionHint => 'LocalSend өз алдынча кол коюлган сертификатты колдонот. Браузерде аны кабыл алышыңыз керек.';
+  String get encryptionHint => 'Kaze өзү кол койгон сертификатты колдонот. Браузер аны ырастоону сурашы мүмкүн.';
   @override
   String pendingRequests({required Object n}) => 'Күтүлүп жаткан сурамдар: ${n}';
 }
@@ -521,11 +791,10 @@ class _Translations$aboutPage$ky extends Translations$aboutPage$en {
 
   // Translations
   @override
-  String get title => 'LocalSend жөнүндө';
+  String get title => 'Kaze жөнүндө';
   @override
   List<String> get description => [
-    'LocalSend — бул интернетке туташпастан, жергиликтүү тармак аркылуу жакын жердеги түзмөктөр менен файлдарды жана билдирүүлөрдү коопсуз бөлүшүүгө мүмкүндүк берген акысыз, ачык булактуу тиркеме.',
-    'Бул тиркеме Android, iOS, macOS, Windows жана Linux үчүн жеткиликтүү. Жүктөп алуунун бардык варианттарын расмий веб-сайттан таба аласыз.',
+    'Kaze менен бир жергиликтүү тармактагы түзмөктөргө файлдарды, папкаларды жана текстти жөнөтүңүз. Аккаунт же интернет байланышы талап кылынбайт.',
   ];
   @override
   String get author => 'Автор';
@@ -535,6 +804,14 @@ class _Translations$aboutPage$ky extends Translations$aboutPage$en {
   String get packagers => 'Пакеттөөчүлөр';
   @override
   String get translators => 'Котормочулар';
+  @override
+  String get licenses => 'Ачык коддун лицензиялары';
+  @override
+  String get diagnostics => 'Диагностика';
+  @override
+  String get project => 'GitHub платформасындагы Kaze';
+  @override
+  String get credits => 'LocalSend катышуучуларына ыраазычылык';
 }
 
 // Path: donationPage
@@ -557,6 +834,49 @@ class _Translations$donationPage$ky extends Translations$donationPage$en {
   String get restore => 'Сатып алууну калыбына келтирүү';
 }
 
+// Path: diagnostics
+class _Translations$diagnostics$ky extends Translations$diagnostics$en {
+  _Translations$diagnostics$ky._(TranslationsKy root) : this._root = root, super.internal(root);
+
+  final TranslationsKy _root; // ignore: unused_field
+
+  // Translations
+  @override
+  String get debugMode => 'Мүчүлүштүктөрдү оңдоо режими';
+  @override
+  String get portableMode => 'Көчмө режим';
+  @override
+  String get executable => 'Аткарылуучу файлдын жолу';
+  @override
+  String get workingDirectory => 'Иш папкасы';
+  @override
+  String get settingsPath => 'Жөндөөлөр файлы';
+  @override
+  String get arguments => 'Ишке киргизүү аргументтери';
+  @override
+  String get discovery => 'Түзмөктөрдү издөө';
+  @override
+  String get httpLogs => 'HTTP журналдары';
+  @override
+  String get copyLogs => 'Бардык журналдарды көчүрүү';
+  @override
+  String get clearLogs => 'Журналдарды тазалоо';
+  @override
+  String get clearSettings => 'Жөндөөлөрдү тазалоо';
+  @override
+  String get clearWarning => 'Жөндөөлөр, тандалмалар, таржымал жана түзмөктүн аныктагычы өчөт. Андан кийин Kaze колдонмосун кайра иштетиңиз.';
+  @override
+  String get resetIdentity => 'Түзмөктүн аныктагычын жаңылоо';
+  @override
+  String get resetWarning => 'Kaze бул түзмөк үчүн жаңы аныктагыч түзөт. Башка түзмөктөр аны кайра ырасташы керек.';
+  @override
+  String get fingerprint => 'Сертификаттын санарип изи (SHA-256)';
+  @override
+  String get certificate => 'Сертификат';
+  @override
+  String get publicKey => 'Ачык ачкыч';
+}
+
 // Path: changelogPage
 class _Translations$changelogPage$ky extends Translations$changelogPage$en {
   _Translations$changelogPage$ky._(TranslationsKy root) : this._root = root, super.internal(root);
@@ -565,7 +885,89 @@ class _Translations$changelogPage$ky extends Translations$changelogPage$en {
 
   // Translations
   @override
+  String get loadFailed => 'Өзгөртүүлөр таржымалы жүктөлгөн жок.';
+  @override
+  String get translation => 'Котормо';
+  @override
+  String get mobile => 'Мобилдик';
+  @override
+  String get desktop => 'Компьютер';
+  @override
+  String get breaking => 'Шайкештикти бузган өзгөртүү';
+  @override
+  String get other => 'Башка өзгөртүүлөр';
+  @override
+  String get fixes => 'Оңдолгон каталар';
+  @override
+  String get performance => 'Өндүрүмдүүлүк';
+  @override
+  String get security => 'Коопсуздук';
+  @override
+  String get features => 'Жаңы мүмкүнчүлүктөр';
+  @override
   String get title => 'Өзгөрүүлөр тарыхы';
+  @override
+  String get preview => 'Kaze сынамык нускасы';
+  @override
+  Map<String, List<String>> get notes => {
+    'preview': [
+      'Кийинки топтомду кабыл алуу үчүн Файл жетектегичтен папка тандаңыз.',
+      'Android колдонмосунан бөлүшүңүз же Kaze колдонмосунан файлдарды тандап, бир нече түзмөккө дароо жөнөтүңүз.',
+      'Булак менен сакталуучу жер колдосо, Kaze файлдын баштапкы өзгөртүлгөн убактысын сактайт.',
+    ],
+    '0.1.0-alpha.8': [
+      'Телефондо тармак маалыматын көрүү же кабыл алууну күйгүзүп-өчүрүү үчүн жогору жактагы түзмөк сүрөтчөсүн басыңыз.',
+      'Эки түзмөктөн тең башка түзмөктүн чоо-жайын ачып, буферди шайкештештирүүнү күйгүзүңүз. Текстти же колдоого алынган файлдарды буферден жөнөтүп, башка түзмөккө чаптаңыз. Жөн гана көчүргөндө эч нерсе жөнөтүлбөйт.',
+      'Windows тутумунда кабыл алуу менюсунан кийинки топтомдун папкасын көрүңүз же тандоону жокко чыгарыңыз. Демейки папка өзгөрбөйт.',
+      'Өткөрүү жокко чыгарылса же жарым-жартылай бүтсө да, таржымалдан кайсы файлдар жеткенин көрө аласыз.',
+      'Өткөрүү ишке ашпай калса, Kaze себебин жана эмне кылса болорун көрсөтөт.',
+      'Терминалдан файл, папка жана текст жөнөтүү үчүн Windows, macOS же Linux тутумуна ылайык өзүнчө Kaze CLI куралын жүктөп алыңыз.',
+    ],
+    '0.1.0-alpha.7': [
+      'Бир панелдүү планшетте файлдарды жана медианы түзмөктөр тизмесинин үстүнөн тандаңыз. Жакынкы түзмөктөр тармакка кошулганда төмөндө көрүнөт.',
+      'Эки панелдүү көрүнүштө түзмөктү тандоо үчүн анын сабын басыңыз. Жылдызча тандалмаларды башкарат, маалымат баскычы чоо-жайын ачат.',
+      'Эки панелдүү планшетте түзмөк тандай электе «Жөнөтүү» баскычын басыңыз. Бир же бир нече алуучуну тандаңыз же сомдомону сактоо үчүн панелди жабыңыз.',
+      'Планшетти бурганда, тандалмалар ачык болсо да, файлдар менен алуучулардын тандоосу сакталат.',
+    ],
+    '0.1.0-alpha.6': [
+      'Компьютерде «Жөнөтүү» баскычын басып, бир же бир нече түзмөк тандаңыз. Түзмөк тандалган болсо, өткөрүү дароо башталат. Kaze тандоону кийинки жолу да эстеп калат.',
+      'Компьютерде түзмөктүн сабын басып тандаңыз. Жылдызча менен маалымат баскычы тандоого таасир этпейт.',
+      'Түзмөктүн чоо-жайы, таржымал жана жөндөөлөр бирдей өтмөктөрдү колдонот жана кыймылды азайтуу жөндөөсүн эске алат.',
+      'Ар бир файлдын өткөрүлүшүн байкаңыз. Натыйжаларды жапканда жөнөтүлбөгөн тандоо калат.',
+      'Файлдарын көрүү үчүн таржымалдан өткөрүүнү ачыңыз. Топтом номери жок эски жазуулар өзүнчө көрүнөт.',
+      'Android тутумунда келген файлдарды Жүктөлгөндөр папкасына сактаңыз. Мүмкүн болсо, галереядан бөлүшүлгөн сүрөттөрдүн өзгөртүлгөн убактысы сакталат.',
+      'Шилтемеден тандалган файлдарды же топтомду толугу менен ZIP түрүндө жүктөп алыңыз.',
+      'Жаңыртуунун көлөмүн азайтуу үчүн Android түзмөгүңүзгө ылайык APK файлын тандаңыз.',
+    ],
+    '0.1.0-alpha.5': [
+      'Компьютер менен телефондон чаар тыйын чычкандын сүрөтчөсүн издеңиз.',
+      'Жарык жана караңгы темада күрөң түстөрдү байкап көрүңүз. Жөндөөлөр → Түс бөлүмүнөн Kaze тандаңыз.',
+      'Android темалык сүрөтчөлөрүндө, ыкчам жөндөөлөрдө жана өткөрүү эскертмелеринде тыйын чычкан көрүнөт.',
+      'macOS тутумунда натыйжаны жапканда же жаңы өткөрүүнү баштаганда эски натыйжа Dock сүрөтчөсүнөн өчөт.',
+    ],
+    '0.1.0-alpha.4': [
+      'Телефон туурасынан турганда файлдар менен түзмөктөр жанаша көрүнөт. Тизмени жылдырганда жөнөтүү баскычы ордунда калат.',
+      'Планшетти бурсаңыз же бөлүнгөн терезенин көлөмүн өзгөртсөңүз да тандоо сакталат. Кең терезеде эки панель көрүнөт.',
+      'Android аркылуу бөлүшүлгөн сүрөттөрдү карап жатканда кичирейтилген сүрөттөр фондо жүктөлөт.',
+      'Бөлүшүү панелин жапканда башка түзмөк же бош Kaze экраны көз ирмемге көрүнүп кетпейт.',
+      'Келген файлдардын узун аттары бир сапта көрсөтүлөт.',
+    ],
+    '0.1.0-alpha.3': [
+      'Өткөрүүнү ошол эле экранда байкап, түзмөк сабынан сактоо папкасын ачыңыз.',
+      'Келген файлдарды, билдирүүлөрдү жана шилтемелерди ошол эле экранда карап, мурунку тандоого кайтыңыз.',
+      'Android колдонмосунан бөлүшкөндө ал колдонмо Kaze панелинин артында көрүнүп турат.',
+      'Файл жетектегичтеги «Жөнөтүү» менюсунан Kaze колдонмосун табыңыз.',
+    ],
+    '0.1.0-alpha.2': [
+      'Терезенин көлөмүн өзгөртүңүз, чоңойтуңуз же кайра калыбына келтириңиз. Түзмөктөр менен тандалган файлдар жанаша калат.',
+      'Kaze акыркы кадимки өлчөмүндө ачылышы үчүн жөндөөлөрдөн терезенин өлчөмүн жана ордун эстеп калууну күйгүзүңүз.',
+    ],
+    '0.1.0-alpha.1': [
+      'Компьютерден файл жөнөтүңүз же кийинки топтом үчүн папка тандаңыз.',
+      'Телефондогу колдонмодон бөлүшүңүз, тандоону карап чыгып, бир же бир нече түзмөк тандаңыз.',
+      'Булак менен сакталуучу жер колдосо, файлдын баштапкы өзгөртүлгөн убактысы сакталат.',
+    ],
+  };
 }
 
 // Path: whatsNewPage
@@ -576,7 +978,7 @@ class _Translations$whatsNewPage$ky extends Translations$whatsNewPage$en {
 
   // Translations
   @override
-  String title({required Object version}) => '${version} версиясындагы жаңылыктар';
+  String title({required Object version}) => '${version} нускасындагы жаңылыктар';
   @override
   late final _Translations$whatsNewPage$changes$ky changes = _Translations$whatsNewPage$changes$ky._(_root);
 }
@@ -747,7 +1149,7 @@ class _Translations$tray$ky extends Translations$tray$en {
   @override
   String get open => _root.general.open;
   @override
-  String get close => 'LocalSend\'ден чыгуу';
+  String get close => 'Kaze колдонмосунан чыгуу';
   @override
   String get closeWindows => 'Чыгуу';
 }
@@ -866,11 +1268,62 @@ class _Translations$receiveTab$quickSave$ky extends Translations$receiveTab$quic
 
   // Translations
   @override
-  String get off => _root.general.off;
+  String get off => 'Ар дайым сура';
   @override
-  String get favorites => 'Тандалмалар';
+  String get favorites => 'Тандалмалар гана';
   @override
-  String get on => _root.general.on;
+  String get on => 'Бардык түзмөктөр';
+}
+
+// Path: sendTab.mobile
+class _Translations$sendTab$mobile$ky extends Translations$sendTab$mobile$en {
+  _Translations$sendTab$mobile$ky._(TranslationsKy root) : this._root = root, super.internal(root);
+
+  final TranslationsKy _root; // ignore: unused_field
+
+  // Translations
+  @override
+  String get chooseContent => 'Мазмун тандоо';
+  @override
+  String get contentHint => 'Файл, папка, сүрөт же текст';
+  @override
+  String get receiverOff => 'Кабыл алуу өчүк';
+  @override
+  String get stoppingReceiver => 'Кабыл алуу токтотулууда';
+  @override
+  String get receiverInUse => 'Өткөрүү жана бөлүшүү бүткөндө бул жөндөөнү өзгөртө аласыз.';
+  @override
+  String get receiverChanged => 'Кабыл алуу абалы өзгөрдү. Текшерип, кайра аракет кылыңыз.';
+  @override
+  String get receiverStopFailed => 'Кабыл алуу токтогону ырасталган жок.';
+  @override
+  String selected({required Object n}) => '${n} нерсе тандалды';
+  @override
+  String get clear => 'Тазалоо';
+  @override
+  String get cleared => 'Тандоо тазаланды';
+  @override
+  String get undo => 'Артка кайтаруу';
+  @override
+  String get newDevice => 'Түзмөк кошуу';
+  @override
+  String get to => 'Алуучу';
+  @override
+  String several({required Object n}) => '${n} түзмөккө жөнөтүү';
+  @override
+  String get link => 'Шилтеме';
+  @override
+  String get browse => 'Файлдарды карап чыгуу';
+  @override
+  String get browseHint => 'Тутумдун файл тандагычынан бир нече файл тандаңыз';
+  @override
+  String get folder => 'Папка тандоо';
+  @override
+  String get folderHint => 'Ички папкалардагы файлдарды да кошуу';
+  @override
+  String get emptyFolder => 'Бул папкада жөнөтө турган файл жок.';
+  @override
+  String get receive => 'Файлдар кабыл алынсынбы?';
 }
 
 // Path: sendTab.selection
@@ -881,9 +1334,19 @@ class _Translations$sendTab$selection$ky extends Translations$sendTab$selection$
 
   // Translations
   @override
+  String get pending => 'Жөнөтүүгө даяр';
+  @override
+  String get empty => 'Эч нерсе тандала элек';
+  @override
+  String pasteHint({required Object shortcut}) => 'Файл, сүрөт же текст чаптоо үчүн ${shortcut} басыңыз';
+  @override
+  String get remove => 'Тандоодон чыгаруу';
+  @override
+  String get clear => 'Тандоону тазалоо';
+  @override
   String get title => 'Тандоо';
   @override
-  String files({required Object files}) => 'Файлдар: ${files}';
+  String files({required Object files}) => '${files} тандалды';
   @override
   String size({required Object size}) => 'Көлөмү: ${size}';
 }
@@ -896,6 +1359,18 @@ class _Translations$sendTab$picker$ky extends Translations$sendTab$picker$en {
 
   // Translations
   @override
+  String get camera => 'Камера';
+  @override
+  String get albums => 'Альбомдор';
+  @override
+  String get images => 'Сүрөттөр';
+  @override
+  String get audio => 'Аудио';
+  @override
+  String get videos => 'Видеолор';
+  @override
+  String get otherFiles => 'Башка файлдар';
+  @override
   String get file => 'Файл';
   @override
   String get folder => 'Папка';
@@ -906,7 +1381,7 @@ class _Translations$sendTab$picker$ky extends Translations$sendTab$picker$en {
   @override
   String get app => 'Тиркеме';
   @override
-  String get clipboard => 'Чаптоо';
+  String get clipboard => 'Буфер';
 }
 
 // Path: sendTab.sendModes
@@ -950,7 +1425,7 @@ class _Translations$settingsTab$general$ky extends Translations$settingsTab$gene
   @override
   String get saveWindowPlacement => 'Чыккандан кийин терезенин ордун сактоо';
   @override
-  String get saveWindowPlacementWindows => 'Чыккандан кийин терезенин ордун сактоо';
+  String get saveWindowPlacementWindows => 'Терезенин өлчөмүн жана ордун эстеп калуу';
   @override
   String get alwaysOnTop => 'Бардык терезелердин үстүндө';
   @override
@@ -962,7 +1437,10 @@ class _Translations$settingsTab$general$ky extends Translations$settingsTab$gene
   @override
   String get launchMinimized => 'Автоматтык ишке киргизүү: жашыруун баштоо';
   @override
-  String get showInContextMenu => 'LocalSend\'ди контексттик менюда көрсөтүү';
+  String get showInContextMenu => 'Файл жетектегичтин менюларында Kaze көрсөтүлсүн';
+  @override
+  String get contextMenuHint =>
+      'Файлдарды оң баскыч менен басып, «Жөнөтүү» → Kaze тандаңыз. Папкага файл алуу үчүн андагы бош жерди оң баскыч менен басыңыз.';
   @override
   String get softwareRendering => 'Программалык рендеринг';
   @override
@@ -992,7 +1470,7 @@ class _Translations$settingsTab$receive$ky extends Translations$settingsTab$rece
   @override
   String get destination => 'Сактала турган папка';
   @override
-  String get downloads => '(Жүктөөлөр)';
+  String get downloads => 'Жүктөлгөндөр';
   @override
   String get saveToGallery => 'Медиафайлдарды галереяга сактоо';
   @override
@@ -1026,13 +1504,15 @@ class _Translations$settingsTab$network$ky extends Translations$settingsTab$netw
   @override
   String get title => 'Тармак';
   @override
-  String get needRestart => 'Параметрлерди колдонуу үчүн серверди кайра иштетүү керек!';
+  String get needRestart => 'Өзгөртүүлөрдү колдонуу үчүн кабыл алууну кайра иштетиңиз';
   @override
-  String get server => 'Сервер';
+  String get server => 'Файл кабыл алуу';
   @override
   String get alias => 'Түзмөктүн аты';
   @override
   String get deviceType => 'Түзмөктүн түрү';
+  @override
+  late final _Translations$settingsTab$network$deviceTypes$ky deviceTypes = _Translations$settingsTab$network$deviceTypes$ky._(_root);
   @override
   String get deviceModel => 'Түзмөктүн модели';
   @override
@@ -1042,11 +1522,13 @@ class _Translations$settingsTab$network$ky extends Translations$settingsTab$netw
   @override
   late final _Translations$settingsTab$network$networkOptions$ky networkOptions = _Translations$settingsTab$network$networkOptions$ky._(_root);
   @override
-  String get discoveryTimeout => 'Түзмөктөрдү табуу тайм-ауту';
+  String get discoveryTimeout => 'Издөө убактысы (мс)';
+  @override
+  String get invalidTimeout => 'Миллисекунд менен оң бүтүн сан киргизиңиз.';
   @override
   String get useSystemName => 'Системалык аталышты колдонуу';
   @override
-  String get generateRandomAlias => 'Кокус түзмөктүн атын түзүү';
+  String get generateRandomAlias => 'Түзмөккө ат түзүү';
   @override
   String portWarning({required Object defaultPort}) =>
       'Башка порт колдонулуп жаткандыктан, башка түзмөктөр сизди таппай калышы мүмкүн. (демейки: ${defaultPort})';
@@ -1069,7 +1551,7 @@ class _Translations$settingsTab$other$ky extends Translations$settingsTab$other$
   @override
   String get title => 'Башка';
   @override
-  String get support => 'LocalSend\'ди колдоо';
+  String get support => 'LocalSend долбоорун колдоо';
   @override
   String get donate => 'Кайрымдуулук кылуу';
   @override
@@ -1086,12 +1568,19 @@ class _Translations$troubleshootPage$firewall$ky extends Translations$troublesho
 
   // Translations
   @override
-  String get symptom => 'Бул түзмөк башка түзмөктөргө файл жөнөтө алат, бирок башка түзмөктөр буга жөнөтө алышпайт.';
+  String get failed => 'Аракет аягына чыккан жок. Уруксаттарды же брандмауэрдин жөндөөлөрүн текшериңиз.';
+  @override
+  String confirm({required Object port}) =>
+      'Бул эрежелер бардык тармак профилдеринде ${port} портуна келген TCP жана UDP туташууларына уруксат берет. Windows администратордун уруксатын сурайт.';
+  @override
+  String get preview => 'Брандмауэр буйруктарын көрүү';
+  @override
+  String get symptom => 'Жөнөтө алам, бирок кабыл ала албайм';
   @override
   String solution({required Object port}) =>
-      'Бул көбүнчө брандмауэр көйгөйү. ${port} порту үчүн кирүүчү байланыштарга (UDP жана TCP) уруксат берүү менен муну чечсеңиз болот.';
+      'Брандмауэр Kaze колдонмосуна ${port} порту аркылуу TCP жана UDP туташууларын кабыл алууга уруксат бергенин текшериңиз.';
   @override
-  String get openFirewall => 'Брандмауэрди ачуу';
+  String get openFirewall => 'Брандмауэрдин жөндөөлөрүн ачуу';
 }
 
 // Path: troubleshootPage.noDiscovery
@@ -1102,10 +1591,10 @@ class _Translations$troubleshootPage$noDiscovery$ky extends Translations$trouble
 
   // Translations
   @override
-  String get symptom => 'Бул түзмөк башка түзмөктөрдү таба албай жатат.';
+  String get symptom => 'Түзмөк табылган жок';
   @override
   String get solution =>
-      'Эки түзмөк тең бир Wi-Fi тармагында жана бирдей конфигурацияда (порт, мультикаст дареги, шифрлөө) экенин текшериңиз. Түзмөктүн IP дарегин кол менен киргизип көрсөңүз болот. Эгер бул иштесе, келечекте автоматтык түрдө табуу үчүн түзмөктү тандалмаларга кошуп коюңуз.';
+      'Түзмөктөрдү бир жергиликтүү тармакка туташтырыңыз. Портту, көп дарекке таратуу дарегин жана шифрлөө жөндөөлөрүн салыштырыңыз. Түзмөктөр тизмесинен IP дареги аркылуу да туташсаңыз болот.';
 }
 
 // Path: troubleshootPage.noConnection
@@ -1116,10 +1605,10 @@ class _Translations$troubleshootPage$noConnection$ky extends Translations$troubl
 
   // Translations
   @override
-  String get symptom => 'Эки түзмөк тең бири-бирин таба албайт жана файлдар менен бөлүшө албайт.';
+  String get symptom => 'Эки түзмөк тең туташа албай жатат';
   @override
   String get solution =>
-      'Көйгөй эки тарапта тең барбы? Эгер ошондой болсо, эки түзмөк тең бир Wi-Fi тармагында экенин жана жөндөөлөрү бирдей экенин текшериңиз. Wi-Fi тармагы түзмөктөр ортосундагы байланышка бөгөт коюшу мүмкүн (AP обочолонуусу). Бул учурда маршрутизатордо бул параметрди өчүрүү керек.';
+      'Эки түзмөктө тең кабыл алуу күйүп турганын текшериңиз. Айрым конок тармактары түзмөктөрдү бири-биринен бөлүп коёт. Түзмөктөр байланышкан башка тармакты сынаңыз.';
 }
 
 // Path: receiveHistoryPage.entryActions
@@ -1162,13 +1651,25 @@ class _Translations$deviceDetailsPage$channels$ky extends Translations$deviceDet
 
   // Translations
   @override
-  String get title => 'Каналдар';
+  String get title => 'Туташуу чоо-жайы';
+  @override
+  String get copy => 'Дарек менен портту көчүрүү';
+  @override
+  String get encrypted => 'Шифрленген туташуу';
+  @override
+  String get unencrypted => 'Шифрленбеген туташуу';
+  @override
+  String get mixed => 'Айрым даректерде шифрлөө жок';
+  @override
+  String get unavailable => 'Жергиликтүү дарек жок';
   @override
   String get you => 'Сиз';
   @override
-  String get outgoing => 'Чыгуучу';
+  String get outgoing => 'Ушул түзмөктөн';
   @override
-  String get incoming => 'Кирүүчү';
+  String get incoming => 'Башка түзмөктөн';
+  @override
+  String get unreachable => 'Бир да дарекке туташуу мүмкүн болгон жок';
   @override
   String get works => 'Иштейт';
   @override
@@ -1187,9 +1688,13 @@ class _Translations$deviceDetailsPage$logs$ky extends Translations$deviceDetails
 
   // Translations
   @override
-  String get title => 'Журналдар';
+  String get title => 'Туташуулардын таржымалы';
   @override
-  String get empty => 'Журналдар жок.';
+  String get empty => 'Азырынча туташуулар каттала элек.';
+  @override
+  String get refresh => 'Таржымалды жаңыртуу';
+  @override
+  String get copy => 'Туташуулардын таржымалын көчүрүү';
   @override
   String outbound({required Object protocol, required Object host}) => '${protocol} (${host}) аркылуу байланышты';
   @override
@@ -1304,9 +1809,9 @@ class _Translations$dialogs$cancelSession$ky extends Translations$dialogs$cancel
 
   // Translations
   @override
-  String get title => 'Файлдарды өткөрүүнү жокко чыгаруу';
+  String get title => 'Өткөрүү токтотулсунбу?';
   @override
-  String get content => 'Файлдарды өткөрүүнү чын эле жокко чыгаргыңыз келеби?';
+  String get content => 'Толук өткөрүлбөгөн файлдарды кайра жөнөтүүгө туура келет.';
 }
 
 // Path: dialogs.cannotOpenFile
@@ -1319,7 +1824,7 @@ class _Translations$dialogs$cannotOpenFile$ky extends Translations$dialogs$canno
   @override
   String get title => 'Файлды ачууга мүмкүн болбоду';
   @override
-  String content({required Object file}) => '"${file}" файлын ачуу мүмкүн болгон жок. Файл жылдырылган, аты өзгөртүлгөн же өчүрүлгөн болушу мүмкүн.';
+  String content({required Object file}) => '«${file}» башка жерге жылдырылганын, аты өзгөргөнүн же өчүрүлгөнүн текшериңиз.';
 }
 
 // Path: dialogs.encryptionDisabledNotice
@@ -1332,7 +1837,7 @@ class _Translations$dialogs$encryptionDisabledNotice$ky extends Translations$dia
   @override
   String get title => 'Шифрлөө өчүрүлгөн';
   @override
-  String get content => 'Байланыш эми шифрленбеген HTTP протоколу аркылуу жүргүзүлөт. HTTPS протоколун колдонуу үчүн шифрлөөнү кайра күйгүзүңүз.';
+  String get content => 'Шифрлөө өчүк болгондо өткөрүү шифрленбеген HTTP аркылуу аткарылат.';
 }
 
 // Path: dialogs.errorDialog
@@ -1382,9 +1887,11 @@ class _Translations$dialogs$favoriteEditDialog$ky extends Translations$dialogs$f
 
   // Translations
   @override
+  String get alreadySaved => 'Түзмөк тандалмаларда бар. Маалыматты жаңыртуу үчүн сактаңыз.';
+  @override
   String get titleAdd => 'Тандалмаларга кошуу';
   @override
-  String get titleEdit => 'Жөндөөлөр';
+  String get titleEdit => 'Тандалма түзмөктү өзгөртүү';
   @override
   String get name => 'Түзмөктүн аты';
   @override
@@ -1426,7 +1933,7 @@ class _Translations$dialogs$fileNameInput$ky extends Translations$dialogs$fileNa
 
   // Translations
   @override
-  String get title => 'Файлдын атын киргизиңиз';
+  String get title => 'Файлдын атын өзгөртүү';
   @override
   String original({required Object original}) => 'Түпнуска аты: ${original}';
 }
@@ -1452,12 +1959,14 @@ class _Translations$dialogs$localNetworkUnauthorized$ky extends Translations$dia
 
   // Translations
   @override
-  String get title => _root.dialogs.noPermission.title;
+  String get openFailed => 'Жөндөөлөр ачылган жок. Kaze уруксаттарын кол менен текшериңиз.';
+  @override
+  String get title => 'Жергиликтүү тармакка кирүүгө уруксат берүү';
   @override
   String get description =>
-      'LocalSend жергиликтүү тармакты сканерлөөгө уруксатсыз башка түзмөктөрдү таба албайт. Жөндөөлөрдөн бул уруксатты бериңиз.';
+      'Жакынкы түзмөктөрдү табуу жана файлдарды өткөрүү үчүн тутум жөндөөлөрүнөн Kaze колдонмосуна жергиликтүү тармакка кирүүгө уруксат бериңиз.';
   @override
-  String get gotoSettings => 'Жөндөөлөр';
+  String get gotoSettings => 'Жөндөөлөрдү ачуу';
 }
 
 // Path: dialogs.messageInput
@@ -1496,7 +2005,7 @@ class _Translations$dialogs$noPermission$ky extends Translations$dialogs$noPermi
   @override
   String get title => 'Уруксат жок';
   @override
-  String get content => 'Сиз керектүү уруксаттарды берген жоксуз. Сураныч, аларды жөндөөлөрдөн бериңиз.';
+  String get content => 'Кирүүгө тыюу салынды. Жөндөөлөрдөн Kaze уруксаттарын текшериңиз.';
 }
 
 // Path: dialogs.notAvailableOnPlatform
@@ -1531,15 +2040,15 @@ class _Translations$dialogs$quickActions$ky extends Translations$dialogs$quickAc
 
   // Translations
   @override
-  String get title => 'Тез аракеттер';
+  String get title => 'Аттарды чогуу өзгөртүү';
   @override
-  String get counter => 'Эсептегич';
+  String get counter => 'Сандар';
   @override
-  String get prefix => 'Префикс';
+  String get prefix => 'Аттын башына кошулуучу текст';
   @override
-  String get padZero => 'Башына нөлдөрдү кошуу';
+  String get padZero => 'Башына нөл кошуу';
   @override
-  String get sortBeforeCount => 'Алдын ала алфавиттик тартипте сорттоо';
+  String get sortBeforeCount => 'Адегенде аты боюнча иреттөө';
   @override
   String get random => 'Кокустук';
 }
@@ -1554,8 +2063,7 @@ class _Translations$dialogs$quickSaveNotice$ky extends Translations$dialogs$quic
   @override
   String get title => _root.general.quickSave;
   @override
-  String get content =>
-      'Файл жөнөтүү сурамдары эми автоматтык түрдө кабыл алынат. Абайлаңыз, ушул жергиликтүү тармактагы каалаган колдонуучу сизге файл жөнөтө алат.';
+  String get content => 'Бул тармактагы каалаган адам сизден сурабай файл жөнөтө алат.';
 }
 
 // Path: dialogs.quickSaveFromFavoritesNotice
@@ -1569,7 +2077,7 @@ class _Translations$dialogs$quickSaveFromFavoritesNotice$ky extends Translations
   String get title => _root.general.quickSaveFromFavorites;
   @override
   List<String> get content => [
-    'Файл жөнөтүү сурамдары эми тандалмалар тизмесиндеги түзмөктөрдөн автоматтык түрдө кабыл алынат.',
+    'Kaze тандалма түзмөктөрдөн келген файлдарды автоматтык түрдө кабыл алат.',
   ];
 }
 
@@ -1580,6 +2088,16 @@ class _Translations$dialogs$pin$ky extends Translations$dialogs$pin$en {
   final TranslationsKy _root; // ignore: unused_field
 
   // Translations
+  @override
+  String get webHint => 'Жүктөп алуу шилтемесин ачкан ар бир адамга бул PIN код керек.';
+  @override
+  String get receiveHint => 'Бул түзмөккө файл жөнөтүү үчүн ушул PIN код керек.';
+  @override
+  String get field => 'PIN код';
+  @override
+  String get retry => 'PIN код туура эмес. Кайра аракет кылыңыз.';
+  @override
+  String get setTitle => 'PIN код коюу';
   @override
   String get title => 'PIN-кодду киргизиңиз';
 }
@@ -1594,11 +2112,11 @@ class _Translations$dialogs$sendModeHelp$ky extends Translations$dialogs$sendMod
   @override
   String get title => 'Жөнөтүү режимдери';
   @override
-  String get single => 'Файлдарды бир кабыл алуучуга жөнөтөт. Өткөрүү аяктагандан кийин тандоо тазаланат.';
+  String get single => 'Бир түзмөккө жөнөтүңүз. Өткөрүү аяктаганда тандоо тазаланат.';
   @override
-  String get multiple => 'Файлдарды бир нече кабыл алуучуга жөнөтөт. Өткөрүү аяктагандан кийин тандоо тазаланбайт.';
+  String get multiple => 'Башка түзмөктөргө да жөнөтүү үчүн тандоону сактаңыз.';
   @override
-  String get link => 'LocalSend орнотулбаган кабыл алуучулар шилтемени браузерде ачып, тандалган файлдарды жүктөй алышат.';
+  String get link => 'Ошол эле тармактагы адамдар тандалган файлдарды браузерден жүктөп алышы үчүн шилтеме менен бөлүшүңүз.';
 }
 
 // Path: dialogs.zoom
@@ -1609,7 +2127,7 @@ class _Translations$dialogs$zoom$ky extends Translations$dialogs$zoom$en {
 
   // Translations
   @override
-  String get title => 'URL';
+  String get title => 'Шилтемени чоңойтуу';
 }
 
 // Path: settingsTab.general.brightnessOptions
@@ -1651,6 +2169,29 @@ class _Translations$settingsTab$general$languageOptions$ky extends Translations$
   // Translations
   @override
   String get system => 'Системалык';
+  @override
+  String get search => 'Тил издөө';
+  @override
+  String get noResults => 'Тил табылган жок';
+}
+
+// Path: settingsTab.network.deviceTypes
+class _Translations$settingsTab$network$deviceTypes$ky extends Translations$settingsTab$network$deviceTypes$en {
+  _Translations$settingsTab$network$deviceTypes$ky._(TranslationsKy root) : this._root = root, super.internal(root);
+
+  final TranslationsKy _root; // ignore: unused_field
+
+  // Translations
+  @override
+  String get mobile => 'Мобилдик түзмөк';
+  @override
+  String get desktop => 'Компьютер';
+  @override
+  String get web => 'Браузер';
+  @override
+  String get headless => 'Буйрук сабы';
+  @override
+  String get server => 'Сервер';
 }
 
 // Path: settingsTab.network.networkOptions

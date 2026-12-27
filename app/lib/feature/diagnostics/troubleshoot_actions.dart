@@ -38,8 +38,8 @@ class TroubleshootActions {
     TargetPlatform.windows: CommandTroubleshootAction(
       adminPrivileges: true,
       commands: [
-        'netsh advfirewall firewall add rule name="LocalSend" dir=in action=allow protocol=TCP localport=$port',
-        'netsh advfirewall firewall add rule name="LocalSend" dir=in action=allow protocol=UDP localport=$port',
+        'netsh advfirewall firewall add rule name="Cedarflake Kaze" dir=in action=allow protocol=TCP localport=$port',
+        'netsh advfirewall firewall add rule name="Cedarflake Kaze" dir=in action=allow protocol=UDP localport=$port',
       ],
       execute: execute,
     ),

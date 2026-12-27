@@ -7,6 +7,7 @@
 import 'package:flutter/widgets.dart';
 import 'package:intl/intl.dart';
 import 'package:slang/generated.dart';
+
 import 'strings.g.dart';
 
 // Path: <root>
@@ -40,7 +41,11 @@ class TranslationsHu extends Translations with BaseTranslations<AppLocale, Trans
 
   // Translations
   @override
-  String get appName => 'LocalSend';
+  String get appName => 'Kaze';
+  @override
+  late final _Translations$safety$hu safety = _Translations$safety$hu._(_root);
+  @override
+  late final _Translations$failures$hu failures = _Translations$failures$hu._(_root);
   @override
   late final _Translations$general$hu general = _Translations$general$hu._(_root);
   @override
@@ -57,8 +62,6 @@ class TranslationsHu extends Translations with BaseTranslations<AppLocale, Trans
   late final _Translations$receiveHistoryPage$hu receiveHistoryPage = _Translations$receiveHistoryPage$hu._(_root);
   @override
   late final _Translations$apkPickerPage$hu apkPickerPage = _Translations$apkPickerPage$hu._(_root);
-  @override
-  late final _Translations$selectedFilesPage$hu selectedFilesPage = _Translations$selectedFilesPage$hu._(_root);
   @override
   late final _Translations$deviceDetailsPage$hu deviceDetailsPage = _Translations$deviceDetailsPage$hu._(_root);
   @override
@@ -80,6 +83,8 @@ class TranslationsHu extends Translations with BaseTranslations<AppLocale, Trans
   @override
   late final _Translations$donationPage$hu donationPage = _Translations$donationPage$hu._(_root);
   @override
+  late final _Translations$diagnostics$hu diagnostics = _Translations$diagnostics$hu._(_root);
+  @override
   late final _Translations$changelogPage$hu changelogPage = _Translations$changelogPage$hu._(_root);
   @override
   late final _Translations$whatsNewPage$hu whatsNewPage = _Translations$whatsNewPage$hu._(_root);
@@ -95,6 +100,145 @@ class TranslationsHu extends Translations with BaseTranslations<AppLocale, Trans
   late final _Translations$assetPicker$hu assetPicker = _Translations$assetPicker$hu._(_root);
 }
 
+// Path: safety
+class _Translations$safety$hu extends Translations$safety$en {
+  _Translations$safety$hu._(TranslationsHu root) : this._root = root, super.internal(root);
+
+  final TranslationsHu _root; // ignore: unused_field
+
+  // Translations
+  @override
+  String get unverified => 'Nem ellenőrzött eszköz';
+  @override
+  String get review => 'Fogadás előtt ellenőrizze a forrást';
+  @override
+  String get manual => 'Megnyitás a fájlkezelőben';
+  @override
+  String get manualHint => 'A Kaze mentette a fájlt, de nem indítja el. Megnyitás előtt ellenőrizze a fájl nevét és forrását.';
+}
+
+// Path: failures
+class _Translations$failures$hu extends Translations$failures$en {
+  _Translations$failures$hu._(TranslationsHu root) : this._root = root, super.internal(root);
+
+  final TranslationsHu _root; // ignore: unused_field
+
+  // Translations
+  @override
+  String get historyChange => 'Nem sikerült frissíteni az előzményeket. Próbálja újra.';
+  @override
+  String get deviceName => 'Nem sikerült lekérni az eszköz nevét. Adjon meg egy nevet, vagy generáljon újat.';
+  @override
+  String get setting => 'Nem sikerült menteni a beállítást. Próbálja újra.';
+  @override
+  String get pinLimit => 'Kérje meg a címzettet, hogy ellenőrizze a PIN-kódot, és indítsa újra a fogadást. Ezután próbálja újra a küldést.';
+  @override
+  String get clipboardRead => 'Nem sikerült beolvasni a vágólap tartalmát. Másolja újra az elemet, majd próbálja ismét.';
+  @override
+  String get clipboardWrite => 'Nem sikerült frissíteni a vágólapot';
+  @override
+  String get clipboardWriteHint => 'A tartalom megérkezett a Kaze alkalmazásba. Másolja ki közvetlenül az átvitelből.';
+  @override
+  String get clipboardRevoked => 'A vágólap szinkronizálása ezzel az eszközzel ki van kapcsolva. A szokásos küldéshez indítson új átvitelt.';
+  @override
+  String get clipboardMissing => 'A másolt fájl már nem érhető el. Másolja újra.';
+  @override
+  String get unreachable => 'A fogadó eszköz nem érhető el';
+  @override
+  String get unreachableHint =>
+      'Csatlakoztassa mindkét eszközt ugyanahhoz a hálózathoz. A másik eszközön nyissa meg a Kaze alkalmazást, és kapcsolja be a fogadást.';
+  @override
+  String get address => 'Az eszköz nem érhető el';
+  @override
+  String get addressHint => 'Ellenőrizze a címet és a portot, valamint azt, hogy a másik eszközön be van-e kapcsolva a fogadás.';
+  @override
+  String get localAddress => 'Ez a cím ehhez az eszközhöz tartozik';
+  @override
+  String get localAddressHint => 'Adja meg annak az eszköznek a címét, amelyhez csatlakozni szeretne.';
+  @override
+  String get identity => 'Nem sikerült ellenőrizni az eszköz azonosítóját';
+  @override
+  String get identityHint => 'Egyeztesse az eszköz adatait a másik féllel, majd válassza ki újra az eszközt.';
+  @override
+  String get timeout => 'A kapcsolódási időkorlát lejárt';
+  @override
+  String get timeoutHint => 'Ellenőrizze a kapcsolatot mindkét eszközön, majd próbálja újra.';
+  @override
+  String get interrupted => 'Az átvitel megszakadt';
+  @override
+  String get interruptedHint => 'Ellenőrizze, mely fájlok érkeztek meg. A kapcsolat helyreállása után a küldő újraküldheti a hiányzó fájlokat.';
+  @override
+  String get busy => 'Az előző átvitel még nem zárult le';
+  @override
+  String get busyHint => 'Próbálja újra egy kis idő múlva.';
+  @override
+  String get expired => 'A kérés lejárt';
+  @override
+  String get expiredHint => 'Kérje meg a küldőt, hogy küldje el újra a fájlokat.';
+  @override
+  String get checksum => 'A fájl ellenőrzése sikertelen';
+  @override
+  String get checksumHint => 'A fogadott adatok eltérnek az eredeti fájltól. Próbálja újra az átvitelt.';
+  @override
+  String get storage => 'Nincs elég tárhely';
+  @override
+  String get storageHint => 'Szabadítson fel helyet, vagy válasszon másik mappát. Ezután kérje meg a küldőt, hogy küldje el újra a hiányzó fájlokat.';
+  @override
+  String get save => 'Nem sikerült menteni a fájlt';
+  @override
+  String get saveHint => 'Ellenőrizze a célmappát és az írási jogosultságot, majd kérje meg a küldőt, hogy próbálja újra.';
+  @override
+  String get unreadable => 'A fájl nem olvasható';
+  @override
+  String get unreadableHint => 'Ellenőrizze, hogy a fájl még a helyén van-e, majd válassza ki újra.';
+  @override
+  String get send => 'Nem sikerült befejezni a küldést';
+  @override
+  String get sendHint => 'Ellenőrizze a kijelölt fájlokat és a fogadó eszközt, majd próbálja újra.';
+  @override
+  String get receive => 'Nem sikerült befejezni a fogadást';
+  @override
+  String get receiveHint => 'Ellenőrizze a célmappát és a hálózati kapcsolatot, majd kérje meg a küldőt, hogy próbálja újra.';
+  @override
+  String get notSent => 'Nincs elküldve';
+  @override
+  String get notReceived => 'Nem érkezett meg';
+  @override
+  String get unconfirmed => 'A kézbesítés nincs megerősítve';
+  @override
+  String get unconfirmedHint => 'Újraküldés előtt ellenőrizze, hogy a fájlok megérkeztek-e a másik eszközre.';
+  @override
+  String get startup => 'A Kaze nem indult el';
+  @override
+  String get startupHint => 'Zárja be, majd nyissa meg újra a Kaze alkalmazást.';
+  @override
+  String get receiver => 'Nem sikerült elindítani a fogadást. Ellenőrizze a hálózat és a port beállításait, majd próbálja újra.';
+  @override
+  String get folder => 'Nem sikerült megnyitni a mappát. Ellenőrizze, hogy még a helyén van-e.';
+  @override
+  String get gallery => 'Nem sikerült megnyitni a fotókat. A mentett elemeket a galériában tekintheti meg.';
+  @override
+  String get destination => 'Ebbe a mappába nem lehet menteni. Válasszon másikat.';
+  @override
+  String get copy => 'Nem sikerült a vágólapra másolni. Próbálja újra.';
+  @override
+  String get openLink => 'Nem sikerült megnyitni a hivatkozást. Ellenőrizze a címet, vagy másolja be a böngészőbe.';
+  @override
+  String get logs => 'Nem sikerült betölteni a kapcsolati előzményeket';
+  @override
+  String get refreshLogs => 'A frissítés sikertelen. A korábbi bejegyzések láthatók.';
+  @override
+  String get shareLink => 'Ellenőrizze a hálózatot és azt, hogy be van-e kapcsolva a fogadás. Ezután próbálja újra.';
+  @override
+  String get share => 'Nem sikerült megosztani az elemeket. Válassza ki újra a fájlokat vagy az eszközt.';
+  @override
+  String get favorite => 'Nem sikerült frissíteni a kedvenceket. Próbálja újra.';
+  @override
+  String get nickname => 'Nem sikerült menteni a becenevet. Próbálja újra.';
+  @override
+  String get summary => 'Az átvitel nem fejeződött be';
+}
+
 // Path: general
 class _Translations$general$hu extends Translations$general$en {
   _Translations$general$hu._(TranslationsHu root) : this._root = root, super.internal(root);
@@ -103,33 +247,33 @@ class _Translations$general$hu extends Translations$general$en {
 
   // Translations
   @override
-  String get accept => 'Elfogad';
+  String get accept => 'Elfogadás';
   @override
   String get accepted => 'Elfogadva';
   @override
-  String get add => 'Hozzáad';
+  String get add => 'Hozzáadás';
   @override
   String get advanced => 'Haladó';
   @override
   String get cancel => 'Mégse';
   @override
-  String get close => 'Bezár';
+  String get close => 'Bezárás';
   @override
-  String get confirm => 'Megerősít';
+  String get confirm => 'Megerősítés';
   @override
-  String get continueStr => 'Folytat';
+  String get continueStr => 'Folytatás';
   @override
-  String get copy => 'Másol';
+  String get copy => 'Másolás';
   @override
   String get copiedToClipboard => 'Másolva a vágólapra';
   @override
-  String get decline => 'Elutasít';
+  String get decline => 'Elutasítás';
   @override
   String get done => 'Kész';
   @override
-  String get delete => 'Töröl';
+  String get delete => 'Törlés';
   @override
-  String get edit => 'Szerkeszt';
+  String get edit => 'Szerkesztés';
   @override
   String get error => 'Hiba';
   @override
@@ -139,7 +283,7 @@ class _Translations$general$hu extends Translations$general$en {
   @override
   String get finished => 'Befejezve';
   @override
-  String get hide => 'Elrejt';
+  String get hide => 'Elrejtés';
   @override
   String get off => 'Ki';
   @override
@@ -149,35 +293,35 @@ class _Translations$general$hu extends Translations$general$en {
   @override
   String get online => 'Online';
   @override
-  String get open => 'Megnyit';
+  String get open => 'Megnyitás';
   @override
-  String get queue => 'Várósor';
+  String get queue => 'Sorban áll';
   @override
-  String get quickSave => 'Autom. mentés';
+  String get quickSave => 'Automatikus mentés';
   @override
-  String get quickSaveFromFavorites => 'Gyors mentés a "Kedvencek"-hez';
+  String get quickSaveFromFavorites => 'Automatikus mentés a kedvencektől';
   @override
   String get renamed => 'Átnevezve';
   @override
-  String get reset => 'Reset';
+  String get reset => 'Módosítások visszavonása';
   @override
-  String get restart => 'Újraindít';
+  String get restart => 'Újraindítás';
   @override
   String get settings => 'Beállítások';
   @override
   String get skipped => 'Kihagyva';
   @override
-  String get start => 'Start';
+  String get start => 'Indítás';
   @override
-  String get stop => 'Stop';
+  String get stop => 'Leállítás';
   @override
-  String get save => 'Ment';
+  String get save => 'Mentés';
   @override
   String get unchanged => 'Változatlan';
   @override
   String get unknown => 'Ismeretlen';
   @override
-  String get noItemInClipboard => 'Nincs semmi a vágólapon.';
+  String get noItemInClipboard => 'A vágólap üres.';
 }
 
 // Path: receiveTab
@@ -194,7 +338,7 @@ class _Translations$receiveTab$hu extends Translations$receiveTab$en {
   @override
   late final _Translations$receiveTab$quickSave$hu quickSave = _Translations$receiveTab$quickSave$hu._(_root);
   @override
-  String get link => 'Fogadás hivatkozáson keresztül';
+  String get link => 'Fogadás hivatkozással';
 }
 
 // Path: sendTab
@@ -204,6 +348,71 @@ class _Translations$sendTab$hu extends Translations$sendTab$en {
   final TranslationsHu _root; // ignore: unused_field
 
   // Translations
+  @override
+  String get storageFull => 'Nincs elég tárhely az elemek hozzáadásához. Szabadítson fel helyet ezen az eszközön, majd próbálja újra.';
+  @override
+  String get readFailed => 'A kijelölt elemek nem olvashatók. Ellenőrizze, hogy még elérhetők-e, majd jelölje ki őket újra.';
+  @override
+  String get mediaFailed => 'Nem sikerült megnyitni a fotótárat. Próbálja újra, vagy válasszon egy fájlt.';
+  @override
+  late final _Translations$sendTab$mobile$hu mobile = _Translations$sendTab$mobile$hu._(_root);
+  @override
+  String get ready => 'Fogadásra kész';
+  @override
+  String get startingReceiver => 'Fogadás indítása folyamatban';
+  @override
+  String get replaceContent => 'Kijelölés cseréje';
+  @override
+  String get dropToReplace => 'A kijelölés cseréjéhez engedje el itt';
+  @override
+  String get noDevices => 'Nincs közeli eszköz';
+  @override
+  String get chooseDevice => 'Eszköz kiválasztása';
+  @override
+  String get connectByIp => 'Kapcsolódás IP-címmel';
+  @override
+  String get preparingShare => 'Megosztott elemek előkészítése';
+  @override
+  String get connecting => 'Csatlakozás az eszközhöz';
+  @override
+  String get scanning => 'Közeli eszközök keresése…';
+  @override
+  String get discoveryHint => 'Nyissa meg a Kaze alkalmazást mindkét eszközön, és csatlakoztassa őket ugyanahhoz a hálózathoz.';
+  @override
+  String sendTo({required Object device}) => 'Küldés ide: ${device}';
+  @override
+  String get ipSuffix => 'Utolsó oktett';
+  @override
+  String get dropHere => 'Húzza ide a fájlokat vagy mappákat';
+  @override
+  String get selectFiles => 'Fájlok kiválasztása';
+  @override
+  String get receiveHere => 'Következő köteg fogadása itt';
+  @override
+  String get currentBatch => 'Legutóbb fogadott fájlok';
+  @override
+  String get nextBatch => 'A következő köteg mentési helye';
+  @override
+  String get restoreFolder => 'Alapértelmezett mappa használata';
+  @override
+  String get invalidFolder => 'Válasszon egy meglévő mappát a következő átvitelhez.';
+  @override
+  String get shareFailed => 'Egyes megosztott fájlokat nem sikerült megnyitni. Jelölje ki őket újra a Kaze alkalmazásban.';
+  @override
+  String get pickerFailed =>
+      'Nem sikerült megnyitni a rendszer fájlválasztóját. Próbálja meg a fájlkezelőből megosztani a fájlokat a Kaze alkalmazással.';
+  @override
+  String get unreadableSelection => 'Egyes kijelölt fájlok nem olvashatók. Jelölje ki őket újra.';
+  @override
+  String get cameraFailed => 'Nem sikerült fényképet készíteni. Próbálja újra, vagy válasszon egy fotót az albumokból.';
+  @override
+  String get transfers => 'Átvitelek';
+  @override
+  String get chooseContent => 'Válassza ki, mit küld';
+  @override
+  String get transfer => 'Átvitel';
+  @override
+  String get attribution => 'A Kaze a LocalSend projekten alapul. A Cedarflake önállóan tartja karban.';
   @override
   String get title => 'Küldés';
   @override
@@ -217,7 +426,7 @@ class _Translations$sendTab$hu extends Translations$sendTab$en {
   @override
   String get thisDevice => 'Ez az eszköz';
   @override
-  String get scan => 'Keressen eszközöket';
+  String get scan => 'Eszközök keresése';
   @override
   String get manualSending => 'Manuális küldés';
   @override
@@ -227,7 +436,7 @@ class _Translations$sendTab$hu extends Translations$sendTab$en {
   @override
   String get sendModeHelp => 'Magyarázat';
   @override
-  String get help => 'Győződjön meg arról, hogy a kívánt eszköz is ugyanazon a wifi hálózaton van.';
+  String get help => 'Ellenőrizze, hogy mindkét eszköz ugyanahhoz a hálózathoz csatlakozik-e.';
   @override
   String get placeItems => 'Helyezze el a megosztandó elemeket.';
 }
@@ -265,11 +474,11 @@ class _Translations$troubleshootPage$hu extends Translations$troubleshootPage$en
   @override
   String get title => 'Hibaelhárítás';
   @override
-  String get subTitle => 'Az alkalmazás nem a várt módon működik? Itt találhat általános megoldásokat.';
+  String get subTitle => 'Hasonlítsa össze ezeket a beállításokat a két eszközön.';
   @override
   String get solution => 'Megoldás:';
   @override
-  String get fixButton => 'Autom. javítás';
+  String get fixButton => 'Bejövő kapcsolatok engedélyezése';
   @override
   late final _Translations$troubleshootPage$firewall$hu firewall = _Translations$troubleshootPage$firewall$hu._(_root);
   @override
@@ -289,7 +498,7 @@ class _Translations$networkInterfacesPage$hu extends Translations$networkInterfa
   String get title => 'Hálózati interfészek';
   @override
   String get info =>
-      'Alapértelmezésként a LocalSend az összes rendelkezésre álló hálózati interfészt használja. Itt kizárhatja a nem kívánt hálózatokat. A módosítások alkalmazásához újra kell indítania a kiszolgálót.';
+      'A Kaze alapértelmezés szerint minden elérhető hálózatot használ. Válassza ki a kizárandó hálózatokat, majd indítsa újra a fogadást.';
   @override
   String get preview => 'Előnézet';
   @override
@@ -306,13 +515,47 @@ class _Translations$receiveHistoryPage$hu extends Translations$receiveHistoryPag
 
   // Translations
   @override
-  String get title => 'Előzmény';
+  String get partial => 'Részben kész';
+  @override
+  String get timedOut => 'Időtúllépés';
+  @override
+  String get declined => 'Elutasítva';
+  @override
+  String get withdrawn => 'Visszavonva';
+  @override
+  String get canceled => 'Megszakítva';
+  @override
+  String get failed => 'Sikertelen';
+  @override
+  String get clipboardFile => 'Fájl a vágólapról';
+  @override
+  String get clipboardExpired => 'A vágólapról származó fájl lejárt';
+  @override
+  String get earlier => 'Korábbi bejegyzések';
+  @override
+  String itemCount({required num n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('hu'))(
+    n,
+    one: '${n} elem',
+    other: '${n} elem',
+  );
+  @override
+  String batchCount({required num n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('hu'))(
+    n,
+    one: '${n} átvitel',
+    other: '${n} átvitel',
+  );
+  @override
+  String get title => 'Előzmények';
   @override
   String get openFolder => 'Mappa megnyitása';
   @override
-  String get deleteHistory => 'Előzmény törlése';
+  String get deleteHistory => 'Előzmények törlése';
   @override
-  String get empty => 'Még nincs előzmény.';
+  String get empty => 'Még nem volt átvitel';
+  @override
+  String get hint => 'Itt jelennek meg az elküldött és fogadott fájlok és üzenetek.';
+  @override
+  String get disabledHint => 'Az új átvitelek rögzítéséhez kapcsolja be a beállításokban a „Mentés az előzmények közé” lehetőséget.';
   @override
   late final _Translations$receiveHistoryPage$entryActions$hu entryActions = _Translations$receiveHistoryPage$entryActions$hu._(_root);
 }
@@ -325,24 +568,19 @@ class _Translations$apkPickerPage$hu extends Translations$apkPickerPage$en {
 
   // Translations
   @override
-  String get title => 'Appok (APK)';
+  String get title => 'Alkalmazások (APK)';
   @override
   String get excludeSystemApps => 'Rendszeralkalmazások kizárása';
   @override
   String get excludeAppsWithoutLaunchIntent => 'A nem indítható alkalmazások kizárása';
   @override
-  String apps({required Object n}) => '${n} app';
-}
-
-// Path: selectedFilesPage
-class _Translations$selectedFilesPage$hu extends Translations$selectedFilesPage$en {
-  _Translations$selectedFilesPage$hu._(TranslationsHu root) : this._root = root, super.internal(root);
-
-  final TranslationsHu _root; // ignore: unused_field
-
-  // Translations
+  String get filters => 'Alkalmazások szűrése';
   @override
-  String get deleteAll => 'Összes törlése';
+  String get noResults => 'Nincs megfelelő alkalmazás';
+  @override
+  String get loadFailed => 'Nem sikerült betölteni az alkalmazásokat';
+  @override
+  String apps({required Object n}) => '${n} alkalmazás';
 }
 
 // Path: deviceDetailsPage
@@ -353,11 +591,31 @@ class _Translations$deviceDetailsPage$hu extends Translations$deviceDetailsPage$
 
   // Translations
   @override
+  String get clipboardSync => 'Vágólap szinkronizálása';
+  @override
+  String get clipboardSyncHint =>
+      'Ha mindkét eszközön engedélyezi a szinkronizálást, a „Vágólap” lehetőséggel küldött tartalom felülírja a másik eszköz vágólapját. A Kaze 24 órán át őrzi meg a fájlokat.';
+  @override
+  String get clipboardNotSaved => 'Nem sikerült menteni a beállítást. A szinkronizálás ki van kapcsolva.';
+  @override
+  String get clipboardRevokePending =>
+      'A szinkronizálás átmenetileg ki van kapcsolva. A Kaze újraindítása előtt próbálja meg újra menteni a beállítást.';
+  @override
+  String get clipboardUnavailable => 'Ellenőrzött, titkosított kapcsolat szükséges.';
+  @override
   String get title => 'Eszköz részletei';
+  @override
+  String get nickname => 'Becenév';
+  @override
+  String nameWithNickname({required Object nickname, required Object name}) => '${nickname} (${name})';
+  @override
+  String get nicknameHint => 'Csak ezen az eszközön látható. Ha üresen hagyja, az eszköz neve jelenik meg.';
   @override
   String get favorite => 'Kedvenc';
   @override
-  String get verify => 'Ellenőrzés';
+  String get verify => 'Eszközazonosság ellenőrzése';
+  @override
+  String get verifyHint => 'Ellenőrizze, hogy a két eszközön megegyeznek-e az ikonok vagy az ujjlenyomatok.';
   @override
   late final _Translations$deviceDetailsPage$info$hu info = _Translations$deviceDetailsPage$info$hu._(_root);
   @override
@@ -391,15 +649,18 @@ class _Translations$receivePage$hu extends Translations$receivePage$en {
 
   // Translations
   @override
+  String get confirmationFailed =>
+      'Nem sikerült visszaigazolni a fogadást. Indítsa újra a fájlok fogadását, majd kérje meg a küldőt, hogy próbálja újra.';
+  @override
   String subTitle({required num n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('hu'))(
     n,
-    one: 'fájlt szeretne küldeni',
+    one: '${n} fájlt szeretne küldeni',
     other: '${n} fájlt szeretne küldeni',
   );
   @override
   String get subTitleMessage => 'üzenetet küldött:';
   @override
-  String get subTitleLink => 'Linket küldött:';
+  String get subTitleLink => 'hivatkozást küldött:';
   @override
   String get canceled => 'A küldő visszavonta a kérést.';
 }
@@ -412,15 +673,19 @@ class _Translations$receiveOptionsPage$hu extends Translations$receiveOptionsPag
 
   // Translations
   @override
-  String get title => 'Opciók';
+  String get skipped => 'Kimarad';
+  @override
+  String selected({required Object selected, required Object total}) => 'Kijelölve: ${selected} / ${total}';
+  @override
+  String get title => 'Fogadási beállítások';
   @override
   String get destination => _root.settingsTab.receive.destination;
   @override
-  String get appDirectory => '(LocalSend mappa)';
+  String get appDirectory => 'Alkalmazásmappa';
   @override
   String get saveToGallery => _root.settingsTab.receive.saveToGallery;
   @override
-  String get saveToGalleryOff => 'Automatikusan kikapcsol, mert vannak könyvtárak.';
+  String get saveToGalleryOff => 'A mentés automatikusan kikapcsolt, mert az átvitel mappákat is tartalmaz.';
 }
 
 // Path: sendPage
@@ -433,13 +698,13 @@ class _Translations$sendPage$hu extends Translations$sendPage$en {
   @override
   String calculatingChecksum({required Object curr, required Object n}) => 'Ellenőrzőösszeg kiszámítása (${curr} / ${n})';
   @override
-  String get waiting => 'Válaszra várva…';
+  String get waiting => 'Várakozás a címzettre';
   @override
   String get rejected => 'A fogadó elutasította a kérelmet.';
   @override
-  String get tooManyAttempts => _root.web.tooManyAttempts;
+  String get tooManyAttempts => 'Túl sok sikertelen PIN-kísérlet';
   @override
-  String get busy => 'A fogadó más kéréssel van elfoglalva.';
+  String get busy => 'A címzett éppen egy másik kérést kezel.';
 }
 
 // Path: progressPage
@@ -449,6 +714,18 @@ class _Translations$progressPage$hu extends Translations$progressPage$en {
   final TranslationsHu _root; // ignore: unused_field
 
   // Translations
+  @override
+  String get received => 'Fájlok megérkeztek';
+  @override
+  String get sent => 'Fájlok elküldve';
+  @override
+  String fileCount({required num n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('hu'))(
+    n,
+    one: '${n} fájl',
+    other: '${n} fájl',
+  );
+  @override
+  String get retry => 'Újra';
   @override
   String get titleSending => 'Fájlok küldése';
   @override
@@ -469,18 +746,18 @@ class _Translations$webSharePage$hu extends Translations$webSharePage$en {
 
   // Translations
   @override
-  String get title => 'Megosztás linkben';
+  String get title => 'Megosztás hivatkozással';
   @override
-  String get loading => 'Szerver indítása…';
+  String get loading => 'Letöltési hivatkozás előkészítése';
   @override
-  String get stopping => 'Szerver leállítása…';
+  String get stopping => 'Hivatkozásos megosztás leállítása';
   @override
-  String get error => 'Hiba történt a szerver indításakor.';
+  String get error => 'Nem sikerült létrehozni a letöltési hivatkozást';
   @override
   String openLink({required num n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('hu'))(
     n,
-    one: 'Nyissa meg ezt a hivatkozást böngészőben:',
-    other: 'Nyissa meg a linkek egyikét a böngészőben:',
+    one: 'Nyissa meg ezt a hivatkozást a böngészőben',
+    other: 'Nyissa meg a hivatkozások egyikét a böngészőben',
   );
   @override
   String get requests => 'Kérések';
@@ -491,11 +768,11 @@ class _Translations$webSharePage$hu extends Translations$webSharePage$en {
   @override
   String get autoAccept => 'Kérések automatikus elfogadása';
   @override
-  String get requirePin => 'PIN kód megkövetelése';
+  String get requirePin => 'PIN-kód kérése';
   @override
-  String pinHint({required Object pin}) => 'A PIN kód "${pin}"';
+  String pinHint({required Object pin}) => 'PIN-kód: ${pin}';
   @override
-  String get encryptionHint => 'A LocalSend a saját aláírt tanúsítványt használja. A böngészőben kell elfogadnod.';
+  String get encryptionHint => 'A Kaze önaláírt tanúsítványt használ. A böngésző kérheti ennek megerősítését.';
   @override
   String pendingRequests({required Object n}) => 'Függőben lévő kérések: ${n}';
 }
@@ -508,7 +785,7 @@ class _Translations$webReceivePage$hu extends Translations$webReceivePage$en {
 
   // Translations
   @override
-  String get title => 'Linken keresztüli fogadás';
+  String get title => 'Fogadás hivatkozással';
 }
 
 // Path: aboutPage
@@ -519,20 +796,27 @@ class _Translations$aboutPage$hu extends Translations$aboutPage$en {
 
   // Translations
   @override
-  String get title => 'A LocalSend';
+  String get title => 'A Kaze névjegye';
   @override
   List<String> get description => [
-    'A LocalSend egy ingyenes, nyílt forráskódú alkalmazás, amely lehetővé teszi a fájlok és üzenetek biztonságos megosztását a közeli eszközökkel a helyi hálózaton keresztül, internet kapcsolat nélkül.',
-    'Ez az alkalmazás Android, iOS, macOS, Windows és Linux rendszereken érhető el. Az összes letöltési lehetőséget megtalálja a hivatalos honlapon.',
+    'A Kaze segítségével fájlokat, mappákat és szöveget küldhet az azonos helyi hálózathoz csatlakozó eszközök között. Nincs szükség fiókra vagy internetkapcsolatra.',
   ];
   @override
   String get author => 'Szerző';
   @override
   String get contributors => 'Közreműködők';
   @override
-  String get packagers => 'Csomagolók';
+  String get packagers => 'Csomagkészítők';
   @override
   String get translators => 'Fordítók';
+  @override
+  String get licenses => 'Nyílt forráskódú licencek';
+  @override
+  String get diagnostics => 'Diagnosztika';
+  @override
+  String get project => 'A Kaze a GitHubon';
+  @override
+  String get credits => 'Köszönet a LocalSend készítőinek';
 }
 
 // Path: donationPage
@@ -555,6 +839,49 @@ class _Translations$donationPage$hu extends Translations$donationPage$en {
   String get restore => 'Vásárlás visszaállítása';
 }
 
+// Path: diagnostics
+class _Translations$diagnostics$hu extends Translations$diagnostics$en {
+  _Translations$diagnostics$hu._(TranslationsHu root) : this._root = root, super.internal(root);
+
+  final TranslationsHu _root; // ignore: unused_field
+
+  // Translations
+  @override
+  String get debugMode => 'Hibakeresési mód';
+  @override
+  String get portableMode => 'Hordozható mód';
+  @override
+  String get executable => 'A programfájl elérési útja';
+  @override
+  String get workingDirectory => 'Munkakönyvtár';
+  @override
+  String get settingsPath => 'Beállításfájl';
+  @override
+  String get arguments => 'Indítási paraméterek';
+  @override
+  String get discovery => 'Eszközök keresése';
+  @override
+  String get httpLogs => 'HTTP-naplók';
+  @override
+  String get copyLogs => 'Összes napló másolása';
+  @override
+  String get clearLogs => 'Naplók törlése';
+  @override
+  String get clearSettings => 'Beállítások törlése';
+  @override
+  String get clearWarning => 'A beállítások, a kedvencek, az előzmények és az eszköz azonosítója törlődnek. Ezután indítsd újra a Kaze alkalmazást.';
+  @override
+  String get resetIdentity => 'Eszközazonosító visszaállítása';
+  @override
+  String get resetWarning => 'A Kaze új azonosítót hoz létre ehhez az eszközhöz. A többi eszközön újra ellenőrizni kell.';
+  @override
+  String get fingerprint => 'Tanúsítvány ujjlenyomata (SHA-256)';
+  @override
+  String get certificate => 'Tanúsítvány';
+  @override
+  String get publicKey => 'Nyilvános kulcs';
+}
+
 // Path: changelogPage
 class _Translations$changelogPage$hu extends Translations$changelogPage$en {
   _Translations$changelogPage$hu._(TranslationsHu root) : this._root = root, super.internal(root);
@@ -563,7 +890,89 @@ class _Translations$changelogPage$hu extends Translations$changelogPage$en {
 
   // Translations
   @override
+  String get loadFailed => 'Nem sikerült betölteni a változásnaplót.';
+  @override
+  String get translation => 'Fordítások';
+  @override
+  String get mobile => 'Mobileszközök';
+  @override
+  String get desktop => 'Számítógépek';
+  @override
+  String get breaking => 'Visszafelé nem kompatibilis módosítás';
+  @override
+  String get other => 'Egyéb változások';
+  @override
+  String get fixes => 'Hibajavítások';
+  @override
+  String get performance => 'Teljesítmény';
+  @override
+  String get security => 'Biztonság';
+  @override
+  String get features => 'Új funkciók';
+  @override
   String get title => 'Változásnapló';
+  @override
+  String get preview => 'A Kaze előzetes verziója';
+  @override
+  Map<String, List<String>> get notes => {
+    'preview': [
+      'A Fájlkezelőben válassza ki a következő fájlköteg fogadására szolgáló mappát.',
+      'Osszon meg tartalmakat egy androidos alkalmazásból, vagy jelöljön ki fájlokat a Kaze alkalmazásban, és küldje el őket több eszközre.',
+      'A Kaze megőrzi a fájl eredeti módosítási idejét, ha ezt a forrás és a cél is támogatja.',
+    ],
+    '0.1.0-alpha.8': [
+      'A telefonon koppintson a képernyő tetején lévő eszközikonra. Itt megnézheti a hálózat adatait, és be- vagy kikapcsolhatja a fogadást.',
+      'Mindkét eszközön nyissa meg a másik eszköz adatait, és kapcsolja be a „Vágólap szinkronizálása” lehetőséget. Küldje el a szöveget vagy a támogatott fájlokat a „Vágólap” menüpontból, majd illessze be őket a másik eszközön. A másolás önmagában nem indít küldést.',
+      'Windows rendszeren a fogadás menüjében ellenőrizheti vagy visszavonhatja a következő köteghez választott mappát. Az alapértelmezett mappa nem változik.',
+      'Nyisson meg egy átvitelt az előzményekben. Megnézheti, mely fájlok érkeztek meg, akkor is, ha az átvitel megszakadt vagy csak részben fejeződött be.',
+      'Sikertelen átvitel esetén a Kaze elmagyarázza, mi történt, és mit tehet a folytatáshoz.',
+      'Töltse le az önálló Kaze CLI eszközt Windows, macOS vagy Linux rendszerre, és küldjön fájlokat, mappákat és szöveget a terminálból.',
+    ],
+    '0.1.0-alpha.7': [
+      'Táblagépen egypaneles nézetben az eszközlista felett választhat fájlokat és médiatartalmakat. Az elérhetővé váló közeli eszközök a gombok alatt jelennek meg.',
+      'Kétpaneles nézetben koppintson az eszköz sorára a kijelöléshez. A csillaggal a kedvenceket kezelheti, az információs gombbal pedig a részleteket nézheti meg.',
+      'A táblagép kétpaneles nézetében koppintson a „Küldés” gombra, mielőtt eszközt választana. A megnyíló panelen jelöljön ki egy vagy több címzettet, vagy zárja be a panelt a piszkozat megtartásához.',
+      'A táblagép elforgatásakor a fájlok és címzettek kijelölése megmarad, még akkor is, ha a Kedvencek panel nyitva van.',
+    ],
+    '0.1.0-alpha.6': [
+      'A számítógépen kattintson a „Küldés” gombra, és válasszon egy vagy több eszközt. Ha már kijelölte őket, az átvitel azonnal elindul. A Kaze a következő köteghez is megjegyzi a választást.',
+      'A számítógépen az eszköz sorára kattintva jelölheti ki azt. A csillaggal a kedvenceket kezelheti, az információs gombbal pedig a részleteket nézheti meg a kijelölés módosítása nélkül.',
+      'Az eszközadatok, az előzmények és a beállítások azonos oldalváltási animációkat használnak, és figyelembe veszik a rendszer csökkentett mozgásra vonatkozó beállítását.',
+      'Kövesse nyomon az egyes fájlok átvitelét. Az eredmények bezárása után a még el nem küldött elemek kijelölése megmarad.',
+      'Az előzményekben megnyitott átvitelben láthatja a hozzá tartozó fájlokat. A kötegazonosító nélküli régebbi fogadások külön jelennek meg.',
+      'Androidon a rendszer Letöltések mappájába mentheti a fogadott fájlokat. A galériából megosztott fotók megőrzik a módosítás idejét, ha az elérhető.',
+      'A megosztott hivatkozásról letöltheti a kijelölt fájlokat vagy a teljes köteget ZIP-archívumként.',
+      'Válassza az androidos eszközéhez készült APK-t, hogy kevesebb adatot kelljen letöltenie a frissítéshez.',
+    ],
+    '0.1.0-alpha.5': [
+      'A számítógépen és a telefonon is keresse az új, csíkos mókust ábrázoló ikont.',
+      'Próbálja ki az új gesztenyebarna színpalettát világos vagy sötét módban. A rendszer vagy az egyéni színek helyett válassza a Kaze lehetőséget a Beállítások → Szín menüben.',
+      'Androidon a csíkos mókus a témához igazodó ikonokon, a gyorsbeállításokban és az átviteli értesítésekben is megjelenik.',
+      'macOS rendszeren az átvitel bezárásakor vagy új átvitel indításakor az előző eredmény eltűnik a Dock ikonjáról.',
+    ],
+    '0.1.0-alpha.4': [
+      'Ha fekvő helyzetbe fordítja a telefont, a fájlok és a közeli eszközök egymás mellé kerülnek. A küldés gomb a fájlok görgetése közben is elérhető marad.',
+      'A táblagép elforgatásakor vagy az osztott nézet átméretezésekor a fájlok és eszközök kijelölése megmarad. A széles ablakok két panelt jelenítenek meg.',
+      'Miközben a bélyegképek a háttérben betöltődnek, görgethet az Androidról megosztott fotók között.',
+      'A megosztási panel bezárásakor már nem villan fel egy másik eszköz vagy a Kaze üres képernyője.',
+      'A beérkező fájlok áttekintésekor a hosszú fájlnevek is egy sorban jelennek meg.',
+    ],
+    '0.1.0-alpha.3': [
+      'Az átviteli képernyőn követheti a folyamatot, az eszköz sorából pedig megnyithatja a célmappát.',
+      'A beérkező fájlokat, üzeneteket és hivatkozásokat közvetlenül az átviteli képernyőn tekintheti át. Utána visszatérhet a korábbi kijelöléshez.',
+      'Ha másik androidos alkalmazásból oszt meg tartalmat, az eredeti alkalmazás a Kaze panelje mögött is látható marad.',
+      'A Fájlkezelőben a „Küldés” menüben találja a Kaze alkalmazást.',
+    ],
+    '0.1.0-alpha.2': [
+      'A számítógépen az ablak átméretezésekor, teljes méretűre állításakor vagy visszaállításakor a közeli eszközök és a kijelölt fájlok egymás mellett maradnak.',
+      'A beállításokban kapcsolja be az „Ablak méretének és helyzetének megjegyzése” lehetőséget. A Kaze a legutóbbi normál ablakmérettel nyílik meg újra.',
+    ],
+    '0.1.0-alpha.1': [
+      'Küldjön fájlokat a számítógépéről, vagy válasszon mappát a következő fájlköteg fogadásához.',
+      'Osszon meg tartalmat egy alkalmazásból a telefonján, ellenőrizze a kijelölést, majd válasszon egy vagy több eszközt.',
+      'A fájlok eredeti módosítási ideje megmarad, ha ezt a forrás és a cél is támogatja.',
+    ],
+  };
 }
 
 // Path: whatsNewPage
@@ -662,7 +1071,7 @@ class _Translations$tray$hu extends Translations$tray$en {
   @override
   String get open => _root.general.open;
   @override
-  String get close => 'Kilépés';
+  String get close => 'Kilépés a Kaze alkalmazásból';
   @override
   String get closeWindows => 'Kilépés';
 }
@@ -677,15 +1086,15 @@ class _Translations$web$hu extends Translations$web$en {
   @override
   String get waiting => _root.sendPage.waiting;
   @override
-  String get enterPin => 'PIN kód megadása';
+  String get enterPin => 'PIN-kód megadása';
   @override
-  String get invalidPin => 'Érvénytelen a PIN';
+  String get invalidPin => 'Érvénytelen PIN-kód';
   @override
   String get tooManyAttempts => 'Túl sok kísérlet';
   @override
   String get rejected => 'Elutasítva';
   @override
-  String get files => 'Fájl';
+  String get files => 'Fájlok';
   @override
   String get fileName => 'Fájlnév';
   @override
@@ -700,11 +1109,11 @@ class _Translations$assetPicker$hu extends Translations$assetPicker$en {
 
   // Translations
   @override
-  String get confirm => 'Megerősít';
+  String get confirm => 'Megerősítés';
   @override
   String get cancel => 'Mégse';
   @override
-  String get edit => 'Szerkeszt';
+  String get edit => 'Szerkesztés';
   @override
   String get gifIndicator => 'GIF';
   @override
@@ -714,17 +1123,17 @@ class _Translations$assetPicker$hu extends Translations$assetPicker$en {
   @override
   String get preview => 'Előnézet';
   @override
-  String get select => 'Válasszon';
+  String get select => 'Kiválasztás';
   @override
   String get emptyList => 'Üres lista';
   @override
-  String get unSupportedAssetType => 'Nem támogatott fájl típus.';
+  String get unSupportedAssetType => 'Nem támogatott fájltípus.';
   @override
   String get unableToAccessAll => 'Nem lehet hozzáférni az eszközön lévő összes fájlhoz';
   @override
-  String get viewingLimitedAssetsTip => 'Csak az app által elérhető fájlok és albumok megtekintése.';
+  String get viewingLimitedAssetsTip => 'Csak az alkalmazás számára elérhető fájlok és albumok láthatók.';
   @override
-  String get changeAccessibleLimitedAssets => 'Koppintson az elérhető fájlok frissítéséhez';
+  String get changeAccessibleLimitedAssets => 'Koppintson az elérhető fájlok módosításához';
   @override
   String get accessAllTip =>
       'Az alkalmazás csak néhány fájlhoz férhet hozzá az eszközön. Nyissa meg a rendszerbeállításokat és engedélyezze az alkalmazás számára, hogy hozzáférjen az eszközön lévő összes médiafájlhoz.';
@@ -735,7 +1144,7 @@ class _Translations$assetPicker$hu extends Translations$assetPicker$en {
   @override
   String get accessiblePathName => 'Elérhető fájlok';
   @override
-  String get sTypeAudioLabel => 'Audió';
+  String get sTypeAudioLabel => 'Hang';
   @override
   String get sTypeImageLabel => 'Kép';
   @override
@@ -747,15 +1156,15 @@ class _Translations$assetPicker$hu extends Translations$assetPicker$en {
   @override
   String get sActionPreviewHint => 'előnézet';
   @override
-  String get sActionSelectHint => 'választás';
+  String get sActionSelectHint => 'kijelölés';
   @override
-  String get sActionSwitchPathLabel => 'útvonal módosítás';
+  String get sActionSwitchPathLabel => 'útvonal módosítása';
   @override
-  String get sActionUseCameraHint => 'használjon kamerát';
+  String get sActionUseCameraHint => 'kamera használata';
   @override
   String get sNameDurationLabel => 'időtartam';
   @override
-  String get sUnitAssetCountLabel => 'számol';
+  String get sUnitAssetCountLabel => 'darabszám';
 }
 
 // Path: receiveTab.infoBox
@@ -770,7 +1179,7 @@ class _Translations$receiveTab$infoBox$hu extends Translations$receiveTab$infoBo
   @override
   String get port => 'Port:';
   @override
-  String get alias => 'Álnév:';
+  String get alias => 'Eszköz neve:';
 }
 
 // Path: receiveTab.quickSave
@@ -781,11 +1190,62 @@ class _Translations$receiveTab$quickSave$hu extends Translations$receiveTab$quic
 
   // Translations
   @override
-  String get off => _root.general.off;
+  String get off => 'Mindig kérdezzen rá';
   @override
-  String get favorites => 'Kedvencek';
+  String get favorites => 'Csak a kedvencek';
   @override
-  String get on => _root.general.on;
+  String get on => 'Minden eszköz';
+}
+
+// Path: sendTab.mobile
+class _Translations$sendTab$mobile$hu extends Translations$sendTab$mobile$en {
+  _Translations$sendTab$mobile$hu._(TranslationsHu root) : this._root = root, super.internal(root);
+
+  final TranslationsHu _root; // ignore: unused_field
+
+  // Translations
+  @override
+  String get chooseContent => 'Tartalom kiválasztása';
+  @override
+  String get contentHint => 'Fájlok, mappák, fotók vagy szöveg';
+  @override
+  String get receiverOff => 'Fogadás kikapcsolva';
+  @override
+  String get stoppingReceiver => 'Fogadás leállítása folyamatban';
+  @override
+  String get receiverInUse => 'A beállítást az átvitelek és a megosztás befejezése után módosíthatja.';
+  @override
+  String get receiverChanged => 'Megváltozott a fogadás állapota. Ellenőrizze, majd próbálja újra.';
+  @override
+  String get receiverStopFailed => 'Nem sikerült megerősíteni a fogadás leállását.';
+  @override
+  String selected({required Object n}) => 'Kijelölve: ${n}';
+  @override
+  String get clear => 'Kiürítés';
+  @override
+  String get cleared => 'Kijelölés törölve';
+  @override
+  String get undo => 'Visszavonás';
+  @override
+  String get newDevice => 'Eszköz hozzáadása';
+  @override
+  String get to => 'Címzettek';
+  @override
+  String several({required Object n}) => 'Küldés ${n} eszközre';
+  @override
+  String get link => 'Hivatkozás';
+  @override
+  String get browse => 'Fájlok tallózása';
+  @override
+  String get browseHint => 'Több fájlt is kijelölhet a rendszer fájlválasztójában';
+  @override
+  String get folder => 'Mappa kiválasztása';
+  @override
+  String get folderHint => 'Az almappák fájljaival együtt';
+  @override
+  String get emptyFolder => 'A mappában nincs küldhető fájl.';
+  @override
+  String get receive => 'Fogadja a fájlokat?';
 }
 
 // Path: sendTab.selection
@@ -796,9 +1256,19 @@ class _Translations$sendTab$selection$hu extends Translations$sendTab$selection$
 
   // Translations
   @override
-  String get title => 'Kiválasztás';
+  String get pending => 'Küldésre kész';
   @override
-  String files({required Object files}) => 'Fájl(ok): ${files}';
+  String get empty => 'Még semmi sincs kijelölve';
+  @override
+  String pasteHint({required Object shortcut}) => 'Fájlok, képek vagy szöveg beillesztése: ${shortcut}';
+  @override
+  String get remove => 'Kijelölés megszüntetése';
+  @override
+  String get clear => 'Kijelölés törlése';
+  @override
+  String get title => 'Kijelölés';
+  @override
+  String files({required Object files}) => 'Kijelölt fájlok: ${files}';
   @override
   String size({required Object size}) => 'Méret: ${size}';
 }
@@ -811,6 +1281,18 @@ class _Translations$sendTab$picker$hu extends Translations$sendTab$picker$en {
 
   // Translations
   @override
+  String get camera => 'Kamera';
+  @override
+  String get albums => 'Albumok';
+  @override
+  String get images => 'Képek';
+  @override
+  String get audio => 'Hang';
+  @override
+  String get videos => 'Videók';
+  @override
+  String get otherFiles => 'Egyéb fájlok';
+  @override
   String get file => 'Fájl';
   @override
   String get folder => 'Mappa';
@@ -819,9 +1301,9 @@ class _Translations$sendTab$picker$hu extends Translations$sendTab$picker$en {
   @override
   String get text => 'Szöveg';
   @override
-  String get app => 'App';
+  String get app => 'Alkalmazás';
   @override
-  String get clipboard => 'Beillesztés';
+  String get clipboard => 'Vágólap';
 }
 
 // Path: sendTab.sendModes
@@ -836,7 +1318,7 @@ class _Translations$sendTab$sendModes$hu extends Translations$sendTab$sendModes$
   @override
   String get multiple => 'Több címzett';
   @override
-  String get link => 'Megosztás linkben';
+  String get link => 'Megosztás hivatkozással';
 }
 
 // Path: settingsTab.general
@@ -849,13 +1331,13 @@ class _Translations$settingsTab$general$hu extends Translations$settingsTab$gene
   @override
   String get title => 'Általános';
   @override
-  String get brightness => 'Fényerő';
+  String get brightness => 'Téma';
   @override
   late final _Translations$settingsTab$general$brightnessOptions$hu brightnessOptions = _Translations$settingsTab$general$brightnessOptions$hu._(
     _root,
   );
   @override
-  String get color => 'Színek';
+  String get color => 'Szín';
   @override
   late final _Translations$settingsTab$general$colorOptions$hu colorOptions = _Translations$settingsTab$general$colorOptions$hu._(_root);
   @override
@@ -863,21 +1345,24 @@ class _Translations$settingsTab$general$hu extends Translations$settingsTab$gene
   @override
   late final _Translations$settingsTab$general$languageOptions$hu languageOptions = _Translations$settingsTab$general$languageOptions$hu._(_root);
   @override
-  String get saveWindowPlacement => 'Kilépés: Ablak pozíció mentése';
+  String get saveWindowPlacement => 'Ablak helyzetének mentése kilépéskor';
   @override
-  String get saveWindowPlacementWindows => 'Az ablak pozíciójának mentése kilépés után';
+  String get saveWindowPlacementWindows => 'Ablak méretének és helyzetének megjegyzése';
   @override
   String get alwaysOnTop => 'Mindig felül';
   @override
   String get alwaysOnTopUnavailable => 'Waylanden nem támogatott';
   @override
-  String get minimizeToTray => 'Kilépés: Minimalizálja a tálcára';
+  String get minimizeToTray => 'Bezáráskor elrejtés az értesítési területre vagy a menüsorra';
   @override
-  String get launchAtStartup => 'Auto. indítás bejelentkezés után';
+  String get launchAtStartup => 'Automatikus indítás bejelentkezéskor';
   @override
-  String get launchMinimized => 'Auto. indítás: Kis méretben';
+  String get launchMinimized => 'Ablak elrejtése automatikus indításkor';
   @override
-  String get showInContextMenu => 'A LocalSend megjelenítése a helyi menüben';
+  String get showInContextMenu => 'A Kaze megjelenítése a Fájlkezelő menüiben';
+  @override
+  String get contextMenuHint =>
+      'Kattintson a jobb gombbal a fájlokra, és válassza a Küldés → Kaze lehetőséget. A fogadási mappa kijelöléséhez kattintson a jobb gombbal a mappa üres területére.';
   @override
   String get softwareRendering => 'Szoftveres megjelenítés';
   @override
@@ -903,13 +1388,13 @@ class _Translations$settingsTab$receive$hu extends Translations$settingsTab$rece
   @override
   String get requirePin => _root.webSharePage.requirePin;
   @override
-  String get autoFinish => 'Autom. befejezés';
+  String get autoFinish => 'Átvitel automatikus befejezése';
   @override
   String get destination => 'Mentés helye';
   @override
-  String get downloads => '(Letöltések)';
+  String get downloads => 'Letöltések';
   @override
-  String get saveToGallery => 'Média mentése a galériába';
+  String get saveToGallery => 'Médiafájlok mentése a galériába';
   @override
   String get saveToHistory => 'Mentés az előzmények közé';
   @override
@@ -924,9 +1409,9 @@ class _Translations$settingsTab$send$hu extends Translations$settingsTab$send$en
 
   // Translations
   @override
-  String get title => 'Küld';
+  String get title => 'Küldés';
   @override
-  String get shareViaLinkAutoAccept => 'Megosztás linken keresztül: Auto. elfogadás';
+  String get shareViaLinkAutoAccept => 'Kérések automatikus elfogadása hivatkozásos megosztáskor';
   @override
   String get createChecksums => 'Ellenőrzőösszegek létrehozása fájlok küldésekor';
 }
@@ -941,15 +1426,17 @@ class _Translations$settingsTab$network$hu extends Translations$settingsTab$netw
   @override
   String get title => 'Hálózat';
   @override
-  String get needRestart => 'A beállítások alkalmazásához indítsa újra a szervert!';
+  String get needRestart => 'A módosításokhoz indítsa újra a fogadást';
   @override
-  String get server => 'Szerver';
+  String get server => 'Fájlok fogadása';
   @override
-  String get alias => 'Álnév';
+  String get alias => 'Eszköz neve';
   @override
   String get deviceType => 'Eszköz típusa';
   @override
-  String get deviceModel => 'Eszköz modell';
+  late final _Translations$settingsTab$network$deviceTypes$hu deviceTypes = _Translations$settingsTab$network$deviceTypes$hu._(_root);
+  @override
+  String get deviceModel => 'Eszközmodell';
   @override
   String get port => 'Port';
   @override
@@ -957,21 +1444,23 @@ class _Translations$settingsTab$network$hu extends Translations$settingsTab$netw
   @override
   late final _Translations$settingsTab$network$networkOptions$hu networkOptions = _Translations$settingsTab$network$networkOptions$hu._(_root);
   @override
-  String get discoveryTimeout => 'Felfedezési időtúllépés';
+  String get discoveryTimeout => 'Keresési időkorlát (ms)';
+  @override
+  String get invalidTimeout => 'Adja meg az időt ezredmásodpercben, pozitív egész számként.';
   @override
   String get useSystemName => 'Rendszernév használata';
   @override
-  String get generateRandomAlias => 'Véletlenszerű álnév generálás';
+  String get generateRandomAlias => 'Eszköznév létrehozása';
   @override
   String portWarning({required Object defaultPort}) =>
-      'Előfordulhat, hogy más eszközök nem észlelik eszközét, mert egyéni portot használ. (alapértelmezett: ${defaultPort})';
+      'Egyéni port használatakor előfordulhat, hogy más eszközök nem találják ezt az eszközt. Alapértelmezett port: ${defaultPort}.';
   @override
   String get encryption => 'Titkosítás';
   @override
-  String get multicastGroup => 'Multicast';
+  String get multicastGroup => 'Csoportos küldési cím';
   @override
   String multicastGroupWarning({required Object defaultMulticast}) =>
-      'Előfordulhat, hogy más eszközök nem észlelik eszközét, mert egyéni multicast címet használ. (alapérték: ${defaultMulticast})';
+      'Egyéni csoportos küldési cím használatakor előfordulhat, hogy más eszközök nem találják ezt az eszközt. Alapértelmezett cím: ${defaultMulticast}.';
 }
 
 // Path: settingsTab.other
@@ -984,7 +1473,7 @@ class _Translations$settingsTab$other$hu extends Translations$settingsTab$other$
   @override
   String get title => 'Egyéb';
   @override
-  String get support => 'LocalSend támogatás';
+  String get support => 'A LocalSend támogatása';
   @override
   String get donate => 'Adomány';
   @override
@@ -1001,12 +1490,19 @@ class _Translations$troubleshootPage$firewall$hu extends Translations$troublesho
 
   // Translations
   @override
-  String get symptom => 'Ez az alkalmazás képes fájlokat küldeni más eszközökre, de más eszközök nem küldhetnek fájlokat erre az eszközre.';
+  String get failed => 'A művelet nem fejeződött be. Ellenőrizze a jogosultságokat, vagy nézze át kézzel a tűzfal beállításait.';
+  @override
+  String confirm({required Object port}) =>
+      'Ezek a szabályok minden hálózati profilban engedélyezik a bejövő TCP- és UDP-kapcsolatokat a(z) ${port} porton. A Windows rendszergazdai engedélyt kér majd.';
+  @override
+  String get preview => 'Tűzfalparancsok áttekintése';
+  @override
+  String get symptom => 'Csak a küldés működik';
   @override
   String solution({required Object port}) =>
-      'Ez valószínűleg tűzfal probléma. Ezt úgy oldhatja meg, hogy engedélyezi a bejövő kapcsolatokat (UDP és TCP) a ${port} porton.';
+      'Ellenőrizze, hogy a tűzfal engedélyezi-e a Kaze számára a bejövő TCP- és UDP-kapcsolatokat a(z) ${port} porton.';
   @override
-  String get openFirewall => 'Tűzfal megnyitás';
+  String get openFirewall => 'Tűzfalbeállítások megnyitása';
 }
 
 // Path: troubleshootPage.noDiscovery
@@ -1017,10 +1513,10 @@ class _Translations$troubleshootPage$noDiscovery$hu extends Translations$trouble
 
   // Translations
   @override
-  String get symptom => 'Ez az eszköz nem tud más eszközöket felismerni.';
+  String get symptom => 'Az eszköz nem található';
   @override
   String get solution =>
-      'Győződjön meg róla, hogy minden eszköz ugyanabban a Wi-Fi hálózatban van, és ugyanaz a konfiguráció (port, multicast cím, titkosítás). Megpróbálhatja manuálisan beírni a céleszköz IP-címét. Ha ez működik, fontolja meg az eszköz hozzáadását a kedvencekhez, hogy a jövőben automatikusan fel lehessen fedezni.';
+      'Csatlakoztassa mindkét eszközt ugyanahhoz a helyi hálózathoz. Hasonlítsa össze a portot, a csoportos küldési címet és a titkosítás beállításait. Az eszközlistából IP-cím alapján is csatlakozhat.';
 }
 
 // Path: troubleshootPage.noConnection
@@ -1031,10 +1527,10 @@ class _Translations$troubleshootPage$noConnection$hu extends Translations$troubl
 
   // Translations
   @override
-  String get symptom => 'A két eszköz nem tudja felismerni egymást, és nem tud fájlokat megosztani.';
+  String get symptom => 'Egyik eszköz sem tud csatlakozni';
   @override
   String get solution =>
-      'A probléma mindkét oldalon létezik? Akkor meg kell győződnie arról, hogy mindkét eszköz ugyanabban a wifi hálózatban van, és ugyanazt a konfigurációt használja (port, multicast cím, titkosítás). Előfordulhat, hogy a Wifi nem teszi lehetővé a résztvevők közötti kommunikációt. Ebben az esetben ezt az opciót engedélyezni kell a routeren..';
+      'Ellenőrizze, hogy mindkét eszközön be van-e kapcsolva a fogadás. Egyes vendéghálózatok elszigetelik egymástól az eszközöket. Próbáljon ki olyan hálózatot, ahol az eszközök elérik egymást.';
 }
 
 // Path: receiveHistoryPage.entryActions
@@ -1045,13 +1541,13 @@ class _Translations$receiveHistoryPage$entryActions$hu extends Translations$rece
 
   // Translations
   @override
-  String get open => 'Fájl megnyitás';
+  String get open => 'Fájl megnyitása';
   @override
   String get showInFolder => 'Megjelenítés a mappában';
   @override
   String get info => 'Információ';
   @override
-  String get deleteFromHistory => 'Törlés az előzményből';
+  String get deleteFromHistory => 'Törlés az előzményekből';
 }
 
 // Path: deviceDetailsPage.info
@@ -1077,13 +1573,25 @@ class _Translations$deviceDetailsPage$channels$hu extends Translations$deviceDet
 
   // Translations
   @override
-  String get title => 'Csatornák';
+  String get title => 'Kapcsolat részletei';
+  @override
+  String get copy => 'Cím és port másolása';
+  @override
+  String get encrypted => 'Titkosított kapcsolat';
+  @override
+  String get unencrypted => 'Titkosítatlan kapcsolat';
+  @override
+  String get mixed => 'Egyes címek nem használnak titkosítást';
+  @override
+  String get unavailable => 'Nincs elérhető helyi cím';
   @override
   String get you => 'Ön';
   @override
-  String get outgoing => 'Kimenő';
+  String get outgoing => 'Erről az eszközről';
   @override
-  String get incoming => 'Bejövő';
+  String get incoming => 'A másik eszközről';
+  @override
+  String get unreachable => 'Egyik címhez sem sikerült csatlakozni';
   @override
   String get works => 'Működik';
   @override
@@ -1091,7 +1599,7 @@ class _Translations$deviceDetailsPage$channels$hu extends Translations$deviceDet
   @override
   String get failed => 'Sikertelen';
   @override
-  String get notSeen => 'Nem észlelt';
+  String get notSeen => 'Nem észlelhető';
 }
 
 // Path: deviceDetailsPage.logs
@@ -1102,17 +1610,21 @@ class _Translations$deviceDetailsPage$logs$hu extends Translations$deviceDetails
 
   // Translations
   @override
-  String get title => 'Naplók';
+  String get title => 'Kapcsolati előzmények';
   @override
-  String get empty => 'Nincs elérhető napló.';
+  String get empty => 'Még nincs rögzített kapcsolat.';
+  @override
+  String get refresh => 'Előzmények frissítése';
+  @override
+  String get copy => 'Kapcsolati előzmények másolása';
   @override
   String outbound({required Object protocol, required Object host}) => 'Elérve: ${protocol} (${host})';
   @override
   String outboundFailed({required Object protocol, required Object host, required Object error}) => 'Nem érhető el: ${protocol} (${host}): ${error}';
   @override
-  String inbound({required Object protocol, required Object host}) => 'Kapcsolódott hozzánk: ${protocol} (${host})';
+  String inbound({required Object protocol, required Object host}) => 'A másik eszköz csatlakozott: ${protocol} (${host})';
   @override
-  String multicastInbound({required Object host}) => 'Bejelentés érkezett (${host})';
+  String multicastInbound({required Object host}) => 'Csoportos értesítés érkezett (${host})';
 }
 
 // Path: progressPage.total
@@ -1142,12 +1654,12 @@ class _Translations$progressPage$remainingTime$hu extends Translations$progressP
   @override
   String minutesUnit({required num m}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('hu'))(
     m,
-    other: '${m}p',
+    other: '${m} perc',
   );
   @override
   String hoursUnit({required num h}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('hu'))(
     h,
-    other: '${h}ó',
+    other: '${h} óra',
   );
   @override
   String minutes({required Object m, required Object ss}) => '${m}:${ss}';
@@ -1177,7 +1689,7 @@ class _Translations$dialogs$addFile$hu extends Translations$dialogs$addFile$en {
   @override
   String get title => 'Hozzáadás a kijelöléshez';
   @override
-  String get content => 'Mit szeretne hozzáfűzni?';
+  String get content => 'Mit szeretne hozzáadni?';
 }
 
 // Path: dialogs.openFile
@@ -1188,7 +1700,7 @@ class _Translations$dialogs$openFile$hu extends Translations$dialogs$openFile$en
 
   // Translations
   @override
-  String get title => 'Fájl megnyitás';
+  String get title => 'Fájl megnyitása';
   @override
   String get content => 'Meg akarja nyitni a fogadott fájlt?';
 }
@@ -1203,9 +1715,9 @@ class _Translations$dialogs$addressInput$hu extends Translations$dialogs$address
   @override
   String get title => 'Adja meg a címet';
   @override
-  String get hashtag => 'Hashtag';
+  String get hashtag => 'Azonosító (#)';
   @override
-  String get ip => 'IP cím';
+  String get ip => 'IP-cím';
   @override
   String get recentlyUsed => 'Nemrég használt: ';
 }
@@ -1218,9 +1730,9 @@ class _Translations$dialogs$cancelSession$hu extends Translations$dialogs$cancel
 
   // Translations
   @override
-  String get title => 'Fájlátvitel megszakítása';
+  String get title => 'Megszakítja az átvitelt?';
   @override
-  String get content => 'Valóban meg akarja szakítani a fájlátvitelt?';
+  String get content => 'A részben átvitt fájlokat újra el kell küldeni.';
 }
 
 // Path: dialogs.cannotOpenFile
@@ -1233,7 +1745,7 @@ class _Translations$dialogs$cannotOpenFile$hu extends Translations$dialogs$canno
   @override
   String get title => 'A fájl nem nyitható meg';
   @override
-  String content({required Object file}) => 'Nem sikerült megnyitni a(z) "${file}" fájlt. A fájlt áthelyezték, átnevezték vagy törölték?';
+  String content({required Object file}) => 'Ellenőrizze, hogy nem helyezték-e át, nevezték-e át vagy törölték-e a következő fájlt: „${file}”.';
 }
 
 // Path: dialogs.encryptionDisabledNotice
@@ -1246,8 +1758,7 @@ class _Translations$dialogs$encryptionDisabledNotice$hu extends Translations$dia
   @override
   String get title => 'A titkosítás letiltva';
   @override
-  String get content =>
-      'A kommunikáció most a titkosítatlan HTTP protokollon keresztül történik. A HTTPS használatához engedélyezze újra a titkosítást.';
+  String get content => 'Kikapcsolt titkosítás esetén az átvitel titkosítatlan HTTP-kapcsolaton keresztül történik.';
 }
 
 // Path: dialogs.errorDialog
@@ -1284,9 +1795,9 @@ class _Translations$dialogs$favoriteDeleteDialog$hu extends Translations$dialogs
 
   // Translations
   @override
-  String get title => 'Törlés a kedvencek közül';
+  String get title => 'Eltávolítás a kedvencek közül';
   @override
-  String content({required Object name}) => 'Tényleg törölni szeretnéd a "${name}" a kedvencek közül?';
+  String content({required Object name}) => 'Eltávolítja a kedvencek közül ezt az eszközt: „${name}”?';
 }
 
 // Path: dialogs.favoriteEditDialog
@@ -1297,15 +1808,17 @@ class _Translations$dialogs$favoriteEditDialog$hu extends Translations$dialogs$f
 
   // Translations
   @override
+  String get alreadySaved => 'Az eszköz már szerepel a kedvencek között. Mentéskor frissülnek az adatai.';
+  @override
   String get titleAdd => 'Hozzáadás a kedvencekhez';
   @override
-  String get titleEdit => 'Beállítás';
+  String get titleEdit => 'Kedvenc szerkesztése';
   @override
-  String get name => 'Álnév';
+  String get name => 'Eszköz neve';
   @override
-  String get auto => '(auto)';
+  String get auto => '(automatikus)';
   @override
-  String get ip => 'IP cím';
+  String get ip => 'IP-cím';
   @override
   String get port => 'Port';
   @override
@@ -1320,7 +1833,7 @@ class _Translations$dialogs$fileInfo$hu extends Translations$dialogs$fileInfo$en
 
   // Translations
   @override
-  String get title => 'Fájl információ';
+  String get title => 'Fájladatok';
   @override
   String get fileName => 'Fájl neve:';
   @override
@@ -1341,7 +1854,7 @@ class _Translations$dialogs$fileNameInput$hu extends Translations$dialogs$fileNa
 
   // Translations
   @override
-  String get title => 'Írja be a fájl nevét';
+  String get title => 'Fájl átnevezése';
   @override
   String original({required Object original}) => 'Eredeti: ${original}';
 }
@@ -1354,9 +1867,9 @@ class _Translations$dialogs$historyClearDialog$hu extends Translations$dialogs$h
 
   // Translations
   @override
-  String get title => 'Törölje az előzményt';
+  String get title => 'Előzmények törlése';
   @override
-  String get content => 'Biztosan törölni szeretné a teljes előzményt?';
+  String get content => 'Törli az összes előzményt?';
 }
 
 // Path: dialogs.localNetworkUnauthorized
@@ -1367,12 +1880,14 @@ class _Translations$dialogs$localNetworkUnauthorized$hu extends Translations$dia
 
   // Translations
   @override
-  String get title => _root.dialogs.noPermission.title;
+  String get openFailed => 'Nem sikerült megnyitni a beállításokat. Ellenőrizze kézzel a Kaze engedélyeit.';
+  @override
+  String get title => 'Hozzáférés a helyi hálózathoz';
   @override
   String get description =>
-      'A LocalSend nem találhat más eszközöket a helyi hálózat vizsgálatára vonatkozó engedély nélkül. Adja meg ezt az engedélyt a beállításokban.';
+      'A közeli eszközök kereséséhez és a fájlok átviteléhez engedélyezze a Kaze számára a helyi hálózat elérését a rendszerbeállításokban.';
   @override
-  String get gotoSettings => 'Beállítások';
+  String get gotoSettings => 'Beállítások megnyitása';
 }
 
 // Path: dialogs.messageInput
@@ -1385,7 +1900,7 @@ class _Translations$dialogs$messageInput$hu extends Translations$dialogs$message
   @override
   String get title => 'Írja be az üzenetét';
   @override
-  String get multiline => 'Több soros';
+  String get multiline => 'Több sor';
 }
 
 // Path: dialogs.noFiles
@@ -1398,7 +1913,7 @@ class _Translations$dialogs$noFiles$hu extends Translations$dialogs$noFiles$en {
   @override
   String get title => 'Nincs fájl kiválasztva';
   @override
-  String get content => 'Kérjük válasszon legalább egy fájlt.';
+  String get content => 'Jelöljön ki legalább egy fájlt.';
 }
 
 // Path: dialogs.noPermission
@@ -1411,7 +1926,7 @@ class _Translations$dialogs$noPermission$hu extends Translations$dialogs$noPermi
   @override
   String get title => 'Nem engedélyezett';
   @override
-  String get content => 'Nem adtál megfelelő engedélyeket. Kérlek engedélyezd őket a beállításokban.';
+  String get content => 'Hozzáférés megtagadva. Ellenőrizze a Kaze engedélyeit a beállításokban.';
 }
 
 // Path: dialogs.notAvailableOnPlatform
@@ -1446,17 +1961,17 @@ class _Translations$dialogs$quickActions$hu extends Translations$dialogs$quickAc
 
   // Translations
   @override
-  String get title => 'Gyors műveletek';
+  String get title => 'Csoportos átnevezés';
   @override
-  String get counter => 'Számláló';
+  String get counter => 'Számozás';
   @override
-  String get prefix => 'Előtag';
+  String get prefix => 'Név előtagja';
   @override
-  String get padZero => 'Kitöltés nullákkal';
+  String get padZero => 'Vezető nullák hozzáadása';
   @override
-  String get sortBeforeCount => 'Előzetesen rendezze ábécé sorrendbe';
+  String get sortBeforeCount => 'Rendezés név szerint számozás előtt';
   @override
-  String get random => 'Véletlen';
+  String get random => 'Véletlenszerű';
 }
 
 // Path: dialogs.quickSaveNotice
@@ -1469,7 +1984,7 @@ class _Translations$dialogs$quickSaveNotice$hu extends Translations$dialogs$quic
   @override
   String get title => _root.general.quickSave;
   @override
-  String get content => 'A fájlkérések autom. elfogadásra kerülnek. Ügyeljen arra, hogy a helyi hálózaton mindenki küldhet Önnek fájlokat.';
+  String get content => 'A hálózaton bárki küldhet Önnek fájlokat előzetes jóváhagyás nélkül.';
 }
 
 // Path: dialogs.quickSaveFromFavoritesNotice
@@ -1483,7 +1998,7 @@ class _Translations$dialogs$quickSaveFromFavoritesNotice$hu extends Translations
   String get title => _root.general.quickSaveFromFavorites;
   @override
   List<String> get content => [
-    'A fájlkérések auto. elfogadása mostantól a kedvencek listáján szereplő eszközökről.',
+    'A Kaze automatikusan fogadja a kedvenc eszközökről érkező fájlokat.',
   ];
 }
 
@@ -1495,7 +2010,17 @@ class _Translations$dialogs$pin$hu extends Translations$dialogs$pin$en {
 
   // Translations
   @override
-  String get title => 'PIN kód megadása';
+  String get webHint => 'A letöltési hivatkozás megnyitásához meg kell adni ezt a PIN-kódot.';
+  @override
+  String get receiveHint => 'Aki fájlokat küld erre az eszközre, annak meg kell adnia ezt a PIN-kódot.';
+  @override
+  String get field => 'PIN-kód';
+  @override
+  String get retry => 'Hibás PIN-kód. Próbálja újra.';
+  @override
+  String get setTitle => 'PIN-kód beállítása';
+  @override
+  String get title => 'PIN-kód megadása';
 }
 
 // Path: dialogs.sendModeHelp
@@ -1508,12 +2033,11 @@ class _Translations$dialogs$sendModeHelp$hu extends Translations$dialogs$sendMod
   @override
   String get title => 'Küldési módok';
   @override
-  String get single => 'Fájlokat küld egy címzettnek. Az átvitel befejezése után a kijelölés törlődik.';
+  String get single => 'Egy eszközre küldi a fájlokat, majd az átvitel végén törli a kijelölést.';
   @override
-  String get multiple => 'Fájlokat küld több címzettnek. A kijelölés nem törlődik.';
+  String get multiple => 'Megtartja a kijelölést, így más eszközökre is elküldheti a fájlokat.';
   @override
-  String get link =>
-      'Azok a címzettek, akiknél nincs telepítve a LocalSend, letölthetik a kiválasztott fájlokat a hivatkozás megnyitásával a böngészőjükben.';
+  String get link => 'Ossza meg a hivatkozást, hogy az azonos hálózaton lévők böngészőben tölthessék le a kijelölt fájlokat.';
 }
 
 // Path: dialogs.zoom
@@ -1524,7 +2048,7 @@ class _Translations$dialogs$zoom$hu extends Translations$dialogs$zoom$en {
 
   // Translations
   @override
-  String get title => 'URL';
+  String get title => 'Hivatkozás nagyítása';
 }
 
 // Path: settingsTab.general.brightnessOptions
@@ -1535,7 +2059,7 @@ class _Translations$settingsTab$general$brightnessOptions$hu extends Translation
 
   // Translations
   @override
-  String get system => 'Rendszer';
+  String get system => 'Rendszerbeállítás';
   @override
   String get dark => 'Sötét';
   @override
@@ -1550,7 +2074,7 @@ class _Translations$settingsTab$general$colorOptions$hu extends Translations$set
 
   // Translations
   @override
-  String get system => 'Rendszer';
+  String get system => 'Rendszerbeállítás';
   @override
   String get oled => 'OLED';
   @override
@@ -1565,7 +2089,30 @@ class _Translations$settingsTab$general$languageOptions$hu extends Translations$
 
   // Translations
   @override
-  String get system => 'Rendszer';
+  String get system => 'Rendszerbeállítás';
+  @override
+  String get search => 'Nyelv keresése';
+  @override
+  String get noResults => 'Nincs találat';
+}
+
+// Path: settingsTab.network.deviceTypes
+class _Translations$settingsTab$network$deviceTypes$hu extends Translations$settingsTab$network$deviceTypes$en {
+  _Translations$settingsTab$network$deviceTypes$hu._(TranslationsHu root) : this._root = root, super.internal(root);
+
+  final TranslationsHu _root; // ignore: unused_field
+
+  // Translations
+  @override
+  String get mobile => 'Mobileszköz';
+  @override
+  String get desktop => 'Számítógép';
+  @override
+  String get web => 'Böngésző';
+  @override
+  String get headless => 'Parancssor';
+  @override
+  String get server => 'Kiszolgáló';
 }
 
 // Path: settingsTab.network.networkOptions
@@ -1593,9 +2140,9 @@ class _Translations$progressPage$total$title$hu extends Translations$progressPag
   @override
   String get finishedError => 'Hibával befejezve';
   @override
-  String get canceledSender => 'A küldő törölte';
+  String get canceledSender => 'A küldő megszakította';
   @override
-  String get canceledReceiver => 'A fogadó törölte';
+  String get canceledReceiver => 'A címzett megszakította';
 }
 
 // Path: whatsNewPage.changes.v1_18_0

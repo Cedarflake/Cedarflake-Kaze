@@ -7,6 +7,7 @@
 import 'package:flutter/widgets.dart';
 import 'package:intl/intl.dart';
 import 'package:slang/generated.dart';
+
 import 'strings.g.dart';
 
 // Path: <root>
@@ -40,7 +41,11 @@ class TranslationsMn extends Translations with BaseTranslations<AppLocale, Trans
 
   // Translations
   @override
-  String get appName => 'LocalSend';
+  String get appName => 'Kaze';
+  @override
+  late final _Translations$safety$mn safety = _Translations$safety$mn._(_root);
+  @override
+  late final _Translations$failures$mn failures = _Translations$failures$mn._(_root);
   @override
   late final _Translations$general$mn general = _Translations$general$mn._(_root);
   @override
@@ -57,8 +62,6 @@ class TranslationsMn extends Translations with BaseTranslations<AppLocale, Trans
   late final _Translations$receiveHistoryPage$mn receiveHistoryPage = _Translations$receiveHistoryPage$mn._(_root);
   @override
   late final _Translations$apkPickerPage$mn apkPickerPage = _Translations$apkPickerPage$mn._(_root);
-  @override
-  late final _Translations$selectedFilesPage$mn selectedFilesPage = _Translations$selectedFilesPage$mn._(_root);
   @override
   late final _Translations$deviceDetailsPage$mn deviceDetailsPage = _Translations$deviceDetailsPage$mn._(_root);
   @override
@@ -80,6 +83,8 @@ class TranslationsMn extends Translations with BaseTranslations<AppLocale, Trans
   @override
   late final _Translations$donationPage$mn donationPage = _Translations$donationPage$mn._(_root);
   @override
+  late final _Translations$diagnostics$mn diagnostics = _Translations$diagnostics$mn._(_root);
+  @override
   late final _Translations$changelogPage$mn changelogPage = _Translations$changelogPage$mn._(_root);
   @override
   late final _Translations$whatsNewPage$mn whatsNewPage = _Translations$whatsNewPage$mn._(_root);
@@ -93,6 +98,144 @@ class TranslationsMn extends Translations with BaseTranslations<AppLocale, Trans
   late final _Translations$web$mn web = _Translations$web$mn._(_root);
   @override
   late final _Translations$assetPicker$mn assetPicker = _Translations$assetPicker$mn._(_root);
+}
+
+// Path: safety
+class _Translations$safety$mn extends Translations$safety$en {
+  _Translations$safety$mn._(TranslationsMn root) : this._root = root, super.internal(root);
+
+  final TranslationsMn _root; // ignore: unused_field
+
+  // Translations
+  @override
+  String get unverified => 'Баталгаажаагүй төхөөрөмж';
+  @override
+  String get review => 'Хүлээн авахаасаа өмнө эх сурвалжийг шалгана уу';
+  @override
+  String get manual => 'Файл удирдах аппдаа нээнэ үү';
+  @override
+  String get manualHint => 'Kaze файлыг хадгалсан ч ажиллуулахгүй. Нээхээсээ өмнө файлын нэр, эх сурвалжийг шалгана уу.';
+}
+
+// Path: failures
+class _Translations$failures$mn extends Translations$failures$en {
+  _Translations$failures$mn._(TranslationsMn root) : this._root = root, super.internal(root);
+
+  final TranslationsMn _root; // ignore: unused_field
+
+  // Translations
+  @override
+  String get historyChange => 'Түүхийг шинэчилж чадсангүй. Дахин оролдоно уу.';
+  @override
+  String get deviceName => 'Төхөөрөмжийн нэрийг авч чадсангүй. Нэр оруулах эсвэл санамсаргүй нэр үүсгэнэ үү.';
+  @override
+  String get setting => 'Тохиргоог хадгалж чадсангүй. Дахин оролдоно уу.';
+  @override
+  String get pinLimit => 'Дахин илгээхээсээ өмнө хүлээн авагчаас PIN кодоо шалгаж, хүлээн авах үйлчилгээг дахин эхлүүлэхийг хүснэ үү.';
+  @override
+  String get clipboardRead => 'Түр санах ойг уншиж чадсангүй. Дахин хуулаад оролдоно уу.';
+  @override
+  String get clipboardWrite => 'Түр санах ойг шинэчилж чадсангүй';
+  @override
+  String get clipboardWriteHint => 'Kaze хүлээн авсан. Шилжүүлгийн цонхноос хуулна уу.';
+  @override
+  String get clipboardRevoked => 'Энэ төхөөрөмжтэй түр санах ойг синк хийхийг унтраасан. Ердийн аргаар илгээхийн тулд шинэ шилжүүлэг эхлүүлнэ үү.';
+  @override
+  String get clipboardMissing => 'Хуулсан файлд хандах боломжгүй болсон. Дахин хуулна уу.';
+  @override
+  String get unreachable => 'Хүлээн авах төхөөрөмжтэй холбогдож чадсангүй';
+  @override
+  String get unreachableHint => 'Хоёр төхөөрөмжийг нэг сүлжээнд холбоно уу. Нөгөө төхөөрөмж дээр Kaze-г нээгээд хүлээн авах горимыг асаана уу.';
+  @override
+  String get address => 'Энэ төхөөрөмжтэй холбогдож чадсангүй';
+  @override
+  String get addressHint => 'Хаяг, портоо шалгаад нөгөө төхөөрөмж хүлээн авахад бэлэн эсэхийг нягтална уу.';
+  @override
+  String get localAddress => 'Энэ нь таны төхөөрөмжийн хаяг байна';
+  @override
+  String get localAddressHint => 'Холбогдох төхөөрөмжийнхөө хаягийг оруулна уу.';
+  @override
+  String get identity => 'Төхөөрөмжийг баталгаажуулж чадсангүй';
+  @override
+  String get identityHint => 'Нөгөө хүнтэйгээ төхөөрөмжийн мэдээллийг тулгаж шалгаад төхөөрөмжөө дахин сонгоно уу.';
+  @override
+  String get timeout => 'Холболт хүлээх хугацаа дууслаа';
+  @override
+  String get timeoutHint => 'Хоёр төхөөрөмжийн холболтыг шалгаад дахин оролдоно уу.';
+  @override
+  String get interrupted => 'Шилжүүлэг тасарлаа';
+  @override
+  String get interruptedHint => 'Ямар файлууд ирснийг шалгана уу. Холболт сэргэхэд илгээгч дутуу файлуудыг дахин илгээж болно.';
+  @override
+  String get busy => 'Өмнөх шилжүүлэг дуусаж байна';
+  @override
+  String get busyHint => 'Түр хүлээгээд дахин оролдоно уу.';
+  @override
+  String get expired => 'Хүсэлтийн хугацаа дууслаа';
+  @override
+  String get expiredHint => 'Файлуудыг дахин илгээхийг илгээгчээс хүснэ үү.';
+  @override
+  String get checksum => 'Файлын шалгалт амжилтгүй боллоо';
+  @override
+  String get checksumHint => 'Хүлээн авсан өгөгдөл эх файлтай тохирохгүй байна. Дахин шилжүүлнэ үү.';
+  @override
+  String get storage => 'Сул зай хүрэлцэхгүй байна';
+  @override
+  String get storageHint => 'Зай гаргах эсвэл өөр хавтас сонгоод дутуу файлуудыг дахин илгээхийг илгээгчээс хүснэ үү.';
+  @override
+  String get save => 'Файлыг хадгалж чадсангүй';
+  @override
+  String get saveHint => 'Хадгалах хавтас, бичих эрхээ шалгаад дахин оролдохыг илгээгчээс хүснэ үү.';
+  @override
+  String get unreadable => 'Файлыг уншиж чадсангүй';
+  @override
+  String get unreadableHint => 'Файл байрандаа байгаа эсэхийг шалгаад дахин сонгоно уу.';
+  @override
+  String get send => 'Илгээж дуусгаж чадсангүй';
+  @override
+  String get sendHint => 'Сонгосон файлууд болон хүлээн авах төхөөрөмжийг шалгаад дахин оролдоно уу.';
+  @override
+  String get receive => 'Бүрэн хүлээн авч чадсангүй';
+  @override
+  String get receiveHint => 'Хадгалах хавтас, сүлжээний холболтоо шалгаад дахин оролдохыг илгээгчээс хүснэ үү.';
+  @override
+  String get notSent => 'Илгээгээгүй';
+  @override
+  String get notReceived => 'Хүлээн аваагүй';
+  @override
+  String get unconfirmed => 'Хүрсэн эсэхийг баталгаажуулж чадсангүй';
+  @override
+  String get unconfirmedHint => 'Дахин илгээхээсээ өмнө файлууд нөгөө төхөөрөмжид очсон эсэхийг шалгана уу.';
+  @override
+  String get startup => 'Kaze-г эхлүүлж чадсангүй';
+  @override
+  String get startupHint => 'Kaze-г хаагаад дахин нээнэ үү.';
+  @override
+  String get receiver => 'Хүлээн авах горимыг асааж чадсангүй. Сүлжээ, портын тохиргоог шалгаад дахин оролдоно уу.';
+  @override
+  String get folder => 'Хавтсыг нээж чадсангүй. Байрандаа байгаа эсэхийг шалгана уу.';
+  @override
+  String get gallery => 'Зургийг нээж чадсангүй. Хадгалсан зүйлсээ зургийн сангаас харна уу.';
+  @override
+  String get destination => 'Энэ хавтаст хадгалах боломжгүй. Өөр хавтас сонгоно уу.';
+  @override
+  String get copy => 'Түр санах ойд хуулж чадсангүй. Дахин оролдоно уу.';
+  @override
+  String get openLink => 'Холбоосыг нээж чадсангүй. Хаягийг нь шалгах эсвэл хөтөч рүүгээ хуулна уу.';
+  @override
+  String get logs => 'Холболтын түүхийг ачаалж чадсангүй';
+  @override
+  String get refreshLogs => 'Шинэчилж чадсангүй. Өмнөх бүртгэлийг харуулж байна.';
+  @override
+  String get shareLink => 'Сүлжээгээ шалгаж, хүлээн авах горим асаалттай эсэхийг нягтлаад дахин оролдоно уу.';
+  @override
+  String get share => 'Сонгосон зүйлсийг хуваалцаж чадсангүй. Файлууд эсвэл төхөөрөмжөө дахин сонгоно уу.';
+  @override
+  String get favorite => 'Дуртай төхөөрөмжүүдийн жагсаалтыг шинэчилж чадсангүй. Дахин оролдоно уу.';
+  @override
+  String get nickname => 'Хоч нэрийг хадгалж чадсангүй. Дахин оролдоно уу.';
+  @override
+  String get summary => 'Шилжүүлэг дуусаагүй';
 }
 
 // Path: general
@@ -109,7 +252,7 @@ class _Translations$general$mn extends Translations$general$en {
   @override
   String get add => 'Нэмэх';
   @override
-  String get advanced => 'Нэмэлт үйлчилгээ';
+  String get advanced => 'Нэмэлт';
   @override
   String get cancel => 'Цуцлах';
   @override
@@ -121,7 +264,7 @@ class _Translations$general$mn extends Translations$general$en {
   @override
   String get copy => 'Хуулах';
   @override
-  String get copiedToClipboard => 'Амжилттай хууллаа';
+  String get copiedToClipboard => 'Түр санах ойд хууллаа';
   @override
   String get decline => 'Татгалзах';
   @override
@@ -141,21 +284,21 @@ class _Translations$general$mn extends Translations$general$en {
   @override
   String get hide => 'Нуух';
   @override
-  String get off => 'Унтраах';
+  String get off => 'Унтраалттай';
   @override
   String get offline => 'Оффлайн';
   @override
-  String get on => 'Асаах';
+  String get on => 'Асаалттай';
   @override
   String get online => 'Онлайн';
   @override
   String get open => 'Нээх';
   @override
-  String get queue => 'Хүлээгдэж байгаа';
+  String get queue => 'Дараалал';
   @override
   String get quickSave => 'Шууд хадгалах';
   @override
-  String get quickSaveFromFavorites => '"Дуртай"-д зориулсан шуурхай хадгалалт';
+  String get quickSaveFromFavorites => 'Дуртай төхөөрөмжөөс шууд хадгалах';
   @override
   String get renamed => 'Дахин нэрлэсэн';
   @override
@@ -177,7 +320,7 @@ class _Translations$general$mn extends Translations$general$en {
   @override
   String get unknown => 'Үл мэдэгдэх';
   @override
-  String get noItemInClipboard => 'Санах ой хоосон байна.';
+  String get noItemInClipboard => 'Түр санах ой хоосон байна.';
 }
 
 // Path: receiveTab
@@ -188,7 +331,7 @@ class _Translations$receiveTab$mn extends Translations$receiveTab$en {
 
   // Translations
   @override
-  String get title => 'Авах';
+  String get title => 'Хүлээн авах';
   @override
   late final _Translations$receiveTab$infoBox$mn infoBox = _Translations$receiveTab$infoBox$mn._(_root);
   @override
@@ -205,6 +348,70 @@ class _Translations$sendTab$mn extends Translations$sendTab$en {
 
   // Translations
   @override
+  String get storageFull => 'Сонгосон зүйлсийг нэмэхэд зай хүрэлцэхгүй байна. Энэ төхөөрөмж дээр зай гаргаад дахин оролдоно уу.';
+  @override
+  String get readFailed => 'Сонгосон зүйлсийг уншиж чадсангүй. Ашиглах боломжтой эсэхийг шалгаад дахин сонгоно уу.';
+  @override
+  String get mediaFailed => 'Зургийн санг нээж чадсангүй. Дахин оролдох эсвэл файл сонгоно уу.';
+  @override
+  late final _Translations$sendTab$mobile$mn mobile = _Translations$sendTab$mobile$mn._(_root);
+  @override
+  String get ready => 'Хүлээн авахад бэлэн';
+  @override
+  String get startingReceiver => 'Хүлээн авах горимыг асааж байна';
+  @override
+  String get replaceContent => 'Сонголтыг солих';
+  @override
+  String get dropToReplace => 'Одоогийн сонголтыг солихын тулд энд тавина уу';
+  @override
+  String get noDevices => 'Ойролцоо төхөөрөмж алга';
+  @override
+  String get chooseDevice => 'Төхөөрөмж сонгох';
+  @override
+  String get connectByIp => 'IP хаягаар холбогдох';
+  @override
+  String get preparingShare => 'Хуваалцах зүйлсийг бэлдэж байна';
+  @override
+  String get connecting => 'Төхөөрөмжтэй холбогдож байна';
+  @override
+  String get scanning => 'Ойролцоох төхөөрөмжүүдийг хайж байна…';
+  @override
+  String get discoveryHint => 'Хоёр төхөөрөмж дээр Kaze-г нээгээд нэг сүлжээнд холбоно уу.';
+  @override
+  String sendTo({required Object device}) => '${device} рүү илгээх';
+  @override
+  String get ipSuffix => 'Сүүлийн октет';
+  @override
+  String get dropHere => 'Файл эсвэл хавтсаа энд чирж тавина уу';
+  @override
+  String get selectFiles => 'Файл сонгох';
+  @override
+  String get receiveHere => 'Дараагийн багцыг энд авах';
+  @override
+  String get currentBatch => 'Сүүлд хүлээн авсан';
+  @override
+  String get nextBatch => 'Дараагийн багцыг хадгалах хавтас';
+  @override
+  String get restoreFolder => 'Өгөгдмөл хавтас ашиглах';
+  @override
+  String get invalidFolder => 'Дараагийн шилжүүлэгт одоо байгаа хавтаснуудаас нэгийг сонгоно уу.';
+  @override
+  String get shareFailed => 'Хуваалцсан зарим файлыг нээж чадсангүй. Kaze дотроос дахин сонгоно уу.';
+  @override
+  String get pickerFailed => 'Системийн файл сонгох цонхыг нээж чадсангүй. Файл удирдах аппынхаа хуваалцах цэснээс Kaze-г сонгоно уу.';
+  @override
+  String get unreadableSelection => 'Сонгосон зарим файлыг уншиж чадсангүй. Дахин сонгоно уу.';
+  @override
+  String get cameraFailed => 'Зураг авч чадсангүй. Дахин оролдох эсвэл «Цомгууд» хэсгээс зураг сонгоно уу.';
+  @override
+  String get transfers => 'Шилжүүлгүүд';
+  @override
+  String get chooseContent => 'Илгээх зүйлээ сонгох';
+  @override
+  String get transfer => 'Шилжүүлэг';
+  @override
+  String get attribution => 'Kaze-г LocalSend дээр суурилан бүтээсэн. Cedarflake бие даан хөгжүүлдэг.';
+  @override
   String get title => 'Илгээх';
   @override
   late final _Translations$sendTab$selection$mn selection = _Translations$sendTab$selection$mn._(_root);
@@ -219,7 +426,7 @@ class _Translations$sendTab$mn extends Translations$sendTab$en {
   @override
   String get scan => 'Төхөөрөмжүүд хайх';
   @override
-  String get manualSending => 'Гар аргаар хайх';
+  String get manualSending => 'Гараар илгээх';
   @override
   String get sendMode => 'Илгээх горим';
   @override
@@ -227,7 +434,7 @@ class _Translations$sendTab$mn extends Translations$sendTab$en {
   @override
   String get sendModeHelp => 'Тайлбар';
   @override
-  String get help => 'Хүлээн авах төхөөрөмжийг адилхан Wi-Fi сүлжээнд байгаа эсэхийг шалгана уу.';
+  String get help => 'Хоёр төхөөрөмж нэг сүлжээнд холбогдсон эсэхийг шалгана уу.';
   @override
   String get placeItems => 'Хуваалцах зүйлсээ орулна уу.';
 }
@@ -265,11 +472,11 @@ class _Translations$troubleshootPage$mn extends Translations$troubleshootPage$en
   @override
   String get title => 'Асуудал илрүүлэх';
   @override
-  String get subTitle => 'Апп нь санаснаар ажиллахгүй байна уу? Эндээс асуудлыг нийтлэг асуудалуудыг олох боломжтой.';
+  String get subTitle => 'Эдгээр тохиргоог хоёр төхөөрөмж дээр харьцуулна уу.';
   @override
   String get solution => 'Шийдэл:';
   @override
-  String get fixButton => 'Автоматаар засварлах';
+  String get fixButton => 'Ирэх холболтыг зөвшөөрөх';
   @override
   late final _Translations$troubleshootPage$firewall$mn firewall = _Translations$troubleshootPage$firewall$mn._(_root);
   @override
@@ -289,7 +496,7 @@ class _Translations$networkInterfacesPage$mn extends Translations$networkInterfa
   String get title => 'Сүлжээний интерфэйсүүд';
   @override
   String get info =>
-      'Анхдагчаар LocalSend боломжтой бүх сүлжээний интерфэйсийг ашигладаг. Та хүсээгүй сүлжээг эндээс хасаж болно. Өөрчлөлтийг хэрэгжүүлэхийн тулд серверийг дахин эхлүүлэх шаардлагатай.';
+      'Kaze анхдагчаар бүх боломжтой сүлжээг ашигладаг. Хасах сүлжээгээ сонгоод өөрчлөлтийг хэрэгжүүлэхийн тулд хүлээн авах горимыг дахин асаана уу.';
   @override
   String get preview => 'Урьдчилан харах';
   @override
@@ -306,13 +513,47 @@ class _Translations$receiveHistoryPage$mn extends Translations$receiveHistoryPag
 
   // Translations
   @override
+  String get partial => 'Хэсэгчлэн дууссан';
+  @override
+  String get timedOut => 'Хугацаа дууссан';
+  @override
+  String get declined => 'Татгалзсан';
+  @override
+  String get withdrawn => 'Буцаан татсан';
+  @override
+  String get canceled => 'Цуцалсан';
+  @override
+  String get failed => 'Амжилтгүй';
+  @override
+  String get clipboardFile => 'Түр санах ойн файл';
+  @override
+  String get clipboardExpired => 'Түр санах ойн файлын хадгалах хугацаа дууссан';
+  @override
+  String get earlier => 'Өмнөх бүртгэлүүд';
+  @override
+  String itemCount({required num n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('mn'))(
+    n,
+    one: '${n} зүйл',
+    other: '${n} зүйл',
+  );
+  @override
+  String batchCount({required num n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('mn'))(
+    n,
+    one: '${n} шилжүүлэг',
+    other: '${n} шилжүүлэг',
+  );
+  @override
   String get title => 'Түүх';
   @override
   String get openFolder => 'Хавтас нээх';
   @override
   String get deleteHistory => 'Түүх устгах';
   @override
-  String get empty => 'Түүх хоосон байна.';
+  String get empty => 'Одоогоор шилжүүлэг алга';
+  @override
+  String get hint => 'Илгээсэн болон хүлээн авсан файл, зурвас энд харагдана.';
+  @override
+  String get disabledHint => 'Шинэ шилжүүлгүүдийг бүртгэхийн тулд тохиргооноос «Түүхэнд хадгалах»-ыг асаана уу.';
   @override
   late final _Translations$receiveHistoryPage$entryActions$mn entryActions = _Translations$receiveHistoryPage$entryActions$mn._(_root);
 }
@@ -331,18 +572,13 @@ class _Translations$apkPickerPage$mn extends Translations$apkPickerPage$en {
   @override
   String get excludeAppsWithoutLaunchIntent => 'Нээх боломжгүй аппуудыг хасах';
   @override
-  String apps({required Object n}) => '${n} апп';
-}
-
-// Path: selectedFilesPage
-class _Translations$selectedFilesPage$mn extends Translations$selectedFilesPage$en {
-  _Translations$selectedFilesPage$mn._(TranslationsMn root) : this._root = root, super.internal(root);
-
-  final TranslationsMn _root; // ignore: unused_field
-
-  // Translations
+  String get filters => 'Апп шүүх';
   @override
-  String get deleteAll => 'Бүгдийг устгах';
+  String get noResults => 'Тохирох апп олдсонгүй';
+  @override
+  String get loadFailed => 'Аппын жагсаалтыг ачаалж чадсангүй';
+  @override
+  String apps({required Object n}) => '${n} апп';
 }
 
 // Path: deviceDetailsPage
@@ -353,11 +589,30 @@ class _Translations$deviceDetailsPage$mn extends Translations$deviceDetailsPage$
 
   // Translations
   @override
+  String get clipboardSync => 'Түр санах ойг синк хийх';
+  @override
+  String get clipboardSyncHint =>
+      'Хоёр төхөөрөмж дээр синк хийх горим асаалттай үед түр санах ойгоос илгээвэл нөгөө төхөөрөмжийн түр санах ойн агуулга солигдоно. Kaze файлуудыг 24 цаг хадгална.';
+  @override
+  String get clipboardNotSaved => 'Тохиргоог хадгалж чадсангүй. Синк хийх горим унтраалттай байна.';
+  @override
+  String get clipboardRevokePending => 'Синк хийх горим одоогоор унтраалттай. Kaze-г дахин эхлүүлэхээсээ өмнө тохиргоог дахин хадгалж үзнэ үү.';
+  @override
+  String get clipboardUnavailable => 'Баталгаажсан, шифрлэсэн холболт шаардлагатай.';
+  @override
   String get title => 'Төхөөрөмжийн дэлгэрэнгүй';
+  @override
+  String get nickname => 'Хоч нэр';
+  @override
+  String nameWithNickname({required Object nickname, required Object name}) => '${nickname} (${name})';
+  @override
+  String get nicknameHint => 'Зөвхөн энэ төхөөрөмж дээр харагдана. Төхөөрөмжийн нэрийг ашиглах бол хоосон үлдээнэ үү.';
   @override
   String get favorite => 'Дуртай';
   @override
-  String get verify => 'Баталгаажуулах';
+  String get verify => 'Төхөөрөмжийг баталгаажуулах';
+  @override
+  String get verifyHint => 'Хоёр төхөөрөмж дээрх дүрс эсвэл тоон хээ таарч байгаа эсэхийг шалгана уу.';
   @override
   late final _Translations$deviceDetailsPage$info$mn info = _Translations$deviceDetailsPage$info$mn._(_root);
   @override
@@ -376,9 +631,9 @@ class _Translations$verifyPage$mn extends Translations$verifyPage$en {
   @override
   String get title => 'Баталгаажуулах';
   @override
-  String get icons => 'Дүрс тэмдэг';
+  String get icons => 'Дүрс';
   @override
-  String get text => 'Текст';
+  String get text => 'Бичвэр';
   @override
   String get question => 'Нөгөө төхөөрөмж дээр адилхан харагдаж байна уу?';
 }
@@ -391,15 +646,18 @@ class _Translations$receivePage$mn extends Translations$receivePage$en {
 
   // Translations
   @override
+  String get confirmationFailed =>
+      'Хүлээн авсныг баталгаажуулж чадсангүй. Файл хүлээн авах горимыг дахин асаагаад илгээгчээс дахин оролдохыг хүснэ үү.';
+  @override
   String subTitle({required num n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('mn'))(
     n,
-    one: 'танруу файл явуулахыг хүсэж байна',
-    other: 'танруу ${n} файл явуулахыг хүсэж байна',
+    one: 'танд ${n} файл илгээхийг хүсэж байна',
+    other: 'танд ${n} файл илгээхийг хүсэж байна',
   );
   @override
-  String get subTitleMessage => 'танруу зурвас илгээлээ:';
+  String get subTitleMessage => 'танд зурвас илгээлээ:';
   @override
-  String get subTitleLink => 'танруу холбоос илгээлээ:';
+  String get subTitleLink => 'танд холбоос илгээлээ:';
   @override
   String get canceled => 'Илгээгч хүсэлтийг цуцалсан байна.';
 }
@@ -412,11 +670,15 @@ class _Translations$receiveOptionsPage$mn extends Translations$receiveOptionsPag
 
   // Translations
   @override
-  String get title => 'Сонголтын тохиргоо';
+  String get skipped => 'Хүлээн авахгүй';
+  @override
+  String selected({required Object total, required Object selected}) => '${total}-аас ${selected} сонгосон';
+  @override
+  String get title => 'Хүлээн авах сонголтууд';
   @override
   String get destination => _root.settingsTab.receive.destination;
   @override
-  String get appDirectory => '(LocalSend-н хавтас)';
+  String get appDirectory => 'Аппын хавтас';
   @override
   String get saveToGallery => _root.settingsTab.receive.saveToGallery;
   @override
@@ -433,11 +695,11 @@ class _Translations$sendPage$mn extends Translations$sendPage$en {
   @override
   String calculatingChecksum({required Object curr, required Object n}) => 'Шалгах нийлбэрийг тооцоолж байна (${curr} / ${n})';
   @override
-  String get waiting => 'Хариу хүлээж байна…';
+  String get waiting => 'Хүлээн авагчийг хүлээж байна';
   @override
-  String get rejected => 'Хүлээн авагч хүсэлтйиг татгалзлаа.';
+  String get rejected => 'Хүлээн авагч хүсэлтээс татгалзлаа.';
   @override
-  String get tooManyAttempts => _root.web.tooManyAttempts;
+  String get tooManyAttempts => 'PIN код оруулах оролдлогын тоо хэтэрлээ';
   @override
   String get busy => 'Хүлээн авагч өөр хүсэлт авсан тул завгүй байна.';
 }
@@ -450,11 +712,23 @@ class _Translations$progressPage$mn extends Translations$progressPage$en {
 
   // Translations
   @override
+  String get received => 'Файлуудыг хүлээн авлаа';
+  @override
+  String get sent => 'Файлуудыг илгээлээ';
+  @override
+  String fileCount({required num n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('mn'))(
+    n,
+    one: '${n} файл',
+    other: '${n} файл',
+  );
+  @override
+  String get retry => 'Дахин оролдох';
+  @override
   String get titleSending => 'Файлууд илгээж байна';
   @override
-  String get titleReceiving => 'Файлыг татаж байна';
+  String get titleReceiving => 'Файлуудыг хүлээн авч байна';
   @override
-  String get savedToGallery => 'Photos дээр амжилттай хадгаллаа';
+  String get savedToGallery => 'Зургийн санд хадгаллаа';
   @override
   late final _Translations$progressPage$total$mn total = _Translations$progressPage$total$mn._(_root);
   @override
@@ -471,16 +745,16 @@ class _Translations$webSharePage$mn extends Translations$webSharePage$en {
   @override
   String get title => 'Линкээр хуваалцах';
   @override
-  String get loading => 'Сервер эхэлж байна…';
+  String get loading => 'Татах холбоосыг бэлдэж байна';
   @override
-  String get stopping => 'Сервер зогсож байна…';
+  String get stopping => 'Холбоосоор хуваалцахыг зогсоож байна';
   @override
-  String get error => 'Сервер асаахад алдаа гарлаа.';
+  String get error => 'Татах холбоосыг бэлдэж чадсангүй';
   @override
   String openLink({required num n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('mn'))(
     n,
-    one: 'Энэ холбоосыг browser дээрээ нээнэ үү:',
-    other: 'Уг линкийн аль нэгрүү орно уу:',
+    one: 'Энэ холбоосыг хөтчөөрөө нээнэ үү',
+    other: 'Эдгээр холбоосын аль нэгийг хөтчөөрөө нээнэ үү',
   );
   @override
   String get requests => 'Хүсэлтүүд';
@@ -493,9 +767,9 @@ class _Translations$webSharePage$mn extends Translations$webSharePage$en {
   @override
   String get requirePin => 'PIN код ашиглах';
   @override
-  String pinHint({required Object pin}) => 'PIN код: "${pin}"';
+  String pinHint({required Object pin}) => 'PIN код: ${pin}';
   @override
-  String get encryptionHint => 'LocalSend нь өөрийн гарын үсэг ашигладаг тул үүнийг browser дээрээ хүлээн зөвшөөрнө үү.';
+  String get encryptionHint => 'Kaze өөрөө гарын үсэг зурсан гэрчилгээ ашигладаг. Хөтөч танаас баталгаажуулахыг хүсэж магадгүй.';
   @override
   String pendingRequests({required Object n}) => 'Хүлээгдэж буй хүсэлт: ${n}';
 }
@@ -519,20 +793,27 @@ class _Translations$aboutPage$mn extends Translations$aboutPage$en {
 
   // Translations
   @override
-  String get title => 'LocalSend танилцуулга';
+  String get title => 'Kaze-ийн тухай';
   @override
   List<String> get description => [
-    'LocalSend нь үнэгүй, нээлттэй эхийн програм бөгөөд танд интернет холболт шаардлагагүйгээр өөрийн дотоод сүлжээгээр ойролцоох төхөөрөмжүүдтэй файл, мессежийг аюулгүйгээр хуваалцах боломтой.',
-    'Энэ програмыг Android, iOS, macOS, Windows болон Linux дээр ашиглах боломжтой. Та албан ёсны веб сайтнаас татах боломжтой.',
+    'Kaze нь нэг дотоод сүлжээнд холбогдсон төхөөрөмжүүдийн хооронд файл, хавтас, бичвэр дамжуулна. Бүртгэл, интернэт холболт шаардлагагүй.',
   ];
   @override
-  String get author => 'Эзэмшигч';
+  String get author => 'Зохиогч';
   @override
-  String get contributors => 'Хамт тусалсан';
+  String get contributors => 'Хувь нэмэр оруулсан хүмүүс';
   @override
   String get packagers => 'Багцлагчид';
   @override
-  String get translators => 'Орчуулагч нар';
+  String get translators => 'Орчуулагчид';
+  @override
+  String get licenses => 'Нээлттэй эхийн лицензүүд';
+  @override
+  String get diagnostics => 'Оношилгоо';
+  @override
+  String get project => 'GitHub дээрх Kaze';
+  @override
+  String get credits => 'LocalSend-ийн бүтээгчид';
 }
 
 // Path: donationPage
@@ -555,6 +836,49 @@ class _Translations$donationPage$mn extends Translations$donationPage$en {
   String get restore => 'Буцаах';
 }
 
+// Path: diagnostics
+class _Translations$diagnostics$mn extends Translations$diagnostics$en {
+  _Translations$diagnostics$mn._(TranslationsMn root) : this._root = root, super.internal(root);
+
+  final TranslationsMn _root; // ignore: unused_field
+
+  // Translations
+  @override
+  String get debugMode => 'Алдаа засах горим';
+  @override
+  String get portableMode => 'Зөөврийн горим';
+  @override
+  String get executable => 'Ажиллуулах файлын зам';
+  @override
+  String get workingDirectory => 'Ажлын хавтас';
+  @override
+  String get settingsPath => 'Тохиргооны файл';
+  @override
+  String get arguments => 'Эхлүүлэх параметрүүд';
+  @override
+  String get discovery => 'Төхөөрөмж хайх';
+  @override
+  String get httpLogs => 'HTTP бүртгэл';
+  @override
+  String get copyLogs => 'Бүх бүртгэлийг хуулах';
+  @override
+  String get clearLogs => 'Бүртгэл цэвэрлэх';
+  @override
+  String get clearSettings => 'Тохиргоо цэвэрлэх';
+  @override
+  String get clearWarning => 'Тохиргоо, дуртай төхөөрөмжүүд, түүх болон төхөөрөмжийн таних мэдээлэл устна. Дараа нь Kaze-г дахин эхлүүлнэ үү.';
+  @override
+  String get resetIdentity => 'Төхөөрөмжийн таних мэдээллийг шинэчлэх';
+  @override
+  String get resetWarning => 'Kaze энэ төхөөрөмжид шинэ таних мэдээлэл үүсгэнэ. Бусад төхөөрөмж үүнийг дахин баталгаажуулах шаардлагатай.';
+  @override
+  String get fingerprint => 'Сертификатын хурууны хээ (SHA-256)';
+  @override
+  String get certificate => 'Сертификат';
+  @override
+  String get publicKey => 'Нийтийн түлхүүр';
+}
+
 // Path: changelogPage
 class _Translations$changelogPage$mn extends Translations$changelogPage$en {
   _Translations$changelogPage$mn._(TranslationsMn root) : this._root = root, super.internal(root);
@@ -563,7 +887,89 @@ class _Translations$changelogPage$mn extends Translations$changelogPage$en {
 
   // Translations
   @override
-  String get title => 'Шинэчлэлт';
+  String get loadFailed => 'Өөрчлөлтийн түүхийг ачаалж чадсангүй.';
+  @override
+  String get translation => 'Орчуулга';
+  @override
+  String get mobile => 'Хөдөлгөөнт төхөөрөмж';
+  @override
+  String get desktop => 'Компьютер';
+  @override
+  String get breaking => 'Өмнөх хувилбартай нийцэхгүй өөрчлөлт';
+  @override
+  String get other => 'Бусад өөрчлөлт';
+  @override
+  String get fixes => 'Алдааны засвар';
+  @override
+  String get performance => 'Гүйцэтгэл';
+  @override
+  String get security => 'Аюулгүй байдал';
+  @override
+  String get features => 'Шинэ боломжууд';
+  @override
+  String get title => 'Өөрчлөлтийн түүх';
+  @override
+  String get preview => 'Kaze-ийн урьдчилсан хувилбар';
+  @override
+  Map<String, List<String>> get notes => {
+    'preview': [
+      'Файл удирдлагаас дараагийн багц файлыг хүлээн авах хавтсаа сонгоно уу.',
+      'Android аппын хуваалцах цэсээр эсвэл Kaze дотроос файл сонгож хэд хэдэн төхөөрөмжид илгээнэ үү.',
+      'Эх үүсвэр болон хадгалах байршил хоёулаа дэмждэг бол Kaze файлд өөрчлөлт оруулсан анхны цагийг хадгална.',
+    ],
+    '0.1.0-alpha.8': [
+      'Утасныхаа дэлгэцийн дээд талд буй төхөөрөмжийн дүрсийг товшоод сүлжээний мэдээллээ харах, хүлээн авах горимыг асаах эсвэл унтраах боломжтой.',
+      'Хоёр төхөөрөмж тус бүр дээр нөгөөгийнх нь мэдээллийг нээж «Түр санах ойг синк хийх»-ийг асаана уу. «Түр санах ой» хэсгээс бичвэр эсвэл дэмждэг файлыг илгээгээд нөгөө төхөөрөмж дээр буулгана уу. Зөвхөн хуулснаар юу ч илгээгдэхгүй.',
+      'Windows дээр хүлээн авах цэснээс дараагийн багцын хавтсыг шалгах эсвэл сонголтыг цуцлах боломжтой. Өгөгдмөл хавтас өөрчлөгдөхгүй.',
+      'Шилжүүлгийг цуцалсан эсвэл багцын зарим файл л ирсэн ч түүхээс тухайн шилжүүлгийг нээж ямар файлууд ирснийг харж болно.',
+      'Шилжүүлэг амжилтгүй болбол Kaze юу болсон, цаашид яаж засахыг тайлбарлана.',
+      'Windows, macOS эсвэл Linux-д зориулсан бие даасан Kaze CLI хэрэгслийг татаж аваад терминалаас файл, хавтас, бичвэр илгээнэ үү.',
+    ],
+    '0.1.0-alpha.7': [
+      'Нэг самбартай таблет дээр төхөөрөмжийн жагсаалтын дээрээс файл болон медиа сонгоно уу. Ойролцоох төхөөрөмжүүд сүлжээнд холбогдох бүрд товчнуудын доор гарч ирнэ.',
+      'Хоёр самбартай үед төхөөрөмжийн мөрийг товшиж сонгоно уу. Одоор дуртай төхөөрөмжүүдээ удирдаж, мэдээллийн товчоор дэлгэрэнгүйг харна.',
+      'Хоёр самбартай таблет дээр төхөөрөмж сонгохоосоо өмнө «Илгээх» товчийг товшиж хүлээн авагчдын жагсаалтыг нээнэ үү. Нэг буюу хэд хэдэн төхөөрөмж сонгох эсвэл нооргоо хадгалаад жагсаалтыг хааж болно.',
+      'Дуртай төхөөрөмжүүдийн жагсаалт нээлттэй байсан ч таблетыг эргүүлэхэд сонгосон файл, хүлээн авагчид хэвээр үлдэнэ.',
+    ],
+    '0.1.0-alpha.6': [
+      'Компьютер дээр «Илгээх» товчийг дарж нэг буюу хэд хэдэн төхөөрөмж сонгоно уу. Аль хэдийн сонгосон бол шилжүүлэг шууд эхэлнэ. Kaze дараагийн багцад энэ сонголтыг санана.',
+      'Компьютер дээр төхөөрөмжийн мөрийг дарж сонгоно уу. Од болон мэдээллийн товчоор сонголтоо өөрчлөхгүйгээр дуртай төхөөрөмжүүдээ удирдаж, дэлгэрэнгүйг харна.',
+      'Төхөөрөмжийн мэдээлэл, түүх, тохиргооны хуудасны шилжилт ижил болж, системийн хөдөлгөөн багасгах тохиргоог дагана.',
+      'Файл бүрийн явцыг харж болно. Үр дүнг хаасны дараа илгээгээгүй файлууд сонгогдсон хэвээр үлдэнэ.',
+      'Түүхээс шилжүүлгийг нээж файлуудыг нь харна уу. Багцын дугааргүй хуучин бүртгэлүүд тусдаа харагдана.',
+      'Android дээр ирсэн файлуудаа системийн «Татсан файлууд» хавтаст хадгалж болно. Зургийн сангаас хуваалцсан зургийн өөрчлөгдсөн цагийг боломжтой үед хадгална.',
+      'Хуваалцсан холбоосоор сонгосон файлуудыг эсвэл бүх багцыг нэг ZIP архив болгон татаж болно.',
+      'Android төхөөрөмждөө тохирсон APK-г сонговол шинэчлэлт татахад бага дата зарцуулна.',
+    ],
+    '0.1.0-alpha.5': [
+      'Компьютер, утсан дээрх жирхний шинэ дүрсийг хараарай.',
+      'Цайвар болон бараан горимд хүрэн өнгийн шинэ сонголтыг туршаарай. «Тохиргоо → Өнгө» хэсгээс системийн эсвэл өөрийн өнгөний оронд Kaze-г сонгоно уу.',
+      'Android-ийн загварт тохирсон дүрс, шуурхай тохиргоо болон шилжүүлгийн мэдэгдэлд жирх харагдана.',
+      'macOS дээр үр дүнг хаах эсвэл шинэ шилжүүлэг эхлүүлэхэд Dock дээрх дүрсээс өмнөх үр дүн арилна.',
+    ],
+    '0.1.0-alpha.4': [
+      'Утсаа хөндлөн барихад файл болон ойролцоох төхөөрөмжүүд зэрэгцэж харагдана. Файлын жагсаалтыг гүйлгэхэд илгээх товч харагдсан хэвээр байна.',
+      'Таблетыг эргүүлэх эсвэл хуваасан дэлгэцийн хэмжээг өөрчлөхөд файл, төхөөрөмжийн сонголт хадгалагдана. Өргөн цонхонд хоёр самбар гарна.',
+      'Android-аас хуваалцсан зургуудын жижиг хувилбарыг цаана нь ачаалж байх зуур жагсаалтыг гүйлгэж болно.',
+      'Хуваалцах самбарыг хаахад өөр төхөөрөмж эсвэл Kaze-ийн хоосон дэлгэц түр гарч ирэхээ болилоо.',
+      'Ирж буй файлуудыг шалгахад урт нэрийг нэг мөрөнд харуулна.',
+    ],
+    '0.1.0-alpha.3': [
+      'Шилжүүлгийн дэлгэцээс явцыг харж, төхөөрөмжийн мөрийг товшоод хадгалах хавтсыг нээнэ үү.',
+      'Шилжүүлгийн дэлгэцээс гаралгүй ирсэн файл, зурвас, холбоосыг шалгана уу. Дуусахад өмнөх сонголт руу буцна.',
+      'Android-ийн өөр аппаас хуваалцахад тухайн апп Kaze-ийн самбарын ард харагдсан хэвээр үлдэнэ.',
+      'Windows-ийн файл удирдлагын «Илгээх» цэснээс Kaze-г сонгох боломжтой.',
+    ],
+    '0.1.0-alpha.2': [
+      'Компьютер дээр цонхны хэмжээг өөрчлөх, дэлгэх, буцаан сэргээх үед ойролцоох төхөөрөмжүүд болон сонгосон файлууд зэрэгцэж харагдана.',
+      'Тохиргооноос «Цонхны хэмжээ, байрлалыг санах»-ыг асаавал Kaze сүүлд ашигласан ердийн цонхны хэмжээгээр нээгдэнэ.',
+    ],
+    '0.1.0-alpha.1': [
+      'Компьютероос файл илгээх эсвэл дараагийн багц файлыг хүлээн авах хавтсаа сонгоно уу.',
+      'Утасныхаа аппын хуваалцах цэсийг нээж, сонгосон зүйлсээ шалгаад нэг буюу хэд хэдэн төхөөрөмж сонгоно уу.',
+      'Эх үүсвэр болон хадгалах байршил хоёулаа дэмждэг бол файлын өөрчлөгдсөн анхны цаг хадгалагдана.',
+    ],
+  };
 }
 
 // Path: whatsNewPage
@@ -662,7 +1068,7 @@ class _Translations$tray$mn extends Translations$tray$en {
   @override
   String get open => _root.general.open;
   @override
-  String get close => 'LocalSend-с гарах';
+  String get close => 'Kaze-ээс гарах';
   @override
   String get closeWindows => 'Гарах';
 }
@@ -781,11 +1187,62 @@ class _Translations$receiveTab$quickSave$mn extends Translations$receiveTab$quic
 
   // Translations
   @override
-  String get off => _root.general.off;
+  String get off => 'Бүрд нь асуух';
   @override
-  String get favorites => 'Хадгалсан';
+  String get favorites => 'Зөвхөн дуртай төхөөрөмжүүд';
   @override
-  String get on => _root.general.on;
+  String get on => 'Бүх төхөөрөмж';
+}
+
+// Path: sendTab.mobile
+class _Translations$sendTab$mobile$mn extends Translations$sendTab$mobile$en {
+  _Translations$sendTab$mobile$mn._(TranslationsMn root) : this._root = root, super.internal(root);
+
+  final TranslationsMn _root; // ignore: unused_field
+
+  // Translations
+  @override
+  String get chooseContent => 'Агуулга сонгох';
+  @override
+  String get contentHint => 'Файл, хавтас, зураг эсвэл бичвэр';
+  @override
+  String get receiverOff => 'Хүлээн авах горим унтраалттай';
+  @override
+  String get stoppingReceiver => 'Хүлээн авах горимыг унтрааж байна';
+  @override
+  String get receiverInUse => 'Шилжүүлэг болон хуваалцах үйлдэл дууссаны дараа тохиргоог өөрчилж болно.';
+  @override
+  String get receiverChanged => 'Хүлээн авах горимын төлөв өөрчлөгдлөө. Шалгаад дахин оролдоно уу.';
+  @override
+  String get receiverStopFailed => 'Хүлээн авах горим унтарсан эсэхийг баталгаажуулж чадсангүй.';
+  @override
+  String selected({required Object n}) => '${n} сонгосон';
+  @override
+  String get clear => 'Цэвэрлэх';
+  @override
+  String get cleared => 'Сонголтыг арилгалаа';
+  @override
+  String get undo => 'Буцаах';
+  @override
+  String get newDevice => 'Төхөөрөмж нэмэх';
+  @override
+  String get to => 'Илгээх төхөөрөмж';
+  @override
+  String several({required Object n}) => '${n} төхөөрөмжид илгээх';
+  @override
+  String get link => 'Холбоос';
+  @override
+  String get browse => 'Файл үзэх';
+  @override
+  String get browseHint => 'Системийн файл сонгох цонхноос хэд хэдэн файл сонгоно уу';
+  @override
+  String get folder => 'Хавтас сонгох';
+  @override
+  String get folderHint => 'Дэд хавтас дахь файлуудыг оруулах';
+  @override
+  String get emptyFolder => 'Энэ хавтаст илгээх файл алга.';
+  @override
+  String get receive => 'Файл хүлээн авах уу?';
 }
 
 // Path: sendTab.selection
@@ -796,9 +1253,19 @@ class _Translations$sendTab$selection$mn extends Translations$sendTab$selection$
 
   // Translations
   @override
+  String get pending => 'Илгээхэд бэлэн';
+  @override
+  String get empty => 'Одоогоор юу ч сонгоогүй';
+  @override
+  String pasteHint({required Object shortcut}) => 'Файл, зураг эсвэл бичвэр буулгахын тулд ${shortcut} дарна уу';
+  @override
+  String get remove => 'Сонголтоос хасах';
+  @override
+  String get clear => 'Сонголтыг арилгах';
+  @override
   String get title => 'Сонголт';
   @override
-  String files({required Object files}) => 'Файлууд: ${files}';
+  String files({required Object files}) => 'Сонгосон файл: ${files}';
   @override
   String size({required Object size}) => 'Хэмжээ: ${size}';
 }
@@ -811,6 +1278,18 @@ class _Translations$sendTab$picker$mn extends Translations$sendTab$picker$en {
 
   // Translations
   @override
+  String get camera => 'Камер';
+  @override
+  String get albums => 'Цомгууд';
+  @override
+  String get images => 'Зураг';
+  @override
+  String get audio => 'Аудио';
+  @override
+  String get videos => 'Видео';
+  @override
+  String get otherFiles => 'Бусад файл';
+  @override
   String get file => 'Файл';
   @override
   String get folder => 'Хавтас';
@@ -821,7 +1300,7 @@ class _Translations$sendTab$picker$mn extends Translations$sendTab$picker$en {
   @override
   String get app => 'Апп';
   @override
-  String get clipboard => 'Санах ойгоос буулгах';
+  String get clipboard => 'Түр санах ой';
 }
 
 // Path: sendTab.sendModes
@@ -865,7 +1344,7 @@ class _Translations$settingsTab$general$mn extends Translations$settingsTab$gene
   @override
   String get saveWindowPlacement => 'Гарсаны дараа цонхны байрлал хадгалах';
   @override
-  String get saveWindowPlacementWindows => 'Гарсаны дараа цонхны байрлал хадгалах';
+  String get saveWindowPlacementWindows => 'Цонхны хэмжээ, байрлалыг санах';
   @override
   String get alwaysOnTop => 'Үргэлж дээр харуулах';
   @override
@@ -877,7 +1356,10 @@ class _Translations$settingsTab$general$mn extends Translations$settingsTab$gene
   @override
   String get launchMinimized => 'Авто эхлүүлэх: Нуугдсан эхлэх';
   @override
-  String get showInContextMenu => 'Системийн цэсэнд LocalSend-д харуулах';
+  String get showInContextMenu => 'Файл удирдлагын цэсэнд Kaze-г харуулах';
+  @override
+  String get contextMenuHint =>
+      'Файлууд дээр хулганы баруун товчийг дараад «Илгээх → Kaze» сонгоно уу. Тухайн хавтаст хүлээн авах бол доторх хоосон зайд баруун товчийг дарна уу.';
   @override
   String get softwareRendering => 'Програм хангамжийн рендеринг';
   @override
@@ -895,7 +1377,7 @@ class _Translations$settingsTab$receive$mn extends Translations$settingsTab$rece
 
   // Translations
   @override
-  String get title => 'Авах';
+  String get title => 'Хүлээн авах';
   @override
   String get quickSave => _root.general.quickSave;
   @override
@@ -907,7 +1389,7 @@ class _Translations$settingsTab$receive$mn extends Translations$settingsTab$rece
   @override
   String get destination => 'Хавтаст хадгалах';
   @override
-  String get downloads => '(Татсан файлууд)';
+  String get downloads => 'Татсан файлууд';
   @override
   String get saveToGallery => 'Зургийн санд хадгалах';
   @override
@@ -926,7 +1408,7 @@ class _Translations$settingsTab$send$mn extends Translations$settingsTab$send$en
   @override
   String get title => 'Илгээх';
   @override
-  String get shareViaLinkAutoAccept => '"Холбоосоор илгээх" горимын хүсэлтүүдийн шууд зөвшөөрөх';
+  String get shareViaLinkAutoAccept => '«Холбоосоор хуваалцах» горимд хүсэлтийг автоматаар зөвшөөрөх';
   @override
   String get createChecksums => 'Файл илгээхдээ шалгах нийлбэр үүсгэх';
 }
@@ -941,15 +1423,17 @@ class _Translations$settingsTab$network$mn extends Translations$settingsTab$netw
   @override
   String get title => 'Сүлжээ';
   @override
-  String get needRestart => 'Серверийг дахин ачаалж тохиргоог идэвхжүүлнэ үү!';
+  String get needRestart => 'Өөрчлөлтийг хэрэгжүүлэхийн тулд хүлээн авах горимыг дахин асаана уу';
   @override
-  String get server => 'Сервер';
+  String get server => 'Файл хүлээн авах';
   @override
   String get alias => 'Төхөөрөмжийн нэр';
   @override
   String get deviceType => 'Төхөөрөмжийн төрөл';
   @override
-  String get deviceModel => 'Төхөөрөмжийг модел';
+  late final _Translations$settingsTab$network$deviceTypes$mn deviceTypes = _Translations$settingsTab$network$deviceTypes$mn._(_root);
+  @override
+  String get deviceModel => 'Төхөөрөмжийн загвар';
   @override
   String get port => 'Порт';
   @override
@@ -957,21 +1441,23 @@ class _Translations$settingsTab$network$mn extends Translations$settingsTab$netw
   @override
   late final _Translations$settingsTab$network$networkOptions$mn networkOptions = _Translations$settingsTab$network$networkOptions$mn._(_root);
   @override
-  String get discoveryTimeout => 'Хайх хүчинтэй хугацаа';
+  String get discoveryTimeout => 'Хайх хугацаа (мс)';
+  @override
+  String get invalidTimeout => 'Хугацааг миллисекундээр, тэгээс их бүхэл тоогоор оруулна уу.';
   @override
   String get useSystemName => 'Системийн нэр ашиглах';
   @override
-  String get generateRandomAlias => 'Санамсаргүй нэр үүсгэх';
+  String get generateRandomAlias => 'Төхөөрөмжийн нэр үүсгэх';
   @override
   String portWarning({required Object defaultPort}) =>
-      'Та өөр порт ашиглаж байгаа тул бусад төхөөрөмжинд олдохгүй байж магадгүй . (өгөгдмөл: ${defaultPort})';
+      'Өөр порт ашиглавал бусад төхөөрөмж таныг олохгүй байж магадгүй. Өгөгдмөл порт: ${defaultPort}.';
   @override
-  String get encryption => 'Нууцлал';
+  String get encryption => 'Шифрлэлт';
   @override
   String get multicastGroup => 'Мультикаст хаяг';
   @override
   String multicastGroupWarning({required Object defaultMulticast}) =>
-      'Хувийн multicast хаяг ашиглаж үед бусад төхөөрөмжид илрэхгүй байх магадлалтай. (default: ${defaultMulticast})';
+      'Өөр мультикаст хаяг ашиглавал бусад төхөөрөмж таныг олохгүй байж магадгүй. Өгөгдмөл хаяг: ${defaultMulticast}.';
 }
 
 // Path: settingsTab.other
@@ -1001,12 +1487,18 @@ class _Translations$troubleshootPage$firewall$mn extends Translations$troublesho
 
   // Translations
   @override
-  String get symptom => 'Энэ төрөөрөмж бусадруу файл илгээж чадаж байгаа ч бусад төхөөрөмж энэ төхөөрөмжрүү илгээж чадахгүй байна.';
+  String get failed => 'Үйлдлийг гүйцэтгэж чадсангүй. Эрхээ шалгах эсвэл галт ханын тохиргоог гараар нягтална уу.';
   @override
-  String solution({required Object port}) =>
-      'Энэ нь ихэвчлэн firewall-н асуудл байдаг. Та ${port} дээр ирж буй холболтыг (UDP ба TCP) зөвшөөрч шийдвэрлэх боломжтой.';
+  String confirm({required Object port}) =>
+      'Эдгээр дүрэм нь сүлжээний бүх профайлд ${port} портоор ирэх TCP болон UDP холболтыг зөвшөөрнө. Windows администраторын зөвшөөрөл хүснэ.';
   @override
-  String get openFirewall => 'Firewall-г нээх';
+  String get preview => 'Галт ханын тушаалуудыг харах';
+  @override
+  String get symptom => 'Илгээж болох ч хүлээн авахгүй байна';
+  @override
+  String solution({required Object port}) => 'Галт хана Kaze-д ${port} портоор ирэх TCP болон UDP холболтыг зөвшөөрч байгаа эсэхийг шалгана уу.';
+  @override
+  String get openFirewall => 'Галт ханын тохиргоог нээх';
 }
 
 // Path: troubleshootPage.noDiscovery
@@ -1017,10 +1509,10 @@ class _Translations$troubleshootPage$noDiscovery$mn extends Translations$trouble
 
   // Translations
   @override
-  String get symptom => 'Энэ төхөөрөмж бусад төхөөрөмжийг илрүүлж чадахгүй байна.';
+  String get symptom => 'Төхөөрөмж олдохгүй байна';
   @override
   String get solution =>
-      'Бүх төхөөрөмж адилхан Wi-Fi сүлжээнд орсон, адилхан тохиргоотой (порт, мультикаст хаяг, нууцлал) эсэхийг шалгана уу. Мөн төхөөрөмжийн IP хаягийг гараар оруулж үзнэ үү. Хэрэв болж байвал тухайн төхөөрөмжийг "Хадгалсан" хэсэгт нэмж дараа нь автоматаар таниулаарай.';
+      'Хоёр төхөөрөмжийг нэг дотоод сүлжээнд холбоно уу. Порт, мультикаст хаяг, шифрлэлтийн тохиргоог харьцуулна уу. Мөн төхөөрөмжийн жагсаалтаас IP хаягаар холбогдож болно.';
 }
 
 // Path: troubleshootPage.noConnection
@@ -1031,10 +1523,10 @@ class _Translations$troubleshootPage$noConnection$mn extends Translations$troubl
 
   // Translations
   @override
-  String get symptom => 'Төхөөрөмжүүд бие биенийгээ танихгүй, файл хуваалцаж чадахгүй байна.';
+  String get symptom => 'Аль ч төхөөрөмж холбогдохгүй байна';
   @override
   String get solution =>
-      'Хоёр талдаа ажиллахгүй байна уу? Хэрэв тийм бол хоёр төхөөрөмж ижил Wi-Fi сүлжээнд байгаа эсэхийг эсвэл ижил тохиргоотой (порт, multicast хаяг, шифрлэлт) байгаа эсэхийг шалгана уу. Wi-Fi сүлжээ эсвэл Acess Point (AP) төхөөрөмж хоорондын харилцааг хаасан байж магадгүй. Энэ тохиолдолд Wi-Fi төхөөрөмжийн тохиргоог өөрчлөнө үү.';
+      'Хоёр төхөөрөмж дээр хүлээн авах горим асаалттай эсэхийг шалгана уу. Зарим зочны сүлжээ төхөөрөмжүүдийг тусгаарладаг. Хоорондоо холбогдохыг зөвшөөрдөг сүлжээнд туршина уу.';
 }
 
 // Path: receiveHistoryPage.entryActions
@@ -1077,13 +1569,25 @@ class _Translations$deviceDetailsPage$channels$mn extends Translations$deviceDet
 
   // Translations
   @override
-  String get title => 'Сувгууд';
+  String get title => 'Холболтын мэдээлэл';
+  @override
+  String get copy => 'Хаяг, портыг хуулах';
+  @override
+  String get encrypted => 'Шифрлэсэн холболт';
+  @override
+  String get unencrypted => 'Шифрлээгүй холболт';
+  @override
+  String get mixed => 'Зарим хаягийн холболт шифрлэгдээгүй';
+  @override
+  String get unavailable => 'Дотоод сүлжээний хаяг алга';
   @override
   String get you => 'Та';
   @override
-  String get outgoing => 'Гарах';
+  String get outgoing => 'Энэ төхөөрөмжөөс';
   @override
-  String get incoming => 'Орох';
+  String get incoming => 'Нөгөө төхөөрөмжөөс';
+  @override
+  String get unreachable => 'Аль ч хаягаар холбогдож чадсангүй';
   @override
   String get works => 'Ажиллаж байна';
   @override
@@ -1102,9 +1606,13 @@ class _Translations$deviceDetailsPage$logs$mn extends Translations$deviceDetails
 
   // Translations
   @override
-  String get title => 'Логууд';
+  String get title => 'Холболтын түүх';
   @override
-  String get empty => 'Лог байхгүй байна.';
+  String get empty => 'Одоогоор холболт бүртгэгдээгүй.';
+  @override
+  String get refresh => 'Түүхийг шинэчлэх';
+  @override
+  String get copy => 'Холболтын түүхийг хуулах';
   @override
   String outbound({required Object protocol, required Object host}) => '${protocol} (${host}) ашиглан холбогдсон';
   @override
@@ -1143,12 +1651,12 @@ class _Translations$progressPage$remainingTime$mn extends Translations$progressP
   @override
   String minutesUnit({required num m}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('mn'))(
     m,
-    other: '${m}м',
+    other: '${m} мин',
   );
   @override
   String hoursUnit({required num h}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('mn'))(
     h,
-    other: '${h}ц',
+    other: '${h} ц',
   );
   @override
   String minutes({required Object m, required Object ss}) => '${m}:${ss}';
@@ -1219,9 +1727,9 @@ class _Translations$dialogs$cancelSession$mn extends Translations$dialogs$cancel
 
   // Translations
   @override
-  String get title => 'Файл дамжуулалтыг цуцлах';
+  String get title => 'Шилжүүлгийг зогсоох уу?';
   @override
-  String get content => 'Та файл дамжуулалтыг үнэхээр цуцлах уу?';
+  String get content => 'Бүрэн шилжээгүй файлуудыг дахин илгээх шаардлагатай болно.';
 }
 
 // Path: dialogs.cannotOpenFile
@@ -1234,7 +1742,7 @@ class _Translations$dialogs$cannotOpenFile$mn extends Translations$dialogs$canno
   @override
   String get title => 'Файлыг нээж чадсангүй';
   @override
-  String content({required Object file}) => '"${file}"-г нээж чадсангүй. Энэ файл зөөгдсөн, нэр нь өөрчлөгдсөн эсвэл устгагдсан уу?';
+  String content({required Object file}) => '«${file}» файлыг зөөсөн, нэрийг нь өөрчилсөн эсвэл устгасан эсэхийг шалгана уу.';
 }
 
 // Path: dialogs.encryptionDisabledNotice
@@ -1247,7 +1755,7 @@ class _Translations$dialogs$encryptionDisabledNotice$mn extends Translations$dia
   @override
   String get title => 'Шифрлэлт идэвхгүй';
   @override
-  String get content => 'Харилцаа одоо шифрлэгдээгүй HTTP протоколоор явагдаж байна. HTTPS протокол ашиглахын тулд шифрлэлтийг дахин идэвхжүүлнэ үү.';
+  String get content => 'Шифрлэлтийг унтраавал өгөгдлийг шифрлээгүй HTTP холболтоор дамжуулна.';
 }
 
 // Path: dialogs.errorDialog
@@ -1297,9 +1805,11 @@ class _Translations$dialogs$favoriteEditDialog$mn extends Translations$dialogs$f
 
   // Translations
   @override
+  String get alreadySaved => 'Энэ төхөөрөмж дуртай төхөөрөмжүүдийн жагсаалтад байна. Хадгалахад мэдээлэл нь шинэчлэгдэнэ.';
+  @override
   String get titleAdd => 'Дуртайд нэмэх';
   @override
-  String get titleEdit => 'Тохиргоо';
+  String get titleEdit => 'Дуртай төхөөрөмжийг засах';
   @override
   String get name => 'Төхөөрөмжийн нэр';
   @override
@@ -1341,7 +1851,7 @@ class _Translations$dialogs$fileNameInput$mn extends Translations$dialogs$fileNa
 
   // Translations
   @override
-  String get title => 'Файлын нэр оруулах';
+  String get title => 'Файлын нэрийг өөрчлөх';
   @override
   String original({required Object original}) => 'Эх нэр: ${original}';
 }
@@ -1367,12 +1877,14 @@ class _Translations$dialogs$localNetworkUnauthorized$mn extends Translations$dia
 
   // Translations
   @override
-  String get title => _root.dialogs.noPermission.title;
+  String get openFailed => 'Тохиргоог нээж чадсангүй. Kaze-ийн зөвшөөрлийг гараар шалгана уу.';
+  @override
+  String get title => 'Дотоод сүлжээнд хандахыг зөвшөөрөх';
   @override
   String get description =>
-      'Дотоод сүлжээг скан хийх зөвшөөрөлгүйгээр LocalSend бусад төхөөрөмжийг олж чадахгүй. Энэ зөвшөөрлийг тохиргооноос олгоно уу.';
+      'Ойролцоох төхөөрөмжийг олох, файл шилжүүлэхийн тулд системийн тохиргоонд Kaze-д дотоод сүлжээнд хандах зөвшөөрөл өгнө үү.';
   @override
-  String get gotoSettings => 'Тохиргоо';
+  String get gotoSettings => 'Тохиргоог нээх';
 }
 
 // Path: dialogs.messageInput
@@ -1411,7 +1923,7 @@ class _Translations$dialogs$noPermission$mn extends Translations$dialogs$noPermi
   @override
   String get title => 'Зөвшөөрөл алга';
   @override
-  String get content => 'Та шаардлагатай зөвшөөрлүүдийг олгоогүй байна. Тохиргооноос олгоно уу.';
+  String get content => 'Хандах эрхгүй байна. Тохиргооноос Kaze-ийн зөвшөөрлийг шалгана уу.';
 }
 
 // Path: dialogs.notAvailableOnPlatform
@@ -1446,15 +1958,15 @@ class _Translations$dialogs$quickActions$mn extends Translations$dialogs$quickAc
 
   // Translations
   @override
-  String get title => 'Шуурхай үйлдлүүд';
+  String get title => 'Олон файлын нэр өөрчлөх';
   @override
-  String get counter => 'Тоолуур';
+  String get counter => 'Дугаарлах';
   @override
-  String get prefix => 'Угтвар';
+  String get prefix => 'Нэрийн угтвар';
   @override
-  String get padZero => 'Тэгээр дүүргэх';
+  String get padZero => 'Дугаарын өмнө тэг нэмэх';
   @override
-  String get sortBeforeCount => 'Эхлээд цагаан толгойн дарааллаар эрэмбэлэх (A-Z)';
+  String get sortBeforeCount => 'Эхлээд нэрээр эрэмбэлэх';
   @override
   String get random => 'Санамсаргүй';
 }
@@ -1469,7 +1981,7 @@ class _Translations$dialogs$quickSaveNotice$mn extends Translations$dialogs$quic
   @override
   String get title => _root.general.quickSave;
   @override
-  String get content => 'Файлын хүсэлтийг одоо автоматаар хүлээн авна. Дотоод сүлжээн дэх хэн ч танд файл илгээж болохыг анхаарна уу.';
+  String get content => 'Энэ сүлжээнд байгаа хэн ч танаас зөвшөөрөл авалгүй файл илгээх боломжтой.';
 }
 
 // Path: dialogs.quickSaveFromFavoritesNotice
@@ -1483,7 +1995,7 @@ class _Translations$dialogs$quickSaveFromFavoritesNotice$mn extends Translations
   String get title => _root.general.quickSaveFromFavorites;
   @override
   List<String> get content => [
-    'Дуртай жагсаалтад байгаа төхөөрөмжүүдийн файлын хүсэлтийг одоо автоматаар хүлээн авна.',
+    'Kaze дуртай төхөөрөмжүүдээс ирсэн файлыг автоматаар хүлээн авна.',
   ];
 }
 
@@ -1494,6 +2006,16 @@ class _Translations$dialogs$pin$mn extends Translations$dialogs$pin$en {
   final TranslationsMn _root; // ignore: unused_field
 
   // Translations
+  @override
+  String get webHint => 'Татах холбоосыг нээх хүн бүр энэ PIN кодыг оруулна.';
+  @override
+  String get receiveHint => 'Энэ төхөөрөмж рүү файл илгээхэд илгээгч энэ PIN кодыг оруулах шаардлагатай.';
+  @override
+  String get field => 'PIN код';
+  @override
+  String get retry => 'PIN код буруу байна. Дахин оролдоно уу.';
+  @override
+  String get setTitle => 'PIN код тохируулах';
   @override
   String get title => 'PIN код оруулах';
 }
@@ -1508,11 +2030,11 @@ class _Translations$dialogs$sendModeHelp$mn extends Translations$dialogs$sendMod
   @override
   String get title => 'Илгээх горимууд';
   @override
-  String get single => 'Нэг хүлээн авагчид файл илгээнэ. Дамжуулалт дууссаны дараа сонголт арилна.';
+  String get single => 'Нэг төхөөрөмжид илгээгээд шилжүүлэг дуусахад сонголтыг арилгана.';
   @override
-  String get multiple => 'Олон хүлээн авагчид файл илгээнэ. Дамжуулалт дууссаны дараа сонголт арилахгүй.';
+  String get multiple => 'Өөр төхөөрөмж рүү илгээхэд зориулж сонголтыг хадгална.';
   @override
-  String get link => 'LocalSend суулгаагүй хүлээн авагчид холбоосыг хөтчөөрөө нээж сонгосон файлуудыг татаж авах боломжтой.';
+  String get link => 'Холбоосыг хуваалцвал нэг сүлжээнд байгаа хүн сонгосон файлуудыг хөтчөөрөө татаж авна.';
 }
 
 // Path: dialogs.zoom
@@ -1523,7 +2045,7 @@ class _Translations$dialogs$zoom$mn extends Translations$dialogs$zoom$en {
 
   // Translations
   @override
-  String get title => 'URL';
+  String get title => 'Холбоосыг томруулах';
 }
 
 // Path: settingsTab.general.brightnessOptions
@@ -1565,6 +2087,29 @@ class _Translations$settingsTab$general$languageOptions$mn extends Translations$
   // Translations
   @override
   String get system => 'Систем';
+  @override
+  String get search => 'Хэл хайх';
+  @override
+  String get noResults => 'Тохирох хэл олдсонгүй';
+}
+
+// Path: settingsTab.network.deviceTypes
+class _Translations$settingsTab$network$deviceTypes$mn extends Translations$settingsTab$network$deviceTypes$en {
+  _Translations$settingsTab$network$deviceTypes$mn._(TranslationsMn root) : this._root = root, super.internal(root);
+
+  final TranslationsMn _root; // ignore: unused_field
+
+  // Translations
+  @override
+  String get mobile => 'Хөдөлгөөнт төхөөрөмж';
+  @override
+  String get desktop => 'Компьютер';
+  @override
+  String get web => 'Хөтөч';
+  @override
+  String get headless => 'Тушаалын мөр';
+  @override
+  String get server => 'Сервер';
 }
 
 // Path: settingsTab.network.networkOptions
@@ -1588,13 +2133,13 @@ class _Translations$progressPage$total$title$mn extends Translations$progressPag
 
   // Translations
   @override
-  String sending({required Object time}) => 'Нийт хугацаа (${time})';
+  String sending({required Object time}) => 'Нийт явц (${time})';
   @override
   String get finishedError => 'Амжилтгүй болсон';
   @override
-  String get canceledSender => 'Явуулж байгаа хүн цуцаллаа';
+  String get canceledSender => 'Илгээгч цуцалсан';
   @override
-  String get canceledReceiver => 'Хүлээн авагчийн хүсэлтээр цуцалсан';
+  String get canceledReceiver => 'Хүлээн авагч цуцалсан';
 }
 
 // Path: whatsNewPage.changes.v1_18_0

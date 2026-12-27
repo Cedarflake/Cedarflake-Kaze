@@ -1,11 +1,75 @@
 {
-  "appName": "LocalSend",
+  "appName": "Kaze",
+  "safety": {
+    "unverified": "Kinnitamata seade",
+    "review": "Kontrolli enne vastuvõtmist saatjat",
+    "manual": "Ava failihalduris",
+    "manualHint": "Kaze salvestas faili, kuid ei ava seda. Enne avamist kontrolli faili nime ja päritolu."
+  },
+  "failures": {
+    "historyChange": "Ajalugu ei õnnestunud uuendada. Proovi uuesti.",
+    "deviceName": "Seadme nime ei õnnestunud tuvastada. Sisesta nimi või lase see luua.",
+    "setting": "Sätet ei õnnestunud salvestada. Proovi uuesti.",
+    "pinLimit": "Enne uuesti saatmist palu vastuvõtjal PIN-koodi kontrollida ja vastuvõtt taaskäivitada.",
+    "clipboardRead": "Lõikelaua sisu ei õnnestunud lugeda. Kopeeri sisu uuesti ja proovi veel kord.",
+    "clipboardWrite": "Lõikelauda ei õnnestunud uuendada",
+    "clipboardWriteHint": "Sisu jõudis Kazesse. Kopeeri see otse edastuse vaatest.",
+    "clipboardRevoked": "Lõikelaua sünkroonimine on selle seadme jaoks välja lülitatud. Tavaliseks saatmiseks alusta uut edastust.",
+    "clipboardMissing": "Üks kopeeritud fail pole enam saadaval. Kopeeri see uuesti.",
+    "unreachable": "Vastuvõtva seadmega ei saa ühendust",
+    "unreachableHint": "Ühenda mõlemad seadmed sama võrguga. Ava teises seadmes Kaze ja lülita vastuvõtt sisse.",
+    "address": "Seadmega ei saa ühendust",
+    "addressHint": "Kontrolli aadressi ja porti ning veendu, et teine seade on vastuvõtuks valmis.",
+    "localAddress": "See aadress kuulub sellele seadmele",
+    "localAddressHint": "Sisesta selle seadme aadress, millega soovid ühendust luua.",
+    "identity": "Seadme identiteeti ei õnnestunud kinnitada",
+    "identityHint": "Võrdle seadme andmeid teise osapoolega ja vali seade uuesti.",
+    "timeout": "Ühenduse loomine aegus",
+    "timeoutHint": "Kontrolli mõlema seadme võrguühendust ja proovi uuesti.",
+    "interrupted": "Edastus katkes",
+    "interruptedHint": "Kontrolli, millised failid kohale jõudsid. Kui ühendus on taastunud, saab saatja puuduvad failid uuesti saata.",
+    "busy": "Eelmise edastuse lõpetamine on veel pooleli",
+    "busyHint": "Proovi hetke pärast uuesti.",
+    "expired": "Päring aegus",
+    "expiredHint": "Palu saatjal failid uuesti saata.",
+    "checksum": "Faili kontrollimine ebaõnnestus",
+    "checksumHint": "Saadud andmed ei vasta algsele failile. Proovi faili uuesti edastada.",
+    "storage": "Salvestusruumi napib",
+    "storageHint": "Vabasta ruumi või vali teine kaust. Seejärel palu saatjal puuduvad failid uuesti saata.",
+    "save": "Faili ei õnnestunud salvestada",
+    "saveHint": "Kontrolli sihtkausta ja kirjutusõigust ning palu saatjal uuesti proovida.",
+    "unreadable": "Faili ei saa lugeda",
+    "unreadableHint": "Veendu, et fail on alles, ja vali see uuesti.",
+    "send": "Saatmine jäi pooleli",
+    "sendHint": "Kontrolli valitud faile ja vastuvõtvat seadet ning proovi uuesti.",
+    "receive": "Vastuvõtt jäi pooleli",
+    "receiveHint": "Kontrolli sihtkausta ja võrguühendust ning palu saatjal uuesti proovida.",
+    "notSent": "Saatmata",
+    "notReceived": "Vastu võtmata",
+    "unconfirmed": "Kohalejõudmist ei õnnestunud kinnitada",
+    "unconfirmedHint": "Enne uuesti saatmist kontrolli, kas failid on juba vastuvõtvas seadmes.",
+    "startup": "Kaze ei käivitunud",
+    "startupHint": "Sulge Kaze ja ava see uuesti.",
+    "receiver": "Vastuvõttu ei õnnestunud käivitada. Kontrolli võrgu- ja pordisätteid ja proovi uuesti.",
+    "folder": "Kausta ei õnnestunud avada. Kontrolli, kas see on alles.",
+    "gallery": "Fotosid ei õnnestunud avada. Salvestatud pilte näed galeriirakenduses.",
+    "destination": "Sellesse kausta ei saa salvestada. Vali teine kaust.",
+    "copy": "Lõikelauale kopeerimine ebaõnnestus. Proovi uuesti.",
+    "openLink": "Linki ei õnnestunud avada. Kontrolli aadressi või kopeeri see brauserisse.",
+    "logs": "Ühenduste ajalugu ei õnnestunud laadida",
+    "refreshLogs": "Värskendamine ebaõnnestus. Kuvatakse varasemad kirjed.",
+    "shareLink": "Kontrolli võrguühendust ja veendu, et vastuvõtt on sisse lülitatud. Seejärel proovi uuesti.",
+    "share": "Jagamine ebaõnnestus. Vali failid või seade uuesti.",
+    "favorite": "Lemmikuid ei õnnestunud uuendada. Proovi uuesti.",
+    "nickname": "Hüüdnime ei õnnestunud salvestada. Proovi uuesti.",
+    "summary": "Edastus jäi pooleli"
+  },
   "general": {
-    "accept": "Nõustu",
-    "accepted": "Nõustusid",
+    "accept": "Võta vastu",
+    "accepted": "Vastu võetud",
     "add": "Lisa",
     "advanced": "Lisavalikud",
-    "cancel": "Katkesta",
+    "cancel": "Loobu",
     "close": "Sulge",
     "confirm": "Kinnita",
     "continueStr": "Jätka",
@@ -25,14 +89,14 @@
     "on": "Sees",
     "online": "Võrgus",
     "open": "Ava",
-    "queue": "Järjekorras",
-    "quickSave": "Kiirsalvestus",
-    "quickSaveFromFavorites": "Kiirsalvestamine „Lemmikutelt“",
-    "renamed": "Nimi on muudetud",
+    "queue": "Järjekord",
+    "quickSave": "Automaatne salvestamine",
+    "quickSaveFromFavorites": "Salvesta lemmikutelt automaatselt",
+    "renamed": "Nimi muudetud",
     "reset": "Tühista muudatused",
     "restart": "Käivita uuesti",
-    "settings": "Seadistused",
-    "skipped": "Vahelejäetud",
+    "settings": "Seaded",
+    "skipped": "Vahele jäetud",
     "start": "Alusta",
     "stop": "Peata",
     "save": "Salvesta",
@@ -48,29 +112,94 @@
       "alias": "Seadme nimi:"
     },
     "quickSave": {
-      "off": "@:general.off",
-      "favorites": "Lemmikud",
-      "on": "@:general.on"
+      "off": "Küsi alati",
+      "favorites": "Ainult lemmikud",
+      "on": "Kõik seadmed"
     },
     "link": "Võta vastu lingi kaudu"
   },
   "sendTab": {
+    "storageFull": "Nende üksuste lisamiseks pole piisavalt ruumi. Vabasta seadmes ruumi ja proovi uuesti.",
+    "readFailed": "Valitud üksusi ei õnnestunud lugeda. Veendu, et need on alles, ja vali need uuesti.",
+    "mediaFailed": "Fototeeki ei õnnestunud avada. Proovi uuesti või vali fail.",
+    "mobile": {
+      "chooseContent": "Vali sisu",
+      "contentHint": "Failid, kaustad, fotod või tekst",
+      "receiverOff": "Vastuvõtt on väljas",
+      "stoppingReceiver": "Vastuvõtu peatamine",
+      "receiverInUse": "Saad seda muuta, kui edastused ja jagamine on lõppenud.",
+      "receiverChanged": "Vastuvõtu olek muutus. Kontrolli seda ja proovi uuesti.",
+      "receiverStopFailed": "Vastuvõtu peatumist ei õnnestunud kinnitada.",
+      "selected": "Valitud: {n}",
+      "clear": "Tühjenda",
+      "cleared": "Valik tühjendatud",
+      "undo": "Võta tagasi",
+      "newDevice": "Lisa seade",
+      "to": "Saada",
+      "several": "Saada {n} seadmesse",
+      "link": "Link",
+      "browse": "Sirvi faile",
+      "browseHint": "Vali süsteemi failivalijas mitu faili",
+      "folder": "Vali kaust",
+      "folderHint": "Kaasa alamkaustades olevad failid",
+      "emptyFolder": "Selles kaustas pole saatmiseks ühtegi faili.",
+      "receive": "Kas võtta failid vastu?"
+    },
+    "ready": "Vastuvõtuks valmis",
+    "startingReceiver": "Vastuvõtu käivitamine",
+    "replaceContent": "Asenda valik",
+    "dropToReplace": "Praeguse valiku asendamiseks lohista siia",
+    "noDevices": "Läheduses pole seadmeid",
+    "chooseDevice": "Vali seade",
+    "connectByIp": "Ühenda IP-aadressi abil",
+    "preparingShare": "Jagatava sisu ettevalmistamine",
+    "connecting": "Ühenduse loomine seadmega",
+    "scanning": "Läheduses olevate seadmete otsimine…",
+    "discoveryHint": "Ava Kaze mõlemas seadmes ja ühenda need sama võrguga.",
+    "sendTo": "Saada seadmesse {device}",
+    "ipSuffix": "Viimane oktett",
+    "dropHere": "Lohista failid või kaustad siia",
+    "selectFiles": "Vali failid",
+    "receiveHere": "Võta järgmine saadetis vastu siia",
+    "currentBatch": "Viimati vastu võetud",
+    "nextBatch": "Järgmise saadetise sihtkaust",
+    "restoreFolder": "Kasuta vaikekausta",
+    "invalidFolder": "Vali järgmiseks edastuseks üks olemasolev kaust.",
+    "shareFailed": "Mõnda jagatud faili ei õnnestunud avada. Vali need Kazes uuesti.",
+    "pickerFailed": "Süsteemi failivalijat ei õnnestunud avada. Proovi faile failihaldurist Kazega jagada.",
+    "unreadableSelection": "Mõnda valitud faili ei õnnestunud lugeda. Vali need uuesti.",
+    "cameraFailed": "Pilti ei õnnestunud teha. Proovi uuesti või vali foto albumist.",
+    "transfers": "Edastused",
+    "chooseContent": "Vali saadetav sisu",
+    "transfer": "Edastus",
+    "attribution": "Kaze põhineb LocalSendil. Cedarflake arendab Kazet iseseisvalt.",
     "title": "Saada",
     "selection": {
+      "pending": "Saatmiseks valmis",
+      "empty": "Midagi pole veel valitud",
+      "pasteHint": "Failide, piltide või teksti kleepimiseks vajuta {shortcut}",
+      "remove": "Eemalda valikust",
+      "clear": "Tühjenda valik",
       "title": "Valik",
-      "files": "Failid: {files}",
-      "size": "Andmemaht: {size}"
+      "files": "Valitud: {files}",
+      "size": "Suurus: {size}"
     },
     "picker": {
+      "camera": "Kaamera",
+      "albums": "Albumid",
+      "images": "Pildid",
+      "audio": "Heli",
+      "videos": "Videod",
+      "otherFiles": "Muud failid",
       "file": "Fail",
       "folder": "Kaust",
       "media": "Meedia",
       "text": "Tekst",
       "app": "Rakendus",
-      "clipboard": "Aseta"
+      "clipboard": "Lõikelaud"
     },
-    "shareIntentInfo": "Klikates nutiseadmes olevates rakendustes nuppu „Jaga“ võid kasutada ka mugavat jagamise võimalust.",
-    "nearbyDevices": "Läheduses asuvad seadmed",
+    "shareIntentInfo": "Failide valimiseks võid kasutada ka telefoni jagamisfunktsiooni „Jaga“.",
+    "nearbyDevices": "Läheduses olevad seadmed",
     "thisDevice": "See seade",
     "scan": "Otsi seadmeid",
     "manualSending": "Saada käsitsi",
@@ -78,21 +207,21 @@
     "sendModes": {
       "single": "Üks vastuvõtja",
       "multiple": "Mitu vastuvõtjat",
-      "link": "Jagamine lingi vahendusel"
+      "link": "Jaga lingiga"
     },
     "sendModeHelp": "Selgitus",
-    "help": "Palun kontrolli, et sihtseade asub sama WiFi ühenduse piires.",
-    "placeItems": "Lisa jagatavad failid siia."
+    "help": "Kontrolli, et mõlemad seadmed oleksid samas võrgus.",
+    "placeItems": "Jagamiseks lohista üksused siia."
   },
   "settingsTab": {
-    "title": "Seadistused",
+    "title": "Seaded",
     "general": {
-      "title": "Üldised seadistused",
+      "title": "Üldine",
       "brightness": "Kujundus",
       "brightnessOptions": {
         "system": "Süsteemi kujundus",
-        "dark": "Tume kujundus",
-        "light": "Hele kujundus"
+        "dark": "Tume",
+        "light": "Hele"
       },
       "color": "Värv",
       "colorOptions": {
@@ -102,16 +231,19 @@
       },
       "language": "Keel",
       "languageOptions": {
-        "system": "Süsteemi keel"
+        "system": "Süsteemi keel",
+        "search": "Otsi keeli",
+        "noResults": "Sobivaid keeli ei leitud"
       },
-      "saveWindowPlacement": "Peale väljumist salvesta akna asukoht",
-      "saveWindowPlacementWindows": "Peale lõpetamist salvesta akna asukoht",
-      "alwaysOnTop": "Alati pealmine",
+      "saveWindowPlacement": "Salvesta väljumisel akna asukoht",
+      "saveWindowPlacementWindows": "Jäta akna suurus ja asukoht meelde",
+      "alwaysOnTop": "Alati teiste akende peal",
       "alwaysOnTopUnavailable": "Waylandis pole toetatud",
-      "minimizeToTray": "Sulgemisel aseta rakendus süsteemisalve",
-      "launchAtStartup": "Sisselogimisel käivita automaatselt",
-      "launchMinimized": "Automaatsel käivitamisel: käivita peidetuna",
-      "showInContextMenu": "Näita LocalSendi kontekstimenüüs",
+      "minimizeToTray": "Minimeeri sulgemisel süsteemisalve või menüüribale",
+      "launchAtStartup": "Käivita sisselogimisel automaatselt",
+      "launchMinimized": "Peida aken automaatkäivitusel",
+      "showInContextMenu": "Näita Kazet Windowsi failihalduri menüüdes",
+      "contextMenuHint": "Paremklõpsa failidel ja vali „Saada → Kaze“. Failide vastuvõtmiseks soovitud kausta paremklõpsa selle kausta tühjal alal.",
       "softwareRendering": "Tarkvaraline renderdamine",
       "softwareRenderingDescription": "Kasuta, kui aken jääb tühjaks, vilgub või sulgub käivitamisel. Jõustub pärast uuesti käivitamist.",
       "animations": "Animatsioonid"
@@ -121,121 +253,168 @@
       "quickSave": "@:general.quickSave",
       "quickSaveFromFavorites": "@:general.quickSaveFromFavorites",
       "requirePin": "@:webSharePage.requirePin",
-      "autoFinish": "Lõpeta automaatselt",
+      "autoFinish": "Lõpeta edastus automaatselt",
       "destination": "Salvesta kausta",
-      "downloads": "(Allalaadimised)",
+      "downloads": "Allalaadimised",
       "saveToGallery": "Lisa meedia galeriisse",
       "saveToHistory": "Salvesta ajalukku",
       "verifyChecksums": "Kontrolli failide vastuvõtmisel kontrollsummasid"
     },
     "send": {
       "title": "Saatmine",
-      "shareViaLinkAutoAccept": "Kui kasutusel on „Jaga lingi abil“, siis nõustu vastuvõtmisega automaatselt",
+      "shareViaLinkAutoAccept": "Nõustu lingiga jagamisel päringutega automaatselt",
       "createChecksums": "Loo failide saatmisel kontrollsummad"
     },
     "network": {
       "title": "Võrk",
-      "needRestart": "Muudatuste jõustamiseks palun käivita server uuesti!",
-      "server": "Server",
+      "needRestart": "Muudatuste rakendamiseks käivita vastuvõtt uuesti",
+      "server": "Failide vastuvõtt",
       "alias": "Seadme nimi",
       "deviceType": "Seadme tüüp",
+      "deviceTypes": {
+        "mobile": "Mobiilseade",
+        "desktop": "Arvuti",
+        "web": "Brauser",
+        "headless": "Käsurida",
+        "server": "Server"
+      },
       "deviceModel": "Seadme mudel",
-      "port": "Kasutatav port",
+      "port": "Port",
       "network": "Võrk",
       "networkOptions": {
         "all": "Kõik",
         "filtered": "Filtreeritud"
       },
-      "discoveryTimeout": "Leitavuse aegumine",
+      "discoveryTimeout": "Seadmeotsingu ajalimiit (ms)",
+      "invalidTimeout": "Sisesta millisekundite arv positiivse täisarvuna.",
       "useSystemName": "Kasuta süsteemset nime",
-      "generateRandomAlias": "Loo juhuslik nimi",
-      "portWarning": "Kuna kasutad endamääratud porti, siis muud seadmed ei pruugi seda seadet leida. (vaikimisi: {defaultPort})",
+      "generateRandomAlias": "Loo seadme nimi",
+      "portWarning": "Kui kasutad teist porti, ei pruugi teised seadmed seda seadet leida. Vaikeport: {defaultPort}",
       "encryption": "Krüptimine",
       "multicastGroup": "Multiedastuse aadress",
-      "multicastGroupWarning": "Kuna kasutad endamääratud multiedastuse aadressi, siis muud seadmed ei pruugi seda seadet leida. (vaikimisi: {defaultMulticast})"
+      "multicastGroupWarning": "Kui kasutad teist multiedastuse aadressi, ei pruugi teised seadmed seda seadet leida. Vaikeaadress: {defaultMulticast}"
     },
     "other": {
-      "title": "Muu teave",
+      "title": "Muu",
       "support": "Toeta LocalSendi",
-      "donate": "Toeta rahaliselt",
+      "donate": "Anneta",
       "privacyPolicy": "Andmekaitsepõhimõtted",
       "termsOfUse": "Kasutustingimused"
     },
-    "advancedSettings": "Täiendavad seadistused"
+    "advancedSettings": "Täpsemad seaded"
   },
   "troubleshootPage": {
     "title": "Veaotsing",
-    "subTitle": "Kas rakendus toimib nii, nagu vaja? Siin võid leida lahendusi levinumatele probleemidele.",
+    "subTitle": "Võrdle neid seadeid mõlemas seadmes.",
     "solution": "Lahendus:",
-    "fixButton": "Paranda automaatselt",
+    "fixButton": "Luba sissetulevad ühendused",
     "firewall": {
-      "symptom": "Siit seadmest on võimalik teisele faile saata, kuid teised ei saa siia saata.",
-      "solution": "Tõenäoliselt on see seotud tulemüüriga. Olukorra võid lahendada lubades sisenevad (UDP ja TCP) ühendused pordis {port}.",
-      "openFirewall": "Ava tulemüüri seadistused"
+      "failed": "Toiming jäi pooleli. Kontrolli oma õigusi või vaata tulemüüri seaded käsitsi üle.",
+      "confirm": "Need reeglid lubavad sissetulevaid TCP- ja UDP-ühendusi pordis {port} kõigis võrguprofiilides. Windows küsib administraatoriõigusi.",
+      "preview": "Vaata tulemüüri käske",
+      "symptom": "Saatmine toimib, vastuvõtt ei toimi",
+      "solution": "Kontrolli, kas tulemüür lubab Kazel võtta vastu TCP- ja UDP-ühendusi pordis {port}.",
+      "openFirewall": "Ava tulemüüri seaded"
     },
     "noDiscovery": {
-      "symptom": "See seade ei suuda tuvastada teisi seadeid.",
-      "solution": "Palun kontrolli, et kõik seadmed asuvad samas WiFi võrgus ning kasutavad samu seadistusi (port, multiedastuse aadress ja krüptimine). Sa võid ka proovida sihtseadme IP-aadressi lisamist käsitsi. Kui siis ühendus toimib, võid ta lisada lemmikuks ja hilisem tuvastamine saab olema automaatne."
+      "symptom": "Seadet ei leitud",
+      "solution": "Ühenda mõlemad seadmed sama kohtvõrguga. Võrdle porti, multiedastuse aadressi ja krüptimisseadeid. Seadmete loendis saad ühenduse luua ka IP-aadressi abil."
     },
     "noConnection": {
-      "symptom": "Mõlemad seadmed ei suuda üksteist leida ega jagada faile.",
-      "solution": "Kas identne probleem on mõlemas seadmes? Kui nii, siis palun kontrolli, et mõlemad seadmed asuvad samas WiFi võrgus ning kasutavad samu seadistusi (port, multiedastuse aadress ja krüptimine). Aga samas on võimalik, et WiFi võrk on seadistatud nii, et kõik seadmed on üksteisest isoleeritud. Sel juhul küsi abi võrgu haldajalt, kes saab ruuteris teha vajalikud muudatused."
+      "symptom": "Kumbki seade ei saa ühendust",
+      "solution": "Veendu, et vastuvõtt oleks mõlemas seadmes sisse lülitatud. Mõni külalisvõrk eraldab seadmed üksteisest. Proovi võrku, kus seadmed saavad omavahel suhelda."
     }
   },
   "networkInterfacesPage": {
     "title": "Võrguliidesed",
-    "info": "Vaikimisi kasutab LocalSend kõiki võrguliideseid. Kui sul on vaja, siis saad mittesoovitud võrgud siinkohal välistada ning muudatuste jõustumine eeldab serverikomponendi uuesti käivitamist.",
+    "info": "Kaze kasutab vaikimisi kõiki saadaval olevaid võrke. Vali välistatavad võrgud ja käivita muudatuste rakendamiseks vastuvõtt uuesti.",
     "preview": "Eelvaade",
-    "whitelist": "Lubatud loend",
-    "blacklist": "Keelatud loend"
+    "whitelist": "Lubatud võrgud",
+    "blacklist": "Blokeeritud võrgud"
   },
   "receiveHistoryPage": {
+    "partial": "Osaliselt valmis",
+    "timedOut": "Aegunud",
+    "declined": "Tagasi lükatud",
+    "withdrawn": "Tagasi võetud",
+    "canceled": "Tühistatud",
+    "failed": "Ebaõnnestus",
+    "clipboardFile": "Fail lõikelaualt",
+    "clipboardExpired": "Lõikelaua fail on aegunud",
+    "earlier": "Varasemad kirjed",
+    "itemCount(plural, param=n)": {
+      "one": "1 üksus",
+      "other": "{n} üksust"
+    },
+    "batchCount(plural, param=n)": {
+      "one": "1 edastus",
+      "other": "{n} edastust"
+    },
     "title": "Ajalugu",
     "openFolder": "Ava kaust",
-    "deleteHistory": "Kustuta ajalugu",
-    "empty": "Ajalugu on tühi.",
+    "deleteHistory": "Tühjenda ajalugu",
+    "empty": "Edastusi pole veel",
+    "hint": "Siin kuvatakse saadetud ja vastuvõetud failid ning sõnumid.",
+    "disabledHint": "Uute edastuste ajaloo säilitamiseks lülita seadetes sisse „Salvesta ajalukku“.",
     "entryActions": {
       "open": "Ava fail",
       "showInFolder": "Näita kaustas",
       "info": "Teave",
-      "deleteFromHistory": "Kustuta ajaloost"
+      "deleteFromHistory": "Eemalda ajaloost"
     }
   },
   "apkPickerPage": {
-    "title": "Rakendused (apk-failid)",
-    "excludeSystemApps": "Välista süsteemi rakendused",
-    "excludeAppsWithoutLaunchIntent": "Välista mittekäivitatavad rakendused",
-    "apps": "{n} rakendust"
-  },
-  "selectedFilesPage": {
-    "deleteAll": "Kustuta kõik"
+    "title": "Rakendused (APK)",
+    "excludeSystemApps": "Välista süsteemirakendused",
+    "excludeAppsWithoutLaunchIntent": "Välista rakendused, mida ei saa käivitada",
+    "filters": "Filtreeri rakendusi",
+    "noResults": "Sobivaid rakendusi ei leitud",
+    "loadFailed": "Rakendusi ei õnnestunud laadida",
+    "apps": "Rakendusi: {n}"
   },
   "deviceDetailsPage": {
+    "clipboardSync": "Sünkrooni lõikelaud",
+    "clipboardSyncHint": "Kui sünkroonimine on mõlemas seadmes lubatud, asendab valiku „Lõikelaud“ kaudu saadetud sisu teise seadme lõikelaua sisu. Kaze säilitab faile 24 tundi.",
+    "clipboardNotSaved": "Sätet ei õnnestunud salvestada. Sünkroonimine on väljas.",
+    "clipboardRevokePending": "Sünkroonimine on praegu välja lülitatud. Proovi valik enne Kaze taaskäivitamist uuesti salvestada.",
+    "clipboardUnavailable": "Vajalik on kinnitatud identiteediga krüptitud ühendus.",
     "title": "Seadme üksikasjad",
+    "nickname": "Hüüdnimi",
+    "nameWithNickname": "{nickname} ({name})",
+    "nicknameHint": "Nähtav ainult selles seadmes. Kui jätad välja tühjaks, kuvatakse seadme nimi.",
     "favorite": "Lemmik",
-    "verify": "Kontrolli",
+    "verify": "Kontrolli seadme identiteeti",
+    "verifyHint": "Kontrolli, kas ikoonid või sõrmejäljed on mõlemas seadmes samad.",
     "info": {
       "name": "Nimi",
       "version": "Versioon",
       "protocol": "Protokoll v{version}"
     },
     "channels": {
-      "title": "Kanalid",
+      "title": "Ühenduse andmed",
+      "copy": "Kopeeri aadress ja port",
+      "encrypted": "Krüptitud ühendus",
+      "unencrypted": "Krüptimata ühendus",
+      "mixed": "Osa aadresse on krüptimata",
+      "unavailable": "Kohalikku aadressi pole saadaval",
       "you": "Sina",
-      "outgoing": "Väljuv",
-      "incoming": "Sisenev",
+      "outgoing": "Sellest seadmest",
+      "incoming": "Teisest seadmest",
+      "unreachable": "Ühegi aadressiga ei õnnestunud ühendust luua",
       "works": "Toimib",
       "notTested": "Testimata",
       "failed": "Ebaõnnestus",
-      "notSeen": "Pole nähtud"
+      "notSeen": "Pole vastu võetud"
     },
     "logs": {
-      "title": "Logid",
-      "empty": "Logisid pole saadaval.",
-      "outbound": "Ühendus õnnestus {protocol} kaudu ({host})",
-      "outboundFailed": "Ühendus {protocol} kaudu ebaõnnestus ({host}): {error}",
-      "inbound": "Ühendus meiega loodi {protocol} kaudu ({host})",
-      "multicastInbound": "Teadaanne vastu võetud ({host})"
+      "title": "Ühenduste ajalugu",
+      "empty": "Ühendusi pole veel salvestatud.",
+      "refresh": "Värskenda ajalugu",
+      "copy": "Kopeeri ühenduste ajalugu",
+      "outbound": "Ühendus loodud: {protocol} ({host})",
+      "outboundFailed": "Ühendus ebaõnnestus: {protocol} ({host}) – {error}",
+      "inbound": "Sissetulev ühendus: {protocol} ({host})",
+      "multicastInbound": "Saabus multiedastuse teade ({host})"
     }
   },
   "verifyPage": {
@@ -245,38 +424,48 @@
     "question": "Kas see näeb teises seadmes samasugune välja?"
   },
   "receivePage": {
+    "confirmationFailed": "Vastuvõttu ei õnnestunud kinnitada. Taaskäivita failide vastuvõtt ja palu saatjal uuesti proovida.",
     "subTitle": {
       "one": "soovib sulle saata faili",
       "other": "soovib sulle saata {n} faili"
     },
     "subTitleMessage": "saatis sulle sõnumi:",
     "subTitleLink": "saatis sulle lingi:",
-    "canceled": "Saatja on päringu tühistanud."
+    "canceled": "Saatja tühistas päringu."
   },
   "receiveOptionsPage": {
-    "title": "Eelistused",
+    "skipped": "Ei võeta vastu",
+    "selected": "Valitud {selected}/{total}",
+    "title": "Vastuvõtu valikud",
     "destination": "@:settingsTab.receive.destination",
-    "appDirectory": "(LocalSendi kaust)",
+    "appDirectory": "Rakenduse kaust",
     "saveToGallery": "@:settingsTab.receive.saveToGallery",
-    "saveToGalleryOff": "Pole kasutusel, kuna saadetavate hulgas leidub kaustu."
+    "saveToGalleryOff": "Lülitati automaatselt välja, sest edastus sisaldab kaustu."
   },
   "sendPage": {
-    "calculatingChecksum": "Arvutan kontrollsummat ({curr} / {n})",
-    "waiting": "Ootame vastust…",
-    "rejected": "Vastuvõtja on vastuvõtmisest keeldunud.",
-    "tooManyAttempts": "@:web.tooManyAttempts",
-    "busy": "Vastuvõtja on hõivatud teise päringuga tegelemisega."
+    "calculatingChecksum": "Kontrollsumma arvutamine ({curr} / {n})",
+    "waiting": "Vastuvõtja ootel",
+    "rejected": "Vastuvõtja lükkas päringu tagasi.",
+    "tooManyAttempts": "Liiga palju PIN-koodi sisestamise katseid",
+    "busy": "Vastuvõtja tegeleb teise päringuga."
   },
   "progressPage": {
-    "titleSending": "Saadame faile",
-    "titleReceiving": "Võtame faile vastu",
-    "savedToGallery": "Salvestatud kausta Fotod",
+    "received": "Failid vastu võetud",
+    "sent": "Failid saadetud",
+    "fileCount(plural, param=n)": {
+      "one": "1 fail",
+      "other": "{n} faili"
+    },
+    "retry": "Proovi uuesti",
+    "titleSending": "Failide saatmine",
+    "titleReceiving": "Failide vastuvõtmine",
+    "savedToGallery": "Salvestatud fotode hulka",
     "total": {
       "title": {
-        "sending": "Edenemine kokku ({time})",
+        "sending": "Üldine edenemine ({time})",
         "finishedError": "Lõppes veaga",
-        "canceledSender": "Saatja poolt katkestatud",
-        "canceledReceiver": "Vastuvõtja poolt katkestatud"
+        "canceledSender": "Saatja tühistas",
+        "canceledReceiver": "Vastuvõtja tühistas"
       },
       "count": "Faile: {curr} / {n}",
       "size": "Andmemaht: {curr} / {n}",
@@ -284,65 +473,157 @@
     },
     "remainingTime": {
       "minutesUnit(plural, param=m)": {
-        "other": "{m}min"
+        "other": "{m} min"
       },
       "hoursUnit(plural, param=h)": {
-        "other": "{h}t"
+        "other": "{h} t"
       },
       "minutes": "{m}:{ss}",
       "hours": "@:.hoursUnit @:.minutesUnit"
     }
   },
   "webSharePage": {
-    "title": "Jaga lingi vahendusel",
-    "loading": "Käivitame serverit…",
-    "stopping": "Peatame serverit…",
-    "error": "Serveri käivitamisel tekkis viga.",
+    "title": "Jaga lingiga",
+    "loading": "Allalaadimislingi ettevalmistamine",
+    "stopping": "Lingiga jagamise lõpetamine",
+    "error": "Allalaadimislinki ei õnnestunud luua",
     "openLink": {
-      "one": "Ava see link oma veebibrauseris:",
-      "other": "Ava üks neist linkidest oma veebibrauseris:"
+      "one": "Ava link brauseris",
+      "other": "Ava brauseris üks neist linkidest"
     },
-    "requests": "Päringuid",
+    "requests": "Päringud",
     "noRequests": "Päringuid veel pole.",
     "encryption": "@:settingsTab.network.encryption",
     "autoAccept": "Nõustu päringutega automaatselt",
     "requirePin": "Küsi PIN-koodi",
     "pinHint": "PIN-kood on „{pin}“",
-    "encryptionHint": "LocalSend kasutab enda poolt allkirjastatud sertifikaate. Ühenduse toimimiseks palun nõustu nendega veebibrauseris.",
+    "encryptionHint": "Kaze kasutab enda allkirjastatud sertifikaati. Brauser võib paluda sul selle kinnitada.",
     "pendingRequests": "Ootel päringuid: {n}"
   },
   "webReceivePage": {
     "title": "Võta vastu lingi kaudu"
   },
   "aboutPage": {
-    "title": "Rakenduse teave: LocalSend",
+    "title": "Teave Kaze kohta",
     "description": [
-      "LocalSend põhineb avatud lähtekoodil, on kõikide jaoks vaba ning tasuta kasutatav. Rakenduse eesmärgiks on võimaldada failide ja tekstide jagamist kohtvõrgus asuvate arvutite vahel nii, et välist internetiühendust pole vaja kasutada.",
-      "See rakendus on saadaval Androidi, iOSi, macOSi, Windowsi ja Linuxi jaoks. Kõik allalaaditavad paigaldusfailid leiad meie ametlikust veebisaidist."
+      "Kazega saad edastada faile, kaustu ja teksti samas kohtvõrgus olevate seadmete vahel. Kontot ega internetiühendust pole vaja."
     ],
     "author": "Autor",
     "contributors": "Kaasautorid",
     "packagers": "Pakendajad",
-    "translators": "Tõlkijad"
+    "translators": "Tõlkijad",
+    "licenses": "Avatud lähtekoodi litsentsid",
+    "diagnostics": "Diagnostika",
+    "project": "Kaze GitHubis",
+    "credits": "Tänu LocalSendi tegijatele"
   },
   "donationPage": {
-    "title": "Toeta meid rahaliselt",
-    "info": "LocalSend põhineb avatud lähtekoodil, on kõikide jaoks vaba ning tasuta kasutatav, ega sisalda reklaame. Kui sulle see rakendus meeldib, siis palun toeta meie arendust.",
+    "title": "Anneta",
+    "info": "LocalSend on tasuta avatud lähtekoodiga rakendus, milles pole reklaame. Kui sulle rakendus meeldib, saad selle arendust annetusega toetada.",
     "donate": "Anneta {amount}",
     "thanks": "Suur tänu!",
     "restore": "Taasta ost"
   },
+  "diagnostics": {
+    "debugMode": "Silumisrežiim",
+    "portableMode": "Kaasaskantav režiim",
+    "executable": "Käivitatava faili asukoht",
+    "workingDirectory": "Töökataloog",
+    "settingsPath": "Seadete fail",
+    "arguments": "Käivitusparameetrid",
+    "discovery": "Seadmete otsing",
+    "httpLogs": "HTTP-logid",
+    "copyLogs": "Kopeeri kõik logid",
+    "clearLogs": "Tühjenda logid",
+    "clearSettings": "Kustuta seaded",
+    "clearWarning": "Sinu eelistused, lemmikud, ajalugu ja seadme identiteet kustutatakse. Seejärel taaskäivita Kaze.",
+    "resetIdentity": "Lähtesta seadme identiteet",
+    "resetWarning": "Kaze loob sellele seadmele uue identiteedi. Teistes seadmetes tuleb see uuesti kinnitada.",
+    "fingerprint": "Serdi sõrmejälg (SHA-256)",
+    "certificate": "Sert",
+    "publicKey": "Avalik võti"
+  },
   "changelogPage": {
-    "title": "Muudatuste logi"
+    "loadFailed": "Muudatuste logi ei õnnestunud laadida.",
+    "translation": "Tõlge",
+    "mobile": "Mobiilseadmed",
+    "desktop": "Arvutid",
+    "breaking": "Ühildumatu muudatus",
+    "other": "Muud muudatused",
+    "fixes": "Veaparandused",
+    "performance": "Jõudlus",
+    "security": "Turvalisus",
+    "features": "Uued võimalused",
+    "title": "Muudatuste logi",
+    "preview": "Kaze eelversioon",
+    "notes(map)": {
+      "preview": [
+        "Vali Windowsi failihalduris kaust järgmise saadetise vastuvõtmiseks.",
+        "Jaga faile Androidi rakendusest või vali need Kazes ja saada korraga mitmesse seadmesse.",
+        "Kaze säilitab algse muutmisaja, kui nii lähte- kui ka sihtkoht seda toetavad."
+      ],
+      "0.1.0-alpha.8": [
+        "Puuduta telefonis ülaservas olevat seadmeikooni, et vaadata võrguandmeid või lülitada vastuvõtt sisse või välja.",
+        "Ava mõlemas seadmes teise seadme andmed ja lülita sisse „Sünkrooni lõikelaud“. Saada tekst või toetatud failid valiku „Lõikelaud“ kaudu ja kleebi need teises seadmes. Ainult kopeerides ei saadeta midagi.",
+        "Windowsi vastuvõtumenüüs saad vaadata järgmiseks edastuseks valitud kausta või valiku tühistada. Vaikekaust ei muutu.",
+        "Ava edastus ajaloos, et näha, millised failid kohale jõudsid. Seda saad teha ka siis, kui edastus tühistati või saabus ainult osa failidest.",
+        "Kui edastus ebaõnnestub, selgitab Kaze nüüd, mis juhtus ja mida saad edasi teha.",
+        "Laadi alla eraldi käsureatööriist Kaze CLI Windowsi, macOS-i või Linuxi jaoks, et saata terminalist faile, kaustu ja teksti."
+      ],
+      "0.1.0-alpha.7": [
+        "Ühe veeruga tahvelarvutivaates saad faile ja meediat valida seadmeloendi kohal. Leitud seadmed ilmuvad valikute alla niipea, kui need on võrgus.",
+        "Kahe veeruga vaates puuduta seadme valimiseks selle rida. Tärniga saad hallata lemmikuid ja teabenupuga vaadata seadme andmeid.",
+        "Kui kahe veeruga tahvelarvutivaates pole veel ühtegi seadet valitud, puuduta nuppu „Saada“. Vali üks või mitu vastuvõtjat või sulge paneel, et mustand alles jätta.",
+        "Tahvelarvuti pööramisel jäävad failid ja vastuvõtjad valituks ka siis, kui lemmikud on avatud."
+      ],
+      "0.1.0-alpha.6": [
+        "Ühe või mitme seadme valimiseks klõpsa arvutis nuppu „Saada“. Kui seadmed on juba valitud, algab edastus kohe. Kaze jätab valiku järgmiseks korraks meelde.",
+        "Arvutis saad seadme valida selle real klõpsates. Tärni ja teabenupuga saad valikut muutmata hallata lemmikuid või vaadata seadme andmeid.",
+        "Seadme andmetes, ajaloos ja seadetes on nüüd samad leheüleminekud. Need arvestavad süsteemi liikumise vähendamise seadega.",
+        "Jälgi iga faili edastamist eraldi. Tulemuste sulgemisel jäävad saatmata failid valituks.",
+        "Failide vaatamiseks ava ajaloos vastav edastus. Vanemad kirjed, millel puudub saadetise number, kuvatakse eraldi.",
+        "Androidis saad vastuvõetud failid salvestada süsteemi kausta „Allalaadimised“. Galeriist jagatud fotode algne muutmisaeg säilib võimaluse korral.",
+        "Jagatud lingilt saad alla laadida valitud failid või terve saadetise ZIP-failina.",
+        "Väiksema uuenduse allalaadimiseks vali oma Androidi seadmele sobiv APK-fail."
+      ],
+      "0.1.0-alpha.5": [
+        "Otsi arvutis ja telefonis uut vöötoravaikooni.",
+        "Proovi kastanpruune toone heledas või tumedas kujunduses. Süsteemi või oma värvide asemel vali „Seaded → Värv → Kaze“.",
+        "Androidis näed vöötoravat ka kujundusega sobitatud ikoonidel, kiirseadetes ja edastuste märguannetes.",
+        "macOS-is kaob eelmine tulemus Docki ikoonilt, kui sulged tulemuse või alustad uut edastust."
+      ],
+      "0.1.0-alpha.4": [
+        "Telefoni rõhtvaates näed faile ja läheduses olevaid seadmeid kõrvuti. Saatmisnupp on käeulatuses ka faililoendit kerides.",
+        "Tahvelarvuti pööramisel või jaotatud vaate suuruse muutmisel säilib failide ja seadmete valik. Laias aknas kuvatakse kaks veergu.",
+        "Androidist jagatud fotosid saad sirvida samal ajal, kui pisipildid taustal laaditakse.",
+        "Jagamispaneeli sulgemisel ei vilksata enam ekraanil mõnda muud seadet ega tühja Kaze vaadet.",
+        "Saabuvate failide ülevaatamisel jäävad pikad failinimed ühele reale."
+      ],
+      "0.1.0-alpha.3": [
+        "Jälgi edastuse edenemist ja ava sihtkaust seadme realt.",
+        "Vaata saabuvaid faile, sõnumeid ja linke otse edastusvaates. Kui oled lõpetanud, näed jälle oma varasemat valikut.",
+        "Teisest Androidi rakendusest jagamisel jääb algne rakendus Kaze paneeli taha nähtavale.",
+        "Windowsi failihalduris leiad Kaze menüüst „Saada“."
+      ],
+      "0.1.0-alpha.2": [
+        "Muuda arvutis akna suurust, maksimeeri või taasta aken. Läheduses olevad seadmed ja valitud failid jäävad kõrvuti.",
+        "Lülita seadetes sisse „Jäta akna suurus ja asukoht meelde“, et Kaze avaneks akna viimases tavasuuruses."
+      ],
+      "0.1.0-alpha.1": [
+        "Saada arvutist faile või vali kaust järgmise saadetise vastuvõtuks.",
+        "Jaga sisu telefoni rakendusest, vaata valik üle ja vali üks või mitu seadet.",
+        "Algne muutmisaeg säilib, kui nii lähte- kui ka sihtkoht seda toetavad."
+      ]
+    }
   },
   "whatsNewPage": {
-    "title": "Mis on uut versioonis {version}",
+    "title": "Uuendused versioonis {version}",
     "changes(interface=WhatsNewStrings)": {
       "v1_18_0": {
         "changes": [
-          "Krüpteerimine ei aeglusta enam ülekandeid. Kui olite selle varem välja lülitanud, on see selles seadmes uuesti sisse lülitatud.",
-          "Lemmikute päringud võetakse nüüd automaatselt vastu. See on vaikimisi sisse lülitatud ja seda saab seadetes välja lülitada.",
-          "Androidis jätkuvad ülekanded, kui rakendus on taustal või ekraan on väljas. iOS-is peab rakendus endiselt esiplaanile jääma."
+          "Krüptimine ei aeglusta enam edastusi. Kui olid selle välja lülitanud, on see nüüd selles seadmes uuesti sisse lülitatud.",
+          "Lemmikute päringud võetakse nüüd automaatselt vastu. Vaikimisi on see valik sisse lülitatud ja selle saab seadetes välja lülitada.",
+          "Androidis jätkuvad edastused ka siis, kui rakendus töötab taustal või ekraan on välja lülitatud. iOS-is peab rakendus endiselt olema esiplaanil."
         ]
       }
     }
@@ -352,12 +633,12 @@
   },
   "dialogs": {
     "addFile": {
-      "title": "Lisa valiku hulka",
-      "content": "Mida sa sooviksid lisada?"
+      "title": "Lisa valikusse",
+      "content": "Mida soovid lisada?"
     },
     "openFile": {
       "title": "Ava fail",
-      "content": "Kas sa soovid avada saadud faili?"
+      "content": "Kas avada vastuvõetud fail?"
     },
     "addressInput": {
       "title": "Sisesta aadress",
@@ -366,16 +647,16 @@
       "recentlyUsed": "Hiljuti kasutatud: "
     },
     "cancelSession": {
-      "title": "Katkesta failide edastamine",
-      "content": "Kas sa kindlasti soovid katkestada failide edastamise?"
+      "title": "Kas katkestada edastus?",
+      "content": "Pooleli jäänud failid tuleb uuesti saata."
     },
     "cannotOpenFile": {
       "title": "Faili avamine ei õnnestu",
-      "content": "„{file}“ faili avamine ei õnnestunud. Kas ta võib olla teisaldatud, ümbernimetatud või kustutatud?"
+      "content": "Kontrolli, kas fail „{file}“ on teisaldatud, ümber nimetatud või kustutatud."
     },
     "encryptionDisabledNotice": {
       "title": "Krüptimine pole kasutusel",
-      "content": "Andmevahetus toimub nüüd krüptimata HTTP-protokolli vahendusel. Turvalise HTTPS-protokolli kasutamiseks lülita krüptimine sisse."
+      "content": "Kui krüptimine on välja lülitatud, edastatakse andmed krüptimata HTTP-ühenduse kaudu."
     },
     "errorDialog": {
       "title": "@:general.error"
@@ -386,16 +667,17 @@
       "addFavorite": "Lisa"
     },
     "favoriteDeleteDialog": {
-      "title": "Kustuta lemmikute hulgast",
-      "content": "Kas sa kindlasti soovid „{name}“ kustutada lemmikute hulgast?"
+      "title": "Eemalda lemmikutest",
+      "content": "Kas eemaldada „{name}“ lemmikutest?"
     },
     "favoriteEditDialog": {
-      "titleAdd": "Lisa lemmikuks",
-      "titleEdit": "Seadistused",
+      "alreadySaved": "See seade on juba lemmikute hulgas. Andmete uuendamiseks vali „Salvesta“.",
+      "titleAdd": "Lisa lemmikutesse",
+      "titleEdit": "Muuda lemmikut",
       "name": "Seadme nimi",
       "auto": "(automaatne)",
       "ip": "IP-aadress",
-      "port": "Kasutatav port",
+      "port": "Port",
       "invalidPort": "Sisesta täisarv vahemikus 1 kuni 65535."
     },
     "fileInfo": {
@@ -407,17 +689,18 @@
       "time": "Kellaaeg:"
     },
     "fileNameInput": {
-      "title": "Sisesta failinimi",
+      "title": "Nimeta fail ümber",
       "original": "Algne: {original}"
     },
     "historyClearDialog": {
       "title": "Tühjenda ajalugu",
-      "content": "Kas sa kindlasti soovid kogu ajaloo kustutada?"
+      "content": "Kas kustutada kogu ajalugu?"
     },
     "localNetworkUnauthorized": {
-      "title": "@:dialogs.noPermission.title",
-      "description": "Ilma kohtvõrgu skaneerimise õiguseta ei suuda LocalSend leida teisi seadmeid. Palun luba süsteemi seadistustest vajalikud õigused.",
-      "gotoSettings": "Seadistused"
+      "openFailed": "Seadeid ei õnnestunud avada. Kontrolli Kaze õigusi käsitsi.",
+      "title": "Luba juurdepääs kohtvõrgule",
+      "description": "Läheduses olevate seadmete leidmiseks ja failide edastamiseks luba Kazel süsteemi seadetes kohtvõrku kasutada.",
+      "gotoSettings": "Ava seaded"
     },
     "messageInput": {
       "title": "Kirjuta sõnum",
@@ -429,44 +712,49 @@
     },
     "noPermission": {
       "title": "Õigused puuduvad",
-      "content": "Sa pole rakendusele jaganud vajalikke õigusi. Palun tee seda süsteemi seadistustes."
+      "content": "Juurdepääs on keelatud. Kontrolli Kaze õigusi seadetes."
     },
     "notAvailableOnPlatform": {
       "title": "Pole saadaval",
-      "content": "See funktsionaalsus on saadaval vaid:"
+      "content": "See funktsioon on saadaval ainult järgmistel platvormidel:"
     },
     "qr": {
       "title": "QR-kood"
     },
     "quickActions": {
-      "title": "Kiirtoimingud",
-      "counter": "Loendur",
-      "prefix": "Eesliide",
-      "padZero": "Täida nullidega",
-      "sortBeforeCount": "Enne loendamist järjesta tähestiku järjekorras (A-Z)",
+      "title": "Nimeta mitu faili ümber",
+      "counter": "Numbrid",
+      "prefix": "Nime eesliide",
+      "padZero": "Lisa algusnullid",
+      "sortBeforeCount": "Sordi esmalt nime järgi",
       "random": "Juhuslikult"
     },
     "quickSaveNotice": {
       "title": "@:general.quickSave",
-      "content": "Failipäringutega nõustume nüüd automaatselt. Palun arvesta, et seeläbi võivad kõik sinu kohtvõrgus saata sulle faile."
+      "content": "Igaüks selles võrgus saab sulle faile saata ilma sinult eelnevalt luba küsimata."
     },
     "quickSaveFromFavoritesNotice": {
       "title": "@:general.quickSaveFromFavorites",
       "content": [
-        "Failipäringutega nõustume nüüd automaatselt vaid nende seadmete puhul, mis on lemmikuks märgitud."
+        "Kaze võtab lemmikute hulka lisatud seadmetelt failid automaatselt vastu."
       ]
     },
     "pin": {
+      "webHint": "Igaüks, kes avab allalaadimislingi, vajab seda PIN-koodi.",
+      "receiveHint": "Sellesse seadmesse failide saatmiseks on vaja seda PIN-koodi.",
+      "field": "PIN-kood",
+      "retry": "Vale PIN-kood. Proovi uuesti.",
+      "setTitle": "Määra PIN-kood",
       "title": "Sisesta PIN-kood"
     },
     "sendModeHelp": {
       "title": "Saatmisviisid",
-      "single": "Sellega saadame faile ühele vastuvõtjale. Peale failide saatmise lõppu eemaldame failid saatmisloendist.",
-      "multiple": "Sellega saadame faile mitmele vastuvõtjale. Peale failide saatmise lõppu failid jäävad saatmisloendisse alles.",
-      "link": "Kui failide vastuvõtjatel pole arvutis või nutiseadmes rakendust LocalSend, siis avades etteantud lingi oma veebibrauseris, saavad nad failid alla laadida."
+      "single": "Saada ühte seadmesse ja tühjenda valik pärast edastust.",
+      "multiple": "Säilita valik, et saaksid selle saata ka teistele seadmetele.",
+      "link": "Jaga linki, et teised samas võrgus saaksid valitud failid brauseris alla laadida."
     },
     "zoom": {
-      "title": "Võrguaadress"
+      "title": "Suurenda linki"
     }
   },
   "sanitization": {
@@ -476,15 +764,15 @@
   "tray": {
     "@info": "Apple'i kasutajaliidese juhendid on väga ranged sõna „Sulge“ kasutamise osas.",
     "open": "@:general.open",
-    "close": "Sulge LocalSend",
+    "close": "Sulge Kaze",
     "closeWindows": "Välju"
   },
   "web": {
     "waiting": "@:sendPage.waiting",
     "enterPin": "Sisesta PIN-kood",
-    "invalidPin": "Vigane PIN-kood",
+    "invalidPin": "Vale PIN-kood",
     "tooManyAttempts": "Liiga palju sisestuskatseid",
-    "rejected": "Keelatud",
+    "rejected": "Tagasi lükatud",
     "files": "Failid",
     "fileName": "Failinimi",
     "size": "Suurus"
@@ -492,7 +780,7 @@
   "assetPicker": {
     "@info": "Androidis ja iPhone'is kasutatava meediavalija tõlked",
     "confirm": "Kinnita",
-    "cancel": "Katkesta",
+    "cancel": "Loobu",
     "edit": "Muuda",
     "gifIndicator": "GIF",
     "loadFailed": "Laadimine ei õnnestunud",
@@ -501,13 +789,13 @@
     "select": "Vali",
     "emptyList": "Tühi loend",
     "unSupportedAssetType": "Failitüüp pole toetatud.",
-    "unableToAccessAll": "Selles seadmes puudub ligipääs failidele",
-    "viewingLimitedAssetsTip": "Näed vaid faile ja albumeid, millele oled sellele rakendusele ligipääsu andnud.",
-    "changeAccessibleLimitedAssets": "Ligipääsetavate failide loendi uuendmiseks klõpsi",
-    "accessAllTip": "Rakendusel on selles nutiseadmes ligipääs vaid mõnedele failidele. Kui vajad ligipääsu kõikidele meediafailidele, siis ava seadistused ning luba vastavad õigused.",
-    "goToSystemSettings": "Ava süsteemi seadistused",
-    "accessLimitedAssets": "Jätka piiratud ligipääsuga",
-    "accessiblePathName": "Kasutatavad failid",
+    "unableToAccessAll": "Kõikidele seadme failidele pole juurdepääsu",
+    "viewingLimitedAssetsTip": "Kuva ainult need failid ja albumid, millele rakendusel on juurdepääs.",
+    "changeAccessibleLimitedAssets": "Puuduta, et muuta rakendusele kättesaadavaid faile",
+    "accessAllTip": "Rakendusel on juurdepääs vaid osale failidest. Luba süsteemi seadetes rakendusele juurdepääs kõigile selle seadme meediafailidele.",
+    "goToSystemSettings": "Ava süsteemi seaded",
+    "accessLimitedAssets": "Jätka piiratud juurdepääsuga",
+    "accessiblePathName": "Kättesaadavad failid",
     "sTypeAudioLabel": "Heli",
     "sTypeImageLabel": "Pilt",
     "sTypeVideoLabel": "Video",
@@ -515,7 +803,7 @@
     "sActionPlayHint": "esita",
     "sActionPreviewHint": "eelvaade",
     "sActionSelectHint": "vali",
-    "sActionSwitchPathLabel": "muuda asukohta",
+    "sActionSwitchPathLabel": "vaheta kausta",
     "sActionUseCameraHint": "kasuta kaamerat",
     "sNameDurationLabel": "kestus",
     "sUnitAssetCountLabel": "kogus"

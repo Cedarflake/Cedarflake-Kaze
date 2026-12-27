@@ -1,11 +1,75 @@
 {
-  "appName": "LocalSend",
+  "appName": "Kaze",
+  "safety": {
+    "unverified": "Thiết bị chưa được xác minh",
+    "review": "Kiểm tra nguồn gửi trước khi nhận",
+    "manual": "Mở bằng trình quản lý tập tin",
+    "manualHint": "Kaze đã lưu tập tin này nhưng sẽ không tự mở. Hãy kiểm tra tên và nguồn gửi trước khi mở."
+  },
+  "failures": {
+    "historyChange": "Không cập nhật được lịch sử. Hãy thử lại.",
+    "deviceName": "Không lấy được tên thiết bị. Hãy nhập tên hoặc tạo tên ngẫu nhiên.",
+    "setting": "Không lưu được cài đặt này. Hãy thử lại.",
+    "pinLimit": "Nhờ người nhận kiểm tra mã PIN và khởi động lại dịch vụ nhận tập tin trước khi bạn gửi lại.",
+    "clipboardRead": "Không đọc được bộ nhớ tạm. Hãy sao chép lại rồi thử lại.",
+    "clipboardWrite": "Không cập nhật được bộ nhớ tạm",
+    "clipboardWriteHint": "Kaze đã nhận nội dung. Bạn có thể sao chép ngay trong lượt truyền.",
+    "clipboardRevoked": "Đã tắt đồng bộ bộ nhớ tạm với thiết bị này. Hãy bắt đầu lượt truyền mới để gửi như bình thường.",
+    "clipboardMissing": "Tập tin đã sao chép không còn khả dụng. Hãy sao chép lại.",
+    "unreachable": "Không kết nối được với thiết bị nhận",
+    "unreachableHint": "Kết nối cả hai thiết bị vào cùng một mạng. Mở Kaze trên thiết bị kia và bật chế độ nhận.",
+    "address": "Không kết nối được với thiết bị này",
+    "addressHint": "Kiểm tra địa chỉ và cổng, đồng thời đảm bảo thiết bị kia đã sẵn sàng nhận.",
+    "localAddress": "Địa chỉ này thuộc về thiết bị bạn đang dùng",
+    "localAddressHint": "Hãy nhập địa chỉ của thiết bị bạn muốn kết nối.",
+    "identity": "Không xác minh được thiết bị",
+    "identityHint": "Đối chiếu thông tin thiết bị với người bên kia rồi chọn lại thiết bị.",
+    "timeout": "Đã hết thời gian chờ kết nối",
+    "timeoutHint": "Kiểm tra kết nối mạng trên cả hai thiết bị rồi thử lại.",
+    "interrupted": "Quá trình truyền bị gián đoạn",
+    "interruptedHint": "Kiểm tra những tập tin đã nhận. Sau khi kết nối lại, người gửi có thể gửi lại những tập tin còn thiếu.",
+    "busy": "Lượt truyền trước chưa kết thúc",
+    "busyHint": "Vui lòng thử lại sau giây lát.",
+    "expired": "Yêu cầu đã hết hạn",
+    "expiredHint": "Hãy đề nghị bên gửi chuyển lại tập tin.",
+    "checksum": "Xác minh tập tin thất bại",
+    "checksumHint": "Dữ liệu nhận được không khớp với tập tin gốc. Hãy truyền lại.",
+    "storage": "Không đủ dung lượng lưu trữ",
+    "storageHint": "Giải phóng dung lượng hoặc chọn thư mục khác, sau đó đề nghị bên gửi chuyển lại những tập tin còn thiếu.",
+    "save": "Không lưu được tập tin",
+    "saveHint": "Kiểm tra thư mục đích và quyền ghi rồi nhờ người gửi thử lại.",
+    "unreadable": "Không đọc được tập tin",
+    "unreadableHint": "Kiểm tra xem tập tin có còn ở vị trí cũ không rồi chọn lại.",
+    "send": "Gửi chưa xong",
+    "sendHint": "Kiểm tra các tập tin đã chọn và thiết bị nhận rồi thử lại.",
+    "receive": "Nhận chưa xong",
+    "receiveHint": "Kiểm tra thư mục đích và mạng rồi nhờ người gửi thử lại.",
+    "notSent": "Chưa gửi",
+    "notReceived": "Chưa nhận",
+    "unconfirmed": "Không xác nhận được kết quả nhận",
+    "unconfirmedHint": "Kiểm tra tập tin trên thiết bị nhận trước khi gửi lại.",
+    "startup": "Không khởi động được Kaze",
+    "startupHint": "Đóng Kaze rồi mở lại.",
+    "receiver": "Không bật được chế độ nhận. Kiểm tra cài đặt mạng và cổng rồi thử lại.",
+    "folder": "Không mở được thư mục. Kiểm tra xem thư mục có còn ở vị trí cũ không.",
+    "gallery": "Không mở được thư viện ảnh. Hãy mở ứng dụng thư viện ảnh của thiết bị để xem nội dung đã lưu.",
+    "destination": "Không lưu được vào thư mục này. Hãy chọn thư mục khác.",
+    "copy": "Không sao chép được vào bộ nhớ tạm. Hãy thử lại.",
+    "openLink": "Không mở được liên kết. Kiểm tra địa chỉ hoặc sao chép liên kết vào trình duyệt.",
+    "logs": "Không tải được lịch sử kết nối",
+    "refreshLogs": "Không làm mới được. Vẫn đang hiển thị các bản ghi trước đó.",
+    "shareLink": "Kiểm tra mạng và đảm bảo đã bật chế độ nhận rồi thử lại.",
+    "share": "Không chia sẻ được các mục này. Hãy chọn lại tập tin hoặc thiết bị.",
+    "favorite": "Không cập nhật được mục yêu thích. Hãy thử lại.",
+    "nickname": "Không lưu được biệt danh. Hãy thử lại.",
+    "summary": "Quá trình truyền chưa hoàn tất"
+  },
   "general": {
     "accept": "Đồng ý",
     "accepted": "Đã đồng ý",
     "add": "Thêm",
     "advanced": "Nâng cao",
-    "cancel": "Thoát",
+    "cancel": "Hủy",
     "close": "Đóng",
     "confirm": "Xác nhận",
     "continueStr": "Tiếp tục",
@@ -26,10 +90,10 @@
     "online": "Trực tuyến",
     "open": "Mở",
     "queue": "Hàng chờ",
-    "quickSave": "Lưu nhanh",
-    "quickSaveFromFavorites": "Lưu nhanh cho \"Yêu thích\"",
+    "quickSave": "Tự động lưu",
+    "quickSaveFromFavorites": "Tự động lưu từ thiết bị yêu thích",
     "renamed": "Đã đổi tên",
-    "reset": "Thiết lập lại",
+    "reset": "Hoàn tác thay đổi",
     "restart": "Khởi động lại",
     "settings": "Cài đặt",
     "skipped": "Đã bỏ qua",
@@ -44,45 +108,110 @@
     "title": "Nhận",
     "infoBox": {
       "ip": "IP:",
-      "port": "Port:",
-      "alias": "Biệt danh:"
+      "port": "Cổng:",
+      "alias": "Tên thiết bị:"
     },
     "quickSave": {
-      "off": "@:general.off",
-      "favorites": "Yêu thích",
-      "on": "@:general.on"
+      "off": "Luôn hỏi",
+      "favorites": "Chỉ thiết bị yêu thích",
+      "on": "Tất cả thiết bị"
     },
     "link": "Nhận qua liên kết"
   },
   "sendTab": {
+    "storageFull": "Không đủ dung lượng để thêm các mục này. Hãy giải phóng dung lượng trên thiết bị rồi thử lại.",
+    "readFailed": "Không đọc được các mục đã chọn. Kiểm tra xem chúng còn khả dụng không rồi chọn lại.",
+    "mediaFailed": "Không mở được thư viện ảnh. Hãy thử lại hoặc chọn tập tin.",
+    "mobile": {
+      "chooseContent": "Chọn nội dung",
+      "contentHint": "Tập tin, thư mục, ảnh hoặc văn bản",
+      "receiverOff": "Đã tắt chế độ nhận",
+      "stoppingReceiver": "Đang tắt chế độ nhận",
+      "receiverInUse": "Bạn có thể thay đổi cài đặt này sau khi truyền và chia sẻ xong.",
+      "receiverChanged": "Trạng thái nhận đã thay đổi. Hãy kiểm tra rồi thử lại.",
+      "receiverStopFailed": "Không xác nhận được chế độ nhận đã tắt hay chưa.",
+      "selected": "Đã chọn {n} mục",
+      "clear": "Bỏ chọn",
+      "cleared": "Đã bỏ chọn tất cả",
+      "undo": "Hoàn tác",
+      "newDevice": "Thêm thiết bị",
+      "to": "Gửi đến",
+      "several": "Gửi đến {n} thiết bị",
+      "link": "Liên kết",
+      "browse": "Duyệt tập tin",
+      "browseHint": "Chọn nhiều tập tin bằng trình chọn tập tin của hệ thống",
+      "folder": "Chọn thư mục",
+      "folderHint": "Bao gồm tập tin trong các thư mục con",
+      "emptyFolder": "Thư mục này không có tập tin nào để gửi.",
+      "receive": "Nhận tập tin?"
+    },
+    "ready": "Sẵn sàng nhận",
+    "startingReceiver": "Đang chuẩn bị nhận",
+    "replaceContent": "Chọn nội dung khác",
+    "dropToReplace": "Thả để thay thế nội dung đã chọn",
+    "noDevices": "Không có thiết bị lân cận",
+    "chooseDevice": "Chọn thiết bị",
+    "connectByIp": "Kết nối qua IP",
+    "preparingShare": "Đang chuẩn bị nội dung chia sẻ",
+    "connecting": "Đang kết nối với thiết bị",
+    "scanning": "Đang tìm thiết bị lân cận…",
+    "discoveryHint": "Mở Kaze trên cả hai thiết bị và kết nối vào cùng một mạng.",
+    "sendTo": "Gửi đến {device}",
+    "ipSuffix": "Nhóm số cuối của IP",
+    "dropHere": "Thả tập tin hoặc thư mục vào đây",
+    "selectFiles": "Chọn tập tin",
+    "receiveHere": "Nhận đợt tiếp theo tại đây",
+    "currentBatch": "Vừa nhận",
+    "nextBatch": "Đợt tiếp theo sẽ được lưu vào",
+    "restoreFolder": "Dùng thư mục mặc định",
+    "invalidFolder": "Chọn một thư mục có sẵn cho lượt truyền tiếp theo.",
+    "shareFailed": "Không mở được một số tập tin được chia sẻ. Hãy chọn lại trong Kaze.",
+    "pickerFailed": "Không mở được trình chọn tập tin của hệ thống. Hãy thử chia sẻ tập tin đến Kaze từ trình quản lý tập tin.",
+    "unreadableSelection": "Không đọc được một số tập tin đã chọn. Hãy chọn lại.",
+    "cameraFailed": "Không chụp được ảnh. Hãy thử lại hoặc chọn ảnh từ album.",
+    "transfers": "Các lượt truyền",
+    "chooseContent": "Chọn nội dung để gửi",
+    "transfer": "Truyền",
+    "attribution": "Kaze được phát triển dựa trên LocalSend và do Cedarflake bảo trì độc lập.",
     "title": "Gửi",
     "selection": {
+      "pending": "Sẵn sàng gửi",
+      "empty": "Chưa chọn nội dung nào",
+      "pasteHint": "Nhấn {shortcut} để dán tập tin, hình ảnh hoặc văn bản",
+      "remove": "Bỏ khỏi danh sách đã chọn",
+      "clear": "Bỏ chọn tất cả",
       "title": "Lựa chọn",
-      "files": "Tập tin: {files}",
+      "files": "Đã chọn {files} tập tin",
       "size": "Kích thước: {size}"
     },
     "picker": {
+      "camera": "Máy ảnh",
+      "albums": "Album",
+      "images": "Hình ảnh",
+      "audio": "Âm thanh",
+      "videos": "Video",
+      "otherFiles": "Tập tin khác",
       "file": "Tập tin",
       "folder": "Thư mục",
-      "media": "Media",
+      "media": "Đa phương tiện",
       "text": "Văn bản",
       "app": "Ứng dụng",
-      "clipboard": "Dán"
+      "clipboard": "Bộ nhớ tạm"
     },
-    "shareIntentInfo": "Bạn có thể dùng tính năng \"Chia sẻ\" trong điện thoại của bạn để lựa chọn các tập tin dễ dàng hơn.",
+    "shareIntentInfo": "Bạn cũng có thể dùng tính năng “Chia sẻ” trên điện thoại để chọn tập tin dễ hơn.",
     "nearbyDevices": "Thiết bị lân cận",
-    "thisDevice": "Thiết bị hiện tại",
+    "thisDevice": "Thiết bị này",
     "scan": "Tìm kiếm thiết bị",
     "manualSending": "Gửi thủ công",
     "sendMode": "Chế độ gửi",
     "sendModes": {
       "single": "Một người nhận",
       "multiple": "Nhiều người nhận",
-      "link": "Chia sẻ liên kết"
+      "link": "Chia sẻ qua liên kết"
     },
     "sendModeHelp": "Giải thích",
-    "help": "Vui lòng đảm bảo thiết bị gửi và nhận dùng chung mạng wifi.",
-    "placeItems": "Đặt các mục để chia sẻ."
+    "help": "Đảm bảo cả hai thiết bị kết nối với cùng một mạng.",
+    "placeItems": "Thả các mục để chia sẻ."
   },
   "settingsTab": {
     "title": "Cài đặt",
@@ -102,16 +231,19 @@
       },
       "language": "Ngôn ngữ",
       "languageOptions": {
-        "system": "Hệ thống"
+        "system": "Hệ thống",
+        "search": "Tìm ngôn ngữ",
+        "noResults": "Không có ngôn ngữ phù hợp"
       },
-      "saveWindowPlacement": "Thoát: Lưu vị trí cửa sổ hiển thị",
-      "saveWindowPlacementWindows": "Lưu vị trí cửa sổ sau khi thoát ứng dụng",
+      "saveWindowPlacement": "Lưu vị trí cửa sổ khi thoát",
+      "saveWindowPlacementWindows": "Ghi nhớ kích thước và vị trí cửa sổ",
       "alwaysOnTop": "Luôn ở trên cùng",
       "alwaysOnTopUnavailable": "Không hỗ trợ trên Wayland",
-      "minimizeToTray": "Thoát: Ẩn xuống thanh tác vụ",
+      "minimizeToTray": "Thu nhỏ xuống khay hệ thống hoặc thanh menu khi đóng",
       "launchAtStartup": "Tự khởi động sau khi đăng nhập",
-      "launchMinimized": "Tự khởi động: Khởi động ẩn",
-      "showInContextMenu": "Hiển thị LocalSend ở danh mục",
+      "launchMinimized": "Ẩn cửa sổ khi tự khởi động",
+      "showInContextMenu": "Hiển thị Kaze trong menu của File Explorer",
+      "contextMenuHint": "Nhấp chuột phải vào tập tin rồi chọn Gửi đến → Kaze. Nhấp chuột phải vào vùng trống trong thư mục để nhận tập tin tại đó.",
       "softwareRendering": "Kết xuất bằng phần mềm",
       "softwareRenderingDescription": "Dùng nếu cửa sổ bị trắng, lỗi hiển thị hoặc tự đóng khi khởi động. Có hiệu lực sau khi khởi động lại.",
       "animations": "Hoạt ảnh"
@@ -122,37 +254,45 @@
       "quickSaveFromFavorites": "@:general.quickSaveFromFavorites",
       "requirePin": "@:webSharePage.requirePin",
       "autoFinish": "Tự động hoàn thành",
-      "destination": "Đích đến",
-      "downloads": "(Downloads)",
-      "saveToGallery": "Lưu media vào thư viện",
+      "destination": "Lưu vào thư mục",
+      "downloads": "Tải xuống",
+      "saveToGallery": "Lưu nội dung đa phương tiện vào thư viện",
       "saveToHistory": "Lưu vào lịch sử",
-      "verifyChecksums": "Xác minh checksum khi nhận tệp"
+      "verifyChecksums": "Xác minh mã kiểm tra khi nhận tập tin"
     },
     "send": {
       "title": "Gửi",
-      "shareViaLinkAutoAccept": "Chia sẻ qua liên kết: Tự động chấp nhận",
-      "createChecksums": "Tạo checksum khi gửi tệp"
+      "shareViaLinkAutoAccept": "Tự động chấp nhận yêu cầu khi chia sẻ qua liên kết",
+      "createChecksums": "Tạo mã kiểm tra khi gửi tập tin"
     },
     "network": {
       "title": "Mạng",
-      "needRestart": "Khởi động lại server để cài đặt có hiệu lực!",
-      "server": "Server",
-      "alias": "Biệt danh",
+      "needRestart": "Khởi động lại dịch vụ nhận để áp dụng thay đổi",
+      "server": "Dịch vụ nhận tập tin",
+      "alias": "Tên thiết bị",
       "deviceType": "Loại thiết bị",
-      "deviceModel": "Model thiết bị",
-      "port": "Port",
-      "network": "Giao diện mạng",
+      "deviceTypes": {
+        "mobile": "Thiết bị di động",
+        "desktop": "Máy tính",
+        "web": "Trình duyệt",
+        "headless": "Dòng lệnh",
+        "server": "Máy chủ"
+      },
+      "deviceModel": "Mẫu thiết bị",
+      "port": "Cổng",
+      "network": "Mạng",
       "networkOptions": {
         "all": "Tất cả",
         "filtered": "Đã lọc"
       },
-      "discoveryTimeout": "Hết thời gian tìm kiếm",
+      "discoveryTimeout": "Thời gian chờ tìm thiết bị (ms)",
+      "invalidTimeout": "Nhập số mili giây là số nguyên lớn hơn 0.",
       "useSystemName": "Dùng tên hệ thống",
-      "generateRandomAlias": "Dùng bí danh ngẫu nhiên",
-      "portWarning": "Các thiết bị khác có thể không nhận diện được thiết bị của bạn, vì bạn đang dùng port tuỳ chỉnh. (mặc định: {defaultPort})",
+      "generateRandomAlias": "Tạo tên thiết bị",
+      "portWarning": "Nếu dùng cổng tùy chỉnh, các thiết bị khác có thể không tìm thấy bạn. Cổng mặc định: {defaultPort}",
       "encryption": "Mã hoá",
-      "multicastGroup": "Đa phương tiện",
-      "multicastGroupWarning": "Các thiết bị khác có thể không nhận diện được thiết bị của bạn, vì bạn đang dùng địa chỉ multicast tuỳ chỉnh. (mặc định: {defaultMulticast})"
+      "multicastGroup": "Địa chỉ multicast",
+      "multicastGroupWarning": "Nếu dùng địa chỉ multicast tùy chỉnh, các thiết bị khác có thể không tìm thấy bạn. Địa chỉ mặc định: {defaultMulticast}"
     },
     "other": {
       "title": "Khác",
@@ -164,36 +304,58 @@
     "advancedSettings": "Cài đặt nâng cao"
   },
   "troubleshootPage": {
-    "title": "Gỡ lỗi",
-    "subTitle": "Ứng dụng không hoạt động như dự kiến? Bạn có thể tìm giải pháp cho những vấn đề thường gặp tại đây.",
+    "title": "Khắc phục sự cố",
+    "subTitle": "Đối chiếu các cài đặt này trên cả hai thiết bị.",
     "solution": "Giải pháp:",
-    "fixButton": "Sửa lỗi tự động",
+    "fixButton": "Cho phép kết nối đến",
     "firewall": {
-      "symptom": "Ứng dụng có thể gửi tập tin tới các thiết bị khác, nhưng các thiết bị khác không thể gửi tập tin đến thiết bị này.",
-      "solution": "Có vẻ như đây là một vấn đề với tường lửa (firewall). Bạn có thể khắc phục bằng cách chấp thuận các kết nối đến (UDP và TCP) trên port {port}.",
-      "openFirewall": "Mở tường lửa(Firewall)"
+      "failed": "Không hoàn tất được thao tác. Hãy kiểm tra quyền của bạn hoặc tự kiểm tra cài đặt tường lửa.",
+      "confirm": "Các quy tắc này cho phép kết nối TCP và UDP đến cổng {port} trên mọi cấu hình mạng. Windows sẽ yêu cầu quyền quản trị viên.",
+      "preview": "Xem các lệnh cấu hình tường lửa",
+      "symptom": "Gửi được nhưng không nhận được",
+      "solution": "Kiểm tra xem tường lửa có cho phép Kaze nhận kết nối TCP và UDP qua cổng {port} không.",
+      "openFirewall": "Mở cài đặt tường lửa"
     },
     "noDiscovery": {
-      "symptom": "Thiết bị này không thể tìm thấy thiết bị khác.",
-      "solution": "Hãy đảm bảo rằng các thiết bị được kết nối với cùng một mạng Wi-Fi và dùng chung thiết lập (port, multicast address, encryption). Bạn có thể thử nhập địa chỉ IP của thiết bị đích đến. Nếu nó hoạt động, cân nhắc thêm thiết bị đó vào mục yêu thích. Thiết bị sẽ được nhận tự động trong những lần tìm kiếm trong tương lai."
+      "symptom": "Không tìm thấy thiết bị",
+      "solution": "Kết nối hai thiết bị vào cùng một mạng nội bộ. Đối chiếu cổng, địa chỉ multicast và cài đặt mã hóa. Bạn cũng có thể kết nối bằng địa chỉ IP từ danh sách thiết bị."
     },
     "noConnection": {
-      "symptom": "Cả hai thiết bị không thể nhận diện lẫn nhau cũng như không thể chia sẻ tập tin.",
-      "solution": "Vấn đề tồn tại ở cả 2 thiết bị? Nếu thế, bạn cần chắc chắn rằng cả hai thiết bị đang dùng chung một mạng wifi với cùng thiết lập (port, địa chỉ multicast, mã hoá). Wifi có thể không cho các thiết bị giao tiếp với nhau. Trong trường hợp đó, bạn cần tìm trong thiết lập của router."
+      "symptom": "Cả hai thiết bị đều không kết nối được",
+      "solution": "Đảm bảo cả hai thiết bị đã bật chế độ nhận. Một số mạng khách cách ly các thiết bị. Hãy thử dùng mạng cho phép các thiết bị liên lạc với nhau."
     }
   },
   "networkInterfacesPage": {
-    "title": "Card mạng",
-    "info": "LocalSend mặc định sử dụng tất cả các giao diện mạng có sẵn. Bạn có thể loại trừ các mạng không mong muốn tại đây. Bạn cần khởi động lại server để áp dụng các thay đổi.",
+    "title": "Giao diện mạng",
+    "info": "Theo mặc định, Kaze sử dụng tất cả các mạng có sẵn. Chọn mạng cần loại trừ rồi khởi động lại dịch vụ nhận để áp dụng thay đổi.",
     "preview": "Xem trước",
     "whitelist": "Cho phép",
     "blacklist": "Chặn"
   },
   "receiveHistoryPage": {
+    "partial": "Hoàn tất một phần",
+    "timedOut": "Đã hết thời gian chờ",
+    "declined": "Đã từ chối",
+    "withdrawn": "Đã thu hồi",
+    "canceled": "Đã hủy",
+    "failed": "Thất bại",
+    "clipboardFile": "Tập tin trong bộ nhớ tạm",
+    "clipboardExpired": "Tập tin trong bộ nhớ tạm đã hết hạn",
+    "earlier": "Bản ghi cũ",
+    "itemCount(plural, param=n)": {
+      "one": "1 mục",
+      "other": "{n} mục"
+    },
+    "batchCount(plural, param=n)": {
+      "one": "1 lượt truyền",
+      "other": "{n} lượt truyền"
+    },
     "title": "Lịch sử",
     "openFolder": "Mở thư mục",
     "deleteHistory": "Xoá lịch sử",
-    "empty": "Lịch sử rỗng.",
+    "empty": "Chưa có lượt truyền nào",
+    "hint": "Tập tin và tin nhắn đã gửi hoặc nhận sẽ xuất hiện ở đây.",
+    "disabledHint": "Bật “Lưu vào lịch sử” trong Cài đặt để ghi lại các lượt truyền mới.",
     "entryActions": {
       "open": "Mở tập tin",
       "showInFolder": "Hiển thị trong thư mục",
@@ -203,80 +365,107 @@
   },
   "apkPickerPage": {
     "title": "Ứng dụng (APK)",
-    "excludeSystemApps": "Mở ứng dụng hệ thống",
+    "excludeSystemApps": "Loại trừ ứng dụng hệ thống",
     "excludeAppsWithoutLaunchIntent": "Loại trừ các ứng dụng không thể khởi chạy",
-    "apps": "{n} Ứng dụng"
-  },
-  "selectedFilesPage": {
-    "deleteAll": "Xoá toàn bộ"
+    "filters": "Lọc ứng dụng",
+    "noResults": "Không có ứng dụng phù hợp",
+    "loadFailed": "Không tải được danh sách ứng dụng",
+    "apps": "{n} ứng dụng"
   },
   "deviceDetailsPage": {
+    "clipboardSync": "Đồng bộ bộ nhớ tạm",
+    "clipboardSyncHint": "Khi cả hai thiết bị đều bật đồng bộ, nội dung gửi từ “Bộ nhớ tạm” sẽ thay thế nội dung trong bộ nhớ tạm của thiết bị kia. Kaze giữ tập tin trong 24 giờ.",
+    "clipboardNotSaved": "Không lưu được cài đặt này. Tính năng đồng bộ vẫn tắt.",
+    "clipboardRevokePending": "Đã tạm dừng đồng bộ. Hãy thử lưu lại trước khi khởi động lại Kaze.",
+    "clipboardUnavailable": "Cần kết nối đã mã hóa và xác minh.",
     "title": "Chi tiết thiết bị",
+    "nickname": "Biệt danh",
+    "nameWithNickname": "{nickname} ({name})",
+    "nicknameHint": "Chỉ hiển thị trên thiết bị này. Để trống để dùng tên thiết bị.",
     "favorite": "Yêu thích",
-    "verify": "Xác minh",
+    "verify": "Xác minh danh tính thiết bị",
+    "verifyHint": "Kiểm tra xem biểu tượng hoặc dấu vân tay trên hai thiết bị có khớp với nhau không.",
     "info": {
       "name": "Tên",
       "version": "Phiên bản",
       "protocol": "Giao thức v{version}"
     },
     "channels": {
-      "title": "Kênh",
+      "title": "Chi tiết kết nối",
+      "copy": "Sao chép địa chỉ và cổng",
+      "encrypted": "Kết nối được mã hóa",
+      "unencrypted": "Kết nối không được mã hóa",
+      "mixed": "Một số địa chỉ không dùng mã hóa",
+      "unavailable": "Không có địa chỉ mạng nội bộ",
       "you": "Bạn",
-      "outgoing": "Chiều đi",
-      "incoming": "Chiều đến",
+      "outgoing": "Từ thiết bị này",
+      "incoming": "Từ thiết bị kia",
+      "unreachable": "Không kết nối được với địa chỉ nào",
       "works": "Hoạt động",
       "notTested": "Chưa thử",
       "failed": "Thất bại",
       "notSeen": "Chưa thấy"
     },
     "logs": {
-      "title": "Nhật ký",
-      "empty": "Không có nhật ký nào.",
+      "title": "Lịch sử kết nối",
+      "empty": "Chưa ghi nhận kết nối nào.",
+      "refresh": "Làm mới lịch sử",
+      "copy": "Sao chép lịch sử kết nối",
       "outbound": "Đã kết nối qua {protocol} ({host})",
       "outboundFailed": "Không thể kết nối qua {protocol} ({host}): {error}",
       "inbound": "Thiết bị kia đã kết nối qua {protocol} ({host})",
-      "multicastInbound": "Đã nhận thông báo ({host})"
+      "multicastInbound": "Đã nhận thông báo multicast ({host})"
     }
   },
   "verifyPage": {
     "title": "Xác minh",
     "icons": "Biểu tượng",
     "text": "Văn bản",
-    "question": "Nó có giống nhau trên thiết bị kia không?"
+    "question": "Nội dung trên thiết bị kia có giống như vậy không?"
   },
   "receivePage": {
+    "confirmationFailed": "Không xác nhận được việc nhận tập tin. Hãy khởi động lại dịch vụ nhận rồi nhờ người gửi thử lại.",
     "subTitle": {
       "one": "muốn gửi cho bạn một tập tin",
       "other": "muốn gửi cho bạn {n} tập tin"
     },
     "subTitleMessage": "đã gửi cho bạn một tin nhắn:",
     "subTitleLink": "đã gửi cho bạn một liên kết:",
-    "canceled": "Người gửi đã xoá yêu cầu."
+    "canceled": "Người gửi đã hủy yêu cầu."
   },
   "receiveOptionsPage": {
-    "title": "Tuỳ chọn",
+    "skipped": "Không nhận",
+    "selected": "Đã chọn {selected} trên {total}",
+    "title": "Tùy chọn nhận",
     "destination": "@:settingsTab.receive.destination",
-    "appDirectory": "(Thư mục LocalSend)",
+    "appDirectory": "Thư mục ứng dụng",
     "saveToGallery": "@:settingsTab.receive.saveToGallery",
-    "saveToGalleryOff": "Đã tự động tắt vì là thư mục."
+    "saveToGalleryOff": "Đã tự động tắt vì nội dung gửi có thư mục."
   },
   "sendPage": {
-    "calculatingChecksum": "Đang tính checksum ({curr} / {n})",
-    "waiting": "Đang chờ phản hồi…",
+    "calculatingChecksum": "Đang tính mã kiểm tra ({curr} / {n})",
+    "waiting": "Đang chờ người nhận",
     "rejected": "Người nhận đã từ chối yêu cầu.",
-    "tooManyAttempts": "@:web.tooManyAttempts",
+    "tooManyAttempts": "Đã thử mã PIN quá nhiều lần",
     "busy": "Người nhận đang bận xử lý một yêu cầu khác."
   },
   "progressPage": {
+    "received": "Tập tin đã nhận",
+    "sent": "Tập tin đã gửi",
+    "fileCount(plural, param=n)": {
+      "one": "1 tập tin",
+      "other": "{n} tập tin"
+    },
+    "retry": "Thử lại",
     "titleSending": "Đang gửi tập tin",
     "titleReceiving": "Đang nhận tập tin",
     "savedToGallery": "Đã lưu vào Ảnh",
     "total": {
       "title": {
         "sending": "Tổng tiến độ ({time})",
-        "finishedError": "Kết thúc với lỗi",
-        "canceledSender": "Đã huỷ bởi người gửi",
-        "canceledReceiver": "Đã huỷ bởi người nhận"
+        "finishedError": "Hoàn tất nhưng có lỗi",
+        "canceledSender": "Người gửi đã hủy",
+        "canceledReceiver": "Người nhận đã hủy"
       },
       "count": "Tập tin: {curr} / {n}",
       "size": "Kích thước: {curr} / {n}",
@@ -295,9 +484,9 @@
   },
   "webSharePage": {
     "title": "Chia sẻ qua liên kết",
-    "loading": "Đang khởi tạo server…",
-    "stopping": "Đang dừng server…",
-    "error": "Một lỗi đã xảy ra khi khởi tạo server.",
+    "loading": "Đang chuẩn bị liên kết tải xuống",
+    "stopping": "Đang dừng chia sẻ qua liên kết",
+    "error": "Không tạo được liên kết tải xuống",
     "openLink": {
       "one": "Mở liên kết trong trình duyệt:",
       "other": "Mở một trong các liên kết với trình duyệt:"
@@ -306,34 +495,126 @@
     "noRequests": "Hiện không có yêu cầu nào.",
     "encryption": "@:settingsTab.network.encryption",
     "autoAccept": "Tự động chấp nhận yêu cầu",
-    "requirePin": "Cần cung cấp mã PIN",
+    "requirePin": "Yêu cầu mã PIN",
     "pinHint": "Mã PIN là \"{pin}\"",
-    "encryptionHint": "LocalSend dùng chứng chỉ tự tạo. Bạn cần chấp thuận trong trình duyệt.",
-    "pendingRequests": "Yêu cầu chờ: {n}"
+    "encryptionHint": "Kaze dùng chứng chỉ tự ký. Trình duyệt có thể yêu cầu bạn xác nhận.",
+    "pendingRequests": "Yêu cầu đang chờ: {n}"
   },
   "webReceivePage": {
     "title": "Nhận qua liên kết"
   },
   "aboutPage": {
-    "title": "Thông tin về LocalSend",
+    "title": "Giới thiệu về Kaze",
     "description": [
-      "LocalSend là một phần mềm miễn phí mã nguồn mở, giúp bạn chia sẻ tập tin cũng như tin nhắn đến các thiết bị phụ cận một cách bảo mật thông qua mạng nội bộ mà không cần kết nối mạng đến bên ngoài.",
-      "Ứng dụng có trên Android, iOS, macOS, Windows và Linux. Bạn có thể tìm thấy các tuỳ chọn tải ở trang chủ."
+      "Kaze gửi tập tin, thư mục và văn bản giữa các thiết bị trong cùng một mạng nội bộ. Bạn không cần tài khoản hay kết nối Internet."
     ],
     "author": "Tác giả",
     "contributors": "Người đóng góp",
     "packagers": "Người đóng gói",
-    "translators": "Người dịch"
+    "translators": "Người dịch",
+    "licenses": "Giấy phép nguồn mở",
+    "diagnostics": "Chẩn đoán",
+    "project": "Kaze trên GitHub",
+    "credits": "Ghi nhận đóng góp của LocalSend"
   },
   "donationPage": {
     "title": "Ủng hộ",
     "info": "LocalSend là ứng dụng miễn phí, mã nguồn mở, không chứa quảng cáo. Nếu bạn yêu thích ứng dụng này, bạn có thể hỗ trợ việc phát triển bằng việc ủng hộ.",
     "donate": "Ủng hộ {amount}",
     "thanks": "Xin chân thành cảm ơn!",
-    "restore": "Khôi phục lịch sử ủng hộ"
+    "restore": "Khôi phục giao dịch mua"
+  },
+  "diagnostics": {
+    "debugMode": "Chế độ gỡ lỗi",
+    "portableMode": "Chế độ di động",
+    "executable": "Đường dẫn tệp thực thi",
+    "workingDirectory": "Thư mục làm việc",
+    "settingsPath": "Tệp cài đặt",
+    "arguments": "Tham số khởi động",
+    "discovery": "Tìm thiết bị",
+    "httpLogs": "Nhật ký HTTP",
+    "copyLogs": "Sao chép toàn bộ nhật ký",
+    "clearLogs": "Xóa nhật ký",
+    "clearSettings": "Xóa cài đặt",
+    "clearWarning": "Các tùy chọn, thiết bị yêu thích, lịch sử và danh tính thiết bị sẽ bị xóa. Sau đó, hãy khởi động lại Kaze.",
+    "resetIdentity": "Đặt lại danh tính thiết bị",
+    "resetWarning": "Kaze sẽ tạo danh tính mới cho thiết bị này. Các thiết bị khác sẽ cần xác minh lại.",
+    "fingerprint": "Dấu vân tay chứng chỉ (SHA-256)",
+    "certificate": "Chứng chỉ",
+    "publicKey": "Khóa công khai"
   },
   "changelogPage": {
-    "title": "Lịch sử thay đổi"
+    "loadFailed": "Không tải được lịch sử thay đổi.",
+    "translation": "Bản dịch",
+    "mobile": "Di động",
+    "desktop": "Máy tính",
+    "breaking": "Thay đổi không tương thích ngược",
+    "other": "Thay đổi khác",
+    "fixes": "Sửa lỗi",
+    "performance": "Hiệu năng",
+    "security": "Bảo mật",
+    "features": "Tính năng mới",
+    "title": "Lịch sử thay đổi",
+    "preview": "Bản xem trước Kaze",
+    "notes(map)": {
+      "preview": [
+        "Chọn một thư mục trong File Explorer để nhận đợt tập tin tiếp theo.",
+        "Chia sẻ từ một ứng dụng Android hoặc chọn tập tin trong Kaze rồi gửi đến nhiều thiết bị.",
+        "Kaze giữ nguyên thời gian sửa đổi ban đầu nếu cả nơi gửi và nơi lưu đều hỗ trợ."
+      ],
+      "0.1.0-alpha.8": [
+        "Trên điện thoại, nhấn biểu tượng thiết bị ở phía trên để xem thông tin mạng hoặc bật, tắt chế độ nhận.",
+        "Trên mỗi thiết bị, mở phần chi tiết của thiết bị kia và bật “Đồng bộ bộ nhớ tạm”. Gửi văn bản hoặc tập tin được hỗ trợ từ “Bộ nhớ tạm”, sau đó dán trên thiết bị kia. Chỉ sao chép thì sẽ không có nội dung nào được gửi đi.",
+        "Trên Windows, mở menu nhận để kiểm tra hoặc hủy lựa chọn thư mục cho đợt tập tin tiếp theo. Thư mục mặc định vẫn giữ nguyên.",
+        "Mở một lượt truyền trong Lịch sử để xem những tập tin đã nhận, kể cả khi lượt truyền bị hủy hoặc chỉ nhận được một phần.",
+        "Khi truyền không thành công, Kaze cho biết chuyện gì đã xảy ra và bạn có thể làm gì tiếp theo.",
+        "Tải bản Kaze CLI độc lập cho Windows, macOS hoặc Linux để gửi tập tin, thư mục và văn bản từ cửa sổ dòng lệnh."
+      ],
+      "0.1.0-alpha.7": [
+        "Trên máy tính bảng có bố cục một ngăn, bạn có thể chọn tập tin và nội dung đa phương tiện ở phía trên danh sách thiết bị. Thiết bị lân cận sẽ hiện bên dưới các nút này khi kết nối mạng.",
+        "Trong bố cục hai ngăn, nhấn vào hàng của thiết bị để chọn. Dùng biểu tượng ngôi sao để quản lý mục yêu thích và nút thông tin để xem chi tiết.",
+        "Trên máy tính bảng có hai ngăn, nhấn “Gửi” khi chưa chọn thiết bị để mở bảng người nhận. Chọn một hay nhiều thiết bị hoặc đóng bảng để giữ bản nháp.",
+        "Khi bạn xoay máy tính bảng, tập tin và người nhận đã chọn vẫn được giữ nguyên, ngay cả khi mục Yêu thích đang mở."
+      ],
+      "0.1.0-alpha.6": [
+        "Trên máy tính, nhấp “Gửi” để chọn một hay nhiều thiết bị. Nếu đã chọn thiết bị, lượt truyền sẽ bắt đầu ngay. Kaze ghi nhớ lựa chọn của bạn cho lần gửi tiếp theo.",
+        "Nhấp vào hàng của thiết bị trên máy tính để chọn. Bạn có thể dùng nút ngôi sao và nút thông tin để quản lý mục yêu thích hoặc xem chi tiết mà không làm thay đổi lựa chọn.",
+        "Các trang chi tiết thiết bị, lịch sử và cài đặt sử dụng cùng hiệu ứng chuyển trang và tuân theo cài đặt giảm chuyển động.",
+        "Theo dõi tiến độ truyền từng tập tin. Khi đóng kết quả, những mục chưa gửi vẫn được chọn.",
+        "Mở một lượt truyền trong Lịch sử để xem các tập tin. Những bản ghi cũ không có mã đợt truyền được hiển thị riêng.",
+        "Trên Android, bạn có thể lưu tập tin đã nhận vào thư mục Tải xuống của hệ thống. Ảnh chia sẻ từ thư viện giữ nguyên thời gian sửa đổi nếu có.",
+        "Dùng liên kết chia sẻ để tải xuống các tập tin đã chọn hoặc tải cả đợt dưới dạng tập tin ZIP.",
+        "Chọn bản APK Android phù hợp với thiết bị để giảm dung lượng tải xuống khi cập nhật."
+      ],
+      "0.1.0-alpha.5": [
+        "Tìm biểu tượng sóc chuột trên máy tính và điện thoại.",
+        "Thử bảng màu hạt dẻ mới ở chế độ sáng hoặc tối. Vào Cài đặt → Màu sắc và chọn Kaze để chuyển từ màu hệ thống hoặc màu tùy chỉnh.",
+        "Trên Android, sóc chuột cũng xuất hiện trong biểu tượng theo chủ đề, phần Cài đặt nhanh và thông báo truyền tập tin.",
+        "Trên macOS, biểu tượng trên thanh Dock xóa trạng thái cũ khi bạn đóng kết quả hoặc bắt đầu lượt truyền mới."
+      ],
+      "0.1.0-alpha.4": [
+        "Khi cầm ngang điện thoại, bạn có thể xem tập tin và thiết bị lân cận cạnh nhau. Nút gửi luôn hiển thị khi bạn cuộn danh sách tập tin.",
+        "Xoay máy tính bảng hoặc đổi kích thước màn hình chia đôi mà vẫn giữ các tập tin và thiết bị đã chọn. Cửa sổ rộng hiển thị hai ngăn.",
+        "Cuộn qua ảnh chia sẻ từ Android trong khi ảnh thu nhỏ được tải ở chế độ nền.",
+        "Khi đóng bảng chia sẻ, bạn sẽ không còn thấy thiết bị khác hoặc màn hình Kaze trống thoáng hiện.",
+        "Tên tập tin dài vẫn nằm trên một dòng khi bạn xem các tập tin gửi đến."
+      ],
+      "0.1.0-alpha.3": [
+        "Theo dõi tiến độ trên trang truyền và mở thư mục đích ngay từ hàng của thiết bị.",
+        "Xem tập tin, tin nhắn và liên kết gửi đến ngay trên trang truyền. Khi xem xong, bạn sẽ trở lại lựa chọn trước đó.",
+        "Khi chia sẻ từ ứng dụng Android khác, bạn vẫn thấy ứng dụng đó phía sau bảng chia sẻ của Kaze.",
+        "Tìm Kaze trong menu “Gửi đến” của File Explorer."
+      ],
+      "0.1.0-alpha.2": [
+        "Thiết bị lân cận và tập tin đã chọn luôn nằm cạnh nhau khi bạn đổi kích thước, phóng to hoặc khôi phục cửa sổ trên máy tính.",
+        "Bật “Ghi nhớ kích thước và vị trí cửa sổ” trong Cài đặt để mở lại Kaze với kích thước cửa sổ bình thường gần nhất."
+      ],
+      "0.1.0-alpha.1": [
+        "Gửi tập tin từ máy tính hoặc chọn thư mục để nhận đợt tập tin tiếp theo.",
+        "Chia sẻ từ ứng dụng trên điện thoại, xem lại nội dung đã chọn rồi chọn một hoặc nhiều thiết bị.",
+        "Kaze giữ nguyên thời gian sửa đổi ban đầu nếu cả nơi gửi và nơi lưu đều hỗ trợ."
+      ]
+    }
   },
   "whatsNewPage": {
     "title": "Có gì mới trong {version}",
@@ -356,7 +637,7 @@
       "content": "Bạn muốn thêm mục nào?"
     },
     "openFile": {
-      "title": "Mở tệp tin",
+      "title": "Mở tập tin",
       "content": "Bạn có muốn mở tập tin vừa nhận được không?"
     },
     "addressInput": {
@@ -366,16 +647,16 @@
       "recentlyUsed": "Sử dụng gần đây: "
     },
     "cancelSession": {
-      "title": "Dừng gửi tập tin",
-      "content": "Bạn có thực sự muống dừng quá trình gửi tập tin?"
+      "title": "Dừng lượt truyền này?",
+      "content": "Bạn sẽ cần gửi lại những tập tin chưa truyền xong."
     },
     "cannotOpenFile": {
       "title": "Không thể mở tập tin",
-      "content": "Không thể mở \"{file}\". Có thể tập tin có thể đã bị di chuyển, đổi tên hoặc xoá?"
+      "content": "Kiểm tra xem “{file}” có bị di chuyển, đổi tên hoặc xóa không."
     },
     "encryptionDisabledNotice": {
       "title": "Mã hoá đã tắt",
-      "content": "Kết nối hiện đang hoạt động trên giao thức HTTP. Để dùng HTTPS, hãy bật mã hoá."
+      "content": "Khi tắt mã hóa, dữ liệu được truyền qua HTTP không mã hóa."
     },
     "errorDialog": {
       "title": "@:general.error"
@@ -390,24 +671,25 @@
       "content": "Bạn có chắc chắn muốn xoá \"{name}\" khỏi yêu thích?"
     },
     "favoriteEditDialog": {
+      "alreadySaved": "Thiết bị này đã có trong mục yêu thích. Nhấn Lưu để cập nhật thông tin.",
       "titleAdd": "Thêm vào yêu thích",
-      "titleEdit": "Điều chỉnh",
-      "name": "Biệt danh",
+      "titleEdit": "Chỉnh sửa thiết bị yêu thích",
+      "name": "Tên thiết bị",
       "auto": "(tự động)",
       "ip": "Địa chỉ IP",
-      "port": "Port",
+      "port": "Cổng",
       "invalidPort": "Nhập số nguyên từ 1 đến 65535."
     },
     "fileInfo": {
       "title": "Thông tin tập tin",
-      "fileName": "Tên:",
+      "fileName": "Tên tập tin:",
       "path": "Đường dẫn:",
       "size": "Kích thước:",
       "sender": "Người gửi:",
       "time": "Thời gian:"
     },
     "fileNameInput": {
-      "title": "Nhập tên",
+      "title": "Đổi tên tập tin",
       "original": "Ban đầu: {original}"
     },
     "historyClearDialog": {
@@ -415,9 +697,10 @@
       "content": "Bạn có chắc chắn muốn xoá toàn bộ lịch sử?"
     },
     "localNetworkUnauthorized": {
-      "title": "@:dialogs.noPermission.title",
-      "description": "LocalSend không thể tìm kiếm thiết bị khác khi không được phép quét mạng nội bộ. Vui lòng trao quyền cho ứng dụng trong cài đặt.",
-      "gotoSettings": "Cài đặt"
+      "openFailed": "Không mở được cài đặt. Hãy kiểm tra quyền của Kaze theo cách thủ công.",
+      "title": "Cho phép truy cập mạng nội bộ",
+      "description": "Trong cài đặt hệ thống, hãy cho phép Kaze truy cập mạng nội bộ để tìm thiết bị lân cận và truyền tập tin.",
+      "gotoSettings": "Mở cài đặt"
     },
     "messageInput": {
       "title": "Nhập tin nhắn",
@@ -428,8 +711,8 @@
       "content": "Vui lòng chọn ít nhất một tập tin."
     },
     "noPermission": {
-      "title": "Chưa được trao quyền.",
-      "content": "Bạn chưa được trao quyền. Vui lòng trao quyền cho ứng dụng trong cài đặt."
+      "title": "Không có quyền truy cập",
+      "content": "Quyền truy cập bị từ chối. Hãy kiểm tra quyền của Kaze trong Cài đặt."
     },
     "notAvailableOnPlatform": {
       "title": "Không khả dụng",
@@ -439,34 +722,39 @@
       "title": "Mã QR"
     },
     "quickActions": {
-      "title": "Thao Tác Nhanh",
-      "counter": "Bộ đếm",
-      "prefix": "Tiếp đầu ngữ",
-      "padZero": "Pad with zeros",
-      "sortBeforeCount": "Sắp xếp theo bảng chữ cái",
+      "title": "Đổi tên hàng loạt",
+      "counter": "Số thứ tự",
+      "prefix": "Tiền tố tên tập tin",
+      "padZero": "Thêm số 0 ở đầu",
+      "sortBeforeCount": "Sắp xếp theo tên trước",
       "random": "Ngẫu nhiên"
     },
     "quickSaveNotice": {
       "title": "@:general.quickSave",
-      "content": "Yêu cầu tập tin đã được chấp thuận tự động. Chú ý rằng bất kỳ ai dùng chung mạng nội bộ với bạn đều có thể gửi tập tin cho bạn."
+      "content": "Bất kỳ ai trên mạng này cũng có thể gửi tập tin cho bạn mà không cần hỏi trước."
     },
     "quickSaveFromFavoritesNotice": {
       "title": "@:general.quickSaveFromFavorites",
       "content": [
-        "Yêu cầu sẽ được chấp thuận tự động nếu thiết bị nằm trong danh sách yêu thích."
+        "Kaze sẽ tự động nhận tập tin từ các thiết bị trong mục yêu thích."
       ]
     },
     "pin": {
+      "webHint": "Bất kỳ ai mở liên kết tải xuống đều cần mã PIN này.",
+      "receiveHint": "Người gửi cần mã PIN này để gửi tập tin đến thiết bị này.",
+      "field": "Mã PIN",
+      "retry": "Mã PIN không đúng. Hãy thử lại.",
+      "setTitle": "Đặt mã PIN",
       "title": "Nhập mã PIN"
     },
     "sendModeHelp": {
       "title": "Chế độ gửi",
-      "single": "Gửi tập tin tới một người nhận. Lựa chọn sẽ được xoá sau khi quá trình gửi hoàn thành.",
-      "multiple": "Gửi tập tin tới nhiều người nhận. Lựa chọn sẽ không bị xoá.",
-      "link": "Người nhận chưa cài đặt LocalSend có thể nhận tập tin bằng cách mở liên kết trong trình duyệt."
+      "single": "Gửi đến một thiết bị và bỏ chọn tất cả khi truyền xong.",
+      "multiple": "Giữ nguyên các mục đã chọn để tiếp tục gửi đến thiết bị khác.",
+      "link": "Chia sẻ liên kết để người cùng mạng có thể tải tập tin đã chọn xuống bằng trình duyệt."
     },
     "zoom": {
-      "title": "Đường dẫn"
+      "title": "Phóng to liên kết"
     }
   },
   "sanitization": {
@@ -476,26 +764,26 @@
   "tray": {
     "@info": "Apple Guidelines are very strict about the 'close' wording.",
     "open": "@:general.open",
-    "close": "Đóng LocalSend",
+    "close": "Thoát Kaze",
     "closeWindows": "Thoát"
   },
   "web": {
     "waiting": "@:sendPage.waiting",
     "enterPin": "Nhập mã PIN",
     "invalidPin": "Sai mã PIN",
-    "tooManyAttempts": "Sai quá nhiều",
+    "tooManyAttempts": "Đã thử quá nhiều lần",
     "rejected": "Đã từ chối",
     "files": "Tập tin",
-    "fileName": "Tên",
+    "fileName": "Tên tập tin",
     "size": "Kích thước"
   },
   "assetPicker": {
     "@info": "Translations for the Media selection tool for Android and Iphone",
     "confirm": "Xác nhận",
-    "cancel": "Thoát",
+    "cancel": "Hủy",
     "edit": "Sửa",
     "gifIndicator": "GIF",
-    "loadFailed": "Tải lỗi",
+    "loadFailed": "Không tải được",
     "original": "Gốc",
     "preview": "Xem trước",
     "select": "Chọn",
@@ -503,16 +791,16 @@
     "unSupportedAssetType": "Định dạng tập tin không được hỗ trợ.",
     "unableToAccessAll": "Không thể truy cập tới tất cả tập tin trong thiết bị",
     "viewingLimitedAssetsTip": "Chỉ hiển thị các tập tin và album mà ứng dụng có thể truy cập.",
-    "changeAccessibleLimitedAssets": "Ấn để cập nhận các tập tin có thể truy cập.",
-    "accessAllTip": "Ứng dụng chỉ có thể truy cập một số tập tin trong thiết bị. Hãy vào cài đặt hệ thống để chấp thuận ứng dụng có thể truy cập tất cả media trong thiết bị.",
+    "changeAccessibleLimitedAssets": "Nhấn để thay đổi các tập tin có thể truy cập",
+    "accessAllTip": "Ứng dụng chỉ có thể truy cập một số tập tin trên thiết bị. Hãy mở cài đặt hệ thống và cho phép ứng dụng truy cập tất cả nội dung đa phương tiện trên thiết bị.",
     "goToSystemSettings": "Truy cập cài đặt hệ thống",
     "accessLimitedAssets": "Tiếp tục với truy cập bị giới hạn",
     "accessiblePathName": "Các tập tin có thể truy cập",
-    "sTypeAudioLabel": "Audio",
+    "sTypeAudioLabel": "Âm thanh",
     "sTypeImageLabel": "Ảnh",
     "sTypeVideoLabel": "Video",
-    "sTypeOtherLabel": "Media khác",
-    "sActionPlayHint": "mở",
+    "sTypeOtherLabel": "Nội dung đa phương tiện khác",
+    "sActionPlayHint": "phát",
     "sActionPreviewHint": "xem trước",
     "sActionSelectHint": "chọn",
     "sActionSwitchPathLabel": "đổi đường dẫn",

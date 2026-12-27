@@ -216,8 +216,8 @@ void main() {
     expect(allow.keys, [TargetPlatform.windows]);
     final plan = allow[TargetPlatform.windows]!;
     expect(plan.commands, [
-      'netsh advfirewall firewall add rule name="LocalSend" dir=in action=allow protocol=TCP localport=53317',
-      'netsh advfirewall firewall add rule name="LocalSend" dir=in action=allow protocol=UDP localport=53317',
+      'netsh advfirewall firewall add rule name="Cedarflake Kaze" dir=in action=allow protocol=TCP localport=53317',
+      'netsh advfirewall firewall add rule name="Cedarflake Kaze" dir=in action=allow protocol=UDP localport=53317',
     ]);
     final open = actions.openFirewall();
     expect(open[TargetPlatform.windows]!.commands, ['wf']);

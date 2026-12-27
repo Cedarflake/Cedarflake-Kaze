@@ -56,7 +56,6 @@ class Translations with BaseTranslations<AppLocale, Translations> {
   late final Translations$networkInterfacesPage$en networkInterfacesPage = Translations$networkInterfacesPage$en.internal(_root);
   late final Translations$receiveHistoryPage$en receiveHistoryPage = Translations$receiveHistoryPage$en.internal(_root);
   late final Translations$apkPickerPage$en apkPickerPage = Translations$apkPickerPage$en.internal(_root);
-  late final Translations$selectedFilesPage$en selectedFilesPage = Translations$selectedFilesPage$en.internal(_root);
   late final Translations$deviceDetailsPage$en deviceDetailsPage = Translations$deviceDetailsPage$en.internal(_root);
   late final Translations$verifyPage$en verifyPage = Translations$verifyPage$en.internal(_root);
   late final Translations$receivePage$en receivePage = Translations$receivePage$en.internal(_root);
@@ -67,6 +66,7 @@ class Translations with BaseTranslations<AppLocale, Translations> {
   late final Translations$webReceivePage$en webReceivePage = Translations$webReceivePage$en.internal(_root);
   late final Translations$aboutPage$en aboutPage = Translations$aboutPage$en.internal(_root);
   late final Translations$donationPage$en donationPage = Translations$donationPage$en.internal(_root);
+  late final Translations$diagnostics$en diagnostics = Translations$diagnostics$en.internal(_root);
   late final Translations$changelogPage$en changelogPage = Translations$changelogPage$en.internal(_root);
   late final Translations$whatsNewPage$en whatsNewPage = Translations$whatsNewPage$en.internal(_root);
   late final Translations$aliasGenerator$en aliasGenerator = Translations$aliasGenerator$en.internal(_root);
@@ -725,18 +725,6 @@ class Translations$apkPickerPage$en {
   String apps({required Object n}) => '${n} Apps';
 }
 
-// Path: selectedFilesPage
-class Translations$selectedFilesPage$en {
-  Translations$selectedFilesPage$en.internal(this._root);
-
-  final Translations _root; // ignore: unused_field
-
-  // Translations
-
-  /// en: 'Delete all'
-  String get deleteAll => 'Delete all';
-}
-
 // Path: deviceDetailsPage
 class Translations$deviceDetailsPage$en {
   Translations$deviceDetailsPage$en.internal(this._root);
@@ -748,8 +736,9 @@ class Translations$deviceDetailsPage$en {
   /// en: 'Sync clipboard'
   String get clipboardSync => 'Sync clipboard';
 
-  /// en: 'When both devices allow it, sending with Paste replaces the other clipboard. Files stay in Kaze for 24 hours.'
-  String get clipboardSyncHint => 'When both devices allow it, sending with Paste replaces the other clipboard. Files stay in Kaze for 24 hours.';
+  /// en: 'When sync is on for both devices, sending from Clipboard replaces the other device’s clipboard contents. Kaze keeps the files for 24 hours.'
+  String get clipboardSyncHint =>
+      'When sync is on for both devices, sending from Clipboard replaces the other device’s clipboard contents. Kaze keeps the files for 24 hours.';
 
   /// en: 'Couldn’t save this setting. Sync is off.'
   String get clipboardNotSaved => 'Couldn’t save this setting. Sync is off.';
@@ -1002,7 +991,7 @@ class Translations$aboutPage$en {
   String get title => 'About Kaze';
 
   List<String> get description => [
-    'Kaze sends files, folders and text between Windows and Android devices on the same local network. You don’t need an account or an internet connection.',
+    'Kaze sends files, folders and text between devices on the same local network. You don’t need an account or an internet connection.',
   ];
 
   /// en: 'Author'
@@ -1052,6 +1041,66 @@ class Translations$donationPage$en {
 
   /// en: 'Restore purchase'
   String get restore => 'Restore purchase';
+}
+
+// Path: diagnostics
+class Translations$diagnostics$en {
+  Translations$diagnostics$en.internal(this._root);
+
+  final Translations _root; // ignore: unused_field
+
+  // Translations
+
+  /// en: 'Debug mode'
+  String get debugMode => 'Debug mode';
+
+  /// en: 'Portable mode'
+  String get portableMode => 'Portable mode';
+
+  /// en: 'Executable path'
+  String get executable => 'Executable path';
+
+  /// en: 'Working directory'
+  String get workingDirectory => 'Working directory';
+
+  /// en: 'Settings file'
+  String get settingsPath => 'Settings file';
+
+  /// en: 'Launch arguments'
+  String get arguments => 'Launch arguments';
+
+  /// en: 'Device discovery'
+  String get discovery => 'Device discovery';
+
+  /// en: 'HTTP logs'
+  String get httpLogs => 'HTTP logs';
+
+  /// en: 'Copy all logs'
+  String get copyLogs => 'Copy all logs';
+
+  /// en: 'Clear logs'
+  String get clearLogs => 'Clear logs';
+
+  /// en: 'Clear settings'
+  String get clearSettings => 'Clear settings';
+
+  /// en: 'This removes your preferences, favorites, history and device identity. Restart Kaze afterward.'
+  String get clearWarning => 'This removes your preferences, favorites, history and device identity. Restart Kaze afterward.';
+
+  /// en: 'Reset device identity'
+  String get resetIdentity => 'Reset device identity';
+
+  /// en: 'Kaze will create a new identity for this device. Other devices will need to verify it again.'
+  String get resetWarning => 'Kaze will create a new identity for this device. Other devices will need to verify it again.';
+
+  /// en: 'Certificate fingerprint (SHA-256)'
+  String get fingerprint => 'Certificate fingerprint (SHA-256)';
+
+  /// en: 'Certificate'
+  String get certificate => 'Certificate';
+
+  /// en: 'Public key'
+  String get publicKey => 'Public key';
 }
 
 // Path: changelogPage
@@ -1584,8 +1633,8 @@ class Translations$sendTab$picker$en {
   /// en: 'App'
   String get app => 'App';
 
-  /// en: 'Paste'
-  String get clipboard => 'Paste';
+  /// en: 'Clipboard'
+  String get clipboard => 'Clipboard';
 }
 
 // Path: sendTab.sendModes

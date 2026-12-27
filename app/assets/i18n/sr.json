@@ -1,5 +1,69 @@
 {
-  "appName": "LocalSend",
+  "appName": "Kaze",
+  "safety": {
+    "unverified": "Neproveren uređaj",
+    "review": "Proverite izvor pre prihvatanja",
+    "manual": "Otvorite iz menadžera fajlova",
+    "manualHint": "Kaze je sačuvao fajl, ali ga neće pokrenuti. Pre otvaranja proverite naziv i izvor fajla."
+  },
+  "failures": {
+    "historyChange": "Ažuriranje istorije nije uspelo. Pokušajte ponovo.",
+    "deviceName": "Nije moguće pročitati naziv uređaja. Unesite naziv ili generišite novi.",
+    "setting": "Čuvanje podešavanja nije uspelo. Pokušajte ponovo.",
+    "pinLimit": "Pre ponovnog slanja zamolite primaoca da proveri PIN i ponovo pokrene prijem.",
+    "clipboardRead": "Nije moguće pročitati privremenu memoriju. Ponovo kopirajte sadržaj i pokušajte još jednom.",
+    "clipboardWrite": "Ažuriranje privremene memorije nije uspelo",
+    "clipboardWriteHint": "Sadržaj je stigao u Kaze. Kopirajte ga iz prikaza prenosa.",
+    "clipboardRevoked": "Sinhronizacija privremene memorije sa ovim uređajem je isključena. Za uobičajeno slanje započnite novi prenos.",
+    "clipboardMissing": "Kopirani fajl više nije dostupan. Kopirajte ga ponovo.",
+    "unreachable": "Nema veze sa uređajem primaoca",
+    "unreachableHint": "Povežite oba uređaja na istu mrežu. Na drugom uređaju otvorite Kaze i uključite prijem.",
+    "address": "Nema veze sa ovim uređajem",
+    "addressHint": "Proverite adresu i port i uverite se da je drugi uređaj spreman za prijem.",
+    "localAddress": "Ovo je adresa vašeg uređaja",
+    "localAddressHint": "Unesite adresu uređaja sa kojim želite da se povežete.",
+    "identity": "Provera identiteta uređaja nije uspela",
+    "identityHint": "Uporedite podatke o uređaju sa drugom osobom, pa ponovo izaberite uređaj.",
+    "timeout": "Isteklo je vreme za povezivanje",
+    "timeoutHint": "Proverite vezu na oba uređaja i pokušajte ponovo.",
+    "interrupted": "Prenos je prekinut",
+    "interruptedHint": "Proverite koji su fajlovi stigli. Kad se veza obnovi, pošiljalac može ponovo da pošalje fajlove koji nedostaju.",
+    "busy": "Prethodni prenos se još završava",
+    "busyHint": "Pokušajte ponovo za koji trenutak.",
+    "expired": "Zahtev je istekao",
+    "expiredHint": "Zamolite pošiljaoca da ponovo pošalje fajlove.",
+    "checksum": "Provera fajla nije uspela",
+    "checksumHint": "Primljeni podaci se ne podudaraju sa izvornim fajlom. Ponovite prenos.",
+    "storage": "Nema dovoljno prostora",
+    "storageHint": "Oslobodite prostor ili izaberite drugi folder, pa zamolite pošiljaoca da ponovo pošalje fajlove koji nedostaju.",
+    "save": "Čuvanje fajla nije uspelo",
+    "saveHint": "Proverite odredišni folder i dozvolu za upis, pa zamolite pošiljaoca da pokuša ponovo.",
+    "unreadable": "Nije moguće pročitati fajl",
+    "unreadableHint": "Proverite da li je fajl još tu i izaberite ga ponovo.",
+    "send": "Slanje nije dovršeno",
+    "sendHint": "Proverite izabrane fajlove i uređaj primaoca, pa pokušajte ponovo.",
+    "receive": "Prijem nije dovršen",
+    "receiveHint": "Proverite odredišni folder i vezu sa mrežom, pa zamolite pošiljaoca da pokuša ponovo.",
+    "notSent": "Nije poslato",
+    "notReceived": "Nije primljeno",
+    "unconfirmed": "Isporuka nije potvrđena",
+    "unconfirmedHint": "Pre ponovnog slanja proverite da li su fajlovi stigli na uređaj primaoca.",
+    "startup": "Pokretanje aplikacije Kaze nije uspelo",
+    "startupHint": "Zatvorite Kaze i ponovo ga otvorite.",
+    "receiver": "Pokretanje prijema nije uspelo. Proverite podešavanja mreže i porta i pokušajte ponovo.",
+    "folder": "Nije moguće otvoriti folder. Proverite da li je još tu.",
+    "gallery": "Nije moguće otvoriti fotografije. Sačuvane fajlove pogledajte u galeriji.",
+    "destination": "Nije moguće čuvati fajlove u ovom folderu. Izaberite drugi.",
+    "copy": "Kopiranje u privremenu memoriju nije uspelo. Pokušajte ponovo.",
+    "openLink": "Nije moguće otvoriti link. Proverite adresu ili je kopirajte u pregledač.",
+    "logs": "Učitavanje istorije veza nije uspelo",
+    "refreshLogs": "Ažuriranje nije uspelo. Prikazani su prethodni zapisi.",
+    "shareLink": "Proverite mrežu i uverite se da je prijem uključen, pa pokušajte ponovo.",
+    "share": "Deljenje nije uspelo. Ponovo izaberite fajlove ili uređaj.",
+    "favorite": "Ažuriranje omiljenih uređaja nije uspelo. Pokušajte ponovo.",
+    "nickname": "Čuvanje nadimka nije uspelo. Pokušajte ponovo.",
+    "summary": "Prenos nije dovršen"
+  },
   "general": {
     "accept": "Prihvati",
     "accepted": "Prihvaćeno",
@@ -25,9 +89,9 @@
     "on": "Uključeno",
     "online": "Onlajn",
     "open": "Otvori",
-    "queue": "Redosled",
+    "queue": "Red čekanja",
     "quickSave": "Brzo čuvanje",
-    "quickSaveFromFavorites": "Brzo čuvanje u „Omiljeno“",
+    "quickSaveFromFavorites": "Brzo čuvanje sa omiljenih uređaja",
     "renamed": "Preimenovano",
     "reset": "Poništi promene",
     "restart": "Restartuj",
@@ -38,7 +102,7 @@
     "save": "Sačuvaj",
     "unchanged": "Nepromenjeno",
     "unknown": "Nepoznato",
-    "noItemInClipboard": "Nema predmeta u privremenoj memoriji."
+    "noItemInClipboard": "Privremena memorija je prazna."
   },
   "receiveTab": {
     "title": "Primanje",
@@ -48,32 +112,97 @@
       "alias": "Naziv uređaja:"
     },
     "quickSave": {
-      "off": "@:general.off",
-      "favorites": "Omiljeno",
-      "on": "@:general.on"
+      "off": "Pitaj svaki put",
+      "favorites": "Samo omiljeni",
+      "on": "Svi uređaji"
     },
     "link": "Primi putem linka"
   },
   "sendTab": {
-    "title": "Slanje",
+    "storageFull": "Nema dovoljno prostora za izabrane stavke. Oslobodite prostor na ovom uređaju i pokušajte ponovo.",
+    "readFailed": "Nije moguće pročitati izabrane stavke. Proverite da li su još dostupne i izaberite ih ponovo.",
+    "mediaFailed": "Nije moguće otvoriti galeriju. Pokušajte ponovo ili izaberite fajl.",
+    "mobile": {
+      "chooseContent": "Izaberi sadržaj",
+      "contentHint": "Fajlovi, folderi, fotografije ili tekst",
+      "receiverOff": "Prijem je isključen",
+      "stoppingReceiver": "Prijem se zaustavlja",
+      "receiverInUse": "Ovo možete promeniti kada se prenos i deljenje završe.",
+      "receiverChanged": "Status prijema je promenjen. Proverite ga i pokušajte ponovo.",
+      "receiverStopFailed": "Nije potvrđeno da je prijem zaustavljen.",
+      "selected": "Izabrano: {n}",
+      "clear": "Očisti",
+      "cleared": "Izbor je očišćen",
+      "undo": "Opozovi",
+      "newDevice": "Dodaj uređaj",
+      "to": "Pošalji na",
+      "several": "Pošalji na uređaje ({n})",
+      "link": "Link",
+      "browse": "Pregledaj fajlove",
+      "browseHint": "Izaberite više fajlova u sistemskom biraču fajlova",
+      "folder": "Izaberi folder",
+      "folderHint": "Uključi fajlove iz podfoldera",
+      "emptyFolder": "U ovom folderu nema fajlova za slanje.",
+      "receive": "Prihvatiti fajlove?"
+    },
+    "ready": "Spremno za prijem",
+    "startingReceiver": "Prijem se pokreće",
+    "replaceContent": "Zameni izbor",
+    "dropToReplace": "Otpustite da zamenite trenutni izbor",
+    "noDevices": "Nema uređaja u blizini",
+    "chooseDevice": "Izaberi uređaj",
+    "connectByIp": "Poveži se preko IP adrese",
+    "preparingShare": "Priprema sadržaja za deljenje",
+    "connecting": "Povezivanje sa uređajem",
+    "scanning": "Pretraga uređaja u blizini…",
+    "discoveryHint": "Otvorite Kaze na oba uređaja i povežite ih na istu mrežu.",
+    "sendTo": "Pošalji na {device}",
+    "ipSuffix": "Poslednji oktet",
+    "dropHere": "Prevucite fajlove ili foldere ovde",
+    "selectFiles": "Izaberi fajlove",
+    "receiveHere": "Primi sledeću grupu ovde",
+    "currentBatch": "Poslednje primljeno",
+    "nextBatch": "Sledeća grupa će biti sačuvana u folderu",
+    "restoreFolder": "Koristi podrazumevani folder",
+    "invalidFolder": "Za sledeći prenos izaberite jedan postojeći folder.",
+    "shareFailed": "Neke deljene fajlove nije moguće otvoriti. Ponovo ih izaberite u aplikaciji Kaze.",
+    "pickerFailed": "Nije moguće otvoriti sistemski birač fajlova. Pokušajte da podelite fajlove sa aplikacijom Kaze iz menadžera fajlova.",
+    "unreadableSelection": "Neke izabrane fajlove nije moguće pročitati. Ponovo ih izaberite.",
+    "cameraFailed": "Snimanje nije uspelo. Pokušajte ponovo ili izaberite fotografiju u odeljku „Albumi“.",
+    "transfers": "Prenosi",
+    "chooseContent": "Šta želite da pošaljete?",
+    "transfer": "Prenos",
+    "attribution": "Aplikacija Kaze je zasnovana na projektu LocalSend. Cedarflake je samostalno održava.",
+    "title": "Pošalji",
     "selection": {
+      "pending": "Spremno za slanje",
+      "empty": "Još ništa nije izabrano",
+      "pasteHint": "Pritisnite {shortcut} da nalepite fajlove, slike ili tekst",
+      "remove": "Ukloni iz izbora",
+      "clear": "Očisti izbor",
       "title": "Izbor",
-      "files": "Fajlovi: {files}",
+      "files": "Izabrano fajlova: {files}",
       "size": "Veličina: {size}"
     },
     "picker": {
+      "camera": "Kamera",
+      "albums": "Albumi",
+      "images": "Slike",
+      "audio": "Audio",
+      "videos": "Video-snimci",
+      "otherFiles": "Ostali fajlovi",
       "file": "Fajl",
       "folder": "Folder",
       "media": "Mediji",
       "text": "Tekst",
       "app": "Aplikacija",
-      "clipboard": "Nalepi"
+      "clipboard": "Privremena memorija"
     },
     "shareIntentInfo": "Takođe, možete da koristite funkciju „Deli“ na svom mobilnom uređaju da biste lakše birali fajlove.",
     "nearbyDevices": "Uređaji u blizini",
     "thisDevice": "Ovaj uređaj",
     "scan": "Pretraga uređaja",
-    "manualSending": "Ručno slanje",
+    "manualSending": "Pošalji ručno",
     "sendMode": "Režim slanja",
     "sendModes": {
       "single": "Jedan primalac",
@@ -81,7 +210,7 @@
       "link": "Deljenje putem linka"
     },
     "sendModeHelp": "Objašnjenje",
-    "help": "Uverite se da je primalac takođe na istoj Wi-Fi mreži.",
+    "help": "Proverite da li su oba uređaja na istoj mreži.",
     "placeItems": "Postavite predmete za deljenje."
   },
   "settingsTab": {
@@ -102,14 +231,21 @@
       },
       "language": "Jezik",
       "languageOptions": {
-        "system": "Sistemski"
+        "system": "Sistemski",
+        "search": "Pretraga jezika",
+        "noResults": "Nijedan jezik nije pronađen"
       },
       "saveWindowPlacement": "Sačuvaj položaj prozora nakon napuštanja",
-      "saveWindowPlacementWindows": "Sačuvaj položaj prozora nakon izlaženja",
+      "saveWindowPlacementWindows": "Zapamti veličinu i položaj prozora",
+      "alwaysOnTop": "Uvek na vrhu",
+      "alwaysOnTopUnavailable": "Nije podržano na Wayland-u",
       "minimizeToTray": "Minimiziraj na sistemsku traku/traku menija prilikom zatvaranja",
       "launchAtStartup": "Automatski pokreni nakon prijave",
       "launchMinimized": "Automatsko pokretanje: Pokretanje skriveno",
-      "showInContextMenu": "Prikaži LocalSend u kontekstualnom meniju",
+      "showInContextMenu": "Prikaži Kaze u menijima Istraživača fajlova",
+      "contextMenuHint": "Kliknite desnim tasterom na fajlove i izaberite „Pošalji na → Kaze“. Za prijem u neki folder kliknite desnim tasterom na prazno mesto u njemu.",
+      "softwareRendering": "Softversko iscrtavanje",
+      "softwareRenderingDescription": "Koristite ako prozor ostaje prazan, ima greške u prikazu ili se zatvara pri pokretanju. Primenjuje se nakon restartovanja.",
       "animations": "Animacije"
     },
     "receive": {
@@ -119,7 +255,7 @@
       "requirePin": "@:webSharePage.requirePin",
       "autoFinish": "Automatski završi",
       "destination": "Čuvanje u folder",
-      "downloads": "(Downloads)",
+      "downloads": "Preuzimanja",
       "saveToGallery": "Sačuvaj medije u galeriju",
       "saveToHistory": "Sačuvaj u istoriji",
       "verifyChecksums": "Proveri kontrolne sume pri prijemu fajlova"
@@ -131,24 +267,32 @@
     },
     "network": {
       "title": "Mreža",
-      "needRestart": "Restartujte server da bi se primenila podešavanja!",
-      "server": "Server",
+      "needRestart": "Ponovo pokrenite prijem da primenite promene",
+      "server": "Prijem fajlova",
       "alias": "Naziv uređaja",
       "deviceType": "Tip uređaja",
+      "deviceTypes": {
+        "mobile": "Mobilni uređaj",
+        "desktop": "Računar",
+        "web": "Pregledač",
+        "headless": "Komandna linija",
+        "server": "Server"
+      },
       "deviceModel": "Model uređaja",
       "port": "Port",
       "network": "Mreža",
       "networkOptions": {
         "all": "Sve",
-        "filtered": "Filtrirana"
+        "filtered": "Filtrirane"
       },
-      "discoveryTimeout": "Otkrivanje je isteklo",
+      "discoveryTimeout": "Vreme čekanja na otkrivanje (ms)",
+      "invalidTimeout": "Unesite ceo broj milisekundi veći od nule.",
       "useSystemName": "Koristi sistemski naziv",
-      "generateRandomAlias": "Generiši nasumični pseudonim",
-      "portWarning": "Drugi uređaji vas možda neće otkriti, jer koristite prilagođeni port. (podrazumevani: {defaultPort})",
+      "generateRandomAlias": "Generiši naziv uređaja",
+      "portWarning": "Ako koristite drugi port, ostali uređaji vas možda neće pronaći. Podrazumevani port: {defaultPort}.",
       "encryption": "Šifrovanje",
-      "multicastGroup": "Adresa višesmernog emitovanja",
-      "multicastGroupWarning": "Drugi uređaji vas možda neće otkriti, jer koristite prilagođenu adresu višesmernog emitovanja. (podrazumevana: {defaultMulticast})"
+      "multicastGroup": "Adresa za grupno slanje",
+      "multicastGroupWarning": "Ako koristite drugu adresu za grupno slanje, ostali uređaji vas možda neće pronaći. Podrazumevana adresa: {defaultMulticast}."
     },
     "other": {
       "title": "Ostalo",
@@ -161,35 +305,59 @@
   },
   "troubleshootPage": {
     "title": "Otklanjanje grešaka",
-    "subTitle": "Da li aplikacija radi kako treba? Ovde možete pronaći neka uobičajena rešenja problema.",
+    "subTitle": "Uporedite ova podešavanja na oba uređaja.",
     "solution": "Rešenje:",
-    "fixButton": "Popravi automatski",
+    "fixButton": "Dozvoli dolazne veze",
     "firewall": {
-      "symptom": "Ovaj uređaj može slati fajlove drugim uređajima, ali drugi uređaji ne mogu slati fajlove ovom uređaju.",
-      "solution": "Ovo je najverovatnije problem sa zaštitnim zidom. Ovo možete rešiti tako što ćete dozvoliti dolazne veze (UDP i TCP) na portu {port}.",
-      "openFirewall": "Otvori zaštitni zid"
+      "failed": "Radnja nije uspela. Proverite dozvole ili ručno pregledajte podešavanja zaštitnog zida.",
+      "confirm": "Ova pravila dozvoljavaju dolazne TCP i UDP veze na portu {port} za sve mrežne profile. Windows će zatražiti dozvolu administratora.",
+      "preview": "Pregledaj komande zaštitnog zida",
+      "symptom": "Slanje radi, ali prijem ne radi",
+      "solution": "Proverite da li zaštitni zid dozvoljava aplikaciji Kaze da prihvata TCP i UDP veze na portu {port}.",
+      "openFirewall": "Otvori podešavanja zaštitnog zida"
     },
     "noDiscovery": {
-      "symptom": "Ovaj uređaj ne može da otkrije druge uređaje.",
-      "solution": "Uverite se da su svi uređaji na istoj Wi-Fi mreži i da imaju istu konfiguraciju (port, adresa višesmernog emitovanja, šifrovanje). Možete pokušati da ručno unesete IP adresu ciljnog uređaja. Ako ovo funkcioniše, razmislite o dodavanju ovog uređaja u omiljene kako bi se mogao automatski otkriti u budućnosti."
+      "symptom": "Uređaj nije pronađen",
+      "solution": "Povežite oba uređaja na istu lokalnu mrežu. Uporedite port, adresu za grupno slanje i podešavanja šifrovanja. Sa spiska uređaja možete se povezati i preko IP adrese."
     },
     "noConnection": {
-      "symptom": "Oba uređaja ne mogu da otkriju jedan drugog niti mogu da dele fajlove.",
-      "solution": "Da li problem postoji na obe strane? Ako je tako, potrebno je da se uverite da su oba uređaja na istoj Wi-Fi mreži i da imaju istu konfiguraciju (port, adresa višesmernog emitovanja, šifrovanje). Wi-Fi mreža možda neće dozvoliti komunikaciju između učesnika zbog izolacije pristupne tačke (AP). U ovom slučaju, ova opcija mora biti onemogućena na ruteru."
+      "symptom": "Nijedan uređaj ne može da se poveže",
+      "solution": "Proverite da li je prijem uključen na oba uređaja. Neke mreže za goste izoluju uređaje. Isprobajte mrežu koja im omogućava da razmenjuju podatke."
     }
   },
   "networkInterfacesPage": {
     "title": "Mrežni interfejsi",
-    "info": "Podrazumevano, LocalSend koristi sve dostupne mrežne interfejse. Ovde možete izuzeti neželjene mreže. Morate restartovati server da bi se primenile promene.",
+    "info": "Kaze podrazumevano koristi sve dostupne mreže. Izaberite koje da izuzmete, pa ponovo pokrenite prijem da primenite promene.",
     "preview": "Pregled",
     "whitelist": "Bela lista",
     "blacklist": "Crna lista"
   },
   "receiveHistoryPage": {
+    "partial": "Delimično završeno",
+    "timedOut": "Vreme je isteklo",
+    "declined": "Odbijeno",
+    "withdrawn": "Povučeno",
+    "canceled": "Otkazano",
+    "failed": "Neuspešno",
+    "clipboardFile": "Fajl iz privremene memorije",
+    "clipboardExpired": "Istekao je rok čuvanja fajla iz privremene memorije",
+    "earlier": "Raniji zapisi",
+    "itemCount(plural, param=n)": {
+      "one": "{n} stavka",
+      "few": "{n} stavke",
+      "other": "{n} stavki"
+    },
+    "batchCount(plural, param=n)": {
+      "one": "{n} prenos",
+      "few": "{n} prenosa",
+      "other": "{n} prenosa"
+    },
     "title": "Istorija",
     "openFolder": "Otvori folder",
     "deleteHistory": "Izbriši istoriju",
-    "empty": "Istorija je prazna.",
+    "empty": "Još nema prenosa",
+    "hint": "Ovde će se pojaviti poslati i primljeni fajlovi i poruke.",
+    "disabledHint": "Da biste beležili nove prenose, u podešavanjima uključite „Sačuvaj u istoriji“.",
     "entryActions": {
       "open": "Otvori fajl",
       "showInFolder": "Prikaži u folderu",
@@ -201,34 +369,67 @@
     "title": "Aplikacije (APK)",
     "excludeSystemApps": "Izuzmi sistemske aplikacije",
     "excludeAppsWithoutLaunchIntent": "Izuzmi aplikacije koje se ne pokreću",
-    "apps": "{n} aplikacija"
-  },
-  "selectedFilesPage": {
-    "deleteAll": "Izbriši sve"
+    "filters": "Filtriraj aplikacije",
+    "noResults": "Nema odgovarajućih aplikacija",
+    "loadFailed": "Učitavanje spiska aplikacija nije uspelo",
+    "apps": "Aplikacija: {n}"
   },
   "deviceDetailsPage": {
+    "clipboardSync": "Sinhronizacija privremene memorije",
+    "clipboardSyncHint": "Kad je sinhronizacija uključena na oba uređaja, slanje iz privremene memorije zamenjuje njen sadržaj na drugom uređaju. Kaze čuva fajlove 24 sata.",
+    "clipboardNotSaved": "Čuvanje podešavanja nije uspelo. Sinhronizacija je isključena.",
+    "clipboardRevokePending": "Sinhronizacija je za sada isključena. Pre ponovnog pokretanja aplikacije Kaze pokušajte ponovo da sačuvate podešavanje.",
+    "clipboardUnavailable": "Potrebna je proverena šifrovana veza.",
     "title": "Detalji uređaja",
+    "nickname": "Nadimak",
+    "nameWithNickname": "{nickname} ({name})",
+    "nicknameHint": "Vidljiv je samo na ovom uređaju. Ostavite polje prazno da biste koristili naziv uređaja.",
     "favorite": "Omiljeni",
-    "verify": "Proveri",
+    "verify": "Proveri identitet uređaja",
+    "verifyHint": "Proverite da li se ikone ili digitalni otisci podudaraju na oba uređaja.",
     "info": {
       "name": "Ime",
       "version": "Verzija",
       "protocol": "Protokol v{version}"
     },
+    "channels": {
+      "title": "Detalji veze",
+      "copy": "Kopiraj adresu i port",
+      "encrypted": "Šifrovana veza",
+      "unencrypted": "Nešifrovana veza",
+      "mixed": "Veza sa nekim adresama nije šifrovana",
+      "unavailable": "Nema dostupne lokalne adrese",
+      "you": "Vi",
+      "outgoing": "Sa ovog uređaja",
+      "incoming": "Sa drugog uređaja",
+      "unreachable": "Povezivanje nije uspelo ni na jednoj adresi",
+      "works": "Radi",
+      "notTested": "Nije testirana",
+      "failed": "Neuspešna",
+      "notSeen": "Nije uočena"
+    },
     "logs": {
-      "title": "Evidencija",
-      "empty": "Nema dostupne evidencije."
+      "title": "Istorija veza",
+      "empty": "Još nema zabeleženih veza.",
+      "refresh": "Osveži istoriju",
+      "copy": "Kopiraj istoriju veza",
+      "outbound": "Povezano preko {protocol} ({host})",
+      "outboundFailed": "Povezivanje preko {protocol} ({host}) nije uspelo: {error}",
+      "inbound": "Dolazna veza preko {protocol} ({host})",
+      "multicastInbound": "Primljena najava ({host})"
     }
   },
   "verifyPage": {
     "title": "Proveri",
-    "icons": "Ikonice",
+    "icons": "Ikone",
     "text": "Tekst",
     "question": "Da li izgleda isto na drugom uređaju?"
   },
   "receivePage": {
+    "confirmationFailed": "Potvrda prijema nije uspela. Ponovo pokrenite prijem fajlova i zamolite pošiljaoca da pokuša ponovo.",
     "subTitle": {
-      "one": "želi da vam pošalje fajl",
+      "one": "želi da vam pošalje {n} fajl",
+      "few": "želi da vam pošalje {n} fajla",
       "other": "želi da vam pošalje {n} fajlova"
     },
     "subTitleMessage": "poslao vam je poruku:",
@@ -236,20 +437,30 @@
     "canceled": "Pošiljalac je otkazao zahtev."
   },
   "receiveOptionsPage": {
-    "title": "Opcije",
+    "skipped": "Neće biti primljeno",
+    "selected": "Izabrano: {selected} od {total}",
+    "title": "Opcije prijema",
     "destination": "@:settingsTab.receive.destination",
-    "appDirectory": "(LocalSend folder)",
+    "appDirectory": "Folder aplikacije",
     "saveToGallery": "@:settingsTab.receive.saveToGallery",
     "saveToGalleryOff": "Automatski isključeno jer postoje folderi."
   },
   "sendPage": {
     "calculatingChecksum": "Izračunavanje kontrolne sume ({curr} / {n})",
-    "waiting": "Čekanje odgovora…",
+    "waiting": "Čeka se primalac",
     "rejected": "Primalac je odbio zahtev.",
-    "tooManyAttempts": "@:web.tooManyAttempts",
+    "tooManyAttempts": "Previše pokušaja unosa PIN-a",
     "busy": "Primalac je zauzet drugim zahtevom."
   },
   "progressPage": {
+    "received": "Fajlovi su primljeni",
+    "sent": "Fajlovi su poslati",
+    "fileCount(plural, param=n)": {
+      "one": "{n} fajl",
+      "few": "{n} fajla",
+      "other": "{n} fajlova"
+    },
+    "retry": "Pokušaj ponovo",
     "titleSending": "Slanje fajlova",
     "titleReceiving": "Primanje fajlova",
     "savedToGallery": "Sačuvano u galeriji",
@@ -266,10 +477,10 @@
     },
     "remainingTime": {
       "minutesUnit(plural, param=m)": {
-        "other": "{m}min"
+        "other": "{m} min"
       },
       "hoursUnit(plural, param=h)": {
-        "other": "{h}č"
+        "other": "{h} č"
       },
       "minutes": "{m}:{ss}",
       "hours": "@:.hoursUnit @:.minutesUnit"
@@ -277,35 +488,38 @@
   },
   "webSharePage": {
     "title": "Deljenje putem linka",
-    "loading": "Pokretanje servera…",
-    "stopping": "Zaustavljanje servera…",
-    "error": "Došlo je do greške prilikom pokretanja servera.",
+    "loading": "Priprema linka za preuzimanje",
+    "stopping": "Zaustavljanje deljenja putem linka",
+    "error": "Priprema linka za preuzimanje nije uspela",
     "openLink": {
-      "one": "Otvorite ovaj link u vašem pregledaču:",
-      "other": "Otvorite jedan od ovih linkova u vašem pregledaču:"
+      "one": "Otvorite link u pregledaču",
+      "other": "Otvorite jedan od ovih linkova u pregledaču"
     },
     "requests": "Zahtevi",
     "noRequests": "Još uvek nema zahteva.",
     "encryption": "@:settingsTab.network.encryption",
     "autoAccept": "Automatski prihvati zahteve",
     "requirePin": "Zahtevaj PIN",
-    "pinHint": "PIN je „{pin}“",
-    "encryptionHint": "LocalSend koristi samopotpisani sertifikat. Morate ga prihvatiti u svom pregledaču.",
+    "pinHint": "PIN: {pin}",
+    "encryptionHint": "Kaze koristi samopotpisani sertifikat. Pregledač može zatražiti potvrdu.",
     "pendingRequests": "Zahtevi na čekanju: {n}"
   },
   "webReceivePage": {
     "title": "Primi putem linka"
   },
   "aboutPage": {
-    "title": "O LocalSend-u",
+    "title": "O aplikaciji Kaze",
     "description": [
-      "LocalSend je besplatna aplikacija otvorenog koda koja vam omogućava da bezbedno delite fajlove i poruke sa uređajima u blizini preko vaše lokalne mreže, bez potrebe za internet vezom.",
-      "Ova aplikacije je dostupna za Android, iOS, macOS, Windows i Linux. Možete pronaći sve opcije za preuzimanje na zvaničnoj početnoj stranici."
+      "Kaze prenosi fajlove, foldere i tekst između uređaja u istoj lokalnoj mreži. Nisu potrebni nalog ni veza sa internetom."
     ],
     "author": "Autor",
     "contributors": "Saradnici",
     "packagers": "Pakeri",
-    "translators": "Prevodioci"
+    "translators": "Prevodioci",
+    "licenses": "Licence softvera otvorenog koda",
+    "diagnostics": "Dijagnostika",
+    "project": "Kaze na platformi GitHub",
+    "credits": "Autori projekta LocalSend"
   },
   "donationPage": {
     "title": "Donacija",
@@ -314,8 +528,97 @@
     "thanks": "Hvala vam puno!",
     "restore": "Vrati kupovinu"
   },
+  "diagnostics": {
+    "debugMode": "Režim otklanjanja grešaka",
+    "portableMode": "Prenosivi režim",
+    "executable": "Putanja izvršne datoteke",
+    "workingDirectory": "Radna fascikla",
+    "settingsPath": "Datoteka podešavanja",
+    "arguments": "Parametri pokretanja",
+    "discovery": "Otkrivanje uređaja",
+    "httpLogs": "HTTP dnevnici",
+    "copyLogs": "Kopiraj sve dnevnike",
+    "clearLogs": "Obriši dnevnike",
+    "clearSettings": "Obriši podešavanja",
+    "clearWarning": "Obrisaće se podešavanja, omiljeni uređaji, istorija i identitet uređaja. Zatim ponovo pokrenite Kaze.",
+    "resetIdentity": "Resetuj identitet uređaja",
+    "resetWarning": "Kaze će napraviti novi identitet ovog uređaja. Ostali uređaji će morati ponovo da ga potvrde.",
+    "fingerprint": "Otisak sertifikata (SHA-256)",
+    "certificate": "Sertifikat",
+    "publicKey": "Javni ključ"
+  },
   "changelogPage": {
-    "title": "Evidencija promena"
+    "loadFailed": "Učitavanje evidencije promena nije uspelo.",
+    "translation": "Prevod",
+    "mobile": "Mobilni uređaji",
+    "desktop": "Računari",
+    "breaking": "Promena koja narušava kompatibilnost",
+    "other": "Ostale promene",
+    "fixes": "Ispravke grešaka",
+    "performance": "Performanse",
+    "security": "Bezbednost",
+    "features": "Nove mogućnosti",
+    "title": "Evidencija promena",
+    "preview": "Probna verzija aplikacije Kaze",
+    "notes(map)": {
+      "preview": [
+        "U Istraživaču fajlova izaberite folder za prijem sledeće grupe fajlova.",
+        "Podelite fajlove iz aplikacije za Android ili ih izaberite u aplikaciji Kaze i pošaljite na više uređaja.",
+        "Kaze čuva izvorno vreme izmene fajla kada to podržavaju i izvor i odredište."
+      ],
+      "0.1.0-alpha.8": [
+        "Na telefonu dodirnite ikonu uređaja na vrhu da vidite podatke o mreži ili uključite i isključite prijem.",
+        "Na svakom uređaju otvorite detalje drugog i uključite „Sinhronizacija privremene memorije“. Iz odeljka „Privremena memorija“ pošaljite tekst ili podržane fajlove, pa ih nalepite na drugom uređaju. Samo kopiranje ne šalje ništa.",
+        "U sistemu Windows u meniju prijema možete proveriti ili poništiti izbor foldera za sledeću grupu. Podrazumevani folder se ne menja.",
+        "Otvorite prenos u istoriji da vidite koji su fajlovi stigli, čak i ako je prenos otkazan ili je stigao samo deo fajlova.",
+        "Ako prenos ne uspe, Kaze sada objašnjava šta se dogodilo i šta možete da uradite.",
+        "Preuzmite zaseban alat Kaze CLI za Windows, macOS ili Linux da biste slali fajlove, foldere i tekst iz terminala."
+      ],
+      "0.1.0-alpha.7": [
+        "Na tabletu s jednim oknom izaberite fajlove i medije iznad spiska uređaja. Uređaji u blizini pojavljuju se ispod dugmadi čim se povežu.",
+        "U prikazu sa dva okna dodirnite red uređaja da ga izaberete. Zvezdica služi za upravljanje omiljenim uređajima, a dugme za informacije otvara detalje.",
+        "Na tabletu sa dva okna dodirnite „Pošalji“ pre izbora uređaja. Izaberite jedan ili više uređaja ili zatvorite panel primalaca da biste zadržali nacrt.",
+        "Kada okrenete tablet, izbor fajlova i primalaca ostaje sačuvan čak i kad je otvoren spisak omiljenih."
+      ],
+      "0.1.0-alpha.6": [
+        "Na računaru kliknite na „Pošalji“ da izaberete jedan ili više uređaja. Ako su već izabrani, prenos počinje odmah. Kaze pamti izbor za sledeću grupu.",
+        "Na računaru kliknite na red uređaja da ga izaberete. Zvezdicom i dugmetom za informacije upravljajte omiljenim uređajima i pregledajte detalje bez promene izbora.",
+        "Detalji uređaja, istorija i podešavanja sada imaju iste prelaze i poštuju sistemsko podešavanje za smanjeno kretanje.",
+        "Pratite napredak svakog fajla. Kad zatvorite rezultate, neposlati fajlovi ostaju izabrani.",
+        "Otvorite prenos u istoriji da vidite fajlove. Stariji zapisi o prijemu bez broja grupe prikazuju se zasebno.",
+        "Na Android uređajima čuvajte primljene fajlove u sistemskom folderu „Preuzimanja“. Fotografije deljene iz galerije zadržavaju vreme izmene kada je dostupno.",
+        "Preko deljenog linka preuzmite izabrane fajlove ili celu grupu kao ZIP arhivu.",
+        "Izaberite APK za svoj Android uređaj da preuzmete manje ažuriranje."
+      ],
+      "0.1.0-alpha.5": [
+        "Na računaru i telefonu potražite novu ikonu sa prugastom vevericom.",
+        "Isprobajte paletu boje kestena u svetloj ili tamnoj temi. U odeljku „Podešavanja → Boja“ izaberite Kaze umesto sistemske ili prilagođene boje.",
+        "Na Android uređajima prugasta veverica se pojavljuje i na tematskim ikonama, u brzim podešavanjima i obaveštenjima o prenosu.",
+        "Na sistemu macOS prethodni rezultat nestaje sa ikone na traci Dock kada zatvorite rezultate ili započnete novi prenos."
+      ],
+      "0.1.0-alpha.4": [
+        "Na vodoravnom ekranu telefona fajlovi i uređaji u blizini prikazani su uporedo. Dugme za slanje je dostupno i dok listate fajlove.",
+        "Kad okrenete tablet ili promenite veličinu podeljenog prikaza, izbor fajlova i uređaja ostaje sačuvan. Široki prozori imaju dva okna.",
+        "Listajte fotografije deljene sa Android uređaja dok se umanjeni prikazi učitavaju u pozadini.",
+        "Kad zatvorite panel za deljenje, više se na trenutak ne prikazuje drugi uređaj ili prazan ekran aplikacije Kaze.",
+        "Pri pregledu dolaznih fajlova dugački nazivi ostaju u jednom redu."
+      ],
+      "0.1.0-alpha.3": [
+        "Pratite napredak na ekranu prenosa i otvorite odredišni folder iz reda uređaja.",
+        "Pregledajte dolazne fajlove, poruke i linkove na istom ekranu. Kad završite, vraćate se na prethodni izbor.",
+        "Kad delite iz druge aplikacije za Android, ona ostaje vidljiva iza panela aplikacije Kaze.",
+        "U Istraživaču fajlova u sistemu Windows potražite Kaze u meniju „Pošalji na“."
+      ],
+      "0.1.0-alpha.2": [
+        "Kad promenite veličinu prozora na računaru, uvećate ga ili vratite na prethodnu veličinu, uređaji u blizini i izabrani fajlovi ostaju jedni pored drugih.",
+        "U podešavanjima uključite „Zapamti veličinu i položaj prozora“ da se Kaze otvori u poslednjoj veličini neuvećanog prozora."
+      ],
+      "0.1.0-alpha.1": [
+        "Pošaljite fajlove sa računara ili izaberite folder za sledeću grupu dolaznih fajlova.",
+        "Podelite sadržaj iz aplikacije na telefonu, proverite izbor i izaberite jedan ili više uređaja.",
+        "Izvorno vreme izmene fajlova se čuva kada to podržavaju i izvor i odredište."
+      ]
+    }
   },
   "whatsNewPage": {
     "title": "Šta je novo u {version}",
@@ -418,16 +721,16 @@
       "recentlyUsed": "Nedavno korišćeno: "
     },
     "cancelSession": {
-      "title": "Otkažite prenos fajlova",
-      "content": "Želite li zaista da otkažete prenos fajlova?"
+      "title": "Zaustaviti prenos?",
+      "content": "Fajlove koji nisu u potpunosti preneti moraćete ponovo da pošaljete."
     },
     "cannotOpenFile": {
       "title": "Nije moguće otvoriti fajl",
-      "content": "Nije moguće otvoriti „{file}“. Da li je ovaj fajl premešten, preimenovan ili izbrisan?"
+      "content": "Proverite da li je fajl „{file}“ premešten, preimenovan ili izbrisan."
     },
     "encryptionDisabledNotice": {
       "title": "Šifrovanje onemogućeno",
-      "content": "Komunikacija se sada odvija preko nešifrovanog HTTP protokola. Da biste koristili HTTPS protokol, ponovo omogućite šifrovanje."
+      "content": "Kad je šifrovanje isključeno, prenos se odvija preko nešifrovane HTTP veze."
     },
     "errorDialog": {
       "title": "@:general.error"
@@ -442,12 +745,14 @@
       "content": "Želite li zaista da izbrišete „{name}“ iz omiljenih?"
     },
     "favoriteEditDialog": {
-      "titleAdd": "Dodajte u omiljene",
-      "titleEdit": "Podešavanja",
+      "alreadySaved": "Uređaj je već među omiljenima. Sačuvajte izmene da ažurirate njegove podatke.",
+      "titleAdd": "Dodaj u omiljene",
+      "titleEdit": "Izmeni omiljeni uređaj",
       "name": "Naziv uređaja",
       "auto": "(automatski)",
       "ip": "IP adresa",
-      "port": "Port"
+      "port": "Port",
+      "invalidPort": "Unesite ceo broj između 1 i 65535."
     },
     "fileInfo": {
       "title": "Informacije o fajlu",
@@ -458,17 +763,18 @@
       "time": "Vreme:"
     },
     "fileNameInput": {
-      "title": "Unesite naziv fajla",
+      "title": "Preimenuj fajl",
       "original": "Originalni naziv fajla: {original}"
     },
     "historyClearDialog": {
-      "title": "Očistite istoriju",
+      "title": "Obriši istoriju",
       "content": "Želite li zaista da očistite čitavu istoriju?"
     },
     "localNetworkUnauthorized": {
-      "title": "@:dialogs.noPermission.title",
-      "description": "LocalSend ne može da pronađe druge uređaje bez dozvole za skeniranje lokalne mreže. Dajte ovu dozvolu u podešavanjima.",
-      "gotoSettings": "Podešavanja"
+      "openFailed": "Nije moguće otvoriti podešavanja. Ručno proverite dozvole za Kaze.",
+      "title": "Dozvoli pristup lokalnoj mreži",
+      "description": "Da biste pronalazili uređaje u blizini i prenosili fajlove, u sistemskim podešavanjima dozvolite aplikaciji Kaze pristup lokalnoj mreži.",
+      "gotoSettings": "Otvori podešavanja"
     },
     "messageInput": {
       "title": "Napišite poruku",
@@ -480,44 +786,49 @@
     },
     "noPermission": {
       "title": "Nema dozvole",
-      "content": "Niste dali neophodne dozvole. Dajte ih u podešavanjima."
+      "content": "Pristup je odbijen. U podešavanjima proverite dozvole za Kaze."
     },
     "notAvailableOnPlatform": {
       "title": "Nije dostupno",
       "content": "Ova funkcija je dostupna samo na:"
     },
     "qr": {
-      "title": "QR kôd"
+      "title": "QR kod"
     },
     "quickActions": {
-      "title": "Brze radnje",
-      "counter": "Brojač",
-      "prefix": "Prefiks",
-      "padZero": "Dopuna nulama",
-      "sortBeforeCount": "Sortiraj unapred po abecedi (A-Z)",
+      "title": "Grupno preimenovanje",
+      "counter": "Numerisanje",
+      "prefix": "Prefiks naziva",
+      "padZero": "Dodaj vodeće nule",
+      "sortBeforeCount": "Prvo sortiraj po nazivu",
       "random": "Nasumično"
     },
     "quickSaveNotice": {
       "title": "@:general.quickSave",
-      "content": "Zahtevi za fajlove se sada automatski prihvataju. Imajte na umu da svi na lokalnoj mreži mogu da vam šalju fajlove."
+      "content": "Svako na ovoj mreži moći će da vam šalje fajlove bez potvrde."
     },
     "quickSaveFromFavoritesNotice": {
       "title": "@:general.quickSaveFromFavorites",
       "content": [
-        "Zahtevi za fajlove se sada automatski prihvataju sa uređaja koji su na vašoj listi omiljenih."
+        "Kaze će automatski prihvatati fajlove sa omiljenih uređaja."
       ]
     },
     "pin": {
+      "webHint": "Svako ko otvori link za preuzimanje moraće da unese ovaj PIN.",
+      "receiveHint": "Za slanje fajlova na ovaj uređaj pošiljaoci će morati da unesu ovaj PIN.",
+      "field": "PIN",
+      "retry": "Pogrešan PIN. Pokušajte ponovo.",
+      "setTitle": "Podesi PIN",
       "title": "Unesite PIN"
     },
     "sendModeHelp": {
       "title": "Režimi slanja",
-      "single": "Slanje fajlova jednom primaocu. Izbor će biti očišćen nakon završenog prenosa fajlova.",
-      "multiple": "Slanje fajlova više primalaca. Izbor neće biti očišćen nakon završenog prenosa fajlova.",
-      "link": "Primaoci koji nemaju instaliran LocalSend mogu preuzeti izabrane fajlove otvaranjem linka u svom pregledaču."
+      "single": "Pošaljite na jedan uređaj. Po završetku prenosa izbor se briše.",
+      "multiple": "Zadržite izbor da biste sadržaj poslali na još uređaja.",
+      "link": "Podelite link da bi drugi na istoj mreži mogli da preuzmu izabrane fajlove u pregledaču."
     },
     "zoom": {
-      "title": "URL"
+      "title": "Uvećaj link"
     }
   },
   "sanitization": {
@@ -527,7 +838,7 @@
   "tray": {
     "@info": "Apple smernice su veoma stroge u vezi sa „sličnim“ formulacijama.",
     "open": "@:general.open",
-    "close": "Napusti LocalSend",
+    "close": "Izađi iz aplikacije Kaze",
     "closeWindows": "Izađi"
   },
   "web": {

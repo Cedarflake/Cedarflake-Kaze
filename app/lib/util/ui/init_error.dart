@@ -31,6 +31,9 @@ void showInitErrorApp({
       container: container,
       child: MaterialApp(
         title: 'Cedarflake Kaze',
+        locale: LocaleSettings.currentLocale.flutterLocale,
+        localizationsDelegates: GlobalMaterialLocalizations.delegates,
+        supportedLocales: AppLocaleUtils.supportedLocales,
         debugShowCheckedModeBanner: false,
         theme: getTheme(ColorMode.localsend, kazeSeedColor, Brightness.light, null, isTv: false),
         darkTheme: getTheme(ColorMode.localsend, kazeSeedColor, Brightness.dark, null, isTv: false),

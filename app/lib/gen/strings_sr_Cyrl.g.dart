@@ -7,6 +7,7 @@
 import 'package:flutter/widgets.dart';
 import 'package:intl/intl.dart';
 import 'package:slang/generated.dart';
+
 import 'strings.g.dart';
 import 'strings_sr.g.dart';
 
@@ -41,7 +42,11 @@ class TranslationsSrCyrl extends TranslationsSr with BaseTranslations<AppLocale,
 
   // Translations
   @override
-  String get appName => 'LocalSend';
+  String get appName => 'Kaze';
+  @override
+  late final _Translations$safety$sr_Cyrl safety = _Translations$safety$sr_Cyrl._(_root);
+  @override
+  late final _Translations$failures$sr_Cyrl failures = _Translations$failures$sr_Cyrl._(_root);
   @override
   late final _Translations$general$sr_Cyrl general = _Translations$general$sr_Cyrl._(_root);
   @override
@@ -58,8 +63,6 @@ class TranslationsSrCyrl extends TranslationsSr with BaseTranslations<AppLocale,
   late final _Translations$receiveHistoryPage$sr_Cyrl receiveHistoryPage = _Translations$receiveHistoryPage$sr_Cyrl._(_root);
   @override
   late final _Translations$apkPickerPage$sr_Cyrl apkPickerPage = _Translations$apkPickerPage$sr_Cyrl._(_root);
-  @override
-  late final _Translations$selectedFilesPage$sr_Cyrl selectedFilesPage = _Translations$selectedFilesPage$sr_Cyrl._(_root);
   @override
   late final _Translations$deviceDetailsPage$sr_Cyrl deviceDetailsPage = _Translations$deviceDetailsPage$sr_Cyrl._(_root);
   @override
@@ -81,6 +84,8 @@ class TranslationsSrCyrl extends TranslationsSr with BaseTranslations<AppLocale,
   @override
   late final _Translations$donationPage$sr_Cyrl donationPage = _Translations$donationPage$sr_Cyrl._(_root);
   @override
+  late final _Translations$diagnostics$sr_Cyrl diagnostics = _Translations$diagnostics$sr_Cyrl._(_root);
+  @override
   late final _Translations$changelogPage$sr_Cyrl changelogPage = _Translations$changelogPage$sr_Cyrl._(_root);
   @override
   late final _Translations$whatsNewPage$sr_Cyrl whatsNewPage = _Translations$whatsNewPage$sr_Cyrl._(_root);
@@ -96,6 +101,144 @@ class TranslationsSrCyrl extends TranslationsSr with BaseTranslations<AppLocale,
   late final _Translations$web$sr_Cyrl web = _Translations$web$sr_Cyrl._(_root);
   @override
   late final _Translations$assetPicker$sr_Cyrl assetPicker = _Translations$assetPicker$sr_Cyrl._(_root);
+}
+
+// Path: safety
+class _Translations$safety$sr_Cyrl extends Translations$safety$sr {
+  _Translations$safety$sr_Cyrl._(TranslationsSrCyrl root) : this._root = root, super.internal(root);
+
+  final TranslationsSrCyrl _root; // ignore: unused_field
+
+  // Translations
+  @override
+  String get unverified => 'Непроверен уређај';
+  @override
+  String get review => 'Проверите извор пре прихватања';
+  @override
+  String get manual => 'Отворите из менаџера фајлова';
+  @override
+  String get manualHint => 'Kaze је сачувао фајл, али га неће покренути. Пре отварања проверите назив и извор фајла.';
+}
+
+// Path: failures
+class _Translations$failures$sr_Cyrl extends Translations$failures$sr {
+  _Translations$failures$sr_Cyrl._(TranslationsSrCyrl root) : this._root = root, super.internal(root);
+
+  final TranslationsSrCyrl _root; // ignore: unused_field
+
+  // Translations
+  @override
+  String get historyChange => 'Ажурирање историје није успело. Покушајте поново.';
+  @override
+  String get deviceName => 'Није могуће прочитати назив уређаја. Унесите назив или генеришите нови.';
+  @override
+  String get setting => 'Чување подешавања није успело. Покушајте поново.';
+  @override
+  String get pinLimit => 'Пре поновног слања замолите примаоца да провери PIN и поново покрене пријем.';
+  @override
+  String get clipboardRead => 'Није могуће прочитати привремену меморију. Поново копирајте садржај и покушајте још једном.';
+  @override
+  String get clipboardWrite => 'Ажурирање привремене меморије није успело';
+  @override
+  String get clipboardWriteHint => 'Садржај је стигао у Kaze. Копирајте га из приказа преноса.';
+  @override
+  String get clipboardRevoked => 'Синхронизација привремене меморије са овим уређајем је искључена. За уобичајено слање започните нови пренос.';
+  @override
+  String get clipboardMissing => 'Копирани фајл више није доступан. Копирајте га поново.';
+  @override
+  String get unreachable => 'Нема везе са уређајем примаоца';
+  @override
+  String get unreachableHint => 'Повежите оба уређаја на исту мрежу. На другом уређају отворите Kaze и укључите пријем.';
+  @override
+  String get address => 'Нема везе са овим уређајем';
+  @override
+  String get addressHint => 'Проверите адресу и порт и уверите се да је други уређај спреман за пријем.';
+  @override
+  String get localAddress => 'Ово је адреса вашег уређаја';
+  @override
+  String get localAddressHint => 'Унесите адресу уређаја са којим желите да се повежете.';
+  @override
+  String get identity => 'Провера идентитета уређаја није успела';
+  @override
+  String get identityHint => 'Упоредите податке о уређају са другом особом, па поново изаберите уређај.';
+  @override
+  String get timeout => 'Истекло је време за повезивање';
+  @override
+  String get timeoutHint => 'Проверите везу на оба уређаја и покушајте поново.';
+  @override
+  String get interrupted => 'Пренос је прекинут';
+  @override
+  String get interruptedHint => 'Проверите који су фајлови стигли. Кад се веза обнови, пошиљалац може поново да пошаље фајлове који недостају.';
+  @override
+  String get busy => 'Претходни пренос се још завршава';
+  @override
+  String get busyHint => 'Покушајте поново за који тренутак.';
+  @override
+  String get expired => 'Захтев је истекао';
+  @override
+  String get expiredHint => 'Замолите пошиљаоца да поново пошаље фајлове.';
+  @override
+  String get checksum => 'Провера фајла није успела';
+  @override
+  String get checksumHint => 'Примљени подаци се не подударају са изворним фајлом. Поновите пренос.';
+  @override
+  String get storage => 'Нема довољно простора';
+  @override
+  String get storageHint => 'Ослободите простор или изаберите други фолдер, па замолите пошиљаоца да поново пошаље фајлове који недостају.';
+  @override
+  String get save => 'Чување фајла није успело';
+  @override
+  String get saveHint => 'Проверите одредишни фолдер и дозволу за упис, па замолите пошиљаоца да покуша поново.';
+  @override
+  String get unreadable => 'Није могуће прочитати фајл';
+  @override
+  String get unreadableHint => 'Проверите да ли је фајл још ту и изаберите га поново.';
+  @override
+  String get send => 'Слање није довршено';
+  @override
+  String get sendHint => 'Проверите изабране фајлове и уређај примаоца, па покушајте поново.';
+  @override
+  String get receive => 'Пријем није довршен';
+  @override
+  String get receiveHint => 'Проверите одредишни фолдер и везу са мрежом, па замолите пошиљаоца да покуша поново.';
+  @override
+  String get notSent => 'Није послато';
+  @override
+  String get notReceived => 'Није примљено';
+  @override
+  String get unconfirmed => 'Испорука није потврђена';
+  @override
+  String get unconfirmedHint => 'Пре поновног слања проверите да ли су фајлови стигли на уређај примаоца.';
+  @override
+  String get startup => 'Покретање апликације Kaze није успело';
+  @override
+  String get startupHint => 'Затворите Kaze и поново га отворите.';
+  @override
+  String get receiver => 'Покретање пријема није успело. Проверите подешавања мреже и порта и покушајте поново.';
+  @override
+  String get folder => 'Није могуће отворити фолдер. Проверите да ли је још ту.';
+  @override
+  String get gallery => 'Није могуће отворити фотографије. Сачуване фајлове погледајте у галерији.';
+  @override
+  String get destination => 'Није могуће чувати фајлове у овом фолдеру. Изаберите други.';
+  @override
+  String get copy => 'Копирање у привремену меморију није успело. Покушајте поново.';
+  @override
+  String get openLink => 'Није могуће отворити линк. Проверите адресу или је копирајте у прегледач.';
+  @override
+  String get logs => 'Учитавање историје веза није успело';
+  @override
+  String get refreshLogs => 'Ажурирање није успело. Приказани су претходни записи.';
+  @override
+  String get shareLink => 'Проверите мрежу и уверите се да је пријем укључен, па покушајте поново.';
+  @override
+  String get share => 'Дељење није успело. Поново изаберите фајлове или уређај.';
+  @override
+  String get favorite => 'Ажурирање омиљених уређаја није успело. Покушајте поново.';
+  @override
+  String get nickname => 'Чување надимка није успело. Покушајте поново.';
+  @override
+  String get summary => 'Пренос није довршен';
 }
 
 // Path: general
@@ -154,11 +297,11 @@ class _Translations$general$sr_Cyrl extends Translations$general$sr {
   @override
   String get open => 'Отвори';
   @override
-  String get queue => 'Редослед';
+  String get queue => 'Ред чекања';
   @override
   String get quickSave => 'Брзо чување';
   @override
-  String get quickSaveFromFavorites => 'Брзо чување у „Омиљено“';
+  String get quickSaveFromFavorites => 'Брзо чување са омиљених уређаја';
   @override
   String get renamed => 'Преименовано';
   @override
@@ -180,7 +323,7 @@ class _Translations$general$sr_Cyrl extends Translations$general$sr {
   @override
   String get unknown => 'Непознато';
   @override
-  String get noItemInClipboard => 'Нема предмета у привременој меморији.';
+  String get noItemInClipboard => 'Привремена меморија је празна.';
 }
 
 // Path: receiveTab
@@ -208,7 +351,71 @@ class _Translations$sendTab$sr_Cyrl extends Translations$sendTab$sr {
 
   // Translations
   @override
-  String get title => 'Слање';
+  String get storageFull => 'Нема довољно простора за изабране ставке. Ослободите простор на овом уређају и покушајте поново.';
+  @override
+  String get readFailed => 'Није могуће прочитати изабране ставке. Проверите да ли су још доступне и изаберите их поново.';
+  @override
+  String get mediaFailed => 'Није могуће отворити галерију. Покушајте поново или изаберите фајл.';
+  @override
+  late final _Translations$sendTab$mobile$sr_Cyrl mobile = _Translations$sendTab$mobile$sr_Cyrl._(_root);
+  @override
+  String get ready => 'Спремно за пријем';
+  @override
+  String get startingReceiver => 'Пријем се покреће';
+  @override
+  String get replaceContent => 'Замени избор';
+  @override
+  String get dropToReplace => 'Отпустите да замените тренутни избор';
+  @override
+  String get noDevices => 'Нема уређаја у близини';
+  @override
+  String get chooseDevice => 'Изабери уређај';
+  @override
+  String get connectByIp => 'Повежи се преко IP адресе';
+  @override
+  String get preparingShare => 'Припрема садржаја за дељење';
+  @override
+  String get connecting => 'Повезивање са уређајем';
+  @override
+  String get scanning => 'Претрага уређаја у близини…';
+  @override
+  String get discoveryHint => 'Отворите Kaze на оба уређаја и повежите их на исту мрежу.';
+  @override
+  String sendTo({required Object device}) => 'Пошаљи на ${device}';
+  @override
+  String get ipSuffix => 'Последњи октет';
+  @override
+  String get dropHere => 'Превуците фајлове или фолдере овде';
+  @override
+  String get selectFiles => 'Изабери фајлове';
+  @override
+  String get receiveHere => 'Прими следећу групу овде';
+  @override
+  String get currentBatch => 'Последње примљено';
+  @override
+  String get nextBatch => 'Следећа група ће бити сачувана у фолдеру';
+  @override
+  String get restoreFolder => 'Користи подразумевани фолдер';
+  @override
+  String get invalidFolder => 'За следећи пренос изаберите један постојећи фолдер.';
+  @override
+  String get shareFailed => 'Неке дељене фајлове није могуће отворити. Поново их изаберите у апликацији Kaze.';
+  @override
+  String get pickerFailed => 'Није могуће отворити системски бирач фајлова. Покушајте да поделите фајлове са апликацијом Kaze из менаџера фајлова.';
+  @override
+  String get unreadableSelection => 'Неке изабране фајлове није могуће прочитати. Поново их изаберите.';
+  @override
+  String get cameraFailed => 'Снимање није успело. Покушајте поново или изаберите фотографију у одељку „Албуми“.';
+  @override
+  String get transfers => 'Преноси';
+  @override
+  String get chooseContent => 'Шта желите да пошаљете?';
+  @override
+  String get transfer => 'Пренос';
+  @override
+  String get attribution => 'Апликација Kaze је заснована на пројекту LocalSend. Cedarflake је самостално одржава.';
+  @override
+  String get title => 'Пошаљи';
   @override
   late final _Translations$sendTab$selection$sr_Cyrl selection = _Translations$sendTab$selection$sr_Cyrl._(_root);
   @override
@@ -222,7 +429,7 @@ class _Translations$sendTab$sr_Cyrl extends Translations$sendTab$sr {
   @override
   String get scan => 'Претрага уређаја';
   @override
-  String get manualSending => 'Ручно слање';
+  String get manualSending => 'Пошаљи ручно';
   @override
   String get sendMode => 'Режим слања';
   @override
@@ -230,7 +437,7 @@ class _Translations$sendTab$sr_Cyrl extends Translations$sendTab$sr {
   @override
   String get sendModeHelp => 'Објашњење';
   @override
-  String get help => 'Уверите се да је прималац такође на истој Wi-Fi мрежи.';
+  String get help => 'Проверите да ли су оба уређаја на истој мрежи.';
   @override
   String get placeItems => 'Поставите предмете за дељење.';
 }
@@ -268,11 +475,11 @@ class _Translations$troubleshootPage$sr_Cyrl extends Translations$troubleshootPa
   @override
   String get title => 'Отклањање грешака';
   @override
-  String get subTitle => 'Да ли апликација ради како треба? Овде можете пронаћи нека уобичајена решења проблема.';
+  String get subTitle => 'Упоредите ова подешавања на оба уређаја.';
   @override
   String get solution => 'Решење:';
   @override
-  String get fixButton => 'Поправи аутоматски';
+  String get fixButton => 'Дозволи долазне везе';
   @override
   late final _Translations$troubleshootPage$firewall$sr_Cyrl firewall = _Translations$troubleshootPage$firewall$sr_Cyrl._(_root);
   @override
@@ -291,8 +498,7 @@ class _Translations$networkInterfacesPage$sr_Cyrl extends Translations$networkIn
   @override
   String get title => 'Мрежни интерфејси';
   @override
-  String get info =>
-      'Подразумевано, LocalSend користи све доступне мрежне интерфејсе. Овде можете изузети нежељене мреже. Морате рестартовати сервер да би се примениле промене.';
+  String get info => 'Kaze подразумевано користи све доступне мреже. Изаберите које да изузмете, па поново покрените пријем да примените промене.';
   @override
   String get preview => 'Преглед';
   @override
@@ -309,13 +515,49 @@ class _Translations$receiveHistoryPage$sr_Cyrl extends Translations$receiveHisto
 
   // Translations
   @override
+  String get partial => 'Делимично завршено';
+  @override
+  String get timedOut => 'Време је истекло';
+  @override
+  String get declined => 'Одбијено';
+  @override
+  String get withdrawn => 'Повучено';
+  @override
+  String get canceled => 'Отказано';
+  @override
+  String get failed => 'Неуспешно';
+  @override
+  String get clipboardFile => 'Фајл из привремене меморије';
+  @override
+  String get clipboardExpired => 'Истекао је рок чувања фајла из привремене меморије';
+  @override
+  String get earlier => 'Ранији записи';
+  @override
+  String itemCount({required num n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('sr'))(
+    n,
+    one: '${n} ставка',
+    few: '${n} ставке',
+    other: '${n} ставки',
+  );
+  @override
+  String batchCount({required num n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('sr'))(
+    n,
+    one: '${n} пренос',
+    few: '${n} преноса',
+    other: '${n} преноса',
+  );
+  @override
   String get title => 'Историја';
   @override
   String get openFolder => 'Отвори фолдер';
   @override
   String get deleteHistory => 'Избриши историју';
   @override
-  String get empty => 'Историја је празна.';
+  String get empty => 'Још нема преноса';
+  @override
+  String get hint => 'Овде ће се појавити послати и примљени фајлови и поруке.';
+  @override
+  String get disabledHint => 'Да бисте бележили нове преносе, у подешавањима укључите „Сачувај у историји“.';
   @override
   late final _Translations$receiveHistoryPage$entryActions$sr_Cyrl entryActions = _Translations$receiveHistoryPage$entryActions$sr_Cyrl._(_root);
 }
@@ -334,18 +576,13 @@ class _Translations$apkPickerPage$sr_Cyrl extends Translations$apkPickerPage$sr 
   @override
   String get excludeAppsWithoutLaunchIntent => 'Изузми апликације које се не покрећу';
   @override
-  String apps({required Object n}) => '${n} апликација';
-}
-
-// Path: selectedFilesPage
-class _Translations$selectedFilesPage$sr_Cyrl extends Translations$selectedFilesPage$sr {
-  _Translations$selectedFilesPage$sr_Cyrl._(TranslationsSrCyrl root) : this._root = root, super.internal(root);
-
-  final TranslationsSrCyrl _root; // ignore: unused_field
-
-  // Translations
+  String get filters => 'Филтрирај апликације';
   @override
-  String get deleteAll => 'Избриши све';
+  String get noResults => 'Нема одговарајућих апликација';
+  @override
+  String get loadFailed => 'Учитавање списка апликација није успело';
+  @override
+  String apps({required Object n}) => 'Апликација: ${n}';
 }
 
 // Path: deviceDetailsPage
@@ -356,11 +593,31 @@ class _Translations$deviceDetailsPage$sr_Cyrl extends Translations$deviceDetails
 
   // Translations
   @override
+  String get clipboardSync => 'Синхронизација привремене меморије';
+  @override
+  String get clipboardSyncHint =>
+      'Кад је синхронизација укључена на оба уређаја, слање из привремене меморије замењује њен садржај на другом уређају. Kaze чува фајлове 24 сата.';
+  @override
+  String get clipboardNotSaved => 'Чување подешавања није успело. Синхронизација је искључена.';
+  @override
+  String get clipboardRevokePending =>
+      'Синхронизација је за сада искључена. Пре поновног покретања апликације Kaze покушајте поново да сачувате подешавање.';
+  @override
+  String get clipboardUnavailable => 'Потребна је проверена шифрована веза.';
+  @override
   String get title => 'Детаљи уређаја';
+  @override
+  String get nickname => 'Надимак';
+  @override
+  String nameWithNickname({required Object nickname, required Object name}) => '${nickname} (${name})';
+  @override
+  String get nicknameHint => 'Видљив је само на овом уређају. Оставите поље празно да бисте користили назив уређаја.';
   @override
   String get favorite => 'Омиљени';
   @override
-  String get verify => 'Провери';
+  String get verify => 'Провери идентитет уређаја';
+  @override
+  String get verifyHint => 'Проверите да ли се иконе или дигитални отисци подударају на оба уређаја.';
   @override
   late final _Translations$deviceDetailsPage$info$sr_Cyrl info = _Translations$deviceDetailsPage$info$sr_Cyrl._(_root);
   @override
@@ -379,7 +636,7 @@ class _Translations$verifyPage$sr_Cyrl extends Translations$verifyPage$sr {
   @override
   String get title => 'Провери';
   @override
-  String get icons => 'Иконице';
+  String get icons => 'Иконе';
   @override
   String get text => 'Текст';
   @override
@@ -394,9 +651,12 @@ class _Translations$receivePage$sr_Cyrl extends Translations$receivePage$sr {
 
   // Translations
   @override
+  String get confirmationFailed => 'Потврда пријема није успела. Поново покрените пријем фајлова и замолите пошиљаоца да покуша поново.';
+  @override
   String subTitle({required num n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('sr'))(
     n,
-    one: 'жели да вам пошаље фајл',
+    one: 'жели да вам пошаље ${n} фајл',
+    few: 'жели да вам пошаље ${n} фајла',
     other: 'жели да вам пошаље ${n} фајлова',
   );
   @override
@@ -415,11 +675,15 @@ class _Translations$receiveOptionsPage$sr_Cyrl extends Translations$receiveOptio
 
   // Translations
   @override
-  String get title => 'Опције';
+  String get skipped => 'Неће бити примљено';
+  @override
+  String selected({required Object selected, required Object total}) => 'Изабрано: ${selected} од ${total}';
+  @override
+  String get title => 'Опције пријема';
   @override
   String get destination => _root.settingsTab.receive.destination;
   @override
-  String get appDirectory => '(LocalSend фолдер)';
+  String get appDirectory => 'Фолдер апликације';
   @override
   String get saveToGallery => _root.settingsTab.receive.saveToGallery;
   @override
@@ -436,11 +700,11 @@ class _Translations$sendPage$sr_Cyrl extends Translations$sendPage$sr {
   @override
   String calculatingChecksum({required Object curr, required Object n}) => 'Израчунавање контролне суме (${curr} / ${n})';
   @override
-  String get waiting => 'Чекање одговора…';
+  String get waiting => 'Чека се прималац';
   @override
   String get rejected => 'Прималац је одбио захтев.';
   @override
-  String get tooManyAttempts => _root.web.tooManyAttempts;
+  String get tooManyAttempts => 'Превише покушаја уноса PIN-а';
   @override
   String get busy => 'Прималац је заузет другим захтевом.';
 }
@@ -452,6 +716,19 @@ class _Translations$progressPage$sr_Cyrl extends Translations$progressPage$sr {
   final TranslationsSrCyrl _root; // ignore: unused_field
 
   // Translations
+  @override
+  String get received => 'Фајлови су примљени';
+  @override
+  String get sent => 'Фајлови су послати';
+  @override
+  String fileCount({required num n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('sr'))(
+    n,
+    one: '${n} фајл',
+    few: '${n} фајла',
+    other: '${n} фајлова',
+  );
+  @override
+  String get retry => 'Покушај поново';
   @override
   String get titleSending => 'Слање фајлова';
   @override
@@ -474,16 +751,16 @@ class _Translations$webSharePage$sr_Cyrl extends Translations$webSharePage$sr {
   @override
   String get title => 'Дељење путем линка';
   @override
-  String get loading => 'Покретање сервера…';
+  String get loading => 'Припрема линка за преузимање';
   @override
-  String get stopping => 'Заустављање сервера…';
+  String get stopping => 'Заустављање дељења путем линка';
   @override
-  String get error => 'Дошло је до грешке приликом покретања сервера.';
+  String get error => 'Припрема линка за преузимање није успела';
   @override
   String openLink({required num n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('sr'))(
     n,
-    one: 'Отворите овај линк у вашем прегледачу:',
-    other: 'Отворите један од ових линкова у вашем прегледачу:',
+    one: 'Отворите линк у прегледачу',
+    other: 'Отворите један од ових линкова у прегледачу',
   );
   @override
   String get requests => 'Захтеви';
@@ -496,9 +773,9 @@ class _Translations$webSharePage$sr_Cyrl extends Translations$webSharePage$sr {
   @override
   String get requirePin => 'Захтевај PIN';
   @override
-  String pinHint({required Object pin}) => 'PIN је ${pin}“„';
+  String pinHint({required Object pin}) => 'PIN: ${pin}';
   @override
-  String get encryptionHint => 'LocalSend користи самопотписани сертификат. Морате га прихватити у свом прегледачу.';
+  String get encryptionHint => 'Kaze користи самопотписани сертификат. Прегледач може затражити потврду.';
   @override
   String pendingRequests({required Object n}) => 'Захтеви на чекању: ${n}';
 }
@@ -522,11 +799,10 @@ class _Translations$aboutPage$sr_Cyrl extends Translations$aboutPage$sr {
 
   // Translations
   @override
-  String get title => 'О LocalSend-у';
+  String get title => 'О апликацији Kaze';
   @override
   List<String> get description => [
-    'LocalSend је бесплатна апликација отвореног кода која вам омогућава да безбедно делите фајлове и поруке са уређајима у близини преко ваше локалне мреже, без потребе за интернет везом.',
-    'Ова апликације је доступна за Android, iOS, macOS, Windows i Linux. Можете пронаћи све опције за преузимање на званичној почетној страници.',
+    'Kaze преноси фајлове, фолдере и текст између уређаја у истој локалној мрежи. Нису потребни налог ни веза са интернетом.',
   ];
   @override
   String get author => 'Аутор';
@@ -536,6 +812,14 @@ class _Translations$aboutPage$sr_Cyrl extends Translations$aboutPage$sr {
   String get packagers => 'Пакери';
   @override
   String get translators => 'Преводиоци';
+  @override
+  String get licenses => 'Лиценце софтвера отвореног кода';
+  @override
+  String get diagnostics => 'Дијагностика';
+  @override
+  String get project => 'Kaze на платформи GitHub';
+  @override
+  String get credits => 'Аутори пројекта LocalSend';
 }
 
 // Path: donationPage
@@ -557,6 +841,49 @@ class _Translations$donationPage$sr_Cyrl extends Translations$donationPage$sr {
   String get restore => 'Врати куповину';
 }
 
+// Path: diagnostics
+class _Translations$diagnostics$sr_Cyrl extends Translations$diagnostics$sr {
+  _Translations$diagnostics$sr_Cyrl._(TranslationsSrCyrl root) : this._root = root, super.internal(root);
+
+  final TranslationsSrCyrl _root; // ignore: unused_field
+
+  // Translations
+  @override
+  String get debugMode => 'Режим отклањања грешака';
+  @override
+  String get portableMode => 'Преносиви режим';
+  @override
+  String get executable => 'Путања извршне датотеке';
+  @override
+  String get workingDirectory => 'Радна фасцикла';
+  @override
+  String get settingsPath => 'Датотека подешавања';
+  @override
+  String get arguments => 'Параметри покретања';
+  @override
+  String get discovery => 'Откривање уређаја';
+  @override
+  String get httpLogs => 'HTTP дневници';
+  @override
+  String get copyLogs => 'Копирај све дневнике';
+  @override
+  String get clearLogs => 'Обриши дневнике';
+  @override
+  String get clearSettings => 'Обриши подешавања';
+  @override
+  String get clearWarning => 'Обрисаће се подешавања, омиљени уређаји, историја и идентитет уређаја. Затим поново покрените Kaze.';
+  @override
+  String get resetIdentity => 'Ресетуј идентитет уређаја';
+  @override
+  String get resetWarning => 'Kaze ће направити нови идентитет овог уређаја. Остали уређаји ће морати поново да га потврде.';
+  @override
+  String get fingerprint => 'Отисак сертификата (SHA-256)';
+  @override
+  String get certificate => 'Сертификат';
+  @override
+  String get publicKey => 'Јавни кључ';
+}
+
 // Path: changelogPage
 class _Translations$changelogPage$sr_Cyrl extends Translations$changelogPage$sr {
   _Translations$changelogPage$sr_Cyrl._(TranslationsSrCyrl root) : this._root = root, super.internal(root);
@@ -565,7 +892,89 @@ class _Translations$changelogPage$sr_Cyrl extends Translations$changelogPage$sr 
 
   // Translations
   @override
+  String get loadFailed => 'Учитавање евиденције промена није успело.';
+  @override
+  String get translation => 'Превод';
+  @override
+  String get mobile => 'Мобилни уређаји';
+  @override
+  String get desktop => 'Рачунари';
+  @override
+  String get breaking => 'Промена која нарушава компатибилност';
+  @override
+  String get other => 'Остале промене';
+  @override
+  String get fixes => 'Исправке грешака';
+  @override
+  String get performance => 'Перформансе';
+  @override
+  String get security => 'Безбедност';
+  @override
+  String get features => 'Нове могућности';
+  @override
   String get title => 'Евиденција промена';
+  @override
+  String get preview => 'Пробна верзија апликације Kaze';
+  @override
+  Map<String, List<String>> get notes => {
+    'preview': [
+      'У Истраживачу фајлова изаберите фолдер за пријем следеће групе фајлова.',
+      'Поделите фајлове из апликације за Android или их изаберите у апликацији Kaze и пошаљите на више уређаја.',
+      'Kaze чува изворно време измене фајла када то подржавају и извор и одредиште.',
+    ],
+    '0.1.0-alpha.8': [
+      'На телефону додирните икону уређаја на врху да видите податке о мрежи или укључите и искључите пријем.',
+      'На сваком уређају отворите детаље другог и укључите „Синхронизација привремене меморије“. Из одељка „Привремена меморија“ пошаљите текст или подржане фајлове, па их налепите на другом уређају. Само копирање не шаље ништа.',
+      'У систему Windows у менију пријема можете проверити или поништити избор фолдера за следећу групу. Подразумевани фолдер се не мења.',
+      'Отворите пренос у историји да видите који су фајлови стигли, чак и ако је пренос отказан или је стигао само део фајлова.',
+      'Ако пренос не успе, Kaze сада објашњава шта се догодило и шта можете да урадите.',
+      'Преузмите засебан алат Kaze CLI за Windows, macOS или Linux да бисте слали фајлове, фолдере и текст из терминала.',
+    ],
+    '0.1.0-alpha.7': [
+      'На таблету с једним окном изаберите фајлове и медије изнад списка уређаја. Уређаји у близини појављују се испод дугмади чим се повежу.',
+      'У приказу са два окна додирните ред уређаја да га изаберете. Звездица служи за управљање омиљеним уређајима, а дугме за информације отвара детаље.',
+      'На таблету са два окна додирните „Пошаљи“ пре избора уређаја. Изаберите један или више уређаја или затворите панел прималаца да бисте задржали нацрт.',
+      'Када окренете таблет, избор фајлова и прималаца остаје сачуван чак и кад је отворен списак омиљених.',
+    ],
+    '0.1.0-alpha.6': [
+      'На рачунару кликните на „Пошаљи“ да изаберете један или више уређаја. Ако су већ изабрани, пренос почиње одмах. Kaze памти избор за следећу групу.',
+      'На рачунару кликните на ред уређаја да га изаберете. Звездицом и дугметом за информације управљајте омиљеним уређајима и прегледајте детаље без промене избора.',
+      'Детаљи уређаја, историја и подешавања сада имају исте прелазе и поштују системско подешавање за смањено кретање.',
+      'Пратите напредак сваког фајла. Кад затворите резултате, непослати фајлови остају изабрани.',
+      'Отворите пренос у историји да видите фајлове. Старији записи о пријему без броја групе приказују се засебно.',
+      'На Android уређајима чувајте примљене фајлове у системском фолдеру „Преузимања“. Фотографије дељене из галерије задржавају време измене када је доступно.',
+      'Преко дељеног линка преузмите изабране фајлове или целу групу као ZIP архиву.',
+      'Изаберите APK за свој Android уређај да преузмете мање ажурирање.',
+    ],
+    '0.1.0-alpha.5': [
+      'На рачунару и телефону потражите нову икону са пругастом веверицом.',
+      'Испробајте палету боје кестена у светлој или тамној теми. У одељку „Подешавања → Боја“ изаберите Kaze уместо системске или прилагођене боје.',
+      'На Android уређајима пругаста веверица се појављује и на тематским иконама, у брзим подешавањима и обавештењима о преносу.',
+      'На систему macOS претходни резултат нестаје са иконе на траци Dock када затворите резултате или започнете нови пренос.',
+    ],
+    '0.1.0-alpha.4': [
+      'На водоравном екрану телефона фајлови и уређаји у близини приказани су упоредо. Дугме за слање је доступно и док листате фајлове.',
+      'Кад окренете таблет или промените величину подељеног приказа, избор фајлова и уређаја остаје сачуван. Широки прозори имају два окна.',
+      'Листајте фотографије дељене са Android уређаја док се умањени прикази учитавају у позадини.',
+      'Кад затворите панел за дељење, више се на тренутак не приказује други уређај или празан екран апликације Kaze.',
+      'При прегледу долазних фајлова дугачки називи остају у једном реду.',
+    ],
+    '0.1.0-alpha.3': [
+      'Пратите напредак на екрану преноса и отворите одредишни фолдер из реда уређаја.',
+      'Прегледајте долазне фајлове, поруке и линкове на истом екрану. Кад завршите, враћате се на претходни избор.',
+      'Кад делите из друге апликације за Android, она остаје видљива иза панела апликације Kaze.',
+      'У Истраживачу фајлова у систему Windows потражите Kaze у менију „Пошаљи на“.',
+    ],
+    '0.1.0-alpha.2': [
+      'Кад промените величину прозора на рачунару, увећате га или вратите на претходну величину, уређаји у близини и изабрани фајлови остају једни поред других.',
+      'У подешавањима укључите „Запамти величину и положај прозора“ да се Kaze отвори у последњој величини неувећаног прозора.',
+    ],
+    '0.1.0-alpha.1': [
+      'Пошаљите фајлове са рачунара или изаберите фолдер за следећу групу долазних фајлова.',
+      'Поделите садржај из апликације на телефону, проверите избор и изаберите један или више уређаја.',
+      'Изворно време измене фајлова се чува када то подржавају и извор и одредиште.',
+    ],
+  };
 }
 
 // Path: whatsNewPage
@@ -751,7 +1160,7 @@ class _Translations$tray$sr_Cyrl extends Translations$tray$sr {
   @override
   String get open => _root.general.open;
   @override
-  String get close => 'Напусти LocalSend';
+  String get close => 'Изађи из апликације Kaze';
   @override
   String get closeWindows => 'Изађи';
 }
@@ -870,11 +1279,62 @@ class _Translations$receiveTab$quickSave$sr_Cyrl extends Translations$receiveTab
 
   // Translations
   @override
-  String get off => _root.general.off;
+  String get off => 'Питај сваки пут';
   @override
-  String get favorites => 'Омиљено';
+  String get favorites => 'Само омиљени';
   @override
-  String get on => _root.general.on;
+  String get on => 'Сви уређаји';
+}
+
+// Path: sendTab.mobile
+class _Translations$sendTab$mobile$sr_Cyrl extends Translations$sendTab$mobile$sr {
+  _Translations$sendTab$mobile$sr_Cyrl._(TranslationsSrCyrl root) : this._root = root, super.internal(root);
+
+  final TranslationsSrCyrl _root; // ignore: unused_field
+
+  // Translations
+  @override
+  String get chooseContent => 'Изабери садржај';
+  @override
+  String get contentHint => 'Фајлови, фолдери, фотографије или текст';
+  @override
+  String get receiverOff => 'Пријем је искључен';
+  @override
+  String get stoppingReceiver => 'Пријем се зауставља';
+  @override
+  String get receiverInUse => 'Ово можете променити када се пренос и дељење заврше.';
+  @override
+  String get receiverChanged => 'Статус пријема је промењен. Проверите га и покушајте поново.';
+  @override
+  String get receiverStopFailed => 'Није потврђено да је пријем заустављен.';
+  @override
+  String selected({required Object n}) => 'Изабрано: ${n}';
+  @override
+  String get clear => 'Очисти';
+  @override
+  String get cleared => 'Избор је очишћен';
+  @override
+  String get undo => 'Опозови';
+  @override
+  String get newDevice => 'Додај уређај';
+  @override
+  String get to => 'Пошаљи на';
+  @override
+  String several({required Object n}) => 'Пошаљи на уређаје (${n})';
+  @override
+  String get link => 'Линк';
+  @override
+  String get browse => 'Прегледај фајлове';
+  @override
+  String get browseHint => 'Изаберите више фајлова у системском бирачу фајлова';
+  @override
+  String get folder => 'Изабери фолдер';
+  @override
+  String get folderHint => 'Укључи фајлове из подфолдера';
+  @override
+  String get emptyFolder => 'У овом фолдеру нема фајлова за слање.';
+  @override
+  String get receive => 'Прихватити фајлове?';
 }
 
 // Path: sendTab.selection
@@ -885,9 +1345,19 @@ class _Translations$sendTab$selection$sr_Cyrl extends Translations$sendTab$selec
 
   // Translations
   @override
+  String get pending => 'Спремно за слање';
+  @override
+  String get empty => 'Још ништа није изабрано';
+  @override
+  String pasteHint({required Object shortcut}) => 'Притисните ${shortcut} да налепите фајлове, слике или текст';
+  @override
+  String get remove => 'Уклони из избора';
+  @override
+  String get clear => 'Очисти избор';
+  @override
   String get title => 'Избор';
   @override
-  String files({required Object files}) => 'Фајлови: ${files}';
+  String files({required Object files}) => 'Изабрано фајлова: ${files}';
   @override
   String size({required Object size}) => 'Величина: ${size}';
 }
@@ -900,6 +1370,18 @@ class _Translations$sendTab$picker$sr_Cyrl extends Translations$sendTab$picker$s
 
   // Translations
   @override
+  String get camera => 'Камера';
+  @override
+  String get albums => 'Албуми';
+  @override
+  String get images => 'Слике';
+  @override
+  String get audio => 'Аудио';
+  @override
+  String get videos => 'Видео-снимци';
+  @override
+  String get otherFiles => 'Остали фајлови';
+  @override
   String get file => 'Фајл';
   @override
   String get folder => 'Фолдер';
@@ -908,9 +1390,9 @@ class _Translations$sendTab$picker$sr_Cyrl extends Translations$sendTab$picker$s
   @override
   String get text => 'Текст';
   @override
-  String get app => 'Aпликација';
+  String get app => 'Апликација';
   @override
-  String get clipboard => 'Налепи';
+  String get clipboard => 'Привремена меморија';
 }
 
 // Path: sendTab.sendModes
@@ -955,7 +1437,7 @@ class _Translations$settingsTab$general$sr_Cyrl extends Translations$settingsTab
   @override
   String get saveWindowPlacement => 'Сачувај положај прозора након напуштања';
   @override
-  String get saveWindowPlacementWindows => 'Сачувај положај прозора након излажења';
+  String get saveWindowPlacementWindows => 'Запамти величину и положај прозора';
   @override
   String get alwaysOnTop => 'Увек на врху';
   @override
@@ -967,7 +1449,10 @@ class _Translations$settingsTab$general$sr_Cyrl extends Translations$settingsTab
   @override
   String get launchMinimized => 'Аутоматско покретање: Покретање скривено';
   @override
-  String get showInContextMenu => 'Прикажи LocalSend у контекстуалном менију';
+  String get showInContextMenu => 'Прикажи Kaze у менијима Истраживача фајлова';
+  @override
+  String get contextMenuHint =>
+      'Кликните десним тастером на фајлове и изаберите „Пошаљи на → Kaze“. За пријем у неки фолдер кликните десним тастером на празно место у њему.';
   @override
   String get softwareRendering => 'Софтверско исцртавање';
   @override
@@ -997,13 +1482,13 @@ class _Translations$settingsTab$receive$sr_Cyrl extends Translations$settingsTab
   @override
   String get destination => 'Чување у фолдер';
   @override
-  String get downloads => '(Downloads)';
+  String get downloads => 'Преузимања';
   @override
   String get saveToGallery => 'Сачувај медије у галерију';
   @override
   String get saveToHistory => 'Сачувај у историји';
   @override
-  String get verifyChecksums => 'Провери контролне суме при пријему датотека';
+  String get verifyChecksums => 'Провери контролне суме при пријему фајлова';
 }
 
 // Path: settingsTab.send
@@ -1018,7 +1503,7 @@ class _Translations$settingsTab$send$sr_Cyrl extends Translations$settingsTab$se
   @override
   String get shareViaLinkAutoAccept => 'Аутоматски прихвати захтеве у режиму „Дељење путем линка“';
   @override
-  String get createChecksums => 'Направи контролне суме при слању датотека';
+  String get createChecksums => 'Направи контролне суме при слању фајлова';
 }
 
 // Path: settingsTab.network
@@ -1031,13 +1516,15 @@ class _Translations$settingsTab$network$sr_Cyrl extends Translations$settingsTab
   @override
   String get title => 'Мрежа';
   @override
-  String get needRestart => 'Рестартујте сервер да би се применила подешавања!';
+  String get needRestart => 'Поново покрените пријем да примените промене';
   @override
-  String get server => 'Сервер';
+  String get server => 'Пријем фајлова';
   @override
   String get alias => 'Назив уређаја';
   @override
   String get deviceType => 'Тип уређаја';
+  @override
+  late final _Translations$settingsTab$network$deviceTypes$sr_Cyrl deviceTypes = _Translations$settingsTab$network$deviceTypes$sr_Cyrl._(_root);
   @override
   String get deviceModel => 'Модел уређаја';
   @override
@@ -1049,21 +1536,23 @@ class _Translations$settingsTab$network$sr_Cyrl extends Translations$settingsTab
     _root,
   );
   @override
-  String get discoveryTimeout => 'Откривање је истекло';
+  String get discoveryTimeout => 'Време чекања на откривање (мс)';
+  @override
+  String get invalidTimeout => 'Унесите цео број милисекунди већи од нуле.';
   @override
   String get useSystemName => 'Користи системски назив';
   @override
-  String get generateRandomAlias => 'Генериши насумични псеудоним';
+  String get generateRandomAlias => 'Генериши назив уређаја';
   @override
   String portWarning({required Object defaultPort}) =>
-      'Други уређаји вас можда неће открити, јер користите прилагођени порт. (подразумевани: ${defaultPort})';
+      'Ако користите други порт, остали уређаји вас можда неће пронаћи. Подразумевани порт: ${defaultPort}.';
   @override
   String get encryption => 'Шифровање';
   @override
-  String get multicastGroup => 'Адреса вишесмерног емитовања';
+  String get multicastGroup => 'Адреса за групно слање';
   @override
   String multicastGroupWarning({required Object defaultMulticast}) =>
-      'Други уређаји вас можда неће открити, јер користите прилагођену адресу вишесмерног емитовања. (подразумевана: ${defaultMulticast})';
+      'Ако користите другу адресу за групно слање, остали уређаји вас можда неће пронаћи. Подразумевана адреса: ${defaultMulticast}.';
 }
 
 // Path: settingsTab.other
@@ -1093,12 +1582,18 @@ class _Translations$troubleshootPage$firewall$sr_Cyrl extends Translations$troub
 
   // Translations
   @override
-  String get symptom => 'Овај уређај може слати фајлове другим уређајима; али други уређаји не могу слати фајлове овом уређају.';
+  String get failed => 'Радња није успела. Проверите дозволе или ручно прегледајте подешавања заштитног зида.';
   @override
-  String solution({required Object port}) =>
-      'Ово је највероватније проблем са заштитним зидом. Ово можете решити тако што ћете дозволити долазне везе (UDP и TCP) на порту ${port}.';
+  String confirm({required Object port}) =>
+      'Ова правила дозвољавају долазне TCP и UDP везе на порту ${port} за све мрежне профиле. Windows ће затражити дозволу администратора.';
   @override
-  String get openFirewall => 'Отвори заштитни зид';
+  String get preview => 'Прегледај команде заштитног зида';
+  @override
+  String get symptom => 'Слање ради, али пријем не ради';
+  @override
+  String solution({required Object port}) => 'Проверите да ли заштитни зид дозвољава апликацији Kaze да прихвата TCP и UDP везе на порту ${port}.';
+  @override
+  String get openFirewall => 'Отвори подешавања заштитног зида';
 }
 
 // Path: troubleshootPage.noDiscovery
@@ -1109,10 +1604,10 @@ class _Translations$troubleshootPage$noDiscovery$sr_Cyrl extends Translations$tr
 
   // Translations
   @override
-  String get symptom => 'Овај уређај не може да открије друге уређаје.';
+  String get symptom => 'Уређај није пронађен';
   @override
   String get solution =>
-      'Уверите се да су сви уређаји на истој Wi-Fi мрежи и да имају исту конфигурацију (порт, адреса вишесмерног емитовања, шифровање). Можете покушати да ручно унесете IP адресу циљног уређаја. Ако то функционише, размислите о додавању тог уређаја у омиљене како би се могао аутоматски открити у будућности.';
+      'Повежите оба уређаја на исту локалну мрежу. Упоредите порт, адресу за групно слање и подешавања шифровања. Са списка уређаја можете се повезати и преко IP адресе.';
 }
 
 // Path: troubleshootPage.noConnection
@@ -1123,10 +1618,10 @@ class _Translations$troubleshootPage$noConnection$sr_Cyrl extends Translations$t
 
   // Translations
   @override
-  String get symptom => 'Оба уређаја не могу да открију један другог нити могу да деле фајлове.';
+  String get symptom => 'Ниједан уређај не може да се повеже';
   @override
   String get solution =>
-      'Да ли проблем постоји на обе стране? Ако је тако, потребно је да се уверите да су оба уређаја на истој Wi-Fi мрежи и да имају исту конфигурацију (порт, адреса вишесмерног емитовања, шифровање). Wi-Fi мрежа можда неће дозволити комуникацију између учесника због изолације приступне тачке (AP). У овом случају, ова опција мора бити онемогућена на рутеру.';
+      'Проверите да ли је пријем укључен на оба уређаја. Неке мреже за госте изолују уређаје. Испробајте мрежу која им омогућава да размењују податке.';
 }
 
 // Path: receiveHistoryPage.entryActions
@@ -1162,20 +1657,32 @@ class _Translations$deviceDetailsPage$info$sr_Cyrl extends Translations$deviceDe
 }
 
 // Path: deviceDetailsPage.channels
-class _Translations$deviceDetailsPage$channels$sr_Cyrl extends Translations$deviceDetailsPage$channels$en {
+class _Translations$deviceDetailsPage$channels$sr_Cyrl extends Translations$deviceDetailsPage$channels$sr {
   _Translations$deviceDetailsPage$channels$sr_Cyrl._(TranslationsSrCyrl root) : this._root = root, super.internal(root);
 
   final TranslationsSrCyrl _root; // ignore: unused_field
 
   // Translations
   @override
-  String get title => 'Канали';
+  String get title => 'Детаљи везе';
+  @override
+  String get copy => 'Копирај адресу и порт';
+  @override
+  String get encrypted => 'Шифрована веза';
+  @override
+  String get unencrypted => 'Нешифрована веза';
+  @override
+  String get mixed => 'Веза са неким адресама није шифрована';
+  @override
+  String get unavailable => 'Нема доступне локалне адресе';
   @override
   String get you => 'Ви';
   @override
-  String get outgoing => 'Одлазна';
+  String get outgoing => 'Са овог уређаја';
   @override
-  String get incoming => 'Долазна';
+  String get incoming => 'Са другог уређаја';
+  @override
+  String get unreachable => 'Повезивање није успело ни на једној адреси';
   @override
   String get works => 'Ради';
   @override
@@ -1183,7 +1690,7 @@ class _Translations$deviceDetailsPage$channels$sr_Cyrl extends Translations$devi
   @override
   String get failed => 'Неуспешна';
   @override
-  String get notSeen => 'Није виђена';
+  String get notSeen => 'Није уочена';
 }
 
 // Path: deviceDetailsPage.logs
@@ -1194,9 +1701,13 @@ class _Translations$deviceDetailsPage$logs$sr_Cyrl extends Translations$deviceDe
 
   // Translations
   @override
-  String get title => 'Евиденција';
+  String get title => 'Историја веза';
   @override
-  String get empty => 'Нема доступне евиденције.';
+  String get empty => 'Још нема забележених веза.';
+  @override
+  String get refresh => 'Освежи историју';
+  @override
+  String get copy => 'Копирај историју веза';
   @override
   String outbound({required Object protocol, required Object host}) => 'Повезано преко ${protocol} (${host})';
   @override
@@ -1235,12 +1746,12 @@ class _Translations$progressPage$remainingTime$sr_Cyrl extends Translations$prog
   @override
   String minutesUnit({required num m}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('sr'))(
     m,
-    other: '${m}мин',
+    other: '${m} мин',
   );
   @override
   String hoursUnit({required num h}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('sr'))(
     h,
-    other: '${h}ч',
+    other: '${h} ч',
   );
   @override
   String minutes({required Object m, required Object ss}) => '${m}:${ss}';
@@ -1311,9 +1822,9 @@ class _Translations$dialogs$cancelSession$sr_Cyrl extends Translations$dialogs$c
 
   // Translations
   @override
-  String get title => 'Откажите пренос фајлова';
+  String get title => 'Зауставити пренос?';
   @override
-  String get content => 'Желите ли заиста да откажете пренос фајлова?';
+  String get content => 'Фајлове који нису у потпуности пренети мораћете поново да пошаљете.';
 }
 
 // Path: dialogs.cannotOpenFile
@@ -1326,7 +1837,7 @@ class _Translations$dialogs$cannotOpenFile$sr_Cyrl extends Translations$dialogs$
   @override
   String get title => 'Није могуће отворити фајл';
   @override
-  String content({required Object file}) => 'Није могуће отворити „${file}“. Да ли је овај фајл премештен, преименован, или избрисан?';
+  String content({required Object file}) => 'Проверите да ли је фајл „${file}“ премештен, преименован или избрисан.';
 }
 
 // Path: dialogs.encryptionDisabledNotice
@@ -1339,8 +1850,7 @@ class _Translations$dialogs$encryptionDisabledNotice$sr_Cyrl extends Translation
   @override
   String get title => 'Шифровање онемогућено';
   @override
-  String get content =>
-      'Комуникација се сада одвија преко нешифрованог HTTP протокола. Да бисте користили HTTPS протокол, поново омогућите шифровање.';
+  String get content => 'Кад је шифровање искључено, пренос се одвија преко нешифроване HTTP везе.';
 }
 
 // Path: dialogs.errorDialog
@@ -1390,9 +1900,11 @@ class _Translations$dialogs$favoriteEditDialog$sr_Cyrl extends Translations$dial
 
   // Translations
   @override
-  String get titleAdd => 'Додајте у омиљене';
+  String get alreadySaved => 'Уређај је већ међу омиљенима. Сачувајте измене да ажурирате његове податке.';
   @override
-  String get titleEdit => 'Подешавања';
+  String get titleAdd => 'Додај у омиљене';
+  @override
+  String get titleEdit => 'Измени омиљени уређај';
   @override
   String get name => 'Назив уређаја';
   @override
@@ -1434,7 +1946,7 @@ class _Translations$dialogs$fileNameInput$sr_Cyrl extends Translations$dialogs$f
 
   // Translations
   @override
-  String get title => 'Унесите назив фајла';
+  String get title => 'Преименуј фајл';
   @override
   String original({required Object original}) => 'Оригинални назив фајла: ${original}';
 }
@@ -1447,7 +1959,7 @@ class _Translations$dialogs$historyClearDialog$sr_Cyrl extends Translations$dial
 
   // Translations
   @override
-  String get title => 'Очистите историју';
+  String get title => 'Обриши историју';
   @override
   String get content => 'Желите ли заиста да очистите читаву историју?';
 }
@@ -1460,11 +1972,14 @@ class _Translations$dialogs$localNetworkUnauthorized$sr_Cyrl extends Translation
 
   // Translations
   @override
-  String get title => _root.dialogs.noPermission.title;
+  String get openFailed => 'Није могуће отворити подешавања. Ручно проверите дозволе за Kaze.';
   @override
-  String get description => 'LocalSend не може да пронађе друге уређаје без дозволе за скенирање локалне мреже. Дајте ову дозволу у подешавањима.';
+  String get title => 'Дозволи приступ локалној мрежи';
   @override
-  String get gotoSettings => 'Подешавања';
+  String get description =>
+      'Да бисте проналазили уређаје у близини и преносили фајлове, у системским подешавањима дозволите апликацији Kaze приступ локалној мрежи.';
+  @override
+  String get gotoSettings => 'Отвори подешавања';
 }
 
 // Path: dialogs.messageInput
@@ -1503,7 +2018,7 @@ class _Translations$dialogs$noPermission$sr_Cyrl extends Translations$dialogs$no
   @override
   String get title => 'Нема дозволе';
   @override
-  String get content => 'Нисте дали неопходне дозволе. Дајте их у подешавањима.';
+  String get content => 'Приступ је одбијен. У подешавањима проверите дозволе за Kaze.';
 }
 
 // Path: dialogs.notAvailableOnPlatform
@@ -1527,7 +2042,7 @@ class _Translations$dialogs$qr$sr_Cyrl extends Translations$dialogs$qr$sr {
 
   // Translations
   @override
-  String get title => 'QR кôд';
+  String get title => 'QR код';
 }
 
 // Path: dialogs.quickActions
@@ -1538,15 +2053,15 @@ class _Translations$dialogs$quickActions$sr_Cyrl extends Translations$dialogs$qu
 
   // Translations
   @override
-  String get title => 'Брзе радње';
+  String get title => 'Групно преименовање';
   @override
-  String get counter => 'Бројач';
+  String get counter => 'Нумерисање';
   @override
-  String get prefix => 'Префикс';
+  String get prefix => 'Префикс назива';
   @override
-  String get padZero => 'Допуна нулама';
+  String get padZero => 'Додај водеће нуле';
   @override
-  String get sortBeforeCount => 'Сортирај унапред по абецеди (A-Z)';
+  String get sortBeforeCount => 'Прво сортирај по називу';
   @override
   String get random => 'Насумично';
 }
@@ -1561,7 +2076,7 @@ class _Translations$dialogs$quickSaveNotice$sr_Cyrl extends Translations$dialogs
   @override
   String get title => _root.general.quickSave;
   @override
-  String get content => 'Захтеви за фајлове се сада аутоматски прихватају. Имајте на уму да сви на локалној мрежи могу да вам шаљу фајлове.';
+  String get content => 'Свако на овој мрежи моћи ће да вам шаље фајлове без потврде.';
 }
 
 // Path: dialogs.quickSaveFromFavoritesNotice
@@ -1575,7 +2090,7 @@ class _Translations$dialogs$quickSaveFromFavoritesNotice$sr_Cyrl extends Transla
   String get title => _root.general.quickSaveFromFavorites;
   @override
   List<String> get content => [
-    'Захтеви за фајлове се сада аутоматски прихватају са уређаја који су на вашој листи омиљених.',
+    'Kaze ће аутоматски прихватати фајлове са омиљених уређаја.',
   ];
 }
 
@@ -1586,6 +2101,16 @@ class _Translations$dialogs$pin$sr_Cyrl extends Translations$dialogs$pin$sr {
   final TranslationsSrCyrl _root; // ignore: unused_field
 
   // Translations
+  @override
+  String get webHint => 'Свако ко отвори линк за преузимање мораће да унесе овај PIN.';
+  @override
+  String get receiveHint => 'За слање фајлова на овај уређај пошиљаоци ће морати да унесу овај PIN.';
+  @override
+  String get field => 'PIN';
+  @override
+  String get retry => 'Погрешан PIN. Покушајте поново.';
+  @override
+  String get setTitle => 'Подеси PIN';
   @override
   String get title => 'Унесите PIN';
 }
@@ -1600,11 +2125,11 @@ class _Translations$dialogs$sendModeHelp$sr_Cyrl extends Translations$dialogs$se
   @override
   String get title => 'Режими слања';
   @override
-  String get single => 'Слање фајлова једном примаоцу. Избор ће бити очишћен након завршеног преноса фајлова.';
+  String get single => 'Пошаљите на један уређај. По завршетку преноса избор се брише.';
   @override
-  String get multiple => 'Слање фајлове више прималаца. Избор неће бити очишћен након завршеног преноса фајлова.';
+  String get multiple => 'Задржите избор да бисте садржај послали на још уређаја.';
   @override
-  String get link => 'Примаоци који немају инсталиран LocalSend могу преузети изабране фајлове отварањем линка у свом прегледачу.';
+  String get link => 'Поделите линк да би други на истој мрежи могли да преузму изабране фајлове у прегледачу.';
 }
 
 // Path: dialogs.zoom
@@ -1615,7 +2140,7 @@ class _Translations$dialogs$zoom$sr_Cyrl extends Translations$dialogs$zoom$sr {
 
   // Translations
   @override
-  String get title => 'URL';
+  String get title => 'Увећај линк';
 }
 
 // Path: settingsTab.general.brightnessOptions
@@ -1657,6 +2182,29 @@ class _Translations$settingsTab$general$languageOptions$sr_Cyrl extends Translat
   // Translations
   @override
   String get system => 'Системски';
+  @override
+  String get search => 'Претрага језика';
+  @override
+  String get noResults => 'Ниједан језик није пронађен';
+}
+
+// Path: settingsTab.network.deviceTypes
+class _Translations$settingsTab$network$deviceTypes$sr_Cyrl extends Translations$settingsTab$network$deviceTypes$sr {
+  _Translations$settingsTab$network$deviceTypes$sr_Cyrl._(TranslationsSrCyrl root) : this._root = root, super.internal(root);
+
+  final TranslationsSrCyrl _root; // ignore: unused_field
+
+  // Translations
+  @override
+  String get mobile => 'Мобилни уређај';
+  @override
+  String get desktop => 'Рачунар';
+  @override
+  String get web => 'Прегледач';
+  @override
+  String get headless => 'Командна линија';
+  @override
+  String get server => 'Сервер';
 }
 
 // Path: settingsTab.network.networkOptions
@@ -1669,7 +2217,7 @@ class _Translations$settingsTab$network$networkOptions$sr_Cyrl extends Translati
   @override
   String get all => 'Све';
   @override
-  String get filtered => 'Филтрирана';
+  String get filtered => 'Филтриране';
 }
 
 // Path: progressPage.total.title

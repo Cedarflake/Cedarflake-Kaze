@@ -20,7 +20,7 @@ class TransferNotification {
   static NotificationStrings? _strings;
 
   /// Injects the translated strings. Must be called before the first transfer starts.
-  /// The locale is pinned on app start, so one call is enough.
+  /// The supplied strings resolve the active app language when read.
   static void init(NotificationStrings strings) {
     _strings = strings;
   }

@@ -7,6 +7,7 @@
 import 'package:flutter/widgets.dart';
 import 'package:intl/intl.dart';
 import 'package:slang/generated.dart';
+
 import 'strings.g.dart';
 
 // Path: <root>
@@ -40,7 +41,11 @@ class TranslationsUk extends Translations with BaseTranslations<AppLocale, Trans
 
   // Translations
   @override
-  String get appName => 'LocalSend';
+  String get appName => 'Kaze';
+  @override
+  late final _Translations$safety$uk safety = _Translations$safety$uk._(_root);
+  @override
+  late final _Translations$failures$uk failures = _Translations$failures$uk._(_root);
   @override
   late final _Translations$general$uk general = _Translations$general$uk._(_root);
   @override
@@ -57,8 +62,6 @@ class TranslationsUk extends Translations with BaseTranslations<AppLocale, Trans
   late final _Translations$receiveHistoryPage$uk receiveHistoryPage = _Translations$receiveHistoryPage$uk._(_root);
   @override
   late final _Translations$apkPickerPage$uk apkPickerPage = _Translations$apkPickerPage$uk._(_root);
-  @override
-  late final _Translations$selectedFilesPage$uk selectedFilesPage = _Translations$selectedFilesPage$uk._(_root);
   @override
   late final _Translations$deviceDetailsPage$uk deviceDetailsPage = _Translations$deviceDetailsPage$uk._(_root);
   @override
@@ -80,6 +83,8 @@ class TranslationsUk extends Translations with BaseTranslations<AppLocale, Trans
   @override
   late final _Translations$donationPage$uk donationPage = _Translations$donationPage$uk._(_root);
   @override
+  late final _Translations$diagnostics$uk diagnostics = _Translations$diagnostics$uk._(_root);
+  @override
   late final _Translations$changelogPage$uk changelogPage = _Translations$changelogPage$uk._(_root);
   @override
   late final _Translations$whatsNewPage$uk whatsNewPage = _Translations$whatsNewPage$uk._(_root);
@@ -93,6 +98,145 @@ class TranslationsUk extends Translations with BaseTranslations<AppLocale, Trans
   late final _Translations$web$uk web = _Translations$web$uk._(_root);
   @override
   late final _Translations$assetPicker$uk assetPicker = _Translations$assetPicker$uk._(_root);
+}
+
+// Path: safety
+class _Translations$safety$uk extends Translations$safety$en {
+  _Translations$safety$uk._(TranslationsUk root) : this._root = root, super.internal(root);
+
+  final TranslationsUk _root; // ignore: unused_field
+
+  // Translations
+  @override
+  String get unverified => 'Неперевірений пристрій';
+  @override
+  String get review => 'Перед прийманням перевірте джерело';
+  @override
+  String get manual => 'Відкрийте у файловому менеджері';
+  @override
+  String get manualHint => 'Файл збережено, але Kaze не запускатиме його. Перш ніж відкрити файл, перевірте його назву та джерело.';
+}
+
+// Path: failures
+class _Translations$failures$uk extends Translations$failures$en {
+  _Translations$failures$uk._(TranslationsUk root) : this._root = root, super.internal(root);
+
+  final TranslationsUk _root; // ignore: unused_field
+
+  // Translations
+  @override
+  String get historyChange => 'Не вдалося оновити історію. Спробуйте ще раз.';
+  @override
+  String get deviceName => 'Не вдалося отримати назву пристрою. Введіть її або згенеруйте нову.';
+  @override
+  String get setting => 'Не вдалося зберегти налаштування. Спробуйте ще раз.';
+  @override
+  String get pinLimit => 'Перш ніж надсилати знову, попросіть отримувача перевірити PIN-код і перезапустити приймання.';
+  @override
+  String get clipboardRead => 'Не вдалося прочитати буфер обміну. Скопіюйте вміст знову й повторіть спробу.';
+  @override
+  String get clipboardWrite => 'Не вдалося оновити буфер обміну';
+  @override
+  String get clipboardWriteHint => 'Дані отримано в Kaze. Скопіюйте їх із вікна передавання.';
+  @override
+  String get clipboardRevoked =>
+      'Синхронізацію буфера обміну з цим пристроєм вимкнено. Щоб надіслати дані у звичайний спосіб, почніть нове передавання.';
+  @override
+  String get clipboardMissing => 'Скопійований файл більше недоступний. Скопіюйте його ще раз.';
+  @override
+  String get unreachable => 'Немає зв’язку з пристроєм отримувача';
+  @override
+  String get unreachableHint => 'Під’єднайте обидва пристрої до однієї мережі. На іншому пристрої відкрийте Kaze й увімкніть приймання.';
+  @override
+  String get address => 'Немає зв’язку з цим пристроєм';
+  @override
+  String get addressHint => 'Перевірте адресу й порт. Переконайтеся, що інший пристрій готовий до приймання.';
+  @override
+  String get localAddress => 'Це адреса вашого пристрою';
+  @override
+  String get localAddressHint => 'Введіть адресу пристрою, до якого хочете під’єднатися.';
+  @override
+  String get identity => 'Не вдалося перевірити пристрій';
+  @override
+  String get identityHint => 'Звірте дані пристрою зі співрозмовником, а потім виберіть пристрій знову.';
+  @override
+  String get timeout => 'Час очікування з’єднання минув';
+  @override
+  String get timeoutHint => 'Перевірте з’єднання на обох пристроях і спробуйте ще раз.';
+  @override
+  String get interrupted => 'Передавання перервано';
+  @override
+  String get interruptedHint => 'Перевірте, які файли отримано. Коли зв’язок відновиться, відправник зможе надіслати решту файлів.';
+  @override
+  String get busy => 'Попереднє передавання ще завершується';
+  @override
+  String get busyHint => 'Спробуйте ще раз трохи згодом.';
+  @override
+  String get expired => 'Термін дії запиту минув';
+  @override
+  String get expiredHint => 'Попросіть відправника надіслати файли ще раз.';
+  @override
+  String get checksum => 'Файл не пройшов перевірку';
+  @override
+  String get checksumHint => 'Отримані дані не збігаються з вихідним файлом. Повторіть передавання.';
+  @override
+  String get storage => 'Недостатньо місця';
+  @override
+  String get storageHint => 'Звільніть місце або виберіть іншу папку, а потім попросіть відправника надіслати файли, яких бракує.';
+  @override
+  String get save => 'Не вдалося зберегти файл';
+  @override
+  String get saveHint => 'Перевірте папку призначення та права на запис, а потім попросіть відправника спробувати ще раз.';
+  @override
+  String get unreadable => 'Не вдається прочитати файл';
+  @override
+  String get unreadableHint => 'Переконайтеся, що файл на місці, і виберіть його знову.';
+  @override
+  String get send => 'Не вдалося завершити надсилання';
+  @override
+  String get sendHint => 'Перевірте вибрані файли й пристрій отримувача та спробуйте ще раз.';
+  @override
+  String get receive => 'Не вдалося завершити приймання';
+  @override
+  String get receiveHint => 'Перевірте папку призначення й підключення до мережі, а потім попросіть відправника спробувати ще раз.';
+  @override
+  String get notSent => 'Не надіслано';
+  @override
+  String get notReceived => 'Не отримано';
+  @override
+  String get unconfirmed => 'Не вдалося підтвердити доставку';
+  @override
+  String get unconfirmedHint => 'Перш ніж надсилати знову, перевірте, чи є файли на пристрої отримувача.';
+  @override
+  String get startup => 'Не вдалося запустити Kaze';
+  @override
+  String get startupHint => 'Закрийте Kaze й відкрийте знову.';
+  @override
+  String get receiver => 'Не вдалося ввімкнути приймання. Перевірте налаштування мережі й порту та спробуйте ще раз.';
+  @override
+  String get folder => 'Не вдалося відкрити папку. Перевірте, чи вона на місці.';
+  @override
+  String get gallery => 'Не вдалося відкрити фотографії. Перегляньте збережені файли в галереї.';
+  @override
+  String get destination => 'Не вдається зберегти файли в цю папку. Виберіть іншу.';
+  @override
+  String get copy => 'Не вдалося скопіювати в буфер обміну. Спробуйте ще раз.';
+  @override
+  String get openLink => 'Не вдалося відкрити посилання. Перевірте адресу або скопіюйте її в браузер.';
+  @override
+  String get logs => 'Не вдалося завантажити історію з’єднань';
+  @override
+  String get refreshLogs => 'Не вдалося оновити історію. Показано попередні записи.';
+  @override
+  String get shareLink => 'Перевірте мережу й переконайтеся, що приймання ввімкнено. Спробуйте ще раз.';
+  @override
+  String get share => 'Не вдалося поділитися вибраним. Виберіть файли або пристрій знову.';
+  @override
+  String get favorite => 'Не вдалося оновити список улюблених. Спробуйте ще раз.';
+  @override
+  String get nickname => 'Не вдалося зберегти псевдонім. Спробуйте ще раз.';
+  @override
+  String get summary => 'Передавання не завершено';
 }
 
 // Path: general
@@ -109,7 +253,7 @@ class _Translations$general$uk extends Translations$general$en {
   @override
   String get add => 'Додати';
   @override
-  String get advanced => 'Детальніше';
+  String get advanced => 'Додатково';
   @override
   String get cancel => 'Скасувати';
   @override
@@ -125,7 +269,7 @@ class _Translations$general$uk extends Translations$general$en {
   @override
   String get decline => 'Відхилити';
   @override
-  String get done => 'Виконано';
+  String get done => 'Готово';
   @override
   String get delete => 'Видалити';
   @override
@@ -155,7 +299,7 @@ class _Translations$general$uk extends Translations$general$en {
   @override
   String get quickSave => 'Швидке збереження';
   @override
-  String get quickSaveFromFavorites => 'Швидке збереження для «Улюблених»';
+  String get quickSaveFromFavorites => 'Швидке збереження з улюблених пристроїв';
   @override
   String get renamed => 'Перейменовано';
   @override
@@ -165,7 +309,7 @@ class _Translations$general$uk extends Translations$general$en {
   @override
   String get settings => 'Налаштування';
   @override
-  String get skipped => 'Відхилено';
+  String get skipped => 'Пропущено';
   @override
   String get start => 'Запустити';
   @override
@@ -205,6 +349,70 @@ class _Translations$sendTab$uk extends Translations$sendTab$en {
 
   // Translations
   @override
+  String get storageFull => 'Бракує місця, щоб додати вибрані елементи. Звільніть місце на цьому пристрої та спробуйте ще раз.';
+  @override
+  String get readFailed => 'Не вдалося прочитати вибрані дані. Переконайтеся, що вони доступні, і виберіть їх знову.';
+  @override
+  String get mediaFailed => 'Не вдалося відкрити галерею. Спробуйте ще раз або виберіть файл.';
+  @override
+  late final _Translations$sendTab$mobile$uk mobile = _Translations$sendTab$mobile$uk._(_root);
+  @override
+  String get ready => 'Готово до приймання';
+  @override
+  String get startingReceiver => 'Запуск приймання';
+  @override
+  String get replaceContent => 'Замінити вибране';
+  @override
+  String get dropToReplace => 'Відпустіть, щоб замінити вибране';
+  @override
+  String get noDevices => 'Поблизу немає пристроїв';
+  @override
+  String get chooseDevice => 'Вибрати пристрій';
+  @override
+  String get connectByIp => 'Під’єднатися за IP';
+  @override
+  String get preparingShare => 'Підготовка до надсилання';
+  @override
+  String get connecting => 'Підключення до пристрою';
+  @override
+  String get scanning => 'Пошук пристроїв поблизу…';
+  @override
+  String get discoveryHint => 'Відкрийте Kaze на обох пристроях і під’єднайте їх до однієї мережі.';
+  @override
+  String sendTo({required Object device}) => 'Надіслати на ${device}';
+  @override
+  String get ipSuffix => 'Останній октет';
+  @override
+  String get dropHere => 'Перетягніть сюди файли або папки';
+  @override
+  String get selectFiles => 'Вибрати файли';
+  @override
+  String get receiveHere => 'Отримати наступну групу файлів тут';
+  @override
+  String get currentBatch => 'Останнє отримання';
+  @override
+  String get nextBatch => 'Наступну групу файлів буде збережено в папці';
+  @override
+  String get restoreFolder => 'Використати типову папку';
+  @override
+  String get invalidFolder => 'Для наступного передавання виберіть одну наявну папку.';
+  @override
+  String get shareFailed => 'Не вдалося відкрити деякі файли, якими ви поділилися. Виберіть їх знову в Kaze.';
+  @override
+  String get pickerFailed => 'Не вдалося відкрити системне вікно вибору. Спробуйте надіслати файли в Kaze з файлового менеджера.';
+  @override
+  String get unreadableSelection => 'Не вдалося прочитати деякі з вибраних файлів. Виберіть їх знову.';
+  @override
+  String get cameraFailed => 'Не вдалося зробити знімок. Спробуйте ще раз або виберіть фото в розділі «Альбоми».';
+  @override
+  String get transfers => 'Передавання';
+  @override
+  String get chooseContent => 'Що надіслати?';
+  @override
+  String get transfer => 'Передавання';
+  @override
+  String get attribution => 'Kaze створено на основі LocalSend. Cedarflake розвиває програму незалежно.';
+  @override
   String get title => 'Надіслати';
   @override
   late final _Translations$sendTab$selection$uk selection = _Translations$sendTab$selection$uk._(_root);
@@ -219,7 +427,7 @@ class _Translations$sendTab$uk extends Translations$sendTab$en {
   @override
   String get scan => 'Пошук пристроїв';
   @override
-  String get manualSending => 'Ручне надсилання';
+  String get manualSending => 'Надіслати вручну';
   @override
   String get sendMode => 'Режим надсилання';
   @override
@@ -227,7 +435,7 @@ class _Translations$sendTab$uk extends Translations$sendTab$en {
   @override
   String get sendModeHelp => 'Довідка';
   @override
-  String get help => 'Будь ласка, переконайтеся, що отримувач перебуває в тій же ж Wi-Fi мережі, що й відправник.';
+  String get help => 'Переконайтеся, що обидва пристрої під’єднані до однієї мережі.';
   @override
   String get placeItems => 'Додайте файли, щоб поділитися.';
 }
@@ -265,11 +473,11 @@ class _Translations$troubleshootPage$uk extends Translations$troubleshootPage$en
   @override
   String get title => 'Усунення несправностей';
   @override
-  String get subTitle => 'Програма не працює належним чином? Тут ви можете знайти деякі поширені рішення проблем.';
+  String get subTitle => 'Порівняйте ці налаштування на обох пристроях.';
   @override
   String get solution => 'Рішення:';
   @override
-  String get fixButton => 'Виправити автоматично';
+  String get fixButton => 'Дозволити вхідні з’єднання';
   @override
   late final _Translations$troubleshootPage$firewall$uk firewall = _Translations$troubleshootPage$firewall$uk._(_root);
   @override
@@ -289,7 +497,7 @@ class _Translations$networkInterfacesPage$uk extends Translations$networkInterfa
   String get title => 'Мережевий інтерфейс';
   @override
   String get info =>
-      'Типово LocalSend використовує всі доступні мережеві інтерфейси. Ви можете виключити небажані мережі тут. Щоб застосувати зміни, потрібно перезапустити сервер.';
+      'Типово Kaze використовує всі доступні мережі. Виберіть, які мережі виключити, і перезапустіть приймання, щоб застосувати зміни.';
   @override
   String get preview => 'Передперегляд';
   @override
@@ -306,13 +514,53 @@ class _Translations$receiveHistoryPage$uk extends Translations$receiveHistoryPag
 
   // Translations
   @override
+  String get partial => 'Завершено частково';
+  @override
+  String get timedOut => 'Час очікування минув';
+  @override
+  String get declined => 'Відхилено';
+  @override
+  String get withdrawn => 'Відкликано';
+  @override
+  String get canceled => 'Скасовано';
+  @override
+  String get failed => 'Помилка';
+  @override
+  String get clipboardFile => 'Файл із буфера обміну';
+  @override
+  String get clipboardExpired => 'Термін зберігання файлу з буфера обміну минув';
+  @override
+  String get earlier => 'Попередні записи';
+  @override
+  String itemCount({required num n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('uk'))(
+    n,
+    zero: '${n} елементів',
+    one: '${n} елемент',
+    few: '${n} елементи',
+    many: '${n} елементів',
+    other: '${n} елемента',
+  );
+  @override
+  String batchCount({required num n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('uk'))(
+    n,
+    zero: '${n} передавань',
+    one: '${n} передавання',
+    few: '${n} передавання',
+    many: '${n} передавань',
+    other: '${n} передавання',
+  );
+  @override
   String get title => 'Історія';
   @override
   String get openFolder => 'Відкрити папку';
   @override
   String get deleteHistory => 'Видалити історію';
   @override
-  String get empty => 'Історія порожня.';
+  String get empty => 'Передавань ще немає';
+  @override
+  String get hint => 'Тут з’являться надіслані й отримані файли та повідомлення.';
+  @override
+  String get disabledHint => 'Щоб записувати нові передавання, увімкніть «Зберігати історію» в налаштуваннях.';
   @override
   late final _Translations$receiveHistoryPage$entryActions$uk entryActions = _Translations$receiveHistoryPage$entryActions$uk._(_root);
 }
@@ -331,18 +579,13 @@ class _Translations$apkPickerPage$uk extends Translations$apkPickerPage$en {
   @override
   String get excludeAppsWithoutLaunchIntent => 'Виключити програми, що не запускаються';
   @override
-  String apps({required Object n}) => '${n} програм';
-}
-
-// Path: selectedFilesPage
-class _Translations$selectedFilesPage$uk extends Translations$selectedFilesPage$en {
-  _Translations$selectedFilesPage$uk._(TranslationsUk root) : this._root = root, super.internal(root);
-
-  final TranslationsUk _root; // ignore: unused_field
-
-  // Translations
+  String get filters => 'Фільтр програм';
   @override
-  String get deleteAll => 'Видалити все';
+  String get noResults => 'Відповідних програм немає';
+  @override
+  String get loadFailed => 'Не вдалося завантажити список програм';
+  @override
+  String apps({required Object n}) => 'Програм: ${n}';
 }
 
 // Path: deviceDetailsPage
@@ -353,11 +596,30 @@ class _Translations$deviceDetailsPage$uk extends Translations$deviceDetailsPage$
 
   // Translations
   @override
+  String get clipboardSync => 'Синхронізація буфера обміну';
+  @override
+  String get clipboardSyncHint =>
+      'Якщо синхронізацію ввімкнено на обох пристроях, надсилання з буфера обміну замінить його вміст на іншому пристрої. Kaze зберігає файли 24 години.';
+  @override
+  String get clipboardNotSaved => 'Не вдалося зберегти налаштування. Синхронізацію вимкнено.';
+  @override
+  String get clipboardRevokePending => 'Зараз синхронізацію вимкнено. Перед перезапуском Kaze спробуйте ще раз зберегти налаштування.';
+  @override
+  String get clipboardUnavailable => 'Потрібне перевірене зашифроване з’єднання.';
+  @override
   String get title => 'Відомості про пристрій';
+  @override
+  String get nickname => 'Псевдонім';
+  @override
+  String nameWithNickname({required Object nickname, required Object name}) => '${nickname} (${name})';
+  @override
+  String get nicknameHint => 'Видно лише на цьому пристрої. Залиште поле порожнім, щоб використовувати назву пристрою.';
   @override
   String get favorite => 'До улюблених';
   @override
-  String get verify => 'Перевірити';
+  String get verify => 'Перевірити справжність пристрою';
+  @override
+  String get verifyHint => 'Перевірте, чи збігаються піктограми або відбитки на обох пристроях.';
   @override
   late final _Translations$deviceDetailsPage$info$uk info = _Translations$deviceDetailsPage$info$uk._(_root);
   @override
@@ -391,10 +653,15 @@ class _Translations$receivePage$uk extends Translations$receivePage$en {
 
   // Translations
   @override
+  String get confirmationFailed => 'Не вдалося підтвердити отримання. Перезапустіть приймання файлів і попросіть відправника спробувати ще раз.';
+  @override
   String subTitle({required num n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('uk'))(
     n,
-    one: 'хоче надіслати вам файл',
-    other: 'хоче надіслати вам ${n} файли (-ів)',
+    zero: 'хоче надіслати вам ${n} файлів',
+    one: 'хоче надіслати вам ${n} файл',
+    few: 'хоче надіслати вам ${n} файли',
+    many: 'хоче надіслати вам ${n} файлів',
+    other: 'хоче надіслати вам ${n} файлу',
   );
   @override
   String get subTitleMessage => 'надіслав вам повідомлення:';
@@ -412,11 +679,15 @@ class _Translations$receiveOptionsPage$uk extends Translations$receiveOptionsPag
 
   // Translations
   @override
-  String get title => 'Параметри отримання';
+  String get skipped => 'Не буде прийнято';
+  @override
+  String selected({required Object selected, required Object total}) => 'Вибрано: ${selected} з ${total}';
+  @override
+  String get title => 'Параметри приймання';
   @override
   String get destination => _root.settingsTab.receive.destination;
   @override
-  String get appDirectory => '(Папка LocalSend)';
+  String get appDirectory => 'Папка програми';
   @override
   String get saveToGallery => _root.settingsTab.receive.saveToGallery;
   @override
@@ -433,11 +704,11 @@ class _Translations$sendPage$uk extends Translations$sendPage$en {
   @override
   String calculatingChecksum({required Object curr, required Object n}) => 'Обчислення контрольної суми (${curr} / ${n})';
   @override
-  String get waiting => 'Очікування відповіді…';
+  String get waiting => 'Очікування отримувача';
   @override
   String get rejected => 'Отримувач відхилив запит.';
   @override
-  String get tooManyAttempts => _root.web.tooManyAttempts;
+  String get tooManyAttempts => 'Забагато спроб введення PIN-коду';
   @override
   String get busy => 'Отримувач зайнятий іншим запитом.';
 }
@@ -449,6 +720,21 @@ class _Translations$progressPage$uk extends Translations$progressPage$en {
   final TranslationsUk _root; // ignore: unused_field
 
   // Translations
+  @override
+  String get received => 'Файли отримано';
+  @override
+  String get sent => 'Файли надіслано';
+  @override
+  String fileCount({required num n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('uk'))(
+    n,
+    zero: '${n} файлів',
+    one: '${n} файл',
+    few: '${n} файли',
+    many: '${n} файлів',
+    other: '${n} файлу',
+  );
+  @override
+  String get retry => 'Повторити';
   @override
   String get titleSending => 'Надсилання файлів';
   @override
@@ -471,16 +757,16 @@ class _Translations$webSharePage$uk extends Translations$webSharePage$en {
   @override
   String get title => 'Поділитися через посилання';
   @override
-  String get loading => 'Запуск сервера…';
+  String get loading => 'Підготовка посилання для завантаження';
   @override
-  String get stopping => 'Зупинка сервера…';
+  String get stopping => 'Вимкнення доступу за посиланням';
   @override
-  String get error => 'Під час запуску сервера сталася помилка.';
+  String get error => 'Не вдалося підготувати посилання для завантаження';
   @override
   String openLink({required num n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('uk'))(
     n,
-    one: 'Відкрийте це посилання в браузері:',
-    other: 'Відкрийте одне з цих посилань в браузері:',
+    one: 'Відкрийте посилання в браузері',
+    other: 'Відкрийте одне з цих посилань у браузері',
   );
   @override
   String get requests => 'Запити';
@@ -493,9 +779,9 @@ class _Translations$webSharePage$uk extends Translations$webSharePage$en {
   @override
   String get requirePin => 'Вимагати PIN-код';
   @override
-  String pinHint({required Object pin}) => 'PIN-код: «${pin}»';
+  String pinHint({required Object pin}) => 'PIN-код: ${pin}';
   @override
-  String get encryptionHint => 'LocalSend використовує самопідписаний сертифікат. Вам потрібно прийняти його в браузері.';
+  String get encryptionHint => 'Kaze використовує самопідписаний сертифікат. Браузер може запитати підтвердження.';
   @override
   String pendingRequests({required Object n}) => 'Запити, що очікують на розгляд: ${n}';
 }
@@ -519,11 +805,10 @@ class _Translations$aboutPage$uk extends Translations$aboutPage$en {
 
   // Translations
   @override
-  String get title => 'Про LocalSend';
+  String get title => 'Про Kaze';
   @override
   List<String> get description => [
-    'LocalSend — це безплатна програма з відкритим вихідним кодом, яка дозволяє вам безпечно обмінюватися файлами та повідомленнями з пристроями поблизу через локальну мережу, без необхідності підключення до Інтернету.',
-    'Ця програма доступна для Android, iOS, macOS, Windows та Linux. Ви можете знайти всі варіанти завантаження на офіційній домашній сторінці.',
+    'Kaze передає файли, папки й текст між пристроями в одній локальній мережі. Обліковий запис та інтернет не потрібні.',
   ];
   @override
   String get author => 'Автор';
@@ -533,6 +818,14 @@ class _Translations$aboutPage$uk extends Translations$aboutPage$en {
   String get packagers => 'Пакувальники';
   @override
   String get translators => 'Перекладачі';
+  @override
+  String get licenses => 'Ліцензії відкритого ПЗ';
+  @override
+  String get diagnostics => 'Діагностика';
+  @override
+  String get project => 'Kaze на GitHub';
+  @override
+  String get credits => 'Автори LocalSend';
 }
 
 // Path: donationPage
@@ -555,6 +848,49 @@ class _Translations$donationPage$uk extends Translations$donationPage$en {
   String get restore => 'Відновити покупку';
 }
 
+// Path: diagnostics
+class _Translations$diagnostics$uk extends Translations$diagnostics$en {
+  _Translations$diagnostics$uk._(TranslationsUk root) : this._root = root, super.internal(root);
+
+  final TranslationsUk _root; // ignore: unused_field
+
+  // Translations
+  @override
+  String get debugMode => 'Режим налагодження';
+  @override
+  String get portableMode => 'Портативний режим';
+  @override
+  String get executable => 'Шлях до виконуваного файлу';
+  @override
+  String get workingDirectory => 'Робоча папка';
+  @override
+  String get settingsPath => 'Файл налаштувань';
+  @override
+  String get arguments => 'Параметри запуску';
+  @override
+  String get discovery => 'Пошук пристроїв';
+  @override
+  String get httpLogs => 'Журнали HTTP';
+  @override
+  String get copyLogs => 'Копіювати всі журнали';
+  @override
+  String get clearLogs => 'Очистити журнали';
+  @override
+  String get clearSettings => 'Очистити налаштування';
+  @override
+  String get clearWarning => 'Налаштування, улюблене, історію та ідентифікатор пристрою буде видалено. Потім перезапустіть Kaze.';
+  @override
+  String get resetIdentity => 'Скинути ідентифікатор пристрою';
+  @override
+  String get resetWarning => 'Kaze створить новий ідентифікатор для цього пристрою. Іншим пристроям знадобиться повторно його перевірити.';
+  @override
+  String get fingerprint => 'Відбиток сертифіката (SHA-256)';
+  @override
+  String get certificate => 'Сертифікат';
+  @override
+  String get publicKey => 'Відкритий ключ';
+}
+
 // Path: changelogPage
 class _Translations$changelogPage$uk extends Translations$changelogPage$en {
   _Translations$changelogPage$uk._(TranslationsUk root) : this._root = root, super.internal(root);
@@ -563,7 +899,89 @@ class _Translations$changelogPage$uk extends Translations$changelogPage$en {
 
   // Translations
   @override
+  String get loadFailed => 'Не вдалося завантажити історію змін.';
+  @override
+  String get translation => 'Переклад';
+  @override
+  String get mobile => 'Мобільні пристрої';
+  @override
+  String get desktop => 'Комп’ютери';
+  @override
+  String get breaking => 'Порушення сумісності';
+  @override
+  String get other => 'Інші зміни';
+  @override
+  String get fixes => 'Виправлення помилок';
+  @override
+  String get performance => 'Продуктивність';
+  @override
+  String get security => 'Безпека';
+  @override
+  String get features => 'Нові можливості';
+  @override
   String get title => 'Історія змін';
+  @override
+  String get preview => 'Попередня версія Kaze';
+  @override
+  Map<String, List<String>> get notes => {
+    'preview': [
+      'У Провіднику виберіть папку для наступної групи вхідних файлів.',
+      'Поділіться файлами з програми Android або виберіть їх у Kaze й надішліть на кілька пристроїв.',
+      'Kaze зберігає початковий час зміни файлу, якщо це підтримують джерело й місце призначення.',
+    ],
+    '0.1.0-alpha.8': [
+      'На телефоні торкніться піктограми пристрою вгорі, щоб переглянути дані мережі, увімкнути чи вимкнути приймання.',
+      'На кожному пристрої відкрийте відомості про інший та ввімкніть «Синхронізація буфера обміну». У розділі «Буфер обміну» надішліть текст або підтримувані файли, а потім вставте їх на іншому пристрої. Саме копіювання нічого не надсилає.',
+      'У Windows в меню приймання можна перевірити або скасувати вибір папки для наступної групи файлів. Типова папка залишиться без змін.',
+      'Відкрийте передавання в історії, щоб побачити отримані файли, навіть якщо передавання скасовано чи надійшла лише частина файлів.',
+      'Якщо передавання не вдалося, Kaze тепер пояснює, що сталося і як діяти далі.',
+      'Завантажте окрему утиліту Kaze CLI для Windows, macOS або Linux, щоб надсилати файли, папки й текст із термінала.',
+    ],
+    '0.1.0-alpha.7': [
+      'На планшеті з однією панеллю вибирайте файли й медіа над списком пристроїв. Пристрої поблизу з’являються під кнопками, щойно виходять у мережу.',
+      'У режимі двох панелей торкніться рядка пристрою, щоб вибрати його. Зірочка керує улюбленими, а кнопка інформації відкриває відомості про пристрій.',
+      'На планшеті з двома панелями торкніться «Надіслати», поки пристрій не вибрано. Виберіть один або кілька пристроїв чи закрийте панель отримувачів, щоб зберегти чернетку.',
+      'Під час повороту планшета вибрані файли й отримувачі зберігаються, навіть коли відкрито список улюблених.',
+    ],
+    '0.1.0-alpha.6': [
+      'На комп’ютері натисніть «Надіслати», щоб вибрати один або кілька пристроїв. Якщо їх уже вибрано, передавання почнеться одразу. Kaze запам’ятає вибір для наступної групи файлів.',
+      'На комп’ютері клацніть рядок пристрою, щоб вибрати його. Зірочка й кнопка інформації дають змогу керувати улюбленими й переглядати відомості, не змінюючи вибір.',
+      'Переходи до відомостей про пристрій, історії та налаштувань тепер однакові й враховують системне обмеження руху.',
+      'Стежте за передаванням кожного файлу. Після закриття результатів ненадіслані файли залишаться вибраними.',
+      'Відкрийте передавання в історії, щоб переглянути файли. Старі записи про отримання без номера групи показано окремо.',
+      'На Android вхідні файли можна зберігати в системну папку «Завантаження». Для фото з галереї за можливості зберігається час зміни.',
+      'За спільним посиланням можна завантажити вибрані файли або всю групу одним ZIP-архівом.',
+      'Виберіть APK для свого пристрою Android, щоб зменшити обсяг завантаження оновлення.',
+    ],
+    '0.1.0-alpha.5': [
+      'На комп’ютері й телефоні Kaze має нову піктограму з бурундуком.',
+      'Спробуйте каштанову палітру у світлій або темній темі. У розділі «Налаштування → Колір» замість системного або власного кольору виберіть Kaze.',
+      'На Android бурундук з’явився на тематичних піктограмах, у швидких налаштуваннях і сповіщеннях про передавання.',
+      'У macOS попередній результат зникає з піктограми в Dock, коли ви закриваєте результати або починаєте нове передавання.',
+    ],
+    '0.1.0-alpha.4': [
+      'На телефоні в альбомній орієнтації файли й пристрої поблизу видно поруч. Кнопка надсилання доступна й під час гортання списку.',
+      'Після повороту планшета чи зміни розміру розділеного екрана вибрані файли й пристрої зберігаються. У широких вікнах видно дві панелі.',
+      'Гортайте фото, якими поділилися з Android, поки мініатюри завантажуються у фоновому режимі.',
+      'Коли закриваєте панель надсилання, інший пристрій або порожній екран Kaze більше не блимає.',
+      'Під час перегляду вхідних файлів довгі назви залишаються в одному рядку.',
+    ],
+    '0.1.0-alpha.3': [
+      'Стежте за перебігом передавання на тому ж екрані. Натисніть рядок пристрою, щоб відкрити папку призначення.',
+      'Переглядайте вхідні файли, повідомлення й посилання на тому ж екрані. Після завершення ви повернетеся до попереднього вибору.',
+      'Коли ви ділитеся з іншої програми Android, її видно за панеллю Kaze.',
+      'У Провіднику Windows програму Kaze можна знайти в меню «Надіслати».',
+    ],
+    '0.1.0-alpha.2': [
+      'Коли ви змінюєте розмір, розгортаєте чи відновлюєте вікно на комп’ютері, пристрої поблизу й вибрані файли залишаються поруч.',
+      'Увімкніть у налаштуваннях «Запам’ятовувати розмір і положення вікна», щоб під час запуску Kaze відновлювався останній розмір звичайного вікна.',
+    ],
+    '0.1.0-alpha.1': [
+      'Надсилайте файли з комп’ютера або виберіть папку для наступної групи вхідних файлів.',
+      'У програмі на телефоні торкніться «Поділитися», перевірте вибране й укажіть один або кілька пристроїв.',
+      'Початковий час зміни файлів зберігається, якщо це підтримують джерело й місце призначення.',
+    ],
+  };
 }
 
 // Path: whatsNewPage
@@ -647,7 +1065,7 @@ class _Translations$sanitization$uk extends Translations$sanitization$en {
 
   // Translations
   @override
-  String get empty => 'Назва файлу не може бути порожнім';
+  String get empty => 'Назва файлу не може бути порожньою';
   @override
   String get invalid => 'Назва файлу містить недопустимі символи';
 }
@@ -662,7 +1080,7 @@ class _Translations$tray$uk extends Translations$tray$en {
   @override
   String get open => _root.general.open;
   @override
-  String get close => 'Вийти з LocalSend';
+  String get close => 'Вийти з Kaze';
   @override
   String get closeWindows => 'Вийти';
 }
@@ -685,7 +1103,7 @@ class _Translations$web$uk extends Translations$web$en {
   @override
   String get rejected => 'Відхилено';
   @override
-  String get files => 'Файлів';
+  String get files => 'Файли';
   @override
   String get fileName => 'Назва файлу';
   @override
@@ -770,7 +1188,7 @@ class _Translations$receiveTab$infoBox$uk extends Translations$receiveTab$infoBo
   @override
   String get port => 'Порт:';
   @override
-  String get alias => 'Ім\'я пристрою:';
+  String get alias => 'Назва пристрою:';
 }
 
 // Path: receiveTab.quickSave
@@ -781,11 +1199,62 @@ class _Translations$receiveTab$quickSave$uk extends Translations$receiveTab$quic
 
   // Translations
   @override
-  String get off => _root.general.off;
+  String get off => 'Завжди запитувати';
   @override
-  String get favorites => 'Улюблені';
+  String get favorites => 'Лише улюблені';
   @override
-  String get on => _root.general.on;
+  String get on => 'Усі пристрої';
+}
+
+// Path: sendTab.mobile
+class _Translations$sendTab$mobile$uk extends Translations$sendTab$mobile$en {
+  _Translations$sendTab$mobile$uk._(TranslationsUk root) : this._root = root, super.internal(root);
+
+  final TranslationsUk _root; // ignore: unused_field
+
+  // Translations
+  @override
+  String get chooseContent => 'Вибрати вміст';
+  @override
+  String get contentHint => 'Файли, папки, фото або текст';
+  @override
+  String get receiverOff => 'Приймання вимкнено';
+  @override
+  String get stoppingReceiver => 'Зупинення приймання';
+  @override
+  String get receiverInUse => 'Це налаштування можна змінити після завершення передавання та спільного доступу.';
+  @override
+  String get receiverChanged => 'Стан приймання змінився. Перевірте його й спробуйте ще раз.';
+  @override
+  String get receiverStopFailed => 'Не вдалося підтвердити зупинення приймання.';
+  @override
+  String selected({required Object n}) => 'Вибрано: ${n}';
+  @override
+  String get clear => 'Очистити';
+  @override
+  String get cleared => 'Вибір скасовано';
+  @override
+  String get undo => 'Скасувати дію';
+  @override
+  String get newDevice => 'Додати пристрій';
+  @override
+  String get to => 'Надіслати на';
+  @override
+  String several({required Object n}) => 'Надіслати на пристрої (${n})';
+  @override
+  String get link => 'Посилання';
+  @override
+  String get browse => 'Переглянути файли';
+  @override
+  String get browseHint => 'Виберіть кілька файлів у системному вікні вибору';
+  @override
+  String get folder => 'Вибрати папку';
+  @override
+  String get folderHint => 'Додати файли з вкладених папок';
+  @override
+  String get emptyFolder => 'У цій папці немає файлів для надсилання.';
+  @override
+  String get receive => 'Прийняти файли?';
 }
 
 // Path: sendTab.selection
@@ -796,9 +1265,19 @@ class _Translations$sendTab$selection$uk extends Translations$sendTab$selection$
 
   // Translations
   @override
-  String get title => 'Вибірка';
+  String get pending => 'Готово до надсилання';
   @override
-  String files({required Object files}) => 'Файлів: ${files}';
+  String get empty => 'Поки нічого не вибрано';
+  @override
+  String pasteHint({required Object shortcut}) => 'Натисніть ${shortcut}, щоб вставити файли, зображення або текст';
+  @override
+  String get remove => 'Вилучити з вибраного';
+  @override
+  String get clear => 'Скасувати вибір';
+  @override
+  String get title => 'Вибір';
+  @override
+  String files({required Object files}) => 'Вибрано файлів: ${files}';
   @override
   String size({required Object size}) => 'Розмір: ${size}';
 }
@@ -811,6 +1290,18 @@ class _Translations$sendTab$picker$uk extends Translations$sendTab$picker$en {
 
   // Translations
   @override
+  String get camera => 'Камера';
+  @override
+  String get albums => 'Альбоми';
+  @override
+  String get images => 'Зображення';
+  @override
+  String get audio => 'Аудіо';
+  @override
+  String get videos => 'Відео';
+  @override
+  String get otherFiles => 'Інші файли';
+  @override
   String get file => 'Файл';
   @override
   String get folder => 'Папка';
@@ -821,7 +1312,7 @@ class _Translations$sendTab$picker$uk extends Translations$sendTab$picker$en {
   @override
   String get app => 'Програма';
   @override
-  String get clipboard => 'Вставити';
+  String get clipboard => 'Буфер обміну';
 }
 
 // Path: sendTab.sendModes
@@ -865,7 +1356,7 @@ class _Translations$settingsTab$general$uk extends Translations$settingsTab$gene
   @override
   String get saveWindowPlacement => 'Зберігати розташування вікна після виходу';
   @override
-  String get saveWindowPlacementWindows => 'Зберігати розташування вікна після виходу';
+  String get saveWindowPlacementWindows => 'Запам’ятовувати розмір і положення вікна';
   @override
   String get alwaysOnTop => 'Поверх усіх вікон';
   @override
@@ -877,7 +1368,10 @@ class _Translations$settingsTab$general$uk extends Translations$settingsTab$gene
   @override
   String get launchMinimized => 'Прихований автозапуск';
   @override
-  String get showInContextMenu => 'Відображати LocalSend в контекстному меню';
+  String get showInContextMenu => 'Показувати Kaze в меню Провідника';
+  @override
+  String get contextMenuHint =>
+      'Клацніть файли правою кнопкою миші й виберіть «Надіслати → Kaze». Щоб отримувати файли в папку, клацніть правою кнопкою вільне місце в ній.';
   @override
   String get softwareRendering => 'Програмний рендеринг';
   @override
@@ -907,7 +1401,7 @@ class _Translations$settingsTab$receive$uk extends Translations$settingsTab$rece
   @override
   String get destination => 'Зберігати в папку';
   @override
-  String get downloads => '(Завантаження)';
+  String get downloads => 'Завантаження';
   @override
   String get saveToGallery => 'Зберігати медіафайли в галерею';
   @override
@@ -941,13 +1435,15 @@ class _Translations$settingsTab$network$uk extends Translations$settingsTab$netw
   @override
   String get title => 'Мережа';
   @override
-  String get needRestart => 'Для застосування змін необхідно перезапустити сервер!';
+  String get needRestart => 'Щоб застосувати зміни, перезапустіть приймання';
   @override
-  String get server => 'Сервер';
+  String get server => 'Приймання файлів';
   @override
   String get alias => 'Назва пристрою';
   @override
   String get deviceType => 'Тип пристрою';
+  @override
+  late final _Translations$settingsTab$network$deviceTypes$uk deviceTypes = _Translations$settingsTab$network$deviceTypes$uk._(_root);
   @override
   String get deviceModel => 'Модель пристрою';
   @override
@@ -957,21 +1453,22 @@ class _Translations$settingsTab$network$uk extends Translations$settingsTab$netw
   @override
   late final _Translations$settingsTab$network$networkOptions$uk networkOptions = _Translations$settingsTab$network$networkOptions$uk._(_root);
   @override
-  String get discoveryTimeout => 'Час пошуку вийшов';
+  String get discoveryTimeout => 'Час очікування пошуку (мс)';
+  @override
+  String get invalidTimeout => 'Введіть цілу кількість мілісекунд, більшу за нуль.';
   @override
   String get useSystemName => 'Використати системну назву';
   @override
-  String get generateRandomAlias => 'Згенерувати випадковий псевдонім';
+  String get generateRandomAlias => 'Згенерувати назву пристрою';
   @override
-  String portWarning({required Object defaultPort}) =>
-      'Інші пристрої можуть вас не знайти, оскільки ви використовуєте інший, власний порт. (default: ${defaultPort})';
+  String portWarning({required Object defaultPort}) => 'Через нестандартний порт інші пристрої можуть вас не знайти. Типовий порт: ${defaultPort}.';
   @override
   String get encryption => 'Шифрування';
   @override
   String get multicastGroup => 'Адреса групової передачі';
   @override
   String multicastGroupWarning({required Object defaultMulticast}) =>
-      'Інші пристрої можуть вас не знайти, оскільки ви використовуєте іншу, власну адресу групової передачі. (default: ${defaultMulticast})';
+      'Через нестандартну адресу групової передачі інші пристрої можуть вас не знайти. Типова адреса: ${defaultMulticast}.';
 }
 
 // Path: settingsTab.other
@@ -1001,12 +1498,18 @@ class _Translations$troubleshootPage$firewall$uk extends Translations$troublesho
 
   // Translations
   @override
-  String get symptom => 'Цей пристрій може надсилати файли на інші пристрої, але інші пристрої не можуть надсилати файли на цей пристрій.';
+  String get failed => 'Не вдалося виконати дію. Перевірте права доступу або вручну перегляньте налаштування брандмауера.';
   @override
-  String solution({required Object port}) =>
-      'Швидше за все, це проблема брандмауера. Ви можете вирішити дану проблему, дозволивши вхідні з\'єднання (UDP та TCP) для порта: ${port}.';
+  String confirm({required Object port}) =>
+      'Ці правила дозволяють вхідні з’єднання TCP та UDP через порт ${port} для всіх мережевих профілів. Windows запитає дозвіл адміністратора.';
   @override
-  String get openFirewall => 'Відкрити брандмауер';
+  String get preview => 'Переглянути команди брандмауера';
+  @override
+  String get symptom => 'Можна надсилати, але не отримувати';
+  @override
+  String solution({required Object port}) => 'Перевірте, чи дозволяє брандмауер програмі Kaze приймати з’єднання TCP та UDP через порт ${port}.';
+  @override
+  String get openFirewall => 'Відкрити налаштування брандмауера';
 }
 
 // Path: troubleshootPage.noDiscovery
@@ -1017,10 +1520,10 @@ class _Translations$troubleshootPage$noDiscovery$uk extends Translations$trouble
 
   // Translations
   @override
-  String get symptom => 'Цей пристрій не може знайти інші пристрої.';
+  String get symptom => 'Не вдається знайти пристрій';
   @override
   String get solution =>
-      'Будь ласка, переконайтеся, що обидва пристрої знаходяться в одній Wi-Fi мережі та мають однакову конфігурацію (порт, адресу групової передачі, шифрування). Ви можете спробувати ввести IP-адресу цільового пристрою вручну. Якщо це спрацює, подумайте про те, щоб додати цей пристрій до улюблених, щоб його можна було автоматично знаходити в майбутньому.';
+      'Під’єднайте обидва пристрої до однієї локальної мережі. Порівняйте порт, адресу групової передачі й налаштування шифрування. У списку пристроїв також можна під’єднатися за IP-адресою.';
 }
 
 // Path: troubleshootPage.noConnection
@@ -1031,10 +1534,10 @@ class _Translations$troubleshootPage$noConnection$uk extends Translations$troubl
 
   // Translations
   @override
-  String get symptom => 'Обидва пристрої не можуть знайти один одного та не можуть обмінюватися файлами.';
+  String get symptom => 'Жоден пристрій не може під’єднатися';
   @override
   String get solution =>
-      'Проблема існує з обох сторін? Отже, вам потрібно переконатися, що обидва пристрої знаходяться в одній Wi-Fi мережі та мають однакову конфігурацію (порт, адресу групової передачі, шифрування). Мережа Wi-Fi може не дозволяти обмін (передачу) між учасниками. У такому разі, вам потрібно увімкнути дану опцію на своєму маршрутизаторі.';
+      'Переконайтеся, що приймання ввімкнено на обох пристроях. Деякі гостьові мережі ізолюють пристрої. Спробуйте мережу, яка дозволяє обмін даними між ними.';
 }
 
 // Path: receiveHistoryPage.entryActions
@@ -1062,7 +1565,7 @@ class _Translations$deviceDetailsPage$info$uk extends Translations$deviceDetails
 
   // Translations
   @override
-  String get name => 'Ім\'я пристрою';
+  String get name => 'Назва';
   @override
   String get version => 'Версія';
   @override
@@ -1077,13 +1580,25 @@ class _Translations$deviceDetailsPage$channels$uk extends Translations$deviceDet
 
   // Translations
   @override
-  String get title => 'Канали';
+  String get title => 'Відомості про з’єднання';
+  @override
+  String get copy => 'Скопіювати адресу й порт';
+  @override
+  String get encrypted => 'Зашифроване з’єднання';
+  @override
+  String get unencrypted => 'З’єднання без шифрування';
+  @override
+  String get mixed => 'Для деяких адрес з’єднання не шифрується';
+  @override
+  String get unavailable => 'Немає доступної локальної адреси';
   @override
   String get you => 'Ви';
   @override
-  String get outgoing => 'Вихідне';
+  String get outgoing => 'Із цього пристрою';
   @override
-  String get incoming => 'Вхідне';
+  String get incoming => 'З іншого пристрою';
+  @override
+  String get unreachable => 'Не вдалося під’єднатися за жодною адресою';
   @override
   String get works => 'Працює';
   @override
@@ -1102,9 +1617,13 @@ class _Translations$deviceDetailsPage$logs$uk extends Translations$deviceDetails
 
   // Translations
   @override
-  String get title => 'Журнали';
+  String get title => 'Історія з’єднань';
   @override
-  String get empty => 'Немає доступних журналів.';
+  String get empty => 'З’єднань ще не записано.';
+  @override
+  String get refresh => 'Оновити історію';
+  @override
+  String get copy => 'Скопіювати історію з’єднань';
   @override
   String outbound({required Object protocol, required Object host}) => 'Підключено через ${protocol} (${host})';
   @override
@@ -1130,7 +1649,7 @@ class _Translations$progressPage$total$uk extends Translations$progressPage$tota
   @override
   String size({required Object curr, required Object n}) => 'Розмір: ${curr} / ${n}';
   @override
-  String speed({required Object speed}) => 'Швидкість: ${speed}/s';
+  String speed({required Object speed}) => 'Швидкість: ${speed}/с';
 }
 
 // Path: progressPage.remainingTime
@@ -1143,12 +1662,12 @@ class _Translations$progressPage$remainingTime$uk extends Translations$progressP
   @override
   String minutesUnit({required num m}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('uk'))(
     m,
-    other: '${m}хв',
+    other: '${m} хв',
   );
   @override
   String hoursUnit({required num h}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('uk'))(
     h,
-    other: '${h}год',
+    other: '${h} год',
   );
   @override
   String minutes({required Object m, required Object ss}) => '${m}:${ss}';
@@ -1219,9 +1738,9 @@ class _Translations$dialogs$cancelSession$uk extends Translations$dialogs$cancel
 
   // Translations
   @override
-  String get title => 'Скасувати надсилання файлів';
+  String get title => 'Зупинити передавання?';
   @override
-  String get content => 'Ви справді хочете скасувати надсилання файлів?';
+  String get content => 'Файли, які не встигли передатися повністю, доведеться надіслати знову.';
 }
 
 // Path: dialogs.cannotOpenFile
@@ -1234,7 +1753,7 @@ class _Translations$dialogs$cannotOpenFile$uk extends Translations$dialogs$canno
   @override
   String get title => 'Не вдалося відкрити файл';
   @override
-  String content({required Object file}) => 'Не вдалося відкрити «${file}». Можливо, цей файл було переміщено, перейменовано або видалено?';
+  String content({required Object file}) => 'Перевірте, чи файл «${file}» не переміщено, не перейменовано або не видалено.';
 }
 
 // Path: dialogs.encryptionDisabledNotice
@@ -1247,8 +1766,7 @@ class _Translations$dialogs$encryptionDisabledNotice$uk extends Translations$dia
   @override
   String get title => 'Шифрування вимкнено';
   @override
-  String get content =>
-      'Зв\'язок тепер відбувається через незашифрований HTTP протокол. Щоб використовувати протокол HTTPS, знову увімкніть шифрування.';
+  String get content => 'Коли шифрування вимкнено, дані передаються через HTTP без шифрування.';
 }
 
 // Path: dialogs.errorDialog
@@ -1298,11 +1816,13 @@ class _Translations$dialogs$favoriteEditDialog$uk extends Translations$dialogs$f
 
   // Translations
   @override
+  String get alreadySaved => 'Пристрій уже в улюблених. Збережіть зміни, щоб оновити його дані.';
+  @override
   String get titleAdd => 'Додати до улюблених';
   @override
-  String get titleEdit => 'Налаштування';
+  String get titleEdit => 'Змінити улюблений пристрій';
   @override
-  String get name => 'Ім\'я пристрою';
+  String get name => 'Назва пристрою';
   @override
   String get auto => '(автоматично)';
   @override
@@ -1342,7 +1862,7 @@ class _Translations$dialogs$fileNameInput$uk extends Translations$dialogs$fileNa
 
   // Translations
   @override
-  String get title => 'Введіть ім\'я файлу';
+  String get title => 'Перейменувати файл';
   @override
   String original({required Object original}) => 'Оригінальне ім\'я файлу: ${original}';
 }
@@ -1368,12 +1888,13 @@ class _Translations$dialogs$localNetworkUnauthorized$uk extends Translations$dia
 
   // Translations
   @override
-  String get title => _root.dialogs.noPermission.title;
+  String get openFailed => 'Не вдалося відкрити налаштування. Перевірте дозволи Kaze вручну.';
   @override
-  String get description =>
-      'LocalSend не може знайти інші пристрої без дозволу на сканування локальної мережі. Будь ласка, надайте цей дозвіл у налаштуваннях.';
+  String get title => 'Дозволити доступ до локальної мережі';
   @override
-  String get gotoSettings => 'Налаштування';
+  String get description => 'Щоб знаходити пристрої поблизу й передавати файли, надайте Kaze доступ до локальної мережі в системних налаштуваннях.';
+  @override
+  String get gotoSettings => 'Відкрити налаштування';
 }
 
 // Path: dialogs.messageInput
@@ -1412,7 +1933,7 @@ class _Translations$dialogs$noPermission$uk extends Translations$dialogs$noPermi
   @override
   String get title => 'Немає дозволу';
   @override
-  String get content => 'Ви не надали необхідні дозволи. Будь ласка, надайте їх у налаштуваннях.';
+  String get content => 'Доступ заборонено. Перевірте дозволи Kaze в налаштуваннях.';
 }
 
 // Path: dialogs.notAvailableOnPlatform
@@ -1447,15 +1968,15 @@ class _Translations$dialogs$quickActions$uk extends Translations$dialogs$quickAc
 
   // Translations
   @override
-  String get title => 'Швидкі дії';
+  String get title => 'Групове перейменування';
   @override
-  String get counter => 'Лічильник';
+  String get counter => 'Нумерація';
   @override
-  String get prefix => 'Префікс';
+  String get prefix => 'Префікс назви';
   @override
-  String get padZero => 'Додати нулі на початку';
+  String get padZero => 'Додати нулі на початку номера';
   @override
-  String get sortBeforeCount => 'Відсортувати за алфавітом (А-Я)';
+  String get sortBeforeCount => 'Спочатку впорядкувати за назвою';
   @override
   String get random => 'Випадково';
 }
@@ -1470,8 +1991,7 @@ class _Translations$dialogs$quickSaveNotice$uk extends Translations$dialogs$quic
   @override
   String get title => _root.general.quickSave;
   @override
-  String get content =>
-      'Запити на отримання файлів відтепер приймаються автоматично. Будьте обережні, всі користувачі цієї локальної мережі можуть надсилати вам файли.';
+  String get content => 'Будь-хто в цій мережі зможе надсилати вам файли без підтвердження.';
 }
 
 // Path: dialogs.quickSaveFromFavoritesNotice
@@ -1485,7 +2005,7 @@ class _Translations$dialogs$quickSaveFromFavoritesNotice$uk extends Translations
   String get title => _root.general.quickSaveFromFavorites;
   @override
   List<String> get content => [
-    'Запити на отримання файлів відтепер приймаються автоматично від пристроїв із вашого списку улюблених.',
+    'Kaze автоматично прийматиме файли з улюблених пристроїв.',
   ];
 }
 
@@ -1496,6 +2016,16 @@ class _Translations$dialogs$pin$uk extends Translations$dialogs$pin$en {
   final TranslationsUk _root; // ignore: unused_field
 
   // Translations
+  @override
+  String get webHint => 'Цей PIN-код знадобиться всім, хто відкриє посилання для завантаження.';
+  @override
+  String get receiveHint => 'Щоб надіслати файли на цей пристрій, відправникам знадобиться цей PIN-код.';
+  @override
+  String get field => 'PIN-код';
+  @override
+  String get retry => 'Неправильний PIN-код. Спробуйте ще раз.';
+  @override
+  String get setTitle => 'Установити PIN-код';
   @override
   String get title => 'Введіть PIN-код';
 }
@@ -1510,11 +2040,11 @@ class _Translations$dialogs$sendModeHelp$uk extends Translations$dialogs$sendMod
   @override
   String get title => 'Режими надсилання';
   @override
-  String get single => 'Надсилає файли одному отримувачу. Вибірку буде очищено після завершення передачі файлів.';
+  String get single => 'Надіслати на один пристрій і скасувати вибір після передавання.';
   @override
-  String get multiple => 'Надсилає файли декільком отримувачам. Вибірку не буде очищено після завершення передачі файлів.';
+  String get multiple => 'Зберегти вибір, щоб надіслати на інші пристрої.';
   @override
-  String get link => 'Отримувачі, у яких не встановлено LocalSend, можуть завантажити вибрані файли, відкривши посилання у своєму браузері.';
+  String get link => 'Поділіться посиланням, щоб інші користувачі цієї мережі могли завантажити вибрані файли в браузері.';
 }
 
 // Path: dialogs.zoom
@@ -1525,7 +2055,7 @@ class _Translations$dialogs$zoom$uk extends Translations$dialogs$zoom$en {
 
   // Translations
   @override
-  String get title => 'URL-адреса';
+  String get title => 'Збільшити посилання';
 }
 
 // Path: settingsTab.general.brightnessOptions
@@ -1567,6 +2097,29 @@ class _Translations$settingsTab$general$languageOptions$uk extends Translations$
   // Translations
   @override
   String get system => 'Системна';
+  @override
+  String get search => 'Пошук мови';
+  @override
+  String get noResults => 'Мов не знайдено';
+}
+
+// Path: settingsTab.network.deviceTypes
+class _Translations$settingsTab$network$deviceTypes$uk extends Translations$settingsTab$network$deviceTypes$en {
+  _Translations$settingsTab$network$deviceTypes$uk._(TranslationsUk root) : this._root = root, super.internal(root);
+
+  final TranslationsUk _root; // ignore: unused_field
+
+  // Translations
+  @override
+  String get mobile => 'Мобільний пристрій';
+  @override
+  String get desktop => 'Комп’ютер';
+  @override
+  String get web => 'Браузер';
+  @override
+  String get headless => 'Командний рядок';
+  @override
+  String get server => 'Сервер';
 }
 
 // Path: settingsTab.network.networkOptions
@@ -1577,9 +2130,9 @@ class _Translations$settingsTab$network$networkOptions$uk extends Translations$s
 
   // Translations
   @override
-  String get all => 'Все';
+  String get all => 'Усі';
   @override
-  String get filtered => 'Фільтроване';
+  String get filtered => 'З фільтром';
 }
 
 // Path: progressPage.total.title
@@ -1590,7 +2143,7 @@ class _Translations$progressPage$total$title$uk extends Translations$progressPag
 
   // Translations
   @override
-  String sending({required Object time}) => 'Загальний час передачі (${time})';
+  String sending({required Object time}) => 'Загальний перебіг передавання (${time})';
   @override
   String get finishedError => 'Завершено з помилкою';
   @override

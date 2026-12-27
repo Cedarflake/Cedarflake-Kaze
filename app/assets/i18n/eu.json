@@ -1,5 +1,69 @@
 {
-  "appName": "LocalSend",
+  "appName": "Kaze",
+  "safety": {
+    "unverified": "Egiaztatu gabeko gailua",
+    "review": "Egiaztatu jatorria onartu aurretik",
+    "manual": "Ireki fitxategi-kudeatzailetik",
+    "manualHint": "Kazek fitxategia gorde du, baina ez du irekiko. Egiaztatu izena eta jatorria ireki aurretik."
+  },
+  "failures": {
+    "historyChange": "Ezin izan da historia eguneratu. Saiatu berriro.",
+    "deviceName": "Ezin izan da gailuaren izena lortu. Idatzi izen bat edo sortu beste bat.",
+    "setting": "Ezin izan da ezarpena gorde. Saiatu berriro.",
+    "pinLimit": "Berriro bidali aurretik, eskatu hartzaileari PINa egiaztatzeko eta fitxategiak jasotzeko zerbitzua berrabiarazteko.",
+    "clipboardRead": "Ezin izan da arbela irakurri. Kopiatu elementua berriro eta saiatu beste behin.",
+    "clipboardWrite": "Ezin izan da arbela eguneratu",
+    "clipboardWriteHint": "Kazek edukia jaso du. Transferentziaren pantailatik kopia dezakezu.",
+    "clipboardRevoked": "Arbelaren sinkronizazioa desgaituta dago gailu honetarako. Hasi beste transferentzia bat edukia ohi bezala bidaltzeko.",
+    "clipboardMissing": "Kopiatutako fitxategietako bat ez dago jada erabilgarri. Kopiatu berriro.",
+    "unreachable": "Ezin izan da gailu hartzailearekin konektatu",
+    "unreachableHint": "Konektatu bi gailuak sare berera. Ireki Kaze beste gailuan eta gaitu fitxategiak jasotzeko aukera.",
+    "address": "Ezin izan da gailu honekin konektatu",
+    "addressHint": "Egiaztatu helbidea eta ataka, eta ziurtatu beste gailua fitxategiak jasotzeko prest dagoela.",
+    "localAddress": "Helbide hau gailu honena da",
+    "localAddressHint": "Idatzi konektatu nahi duzun gailuaren helbidea.",
+    "identity": "Ezin izan da gailua egiaztatu",
+    "identityHint": "Egiaztatu gailuaren datuak beste pertsonarekin eta hautatu gailua berriro.",
+    "timeout": "Konexioaren denbora-muga gainditu da",
+    "timeoutHint": "Egiaztatu konexioa bi gailuetan eta saiatu berriro.",
+    "interrupted": "Transferentzia eten da",
+    "interruptedHint": "Begiratu zein fitxategi iritsi diren. Konexioa berrezarritakoan, bidaltzaileak berriro bidal ditzake falta direnak.",
+    "busy": "Aurreko transferentzia amaitzen ari da oraindik",
+    "busyHint": "Saiatu berriro hemendik pixka batera.",
+    "expired": "Eskaera iraungi da",
+    "expiredHint": "Eskatu bidaltzaileari fitxategiak berriro bidaltzeko.",
+    "checksum": "Ezin izan da fitxategia egiaztatu",
+    "checksumHint": "Jasotako datuak ez datoz bat jatorrizko fitxategiarekin. Errepikatu transferentzia.",
+    "storage": "Ez dago nahikoa leku",
+    "storageHint": "Egin lekua edo aukeratu beste karpeta bat. Ondoren, eskatu bidaltzaileari falta diren fitxategiak berriro bidaltzeko.",
+    "save": "Ezin izan da fitxategia gorde",
+    "saveHint": "Egiaztatu helburuko karpeta eta idazteko baimenak. Ondoren, eskatu bidaltzaileari berriro saiatzeko.",
+    "unreadable": "Ezin da fitxategia irakurri",
+    "unreadableHint": "Ziurtatu fitxategia oraindik erabilgarri dagoela eta hautatu berriro.",
+    "send": "Ezin izan da bidalketa amaitu",
+    "sendHint": "Egiaztatu hautatutako fitxategiak eta gailu hartzailea, eta saiatu berriro.",
+    "receive": "Ezin izan dira fitxategi guztiak jaso",
+    "receiveHint": "Egiaztatu helburuko karpeta eta sarea. Ondoren, eskatu bidaltzaileari berriro saiatzeko.",
+    "notSent": "Bidali gabe",
+    "notReceived": "Jaso gabe",
+    "unconfirmed": "Ezin izan da baieztatu fitxategiak iritsi diren",
+    "unconfirmedHint": "Berriro bidali aurretik, begiratu fitxategiak gailu hartzailera iritsi diren.",
+    "startup": "Ezin izan da Kaze abiarazi",
+    "startupHint": "Itxi Kaze eta ireki berriro.",
+    "receiver": "Ezin izan da harrera-zerbitzua abiarazi. Egiaztatu sarearen eta atakaren ezarpenak eta saiatu berriro.",
+    "folder": "Ezin izan da karpeta ireki. Ziurtatu oraindik badagoela.",
+    "gallery": "Ezin izan dira argazkiak ireki. Ireki galeria gordetako elementuak ikusteko.",
+    "destination": "Ezin da karpeta honetan gorde. Aukeratu beste bat.",
+    "copy": "Ezin izan da arbelean kopiatu. Saiatu berriro.",
+    "openLink": "Ezin izan da esteka ireki. Egiaztatu helbidea edo kopiatu nabigatzailean.",
+    "logs": "Ezin izan da konexioen historia kargatu",
+    "refreshLogs": "Ezin izan da historia eguneratu. Aurreko erregistroak erakusten dira.",
+    "shareLink": "Egiaztatu sarea eta ziurtatu harrera gaituta dagoela. Ondoren, saiatu berriro.",
+    "share": "Ezin izan dira elementu hauek partekatu. Hautatu berriro fitxategiak edo gailua.",
+    "favorite": "Ezin izan dira gogokoak eguneratu. Saiatu berriro.",
+    "nickname": "Ezin izan da goitizena gorde. Saiatu berriro.",
+    "summary": "Transferentzia osatu gabe"
+  },
   "general": {
     "accept": "Onartu",
     "accepted": "Onartuta",
@@ -10,8 +74,8 @@
     "confirm": "Baieztatu",
     "continueStr": "Jarraitu",
     "copy": "Kopiatu",
-    "copiedToClipboard": "Arbelean kopiatua",
-    "decline": "Ez onartu",
+    "copiedToClipboard": "Arbelean kopiatu da",
+    "decline": "Baztertu",
     "done": "Egina",
     "delete": "Ezabatu",
     "edit": "Editatu",
@@ -20,20 +84,20 @@
     "files": "Fitxategiak",
     "finished": "Amaituta",
     "hide": "Ezkutatu",
-    "off": "Itzalita",
-    "offline": "Deskonektatua",
-    "on": "Piztuta",
-    "online": "Online",
+    "off": "Desgaituta",
+    "offline": "Deskonektatuta",
+    "on": "Gaituta",
+    "online": "Konektatuta",
     "open": "Ireki",
     "queue": "Ilara",
-    "quickSave": "Gordetze Azkarra",
-    "quickSaveFromFavorites": "“Gogokoetan” gorde",
-    "renamed": "Berizendatua",
-    "reset": "Berrezarri",
-    "restart": "Berrasieratu",
-    "settings": "Aukerak",
-    "skipped": "Utzita",
-    "start": "Hasieratu",
+    "quickSave": "Gorde automatikoki",
+    "quickSaveFromFavorites": "Gorde gogokoen fitxategiak automatikoki",
+    "renamed": "Izena aldatuta",
+    "reset": "Desegin aldaketak",
+    "restart": "Berrabiarazi",
+    "settings": "Ezarpenak",
+    "skipped": "Saltatuta",
+    "start": "Abiarazi",
     "stop": "Gelditu",
     "save": "Gorde",
     "unchanged": "Aldaketarik gabe",
@@ -41,54 +105,119 @@
     "noItemInClipboard": "Arbela hutsik dago."
   },
   "receiveTab": {
-    "title": "Eskuratu",
+    "title": "Jaso",
     "infoBox": {
       "ip": "IP:",
-      "port": "Portua:",
-      "alias": "Aliasa:"
+      "port": "Ataka:",
+      "alias": "Gailuaren izena:"
     },
     "quickSave": {
-      "off": "@:general.off",
-      "favorites": "Gogokoak",
-      "on": "@:general.on"
+      "off": "Galdetu beti",
+      "favorites": "Gogokoak soilik",
+      "on": "Gailu guztiak"
     },
     "link": "Jaso esteka bidez"
   },
   "sendTab": {
+    "storageFull": "Ez dago leku nahikorik elementu hauek gehitzeko. Egin lekua gailuan eta saiatu berriro.",
+    "readFailed": "Ezin izan dira hautatutako elementuak irakurri. Ziurtatu oraindik erabilgarri daudela eta hautatu berriro.",
+    "mediaFailed": "Ezin izan da argazki-bilduma ireki. Saiatu berriro edo aukeratu fitxategi bat.",
+    "mobile": {
+      "chooseContent": "Aukeratu edukia",
+      "contentHint": "Fitxategiak, karpetak, argazkiak edo testua",
+      "receiverOff": "Harrera desgaituta",
+      "stoppingReceiver": "Harrera desgaitzen",
+      "receiverInUse": "Transferentziak eta partekatzea amaitutakoan aldatu ahal izango duzu aukera hau.",
+      "receiverChanged": "Harreraren egoera aldatu da. Egiaztatu eta saiatu berriro.",
+      "receiverStopFailed": "Ezin izan da baieztatu harrera gelditu den.",
+      "selected": "Hautatuta: {n}",
+      "clear": "Garbitu",
+      "cleared": "Hautapena garbitu da",
+      "undo": "Desegin",
+      "newDevice": "Gehitu gailua",
+      "to": "Bidali hona",
+      "several": "Bidali {n} gailutara",
+      "link": "Esteka",
+      "browse": "Arakatu fitxategiak",
+      "browseHint": "Hautatu hainbat fitxategi sistemaren fitxategi-hautatzailean",
+      "folder": "Aukeratu karpeta",
+      "folderHint": "Azpikarpetetako fitxategiak ere hartzen ditu",
+      "emptyFolder": "Karpeta honetan ez dago bidaltzeko fitxategirik.",
+      "receive": "Fitxategiak jaso nahi dituzu?"
+    },
+    "ready": "Jasotzeko prest",
+    "startingReceiver": "Harrera abiarazten",
+    "replaceContent": "Ordeztu hautapena",
+    "dropToReplace": "Askatu uneko hautapena ordezteko",
+    "noDevices": "Ez dago gailurik inguruan",
+    "chooseDevice": "Aukeratu gailua",
+    "connectByIp": "Konektatu IP bidez",
+    "preparingShare": "Partekatutako elementuak prestatzen",
+    "connecting": "Gailuarekin konektatzen",
+    "scanning": "Inguruko gailuak bilatzen…",
+    "discoveryHint": "Konektatu bi gailuak sare berera eta ireki Kaze bietan.",
+    "sendTo": "Bidali {device} gailura",
+    "ipSuffix": "Azken bytea",
+    "dropHere": "Askatu fitxategiak edo karpetak hemen",
+    "selectFiles": "Hautatu fitxategiak",
+    "receiveHere": "Jaso hurrengo sorta hemen",
+    "currentBatch": "Jasotako azkenak",
+    "nextBatch": "Hurrengo sorta hemen gordeko da",
+    "restoreFolder": "Erabili karpeta lehenetsia",
+    "invalidFolder": "Aukeratu lehendik dagoen karpeta bakarra hurrengo transferentziarako.",
+    "shareFailed": "Ezin izan dira partekatutako fitxategi batzuk ireki. Hautatu berriro Kazen.",
+    "pickerFailed": "Ezin izan da sistemaren fitxategi-hautatzailea ireki. Saiatu fitxategiak Kazerekin partekatzen fitxategi-kudeatzailetik.",
+    "unreadableSelection": "Ezin izan dira hautatutako fitxategi batzuk irakurri. Hautatu berriro.",
+    "cameraFailed": "Ezin izan da argazkia atera. Saiatu berriro edo aukeratu argazki bat «Albumak» atalean.",
+    "transfers": "Transferentziak",
+    "chooseContent": "Aukeratu zer bidali",
+    "transfer": "Transferentzia",
+    "attribution": "Kaze LocalSend aplikazioan oinarritzen da. Cedarflake arduratzen da haren mantentze-lanez, modu independentean.",
     "title": "Bidali",
     "selection": {
-      "title": "Aukeraketa",
-      "files": "Fitxategiak: {files}",
+      "pending": "Bidaltzeko prest",
+      "empty": "Oraindik ez duzu ezer hautatu",
+      "pasteHint": "Sakatu {shortcut} fitxategiak, irudiak edo testua itsasteko",
+      "remove": "Kendu hautapenetik",
+      "clear": "Garbitu hautapena",
+      "title": "Hautapena",
+      "files": "Hautatutako fitxategiak: {files}",
       "size": "Tamaina: {size}"
     },
     "picker": {
+      "camera": "Kamera",
+      "albums": "Albumak",
+      "images": "Irudiak",
+      "audio": "Audioa",
+      "videos": "Bideoak",
+      "otherFiles": "Beste fitxategi batzuk",
       "file": "Fitxategia",
-      "folder": "Direktorioa",
-      "media": "Media",
+      "folder": "Karpeta",
+      "media": "Multimedia",
       "text": "Testua",
-      "app": "App",
-      "clipboard": "Itsatsi"
+      "app": "Aplikazioa",
+      "clipboard": "Arbela"
     },
-    "shareIntentInfo": "Zure gailuko \"Elkarbanatu\" aukera ere erabil dezakezu fitxategi gehiago errezago aukeratzeko.",
-    "nearbyDevices": "Inguruko Gailuak",
+    "shareIntentInfo": "Mugikorreko «Partekatu» aukera ere erabil dezakezu fitxategiak errazago hautatzeko.",
+    "nearbyDevices": "Inguruko gailuak",
     "thisDevice": "Gailu hau",
     "scan": "Bilatu gailuak",
-    "manualSending": "Eskuzko bidalketa",
-    "sendMode": "Bidalketa modua",
+    "manualSending": "Bidali eskuz",
+    "sendMode": "Bidalketa-modua",
     "sendModes": {
       "single": "Hartzaile bakarra",
-      "multiple": "Hartzaile anitz",
-      "link": "URL bidez partekatu"
+      "multiple": "Hainbat hartzaile",
+      "link": "Partekatu esteka bidez"
     },
     "sendModeHelp": "Azalpena",
-    "help": "Ziurtatu zaitez aukeratutako hartzailea zure Wi-Fi sare berean dagoela.",
-    "placeItems": "Aukeratu elkarbanatzeko elementuak."
+    "help": "Ziurtatu bi gailuak sare berean daudela.",
+    "placeItems": "Gehitu partekatu nahi dituzun elementuak."
   },
   "settingsTab": {
     "title": "Ezarpenak",
     "general": {
       "title": "Orokorra",
-      "brightness": "Argitasuna",
+      "brightness": "Gaia",
       "brightnessOptions": {
         "system": "Sistema",
         "dark": "Iluna",
@@ -102,140 +231,190 @@
       },
       "language": "Hizkuntza",
       "languageOptions": {
-        "system": "Sistema"
+        "system": "Sistema",
+        "search": "Bilatu hizkuntzak",
+        "noResults": "Ez da aurkitu bat datorren hizkuntzarik"
       },
-      "saveWindowPlacement": "Ateratzean gorde lehioaren kokapena",
-      "saveWindowPlacementWindows": "Irteeran leihoaren kokapena gorde",
+      "saveWindowPlacement": "Gorde leihoaren kokapena irtetean",
+      "saveWindowPlacementWindows": "Gogoratu leihoaren tamaina eta kokapena",
       "alwaysOnTop": "Beti gainean",
-      "alwaysOnTopUnavailable": "Ez da onartzen Wayland-en",
-      "minimizeToTray": "Itxi: txikitu lehioa",
-      "launchAtStartup": "Hasieratze automatikoa",
-      "launchMinimized": "Hasieratze automatikoa: hasi txikituta",
-      "showInContextMenu": "Erakutsi LocalSend testuinguru menuan",
+      "alwaysOnTopUnavailable": "Ez dago erabilgarri Wayland-en",
+      "minimizeToTray": "Minimizatu sistemaren erretilura edo menu-barrara ixtean",
+      "launchAtStartup": "Abiarazi automatikoki saioa hastean",
+      "launchMinimized": "Abiarazi leihoa ezkutatuta",
+      "showInContextMenu": "Erakutsi Kaze Fitxategi-esploratzailearen menuetan",
+      "contextMenuHint": "Egin klik eskuineko botoiaz fitxategietan eta hautatu Bidali hona → Kaze. Fitxategiak karpeta batean jasotzeko, egin klik eskuineko botoiaz karpetako eremu huts batean.",
       "softwareRendering": "Software bidezko errendatzea",
       "softwareRenderingDescription": "Erabili leihoa hutsik geratzen bada, akatsak baditu edo abiaraztean ixten bada. Berrabiarazi ondoren aplikatuko da.",
       "animations": "Animazioak"
     },
     "receive": {
-      "title": "Eskuratu",
+      "title": "Harrera",
       "quickSave": "@:general.quickSave",
       "quickSaveFromFavorites": "@:general.quickSaveFromFavorites",
       "requirePin": "@:webSharePage.requirePin",
-      "autoFinish": "Automatikoki amaitu",
-      "destination": "Hartzailea",
-      "downloads": "(Deskargak)",
-      "saveToGallery": "Gorde galerian",
+      "autoFinish": "Amaitu automatikoki",
+      "destination": "Gordetzeko karpeta",
+      "downloads": "Deskargak",
+      "saveToGallery": "Gorde multimedia-fitxategiak galerian",
       "saveToHistory": "Gorde historialean",
       "verifyChecksums": "Egiaztatu kontrol-baturak fitxategiak jasotzean"
     },
     "send": {
       "title": "Bidali",
-      "shareViaLinkAutoAccept": "Eskaerak automatikoki onartu “URL bidez partekatu” moduan",
+      "shareViaLinkAutoAccept": "Onartu eskaerak automatikoki esteka bidez partekatzean",
       "createChecksums": "Sortu kontrol-baturak fitxategiak bidaltzean"
     },
     "network": {
-      "title": "Gorria",
-      "needRestart": "Berrabiarazi zerbitzaria aldaketak aplikatzeko!",
-      "server": "Zerbitzaria",
-      "alias": "Aliasa",
+      "title": "Sarea",
+      "needRestart": "Berrabiarazi harrera-zerbitzua aldaketak aplikatzeko",
+      "server": "Fitxategien harrera",
+      "alias": "Gailuaren izena",
       "deviceType": "Gailu mota",
-      "deviceModel": "Gailu modeloa",
-      "port": "Portua",
+      "deviceTypes": {
+        "mobile": "Mugikorra",
+        "desktop": "Ordenagailua",
+        "web": "Nabigatzailea",
+        "headless": "Komando-lerroa",
+        "server": "Zerbitzaria"
+      },
+      "deviceModel": "Gailuaren modeloa",
+      "port": "Ataka",
       "network": "Sarea",
       "networkOptions": {
         "all": "Guztiak",
         "filtered": "Iragazita"
       },
-      "discoveryTimeout": "Aurkikuntza denbora muga",
+      "discoveryTimeout": "Bilaketaren denbora-muga (ms)",
+      "invalidTimeout": "Sartu milisegundo kopurua zenbaki oso positibo batekin.",
       "useSystemName": "Erabili sistemaren izena",
-      "generateRandomAlias": "Ausazko \"alias\" sortu",
-      "portWarning": "Portu berezi bat erabiltzen ari zarenez, agian ez zara beste gailuentzat ikusgarri izango (Lehenetsitako portua: {defaultPort})",
+      "generateRandomAlias": "Sortu gailu-izena",
+      "portWarning": "Ataka pertsonalizatua erabiltzen baduzu, baliteke beste gailuek zu ez aurkitzea. Ataka lehenetsia: {defaultPort}.",
       "encryption": "Zifratzea",
-      "multicastGroup": "Multicast",
-      "multicastGroupWarning": "Multicast helbide berezi bat erabiltzen ari zarenez, agian ez zara beste gailuentzat ikusgarri izango. (Lehenetsitako multicast helbidea: {defaultMulticast})"
+      "multicastGroup": "Multidifusioko helbidea",
+      "multicastGroupWarning": "Multidifusioko helbide pertsonalizatua erabiltzen baduzu, baliteke beste gailuek zu ez aurkitzea. Helbide lehenetsia: {defaultMulticast}."
     },
     "other": {
-      "title": "Besteak",
-      "support": "LocalSend Lagundu",
-      "donate": "Dohaintza egin",
-      "privacyPolicy": "Pribatutasun politika",
-      "termsOfUse": "Erabilera baldintzak"
+      "title": "Bestelakoak",
+      "support": "Lagundu LocalSend proiektuari",
+      "donate": "Egin dohaintza",
+      "privacyPolicy": "Pribatutasun-politika",
+      "termsOfUse": "Erabilera-baldintzak"
     },
     "advancedSettings": "Ezarpen aurreratuak"
   },
   "troubleshootPage": {
     "title": "Konpondu arazoak",
-    "subTitle": "Aplikazioa ez dabil espero bezala? Hemen arazo arrunten konponbidea aurki dezakezu.",
+    "subTitle": "Alderatu ezarpen hauek bi gailuetan.",
     "solution": "Konponbidea:",
-    "fixButton": "Konpondu automatikoki",
+    "fixButton": "Baimendu sarrerako konexioak",
     "firewall": {
-      "symptom": "Aplikazio honek fitxategiak bidal ditzake beste gailuei, baina beste gailuek ezin ditzakete fitxategiak bidali gailu honetara.",
-      "solution": "Suhesiarekin erlazionatutako arazo bat izen liteke. {port} portura sarrerako konexioak (UDP eta TCP) onartuz konpon dezakezu.",
-      "openFirewall": "Ireki Suhesia"
+      "failed": "Ezin izan da ekintza burutu. Egiaztatu baimenak edo berrikusi suebakiaren ezarpenak eskuz.",
+      "confirm": "Arau hauek sarrerako TCP eta UDP konexioak baimentzen dituzte {port} atakan sare-profil guztietan. Windows-ek administratzailearen baimena eskatuko du.",
+      "preview": "Berrikusi suebakiaren komandoak",
+      "symptom": "Bidali dezaket, baina ezin dut jaso",
+      "solution": "Egiaztatu suebakiak Kaze aplikazioari TCP eta UDP konexioak {port} atakan jasotzen uzten dion.",
+      "openFirewall": "Ireki suebakiaren ezarpenak"
     },
     "noDiscovery": {
-      "symptom": "Gailu honek ezin ditu beste gailurik aurkitu.",
-      "solution": "Ziurtatu gailu guztiak Wi-Fi sare berean daudela eta konfigurazio bera partekatzen dutela (atea, helbide multikasta, kodeketa). Helburuko gailuaren IP helbidea eskuz idatz dezakezu. Horrek balio badu, gehitu gailu hori gogokoetan, etorkizunean automatikoki aurkitu dadin."
+      "symptom": "Ezin dut gailu bat aurkitu",
+      "solution": "Konektatu bi gailuak sare lokal berera. Alderatu ataka, multidifusioko helbidea eta zifratze-ezarpenak. Gailuen zerrendatik IP bidez ere konekta zaitezke."
     },
     "noConnection": {
-      "symptom": "Hartzaile eta bidaltzaileak ez dute elkar ikusten eta ezin diote fitxategiak elkarri bidali.",
-      "solution": "Bi aldeetan dago arazoa? Ziurtatu Wi-Fi sare berdinean kokatuta daudela eta konfigurazio bera elkarbanatzen dutela (portua, multicast helbidea, zifratua). Arazoa Wi-Fi sareak partaideen arteko konexioak mugatzea ere izan liteke. Horrela bada, routerrean aukera hau aktibatu."
+      "symptom": "Bi gailuetako bat ere ezin da konektatu",
+      "solution": "Ziurtatu harrera gaituta dagoela bi gailuetan. Gonbidatuentzako sare batzuek gailuak isolatzen dituzte. Probatu gailuen arteko komunikazioa ahalbidetzen duen sare bat."
     }
   },
   "networkInterfacesPage": {
-    "title": "Sare interfazeak",
-    "info": "Lehenespenez, LocalSend-ek eskuragarri dauden sare-interfaze guztiak erabiltzen ditu. Nahi ez dituzun sareak hemen baztertu ditzakezu. Zerbitzaria berrabiarazi behar duzu aldaketak aplikatzeko.",
+    "title": "Sare-interfazeak",
+    "info": "Lehenespenez, Kazek erabilgarri dauden sare guztiak erabiltzen ditu. Aukeratu zein baztertu eta berrabiarazi harrera-zerbitzua aldaketak aplikatzeko.",
     "preview": "Aurrebista",
-    "whitelist": "Zerrenda zuria",
-    "blacklist": "Zerrenda beltza"
+    "whitelist": "Baimendutako sareak",
+    "blacklist": "Blokeatutako sareak"
   },
   "receiveHistoryPage": {
+    "partial": "Zati bat osatuta",
+    "timedOut": "Denbora-muga gaindituta",
+    "declined": "Baztertuta",
+    "withdrawn": "Erretiratuta",
+    "canceled": "Bertan behera utzita",
+    "failed": "Huts egin du",
+    "clipboardFile": "Arbeleko fitxategia",
+    "clipboardExpired": "Arbeleko fitxategia iraungi da",
+    "earlier": "Aurreko erregistroak",
+    "itemCount(plural, param=n)": {
+      "one": "Elementu bat",
+      "other": "{n} elementu"
+    },
+    "batchCount(plural, param=n)": {
+      "one": "Transferentzia bat",
+      "other": "{n} transferentzia"
+    },
     "title": "Historia",
-    "openFolder": "Ireki direktorioa",
+    "openFolder": "Ireki karpeta",
     "deleteHistory": "Ezabatu historia",
-    "empty": "Historia hutsik dago.",
+    "empty": "Oraindik ez dago transferentziarik",
+    "hint": "Bidalitako eta jasotako fitxategiak eta mezuak hemen agertuko dira.",
+    "disabledHint": "Transferentzia berriak erregistratzeko, aktibatu «Gorde historialean» aukera ezarpenetan.",
     "entryActions": {
       "open": "Ireki fitxategia",
       "showInFolder": "Erakutsi karpetan",
       "info": "Informazioa",
-      "deleteFromHistory": "Ezabatu historia"
+      "deleteFromHistory": "Kendu historiatik"
     }
   },
   "apkPickerPage": {
-    "title": "App-ak (APK)",
-    "excludeSystemApps": "Baztertu sistemako app-ak",
-    "excludeAppsWithoutLaunchIntent": "Baztertu exekutatu ezin diren app-ak",
-    "apps": "{n} App-ak"
-  },
-  "selectedFilesPage": {
-    "deleteAll": "Ezabatu dena"
+    "title": "Aplikazioak (APK)",
+    "excludeSystemApps": "Baztertu sistemako aplikazioak",
+    "excludeAppsWithoutLaunchIntent": "Baztertu ireki ezin diren aplikazioak",
+    "filters": "Iragazi aplikazioak",
+    "noResults": "Ez da aurkitu bat datorren aplikaziorik",
+    "loadFailed": "Ezin izan dira aplikazioak kargatu",
+    "apps": "{n} aplikazio"
   },
   "deviceDetailsPage": {
+    "clipboardSync": "Sinkronizatu arbela",
+    "clipboardSyncHint": "Sinkronizazioa bi gailuetan gaituta badago, «Arbela» aukeratik bidalitako edukiak beste gailuko arbelaren edukia ordeztuko du. Kazek 24 orduz gordetzen ditu fitxategiak.",
+    "clipboardNotSaved": "Ezin izan da ezarpena gorde. Sinkronizazioa desgaituta dago.",
+    "clipboardRevokePending": "Sinkronizazioa desgaituta dago oraingoz. Saiatu ezarpena berriro gordetzen Kaze berrabiarazi aurretik.",
+    "clipboardUnavailable": "Konexio zifratua eta egiaztatua behar da.",
     "title": "Gailuaren xehetasunak",
+    "nickname": "Goitizena",
+    "nameWithNickname": "{nickname} ({name})",
+    "nicknameHint": "Gailu honetan bakarrik ikusiko da. Utzi hutsik gailuaren izena erabiltzeko.",
     "favorite": "Gogokoa",
-    "verify": "Egiaztatu",
+    "verify": "Egiaztatu identitatea",
+    "verifyHint": "Egiaztatu bi gailuetako ikonoak edo hatz-markak bat datozen.",
     "info": {
       "name": "Izena",
       "version": "Bertsioa",
-      "protocol": "Protokoloa v{version}"
+      "protocol": "Protokoloa: v{version}"
     },
     "channels": {
-      "title": "Kanalak",
+      "title": "Konexioaren xehetasunak",
+      "copy": "Kopiatu helbidea eta ataka",
+      "encrypted": "Konexio zifratua",
+      "unencrypted": "Zifratu gabeko konexioa",
+      "mixed": "Helbide batzuek zifratu gabeko konexioak erabiltzen dituzte",
+      "unavailable": "Ez dago helbide lokalik erabilgarri",
       "you": "Zu",
-      "outgoing": "Irteerakoa",
-      "incoming": "Sarrerakoa",
+      "outgoing": "Gailu honetatik",
+      "incoming": "Beste gailutik",
+      "unreachable": "Ezin izan da ezein helbiderekin konektatu",
       "works": "Badabil",
       "notTested": "Probatu gabe",
       "failed": "Huts egin du",
-      "notSeen": "Ikusi gabe"
+      "notSeen": "Detektatu gabe"
     },
     "logs": {
-      "title": "Erregistroak",
-      "empty": "Ez dago erregistrorik eskuragarri.",
-      "outbound": "{protocol} bidez konektatuta ({host})",
+      "title": "Konexioen historia",
+      "empty": "Oraindik ez da konexiorik erregistratu.",
+      "refresh": "Eguneratu historia",
+      "copy": "Kopiatu konexioen historia",
+      "outbound": "Irteerako konexioa {protocol} bidez ({host})",
       "outboundFailed": "Ezin izan da {protocol} bidez konektatu ({host}): {error}",
-      "inbound": "Gurekin {protocol} bidez konektatu da ({host})",
-      "multicastInbound": "Iragarpena jasota ({host})"
+      "inbound": "Sarrerako konexioa {protocol} bidez ({host})",
+      "multicastInbound": "Iragarkia jaso da ({host})"
     }
   },
   "verifyPage": {
@@ -245,36 +424,46 @@
     "question": "Beste gailuan berdin ikusten da?"
   },
   "receivePage": {
+    "confirmationFailed": "Ezin izan da harrera baieztatu. Berrabiarazi fitxategiak jasotzeko zerbitzua eta eskatu bidaltzaileari berriro saiatzeko.",
     "subTitle": {
-      "one": "-(e)k fitxategi bat bidali nahi dizu",
-      "other": "-(e)k {n} fitxategi bidali nahi dizkizu"
+      "one": "fitxategi bat bidali nahi dizu",
+      "other": "{n} fitxategi bidali nahi dizkizu"
     },
-    "subTitleMessage": "-(e)k mezu bat bidali dizu:",
-    "subTitleLink": "-(e)k lotura bat bidali dizu:",
-    "canceled": "Bidaltzaileak bidalketa bertan behera utzi du."
+    "subTitleMessage": "mezu bat bidali dizu:",
+    "subTitleLink": "esteka bat bidali dizu:",
+    "canceled": "Bidaltzaileak eskaera bertan behera utzi du."
   },
   "receiveOptionsPage": {
-    "title": "Ezarpenak",
+    "skipped": "Ez da jasoko",
+    "selected": "Hautatuta: {selected} / {total}",
+    "title": "Harrera-aukerak",
     "destination": "@:settingsTab.receive.destination",
-    "appDirectory": "(directorio @:appName)",
+    "appDirectory": "Aplikazioaren karpeta",
     "saveToGallery": "@:settingsTab.receive.saveToGallery",
-    "saveToGalleryOff": "Direktorioak daudelako desaktibatua."
+    "saveToGalleryOff": "Automatikoki desgaitu da hautapenean karpetak daudelako."
   },
   "sendPage": {
     "calculatingChecksum": "Kontrol-batura kalkulatzen ({curr} / {n})",
-    "waiting": "Erantzunaren zai...",
-    "rejected": "Hartzaileak ez du bidalketa onartu.",
-    "tooManyAttempts": "@:web.tooManyAttempts",
-    "busy": "Hartzailea beste bidalketa batekin okupatuta dago."
+    "waiting": "Hartzailearen zain",
+    "rejected": "Hartzaileak eskaera baztertu du.",
+    "tooManyAttempts": "Saiakera gehiegi PINa sartzean",
+    "busy": "Hartzailea beste eskaera bati erantzuten ari da."
   },
   "progressPage": {
+    "received": "Jasotako fitxategiak",
+    "sent": "Bidalitako fitxategiak",
+    "fileCount(plural, param=n)": {
+      "one": "Fitxategi bat",
+      "other": "{n} fitxategi"
+    },
+    "retry": "Saiatu berriro",
     "titleSending": "Fitxategiak bidaltzen",
-    "titleReceiving": "Fitxategiak eskuratzen",
-    "savedToGallery": "Galerian gordeta",
+    "titleReceiving": "Fitxategiak jasotzen",
+    "savedToGallery": "Argazkiak aplikazioan gordeta",
     "total": {
       "title": {
-        "sending": "Aurrerapena ({time})",
-        "finishedError": "Akatsarekin amaitu da",
+        "sending": "Aurrerapen osoa ({time})",
+        "finishedError": "Errore batekin amaitu da",
         "canceledSender": "Bidaltzaileak bertan behera utzita",
         "canceledReceiver": "Hartzaileak bertan behera utzita"
       },
@@ -284,59 +473,151 @@
     },
     "remainingTime": {
       "minutesUnit(plural, param=m)": {
-        "other": "{m}min"
+        "other": "{m} min"
       },
       "hoursUnit(plural, param=h)": {
-        "other": "{h}h"
+        "other": "{h} h"
       },
       "minutes": "{m}:{ss}",
       "hours": "@:.hoursUnit @:.minutesUnit"
     }
   },
   "webSharePage": {
-    "title": "Loturaren bidez elkarbanatu",
-    "loading": "Hasieratu zerbitzaria...",
-    "stopping": "Gelditu zerbitzaria...",
-    "error": "Zerbitzaria hasieratzean arazo bat gertatu da.",
+    "title": "Partekatu esteka bidez",
+    "loading": "Deskargatzeko esteka prestatzen",
+    "stopping": "Esteka bidezko partekatzea gelditzen",
+    "error": "Ezin izan da deskargatzeko esteka prestatu",
     "openLink": {
-      "one": "Ireki lotura nabigatzailean:",
-      "other": "Ireki hauetako lotura bat nabigatzailean:"
+      "one": "Ireki esteka hau nabigatzailean",
+      "other": "Ireki esteka hauetako bat nabigatzailean"
     },
-    "requests": "Eskerak",
+    "requests": "Eskaerak",
     "noRequests": "Oraindik ez dago eskaerarik.",
     "encryption": "@:settingsTab.network.encryption",
     "autoAccept": "Onartu eskaerak automatikoki",
     "requirePin": "Eskatu PINa",
-    "pinHint": "PINa \"{pin}\" da",
-    "encryptionHint": "LocalSend-ek autosinatutako zertifikatuak erabiltzen ditu. Nabigatzailean onartu behar duzu",
-    "pendingRequests": "Eskerak: {n}"
+    "pinHint": "PINa «{pin}» da",
+    "encryptionHint": "Kazek ziurtagiri autosinatua erabiltzen du. Baliteke nabigatzaileak ziurtagiria baieztatzeko eskatzea.",
+    "pendingRequests": "Zain dauden eskaerak: {n}"
   },
   "webReceivePage": {
     "title": "Jaso esteka bidez"
   },
   "aboutPage": {
-    "title": "LocalSend buruz",
+    "title": "Kazeri buruz",
     "description": [
-      "LocalSend doako eta kode irekiko aplikazio bat da, gertuko gailuekin fitxategiak eta mezuak modu seguruan partekatzeko aukera ematen dizuna zure sare lokalaren bidez, interneteko konexiorik behar izan gabe.",
-      "Aplikazio hau Android, iOS, macOS, Windows eta Linux sistemetan dago eskuragarri. Deskarga-aukera guztiak webgune ofizialean aurki ditzakezu."
+      "Kazerekin fitxategiak, karpetak eta testua bidal ditzakezu sare lokal bereko gailuen artean. Ez duzu konturik edo Interneteko konexiorik behar."
     ],
     "author": "Egilea",
     "contributors": "Laguntzaileak",
     "packagers": "Paketatzaileak",
-    "translators": "Itzultzaileak"
+    "translators": "Itzultzaileak",
+    "licenses": "Kode irekiko lizentziak",
+    "diagnostics": "Diagnostikoa",
+    "project": "Kaze GitHuben",
+    "credits": "LocalSend-en kredituak"
   },
   "donationPage": {
     "title": "Egin dohaintza",
-    "info": "LocalSend doakoa da, kode irekikoa eta iragarkirik gabea. Aplikazioa gustuko baduzu, garapena dohaintza batekin lagun dezakezu.",
+    "info": "LocalSend doakoa da, kode irekikoa eta iragarkirik gabea. Gustuko baduzu, dohaintza bat egin dezakezu garapena laguntzeko.",
     "donate": "Eman {amount}",
     "thanks": "Eskerrik asko!",
     "restore": "Berreskuratu erosketa"
   },
+  "diagnostics": {
+    "debugMode": "Arazketa modua",
+    "portableMode": "Modu eramangarria",
+    "executable": "Exekutagarriaren bidea",
+    "workingDirectory": "Laneko direktorioa",
+    "settingsPath": "Ezarpenen fitxategia",
+    "arguments": "Abioko argumentuak",
+    "discovery": "Gailuen bilaketa",
+    "httpLogs": "HTTP erregistroak",
+    "copyLogs": "Kopiatu erregistro guztiak",
+    "clearLogs": "Garbitu erregistroak",
+    "clearSettings": "Garbitu ezarpenak",
+    "clearWarning": "Zure hobespenak, gogokoak, historia eta gailuaren identitatea ezabatuko dira. Ondoren, berrabiarazi Kaze.",
+    "resetIdentity": "Berrezarri gailuaren identitatea",
+    "resetWarning": "Kazek identitate berri bat sortuko du gailu honetarako. Beste gailuek berriro egiaztatu beharko dute.",
+    "fingerprint": "Ziurtagiriaren hatz-marka (SHA-256)",
+    "certificate": "Ziurtagiria",
+    "publicKey": "Gako publikoa"
+  },
   "changelogPage": {
-    "title": "Aldaketak"
+    "loadFailed": "Ezin izan da aldaketen erregistroa kargatu.",
+    "translation": "Itzulpena",
+    "mobile": "Mugikorra",
+    "desktop": "Mahaigaina",
+    "breaking": "Aldaketa bateraezina",
+    "other": "Beste aldaketa batzuk",
+    "fixes": "Erroreen konponketak",
+    "performance": "Errendimendua",
+    "security": "Segurtasuna",
+    "features": "Eginbide berriak",
+    "title": "Aldaketen erregistroa",
+    "preview": "Kazeren aurrebista",
+    "notes(map)": {
+      "preview": [
+        "Aukeratu karpeta bat Fitxategi-esploratzailean hurrengo fitxategi-sorta jasotzeko.",
+        "Partekatu Android aplikazio batetik edo hautatu fitxategiak Kazen, eta bidali hainbat gailutara.",
+        "Kazek fitxategiaren jatorrizko aldaketa-data eta -ordua gordetzen ditu jatorriak eta helburuak horretarako aukera ematen badute."
+      ],
+      "0.1.0-alpha.8": [
+        "Mugikorrean, sakatu goiko gailuaren ikonoa sarearen xehetasunak ikusteko edo harrera gaitzeko zein desgaitzeko.",
+        "Gailu bakoitzean, ireki bestearen xehetasunak eta gaitu «Sinkronizatu arbela». Bidali testua edo fitxategi bateragarriak «Arbela» aukeratik, eta itsatsi beste gailuan. Kopiatze hutsak ez du ezer bidaltzen.",
+        "Windows-en, ikusi edo ezeztatu hurrengo sortarako aukeratutako karpeta harrera-menutik. Karpeta lehenetsia ez da aldatzen.",
+        "Ireki transferentzia bat historian zer fitxategi iritsi diren ikusteko, baita transferentzia bertan behera utzi bada edo sortaren zati bat bakarrik iritsi bada ere.",
+        "Transferentzia batek huts egiten badu, Kazek zer gertatu den eta zer egin dezakezun azaltzen du.",
+        "Deskargatu Kaze CLI bereizita Windows, macOS edo Linux sistemetarako, eta bidali fitxategiak, karpetak eta testua terminaletik."
+      ],
+      "0.1.0-alpha.7": [
+        "Panel bakarreko tabletetan, hautatu fitxategiak eta multimedia-edukia gailuen zerrendaren gainean. Inguruko gailuak behean agertuko dira konektatu ahala.",
+        "Bi paneleko ikuspegian, sakatu gailu baten errenkada hura hautatzeko. Erabili izarra gogokoak kudeatzeko eta informazio-botoia xehetasunak ikusteko.",
+        "Bi paneleko tableta batean, sakatu «Bidali» gailurik hautatu aurretik hartzaileen panela irekitzeko. Aukeratu gailu bat edo gehiago, edo itxi panela zirriborroa gordetzeko.",
+        "Tableta biratzean, hautatutako fitxategiak eta hartzaileak mantendu egiten dira, baita gogokoen zerrenda irekita badago ere."
+      ],
+      "0.1.0-alpha.6": [
+        "Ordenagailuan, sakatu «Bidali» gailu bat edo gehiago aukeratzeko. Gailuak hautatuta badituzu, bidalketa berehala hasiko da. Kazek hautapena gogoratuko du hurrengo sortarako.",
+        "Egin klik gailuaren errenkadan hura hautatzeko. Izarrarekin eta informazio-botoiarekin gogokoak kudeatu eta xehetasunak ikus ditzakezu hautapena aldatu gabe.",
+        "Gailuaren xehetasunek, historiak eta ezarpenek trantsizio berak erabiltzen dituzte eta mugimendua murrizteko ezarpena errespetatzen dute.",
+        "Ikusi fitxategi bakoitzaren aurrerapena transferentzian zehar. Emaitzak ixtean, oraindik bidali ez dituzun elementuek hautatuta jarraituko dute.",
+        "Ireki transferentzia bat historian haren fitxategiak ikusteko. Sorta-zenbakirik gabeko harrera-erregistro zaharrak bereizita agertzen dira.",
+        "Android-en, gorde jasotako fitxategiak sistemaren Deskargak karpetan. Galeriatik partekatutako argazkiek jatorrizko aldaketa-data mantentzen dute, erabilgarri badago.",
+        "Partekatutako esteka batetik, deskargatu hautatutako fitxategiak edo sorta osoa ZIP fitxategi batean.",
+        "Aukeratu zure gailuari dagokion Android APK fitxategia eguneratze txikiagoa deskargatzeko."
+      ],
+      "0.1.0-alpha.5": [
+        "Bilatu katagorri marradunaren ikonoa ordenagailuan eta mugikorrean.",
+        "Probatu gaztaina-koloreko paleta berria modu argian edo ilunean. Aukeratu Kaze Ezarpenak → Kolorea atalean, sistemaren koloreak edo kolore pertsonalizatuak ordezteko.",
+        "Android-en, katagorri marraduna gaiaren araberako ikonoetan, ezarpen bizkorretan eta transferentzien jakinarazpenetan ere agertzen da.",
+        "macOS-en, Dock-eko ikonoak aurreko emaitza erakusteari uzten dio transferentzia bat ixtean edo beste bat hastean."
+      ],
+      "0.1.0-alpha.4": [
+        "Mugikorra horizontalean dagoenean, fitxategiak eta inguruko gailuak elkarren ondoan agertzen dira. Mugitu fitxategien zerrendan bidaltzeko botoia bistatik galdu gabe.",
+        "Biratu tableta edo aldatu ikuspegi zatituaren tamaina hautatutako fitxategiak eta gailuak galdu gabe. Leiho zabaletan bi panel agertzen dira.",
+        "Android-etik argazkiak partekatzean, argazkien zerrendan mugi zaitezke miniaturak atzeko planoan kargatzen diren bitartean.",
+        "Partekatze-panela ixtean, jada ez da une batez beste gailu bat edo Kazeren pantaila huts bat agertzen.",
+        "Jasotako fitxategiak berrikustean, izen luzeak lerro bakarrean agertzen dira."
+      ],
+      "0.1.0-alpha.3": [
+        "Ikusi aurrerapena transferentzien pantailan eta ireki helburuko karpeta gailuaren errenkadatik.",
+        "Berrikusi jasotako fitxategiak, mezuak eta estekak transferentzien pantailatik irten gabe. Amaitutakoan, aurreko hautapenera itzuliko zara.",
+        "Android-eko beste aplikazio batetik partekatzean, jatorrizko aplikazioak ikusgai jarraitzen du Kazeren panelaren atzean.",
+        "Windows-eko Fitxategi-esploratzaileko «Bidali hona» menuan aurkituko duzu Kaze."
+      ],
+      "0.1.0-alpha.2": [
+        "Ordenagailuko leihoaren tamaina aldatzean, maximizatzean edo leheneratzean, inguruko gailuak eta hautatutako fitxategiak elkarren ondoan mantentzen dira.",
+        "Aktibatu «Gogoratu leihoaren tamaina eta kokapena» ezarpenetan, Kaze berriro irekitzean leihoak maximizatu gabe zeukan azken tamaina izan dezan."
+      ],
+      "0.1.0-alpha.1": [
+        "Bidali fitxategiak ordenagailutik edo aukeratu karpeta bat hurrengo fitxategi-sorta jasotzeko.",
+        "Partekatu mugikorreko aplikazio batetik, berrikusi hautapena eta aukeratu gailu bat edo gehiago.",
+        "Jatorrizko aldaketa-data eta -ordua gordetzen dira jatorriak eta helburuak horretarako aukera ematen badute."
+      ]
+    }
   },
   "whatsNewPage": {
-    "title": "Zer berri {version} bertsioan",
+    "title": "{version} bertsioaren berritasunak",
     "changes(interface=WhatsNewStrings)": {
       "v1_18_0": {
         "changes": [
@@ -352,7 +633,7 @@
   },
   "dialogs": {
     "addFile": {
-      "title": "Gehitu aukeraketari",
+      "title": "Gehitu hautapenari",
       "content": "Zer gehitu nahi duzu?"
     },
     "openFile": {
@@ -361,21 +642,21 @@
     },
     "addressInput": {
       "title": "Sartu helbidea",
-      "hashtag": "Hashtag",
-      "ip": "IP Helbidea",
+      "hashtag": "Gailu-zenbakia",
+      "ip": "IP helbidea",
       "recentlyUsed": "Duela gutxi erabilitakoak: "
     },
     "cancelSession": {
-      "title": "Bertan behera utzi fitxategi bidalketa",
-      "content": "¿Benetan nahi duzu bertan behera utzi fitxategi bidalketa?"
+      "title": "Transferentzia gelditu nahi duzu?",
+      "content": "Amaitu gabe geratzen diren fitxategiak berriro bidali beharko dira."
     },
     "cannotOpenFile": {
       "title": "Ezin da fitxategia ireki",
-      "content": "Ezin izan da \"{file}\" fitxategia ireki. Agian mugitu, berizendatu edo ezabatu egin da?"
+      "content": "Egiaztatu «{file}» fitxategia lekuz aldatu edo ezabatu den, edo izena aldatu zaion."
     },
     "encryptionDisabledNotice": {
-      "title": "Zifratua ezgaituta",
-      "content": "Orain komunikazioa zifratu gabeko HTTP konexioaren bidez egiten ari da. HTTPS erailtzeko, gaitu berriro zifratua"
+      "title": "Zifratzea desgaituta",
+      "content": "Zifratzea desgaituta dagoenean, transferentziek zifratu gabeko HTTP erabiltzen dute."
     },
     "errorDialog": {
       "title": "@:general.error"
@@ -386,16 +667,17 @@
       "addFavorite": "Gehitu"
     },
     "favoriteDeleteDialog": {
-      "title": "Ezabatu gogokoetatik",
-      "content": "Benetan nahi duzu \"{name}\" gogokoetatik ezabatu?"
+      "title": "Kendu gogokoetatik",
+      "content": "«{name}» gogokoetatik kendu nahi duzu?"
     },
     "favoriteEditDialog": {
+      "alreadySaved": "Gailua gogokoetan dago jada. Gorde aldaketak haren datuak eguneratzeko.",
       "titleAdd": "Gehitu gogokoetara",
-      "titleEdit": "Doitu",
-      "name": "Aliasa",
+      "titleEdit": "Editatu gogokoa",
+      "name": "Gailuaren izena",
       "auto": "(auto)",
-      "ip": "IP Helbidea",
-      "port": "Portua",
+      "ip": "IP helbidea",
+      "port": "Ataka",
       "invalidPort": "Sartu 1 eta 65535 arteko zenbaki oso bat."
     },
     "fileInfo": {
@@ -407,7 +689,7 @@
       "time": "Ordua:"
     },
     "fileNameInput": {
-      "title": "Sartu izena",
+      "title": "Aldatu fitxategiaren izena",
       "original": "Jatorrizkoa: {original}"
     },
     "historyClearDialog": {
@@ -415,68 +697,74 @@
       "content": "Ziur historia osoa ezabatu nahi duzula?"
     },
     "localNetworkUnauthorized": {
-      "title": "@:dialogs.noPermission.title",
-      "description": "Sare lokala eskaneatzeko baimenik gabe, LocalSend-ek ezin ditu inguruko gailuak aurkitu. Mesedez, onartu baimen hau ezarpenetan.",
-      "gotoSettings": "Ezarpenak"
+      "openFailed": "Ezin izan dira ezarpenak ireki. Egiaztatu Kazeren baimenak eskuz.",
+      "title": "Baimendu sare lokalerako sarbidea",
+      "description": "Inguruko gailuak aurkitu eta fitxategiak transferitzeko, eman Kazeri sare lokala erabiltzeko baimena sistemaren ezarpenetan.",
+      "gotoSettings": "Ireki ezarpenak"
     },
     "messageInput": {
       "title": "Idatzi mezu bat",
       "multiline": "Lerro anitz"
     },
     "noFiles": {
-      "title": "Ez da fitxategirik aukeratu",
-      "content": "Mesedez aukeratu gutxienez fitxategi bat."
+      "title": "Ez da fitxategirik hautatu",
+      "content": "Hautatu gutxienez fitxategi bat."
     },
     "noPermission": {
       "title": "Baimenik gabe",
-      "content": "Ez dituzu beharrezko baimenak onartu. Mesedez, onartu itzazu ezarpenetan."
+      "content": "Sarbidea ukatu da. Egiaztatu Kazeren baimenak ezarpenetan."
     },
     "notAvailableOnPlatform": {
       "title": "Ez dago eskuragarri",
-      "content": "Ezaugarri hau hurrengo plataforman bakarrik dago eskuragarri:"
+      "content": "Eginbide hau plataforma hauetan soilik dago erabilgarri:"
     },
     "qr": {
-      "title": "QR Kodea"
+      "title": "QR kodea"
     },
     "quickActions": {
-      "title": "Ekintza azkarrak",
-      "counter": "Kontagailua",
-      "prefix": "Aurrizkia",
-      "padZero": "Hutsekin osatu",
-      "sortBeforeCount": "Aldez aurretik alfabetikoki ordenatu",
+      "title": "Aldatu izenak multzoka",
+      "counter": "Zenbakiak",
+      "prefix": "Izenaren aurrizkia",
+      "padZero": "Gehitu zeroak hasieran",
+      "sortBeforeCount": "Ordenatu izenaren arabera lehenik",
       "random": "Ausazkoa"
     },
     "quickSaveNotice": {
       "title": "@:general.quickSave",
-      "content": "Fitxategi eskaerak automatikoki onartzen dira. Kontutan izan sare lokaleko edonork bidali ahal izango dizkizula fitxategiak."
+      "content": "Sare honetako edonork bidali ahal izango dizkizu fitxategiak aurrez baimenik eskatu gabe."
     },
     "quickSaveFromFavoritesNotice": {
       "title": "@:general.quickSaveFromFavorites",
       "content": [
-        "Fitxategi-eskaerak orain automatikoki onartzen dira zure gogokoen zerrendako gailuetatik."
+        "Kazek automatikoki onartuko ditu gogoko dituzun gailuetatik bidalitako fitxategiak."
       ]
     },
     "pin": {
+      "webHint": "Deskargatzeko esteka irekitzen duen edonork PIN hau beharko du.",
+      "receiveHint": "Gailu honetara fitxategiak bidaltzeko, bidaltzaileek PIN hau beharko dute.",
+      "field": "PINa",
+      "retry": "PIN okerra. Saiatu berriro.",
+      "setTitle": "Ezarri PINa",
       "title": "Sartu PINa"
     },
     "sendModeHelp": {
-      "title": "Bidalketa moduak",
-      "single": "Bidali fitxategiak hartzaile bakar bati. Bidalketa bukatutakoan aukeraketa garbituko da.",
-      "multiple": "Bidali fitxategiak hartzaile anitzeri. Aukeraketa ez da garbituko.",
-      "link": "LocalSend instalatuta ez duten hartzaileak fitxategiak eskuratu ahali zango dituzte lotura nabigatzailean zabalduz."
+      "title": "Bidalketa-moduak",
+      "single": "Bidali gailu bakarrera eta garbitu hautapena transferentzia amaitzean.",
+      "multiple": "Mantendu hautapena beste gailu batzuetara ere bidali ahal izateko.",
+      "link": "Partekatu esteka bat sare bereko beste norbaitek hautatutako fitxategiak nabigatzailetik deskargatu ahal izan ditzan."
     },
     "zoom": {
-      "title": "URL"
+      "title": "Handitu esteka"
     }
   },
   "sanitization": {
     "empty": "Fitxategi-izena ezin da hutsik egon",
-    "invalid": "Fitxategiaren izena karaktere baliogabeak ditu"
+    "invalid": "Fitxategiaren izenak karaktere baliogabeak ditu"
   },
   "tray": {
     "@info": "Apple Guidelines are very strict about the 'close' wording.",
     "open": "@:general.open",
-    "close": "Itxi LocalSend",
+    "close": "Irten Kazetik",
     "closeWindows": "Irten"
   },
   "web": {
@@ -484,9 +772,9 @@
     "enterPin": "Sartu PINa",
     "invalidPin": "PIN baliogabea",
     "tooManyAttempts": "Saiakera gehiegi",
-    "rejected": "Bertan behera utzita",
+    "rejected": "Baztertuta",
     "files": "Fitxategiak",
-    "fileName": "Fitxateig izena",
+    "fileName": "Fitxategiaren izena",
     "size": "Tamaina"
   },
   "assetPicker": {
@@ -495,29 +783,29 @@
     "cancel": "Utzi",
     "edit": "Editatu",
     "gifIndicator": "GIF",
-    "loadFailed": "Akatsa kargatzen",
+    "loadFailed": "Ezin izan da kargatu",
     "original": "Jatorrizkoa",
     "preview": "Aurrebista",
-    "select": "Aukeratu",
+    "select": "Hautatu",
     "emptyList": "Zerrenda hutsik",
-    "unSupportedAssetType": "Fitxategi mota ez onartua.",
-    "unableToAccessAll": "Ezin da gailuko fitxategietara atzitu.",
-    "viewingLimitedAssetsTip": "Ikusi bakarrik aplikazioarentzat eskuragarri dauden fitxategi eta albumak.",
-    "changeAccessibleLimitedAssets": "Egin klik eskuragarri dauden fitxategiak eguneratzeko",
-    "accessAllTip": "Aplikazioak gailu fitxategi batzuk bakarrik atzitu ditzake. Joan sistemako ezarpenetara eta eman aplikazioari media fitxategi guztiak atzitzeko baimena",
-    "goToSystemSettings": "Joan sistemako ezarpenetara",
-    "accessLimitedAssets": "Jarraitu atzipen mugatuarekin",
+    "unSupportedAssetType": "Fitxategi mota hau ez da onartzen.",
+    "unableToAccessAll": "Ezin dira gailuko fitxategi guztiak atzitu",
+    "viewingLimitedAssetsTip": "Aplikazioak atzi ditzakeen fitxategiak eta albumak soilik erakutsi.",
+    "changeAccessibleLimitedAssets": "Sakatu erabilgarri dauden fitxategiak aldatzeko",
+    "accessAllTip": "Aplikazioak fitxategi batzuk soilik atzi ditzake. Joan sistemaren ezarpenetara eta eman aplikazioari gailuko multimedia-fitxategi guztiak atzitzeko baimena.",
+    "goToSystemSettings": "Joan sistemaren ezarpenetara",
+    "accessLimitedAssets": "Jarraitu sarbide mugatuarekin",
     "accessiblePathName": "Eskuragarri dauden fitxategiak",
     "sTypeAudioLabel": "Audioa",
     "sTypeImageLabel": "Irudia",
     "sTypeVideoLabel": "Bideoa",
-    "sTypeOtherLabel": "Bestelako medioak",
+    "sTypeOtherLabel": "Beste multimedia-fitxategi batzuk",
     "sActionPlayHint": "erreproduzitu",
     "sActionPreviewHint": "aurrebista",
-    "sActionSelectHint": "aukeratu",
+    "sActionSelectHint": "hautatu",
     "sActionSwitchPathLabel": "aldatu bidea",
-    "sActionUseCameraHint": "erabaili kamera",
+    "sActionUseCameraHint": "erabili kamera",
     "sNameDurationLabel": "iraupena",
-    "sUnitAssetCountLabel": "kontaketa"
+    "sUnitAssetCountLabel": "kopurua"
   }
 }

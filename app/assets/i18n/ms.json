@@ -1,5 +1,69 @@
 {
-  "appName": "LocalSend",
+  "appName": "Kaze",
+  "safety": {
+    "unverified": "Peranti belum disahkan",
+    "review": "Semak sumber sebelum menerima",
+    "manual": "Buka melalui pengurus fail",
+    "manualHint": "Kaze telah menyimpan fail ini dan tidak akan membukanya secara automatik. Semak nama dan sumber fail sebelum membukanya."
+  },
+  "failures": {
+    "historyChange": "Sejarah tidak dapat dikemas kini. Cuba lagi.",
+    "deviceName": "Nama peranti tidak dapat diperoleh. Masukkan nama atau jana nama baharu.",
+    "setting": "Tetapan ini tidak dapat disimpan. Cuba lagi.",
+    "pinLimit": "Minta penerima menyemak PIN dan memulakan semula perkhidmatan penerimaan sebelum anda menghantar semula.",
+    "clipboardRead": "Papan keratan tidak dapat dibaca. Salin item sekali lagi dan cuba semula.",
+    "clipboardWrite": "Papan keratan tidak dapat dikemas kini",
+    "clipboardWriteHint": "Item telah diterima dalam Kaze. Salin item daripada halaman pemindahan.",
+    "clipboardRevoked": "Penyegerakan papan keratan dimatikan untuk peranti ini. Mulakan pemindahan baharu untuk menghantar seperti biasa.",
+    "clipboardMissing": "Fail yang disalin tidak lagi tersedia. Salin semula fail tersebut.",
+    "unreachable": "Tidak dapat menyambung ke peranti penerima",
+    "unreachableHint": "Sambungkan kedua-dua peranti ke rangkaian yang sama. Buka Kaze pada peranti satu lagi dan hidupkan penerimaan.",
+    "address": "Tidak dapat menyambung ke peranti ini",
+    "addressHint": "Semak alamat dan port, kemudian pastikan peranti satu lagi sedia untuk menerima.",
+    "localAddress": "Alamat ini milik peranti anda",
+    "localAddressHint": "Masukkan alamat peranti yang ingin anda sambungkan.",
+    "identity": "Identiti peranti tidak dapat disahkan",
+    "identityHint": "Semak butiran peranti dengan pengguna satu lagi, kemudian pilih semula peranti tersebut.",
+    "timeout": "Sambungan tamat masa",
+    "timeoutHint": "Semak sambungan kedua-dua peranti dan cuba lagi.",
+    "interrupted": "Pemindahan terputus",
+    "interruptedHint": "Semak fail yang sudah diterima. Setelah sambungan pulih, penghantar boleh menghantar semula fail yang belum diterima.",
+    "busy": "Pemindahan sebelumnya masih belum selesai",
+    "busyHint": "Cuba lagi sebentar nanti.",
+    "expired": "Permintaan telah tamat tempoh",
+    "expiredHint": "Minta penghantar menghantar semula fail.",
+    "checksum": "Pengesahan fail gagal",
+    "checksumHint": "Data yang diterima tidak sepadan dengan fail asal. Cuba pindahkan semula.",
+    "storage": "Ruang storan tidak mencukupi",
+    "storageHint": "Kosongkan ruang atau pilih folder lain, kemudian minta penghantar menghantar semula fail yang belum diterima.",
+    "save": "Fail tidak dapat disimpan",
+    "saveHint": "Semak folder destinasi dan kebenaran menulis, kemudian minta penghantar mencuba lagi.",
+    "unreadable": "Fail tidak dapat dibaca",
+    "unreadableHint": "Pastikan fail masih di lokasi asal, kemudian pilih semula.",
+    "send": "Penghantaran tidak selesai",
+    "sendHint": "Semak fail yang dipilih dan peranti penerima, kemudian cuba lagi.",
+    "receive": "Penerimaan tidak selesai",
+    "receiveHint": "Semak folder destinasi dan rangkaian, kemudian minta penghantar mencuba lagi.",
+    "notSent": "Tidak dihantar",
+    "notReceived": "Tidak diterima",
+    "unconfirmed": "Penerimaan tidak dapat disahkan",
+    "unconfirmedHint": "Semak fail pada peranti penerima sebelum menghantarnya semula.",
+    "startup": "Kaze tidak dapat dimulakan",
+    "startupHint": "Tutup Kaze dan buka semula.",
+    "receiver": "Penerimaan tidak dapat dimulakan. Semak tetapan rangkaian dan port, kemudian cuba lagi.",
+    "folder": "Folder tidak dapat dibuka. Pastikan folder masih di lokasi asal.",
+    "gallery": "Galeri tidak dapat dibuka. Buka aplikasi galeri untuk melihat item yang disimpan.",
+    "destination": "Tidak dapat menyimpan ke folder ini. Pilih folder lain.",
+    "copy": "Tidak dapat menyalin ke papan keratan. Cuba lagi.",
+    "openLink": "Pautan tidak dapat dibuka. Semak alamat atau salin pautan ke dalam pelayar.",
+    "logs": "Sejarah sambungan tidak dapat dimuatkan",
+    "refreshLogs": "Gagal memuat semula. Rekod terdahulu masih dipaparkan.",
+    "shareLink": "Semak rangkaian dan pastikan penerimaan dihidupkan, kemudian cuba lagi.",
+    "share": "Item ini tidak dapat dikongsi. Pilih semula fail atau peranti.",
+    "favorite": "Kegemaran tidak dapat dikemas kini. Cuba lagi.",
+    "nickname": "Nama panggilan tidak dapat disimpan. Cuba lagi.",
+    "summary": "Pemindahan tidak lengkap"
+  },
   "general": {
     "accept": "Terima",
     "accepted": "Diterima",
@@ -10,24 +74,24 @@
     "confirm": "Sahkan",
     "continueStr": "Teruskan",
     "copy": "Salin",
-    "copiedToClipboard": "Disalin ke Papan Keratan",
+    "copiedToClipboard": "Disalin ke papan keratan",
     "decline": "Tolak",
     "done": "Selesai",
     "delete": "Padam",
     "edit": "Sunting",
     "error": "Ralat",
     "example": "Contoh",
-    "files": "Fail-fail",
-    "finished": "Telah selesai",
+    "files": "Fail",
+    "finished": "Selesai",
     "hide": "Sembunyi",
-    "off": "Tutup",
+    "off": "Mati",
     "offline": "Luar talian",
-    "on": "Buka",
+    "on": "Hidup",
     "online": "Dalam talian",
     "open": "Buka",
     "queue": "Baris gilir",
-    "quickSave": "Simpan Pantas",
-    "quickSaveFromFavorites": "Simpan Pantas untuk \"Kegemaran\"",
+    "quickSave": "Simpan secara automatik",
+    "quickSaveFromFavorites": "Simpan secara automatik daripada peranti kegemaran",
     "renamed": "Dinamakan semula",
     "reset": "Buat asal perubahan",
     "restart": "Mula semula",
@@ -48,41 +112,106 @@
       "alias": "Nama peranti:"
     },
     "quickSave": {
-      "off": "@:general.off",
-      "favorites": "Kegemaran",
-      "on": "@:general.on"
+      "off": "Tanya setiap kali",
+      "favorites": "Peranti kegemaran sahaja",
+      "on": "Semua peranti"
     },
     "link": "Terima melalui pautan"
   },
   "sendTab": {
+    "storageFull": "Ruang tidak mencukupi untuk menambah item ini. Kosongkan ruang pada peranti ini dan cuba lagi.",
+    "readFailed": "Item yang dipilih tidak dapat dibaca. Pastikan item masih tersedia dan pilih semula.",
+    "mediaFailed": "Galeri foto tidak dapat dibuka. Cuba lagi atau pilih fail.",
+    "mobile": {
+      "chooseContent": "Pilih kandungan",
+      "contentHint": "Fail, folder, foto atau teks",
+      "receiverOff": "Penerimaan dimatikan",
+      "stoppingReceiver": "Menghentikan penerimaan",
+      "receiverInUse": "Anda boleh mengubah tetapan ini setelah pemindahan dan perkongsian selesai.",
+      "receiverChanged": "Status penerimaan telah berubah. Semak dan cuba lagi.",
+      "receiverStopFailed": "Tidak dapat memastikan sama ada penerimaan telah dihentikan.",
+      "selected": "{n} dipilih",
+      "clear": "Kosongkan",
+      "cleared": "Pilihan dikosongkan",
+      "undo": "Buat asal",
+      "newDevice": "Tambah peranti",
+      "to": "Hantar kepada",
+      "several": "Hantar kepada {n} peranti",
+      "link": "Pautan",
+      "browse": "Semak imbas fail",
+      "browseHint": "Pilih beberapa fail menggunakan pemilih fail sistem",
+      "folder": "Pilih folder",
+      "folderHint": "Sertakan fail dalam subfolder",
+      "emptyFolder": "Tiada fail untuk dihantar dalam folder ini.",
+      "receive": "Terima fail?"
+    },
+    "ready": "Sedia untuk menerima",
+    "startingReceiver": "Memulakan penerimaan",
+    "replaceContent": "Ganti pilihan",
+    "dropToReplace": "Lepaskan untuk menggantikan pilihan semasa",
+    "noDevices": "Tiada peranti berdekatan",
+    "chooseDevice": "Pilih peranti",
+    "connectByIp": "Sambung melalui IP",
+    "preparingShare": "Menyediakan item yang dikongsi",
+    "connecting": "Menyambung ke peranti",
+    "scanning": "Mencari peranti berdekatan…",
+    "discoveryHint": "Buka Kaze pada kedua-dua peranti dan sambungkan ke rangkaian yang sama.",
+    "sendTo": "Hantar kepada {device}",
+    "ipSuffix": "Oktet terakhir IP",
+    "dropHere": "Lepaskan fail atau folder di sini",
+    "selectFiles": "Pilih fail",
+    "receiveHere": "Terima kumpulan fail seterusnya di sini",
+    "currentBatch": "Terakhir diterima",
+    "nextBatch": "Kumpulan fail seterusnya akan disimpan di",
+    "restoreFolder": "Gunakan folder lalai",
+    "invalidFolder": "Pilih satu folder sedia ada untuk pemindahan seterusnya.",
+    "shareFailed": "Sesetengah fail yang dikongsi tidak dapat dibuka. Pilih semula dalam Kaze.",
+    "pickerFailed": "Pemilih fail sistem tidak dapat dibuka. Cuba kongsi fail ke Kaze melalui pengurus fail.",
+    "unreadableSelection": "Sesetengah fail yang dipilih tidak dapat dibaca. Pilih semula.",
+    "cameraFailed": "Tidak dapat mengambil foto. Cuba lagi atau pilih foto daripada album.",
+    "transfers": "Senarai pemindahan",
+    "chooseContent": "Pilih perkara yang ingin dihantar",
+    "transfer": "Pemindahan",
+    "attribution": "Kaze dibangunkan berasaskan LocalSend dan diselenggara secara bebas oleh Cedarflake.",
     "title": "Hantar",
     "selection": {
+      "pending": "Sedia untuk dihantar",
+      "empty": "Belum ada pilihan",
+      "pasteHint": "Tekan {shortcut} untuk menampal fail, imej atau teks",
+      "remove": "Keluarkan daripada pilihan",
+      "clear": "Kosongkan pilihan",
       "title": "Pilihan",
-      "files": "Fail: {files}",
+      "files": "{files} fail dipilih",
       "size": "Saiz: {size}"
     },
     "picker": {
+      "camera": "Kamera",
+      "albums": "Album",
+      "images": "Imej",
+      "audio": "Audio",
+      "videos": "Video",
+      "otherFiles": "Fail lain",
       "file": "Fail",
       "folder": "Folder",
       "media": "Media",
       "text": "Teks",
       "app": "Aplikasi",
-      "clipboard": "Tampal"
+      "clipboard": "Papan keratan"
     },
     "shareIntentInfo": "Anda juga boleh menggunakan ciri \"Kongsi\" peranti mudah alih anda untuk memilih fail dengan lebih mudah.",
     "nearbyDevices": "Peranti berdekatan",
-    "thisDevice": "Peranti Ini",
+    "thisDevice": "Peranti ini",
     "scan": "Cari peranti",
     "manualSending": "Penghantaran manual",
     "sendMode": "Mod penghantaran",
     "sendModes": {
       "single": "Satu penerima",
-      "multiple": "Pelbagai penerima",
+      "multiple": "Beberapa penerima",
       "link": "Kongsi melalui pautan"
     },
     "sendModeHelp": "Penerangan",
-    "help": "Sila pastikan sasaran yang diingini juga berada dalam rangkaian Wi-Fi yang sama.",
-    "placeItems": "Letakkan item untuk dikongsi."
+    "help": "Pastikan kedua-dua peranti disambungkan ke rangkaian yang sama.",
+    "placeItems": "Lepaskan item untuk dikongsi."
   },
   "settingsTab": {
     "title": "Tetapan",
@@ -102,16 +231,19 @@
       },
       "language": "Bahasa",
       "languageOptions": {
-        "system": "Sistem"
+        "system": "Sistem",
+        "search": "Cari bahasa",
+        "noResults": "Tiada bahasa yang sepadan"
       },
       "saveWindowPlacement": "Simpan kedudukan tetingkap selepas keluar",
-      "saveWindowPlacementWindows": "Simpan kedudukan tetingkap selepas keluar",
+      "saveWindowPlacementWindows": "Ingat saiz dan kedudukan tetingkap",
       "alwaysOnTop": "Sentiasa di atas",
       "alwaysOnTopUnavailable": "Tidak disokong pada Wayland",
-      "minimizeToTray": "Minimumkan ke dulang sistem/menu bar apabila menutup",
+      "minimizeToTray": "Minimumkan ke dulang sistem atau bar menu apabila ditutup",
       "launchAtStartup": "Mula automatik selepas log masuk",
-      "launchMinimized": "Mula automatik: Mula tersembunyi",
-      "showInContextMenu": "Tunjukkan LocalSend dalam menu konteks",
+      "launchMinimized": "Sembunyikan tetingkap semasa mula automatik",
+      "showInContextMenu": "Paparkan Kaze dalam menu File Explorer",
+      "contextMenuHint": "Klik kanan pada fail dan pilih Hantar kepada → Kaze. Klik kanan pada ruang kosong dalam folder untuk menerima fail di situ.",
       "softwareRendering": "Pemaparan perisian",
       "softwareRenderingDescription": "Gunakan jika tetingkap kekal kosong, bermasalah atau tertutup semasa dimulakan. Berkuat kuasa selepas dimulakan semula.",
       "animations": "Animasi"
@@ -120,10 +252,10 @@
       "title": "Terima",
       "quickSave": "@:general.quickSave",
       "quickSaveFromFavorites": "@:general.quickSaveFromFavorites",
-      "requirePin": "Memerlukan PIN",
-      "autoFinish": "Selesai Automatik",
+      "requirePin": "@:webSharePage.requirePin",
+      "autoFinish": "Selesaikan secara automatik",
       "destination": "Simpan ke folder",
-      "downloads": "(Muat turun)",
+      "downloads": "Muat turun",
       "saveToGallery": "Simpan media ke galeri",
       "saveToHistory": "Simpan ke sejarah",
       "verifyChecksums": "Sahkan checksum semasa menerima fail"
@@ -135,10 +267,17 @@
     },
     "network": {
       "title": "Rangkaian",
-      "needRestart": "Mulakan semula pelayan untuk menggunakan tetapan!",
-      "server": "Pelayan",
+      "needRestart": "Mulakan semula penerima untuk menggunakan perubahan",
+      "server": "Penerima fail",
       "alias": "Nama peranti",
       "deviceType": "Jenis peranti",
+      "deviceTypes": {
+        "mobile": "Peranti mudah alih",
+        "desktop": "Komputer",
+        "web": "Pelayar",
+        "headless": "Baris perintah",
+        "server": "Pelayan"
+      },
       "deviceModel": "Model peranti",
       "port": "Port",
       "network": "Rangkaian",
@@ -146,13 +285,14 @@
         "all": "Semua",
         "filtered": "Ditapis"
       },
-      "discoveryTimeout": "Tamat Masa Penemuan",
+      "discoveryTimeout": "Had masa carian (ms)",
+      "invalidTimeout": "Masukkan bilangan milisaat dalam nombor bulat yang lebih besar daripada 0.",
       "useSystemName": "Gunakan nama sistem",
-      "generateRandomAlias": "Jana alias rawak",
-      "portWarning": "Anda mungkin tidak dapat dikesan oleh peranti lain kerana anda menggunakan port tersuai. (lalai: {defaultPort})",
+      "generateRandomAlias": "Jana nama peranti",
+      "portWarning": "Peranti lain mungkin tidak dapat mengesan anda jika anda menggunakan port tersuai. Port lalai: {defaultPort}",
       "encryption": "Penyulitan",
-      "multicastGroup": "Multicast",
-      "multicastGroupWarning": "Anda mungkin tidak dapat dikesan oleh peranti lain kerana anda menggunakan alamat multicast tersuai. (lalai: {defaultMulticast})"
+      "multicastGroup": "Alamat multisiar",
+      "multicastGroupWarning": "Peranti lain mungkin tidak dapat mengesan anda jika anda menggunakan alamat multisiar tersuai. Alamat lalai: {defaultMulticast}"
     },
     "other": {
       "title": "Lain-lain",
@@ -165,35 +305,57 @@
   },
   "troubleshootPage": {
     "title": "Penyelesaian masalah",
-    "subTitle": "Aplikasi ini tidak berfungsi seperti yang diharapkan? Di sini anda boleh mencari penyelesaian umum.",
+    "subTitle": "Bandingkan tetapan ini pada kedua-dua peranti.",
     "solution": "Penyelesaian:",
-    "fixButton": "Baiki secara automatik",
+    "fixButton": "Benarkan sambungan masuk",
     "firewall": {
-      "symptom": "Peranti ini boleh menghantar fail ke peranti lain tetapi peranti lain tidak boleh menghantar fail ke peranti ini.",
-      "solution": "Ini kemungkinan besar adalah masalah firewall. Anda boleh menyelesaikannya dengan membenarkan sambungan masuk (UDP dan TCP) pada port {port}.",
-      "openFirewall": "Buka Firewall"
+      "failed": "Tindakan ini tidak dapat diselesaikan. Semak kebenaran anda atau periksa tetapan tembok api secara manual.",
+      "confirm": "Peraturan ini membenarkan sambungan TCP dan UDP masuk pada port {port} untuk semua profil rangkaian. Windows akan meminta kebenaran pentadbir.",
+      "preview": "Semak perintah tembok api",
+      "symptom": "Boleh menghantar tetapi tidak boleh menerima",
+      "solution": "Semak sama ada tembok api membenarkan Kaze menerima sambungan TCP dan UDP pada port {port}.",
+      "openFirewall": "Buka tetapan tembok api"
     },
     "noDiscovery": {
-      "symptom": "Peranti ini tidak dapat menemui peranti lain.",
-      "solution": "Sila pastikan semua peranti berada dalam rangkaian Wi-Fi yang sama dan berkongsi konfigurasi yang sama (port, alamat multicast, penyulitan). Anda boleh cuba menaip alamat IP peranti sasaran secara manual. Jika ini berhasil, pertimbangkan untuk menambahkan peranti ini ke kegemaran agar ia dapat ditemui secara automatik pada masa hadapan."
+      "symptom": "Peranti tidak ditemui",
+      "solution": "Sambungkan kedua-dua peranti ke rangkaian tempatan yang sama. Bandingkan port, alamat multisiar dan tetapan penyulitan. Anda juga boleh menyambung melalui alamat IP daripada senarai peranti."
     },
     "noConnection": {
-      "symptom": "Kedua-dua peranti tidak dapat menemui satu sama lain atau tidak dapat berkongsi fail.",
-      "solution": "Adakah masalah wujud di kedua-dua belah pihak? Jika ya, anda perlu memastikan bahawa kedua-dua peranti berada dalam rangkaian Wi-Fi yang sama dan berkongsi konfigurasi yang sama (port, alamat multicast, penyulitan). Rangkaian Wi-Fi mungkin tidak membenarkan komunikasi antara peserta (pengasingan AP). Dalam kes ini, pilihan ini mesti diaktifkan pada penghala."
+      "symptom": "Kedua-dua peranti tidak dapat bersambung",
+      "solution": "Pastikan penerimaan dihidupkan pada kedua-dua peranti. Sesetengah rangkaian tetamu mengasingkan peranti. Cuba rangkaian yang membenarkan peranti berkomunikasi antara satu sama lain."
     }
   },
   "networkInterfacesPage": {
     "title": "Antara Muka Rangkaian",
-    "info": "Secara lalai, LocalSend menggunakan semua antara muka rangkaian tersedia. Anda boleh memulaukan rangkaian yang tidak diingini. Anda perlu mula semula pelayan untuk mengenakan perubahan.",
+    "info": "Secara lalai, Kaze menggunakan semua rangkaian yang tersedia. Pilih rangkaian yang hendak dikecualikan, kemudian mulakan semula penerima untuk menggunakan perubahan.",
     "preview": "Pratonton",
     "whitelist": "Senarai Putih",
     "blacklist": "Senarai Hitam"
   },
   "receiveHistoryPage": {
+    "partial": "Sebahagian selesai",
+    "timedOut": "Tamat masa",
+    "declined": "Ditolak",
+    "withdrawn": "Ditarik balik",
+    "canceled": "Dibatalkan",
+    "failed": "Gagal",
+    "clipboardFile": "Fail papan keratan",
+    "clipboardExpired": "Fail papan keratan telah tamat tempoh",
+    "earlier": "Rekod terdahulu",
+    "itemCount(plural, param=n)": {
+      "one": "1 item",
+      "other": "{n} item"
+    },
+    "batchCount(plural, param=n)": {
+      "one": "1 pemindahan",
+      "other": "{n} pemindahan"
+    },
     "title": "Sejarah",
     "openFolder": "Buka folder",
     "deleteHistory": "Padam sejarah",
-    "empty": "Sejarah kosong.",
+    "empty": "Belum ada pemindahan",
+    "hint": "Fail dan mesej yang dihantar atau diterima akan dipaparkan di sini.",
+    "disabledHint": "Hidupkan “Simpan ke sejarah” dalam Tetapan untuk merekodkan pemindahan baharu.",
     "entryActions": {
       "open": "Buka fail",
       "showInFolder": "Tunjukkan dalam folder",
@@ -205,37 +367,54 @@
     "title": "Aplikasi (APK)",
     "excludeSystemApps": "Kecualikan aplikasi sistem",
     "excludeAppsWithoutLaunchIntent": "Kecualikan aplikasi yang tidak boleh dilancarkan",
-    "apps": "{n} Aplikasi"
-  },
-  "selectedFilesPage": {
-    "deleteAll": "Padam semua"
+    "filters": "Tapis aplikasi",
+    "noResults": "Tiada aplikasi yang sepadan",
+    "loadFailed": "Senarai aplikasi tidak dapat dimuatkan",
+    "apps": "{n} aplikasi"
   },
   "deviceDetailsPage": {
-    "title": "Butiran Peranti",
+    "clipboardSync": "Segerakkan papan keratan",
+    "clipboardSyncHint": "Apabila penyegerakan dihidupkan pada kedua-dua peranti, penghantaran daripada “Papan keratan” akan menggantikan kandungan papan keratan peranti satu lagi. Fail disimpan dalam Kaze selama 24 jam.",
+    "clipboardNotSaved": "Tetapan tidak dapat disimpan. Penyegerakan kekal dimatikan.",
+    "clipboardRevokePending": "Penyegerakan dimatikan buat sementara waktu. Cuba simpan semula sebelum memulakan semula Kaze.",
+    "clipboardUnavailable": "Memerlukan sambungan yang disulitkan dan disahkan.",
+    "title": "Butiran peranti",
+    "nickname": "Nama panggilan",
+    "nameWithNickname": "{nickname} ({name})",
+    "nicknameHint": "Hanya dipaparkan pada peranti ini. Biarkan kosong untuk menggunakan nama peranti.",
     "favorite": "Kegemaran",
-    "verify": "Sahkan",
+    "verify": "Sahkan identiti peranti",
+    "verifyHint": "Pastikan ikon atau cap jari sepadan pada kedua-dua peranti.",
     "info": {
       "name": "Nama",
       "version": "Versi",
       "protocol": "Protokol v{version}"
     },
     "channels": {
-      "title": "Saluran",
+      "title": "Butiran sambungan",
+      "copy": "Salin alamat dan port",
+      "encrypted": "Sambungan disulitkan",
+      "unencrypted": "Sambungan tidak disulitkan",
+      "mixed": "Sesetengah alamat tidak menggunakan penyulitan",
+      "unavailable": "Tiada alamat tempatan tersedia",
       "you": "Anda",
-      "outgoing": "Keluar",
-      "incoming": "Masuk",
+      "outgoing": "Daripada peranti ini",
+      "incoming": "Daripada peranti satu lagi",
+      "unreachable": "Tidak dapat menyambung ke mana-mana alamat",
       "works": "Berfungsi",
       "notTested": "Belum diuji",
       "failed": "Gagal",
       "notSeen": "Belum dikesan"
     },
     "logs": {
-      "title": "Log",
-      "empty": "Tiada log tersedia.",
-      "outbound": "Dihubungi melalui {protocol} ({host})",
-      "outboundFailed": "Tidak dapat dihubungi melalui {protocol} ({host}): {error}",
-      "inbound": "Menghubungi kami melalui {protocol} ({host})",
-      "multicastInbound": "Pengumuman diterima ({host})"
+      "title": "Sejarah sambungan",
+      "empty": "Belum ada sambungan direkodkan.",
+      "refresh": "Muat semula sejarah",
+      "copy": "Salin sejarah sambungan",
+      "outbound": "Disambungkan melalui {protocol} ({host})",
+      "outboundFailed": "Tidak dapat menyambung melalui {protocol} ({host}): {error}",
+      "inbound": "Disambungkan ke peranti ini melalui {protocol} ({host})",
+      "multicastInbound": "Pengumuman multisiar diterima ({host})"
     }
   },
   "verifyPage": {
@@ -245,6 +424,7 @@
     "question": "Adakah ia kelihatan sama pada peranti yang satu lagi?"
   },
   "receivePage": {
+    "confirmationFailed": "Penerimaan tidak dapat disahkan. Mulakan semula penerima fail dan minta penghantar mencuba lagi.",
     "subTitle": {
       "one": "ingin menghantar fail kepada anda",
       "other": "ingin menghantar {n} fail kepada anda"
@@ -254,20 +434,29 @@
     "canceled": "Penghantar telah membatalkan permintaan."
   },
   "receiveOptionsPage": {
-    "title": "Pilihan",
+    "skipped": "Langkau",
+    "selected": "{selected} daripada {total} dipilih",
+    "title": "Pilihan penerimaan",
     "destination": "@:settingsTab.receive.destination",
-    "appDirectory": "(folder LocalSend)",
+    "appDirectory": "Folder aplikasi",
     "saveToGallery": "@:settingsTab.receive.saveToGallery",
     "saveToGalleryOff": "Dimatikan secara automatik kerana terdapat folder."
   },
   "sendPage": {
     "calculatingChecksum": "Mengira checksum ({curr} / {n})",
-    "waiting": "Menunggu respons…",
+    "waiting": "Menunggu penerima",
     "rejected": "Penerima telah menolak permintaan.",
-    "tooManyAttempts": "@:web.tooManyAttempts",
+    "tooManyAttempts": "Terlalu banyak percubaan PIN",
     "busy": "Penerima sibuk dengan permintaan lain."
   },
   "progressPage": {
+    "received": "Fail diterima",
+    "sent": "Fail dihantar",
+    "fileCount(plural, param=n)": {
+      "one": "1 fail",
+      "other": "{n} fail"
+    },
+    "retry": "Cuba lagi",
     "titleSending": "Menghantar fail",
     "titleReceiving": "Menerima fail",
     "savedToGallery": "Disimpan dalam Foto",
@@ -284,10 +473,10 @@
     },
     "remainingTime": {
       "minutesUnit(plural, param=m)": {
-        "other": "{m}m"
+        "other": "{m} min"
       },
       "hoursUnit(plural, param=h)": {
-        "other": "{h}j"
+        "other": "{h} jam"
       },
       "minutes": "{m}:{ss}",
       "hours": "@:.hoursUnit @:.minutesUnit"
@@ -295,9 +484,9 @@
   },
   "webSharePage": {
     "title": "Kongsi melalui pautan",
-    "loading": "Memulakan pelayan…",
-    "stopping": "Menghentikan pelayan…",
-    "error": "Ralat telah berlaku ketika memulakan pelayan.",
+    "loading": "Menyediakan pautan muat turun",
+    "stopping": "Menghentikan perkongsian pautan",
+    "error": "Pautan muat turun tidak dapat disediakan",
     "openLink": {
       "one": "Buka pautan ini dalam pelayar anda:",
       "other": "Buka salah satu daripada pautan ini dalam pelayar anda:"
@@ -308,22 +497,25 @@
     "autoAccept": "Terima permintaan secara automatik",
     "requirePin": "Memerlukan PIN",
     "pinHint": "PIN ialah \"{pin}\"",
-    "encryptionHint": "LocalSend menggunakan sijil yang ditandatangani sendiri. Anda perlu menerimanya di pelayar anda.",
-    "pendingRequests": "Permintaan yang masih belum selesai: {n}"
+    "encryptionHint": "Kaze menggunakan sijil yang ditandatangani sendiri. Pelayar mungkin meminta pengesahan anda.",
+    "pendingRequests": "Permintaan menunggu: {n}"
   },
   "webReceivePage": {
     "title": "Terima melalui pautan"
   },
   "aboutPage": {
-    "title": "Tentang LocalSend",
+    "title": "Tentang Kaze",
     "description": [
-      "LocalSend adalah aplikasi percuma dan sumber terbuka yang membolehkan anda berkongsi fail dan mesej secara selamat dan terjamin dengan peranti berdekatan yang berada dalam rangkaian tempatan anda tanpa memerlukan sebarang sambungan internet.",
-      "Aplikasi ini tersedia di Android, iOS, macOS, Windows dan Linux. Anda boleh mencari semua pilihan untuk memuat turun di laman web rasmi."
+      "Kaze menghantar fail, folder dan teks antara peranti pada rangkaian tempatan yang sama. Anda tidak memerlukan akaun atau sambungan internet."
     ],
     "author": "Pengarang",
     "contributors": "Penyumbang",
-    "packagers": "Pembungkus",
-    "translators": "Penterjemah"
+    "packagers": "Penyedia pakej",
+    "translators": "Penterjemah",
+    "licenses": "Lesen sumber terbuka",
+    "diagnostics": "Diagnostik",
+    "project": "Kaze di GitHub",
+    "credits": "Penghargaan kepada LocalSend"
   },
   "donationPage": {
     "title": "Derma",
@@ -332,8 +524,97 @@
     "thanks": "Terima kasih banyak!",
     "restore": "Pulihkan pembelian"
   },
+  "diagnostics": {
+    "debugMode": "Mod nyahpepijat",
+    "portableMode": "Mod mudah alih",
+    "executable": "Laluan fail boleh laku",
+    "workingDirectory": "Direktori kerja",
+    "settingsPath": "Fail tetapan",
+    "arguments": "Argumen permulaan",
+    "discovery": "Penemuan peranti",
+    "httpLogs": "Log HTTP",
+    "copyLogs": "Salin semua log",
+    "clearLogs": "Kosongkan log",
+    "clearSettings": "Kosongkan tetapan",
+    "clearWarning": "Tetapan, peranti kegemaran, sejarah dan identiti peranti anda akan dipadamkan. Mulakan semula Kaze selepas itu.",
+    "resetIdentity": "Tetapkan semula identiti peranti",
+    "resetWarning": "Kaze akan mencipta identiti baharu untuk peranti ini. Peranti lain perlu mengesahkannya semula.",
+    "fingerprint": "Cap jari sijil (SHA-256)",
+    "certificate": "Sijil",
+    "publicKey": "Kunci awam"
+  },
   "changelogPage": {
-    "title": "Log perubahan"
+    "loadFailed": "Log perubahan tidak dapat dimuatkan.",
+    "translation": "Terjemahan",
+    "mobile": "Mudah alih",
+    "desktop": "Desktop",
+    "breaking": "Perubahan yang tidak serasi dengan versi terdahulu",
+    "other": "Perubahan lain",
+    "fixes": "Pembetulan pepijat",
+    "performance": "Prestasi",
+    "security": "Keselamatan",
+    "features": "Ciri baharu",
+    "title": "Log perubahan",
+    "preview": "Pratonton Kaze",
+    "notes(map)": {
+      "preview": [
+        "Pilih folder dalam File Explorer untuk menerima kumpulan fail seterusnya.",
+        "Kongsi daripada aplikasi Android atau pilih fail dalam Kaze, kemudian hantar ke beberapa peranti.",
+        "Kaze mengekalkan masa pengubahsuaian asal jika lokasi sumber dan destinasi menyokongnya."
+      ],
+      "0.1.0-alpha.8": [
+        "Pada telefon, ketik ikon peranti di bahagian atas untuk melihat butiran rangkaian atau menghidupkan dan mematikan penerimaan.",
+        "Pada setiap peranti, buka butiran peranti satu lagi dan hidupkan “Segerakkan papan keratan”. Hantar teks atau fail yang disokong daripada “Papan keratan”, kemudian tampalkan pada peranti satu lagi. Menyalin sahaja tidak akan menghantar apa-apa.",
+        "Pada Windows, gunakan menu penerima untuk menyemak atau membatalkan pilihan folder bagi kumpulan fail seterusnya. Folder lalai anda kekal sama.",
+        "Buka pemindahan dalam Sejarah untuk melihat fail yang telah diterima, walaupun pemindahan dibatalkan atau hanya sebahagian fail diterima.",
+        "Jika pemindahan gagal, Kaze kini menerangkan perkara yang berlaku dan tindakan yang boleh anda ambil.",
+        "Muat turun Kaze CLI kendiri untuk Windows, macOS atau Linux bagi menghantar fail, folder dan teks melalui terminal."
+      ],
+      "0.1.0-alpha.7": [
+        "Pada tablet dengan satu anak tetingkap, pilih fail dan media di atas senarai peranti. Peranti berdekatan muncul di bawah kawalan apabila berada dalam talian.",
+        "Dalam paparan dua anak tetingkap, ketik baris peranti untuk memilihnya. Gunakan bintang untuk mengurus kegemaran dan butang maklumat untuk melihat butiran.",
+        "Pada tablet dengan dua anak tetingkap, ketik “Hantar” sebelum memilih peranti untuk membuka panel penerima. Pilih satu atau beberapa peranti, atau tutup panel untuk mengekalkan draf anda.",
+        "Pilihan fail dan penerima kekal apabila anda memutar tablet, walaupun Kegemaran dibuka."
+      ],
+      "0.1.0-alpha.6": [
+        "Klik “Hantar” pada komputer untuk memilih satu atau beberapa peranti. Jika peranti sudah dipilih, pemindahan terus bermula. Kaze mengingati pilihan anda untuk kumpulan fail seterusnya.",
+        "Klik baris peranti pada komputer untuk memilihnya. Gunakan butang bintang dan maklumat untuk mengurus kegemaran atau melihat butiran tanpa mengubah pilihan.",
+        "Halaman butiran peranti, sejarah dan tetapan kini menggunakan peralihan yang sama dan mengikut tetapan pengurangan gerakan.",
+        "Pantau kemajuan setiap fail semasa pemindahan. Item yang belum dihantar kekal dipilih apabila anda menutup paparan hasil.",
+        "Buka pemindahan dalam Sejarah untuk melihat failnya. Rekod lama tanpa nombor kumpulan dipaparkan secara berasingan.",
+        "Pada Android, simpan fail yang diterima dalam folder Muat turun sistem. Foto yang dikongsi daripada galeri mengekalkan masa pengubahsuaian asal jika tersedia.",
+        "Gunakan pautan perkongsian untuk memuat turun fail pilihan atau semua fail dalam kumpulan sebagai satu fail ZIP.",
+        "Pilih APK Android yang sepadan dengan peranti anda untuk mengurangkan saiz muat turun kemas kini."
+      ],
+      "0.1.0-alpha.5": [
+        "Cari ikon tupai belang pada komputer dan telefon anda.",
+        "Cuba palet warna berangan dalam mod cerah atau gelap. Pilih Kaze di Tetapan → Warna untuk beralih daripada warna sistem atau tersuai.",
+        "Pada Android, tupai belang turut muncul pada ikon bertema, Tetapan Pantas dan pemberitahuan pemindahan.",
+        "Pada macOS, ikon Dock memadamkan status terdahulu apabila anda menutup hasil pemindahan atau memulakan pemindahan baharu."
+      ],
+      "0.1.0-alpha.4": [
+        "Dalam mod landskap pada telefon, fail dan peranti berdekatan dipaparkan bersebelahan. Butang hantar kekal kelihatan semasa anda menatal senarai fail.",
+        "Putar tablet atau ubah saiz paparan terpisah tanpa kehilangan pilihan fail dan peranti. Tetingkap lebar memaparkan dua anak tetingkap.",
+        "Tatal foto yang dikongsi daripada Android sambil pratonton kecil dimuatkan di latar belakang.",
+        "Apabila panel perkongsian ditutup, peranti lain atau skrin kosong Kaze tidak lagi muncul seketika.",
+        "Nama fail yang panjang kekal pada satu baris semasa anda menyemak fail masuk."
+      ],
+      "0.1.0-alpha.3": [
+        "Pantau kemajuan pada halaman pemindahan dan buka folder destinasi daripada baris peranti.",
+        "Semak fail, mesej dan pautan masuk pada halaman pemindahan. Anda akan kembali kepada pilihan terdahulu apabila selesai.",
+        "Apabila berkongsi daripada aplikasi Android lain, aplikasi asal kekal kelihatan di belakang panel Kaze.",
+        "Cari Kaze dalam menu “Hantar kepada” di File Explorer."
+      ],
+      "0.1.0-alpha.2": [
+        "Peranti berdekatan dan fail pilihan kekal bersebelahan apabila anda mengubah saiz, memaksimumkan atau memulihkan tetingkap komputer.",
+        "Hidupkan “Ingat saiz dan kedudukan tetingkap” dalam Tetapan untuk membuka semula Kaze pada saiz tetingkap biasa yang terakhir."
+      ],
+      "0.1.0-alpha.1": [
+        "Hantar fail daripada komputer atau pilih folder untuk kumpulan fail masuk seterusnya.",
+        "Kongsi daripada aplikasi pada telefon, semak pilihan anda, kemudian pilih satu atau beberapa peranti.",
+        "Kaze mengekalkan masa pengubahsuaian asal jika lokasi sumber dan destinasi menyokongnya."
+      ]
+    }
   },
   "whatsNewPage": {
     "title": "Apa yang baharu dalam {version}",
@@ -424,7 +705,7 @@
     },
     "openFile": {
       "title": "Buka fail",
-      "content": "Adakah anda mahu untuk membuka fail yang diterima?"
+      "content": "Buka fail yang diterima?"
     },
     "addressInput": {
       "title": "Masukkan alamat",
@@ -433,16 +714,16 @@
       "recentlyUsed": "Digunakan baru-baru ini: "
     },
     "cancelSession": {
-      "title": "Batalkan pemindahan fail",
-      "content": "Adakah anda benar-benar mahu membatalkan pemindahan fail?"
+      "title": "Hentikan pemindahan ini?",
+      "content": "Fail yang belum selesai dipindahkan perlu dihantar semula."
     },
     "cannotOpenFile": {
       "title": "Tidak dapat membuka fail",
-      "content": "Tidak dapat membuka \"{file}\". Adakah fail ini telah dipindahkan, dinamakan semula atau dipadamkan?"
+      "content": "Semak sama ada “{file}” telah dialihkan, dinamakan semula atau dipadamkan."
     },
     "encryptionDisabledNotice": {
       "title": "Penyulitan dimatikan",
-      "content": "Komunikasi kini berlaku melalui protokol HTTP yang tidak disulitkan. Untuk menggunakan protokol HTTPS, aktifkan penyulitan semula."
+      "content": "Apabila penyulitan dimatikan, pemindahan menggunakan HTTP tanpa penyulitan."
     },
     "errorDialog": {
       "title": "@:general.error"
@@ -454,16 +735,17 @@
     },
     "favoriteDeleteDialog": {
       "title": "Padam dari kegemaran",
-      "content": "Adakah anda benar-benar mahu memadam \"{name}\" dari kegemaran?"
+      "content": "Alih keluar “{name}” daripada kegemaran?"
     },
     "favoriteEditDialog": {
+      "alreadySaved": "Peranti ini sudah ada dalam kegemaran. Simpan untuk mengemas kini butirannya.",
       "titleAdd": "Tambah ke kegemaran",
-      "titleEdit": "Tetapan",
+      "titleEdit": "Sunting kegemaran",
       "name": "Nama peranti",
       "auto": "(auto)",
       "ip": "Alamat IP",
       "port": "Port",
-      "invalidPort": "Masukkan nombor bulat antara 1 hingga 65535."
+      "invalidPort": "Masukkan nombor bulat daripada 1 hingga 65535."
     },
     "fileInfo": {
       "title": "Maklumat fail",
@@ -474,7 +756,7 @@
       "time": "Masa:"
     },
     "fileNameInput": {
-      "title": "Masukkan nama fail",
+      "title": "Namakan semula fail",
       "original": "Asal: {original}"
     },
     "historyClearDialog": {
@@ -482,9 +764,10 @@
       "content": "Adakah anda benar-benar mahu memadamkan keseluruhan sejarah?"
     },
     "localNetworkUnauthorized": {
-      "title": "@:dialogs.noPermission.title",
-      "description": "LocalSend tidak dapat mencari peranti lain tanpa mempunyai kebenaran untuk mengimbas rangkaian tempatan. Sila berikan kebenaran ini dalam tetapan.",
-      "gotoSettings": "Tetapan"
+      "openFailed": "Tetapan tidak dapat dibuka. Semak kebenaran Kaze secara manual.",
+      "title": "Benarkan akses rangkaian tempatan",
+      "description": "Benarkan Kaze mengakses rangkaian tempatan dalam tetapan sistem untuk mencari peranti berdekatan dan memindahkan fail.",
+      "gotoSettings": "Buka tetapan"
     },
     "messageInput": {
       "title": "Taip mesej",
@@ -496,7 +779,7 @@
     },
     "noPermission": {
       "title": "Tiada kebenaran",
-      "content": "Anda belum memberikan kebenaran yang diperlukan. Sila berikan kebenaran dalam tetapan."
+      "content": "Akses ditolak. Semak kebenaran Kaze dalam Tetapan."
     },
     "notAvailableOnPlatform": {
       "title": "Tidak tersedia",
@@ -506,34 +789,39 @@
       "title": "Kod QR"
     },
     "quickActions": {
-      "title": "Tindakan Pantas",
-      "counter": "Kaunter",
-      "prefix": "Awalan",
-      "padZero": "Isi dengan sifar",
-      "sortBeforeCount": "Susun mengikut abjad terlebih dahulu",
+      "title": "Namakan semula secara berkumpulan",
+      "counter": "Nombor",
+      "prefix": "Awalan nama",
+      "padZero": "Tambah sifar di hadapan",
+      "sortBeforeCount": "Isih mengikut nama dahulu",
       "random": "Rawak"
     },
     "quickSaveNotice": {
       "title": "@:general.quickSave",
-      "content": "Permintaan fail kini diterima secara automatik. Sila ambil perhatian bahawa semua orang dalam rangkaian tempatan boleh menghantar fail kepada anda."
+      "content": "Sesiapa sahaja dalam rangkaian ini boleh menghantar fail kepada anda tanpa meminta izin terlebih dahulu."
     },
     "quickSaveFromFavoritesNotice": {
       "title": "@:general.quickSaveFromFavorites",
       "content": [
-        "Permintaan fail kini diterima secara automatik daripada peranti-peranti yang dalam senarai kegemaran anda."
+        "Kaze akan menerima fail daripada peranti kegemaran anda secara automatik."
       ]
     },
     "pin": {
+      "webHint": "Sesiapa yang membuka pautan muat turun perlu memasukkan PIN ini.",
+      "receiveHint": "Penghantar memerlukan PIN ini untuk menghantar fail ke peranti ini.",
+      "field": "PIN",
+      "retry": "PIN salah. Cuba lagi.",
+      "setTitle": "Tetapkan PIN",
       "title": "Masukkan PIN"
     },
     "sendModeHelp": {
       "title": "Mod penghantaran",
-      "single": "Menghantar fail kepada satu penerima. Pilihan akan dibersihkan selepas pemindahan fail selesai.",
-      "multiple": "Menghantar fail kepada beberapa penerima. Pilihan tidak akan dibersihkan.",
-      "link": "Penerima yang tidak mempunyai LocalSend dipasang boleh memuat turun fail yang dipilih dengan membuka pautan dalam pelayar mereka."
+      "single": "Hantar ke satu peranti dan kosongkan pilihan setelah pemindahan selesai.",
+      "multiple": "Kekalkan pilihan untuk dihantar ke peranti lain.",
+      "link": "Kongsi pautan supaya pengguna pada rangkaian yang sama boleh memuat turun fail pilihan melalui pelayar."
     },
     "zoom": {
-      "title": "URL"
+      "title": "Besarkan pautan"
     }
   },
   "sanitization": {
@@ -543,7 +831,7 @@
   "tray": {
     "@info": "Garis Panduan Apple sangat ketat tentang perkataan \"tutup\".",
     "open": "@:general.open",
-    "close": "Keluar LocalSend",
+    "close": "Keluar daripada Kaze",
     "closeWindows": "Keluar"
   },
   "web": {

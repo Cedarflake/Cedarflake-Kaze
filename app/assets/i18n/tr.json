@@ -1,5 +1,69 @@
 {
-  "appName": "LocalSend",
+  "appName": "Kaze",
+  "safety": {
+    "unverified": "Doğrulanmamış cihaz",
+    "review": "Kabul etmeden önce kaynağı kontrol edin",
+    "manual": "Dosya yöneticisinden açın",
+    "manualHint": "Kaze bu dosyayı kaydetti ancak çalıştırmayacak. Açmadan önce adını ve kaynağını kontrol edin."
+  },
+  "failures": {
+    "historyChange": "Geçmiş güncellenemedi. Tekrar deneyin.",
+    "deviceName": "Cihaz adı alınamadı. Bir ad girin veya yeni bir ad oluşturun.",
+    "setting": "Ayar kaydedilemedi. Tekrar deneyin.",
+    "pinLimit": "Yeniden göndermeden önce alıcıdan PIN’i kontrol etmesini ve dosya alımını yeniden başlatmasını isteyin.",
+    "clipboardRead": "Pano okunamadı. Öğeyi yeniden kopyalayıp tekrar deneyin.",
+    "clipboardWrite": "Pano güncellenemedi",
+    "clipboardWriteHint": "İçerik Kaze’ye ulaştı. Aktarım ayrıntılarından kopyalayabilirsiniz.",
+    "clipboardRevoked": "Bu cihaz için pano eşitleme kapalı. Normal şekilde göndermek için yeni bir aktarım başlatın.",
+    "clipboardMissing": "Kopyalanan dosyalardan biri artık kullanılamıyor. Yeniden kopyalayın.",
+    "unreachable": "Alıcı cihaza ulaşılamıyor",
+    "unreachableHint": "İki cihazı aynı ağa bağlayın. Diğer cihazda Kaze’yi açıp dosya alımını etkinleştirin.",
+    "address": "Bu cihaza ulaşılamıyor",
+    "addressHint": "Adresi ve bağlantı noktasını kontrol edin. Diğer cihazın almaya hazır olduğundan emin olun.",
+    "localAddress": "Bu adres bu cihaza ait",
+    "localAddressHint": "Bağlanmak istediğiniz cihazın adresini girin.",
+    "identity": "Cihaz doğrulanamadı",
+    "identityHint": "Cihaz bilgilerini karşı tarafla karşılaştırın, ardından cihazı yeniden seçin.",
+    "timeout": "Bağlantı zaman aşımına uğradı",
+    "timeoutHint": "İki cihazın da bağlantısını kontrol edip tekrar deneyin.",
+    "interrupted": "Aktarım kesildi",
+    "interruptedHint": "Hangi dosyaların geldiğini kontrol edin. Bağlantı kurulunca gönderen eksik dosyaları tekrar gönderebilir.",
+    "busy": "Önceki aktarım sonlandırılıyor",
+    "busyHint": "Biraz sonra tekrar deneyin.",
+    "expired": "İsteğin süresi doldu",
+    "expiredHint": "Gönderenden dosyaları tekrar göndermesini isteyin.",
+    "checksum": "Dosya doğrulanamadı",
+    "checksumHint": "Alınan veriler özgün dosyayla eşleşmiyor. Aktarımı tekrarlayın.",
+    "storage": "Yeterli alan yok",
+    "storageHint": "Yer açın veya başka bir klasör seçin. Gönderenden eksik dosyaları tekrar göndermesini isteyin.",
+    "save": "Dosya kaydedilemedi",
+    "saveHint": "Hedef klasörü ve yazma iznini kontrol edip gönderenden tekrar denemesini isteyin.",
+    "unreadable": "Dosya okunamıyor",
+    "unreadableHint": "Dosyanın hâlâ yerinde olduğunu kontrol edin ve yeniden seçin.",
+    "send": "Gönderme tamamlanamadı",
+    "sendHint": "Seçili dosyaları ve alıcı cihazı kontrol edip tekrar deneyin.",
+    "receive": "Alma tamamlanamadı",
+    "receiveHint": "Hedef klasörü ve ağı kontrol edip gönderenden tekrar denemesini isteyin.",
+    "notSent": "Gönderilmedi",
+    "notReceived": "Alınmadı",
+    "unconfirmed": "Teslimat doğrulanamadı",
+    "unconfirmedHint": "Tekrar göndermeden önce dosyaların alıcı cihaza ulaşıp ulaşmadığını kontrol edin.",
+    "startup": "Kaze başlatılamadı",
+    "startupHint": "Kaze’yi kapatıp tekrar açın.",
+    "receiver": "Alım başlatılamadı. Ağ ve bağlantı noktası ayarlarını kontrol edip tekrar deneyin.",
+    "folder": "Klasör açılamadı. Hâlâ yerinde olup olmadığını kontrol edin.",
+    "gallery": "Fotoğraflar açılamadı. Kaydedilen öğeleri görmek için galeriyi açın.",
+    "destination": "Bu klasöre kaydedilemiyor. Başka bir klasör seçin.",
+    "copy": "Panoya kopyalanamadı. Tekrar deneyin.",
+    "openLink": "Bağlantı açılamadı. Adresi kontrol edin veya tarayıcınıza kopyalayın.",
+    "logs": "Bağlantı geçmişi yüklenemedi",
+    "refreshLogs": "Yenilenemedi. Önceki kayıtlar gösteriliyor.",
+    "shareLink": "Ağınızı ve dosya alımının açık olduğunu kontrol edip tekrar deneyin.",
+    "share": "Bu öğeler paylaşılamadı. Dosyaları veya cihazı tekrar seçin.",
+    "favorite": "Favoriler güncellenemedi. Tekrar deneyin.",
+    "nickname": "Takma ad kaydedilemedi. Tekrar deneyin.",
+    "summary": "Aktarım tamamlanmadı"
+  },
   "general": {
     "accept": "Kabul Et",
     "accepted": "Kabul Edildi",
@@ -27,7 +91,7 @@
     "open": "Aç",
     "queue": "Sıra",
     "quickSave": "Hızlı Kaydet",
-    "quickSaveFromFavorites": "\"Favoriler\" için Hızlı Kaydet",
+    "quickSaveFromFavorites": "Favorilerden hızlı kaydet",
     "renamed": "Yeniden adlandırıldı",
     "reset": "Değişiklikleri geri al",
     "restart": "Yeniden başlat",
@@ -48,32 +112,97 @@
       "alias": "Cihaz adı:"
     },
     "quickSave": {
-      "off": "@:general.off",
-      "favorites": "Favoriler",
-      "on": "@:general.on"
+      "off": "Her seferinde sor",
+      "favorites": "Yalnızca favoriler",
+      "on": "Tüm cihazlar"
     },
     "link": "Bağlantıyla al"
   },
   "sendTab": {
+    "storageFull": "Bu öğeleri eklemek için yeterli yer yok. Bu cihazda yer açıp tekrar deneyin.",
+    "readFailed": "Seçili öğeler okunamadı. Hâlâ kullanılabilir olduklarını kontrol edin ve tekrar seçin.",
+    "mediaFailed": "Fotoğraf arşivi açılamadı. Tekrar deneyin veya bir dosya seçin.",
+    "mobile": {
+      "chooseContent": "İçerik seç",
+      "contentHint": "Dosya, klasör, fotoğraf veya metin",
+      "receiverOff": "Dosya alımı kapalı",
+      "stoppingReceiver": "Alım durduruluyor",
+      "receiverInUse": "Bu ayarı aktarım ve paylaşım bitince değiştirebilirsiniz.",
+      "receiverChanged": "Alım durumu değişti. Kontrol edip tekrar deneyin.",
+      "receiverStopFailed": "Alımın durduğu doğrulanamadı.",
+      "selected": "{n} öğe seçildi",
+      "clear": "Temizle",
+      "cleared": "Seçim temizlendi",
+      "undo": "Geri al",
+      "newDevice": "Cihaz ekle",
+      "to": "Alıcılar",
+      "several": "{n} cihaza gönder",
+      "link": "Bağlantı",
+      "browse": "Dosyalara göz at",
+      "browseHint": "Sistem dosya seçicisinden birden fazla dosya seçin",
+      "folder": "Klasör seç",
+      "folderHint": "Alt klasörlerdeki dosyaları da ekle",
+      "emptyFolder": "Bu klasörde gönderilecek dosya yok.",
+      "receive": "Dosyalar alınsın mı?"
+    },
+    "ready": "Almaya hazır",
+    "startingReceiver": "Alım başlatılıyor",
+    "replaceContent": "Seçimi değiştir",
+    "dropToReplace": "Geçerli seçimi değiştirmek için bırakın",
+    "noDevices": "Yakında cihaz yok",
+    "chooseDevice": "Cihaz seç",
+    "connectByIp": "IP ile bağlan",
+    "preparingShare": "Paylaşılan öğeler hazırlanıyor",
+    "connecting": "Cihaza bağlanılıyor",
+    "scanning": "Yakındaki cihazlar aranıyor…",
+    "discoveryHint": "Her iki cihazda da Kaze’yi açın ve cihazları aynı ağa bağlayın.",
+    "sendTo": "Alıcı: {device}",
+    "ipSuffix": "Son sekizli",
+    "dropHere": "Dosya veya klasörleri buraya bırakın",
+    "selectFiles": "Dosya seç",
+    "receiveHere": "Sonraki aktarımı burada al",
+    "currentBatch": "Son alınanlar",
+    "nextBatch": "Sonraki aktarımın kaydedileceği yer",
+    "restoreFolder": "Varsayılan klasörü kullan",
+    "invalidFolder": "Sonraki aktarım için mevcut bir klasör seçin.",
+    "shareFailed": "Paylaşılan bazı dosyalar açılamadı. Bunları Kaze’de yeniden seçin.",
+    "pickerFailed": "Sistem seçicisi açılamadı. Dosya yöneticinizden Kaze ile paylaşmayı deneyin.",
+    "unreadableSelection": "Seçili bazı dosyalar okunamadı. Yeniden seçin.",
+    "cameraFailed": "Fotoğraf çekilemedi. Tekrar deneyin veya albümlerden bir fotoğraf seçin.",
+    "transfers": "Aktarımlar",
+    "chooseContent": "Ne göndermek istiyorsunuz?",
+    "transfer": "Aktarım",
+    "attribution": "LocalSend tabanlı Kaze, Cedarflake tarafından bağımsız olarak geliştirilmektedir.",
     "title": "Gönder",
     "selection": {
+      "pending": "Gönderime hazır",
+      "empty": "Henüz seçim yapılmadı",
+      "pasteHint": "Dosya, resim veya metin yapıştırmak için {shortcut} tuşlarına basın",
+      "remove": "Seçimden çıkar",
+      "clear": "Seçimi temizle",
       "title": "Seçilenler",
-      "files": "Dosyalar: {files}",
+      "files": "{files} seçildi",
       "size": "Boyut: {size}"
     },
     "picker": {
+      "camera": "Kamera",
+      "albums": "Albümler",
+      "images": "Resimler",
+      "audio": "Ses",
+      "videos": "Videolar",
+      "otherFiles": "Diğer dosyalar",
       "file": "Dosya",
       "folder": "Klasör",
       "media": "Medya",
       "text": "Metin",
       "app": "Uygulama",
-      "clipboard": "Yapıştır"
+      "clipboard": "Pano"
     },
     "shareIntentInfo": "Dosyaları daha kolay seçmek için mobil cihazınızın \"Paylaş\" özelliğini de kullanabilirsiniz.",
     "nearbyDevices": "Yakındaki cihazlar",
     "thisDevice": "Bu Cihaz",
     "scan": "Cihaz ara",
-    "manualSending": "Manuel gönderim",
+    "manualSending": "Elle gönder",
     "sendMode": "Gönderim modu",
     "sendModes": {
       "single": "Tek alıcı",
@@ -81,7 +210,7 @@
       "link": "Bağlantıyla paylaş"
     },
     "sendModeHelp": "Açıklama",
-    "help": "Lütfen göndermek istediğiniz cihazın da aynı Wi-Fi ağında olduğundan emin olun.",
+    "help": "İki cihazın da aynı ağa bağlı olduğunu kontrol edin.",
     "placeItems": "Paylaşmak istediğiniz öğeleri buraya bırakın."
   },
   "settingsTab": {
@@ -102,16 +231,19 @@
       },
       "language": "Dil",
       "languageOptions": {
-        "system": "Sistem"
+        "system": "Sistem",
+        "search": "Dil ara",
+        "noResults": "Eşleşen dil yok"
       },
       "saveWindowPlacement": "Uygulamadan çıkınca pencere konumunu kaydet",
-      "saveWindowPlacementWindows": "Çıkışta pencere konumunu kaydet",
+      "saveWindowPlacementWindows": "Pencere boyutunu ve konumunu hatırla",
       "alwaysOnTop": "Her zaman üstte tut",
       "alwaysOnTopUnavailable": "Wayland'de desteklenmiyor",
       "minimizeToTray": "Kapatırken sistem tepsisine/menü çubuğuna küçült",
       "launchAtStartup": "Oturum açılışında otomatik başlat",
       "launchMinimized": "Otomatik başlatma: Gizli başlat",
-      "showInContextMenu": "Sağ tık menüsünde LocalSend'i göster",
+      "showInContextMenu": "Kaze’yi Dosya Gezgini menülerinde göster",
+      "contextMenuHint": "Dosyalara sağ tıklayıp Gönder → Kaze’yi seçin. Dosyaları bir klasöre almak için klasördeki boş bir yere sağ tıklayın.",
       "softwareRendering": "Yazılımsal işleme",
       "softwareRenderingDescription": "Pencere boş kalıyor, bozuk görünüyor veya açılışta kapanıyorsa kullanın. Yeniden başlatmadan sonra geçerli olur.",
       "animations": "Animasyonlar"
@@ -123,7 +255,7 @@
       "requirePin": "@:webSharePage.requirePin",
       "autoFinish": "Otomatik Bitir",
       "destination": "Kaydedilecek klasör",
-      "downloads": "(İndirilenler)",
+      "downloads": "İndirilenler",
       "saveToGallery": "Medyayı galeriye kaydet",
       "saveToHistory": "Geçmişe kaydet",
       "verifyChecksums": "Dosya alırken sağlama toplamını (checksum) doğrula"
@@ -135,10 +267,17 @@
     },
     "network": {
       "title": "Ağ",
-      "needRestart": "Ayarların geçerli olması için sunucuyu yeniden başlatın!",
-      "server": "Sunucu",
+      "needRestart": "Değişiklikleri uygulamak için alımı yeniden başlatın",
+      "server": "Dosya alımı",
       "alias": "Cihaz adı",
       "deviceType": "Cihaz türü",
+      "deviceTypes": {
+        "mobile": "Mobil cihaz",
+        "desktop": "Bilgisayar",
+        "web": "Tarayıcı",
+        "headless": "Komut satırı",
+        "server": "Sunucu"
+      },
       "deviceModel": "Cihaz modeli",
       "port": "Port",
       "network": "Ağ",
@@ -146,9 +285,10 @@
         "all": "Tümü",
         "filtered": "Filtrelenmiş"
       },
-      "discoveryTimeout": "Keşif zaman aşımı",
+      "discoveryTimeout": "Arama zaman aşımı (ms)",
+      "invalidTimeout": "Milisaniye cinsinden pozitif bir tam sayı girin.",
       "useSystemName": "Sistem adını kullan",
-      "generateRandomAlias": "Rastgele ad oluştur",
+      "generateRandomAlias": "Cihaz adı oluştur",
       "portWarning": "Özel bir port kullandığınız için diğer cihazlar sizi göremeyebilir. (varsayılan: {defaultPort})",
       "encryption": "Şifreleme",
       "multicastGroup": "Multicast adresi",
@@ -156,7 +296,7 @@
     },
     "other": {
       "title": "Diğer",
-      "support": "LocalSend'i Destekle",
+      "support": "LocalSend’i destekle",
       "donate": "Bağış Yap",
       "privacyPolicy": "Gizlilik Politikası",
       "termsOfUse": "Kullanım Koşulları"
@@ -165,35 +305,55 @@
   },
   "troubleshootPage": {
     "title": "Sorun Giderme",
-    "subTitle": "Uygulama beklediğiniz gibi çalışmıyor mu? Yaygın sorunların çözümlerini burada bulabilirsiniz.",
+    "subTitle": "İki cihazdaki ayarları karşılaştırın.",
     "solution": "Çözüm:",
-    "fixButton": "Otomatik düzelt",
+    "fixButton": "Gelen bağlantılara izin ver",
     "firewall": {
-      "symptom": "Bu cihaz diğer cihazlara dosya gönderebiliyor ama diğer cihazlar bu cihaza dosya gönderemiyor.",
-      "solution": "Büyük ihtimalle güvenlik duvarından kaynaklanıyor. {port} numaralı portta gelen bağlantılara (UDP ve TCP) izin vererek bu sorunu çözebilirsiniz.",
-      "openFirewall": "Güvenlik Duvarını Aç"
+      "failed": "İşlem tamamlanamadı. İzinlerinizi veya güvenlik duvarı ayarlarını kontrol edin.",
+      "confirm": "Bu kurallar, tüm ağ profillerinde {port} bağlantı noktasından gelen TCP ve UDP bağlantılarına izin verir. Windows yönetici izni isteyecek.",
+      "preview": "Güvenlik duvarı komutlarını incele",
+      "symptom": "Gönderebiliyorum ama alamıyorum",
+      "solution": "Güvenlik duvarının Kaze’ye {port} bağlantı noktasından gelen TCP ve UDP bağlantılarına izin verdiğini kontrol edin.",
+      "openFirewall": "Güvenlik duvarı ayarlarını aç"
     },
     "noDiscovery": {
-      "symptom": "Bu cihaz diğer cihazları bulamıyor.",
-      "solution": "Lütfen tüm cihazların aynı Wi-Fi ağında olduğundan ve aynı ayarları (port, multicast adresi, şifreleme) kullandığından emin olun. Hedef cihazın IP adresini elle girmeyi de deneyebilirsiniz. Bu yöntem işe yararsa, ileride otomatik olarak bulunabilmesi için cihazı favorilerinize ekleyebilirsiniz."
+      "symptom": "Cihaz bulunamıyor",
+      "solution": "İki cihazı aynı yerel ağa bağlayın. Bağlantı noktasını, çok noktaya yayın adresini ve şifreleme ayarlarını karşılaştırın. Cihaz listesinden IP adresiyle de bağlanabilirsiniz."
     },
     "noConnection": {
-      "symptom": "Cihazlar ne birbirini bulabiliyor ne de dosya paylaşabiliyor.",
-      "solution": "Sorun her iki tarafta da mı yaşanıyor? Öyleyse her iki cihazın da aynı Wi-Fi ağında olduğundan ve aynı ayarları (port, multicast adresi, şifreleme) kullandığından emin olun. Wi-Fi ağınız, Erişim Noktası (AP) İzolasyonu nedeniyle cihazlar arası iletişimi engelliyor olabilir. Bu durumda yönlendirici (modem/router) ayarlarından bu özelliği kapatmanız gerekir."
+      "symptom": "İki cihaz da bağlanamıyor",
+      "solution": "İki cihazda da alımın açık olduğundan emin olun. Bazı misafir ağları cihazları birbirinden yalıtır. Cihazların iletişim kurabildiği bir ağ deneyin."
     }
   },
   "networkInterfacesPage": {
     "title": "Ağ Arayüzleri",
-    "info": "LocalSend varsayılan olarak kullanılabilir tüm ağ arayüzlerini kullanır. İstemediğiniz ağları buradan hariç tutabilirsiniz. Değişikliklerin geçerli olması için sunucuyu yeniden başlatmanız gerekir.",
+    "info": "Kaze varsayılan olarak tüm kullanılabilir ağları kullanır. Hariç tutmak istediğiniz ağları seçip alımı yeniden başlatın.",
     "preview": "Önizleme",
     "whitelist": "Beyaz Liste",
     "blacklist": "Kara Liste"
   },
   "receiveHistoryPage": {
+    "partial": "Kısmen tamamlandı",
+    "timedOut": "Zaman aşımına uğradı",
+    "declined": "Reddedildi",
+    "withdrawn": "Geri çekildi",
+    "canceled": "İptal edildi",
+    "failed": "Başarısız",
+    "clipboardFile": "Panodaki dosya",
+    "clipboardExpired": "Panodaki dosyanın süresi doldu",
+    "earlier": "Eski kayıtlar",
+    "itemCount(plural, param=n)": {
+      "other": "{n} öğe"
+    },
+    "batchCount(plural, param=n)": {
+      "other": "{n} aktarım"
+    },
     "title": "Geçmiş",
     "openFolder": "Klasörü aç",
     "deleteHistory": "Geçmişi temizle",
-    "empty": "Geçmiş boş.",
+    "empty": "Henüz aktarım yok",
+    "hint": "Gönderilen ve alınan dosyalar ve mesajlar burada görünür.",
+    "disabledHint": "Yeni aktarımları kaydetmek için Ayarlar’da “Geçmişe kaydet” seçeneğini açın.",
     "entryActions": {
       "open": "Dosyayı aç",
       "showInFolder": "Klasörde göster",
@@ -205,33 +365,50 @@
     "title": "Uygulamalar (APK)",
     "excludeSystemApps": "Sistem uygulamalarını gizle",
     "excludeAppsWithoutLaunchIntent": "Başlatılamayan uygulamaları gizle",
+    "filters": "Uygulamaları filtrele",
+    "noResults": "Eşleşen uygulama yok",
+    "loadFailed": "Uygulamalar yüklenemedi",
     "apps": "{n} Uygulama"
   },
-  "selectedFilesPage": {
-    "deleteAll": "Tümünü kaldır"
-  },
   "deviceDetailsPage": {
+    "clipboardSync": "Panoyu eşitle",
+    "clipboardSyncHint": "İki cihazda da açıksa Pano’dan gönderdiğiniz içerik diğer cihazın panosunun yerini alır. Dosyalar Kaze’de 24 saat saklanır.",
+    "clipboardNotSaved": "Ayar kaydedilemedi. Eşitleme kapalı.",
+    "clipboardRevokePending": "Eşitleme şimdilik kapalı. Kaze’yi yeniden başlatmadan önce kaydetmeyi tekrar deneyin.",
+    "clipboardUnavailable": "Doğrulanmış, şifreli bir bağlantı gerekir.",
     "title": "Cihaz Ayrıntıları",
+    "nickname": "Takma ad",
+    "nameWithNickname": "{nickname} ({name})",
+    "nicknameHint": "Yalnızca bu cihazda görünür. Cihaz adını kullanmak için boş bırakın.",
     "favorite": "Favori",
-    "verify": "Doğrula",
+    "verify": "Cihaz kimliğini doğrula",
+    "verifyHint": "Simgelerin veya parmak izlerinin iki cihazda da aynı olduğunu kontrol edin.",
     "info": {
       "name": "Ad",
       "version": "Sürüm",
       "protocol": "Protokol v{version}"
     },
     "channels": {
-      "title": "Kanallar",
+      "title": "Bağlantı ayrıntıları",
+      "copy": "Adresi ve bağlantı noktasını kopyala",
+      "encrypted": "Şifreli bağlantı",
+      "unencrypted": "Şifresiz bağlantı",
+      "mixed": "Bazı adreslerde şifreleme yok",
+      "unavailable": "Yerel adres yok",
       "you": "Siz",
-      "outgoing": "Giden",
-      "incoming": "Gelen",
+      "outgoing": "Bu cihazdan",
+      "incoming": "Diğer cihazdan",
+      "unreachable": "Hiçbir adrese bağlanılamadı",
       "works": "Çalışıyor",
       "notTested": "Test edilmedi",
       "failed": "Başarısız",
       "notSeen": "Görülmedi"
     },
     "logs": {
-      "title": "Kayıtlar",
-      "empty": "Henüz kayıt yok.",
+      "title": "Bağlantı geçmişi",
+      "empty": "Henüz kaydedilmiş bağlantı yok.",
+      "refresh": "Geçmişi yenile",
+      "copy": "Bağlantı geçmişini kopyala",
       "outbound": "{protocol} üzerinden ulaşıldı ({host})",
       "outboundFailed": "{protocol} üzerinden ulaşılamadı ({host}): {error}",
       "inbound": "Bize {protocol} üzerinden ulaştı ({host})",
@@ -245,6 +422,7 @@
     "question": "Diğer cihazda da aynı şekilde mi görünüyor?"
   },
   "receivePage": {
+    "confirmationFailed": "Alım doğrulanamadı. Dosya alımını yeniden başlatıp gönderenden tekrar denemesini isteyin.",
     "subTitle": {
       "one": "size bir dosya göndermek istiyor",
       "other": "size {n} dosya göndermek istiyor"
@@ -254,20 +432,28 @@
     "canceled": "Gönderici isteği iptal etti."
   },
   "receiveOptionsPage": {
-    "title": "Seçenekler",
+    "skipped": "Alınmayacak",
+    "selected": "{selected}/{total} seçildi",
+    "title": "Alım seçenekleri",
     "destination": "@:settingsTab.receive.destination",
-    "appDirectory": "(LocalSend klasörü)",
+    "appDirectory": "Uygulama klasörü",
     "saveToGallery": "@:settingsTab.receive.saveToGallery",
     "saveToGalleryOff": "Klasör içerdiği için otomatik olarak kapatıldı."
   },
   "sendPage": {
     "calculatingChecksum": "Sağlama toplamı hesaplanıyor ({curr} / {n})",
-    "waiting": "Yanıt bekleniyor…",
+    "waiting": "Alıcı bekleniyor",
     "rejected": "Alıcı isteği reddetti.",
-    "tooManyAttempts": "@:web.tooManyAttempts",
+    "tooManyAttempts": "Çok fazla PIN denemesi",
     "busy": "Alıcı şu anda başka bir istekle meşgul."
   },
   "progressPage": {
+    "received": "Alınan dosyalar",
+    "sent": "Gönderilen dosyalar",
+    "fileCount(plural, param=n)": {
+      "other": "{n} dosya"
+    },
+    "retry": "Tekrar dene",
     "titleSending": "Dosyalar gönderiliyor",
     "titleReceiving": "Dosyalar alınıyor",
     "savedToGallery": "Fotoğraflar'a kaydedildi",
@@ -295,12 +481,12 @@
   },
   "webSharePage": {
     "title": "Bağlantıyla paylaş",
-    "loading": "Sunucu başlatılıyor…",
-    "stopping": "Sunucu durduruluyor…",
-    "error": "Sunucu başlatılırken bir hata oluştu.",
+    "loading": "İndirme bağlantısı hazırlanıyor",
+    "stopping": "Bağlantıyla paylaşım durduruluyor",
+    "error": "İndirme bağlantısı hazırlanamadı",
     "openLink": {
-      "one": "Bu bağlantıyı tarayıcınızda açın:",
-      "other": "Bu bağlantılardan birini tarayıcınızda açın:"
+      "one": "Tarayıcınızda bu bağlantıyı açın",
+      "other": "Tarayıcınızda bu bağlantılardan birini açın"
     },
     "requests": "İstekler",
     "noRequests": "Henüz istek yok.",
@@ -308,22 +494,25 @@
     "autoAccept": "İstekleri otomatik kabul et",
     "requirePin": "PIN iste",
     "pinHint": "PIN kodu: \"{pin}\"",
-    "encryptionHint": "LocalSend kendinden imzalı (self-signed) bir sertifika kullanır. Tarayıcınızda bu sertifikayı onaylamanız gerekir.",
+    "encryptionHint": "Kaze kendinden imzalı bir sertifika kullanır. Tarayıcınız onay isteyebilir.",
     "pendingRequests": "Bekleyen istekler: {n}"
   },
   "webReceivePage": {
     "title": "Bağlantıyla al"
   },
   "aboutPage": {
-    "title": "LocalSend Hakkında",
+    "title": "Kaze hakkında",
     "description": [
-      "LocalSend; internet bağlantısına ihtiyaç duymadan, yerel ağınız üzerinden yakındaki cihazlarla güvenli bir şekilde dosya ve mesaj paylaşmanızı sağlayan ücretsiz ve açık kaynaklı bir uygulamadır.",
-      "Bu uygulama Android, iOS, macOS, Windows ve Linux platformlarında kullanılabilir. Tüm indirme seçeneklerini resmi web sitesinde bulabilirsiniz."
+      "Kaze ile aynı yerel ağdaki cihazlar arasında dosya, klasör ve metin gönderin. Hesap veya internet bağlantısı gerekmez."
     ],
     "author": "Geliştirici",
     "contributors": "Katkıda Bulunanlar",
     "packagers": "Paketleyiciler",
-    "translators": "Çevirmenler"
+    "translators": "Çevirmenler",
+    "licenses": "Açık kaynak lisansları",
+    "diagnostics": "Tanılama",
+    "project": "GitHub’da Kaze",
+    "credits": "LocalSend’e katkıda bulunanlar"
   },
   "donationPage": {
     "title": "Bağış Yap",
@@ -332,8 +521,97 @@
     "thanks": "Çok teşekkür ederiz!",
     "restore": "Satın alımı geri yükle"
   },
+  "diagnostics": {
+    "debugMode": "Hata ayıklama modu",
+    "portableMode": "Taşınabilir mod",
+    "executable": "Çalıştırılabilir dosyanın yolu",
+    "workingDirectory": "Çalışma dizini",
+    "settingsPath": "Ayar dosyası",
+    "arguments": "Başlatma bağımsız değişkenleri",
+    "discovery": "Cihaz bulma",
+    "httpLogs": "HTTP günlükleri",
+    "copyLogs": "Tüm günlükleri kopyala",
+    "clearLogs": "Günlükleri temizle",
+    "clearSettings": "Ayarları temizle",
+    "clearWarning": "Tercihler, favoriler, geçmiş ve cihaz kimliği silinecek. Ardından Kaze’yi yeniden başlatın.",
+    "resetIdentity": "Cihaz kimliğini sıfırla",
+    "resetWarning": "Kaze bu cihaz için yeni bir kimlik oluşturacak. Diğer cihazların bu kimliği yeniden doğrulaması gerekecek.",
+    "fingerprint": "Sertifika parmak izi (SHA-256)",
+    "certificate": "Sertifika",
+    "publicKey": "Açık anahtar"
+  },
   "changelogPage": {
-    "title": "Sürüm Notları"
+    "loadFailed": "Değişiklik günlüğü yüklenemedi.",
+    "translation": "Çeviri",
+    "mobile": "Mobil",
+    "desktop": "Masaüstü",
+    "breaking": "Geriye uyumsuz değişiklik",
+    "other": "Diğer değişiklikler",
+    "fixes": "Hata düzeltmeleri",
+    "performance": "Performans",
+    "security": "Güvenlik",
+    "features": "Yenilikler",
+    "title": "Sürüm Notları",
+    "preview": "Kaze önizlemesi",
+    "notes(map)": {
+      "preview": [
+        "Dosya Gezgini’nde bir sonraki aktarımın kaydedileceği klasörü seçin.",
+        "Android paylaşım menüsünden veya Kaze’de içerik seçerek aynı anda birden fazla cihaza gönderin.",
+        "Kaynak ve hedef destekliyorsa Kaze dosyanın özgün değiştirilme zamanını korur."
+      ],
+      "0.1.0-alpha.8": [
+        "Ağ bilgilerini görmek ya da alımı açıp kapatmak için telefonda üstteki cihaz simgesine dokunun.",
+        "İki cihazda da diğerinin ayrıntılarını açıp Panoyu eşitle seçeneğini etkinleştirin. Pano’dan metin veya desteklenen dosyaları gönderip diğer cihazda yapıştırın. Sadece kopyalamak hiçbir şey göndermez.",
+        "Windows’ta alım menüsünden bir sonraki aktarım için seçilen klasörü görebilir veya seçimi iptal edebilirsiniz. Varsayılan klasör değişmez.",
+        "Aktarım iptal edilse veya kısmen tamamlansa bile hangi dosyaların ulaştığını Geçmiş’ten görebilirsiniz.",
+        "Aktarım başarısız olursa Kaze ne olduğunu ve ne yapabileceğinizi açıklar.",
+        "Terminalden dosya, klasör ve metin göndermek için Windows, macOS veya Linux’a yönelik bağımsız Kaze CLI aracını indirin."
+      ],
+      "0.1.0-alpha.7": [
+        "Tek bölmeli tablette dosyaları ve medyayı cihaz listesinin üstünden seçin. Çevrimiçi olan cihazlar altta görünür.",
+        "İki bölmeli düzende seçmek için cihaz satırına dokunun. Yıldızla favorileri yönetin, bilgi düğmesiyle ayrıntıları açın.",
+        "İki bölmeli tablette cihaz seçmeden Gönder’e dokunarak alıcı panelini açın. Bir veya daha fazla cihaz seçin ya da taslağı korumak için paneli kapatın.",
+        "Tableti çevirdiğinizde Favoriler açık olsa bile dosyalarınız ve alıcılarınız korunur."
+      ],
+      "0.1.0-alpha.6": [
+        "Bilgisayarda Gönder’e tıklayıp bir veya daha fazla cihaz seçin. Seçim varsa aktarım hemen başlar. Kaze bir sonraki aktarım için seçimi hatırlar.",
+        "Bilgisayarda seçmek için cihaz satırına tıklayın. Yıldız ve bilgi düğmeleri seçimi değiştirmez.",
+        "Cihaz ayrıntıları, geçmiş ve ayarlar aynı geçişleri kullanır ve azaltılmış hareket ayarına uyar.",
+        "Her dosyanın ilerlemesini izleyin. Sonuçları kapattığınızda gönderilmemiş seçim korunur.",
+        "Dosyalarını görmek için Geçmiş’ten aktarımı açın. Grup numarası olmayan eski kayıtlar ayrı görünür.",
+        "Android’de gelen dosyaları İndirilenler klasörüne kaydedin. Galeriden paylaşılan fotoğrafların değişiklik zamanı mümkünse korunur.",
+        "Paylaşılan bağlantıdan seçili dosyaları veya hepsini ZIP olarak indirin.",
+        "Daha küçük bir güncelleme için cihazınıza uygun Android APK’sını seçin."
+      ],
+      "0.1.0-alpha.5": [
+        "Bilgisayarınızda ve telefonunuzda çizgili sincap simgesini arayın.",
+        "Açık veya koyu temada kestane renklerini deneyin. Ayarlar → Renk bölümünden Kaze’yi seçin.",
+        "Android temalı simgelerinde, Hızlı Ayarlar’da ve aktarım bildirimlerinde sincap simgesi görünür.",
+        "macOS’ta sonucu kapattığınızda veya yeni aktarım başlattığınızda Dock simgesindeki önceki sonuç temizlenir."
+      ],
+      "0.1.0-alpha.4": [
+        "Telefon yatayken dosyalarla yakındaki cihazlar yan yana görünür. Dosyaları kaydırırken gönderme düğmesi erişilebilir kalır.",
+        "Tableti çevirirken veya bölünmüş görünümü yeniden boyutlandırırken seçimleriniz korunur. Geniş pencerelerde iki bölme görünür.",
+        "Android’den paylaşılan fotoğrafları kaydırırken küçük önizlemeler arka planda yüklenir.",
+        "Paylaşım panelini kapatırken başka bir cihaz veya boş bir Kaze ekranı anlık olarak görünmez.",
+        "Gelen dosyaların uzun adları tek satırda görünür."
+      ],
+      "0.1.0-alpha.3": [
+        "İlerlemeyi aktarım ekranından izleyin ve cihaz satırından hedef klasörü açın.",
+        "Gelen dosyaları, mesajları ve bağlantıları aynı ekranda inceleyip önceki seçiminize dönün.",
+        "Android’de başka bir uygulamadan paylaşırken o uygulama Kaze panelinin arkasında görünür.",
+        "Dosya Gezgini’nde Gönder menüsünde Kaze’yi bulun."
+      ],
+      "0.1.0-alpha.2": [
+        "Masaüstü penceresinin boyutunu değiştirin, büyütün veya geri yükleyin. Yakındaki cihazlar ve seçili dosyalar yan yana kalır.",
+        "Kaze’yi son pencere boyutunda açmak için Ayarlar’da pencere boyutunu ve konumunu hatırlama seçeneğini açın."
+      ],
+      "0.1.0-alpha.1": [
+        "Bilgisayarınızdan dosya gönderin veya sonraki aktarım için hedef klasörü seçin.",
+        "Telefondaki bir uygulamadan paylaşın, seçimi inceleyin ve bir veya daha fazla cihaz seçin.",
+        "Kaynak ve hedef desteklediğinde özgün değiştirilme zamanlarını koruyun."
+      ]
+    }
   },
   "whatsNewPage": {
     "title": "{version} sürümündeki yenilikler",
@@ -436,16 +714,16 @@
       "recentlyUsed": "Son kullanılanlar: "
     },
     "cancelSession": {
-      "title": "Dosya aktarımını iptal et",
-      "content": "Dosya aktarımını iptal etmek istediğinizden emin misiniz?"
+      "title": "Aktarım durdurulsun mu?",
+      "content": "Aktarımı tamamlanmayan dosyaların yeniden gönderilmesi gerekir."
     },
     "cannotOpenFile": {
       "title": "Dosya açılamıyor",
-      "content": "\"{file}\" açılamadı. Dosya taşınmış, yeniden adlandırılmış veya silinmiş olabilir mi?"
+      "content": "“{file}” dosyasının taşınıp taşınmadığını, yeniden adlandırılıp adlandırılmadığını veya silinip silinmediğini kontrol edin."
     },
     "encryptionDisabledNotice": {
       "title": "Şifreleme devre dışı",
-      "content": "İletişim artık şifrelenmemiş HTTP protokolü üzerinden gerçekleşiyor. HTTPS protokolünü kullanmak için şifrelemeyi tekrar açın."
+      "content": "Şifreleme kapalıyken aktarımlar şifresiz HTTP üzerinden yapılır."
     },
     "errorDialog": {
       "title": "@:general.error"
@@ -460,8 +738,9 @@
       "content": "\"{name}\" cihazını favorilerden silmek istediğinizden emin misiniz?"
     },
     "favoriteEditDialog": {
+      "alreadySaved": "Bu cihaz zaten favorilerde. Bilgilerini güncellemek için kaydedin.",
       "titleAdd": "Favorilere ekle",
-      "titleEdit": "Ayarlar",
+      "titleEdit": "Favoriyi düzenle",
       "name": "Cihaz adı",
       "auto": "(otomatik)",
       "ip": "IP Adresi",
@@ -477,7 +756,7 @@
       "time": "Zaman:"
     },
     "fileNameInput": {
-      "title": "Dosya adını girin",
+      "title": "Dosyayı yeniden adlandır",
       "original": "Orijinali: {original}"
     },
     "historyClearDialog": {
@@ -485,9 +764,10 @@
       "content": "Tüm geçmişi temizlemek istediğinizden emin misiniz?"
     },
     "localNetworkUnauthorized": {
-      "title": "@:dialogs.noPermission.title",
-      "description": "LocalSend, yerel ağı tarama izni olmadan diğer cihazları bulamaz. Lütfen ayarlardan bu izni verin.",
-      "gotoSettings": "Ayarlar"
+      "openFailed": "Ayarlar açılamadı. Kaze izinlerini elle kontrol edin.",
+      "title": "Yerel ağ erişimine izin ver",
+      "description": "Yakındaki cihazları bulmak ve dosya aktarmak için sistem ayarlarından Kaze’ye yerel ağ erişimi verin.",
+      "gotoSettings": "Ayarları aç"
     },
     "messageInput": {
       "title": "Mesaj yazın",
@@ -499,7 +779,7 @@
     },
     "noPermission": {
       "title": "İzin yok",
-      "content": "Gerekli izinleri vermediniz. Lütfen ayarlardan gerekli izinleri verin."
+      "content": "Erişim reddedildi. Ayarlar’da Kaze’nin izinlerini kontrol edin."
     },
     "notAvailableOnPlatform": {
       "title": "Kullanılamıyor",
@@ -509,34 +789,39 @@
       "title": "QR Kodu"
     },
     "quickActions": {
-      "title": "Hızlı İşlemler",
-      "counter": "Sayaç",
-      "prefix": "Ön ek",
-      "padZero": "Başına sıfır ekle",
-      "sortBeforeCount": "Öncesinde alfabetik sırala (A-Z)",
+      "title": "Toplu adlandır",
+      "counter": "Numaralar",
+      "prefix": "Ad ön eki",
+      "padZero": "Başa sıfır ekle",
+      "sortBeforeCount": "Önce ada göre sırala",
       "random": "Rastgele"
     },
     "quickSaveNotice": {
       "title": "@:general.quickSave",
-      "content": "Gelen dosya istekleri artık otomatik olarak kabul edilecek. Yerel ağdaki herkesin size dosya gönderebileceğini unutmayın."
+      "content": "Bu ağdaki herkes önceden onay almadan size dosya gönderebilir."
     },
     "quickSaveFromFavoritesNotice": {
       "title": "@:general.quickSaveFromFavorites",
       "content": [
-        "Favori listenizdeki cihazlardan gelen dosya istekleri artık otomatik olarak kabul edilecek."
+        "Kaze favorilerinizdeki cihazlardan gelen dosyaları otomatik olarak kabul eder."
       ]
     },
     "pin": {
+      "webHint": "İndirme bağlantısını açan herkesin bu PIN’i girmesi gerekir.",
+      "receiveHint": "Bu cihaza dosya göndermek için bu PIN gerekir.",
+      "field": "PIN",
+      "retry": "PIN yanlış. Tekrar deneyin.",
+      "setTitle": "PIN belirle",
       "title": "PIN'i girin"
     },
     "sendModeHelp": {
       "title": "Gönderim modları",
-      "single": "Dosyaları tek bir alıcıya gönderir. Aktarım tamamlandıktan sonra seçilen dosyalar temizlenir.",
-      "multiple": "Dosyaları birden fazla alıcıya gönderir. Aktarım tamamlandıktan sonra seçilen dosyalar listede kalır.",
-      "link": "LocalSend yüklü olmayan kişiler, verilen bağlantıyı tarayıcılarında açarak seçili dosyaları indirebilir."
+      "single": "Tek cihaza gönderin. Aktarım bitince seçim temizlenir.",
+      "multiple": "Başka cihazlara da göndermek için seçiminizi koruyun.",
+      "link": "Aynı ağdaki kişiler seçili dosyaları tarayıcıdan indirebilsin diye bir bağlantı paylaşın."
     },
     "zoom": {
-      "title": "URL"
+      "title": "Bağlantıyı büyüt"
     }
   },
   "sanitization": {
@@ -546,7 +831,7 @@
   "tray": {
     "@info": "Apple Guidelines are very strict about the \"close\" wording.",
     "open": "@:general.open",
-    "close": "LocalSend'den Çık",
+    "close": "Kaze’den çık",
     "closeWindows": "Çıkış"
   },
   "web": {

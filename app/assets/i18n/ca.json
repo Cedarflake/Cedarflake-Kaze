@@ -1,5 +1,69 @@
 {
-  "appName": "LocalSend",
+  "appName": "Kaze",
+  "safety": {
+    "unverified": "Dispositiu sense verificar",
+    "review": "Comproveu l'origen abans d'acceptar",
+    "manual": "Obriu el fitxer des del gestor de fitxers",
+    "manualHint": "El Kaze ha desat el fitxer, però no l'obrirà. Comproveu-ne el nom i l'origen abans d'obrir-lo."
+  },
+  "failures": {
+    "historyChange": "No s'ha pogut actualitzar l'historial. Torneu-ho a provar.",
+    "deviceName": "No s'ha pogut obtenir el nom del dispositiu. Escriviu-ne un o genereu-ne un de nou.",
+    "setting": "No s'ha pogut desar aquest ajust. Torneu-ho a provar.",
+    "pinLimit": "Abans de tornar a enviar els fitxers, demaneu al destinatari que comprovi el PIN i reiniciï la recepció.",
+    "clipboardRead": "No s'ha pogut llegir el porta-retalls. Torneu a copiar l'element i proveu-ho de nou.",
+    "clipboardWrite": "No s'ha pogut actualitzar el porta-retalls",
+    "clipboardWriteHint": "El Kaze ha rebut el contingut. Podeu copiar-lo des de la transferència.",
+    "clipboardRevoked": "La sincronització del porta-retalls està desactivada per a aquest dispositiu. Inicieu una altra transferència per enviar el contingut de la manera habitual.",
+    "clipboardMissing": "Un fitxer que heu copiat ja no està disponible. Torneu-lo a copiar.",
+    "unreachable": "No es pot connectar amb el dispositiu receptor",
+    "unreachableHint": "Connecteu els dos dispositius a la mateixa xarxa. Obriu el Kaze a l'altre dispositiu i activeu-hi la recepció.",
+    "address": "No es pot connectar amb aquest dispositiu",
+    "addressHint": "Comproveu l'adreça i el port, i assegureu-vos que l'altre dispositiu estigui a punt per rebre fitxers.",
+    "localAddress": "L'adreça correspon a aquest dispositiu",
+    "localAddressHint": "Introduïu l'adreça del dispositiu al qual us voleu connectar.",
+    "identity": "No s'ha pogut verificar aquest dispositiu",
+    "identityHint": "Confirmeu les dades del dispositiu amb l'altra persona i torneu-lo a seleccionar.",
+    "timeout": "S'ha esgotat el temps d'espera de la connexió",
+    "timeoutHint": "Comproveu la connexió dels dos dispositius i torneu-ho a provar.",
+    "interrupted": "S'ha interromput la transferència",
+    "interruptedHint": "Comproveu quins fitxers han arribat. Quan es restableixi la connexió, el remitent podrà tornar a enviar els que faltin.",
+    "busy": "Encara s'està acabant la transferència anterior",
+    "busyHint": "Torneu-ho a provar d'aquí a uns instants.",
+    "expired": "La petició ha caducat",
+    "expiredHint": "Demaneu al remitent que torni a enviar els fitxers.",
+    "checksum": "Ha fallat la verificació del fitxer",
+    "checksumHint": "Les dades rebudes no coincideixen amb el fitxer original. Repetiu la transferència.",
+    "storage": "No hi ha prou espai",
+    "storageHint": "Allibereu espai o trieu una altra carpeta i demaneu al remitent que torni a enviar els fitxers que faltin.",
+    "save": "No s'ha pogut desar el fitxer",
+    "saveHint": "Comproveu la carpeta de destinació i els permisos d'escriptura. Després, demaneu al remitent que ho torni a provar.",
+    "unreadable": "No es pot llegir el fitxer",
+    "unreadableHint": "Comproveu que el fitxer encara hi sigui i torneu-lo a seleccionar.",
+    "send": "No s'ha pogut completar l'enviament",
+    "sendHint": "Comproveu els fitxers seleccionats i el dispositiu receptor i torneu-ho a provar.",
+    "receive": "No s'ha pogut completar la recepció",
+    "receiveHint": "Comproveu la carpeta de destinació i la xarxa. Després, demaneu al remitent que ho torni a provar.",
+    "notSent": "Sense enviar",
+    "notReceived": "Sense rebre",
+    "unconfirmed": "No s'ha pogut confirmar el lliurament",
+    "unconfirmedHint": "Comproveu si els fitxers han arribat al dispositiu receptor abans de tornar-los a enviar.",
+    "startup": "No s'ha pogut iniciar el Kaze",
+    "startupHint": "Tanqueu el Kaze i torneu-lo a obrir.",
+    "receiver": "No s'ha pogut iniciar la recepció. Comproveu la configuració de la xarxa i el port i torneu-ho a provar.",
+    "folder": "No s'ha pogut obrir la carpeta. Comproveu que encara existeixi.",
+    "gallery": "No s'han pogut obrir les fotos. Obriu la galeria per veure els elements desats.",
+    "destination": "No es pot desar en aquesta carpeta. Trieu-ne una altra.",
+    "copy": "No s'ha pogut copiar al porta-retalls. Torneu-ho a provar.",
+    "openLink": "No s'ha pogut obrir l'enllaç. Comproveu l'adreça o copieu-la al navegador.",
+    "logs": "No s'ha pogut carregar l'historial de connexions",
+    "refreshLogs": "No s'ha pogut actualitzar l'historial. Es mostren els registres anteriors.",
+    "shareLink": "Comproveu la xarxa i assegureu-vos que la recepció estigui activada. Després, torneu-ho a provar.",
+    "share": "No s'han pogut compartir aquests elements. Torneu a seleccionar els fitxers o el dispositiu.",
+    "favorite": "No s'han pogut actualitzar els preferits. Torneu-ho a provar.",
+    "nickname": "No s'ha pogut desar l'àlies. Torneu-ho a provar.",
+    "summary": "Transferència incompleta"
+  },
   "general": {
     "accept": "Accepta",
     "accepted": "Acceptat",
@@ -26,9 +90,9 @@
     "online": "En línia",
     "open": "Obre",
     "queue": "Cua",
-    "quickSave": "Desat ràpid",
-    "quickSaveFromFavorites": "Desat ràpid per als «Preferits»",
-    "renamed": "Canvia el nom",
+    "quickSave": "Desat automàtic",
+    "quickSaveFromFavorites": "Desat automàtic dels preferits",
+    "renamed": "S'ha canviat el nom",
     "reset": "Desfés els canvis",
     "restart": "Reinicia",
     "settings": "Configuració",
@@ -48,28 +112,93 @@
       "alias": "Nom del dispositiu:"
     },
     "quickSave": {
-      "off": "@:general.off",
-      "favorites": "Preferits",
-      "on": "@:general.on"
+      "off": "Pregunta sempre",
+      "favorites": "Només els preferits",
+      "on": "Tots els dispositius"
     },
-    "link": "Rebre mitjançant enllaç"
+    "link": "Rep mitjançant un enllaç"
   },
   "sendTab": {
+    "storageFull": "No hi ha prou espai per afegir aquests elements. Allibereu espai al dispositiu i torneu-ho a provar.",
+    "readFailed": "No s'han pogut llegir els elements seleccionats. Comproveu que encara estiguin disponibles i torneu-los a seleccionar.",
+    "mediaFailed": "No s'ha pogut obrir la fototeca. Torneu-ho a provar o trieu un fitxer.",
+    "mobile": {
+      "chooseContent": "Tria el contingut",
+      "contentHint": "Fitxers, carpetes, fotos o text",
+      "receiverOff": "Recepció desactivada",
+      "stoppingReceiver": "S'està aturant la recepció",
+      "receiverInUse": "Podreu canviar aquest ajust quan acabin les transferències i deixeu de compartir contingut.",
+      "receiverChanged": "Ha canviat l'estat de la recepció. Comproveu-lo i torneu-ho a provar.",
+      "receiverStopFailed": "No s'ha pogut confirmar que s'hagi aturat la recepció.",
+      "selected": "Selecció: {n}",
+      "clear": "Buida",
+      "cleared": "S'ha buidat la selecció",
+      "undo": "Desfés",
+      "newDevice": "Afegeix un dispositiu",
+      "to": "Envia a",
+      "several": "Envia a {n} dispositius",
+      "link": "Enllaç",
+      "browse": "Explora els fitxers",
+      "browseHint": "Trieu diversos fitxers amb el selector del sistema",
+      "folder": "Tria una carpeta",
+      "folderHint": "Inclou els fitxers de les subcarpetes",
+      "emptyFolder": "Aquesta carpeta no conté cap fitxer que es pugui enviar.",
+      "receive": "Voleu rebre els fitxers?"
+    },
+    "ready": "A punt per rebre",
+    "startingReceiver": "S'està iniciant la recepció",
+    "replaceContent": "Substitueix la selecció",
+    "dropToReplace": "Deixeu anar els fitxers per substituir la selecció",
+    "noDevices": "No hi ha dispositius a prop",
+    "chooseDevice": "Tria un dispositiu",
+    "connectByIp": "Connecta per IP",
+    "preparingShare": "S'està preparant el contingut compartit",
+    "connecting": "S'està connectant amb el dispositiu",
+    "scanning": "S'estan cercant dispositius propers…",
+    "discoveryHint": "Connecteu els dos dispositius a la mateixa xarxa i obriu el Kaze a tots dos.",
+    "sendTo": "Envia a {device}",
+    "ipSuffix": "Últim octet",
+    "dropHere": "Deixeu anar fitxers o carpetes aquí",
+    "selectFiles": "Selecciona fitxers",
+    "receiveHere": "Rep aquí el lot següent",
+    "currentBatch": "Última recepció",
+    "nextBatch": "El lot següent es desarà a",
+    "restoreFolder": "Fes servir la carpeta per defecte",
+    "invalidFolder": "Trieu una sola carpeta existent per a la transferència següent.",
+    "shareFailed": "No s'han pogut obrir alguns fitxers compartits. Torneu-los a seleccionar al Kaze.",
+    "pickerFailed": "No s'ha pogut obrir el selector del sistema. Proveu de compartir els fitxers amb el Kaze des del gestor de fitxers.",
+    "unreadableSelection": "No s'han pogut llegir alguns fitxers seleccionats. Torneu-los a seleccionar.",
+    "cameraFailed": "No s'ha pogut fer la foto. Torneu-ho a provar o trieu-ne una a Àlbums.",
+    "transfers": "Transferències",
+    "chooseContent": "Trieu què voleu enviar",
+    "transfer": "Transferència",
+    "attribution": "El Kaze es basa en el LocalSend. Cedarflake s'encarrega de mantenir-lo de manera independent.",
     "title": "Envia",
     "selection": {
+      "pending": "A punt per enviar",
+      "empty": "Encara no heu seleccionat res",
+      "pasteHint": "Premeu {shortcut} per enganxar fitxers, imatges o text",
+      "remove": "Treu de la selecció",
+      "clear": "Buida la selecció",
       "title": "Selecció",
-      "files": "Fitxers: {files}",
+      "files": "Fitxers seleccionats: {files}",
       "size": "Mida: {size}"
     },
     "picker": {
+      "camera": "Càmera",
+      "albums": "Àlbums",
+      "images": "Imatges",
+      "audio": "Àudio",
+      "videos": "Vídeos",
+      "otherFiles": "Altres fitxers",
       "file": "Fitxer",
       "folder": "Carpeta",
       "media": "Multimèdia",
       "text": "Text",
       "app": "Aplicació",
-      "clipboard": "Enganxa"
+      "clipboard": "Porta-retalls"
     },
-    "shareIntentInfo": "També podeu utilitzar l'opció «Comparteix» del vostre dispositiu mòbil per a seleccionar fitxers d'una manera més fàcil.",
+    "shareIntentInfo": "També podeu fer servir l'opció «Comparteix» del mòbil per seleccionar fitxers més fàcilment.",
     "nearbyDevices": "Dispositius propers",
     "thisDevice": "Aquest dispositiu",
     "scan": "Cerca dispositius",
@@ -77,12 +206,12 @@
     "sendMode": "Mode d'enviament",
     "sendModes": {
       "single": "Destinatari únic",
-      "multiple": "Múltiples destinataris",
-      "link": "Comparteix via enllaç"
+      "multiple": "Diversos destinataris",
+      "link": "Comparteix amb un enllaç"
     },
     "sendModeHelp": "Explicació",
-    "help": "Comproveu que el destinatari està en la mateixa xarxa Wi-Fi.",
-    "placeItems": "Col·loqueu els elements per compartir."
+    "help": "Comproveu que els dos dispositius estiguin connectats a la mateixa xarxa.",
+    "placeItems": "Afegiu els elements que voleu compartir."
   },
   "settingsTab": {
     "title": "Configuració",
@@ -102,18 +231,21 @@
       },
       "language": "Llengua",
       "languageOptions": {
-        "system": "Sistema"
+        "system": "Sistema",
+        "search": "Cerca llengües",
+        "noResults": "No hi ha cap llengua que coincideixi amb la cerca"
       },
       "saveWindowPlacement": "Desa la posició de la finestra en sortir",
-      "saveWindowPlacementWindows": "Desa la posició de la finestra després de sortir",
+      "saveWindowPlacementWindows": "Recorda la mida i la posició de la finestra",
       "alwaysOnTop": "Sempre al davant",
       "alwaysOnTopUnavailable": "No és compatible amb Wayland",
-      "minimizeToTray": "Minimitza a la safata del sistema/barra de menú en tancar",
-      "launchAtStartup": "Inici automàtic en iniciar la sessió",
-      "launchMinimized": "Inici automàtic: Inici minimitzat",
-      "showInContextMenu": "Mostra el LocalSend al menú contextual",
+      "minimizeToTray": "Minimitza a la safata del sistema o a la barra de menús en tancar",
+      "launchAtStartup": "Obre en iniciar la sessió",
+      "launchMinimized": "Inicia amb la finestra oculta",
+      "showInContextMenu": "Mostra el Kaze als menús de l'Explorador de fitxers",
+      "contextMenuHint": "Feu clic amb el botó dret als fitxers i trieu Envia a → Kaze. Per rebre fitxers en una carpeta, feu clic amb el botó dret en un espai buit de la carpeta.",
       "softwareRendering": "Renderització per programari",
-      "softwareRenderingDescription": "Utilitzeu-ho si la finestra es queda en blanc, presenta errors gràfics o es tanca en iniciar. S'aplica després de reiniciar.",
+      "softwareRenderingDescription": "Activeu aquesta opció si la finestra queda en blanc, presenta errors gràfics o es tanca en obrir-la. S'aplicarà quan reinicieu l'aplicació.",
       "animations": "Animacions"
     },
     "receive": {
@@ -123,22 +255,29 @@
       "requirePin": "@:webSharePage.requirePin",
       "autoFinish": "Finalització automàtica",
       "destination": "Desa en la carpeta",
-      "downloads": "(Baixades)",
+      "downloads": "Baixades",
       "saveToGallery": "Desa els fitxers multimèdia a la galeria",
       "saveToHistory": "Desa a l'historial",
-      "verifyChecksums": "Verifica les sumes de verificació en rebre fitxers"
+      "verifyChecksums": "Comprova les sumes de verificació en rebre fitxers"
     },
     "send": {
       "title": "Enviament",
-      "shareViaLinkAutoAccept": "Accepta peticions de manera automàtica en el mode «Comparteix via enllaç»",
+      "shareViaLinkAutoAccept": "Accepta les peticions automàticament quan es comparteix amb un enllaç",
       "createChecksums": "Crea sumes de verificació en enviar fitxers"
     },
     "network": {
       "title": "Xarxa",
-      "needRestart": "Reinicieu el servidor per a aplicar la configuració.",
-      "server": "Servidor",
+      "needRestart": "Reinicieu la recepció per aplicar els canvis",
+      "server": "Recepció de fitxers",
       "alias": "Nom del dispositiu",
       "deviceType": "Tipus de dispositiu",
+      "deviceTypes": {
+        "mobile": "Mòbil",
+        "desktop": "Ordinador",
+        "web": "Navegador",
+        "headless": "Línia d'ordres",
+        "server": "Servidor"
+      },
       "deviceModel": "Model del dispositiu",
       "port": "Port",
       "network": "Xarxa",
@@ -146,13 +285,14 @@
         "all": "Totes",
         "filtered": "Filtrades"
       },
-      "discoveryTimeout": "Temps d'espera de descobriment",
+      "discoveryTimeout": "Temps màxim de cerca (ms)",
+      "invalidTimeout": "Introduïu un nombre enter positiu de mil·lisegons.",
       "useSystemName": "Utilitza el nom del sistema",
-      "generateRandomAlias": "Genera un àlies aleatori",
-      "portWarning": "Altres dispositius podrien no detectar-vos perquè utilitzeu un port personalitzat. (predefinit: {defaultPort})",
+      "generateRandomAlias": "Genera un nom de dispositiu",
+      "portWarning": "Si canvieu el port, és possible que altres dispositius no us detectin. Port per defecte: {defaultPort}.",
       "encryption": "Xifratge",
-      "multicastGroup": "Adreça del Multicast",
-      "multicastGroupWarning": "Altres dispositius podrien no detectar-vos perquè utilitzeu una adreça multicast personalitzada. (predefinida: {defaultMulticast})"
+      "multicastGroup": "Adreça de multidifusió",
+      "multicastGroupWarning": "Si canvieu l'adreça de multidifusió, és possible que altres dispositius no us detectin. Adreça per defecte: {defaultMulticast}."
     },
     "other": {
       "title": "Altres",
@@ -165,35 +305,57 @@
   },
   "troubleshootPage": {
     "title": "Solució de problemes",
-    "subTitle": "L'aplicació no funciona com s'espera? Aquí podeu trobar solucions als problemes més comuns.",
+    "subTitle": "Compareu aquests ajustos als dos dispositius.",
     "solution": "Solució:",
-    "fixButton": "Corregeix de manera automàtica",
+    "fixButton": "Permet les connexions entrants",
     "firewall": {
-      "symptom": "Aquest dispositiu pot enviar fitxers a d'altres, però altres dispositius no poden enviar fitxers a aquest.",
-      "solution": "El més probable és que sigui un problema del tallafocs. Podeu solucionar-ho permetent les connexiions entrants (UDP i TCP) al port {port}.",
-      "openFirewall": "Obre el tallafocs"
+      "failed": "No s'ha pogut completar l'acció. Comproveu els permisos o reviseu manualment la configuració del tallafoc.",
+      "confirm": "Aquestes regles permeten connexions entrants TCP i UDP al port {port} en tots els perfils de xarxa. El Windows demanarà permisos d'administrador.",
+      "preview": "Revisa les ordres del tallafoc",
+      "symptom": "Puc enviar fitxers, però no en puc rebre",
+      "solution": "Comproveu que el tallafoc permeti al Kaze rebre connexions TCP i UDP al port {port}.",
+      "openFirewall": "Obre la configuració del tallafoc"
     },
     "noDiscovery": {
-      "symptom": "Aquest dispositiu no pot descobrir altres dispositius.",
-      "solution": "Comproveu que tots els dispositius estan a la mateixa xarxa Wi-Fi i tenen la mateixa configuració (port, adreça multicast i xifratge). Podeu provar d'escriure l'adreça IP del dispositiu de destí de manera manual. Si això funciona, considereu afegir aquest dispositiu als preferits perquè pugui ser descobert automàticament en un futur."
+      "symptom": "No trobo un dispositiu",
+      "solution": "Connecteu els dos dispositius a la mateixa xarxa local. Compareu el port, l'adreça de multidifusió i el xifratge. També us podeu connectar per IP des de la llista de dispositius."
     },
     "noConnection": {
-      "symptom": "Cap dels dos dispositius no poden trobar-se ni compartir fitxers.",
-      "solution": "Existeix el problema als dos costats? Si és així, cal que comproveu que els dispositius estan a la mateixa xarxa Wi-Fi i comparteixen la mateixa configuració (port, adreça multicast i xifratge). La Wi-Fi podria no permetre la comunicació entre els participants a causa de l'aïllament del punt d'accés (Access Point, AP). En aquest cas, cal que desactiveu aquesta opció a l'encaminador."
+      "symptom": "Cap dels dos dispositius es pot connectar",
+      "solution": "Comproveu que la recepció estigui activada als dos dispositius. Algunes xarxes de convidats aïllen els dispositius. Proveu una xarxa que els permeti comunicar-se."
     }
   },
   "networkInterfacesPage": {
     "title": "Interfícies de xarxa",
-    "info": "De manera predefinida, el LocalSend utilitza totes les interfícies de xarxa disponibles. Podeu excloure les xarxes no desitjades aquí. Cal que reinicieu el servidor per a aplicar els canvis.",
+    "info": "Per defecte, el Kaze fa servir totes les xarxes disponibles. Trieu quines voleu excloure i reinicieu la recepció per aplicar els canvis.",
     "preview": "Previsualitza",
     "whitelist": "Llista de permeses",
     "blacklist": "Llista de denegades"
   },
   "receiveHistoryPage": {
+    "partial": "Parcialment completada",
+    "timedOut": "Temps esgotat",
+    "declined": "Rebutjada",
+    "withdrawn": "Retirada",
+    "canceled": "Cancel·lada",
+    "failed": "Fallida",
+    "clipboardFile": "Fitxer del porta-retalls",
+    "clipboardExpired": "El fitxer del porta-retalls ha caducat",
+    "earlier": "Registres anteriors",
+    "itemCount(plural, param=n)": {
+      "one": "1 element",
+      "other": "{n} elements"
+    },
+    "batchCount(plural, param=n)": {
+      "one": "1 transferència",
+      "other": "{n} transferències"
+    },
     "title": "Historial",
     "openFolder": "Obre la carpeta",
     "deleteHistory": "Elimina l'historial",
-    "empty": "L'historial està buit.",
+    "empty": "Encara no hi ha transferències",
+    "hint": "Aquí es mostraran els fitxers i els missatges que envieu i rebeu.",
+    "disabledHint": "Activeu «Desa a l'historial» a Configuració per registrar les transferències noves.",
     "entryActions": {
       "open": "Obre el fitxer",
       "showInFolder": "Mostra a la carpeta",
@@ -204,37 +366,54 @@
   "apkPickerPage": {
     "title": "Aplicacions (APK)",
     "excludeSystemApps": "Exclou les aplicacions del sistema",
-    "excludeAppsWithoutLaunchIntent": "Exclou les aplicacions no executables",
-    "apps": "{n} Aplicacions"
-  },
-  "selectedFilesPage": {
-    "deleteAll": "Elimina-ho tot"
+    "excludeAppsWithoutLaunchIntent": "Exclou les aplicacions que no es poden obrir",
+    "filters": "Filtra les aplicacions",
+    "noResults": "Cap aplicació coincideix amb la cerca",
+    "loadFailed": "No s'han pogut carregar les aplicacions",
+    "apps": "Aplicacions: {n}"
   },
   "deviceDetailsPage": {
+    "clipboardSync": "Sincronitza el porta-retalls",
+    "clipboardSyncHint": "Si activeu la sincronització als dos dispositius, el que envieu des de «Porta-retalls» substituirà el contingut del porta-retalls de l'altre dispositiu. El Kaze conserva els fitxers durant 24 hores.",
+    "clipboardNotSaved": "No s'ha pogut desar aquest ajust. La sincronització està desactivada.",
+    "clipboardRevokePending": "La sincronització està desactivada de moment. Torneu a desar l'ajust abans de reiniciar el Kaze.",
+    "clipboardUnavailable": "Cal una connexió xifrada i verificada.",
     "title": "Detalls del dispositiu",
+    "nickname": "Àlies",
+    "nameWithNickname": "{nickname} ({name})",
+    "nicknameHint": "Només es veurà en aquest dispositiu. Deixeu el camp en blanc per fer servir el nom del dispositiu.",
     "favorite": "Preferit",
-    "verify": "Verifica",
+    "verify": "Verifica la identitat",
+    "verifyHint": "Comproveu que les icones o les empremtes digitals coincideixin als dos dispositius.",
     "info": {
       "name": "Nom",
       "version": "Versió",
       "protocol": "Protocol v{version}"
     },
     "channels": {
-      "title": "Canals",
+      "title": "Detalls de la connexió",
+      "copy": "Copia l'adreça i el port",
+      "encrypted": "Connexió xifrada",
+      "unencrypted": "Connexió sense xifrar",
+      "mixed": "Algunes adreces fan servir connexions sense xifrar",
+      "unavailable": "No hi ha cap adreça local disponible",
       "you": "Vós",
-      "outgoing": "Sortint",
-      "incoming": "Entrant",
+      "outgoing": "Des d'aquest dispositiu",
+      "incoming": "Des de l'altre dispositiu",
+      "unreachable": "No s'ha pogut connectar amb cap adreça",
       "works": "Funciona",
       "notTested": "No provat",
       "failed": "Ha fallat",
-      "notSeen": "No vist"
+      "notSeen": "Sense detectar"
     },
     "logs": {
-      "title": "Registres",
-      "empty": "No hi ha registres disponibles.",
-      "outbound": "Contactat mitjançant {protocol} ({host})",
-      "outboundFailed": "No s'ha pogut contactar mitjançant {protocol} ({host}): {error}",
-      "inbound": "Ens ha contactat mitjançant {protocol} ({host})",
+      "title": "Historial de connexions",
+      "empty": "Encara no s'ha registrat cap connexió.",
+      "refresh": "Actualitza l'historial",
+      "copy": "Copia l'historial de connexions",
+      "outbound": "Connexió sortint via {protocol} ({host})",
+      "outboundFailed": "No s'ha pogut connectar via {protocol} ({host}): {error}",
+      "inbound": "Connexió entrant via {protocol} ({host})",
       "multicastInbound": "Anunci rebut ({host})"
     }
   },
@@ -245,6 +424,7 @@
     "question": "Es veu igual a l'altre dispositiu?"
   },
   "receivePage": {
+    "confirmationFailed": "No s'ha pogut confirmar la recepció. Reinicieu la recepció de fitxers i demaneu al remitent que ho torni a provar.",
     "subTitle": {
       "one": "vol enviar-vos un fitxer",
       "other": "vol enviar-vos {n} fitxers"
@@ -254,20 +434,29 @@
     "canceled": "El remitent ha cancel·lat la petició."
   },
   "receiveOptionsPage": {
-    "title": "Opcions",
+    "skipped": "No es rebrà",
+    "selected": "Selecció: {selected} de {total}",
+    "title": "Opcions de recepció",
     "destination": "@:settingsTab.receive.destination",
-    "appDirectory": "(Carpeta LocalSend)",
+    "appDirectory": "Carpeta de l'aplicació",
     "saveToGallery": "@:settingsTab.receive.saveToGallery",
     "saveToGalleryOff": "S'ha desactivat automàticament perquè hi ha carpetes."
   },
   "sendPage": {
     "calculatingChecksum": "S'està calculant la suma de verificació ({curr} / {n})",
-    "waiting": "S'està esperant una resposta…",
+    "waiting": "S'està esperant el destinatari",
     "rejected": "El destinatari ha rebutjat la petició.",
-    "tooManyAttempts": "@:web.tooManyAttempts",
+    "tooManyAttempts": "Massa intents d'introduir el PIN",
     "busy": "El destinatari està ocupat amb una altra petició."
   },
   "progressPage": {
+    "received": "Fitxers rebuts",
+    "sent": "Fitxers enviats",
+    "fileCount(plural, param=n)": {
+      "one": "1 fitxer",
+      "other": "{n} fitxers"
+    },
+    "retry": "Torna-ho a provar",
     "titleSending": "S'estan enviant els fitxers",
     "titleReceiving": "S'estan rebent els fitxers",
     "savedToGallery": "Desat a Fotos",
@@ -284,23 +473,23 @@
     },
     "remainingTime": {
       "minutesUnit(plural, param=m)": {
-        "other": "{m}min"
+        "other": "{m} min"
       },
       "hoursUnit(plural, param=h)": {
-        "other": "{h}h"
+        "other": "{h} h"
       },
       "minutes": "{m}:{ss}",
       "hours": "@:.hoursUnit @:.minutesUnit"
     }
   },
   "webSharePage": {
-    "title": "Comparteix via enllaç",
-    "loading": "S'està iniciant el servidor…",
-    "stopping": "S'està aturant el servidor…",
-    "error": "Hi ha hagut un error en iniciar el servidor.",
+    "title": "Comparteix amb un enllaç",
+    "loading": "S'està preparant l'enllaç de baixada",
+    "stopping": "S'està deixant de compartir l'enllaç",
+    "error": "No s'ha pogut preparar l'enllaç de baixada",
     "openLink": {
-      "one": "Obre l'enllaç al navegador:",
-      "other": "Obre un d'aquests enllaços al navegador:"
+      "one": "Obriu aquest enllaç al navegador",
+      "other": "Obriu un d'aquests enllaços al navegador"
     },
     "requests": "Peticions",
     "noRequests": "Encara no hi ha peticions.",
@@ -308,22 +497,25 @@
     "autoAccept": "Accepta les peticions automàticament",
     "requirePin": "Demana un PIN",
     "pinHint": "El PIN és «{pin}»",
-    "encryptionHint": "El LocalSend utilitza un certificat auto-signat. Cal que l'accepteu al navegador.",
+    "encryptionHint": "El Kaze utilitza un certificat autosignat. És possible que el navegador us demani que el confirmeu.",
     "pendingRequests": "Peticions pendents: {n}"
   },
   "webReceivePage": {
-    "title": "Rebre mitjançant enllaç"
+    "title": "Rep mitjançant un enllaç"
   },
   "aboutPage": {
-    "title": "Quant al LocalSend",
+    "title": "Quant al Kaze",
     "description": [
-      "El LocalSend és una aplicació gratuïta i de codi obert que us permet compartir fitxers i missatges de manera segura amb dispositius propers a la vostra xarxa local sense necessitat de connexió a Internet.",
-      "Aquesta aplicació està disponible per a Android, iOS, macOS, Windows i Linux. Podeu trobar totes les opcions de baixada a la pàgina d'inici oficial."
+      "El Kaze permet enviar fitxers, carpetes i text entre dispositius de la mateixa xarxa local. No cal tenir cap compte ni connexió a Internet."
     ],
     "author": "Autor",
     "contributors": "Col·laboradors",
     "packagers": "Empaquetadors",
-    "translators": "Traductors"
+    "translators": "Traductors",
+    "licenses": "Llicències de codi obert",
+    "diagnostics": "Diagnòstic",
+    "project": "El Kaze al GitHub",
+    "credits": "Crèdits del LocalSend"
   },
   "donationPage": {
     "title": "Donació",
@@ -332,8 +524,97 @@
     "thanks": "Moltes gràcies!",
     "restore": "Restaura la compra"
   },
+  "diagnostics": {
+    "debugMode": "Mode de depuració",
+    "portableMode": "Mode portàtil",
+    "executable": "Camí de l'executable",
+    "workingDirectory": "Directori de treball",
+    "settingsPath": "Fitxer de configuració",
+    "arguments": "Arguments d'inici",
+    "discovery": "Detecció de dispositius",
+    "httpLogs": "Registres HTTP",
+    "copyLogs": "Copia tots els registres",
+    "clearLogs": "Esborra els registres",
+    "clearSettings": "Esborra la configuració",
+    "clearWarning": "S'esborraran les preferències, els dispositius preferits, l'historial i la identitat del dispositiu. Després, reinicia el Kaze.",
+    "resetIdentity": "Restableix la identitat del dispositiu",
+    "resetWarning": "El Kaze crearà una identitat nova per a aquest dispositiu. Els altres dispositius l'hauran de tornar a verificar.",
+    "fingerprint": "Empremta digital del certificat (SHA-256)",
+    "certificate": "Certificat",
+    "publicKey": "Clau pública"
+  },
   "changelogPage": {
-    "title": "Registre de canvis"
+    "loadFailed": "No s'ha pogut carregar el registre de canvis.",
+    "translation": "Traducció",
+    "mobile": "Mòbil",
+    "desktop": "Escriptori",
+    "breaking": "Canvi incompatible",
+    "other": "Altres canvis",
+    "fixes": "Correccions d'errors",
+    "performance": "Rendiment",
+    "security": "Seguretat",
+    "features": "Funcions noves",
+    "title": "Registre de canvis",
+    "preview": "Versió preliminar del Kaze",
+    "notes(map)": {
+      "preview": [
+        "Trieu una carpeta a l'Explorador de fitxers per rebre el lot de fitxers següent.",
+        "Compartiu fitxers des d'una aplicació de l'Android o seleccioneu-los al Kaze i envieu-los a diversos dispositius.",
+        "El Kaze conserva la data i l'hora de modificació originals si l'origen i la destinació ho permeten."
+      ],
+      "0.1.0-alpha.8": [
+        "Al mòbil, toqueu la icona del dispositiu de la part superior per veure les dades de la xarxa o activar i desactivar la recepció.",
+        "A cada dispositiu, obriu els detalls de l'altre i activeu «Sincronitza el porta-retalls». Envieu text o fitxers compatibles des de «Porta-retalls» i enganxeu-los a l'altre dispositiu. El fet de copiar no envia res.",
+        "Al Windows, podeu consultar o anul·lar la carpeta triada per al lot següent des del menú de recepció. La carpeta per defecte no canvia.",
+        "Obriu una transferència a l'historial per veure quins fitxers han arribat, encara que s'hagi cancel·lat o només se n'hagi rebut una part.",
+        "Si falla una transferència, el Kaze explica què ha passat i què podeu fer.",
+        "Baixeu el Kaze CLI per al Windows, el macOS o el Linux per separat i envieu fitxers, carpetes i text des d'un terminal."
+      ],
+      "0.1.0-alpha.7": [
+        "A les tauletes amb una sola columna, trieu fitxers i contingut multimèdia a sobre de la llista de dispositius. Els dispositius propers apareixen a sota a mesura que es connecten.",
+        "A la vista de dues columnes, toqueu la fila d'un dispositiu per seleccionar-lo. Feu servir l'estrella per gestionar els preferits i el botó d'informació per veure'n els detalls.",
+        "En una tauleta amb dues columnes, toqueu «Envia» abans de seleccionar cap dispositiu per obrir el tauler de destinataris. Trieu un o més dispositius o tanqueu el tauler per conservar l'esborrany.",
+        "Quan gireu la tauleta, es mantenen els fitxers i els destinataris seleccionats, fins i tot amb la llista de preferits oberta."
+      ],
+      "0.1.0-alpha.6": [
+        "A l'ordinador, feu clic a «Envia» per triar un o més dispositius. Si ja n'heu seleccionat, l'enviament comença de seguida. El Kaze recorda la selecció per al lot següent.",
+        "Feu clic a la fila d'un dispositiu per seleccionar-lo. L'estrella i el botó d'informació permeten gestionar els preferits i consultar els detalls sense alterar la selecció.",
+        "Els detalls del dispositiu, l'historial i la configuració fan servir les mateixes transicions i respecten la preferència de reduir el moviment.",
+        "Consulteu el progrés de cada fitxer durant la transferència. En tancar els resultats, es conserva allò que encara no heu enviat.",
+        "Obriu una transferència a l'historial per veure'n els fitxers. Les recepcions antigues sense número de lot es mostren per separat.",
+        "A l'Android, podeu desar els fitxers rebuts a la carpeta Baixades del sistema. Les fotos compartides des de la galeria conserven la data de modificació si està disponible.",
+        "Trieu els fitxers que voleu baixar des d'un enllaç compartit o baixeu el lot sencer en un ZIP.",
+        "Trieu l'APK de l'Android per al vostre dispositiu per reduir la mida de l'actualització."
+      ],
+      "0.1.0-alpha.5": [
+        "Busqueu la icona de l'esquirol ratllat a l'ordinador i al mòbil.",
+        "Proveu la nova paleta de colors castanys en mode clar o fosc. Trieu Kaze a Configuració → Color per substituir els colors del sistema o els personalitzats.",
+        "A l'Android, l'esquirol ratllat també apareix a les icones temàtiques, la configuració ràpida i les notificacions de transferència.",
+        "Al macOS, la icona del Dock deixa de mostrar el resultat anterior quan tanqueu una transferència o n'inicieu una altra."
+      ],
+      "0.1.0-alpha.4": [
+        "Amb el mòbil en horitzontal, els fitxers i els dispositius propers es mostren de costat. Us podeu desplaçar per la llista sense perdre de vista el botó d'enviament.",
+        "Gireu la tauleta o canvieu la mida de la vista dividida sense perdre la selecció de fitxers i dispositius. Les finestres amples mostren dues columnes.",
+        "Quan compartiu fotos des de l'Android, les podeu recórrer mentre se'n carreguen les miniatures en segon pla.",
+        "En tancar el tauler per compartir, ja no apareixen per un instant un dispositiu diferent ni una pantalla buida del Kaze.",
+        "Quan reviseu els fitxers entrants, els noms llargs ocupen una sola línia."
+      ],
+      "0.1.0-alpha.3": [
+        "Seguiu el progrés a la pantalla de transferència i obriu la carpeta de destinació des de la fila del dispositiu.",
+        "Reviseu els fitxers, missatges i enllaços rebuts sense sortir de la pantalla de transferència. En acabar, recuperareu la selecció anterior.",
+        "Quan compartiu des d'una altra aplicació de l'Android, l'aplicació d'origen es manté visible darrere del tauler del Kaze.",
+        "Trobareu el Kaze al menú «Envia a» de l'Explorador de fitxers del Windows."
+      ],
+      "0.1.0-alpha.2": [
+        "Quan canvieu la mida de la finestra, la maximitzeu o la restaureu, els dispositius propers i els fitxers seleccionats es mantenen de costat.",
+        "Activeu «Recorda la mida i la posició de la finestra» a Configuració perquè el Kaze es torni a obrir amb l'última mida que tenia sense maximitzar."
+      ],
+      "0.1.0-alpha.1": [
+        "Envieu fitxers des de l'ordinador o trieu una carpeta per al lot de fitxers que rebreu a continuació.",
+        "Compartiu contingut des d'una aplicació del mòbil, reviseu la selecció i trieu un o més dispositius.",
+        "Es conserven la data i l'hora de modificació originals si l'origen i la destinació ho permeten."
+      ]
+    }
   },
   "whatsNewPage": {
     "title": "Novetats de la versió {version}",
@@ -436,16 +717,16 @@
       "recentlyUsed": "Utilitzades recentment: "
     },
     "cancelSession": {
-      "title": "Cancel·la la transferència de fitxers",
-      "content": "Segur que voleu cancel·lar la transferència dels fitxers?"
+      "title": "Voleu aturar la transferència?",
+      "content": "Caldrà tornar a enviar els fitxers que no s'hagin acabat de transferir."
     },
     "cannotOpenFile": {
       "title": "No es pot obrir el fitxer",
-      "content": "No s'ha pogut obrir «{file}». S'ha mogut, reanomenat o eliminat?"
+      "content": "Comproveu si s'ha mogut o suprimit «{file}» o si se n'ha canviat el nom."
     },
     "encryptionDisabledNotice": {
       "title": "Xifratge desactivat",
-      "content": "La comunicació ara es fa mitjançant el protocol HTTP no xifrat. Per a utilitzar HTTPS, torneu a activar el xifratge."
+      "content": "Amb el xifratge desactivat, les transferències es fan per HTTP sense xifrar."
     },
     "errorDialog": {
       "title": "@:general.error"
@@ -460,8 +741,9 @@
       "content": "Voleu eliminar «{name}» dels preferits?"
     },
     "favoriteEditDialog": {
+      "alreadySaved": "Aquest dispositiu ja és als preferits. Deseu els canvis per actualitzar-ne les dades.",
       "titleAdd": "Afegeix als preferits",
-      "titleEdit": "Configuració",
+      "titleEdit": "Edita el preferit",
       "name": "Nom del dispositiu",
       "auto": "(auto)",
       "ip": "Adreça IP",
@@ -474,10 +756,10 @@
       "path": "Ruta:",
       "size": "Mida:",
       "sender": "Remitent:",
-      "time": "Temps:"
+      "time": "Hora:"
     },
     "fileNameInput": {
-      "title": "Introduïu el nom del fitxer",
+      "title": "Canvia el nom del fitxer",
       "original": "Original: {original}"
     },
     "historyClearDialog": {
@@ -485,12 +767,13 @@
       "content": "Segur que voleu eliminar tot l'historial?"
     },
     "localNetworkUnauthorized": {
-      "title": "@:dialogs.noPermission.title",
-      "description": "El LocalSend no pot trobar altres dispositius sense tenir permís per a escanejar la xarxa local. Concediu aquest permís a la configuració.",
-      "gotoSettings": "Configuració"
+      "openFailed": "No s'ha pogut obrir la configuració. Comproveu manualment els permisos del Kaze.",
+      "title": "Permet l'accés a la xarxa local",
+      "description": "Per trobar dispositius propers i transferir fitxers, permeteu que el Kaze accedeixi a la xarxa local a la configuració del sistema.",
+      "gotoSettings": "Obre la configuració"
     },
     "messageInput": {
-      "title": "Tipus de missatge",
+      "title": "Escriviu un missatge",
       "multiline": "Multilínia"
     },
     "noFiles": {
@@ -499,7 +782,7 @@
     },
     "noPermission": {
       "title": "Sense permisos",
-      "content": "No heu concedit els permisos necessaris. Concediu-los a la configuració."
+      "content": "S'ha denegat l'accés. Comproveu els permisos del Kaze a Configuració."
     },
     "notAvailableOnPlatform": {
       "title": "No disponible",
@@ -509,34 +792,39 @@
       "title": "Codi QR"
     },
     "quickActions": {
-      "title": "Accions ràpides",
-      "counter": "Comptador",
-      "prefix": "Prefix",
-      "padZero": "Reomple amb zeros",
-      "sortBeforeCount": "Ordena abans alfabèticament",
+      "title": "Canvia els noms en bloc",
+      "counter": "Numeració",
+      "prefix": "Prefix del nom",
+      "padZero": "Afegeix zeros a l'esquerra",
+      "sortBeforeCount": "Ordena primer per nom",
       "random": "Aleatori"
     },
     "quickSaveNotice": {
       "title": "@:general.quickSave",
-      "content": "Les sol·licituds de fitxers s'accepten automàticament. Tingueu en compte que tothom a la xarxa local us pot enviar fitxers."
+      "content": "Qualsevol persona d'aquesta xarxa us podrà enviar fitxers sense demanar-vos permís."
     },
     "quickSaveFromFavoritesNotice": {
       "title": "@:general.quickSaveFromFavorites",
       "content": [
-        "Les sol·licituds de fitxers s'accepten automàticament dels dispositius de la llista de preferits."
+        "El Kaze acceptarà automàticament els fitxers dels dispositius que tingueu als preferits."
       ]
     },
     "pin": {
+      "webHint": "Qui obri l'enllaç de baixada necessitarà aquest PIN.",
+      "receiveHint": "Qui vulgui enviar fitxers a aquest dispositiu necessitarà aquest PIN.",
+      "field": "PIN",
+      "retry": "El PIN no és correcte. Torneu-ho a provar.",
+      "setTitle": "Defineix el PIN",
       "title": "Introduïu el PIN"
     },
     "sendModeHelp": {
       "title": "Modes d'enviament",
-      "single": "Envia fitxers a un destinatari. La selecció s'esborrarà un cop finalitzada la transferència de fitxers.",
-      "multiple": "Envia fitxers a diversos destinataris. La selecció no s'esborrarà en finalitzar la trasferència.",
-      "link": "Els destinataris que no tinguin el LocalSend instal·lat poden baixar els fitxers seleccionats obrint l'enllaç al seu navegador."
+      "single": "Envia el contingut a un sol dispositiu i buida la selecció quan s'acaba la transferència.",
+      "multiple": "Conserva la selecció per poder enviar-la a més dispositius.",
+      "link": "Comparteix un enllaç perquè algú de la mateixa xarxa pugui baixar els fitxers seleccionats des del navegador."
     },
     "zoom": {
-      "title": "URL"
+      "title": "Amplia l'enllaç"
     }
   },
   "sanitization": {
@@ -546,7 +834,7 @@
   "tray": {
     "@info": "Les directrius d'Apple són molt estrictes quant a l'expressió «tanca».",
     "open": "@:general.open",
-    "close": "Surt del LocalSend",
+    "close": "Surt del Kaze",
     "closeWindows": "Surt"
   },
   "web": {
@@ -566,28 +854,28 @@
     "edit": "Edita",
     "gifIndicator": "GIF",
     "loadFailed": "Càrrega fallida",
-    "original": "Origen",
+    "original": "Original",
     "preview": "Previsualitza",
-    "select": "Seleccioneu",
+    "select": "Selecciona",
     "emptyList": "Llista buida",
     "unSupportedAssetType": "Tipus de fitxer no compatible.",
     "unableToAccessAll": "No es pot accedir a tots els fitxers del dispositiu",
-    "viewingLimitedAssetsTip": "Visualitza només fitxers i àlbums accessibles per l'aplicació.",
-    "changeAccessibleLimitedAssets": "Feu clic per a actualitzar els fitxers accessibles",
-    "accessAllTip": "L'aplicació només pot accedir a alguns fitxers del dispositiu. Aneu a la configuració del sistema i permeteu que l'aplicació accedeixi a tots els mitjans del dispositiu.",
+    "viewingLimitedAssetsTip": "Només es mostren els fitxers i àlbums als quals pot accedir l'aplicació.",
+    "changeAccessibleLimitedAssets": "Toqueu aquí per canviar els fitxers accessibles",
+    "accessAllTip": "L'aplicació només pot accedir a alguns fitxers. A la configuració del sistema, permeteu-li accedir a tots els fitxers multimèdia del dispositiu.",
     "goToSystemSettings": "Vés a la configuració del sistema",
     "accessLimitedAssets": "Continua amb accés limitat",
     "accessiblePathName": "Fitxers accessibles",
     "sTypeAudioLabel": "Àudio",
     "sTypeImageLabel": "Imatge",
     "sTypeVideoLabel": "Vídeo",
-    "sTypeOtherLabel": "Altres fitxers",
+    "sTypeOtherLabel": "Altres fitxers multimèdia",
     "sActionPlayHint": "reprodueix",
     "sActionPreviewHint": "previsualitza",
-    "sActionSelectHint": "selecccioneu",
+    "sActionSelectHint": "selecciona",
     "sActionSwitchPathLabel": "canvia la ruta",
     "sActionUseCameraHint": "utilitza la càmera",
-    "sNameDurationLabel": "duració",
-    "sUnitAssetCountLabel": "compte"
+    "sNameDurationLabel": "durada",
+    "sUnitAssetCountLabel": "recompte"
   }
 }

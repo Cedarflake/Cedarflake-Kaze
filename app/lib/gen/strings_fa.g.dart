@@ -7,6 +7,7 @@
 import 'package:flutter/widgets.dart';
 import 'package:intl/intl.dart';
 import 'package:slang/generated.dart';
+
 import 'strings.g.dart';
 
 // Path: <root>
@@ -40,7 +41,11 @@ class TranslationsFa extends Translations with BaseTranslations<AppLocale, Trans
 
   // Translations
   @override
-  String get appName => 'لوکال‌سند';
+  String get appName => 'Kaze';
+  @override
+  late final _Translations$safety$fa safety = _Translations$safety$fa._(_root);
+  @override
+  late final _Translations$failures$fa failures = _Translations$failures$fa._(_root);
   @override
   late final _Translations$general$fa general = _Translations$general$fa._(_root);
   @override
@@ -57,8 +62,6 @@ class TranslationsFa extends Translations with BaseTranslations<AppLocale, Trans
   late final _Translations$receiveHistoryPage$fa receiveHistoryPage = _Translations$receiveHistoryPage$fa._(_root);
   @override
   late final _Translations$apkPickerPage$fa apkPickerPage = _Translations$apkPickerPage$fa._(_root);
-  @override
-  late final _Translations$selectedFilesPage$fa selectedFilesPage = _Translations$selectedFilesPage$fa._(_root);
   @override
   late final _Translations$deviceDetailsPage$fa deviceDetailsPage = _Translations$deviceDetailsPage$fa._(_root);
   @override
@@ -80,6 +83,8 @@ class TranslationsFa extends Translations with BaseTranslations<AppLocale, Trans
   @override
   late final _Translations$donationPage$fa donationPage = _Translations$donationPage$fa._(_root);
   @override
+  late final _Translations$diagnostics$fa diagnostics = _Translations$diagnostics$fa._(_root);
+  @override
   late final _Translations$changelogPage$fa changelogPage = _Translations$changelogPage$fa._(_root);
   @override
   late final _Translations$whatsNewPage$fa whatsNewPage = _Translations$whatsNewPage$fa._(_root);
@@ -95,6 +100,144 @@ class TranslationsFa extends Translations with BaseTranslations<AppLocale, Trans
   late final _Translations$web$fa web = _Translations$web$fa._(_root);
   @override
   late final _Translations$assetPicker$fa assetPicker = _Translations$assetPicker$fa._(_root);
+}
+
+// Path: safety
+class _Translations$safety$fa extends Translations$safety$en {
+  _Translations$safety$fa._(TranslationsFa root) : this._root = root, super.internal(root);
+
+  final TranslationsFa _root; // ignore: unused_field
+
+  // Translations
+  @override
+  String get unverified => 'دستگاه تأییدنشده';
+  @override
+  String get review => 'پیش از پذیرش، فرستنده را بررسی کنید';
+  @override
+  String get manual => 'با مدیر فایل باز کنید';
+  @override
+  String get manualHint => 'Kaze این فایل را ذخیره کرد، اما آن را اجرا نمی‌کند. پیش از باز کردن، نام و منبع فایل را بررسی کنید.';
+}
+
+// Path: failures
+class _Translations$failures$fa extends Translations$failures$en {
+  _Translations$failures$fa._(TranslationsFa root) : this._root = root, super.internal(root);
+
+  final TranslationsFa _root; // ignore: unused_field
+
+  // Translations
+  @override
+  String get historyChange => 'تاریخچه به‌روز نشد. دوباره تلاش کنید.';
+  @override
+  String get deviceName => 'نام دستگاه دریافت نشد. نامی وارد یا ایجاد کنید.';
+  @override
+  String get setting => 'این تنظیم ذخیره نشد. دوباره تلاش کنید.';
+  @override
+  String get pinLimit => 'پیش از ارسال مجدد، از گیرنده بخواهید پین را بررسی و دریافت را دوباره راه‌اندازی کند.';
+  @override
+  String get clipboardRead => 'خواندن کلیپ‌بورد ممکن نیست. مورد را دوباره کپی کنید و مجدداً تلاش کنید.';
+  @override
+  String get clipboardWrite => 'کلیپ‌بورد به‌روز نشد';
+  @override
+  String get clipboardWriteHint => 'محتوا در Kaze دریافت شد. می‌توانید آن را از جزئیات انتقال کپی کنید.';
+  @override
+  String get clipboardRevoked => 'همگام‌سازی کلیپ‌بورد برای این دستگاه خاموش است. برای ارسال عادی، انتقال جدیدی شروع کنید.';
+  @override
+  String get clipboardMissing => 'یکی از فایل‌های کپی‌شده دیگر در دسترس نیست. آن را دوباره کپی کنید.';
+  @override
+  String get unreachable => 'دستگاه گیرنده در دسترس نیست';
+  @override
+  String get unreachableHint => 'هر دو دستگاه را به یک شبکه وصل کنید. در دستگاه دیگر Kaze را باز و دریافت را روشن کنید.';
+  @override
+  String get address => 'اتصال به این دستگاه ممکن نیست';
+  @override
+  String get addressHint => 'نشانی و درگاه را بررسی کنید و مطمئن شوید که دستگاه دیگر آمادهٔ دریافت است.';
+  @override
+  String get localAddress => 'این نشانی متعلق به همین دستگاه است';
+  @override
+  String get localAddressHint => 'نشانی دستگاهی را که می‌خواهید به آن وصل شوید وارد کنید.';
+  @override
+  String get identity => 'هویت دستگاه تأیید نشد';
+  @override
+  String get identityHint => 'مشخصات دستگاه را با طرف مقابل تطبیق دهید و دستگاه را دوباره انتخاب کنید.';
+  @override
+  String get timeout => 'مهلت اتصال تمام شد';
+  @override
+  String get timeoutHint => 'اتصال هر دو دستگاه را بررسی کنید و دوباره تلاش کنید.';
+  @override
+  String get interrupted => 'انتقال قطع شد';
+  @override
+  String get interruptedHint => 'فایل‌های دریافتی را بررسی کنید. پس از اتصال مجدد، فرستنده می‌تواند فایل‌های باقی‌مانده را دوباره بفرستد.';
+  @override
+  String get busy => 'انتقال قبلی در حال پایان است';
+  @override
+  String get busyHint => 'کمی بعد دوباره تلاش کنید.';
+  @override
+  String get expired => 'درخواست منقضی شد';
+  @override
+  String get expiredHint => 'از فرستنده بخواهید فایل‌ها را دوباره ارسال کند.';
+  @override
+  String get checksum => 'صحت فایل تأیید نشد';
+  @override
+  String get checksumHint => 'داده‌های دریافت‌شده با فایل اصلی مطابقت ندارند. انتقال را تکرار کنید.';
+  @override
+  String get storage => 'فضای ذخیره‌سازی کافی نیست';
+  @override
+  String get storageHint => 'مقداری فضا آزاد کنید یا پوشهٔ دیگری انتخاب کنید، سپس از فرستنده بخواهید فایل‌های باقی‌مانده را دوباره بفرستد.';
+  @override
+  String get save => 'فایل ذخیره نشد';
+  @override
+  String get saveHint => 'پوشهٔ مقصد و اجازهٔ نوشتن در آن را بررسی کنید و از فرستنده بخواهید دوباره تلاش کند.';
+  @override
+  String get unreadable => 'فایل خوانده نمی‌شود';
+  @override
+  String get unreadableHint => 'مطمئن شوید که فایل هنوز موجود است و آن را دوباره انتخاب کنید.';
+  @override
+  String get send => 'ارسال به پایان نرسید';
+  @override
+  String get sendHint => 'فایل‌های انتخاب‌شده و دستگاه گیرنده را بررسی کنید و دوباره تلاش کنید.';
+  @override
+  String get receive => 'دریافت به پایان نرسید';
+  @override
+  String get receiveHint => 'پوشهٔ مقصد و شبکه را بررسی کنید و از فرستنده بخواهید دوباره تلاش کند.';
+  @override
+  String get notSent => 'ارسال نشد';
+  @override
+  String get notReceived => 'دریافت نشد';
+  @override
+  String get unconfirmed => 'تحویل تأیید نشد';
+  @override
+  String get unconfirmedHint => 'پیش از ارسال مجدد، بررسی کنید که فایل‌ها به دستگاه گیرنده رسیده‌اند یا نه.';
+  @override
+  String get startup => 'Kaze اجرا نشد';
+  @override
+  String get startupHint => 'Kaze را ببندید و دوباره باز کنید.';
+  @override
+  String get receiver => 'دریافت شروع نشد. تنظیمات شبکه و درگاه را بررسی و دوباره تلاش کنید.';
+  @override
+  String get folder => 'پوشه باز نشد. مطمئن شوید که هنوز موجود است.';
+  @override
+  String get gallery => 'عکس‌ها باز نشدند. برای دیدن موارد ذخیره‌شده، گالری را باز کنید.';
+  @override
+  String get destination => 'ذخیره در این پوشه ممکن نیست. پوشهٔ دیگری انتخاب کنید.';
+  @override
+  String get copy => 'کپی در کلیپ‌بورد انجام نشد. دوباره تلاش کنید.';
+  @override
+  String get openLink => 'پیوند باز نشد. نشانی را بررسی یا در مرورگر کپی کنید.';
+  @override
+  String get logs => 'تاریخچهٔ اتصال‌ها بارگیری نشد';
+  @override
+  String get refreshLogs => 'به‌روزرسانی انجام نشد. سوابق قبلی نمایش داده می‌شوند.';
+  @override
+  String get shareLink => 'شبکه و روشن بودن دریافت را بررسی کنید و دوباره تلاش کنید.';
+  @override
+  String get share => 'اشتراک‌گذاری انجام نشد. فایل‌ها یا دستگاه را دوباره انتخاب کنید.';
+  @override
+  String get favorite => 'موارد دلخواه به‌روز نشد. دوباره تلاش کنید.';
+  @override
+  String get nickname => 'نام مستعار ذخیره نشد. دوباره تلاش کنید.';
+  @override
+  String get summary => 'انتقال ناقص';
 }
 
 // Path: general
@@ -157,7 +300,7 @@ class _Translations$general$fa extends Translations$general$en {
   @override
   String get quickSave => 'ذخیره سریع';
   @override
-  String get quickSaveFromFavorites => 'ذخیره سریع برای "موردعلاقه‌ها"';
+  String get quickSaveFromFavorites => 'ذخیرهٔ سریع از دستگاه‌های دلخواه';
   @override
   String get renamed => 'تغییر نام یافت';
   @override
@@ -207,6 +350,70 @@ class _Translations$sendTab$fa extends Translations$sendTab$en {
 
   // Translations
   @override
+  String get storageFull => 'فضای کافی برای افزودن این موارد وجود ندارد. کمی فضا روی دستگاه آزاد کنید و دوباره تلاش کنید.';
+  @override
+  String get readFailed => 'موارد انتخاب‌شده خوانده نشدند. از دسترسی به آن‌ها مطمئن شوید و دوباره انتخابشان کنید.';
+  @override
+  String get mediaFailed => 'کتابخانهٔ عکس باز نشد. دوباره تلاش کنید یا یک فایل انتخاب کنید.';
+  @override
+  late final _Translations$sendTab$mobile$fa mobile = _Translations$sendTab$mobile$fa._(_root);
+  @override
+  String get ready => 'آمادهٔ دریافت';
+  @override
+  String get startingReceiver => 'در حال راه‌اندازی دریافت';
+  @override
+  String get replaceContent => 'جایگزینی انتخاب';
+  @override
+  String get dropToReplace => 'برای جایگزینی انتخاب فعلی، اینجا رها کنید';
+  @override
+  String get noDevices => 'دستگاهی در نزدیکی نیست';
+  @override
+  String get chooseDevice => 'انتخاب دستگاه';
+  @override
+  String get connectByIp => 'اتصال با IP';
+  @override
+  String get preparingShare => 'در حال آماده‌سازی موارد اشتراکی';
+  @override
+  String get connecting => 'در حال اتصال به دستگاه';
+  @override
+  String get scanning => 'جستجوی دستگاه‌های نزدیک…';
+  @override
+  String get discoveryHint => 'در هر دو دستگاه Kaze را باز کنید و آن‌ها را به یک شبکه وصل کنید.';
+  @override
+  String sendTo({required Object device}) => 'ارسال به ${device}';
+  @override
+  String get ipSuffix => 'بخش آخر نشانی';
+  @override
+  String get dropHere => 'فایل‌ها یا پوشه‌ها را اینجا رها کنید';
+  @override
+  String get selectFiles => 'انتخاب فایل‌ها';
+  @override
+  String get receiveHere => 'دریافت دستهٔ بعدی در اینجا';
+  @override
+  String get currentBatch => 'آخرین دریافتی‌ها';
+  @override
+  String get nextBatch => 'محل ذخیرهٔ دستهٔ بعدی';
+  @override
+  String get restoreFolder => 'استفاده از پوشهٔ پیش‌فرض';
+  @override
+  String get invalidFolder => 'برای انتقال بعدی یک پوشهٔ موجود انتخاب کنید.';
+  @override
+  String get shareFailed => 'بعضی از فایل‌های اشتراکی باز نشدند. در Kaze دوباره انتخابشان کنید.';
+  @override
+  String get pickerFailed => 'انتخابگر فایل سیستم باز نشد. فایل‌ها را از مدیر فایل با Kaze به اشتراک بگذارید.';
+  @override
+  String get unreadableSelection => 'بعضی از فایل‌های انتخاب‌شده خوانده نشدند. دوباره انتخابشان کنید.';
+  @override
+  String get cameraFailed => 'عکس گرفته نشد. دوباره تلاش کنید یا عکسی از آلبوم‌ها انتخاب کنید.';
+  @override
+  String get transfers => 'انتقال‌ها';
+  @override
+  String get chooseContent => 'محتوای ارسالی را انتخاب کنید';
+  @override
+  String get transfer => 'انتقال';
+  @override
+  String get attribution => 'Kaze بر پایهٔ LocalSend ساخته شده و Cedarflake آن را مستقل توسعه می‌دهد.';
+  @override
   String get title => 'ارسال';
   @override
   late final _Translations$sendTab$selection$fa selection = _Translations$sendTab$selection$fa._(_root);
@@ -229,7 +436,7 @@ class _Translations$sendTab$fa extends Translations$sendTab$en {
   @override
   String get sendModeHelp => 'توضیحات';
   @override
-  String get help => 'لطفاً مطمئن شوید که دستگاه مورد نظر به شبکه وای‌فای یکسانی متصل باشد.';
+  String get help => 'مطمئن شوید که هر دو دستگاه به یک شبکه وصل‌اند.';
   @override
   String get placeItems => 'موارد را برای اشتراک‌گذاری در اینجا قرار دهید.';
 }
@@ -267,11 +474,11 @@ class _Translations$troubleshootPage$fa extends Translations$troubleshootPage$en
   @override
   String get title => 'عیب‌یابی';
   @override
-  String get subTitle => 'برنامه مطابق انتظار کار نمی‌کند؟ در اینجا می‌توانید راه‌حل‌های رایج را بیابید.';
+  String get subTitle => 'این تنظیمات را در هر دو دستگاه مقایسه کنید.';
   @override
   String get solution => 'راه‌حل:';
   @override
-  String get fixButton => 'تعمیر خودکار';
+  String get fixButton => 'اجازه به اتصال‌های ورودی';
   @override
   late final _Translations$troubleshootPage$firewall$fa firewall = _Translations$troubleshootPage$firewall$fa._(_root);
   @override
@@ -291,7 +498,7 @@ class _Translations$networkInterfacesPage$fa extends Translations$networkInterfa
   String get title => 'رابط‌های شبکه';
   @override
   String get info =>
-      'به طور پیش‌فرض، لوکال‌سند از تمام رابط‌های شبکه موجود استفاده می‌کند. در اینجا می‌توانید شبکه‌های ناخواسته را استثنا کنید. برای اعمال تغییرات باید سرور را راه‌اندازی مجدد کنید.';
+      'Kaze به‌طور پیش‌فرض از همهٔ شبکه‌های در دسترس استفاده می‌کند. شبکه‌های مستثنا را انتخاب کنید و دریافت را دوباره راه‌اندازی کنید.';
   @override
   String get preview => 'پیش‌نمایش';
   @override
@@ -308,13 +515,45 @@ class _Translations$receiveHistoryPage$fa extends Translations$receiveHistoryPag
 
   // Translations
   @override
+  String get partial => 'بخشی انجام شد';
+  @override
+  String get timedOut => 'پایان مهلت';
+  @override
+  String get declined => 'رد شد';
+  @override
+  String get withdrawn => 'پس گرفته شد';
+  @override
+  String get canceled => 'لغو شد';
+  @override
+  String get failed => 'ناموفق';
+  @override
+  String get clipboardFile => 'فایل کلیپ‌بورد';
+  @override
+  String get clipboardExpired => 'فایل کلیپ‌بورد منقضی شد';
+  @override
+  String get earlier => 'سوابق قبلی';
+  @override
+  String itemCount({required num n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('fa'))(
+    n,
+    other: '${n} مورد',
+  );
+  @override
+  String batchCount({required num n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('fa'))(
+    n,
+    other: '${n} انتقال',
+  );
+  @override
   String get title => 'تاریخچه';
   @override
   String get openFolder => 'باز کردن پوشه';
   @override
   String get deleteHistory => 'حذف تاریخچه';
   @override
-  String get empty => 'تاریخچه خالی است.';
+  String get empty => 'هنوز انتقالی انجام نشده است';
+  @override
+  String get hint => 'فایل‌ها و پیام‌های ارسالی و دریافتی اینجا نمایش داده می‌شوند.';
+  @override
+  String get disabledHint => 'برای ثبت انتقال‌های جدید، «ذخیره در تاریخچه» را در تنظیمات فعال کنید.';
   @override
   late final _Translations$receiveHistoryPage$entryActions$fa entryActions = _Translations$receiveHistoryPage$entryActions$fa._(_root);
 }
@@ -333,18 +572,13 @@ class _Translations$apkPickerPage$fa extends Translations$apkPickerPage$en {
   @override
   String get excludeAppsWithoutLaunchIntent => 'شامل نشدن برنامه‌های غیر اجرایی';
   @override
-  String apps({required Object n}) => '${n} برنامه';
-}
-
-// Path: selectedFilesPage
-class _Translations$selectedFilesPage$fa extends Translations$selectedFilesPage$en {
-  _Translations$selectedFilesPage$fa._(TranslationsFa root) : this._root = root, super.internal(root);
-
-  final TranslationsFa _root; // ignore: unused_field
-
-  // Translations
+  String get filters => 'پالایش برنامه‌ها';
   @override
-  String get deleteAll => 'حذف همه';
+  String get noResults => 'برنامه‌ای یافت نشد';
+  @override
+  String get loadFailed => 'برنامه‌ها بارگیری نشدند';
+  @override
+  String apps({required Object n}) => '${n} برنامه';
 }
 
 // Path: deviceDetailsPage
@@ -355,11 +589,30 @@ class _Translations$deviceDetailsPage$fa extends Translations$deviceDetailsPage$
 
   // Translations
   @override
+  String get clipboardSync => 'همگام‌سازی کلیپ‌بورد';
+  @override
+  String get clipboardSyncHint =>
+      'اگر همگام‌سازی در هر دو دستگاه روشن باشد، ارسال از «کلیپ‌بورد» محتوای کلیپ‌بورد دستگاه دیگر را جایگزین می‌کند. فایل‌ها ۲۴ ساعت در Kaze می‌مانند.';
+  @override
+  String get clipboardNotSaved => 'تنظیم ذخیره نشد. همگام‌سازی خاموش است.';
+  @override
+  String get clipboardRevokePending => 'همگام‌سازی موقتاً خاموش است. پیش از راه‌اندازی مجدد Kaze دوباره برای ذخیره تلاش کنید.';
+  @override
+  String get clipboardUnavailable => 'به اتصال رمزگذاری‌شده و تأییدشده نیاز است.';
+  @override
   String get title => 'جزئیات دستگاه';
+  @override
+  String get nickname => 'نام مستعار';
+  @override
+  String nameWithNickname({required Object nickname, required Object name}) => '${nickname} (${name})';
+  @override
+  String get nicknameHint => 'فقط در این دستگاه دیده می‌شود. برای استفاده از نام دستگاه، خالی بگذارید.';
   @override
   String get favorite => 'علاقه‌مندی';
   @override
-  String get verify => 'تأیید هویت';
+  String get verify => 'تأیید هویت دستگاه';
+  @override
+  String get verifyHint => 'بررسی کنید نمادها یا اثر انگشت‌ها در هر دو دستگاه یکسان باشند.';
   @override
   late final _Translations$deviceDetailsPage$info$fa info = _Translations$deviceDetailsPage$info$fa._(_root);
   @override
@@ -393,10 +646,11 @@ class _Translations$receivePage$fa extends Translations$receivePage$en {
 
   // Translations
   @override
+  String get confirmationFailed => 'دریافت تأیید نشد. دریافت فایل را دوباره راه‌اندازی کنید و از فرستنده بخواهید دوباره تلاش کند.';
+  @override
   String subTitle({required num n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('fa'))(
     n,
-    one: 'می‌خواهدیک فایل برای شما ارسال کند',
-    other: 'می‌خواهد ${n} فایل برای شما ارسال کند',
+    other: 'می‌خواهد ${n} فایل برای شما بفرستد',
   );
   @override
   String get subTitleMessage => 'یک پیام برای شما فرستاد:';
@@ -414,13 +668,17 @@ class _Translations$receiveOptionsPage$fa extends Translations$receiveOptionsPag
 
   // Translations
   @override
-  String get title => 'گزینه‌ها';
+  String get skipped => 'دریافت نمی‌شود';
   @override
-  String get destination => 'مسیر دریافت';
+  String selected({required Object selected, required Object total}) => '${selected} از ${total} انتخاب شد';
   @override
-  String get appDirectory => '(پوشه لوکال‌سند)';
+  String get title => 'گزینه‌های دریافت';
   @override
-  String get saveToGallery => 'ذخیره در گالری';
+  String get destination => _root.settingsTab.receive.destination;
+  @override
+  String get appDirectory => 'پوشهٔ برنامه';
+  @override
+  String get saveToGallery => _root.settingsTab.receive.saveToGallery;
   @override
   String get saveToGalleryOff => 'به دلیل وجود پوشه‌ها به‌طور خودکار خاموش شد.';
 }
@@ -435,11 +693,11 @@ class _Translations$sendPage$fa extends Translations$sendPage$en {
   @override
   String calculatingChecksum({required Object curr, required Object n}) => 'در حال محاسبه کد سلامت فایل (${curr} / ${n})';
   @override
-  String get waiting => 'در انتظار پاسخ…';
+  String get waiting => 'در انتظار گیرنده';
   @override
   String get rejected => 'گیرنده درخواست را رد کرد.';
   @override
-  String get tooManyAttempts => 'تلاش‌های بیش از حد مجاز';
+  String get tooManyAttempts => 'پین بیش از حد مجاز وارد شده است';
   @override
   String get busy => 'گیرنده در حال پردازش درخواست دیگری است.';
 }
@@ -451,6 +709,17 @@ class _Translations$progressPage$fa extends Translations$progressPage$en {
   final TranslationsFa _root; // ignore: unused_field
 
   // Translations
+  @override
+  String get received => 'فایل‌های دریافتی';
+  @override
+  String get sent => 'فایل‌های ارسالی';
+  @override
+  String fileCount({required num n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('fa'))(
+    n,
+    other: '${n} فایل',
+  );
+  @override
+  String get retry => 'تلاش مجدد';
   @override
   String get titleSending => 'در حال ارسال فایل‌ها';
   @override
@@ -473,23 +742,23 @@ class _Translations$webSharePage$fa extends Translations$webSharePage$en {
   @override
   String get title => 'اشتراک‌گذاری از طریق لینک';
   @override
-  String get loading => 'در حال راه‌اندازی سرور…';
+  String get loading => 'در حال آماده‌سازی پیوند دانلود';
   @override
-  String get stopping => 'در حال متوقف کردن سرور…';
+  String get stopping => 'در حال توقف اشتراک‌گذاری با پیوند';
   @override
-  String get error => 'هنگام راه‌اندازی سرور خطایی رخ داد.';
+  String get error => 'آماده‌سازی پیوند دانلود ممکن نشد';
   @override
   String openLink({required num n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('fa'))(
     n,
-    one: 'این لینک را در مرورگر خود باز کنید:',
-    other: 'یکی از این لینک‌ها را در مرورگر خود باز کنید:',
+    one: 'این پیوند را در مرورگر باز کنید',
+    other: 'یکی از این پیوندها را در مرورگر باز کنید',
   );
   @override
   String get requests => 'درخواست‌ها';
   @override
   String get noRequests => 'هنوز درخواستی وجود ندارد.';
   @override
-  String get encryption => 'رمزنگاری شبکه';
+  String get encryption => _root.settingsTab.network.encryption;
   @override
   String get autoAccept => 'تأیید خودکار درخواست‌ها';
   @override
@@ -497,7 +766,7 @@ class _Translations$webSharePage$fa extends Translations$webSharePage$en {
   @override
   String pinHint({required Object pin}) => 'رمز ورود: "${pin}"';
   @override
-  String get encryptionHint => 'لوکال‌سند از یک گواهی خودامضا (Self-signed) استفاده می‌کند. باید آن را در مرورگر تأیید کنید.';
+  String get encryptionHint => 'Kaze از گواهی خودامضا استفاده می‌کند. ممکن است مرورگر از شما تأیید بخواهد.';
   @override
   String pendingRequests({required Object n}) => 'درخواست‌های در انتظار: ${n}';
 }
@@ -521,11 +790,10 @@ class _Translations$aboutPage$fa extends Translations$aboutPage$en {
 
   // Translations
   @override
-  String get title => 'درباره لوکال‌سند';
+  String get title => 'دربارهٔ Kaze';
   @override
   List<String> get description => [
-    'لوکال‌سند یک برنامه رایگان و متن‌باز است که به شما امکان می‌دهد فایل‌ها و پیام‌ها را به‌طور امن با دستگاه‌های اطراف از طریق شبکه محلی و بدون نیاز به اینترنت به اشتراک بگذارید.',
-    'این برنامه برای سیستم‌عامل‌های اندروید، آی او اس، مک او اس، ویندوز و لینوکس در دسترس است. می‌توانید با مراجعه به وب‌سایت رسمی برنامه، تمامی روش‌های دانلود را مشاهده کنید.',
+    'با Kaze بین دستگاه‌های یک شبکهٔ محلی فایل، پوشه و متن ارسال کنید. به حساب کاربری یا اینترنت نیاز ندارید.',
   ];
   @override
   String get author => 'توسعه‌دهنده';
@@ -535,6 +803,14 @@ class _Translations$aboutPage$fa extends Translations$aboutPage$en {
   String get packagers => 'بسته‌بندها';
   @override
   String get translators => 'مترجمان';
+  @override
+  String get licenses => 'مجوزهای متن‌باز';
+  @override
+  String get diagnostics => 'عیب‌یابی';
+  @override
+  String get project => 'Kaze در GitHub';
+  @override
+  String get credits => 'قدردانی از مشارکت‌کنندگان LocalSend';
 }
 
 // Path: donationPage
@@ -557,6 +833,49 @@ class _Translations$donationPage$fa extends Translations$donationPage$en {
   String get restore => 'بازیابی خرید';
 }
 
+// Path: diagnostics
+class _Translations$diagnostics$fa extends Translations$diagnostics$en {
+  _Translations$diagnostics$fa._(TranslationsFa root) : this._root = root, super.internal(root);
+
+  final TranslationsFa _root; // ignore: unused_field
+
+  // Translations
+  @override
+  String get debugMode => 'حالت اشکال‌زدایی';
+  @override
+  String get portableMode => 'حالت قابل‌حمل';
+  @override
+  String get executable => 'مسیر فایل اجرایی';
+  @override
+  String get workingDirectory => 'پوشهٔ کاری';
+  @override
+  String get settingsPath => 'فایل تنظیمات';
+  @override
+  String get arguments => 'پارامترهای اجرا';
+  @override
+  String get discovery => 'یافتن دستگاه‌ها';
+  @override
+  String get httpLogs => 'گزارش‌های HTTP';
+  @override
+  String get copyLogs => 'کپی همهٔ گزارش‌ها';
+  @override
+  String get clearLogs => 'پاک کردن گزارش‌ها';
+  @override
+  String get clearSettings => 'پاک کردن تنظیمات';
+  @override
+  String get clearWarning => 'تنظیمات، موارد دلخواه، تاریخچه و هویت دستگاه پاک می‌شوند. سپس Kaze را دوباره راه‌اندازی کنید.';
+  @override
+  String get resetIdentity => 'بازنشانی هویت دستگاه';
+  @override
+  String get resetWarning => 'Kaze برای این دستگاه هویتی تازه می‌سازد. دستگاه‌های دیگر باید آن را دوباره تأیید کنند.';
+  @override
+  String get fingerprint => 'اثر انگشت گواهی (SHA-256)';
+  @override
+  String get certificate => 'گواهی';
+  @override
+  String get publicKey => 'کلید عمومی';
+}
+
 // Path: changelogPage
 class _Translations$changelogPage$fa extends Translations$changelogPage$en {
   _Translations$changelogPage$fa._(TranslationsFa root) : this._root = root, super.internal(root);
@@ -565,7 +884,89 @@ class _Translations$changelogPage$fa extends Translations$changelogPage$en {
 
   // Translations
   @override
+  String get loadFailed => 'تاریخچهٔ تغییرات بارگیری نشد.';
+  @override
+  String get translation => 'ترجمه';
+  @override
+  String get mobile => 'تلفن همراه';
+  @override
+  String get desktop => 'رایانه';
+  @override
+  String get breaking => 'تغییر ناسازگار با نسخهٔ قبل';
+  @override
+  String get other => 'سایر تغییرات';
+  @override
+  String get fixes => 'رفع اشکال';
+  @override
+  String get performance => 'کارایی';
+  @override
+  String get security => 'امنیت';
+  @override
+  String get features => 'ویژگی‌های جدید';
+  @override
   String get title => 'تاریخچه تغییرات برنامه';
+  @override
+  String get preview => 'نسخهٔ پیش‌نمایش Kaze';
+  @override
+  Map<String, List<String>> get notes => {
+    'preview': [
+      'در فایل اکسپلورر پوشه‌ای برای دریافت دستهٔ بعدی انتخاب کنید.',
+      'از برنامه‌ای در اندروید به اشتراک بگذارید یا در Kaze فایل انتخاب کنید و هم‌زمان به چند دستگاه بفرستید.',
+      'اگر مبدأ و مقصد پشتیبانی کنند، Kaze زمان آخرین تغییر فایل را حفظ می‌کند.',
+    ],
+    '0.1.0-alpha.8': [
+      'در تلفن روی نماد دستگاه در بالای صفحه بزنید تا اطلاعات شبکه را ببینید یا دریافت را روشن و خاموش کنید.',
+      'در هر دستگاه جزئیات دستگاه دیگر را باز و همگام‌سازی کلیپ‌بورد را فعال کنید. متن یا فایل‌های پشتیبانی‌شده را از کلیپ‌بورد بفرستید و در دستگاه دیگر جای‌گذاری کنید. کپی به‌تنهایی باعث ارسال نمی‌شود.',
+      'در ویندوز از منوی دریافت، پوشهٔ انتخابی برای دستهٔ بعدی را ببینید یا انتخابش را لغو کنید. پوشهٔ پیش‌فرض تغییر نمی‌کند.',
+      'در تاریخچه یک انتقال را باز کنید تا حتی در صورت لغو یا انتقال ناقص، فایل‌های رسیده را ببینید.',
+      'در صورت شکست انتقال، Kaze توضیح می‌دهد چه اتفاقی افتاده و چه می‌توانید بکنید.',
+      'برای ارسال فایل، پوشه و متن از پایانه، ابزار مستقل Kaze CLI را برای ویندوز، macOS یا لینوکس دانلود کنید.',
+    ],
+    '0.1.0-alpha.7': [
+      'در تبلت تک‌ستونه، فایل و رسانه را بالای فهرست دستگاه‌ها انتخاب کنید. دستگاه‌های نزدیک پس از اتصال در پایین نمایان می‌شوند.',
+      'در نمای دوستونه، روی ردیف دستگاه بزنید تا انتخاب شود. از ستاره برای مدیریت دلخواه‌ها و از دکمهٔ اطلاعات برای دیدن جزئیات استفاده کنید.',
+      'در تبلت دوستونه، پیش از انتخاب دستگاه روی ارسال بزنید. یک یا چند گیرنده انتخاب کنید یا پنل را ببندید تا پیش‌نویس حفظ شود.',
+      'با چرخاندن تبلت، حتی اگر دلخواه‌ها باز باشد، انتخاب فایل‌ها و گیرنده‌ها حفظ می‌شود.',
+    ],
+    '0.1.0-alpha.6': [
+      'در رایانه روی ارسال کلیک و یک یا چند دستگاه انتخاب کنید. اگر قبلاً انتخاب کرده باشید، انتقال بی‌درنگ شروع می‌شود. Kaze انتخاب را برای دفعهٔ بعد نگه می‌دارد.',
+      'برای انتخاب دستگاه در رایانه روی ردیف آن کلیک کنید. ستاره و دکمهٔ اطلاعات انتخاب را تغییر نمی‌دهند.',
+      'جزئیات دستگاه، تاریخچه و تنظیمات از حرکت‌های یکسان پیروی می‌کنند و گزینهٔ کاهش حرکت را رعایت می‌کنند.',
+      'پیشرفت هر فایل را ببینید. با بستن نتایج، موارد ارسال‌نشده همچنان انتخاب‌شده می‌مانند.',
+      'برای دیدن فایل‌ها، انتقال را از تاریخچه باز کنید. سوابق قدیمی بدون شمارهٔ دسته جدا نمایش داده می‌شوند.',
+      'در اندروید، فایل‌های دریافتی را در پوشهٔ دانلودهای سیستم ذخیره کنید. در صورت امکان زمان تغییر عکس‌های ارسالی از گالری حفظ می‌شود.',
+      'از پیوند اشتراکی فایل‌های دلخواه یا همهٔ آن‌ها را به‌صورت ZIP دانلود کنید.',
+      'برای دریافت به‌روزرسانی کم‌حجم‌تر، فایل APK مناسب دستگاه خود را انتخاب کنید.',
+    ],
+    '0.1.0-alpha.5': [
+      'در رایانه و تلفن به دنبال نماد سنجاب راه‌راه بگردید.',
+      'رنگ شاه‌بلوطی را در حالت روشن و تیره امتحان کنید. در تنظیمات، از بخش رنگ، Kaze را انتخاب کنید.',
+      'نماد سنجاب در آیکون‌های هماهنگ با تم، تنظیمات سریع و اعلان‌های انتقال اندروید دیده می‌شود.',
+      'در macOS با بستن نتیجه یا شروع انتقال جدید، نتیجهٔ قبلی از نماد Dock حذف می‌شود.',
+    ],
+    '0.1.0-alpha.4': [
+      'تلفن را افقی کنید تا فایل‌ها و دستگاه‌ها کنار هم قرار گیرند. هنگام پیمایش دکمهٔ ارسال در دسترس می‌ماند.',
+      'با چرخاندن تبلت یا تغییر اندازهٔ نمای تقسیم‌شده، فایل‌ها و دستگاه‌های انتخابی حفظ می‌شوند. پنجره‌های عریض دوستونه‌اند.',
+      'هنگام پیمایش عکس‌های اشتراکی از اندروید، پیش‌نمایش‌های کوچک در پس‌زمینه بارگیری می‌شوند.',
+      'هنگام بستن پنل اشتراک‌گذاری دیگر دستگاهی دیگر یا صفحهٔ خالی Kaze لحظه‌ای دیده نمی‌شود.',
+      'نام بلند فایل‌های دریافتی در یک سطر نمایش داده می‌شود.',
+    ],
+    '0.1.0-alpha.3': [
+      'پیشرفت را در صفحهٔ انتقال دنبال و پوشهٔ مقصد را از ردیف دستگاه باز کنید.',
+      'فایل‌ها، پیام‌ها و پیوندهای دریافتی را در همان صفحه بررسی کنید و به انتخاب قبلی برگردید.',
+      'در اندروید، هنگام اشتراک‌گذاری از برنامه‌ای دیگر، آن برنامه پشت پنل Kaze نمایان می‌ماند.',
+      'در فایل اکسپلورر، Kaze را در منوی «ارسال به» پیدا کنید.',
+    ],
+    '0.1.0-alpha.2': [
+      'هنگام تغییر اندازه، بیشینه کردن یا بازگرداندن پنجره در رایانه، دستگاه‌های نزدیک و فایل‌های انتخابی کنار هم می‌مانند.',
+      'در تنظیمات، به‌خاطر سپردن اندازه و جای پنجره را فعال کنید تا Kaze با آخرین اندازهٔ عادی باز شود.',
+    ],
+    '0.1.0-alpha.1': [
+      'از رایانه فایل بفرستید یا برای دریافت دستهٔ بعدی پوشه انتخاب کنید.',
+      'از برنامه‌ای روی تلفن به اشتراک بگذارید، انتخابتان را بررسی و یک یا چند دستگاه انتخاب کنید.',
+      'اگر مبدأ و مقصد پشتیبانی کنند، زمان تغییر اصلی فایل حفظ می‌شود.',
+    ],
+  };
 }
 
 // Path: whatsNewPage
@@ -576,7 +977,7 @@ class _Translations$whatsNewPage$fa extends Translations$whatsNewPage$en {
 
   // Translations
   @override
-  String title({required Object version}) => 'ویژگی‌های جدید در نسخه ${version}';
+  String title({required Object version}) => 'تازه‌های نسخهٔ ${version}';
   @override
   late final _Translations$whatsNewPage$changes$fa changes = _Translations$whatsNewPage$changes$fa._(_root);
 }
@@ -747,7 +1148,7 @@ class _Translations$tray$fa extends Translations$tray$en {
   @override
   String get open => _root.general.open;
   @override
-  String get close => 'خروج از لوکال‌سند';
+  String get close => 'خروج از Kaze';
   @override
   String get closeWindows => 'خروج';
 }
@@ -760,7 +1161,7 @@ class _Translations$web$fa extends Translations$web$en {
 
   // Translations
   @override
-  String get waiting => 'در حال انتظار';
+  String get waiting => _root.sendPage.waiting;
   @override
   String get enterPin => 'رمز (PIN) را وارد کنید';
   @override
@@ -866,11 +1267,62 @@ class _Translations$receiveTab$quickSave$fa extends Translations$receiveTab$quic
 
   // Translations
   @override
-  String get off => _root.general.off;
+  String get off => 'هر بار بپرس';
   @override
-  String get favorites => 'موردعلاقه‌ها';
+  String get favorites => 'فقط دستگاه‌های دلخواه';
   @override
-  String get on => _root.general.on;
+  String get on => 'همهٔ دستگاه‌ها';
+}
+
+// Path: sendTab.mobile
+class _Translations$sendTab$mobile$fa extends Translations$sendTab$mobile$en {
+  _Translations$sendTab$mobile$fa._(TranslationsFa root) : this._root = root, super.internal(root);
+
+  final TranslationsFa _root; // ignore: unused_field
+
+  // Translations
+  @override
+  String get chooseContent => 'انتخاب محتوا';
+  @override
+  String get contentHint => 'فایل، پوشه، عکس یا متن';
+  @override
+  String get receiverOff => 'دریافت خاموش است';
+  @override
+  String get stoppingReceiver => 'در حال توقف دریافت';
+  @override
+  String get receiverInUse => 'پس از پایان انتقال و اشتراک‌گذاری می‌توانید این تنظیم را تغییر دهید.';
+  @override
+  String get receiverChanged => 'وضعیت دریافت تغییر کرد. بررسی کنید و دوباره تلاش کنید.';
+  @override
+  String get receiverStopFailed => 'توقف دریافت تأیید نشد.';
+  @override
+  String selected({required Object n}) => '${n} مورد انتخاب شد';
+  @override
+  String get clear => 'پاک کردن';
+  @override
+  String get cleared => 'انتخاب پاک شد';
+  @override
+  String get undo => 'واگرد';
+  @override
+  String get newDevice => 'افزودن دستگاه';
+  @override
+  String get to => 'ارسال به';
+  @override
+  String several({required Object n}) => 'ارسال به ${n} دستگاه';
+  @override
+  String get link => 'پیوند';
+  @override
+  String get browse => 'مرور فایل‌ها';
+  @override
+  String get browseHint => 'چند فایل را از انتخابگر فایل سیستم انتخاب کنید';
+  @override
+  String get folder => 'انتخاب پوشه';
+  @override
+  String get folderHint => 'فایل‌های زیرپوشه‌ها هم اضافه شوند';
+  @override
+  String get emptyFolder => 'این پوشه فایلی برای ارسال ندارد.';
+  @override
+  String get receive => 'فایل‌ها دریافت شوند؟';
 }
 
 // Path: sendTab.selection
@@ -881,9 +1333,19 @@ class _Translations$sendTab$selection$fa extends Translations$sendTab$selection$
 
   // Translations
   @override
+  String get pending => 'آمادهٔ ارسال';
+  @override
+  String get empty => 'هنوز چیزی انتخاب نشده است';
+  @override
+  String pasteHint({required Object shortcut}) => 'برای جای‌گذاری فایل، تصویر یا متن، ${shortcut} را فشار دهید';
+  @override
+  String get remove => 'حذف از انتخاب';
+  @override
+  String get clear => 'پاک کردن انتخاب';
+  @override
   String get title => 'انتخاب‌شده‌ها';
   @override
-  String files({required Object files}) => 'فایل‌ها: ${files}';
+  String files({required Object files}) => '${files} انتخاب شد';
   @override
   String size({required Object size}) => 'حجم: ${size}';
 }
@@ -895,6 +1357,18 @@ class _Translations$sendTab$picker$fa extends Translations$sendTab$picker$en {
   final TranslationsFa _root; // ignore: unused_field
 
   // Translations
+  @override
+  String get camera => 'دوربین';
+  @override
+  String get albums => 'آلبوم‌ها';
+  @override
+  String get images => 'تصاویر';
+  @override
+  String get audio => 'صدا';
+  @override
+  String get videos => 'ویدیوها';
+  @override
+  String get otherFiles => 'سایر فایل‌ها';
   @override
   String get file => 'فایل';
   @override
@@ -950,7 +1424,7 @@ class _Translations$settingsTab$general$fa extends Translations$settingsTab$gene
   @override
   String get saveWindowPlacement => 'ذخیره موقعیت پنجره پس از خروج';
   @override
-  String get saveWindowPlacementWindows => 'ذخیره موقعیت پنجره پس از خروج';
+  String get saveWindowPlacementWindows => 'اندازه و جای پنجره به خاطر سپرده شود';
   @override
   String get alwaysOnTop => 'همیشه در بالا';
   @override
@@ -962,7 +1436,10 @@ class _Translations$settingsTab$general$fa extends Translations$settingsTab$gene
   @override
   String get launchMinimized => 'اجرای خودکار: اجرا به‌صورت پنجره پنهان';
   @override
-  String get showInContextMenu => 'نمایش لوکال‌سند در منوی راست‌کلیک';
+  String get showInContextMenu => 'نمایش Kaze در منوهای فایل اکسپلورر';
+  @override
+  String get contextMenuHint =>
+      'روی فایل‌ها راست‌کلیک کنید و از «ارسال به»، Kaze را انتخاب کنید. برای دریافت در پوشه، روی فضای خالی آن راست‌کلیک کنید.';
   @override
   String get softwareRendering => 'رندر نرم‌افزاری';
   @override
@@ -986,13 +1463,13 @@ class _Translations$settingsTab$receive$fa extends Translations$settingsTab$rece
   @override
   String get quickSaveFromFavorites => _root.general.quickSaveFromFavorites;
   @override
-  String get requirePin => 'نیاز به رمز (PIN)';
+  String get requirePin => _root.webSharePage.requirePin;
   @override
   String get autoFinish => 'پایان خودکار';
   @override
   String get destination => 'مسیر ذخیره‌سازی';
   @override
-  String get downloads => '(دانلودها)';
+  String get downloads => 'دانلودها';
   @override
   String get saveToGallery => 'ذخیره رسانه در گالری';
   @override
@@ -1026,13 +1503,15 @@ class _Translations$settingsTab$network$fa extends Translations$settingsTab$netw
   @override
   String get title => 'شبکه';
   @override
-  String get needRestart => 'برای اعمال تنظیمات، سرور را مجدداً راه‌اندازی کنید!';
+  String get needRestart => 'برای اعمال تغییرات، دریافت را دوباره راه‌اندازی کنید';
   @override
-  String get server => 'سرور';
+  String get server => 'دریافت فایل';
   @override
   String get alias => 'نام دستگاه';
   @override
   String get deviceType => 'نوع دستگاه';
+  @override
+  late final _Translations$settingsTab$network$deviceTypes$fa deviceTypes = _Translations$settingsTab$network$deviceTypes$fa._(_root);
   @override
   String get deviceModel => 'مدل دستگاه';
   @override
@@ -1042,11 +1521,13 @@ class _Translations$settingsTab$network$fa extends Translations$settingsTab$netw
   @override
   late final _Translations$settingsTab$network$networkOptions$fa networkOptions = _Translations$settingsTab$network$networkOptions$fa._(_root);
   @override
-  String get discoveryTimeout => 'مدت‌زمان جستجو';
+  String get discoveryTimeout => 'مهلت جستجو (میلی‌ثانیه)';
+  @override
+  String get invalidTimeout => 'تعداد میلی‌ثانیه‌ها را به صورت عدد صحیح مثبت وارد کنید.';
   @override
   String get useSystemName => 'استفاده از نام سیستم';
   @override
-  String get generateRandomAlias => 'ایجاد نام مستعار تصادفی';
+  String get generateRandomAlias => 'ساخت نام دستگاه';
   @override
   String portWarning({required Object defaultPort}) =>
       'ممکن است به دلیل استفاده از پورت سفارشی، دستگاه‌های دیگر شما را شناسایی نکنند (پیش‌فرض: ${defaultPort})';
@@ -1069,7 +1550,7 @@ class _Translations$settingsTab$other$fa extends Translations$settingsTab$other$
   @override
   String get title => 'سایر';
   @override
-  String get support => 'حمایت از لوکال‌سند';
+  String get support => 'حمایت از LocalSend';
   @override
   String get donate => 'کمک مالی';
   @override
@@ -1086,12 +1567,18 @@ class _Translations$troubleshootPage$firewall$fa extends Translations$troublesho
 
   // Translations
   @override
-  String get symptom => 'این دستگاه می‌تواند فایل‌ها را به دستگاه‌های دیگر ارسال کند، اما دستگاه‌های دیگر نمی‌توانند به این دستگاه فایل ارسال کنند.';
+  String get failed => 'انجام این کار ممکن نشد. مجوزها را بررسی کنید یا تنظیمات دیوار آتش را دستی بازبینی کنید.';
   @override
-  String solution({required Object port}) =>
-      'این مشکل به احتمال زیاد مربوط به تنظیمات فایروال است. می‌توانید با دادن مجوز به اتصالات ورودی (UDP و TCP) در پورت ${port} مشکل را حل کنید.';
+  String confirm({required Object port}) =>
+      'این قواعد اتصال‌های ورودی TCP و UDP را روی درگاه ${port} در همهٔ نمایه‌های شبکه مجاز می‌کنند. ویندوز اجازهٔ مدیر سیستم را درخواست می‌کند.';
   @override
-  String get openFirewall => 'باز کردن فایروال';
+  String get preview => 'مشاهدهٔ فرمان‌های دیوار آتش';
+  @override
+  String get symptom => 'می‌توانم بفرستم، اما دریافت نمی‌کنم';
+  @override
+  String solution({required Object port}) => 'بررسی کنید که دیوار آتش به Kaze اجازهٔ دریافت اتصال‌های TCP و UDP را روی درگاه ${port} می‌دهد.';
+  @override
+  String get openFirewall => 'باز کردن تنظیمات دیوار آتش';
 }
 
 // Path: troubleshootPage.noDiscovery
@@ -1102,10 +1589,10 @@ class _Translations$troubleshootPage$noDiscovery$fa extends Translations$trouble
 
   // Translations
   @override
-  String get symptom => 'این دستگاه نمی‌تواند دستگاه‌های دیگر را پیدا کند.';
+  String get symptom => 'دستگاه پیدا نمی‌شود';
   @override
   String get solution =>
-      'لطفاً اطمینان حاصل کنید که همه دستگاه‌ها به یک شبکه وای‌فای متصل هستند و تنظیمات یکسانی (پورت، آدرس چندپخشی، رمزنگاری) دارند. می‌توانید آدرس IP دستگاه مقصد را به‌صورت دستی وارد کنید. اگر این روش کارساز بود، آن دستگاه را به لیست علاقه‌مندی‌ها اضافه کنید تا در آینده به‌طور خودکار شناسایی شود.';
+      'هر دو دستگاه را به یک شبکهٔ محلی وصل کنید. درگاه، نشانی چندپخشی و تنظیمات رمزگذاری را مقایسه کنید. از فهرست دستگاه‌ها با نشانی IP هم می‌توانید وصل شوید.';
 }
 
 // Path: troubleshootPage.noConnection
@@ -1116,10 +1603,10 @@ class _Translations$troubleshootPage$noConnection$fa extends Translations$troubl
 
   // Translations
   @override
-  String get symptom => 'هیچ‌یک از دستگاه‌ها نمی‌توانند یکدیگر را پیدا کرده یا فایلی به اشتراک بگذارند.';
+  String get symptom => 'هیچ‌یک از دستگاه‌ها وصل نمی‌شود';
   @override
   String get solution =>
-      'اگر مشکل در هر دو طرف وجود دارد، مطمئن شوید هر دو دستگاه به یک شبکه وای‌فای متصل هستند و تنظیمات شبکه یکسانی دارند. همچنین ممکن است به دلیل فعال بودن قابلیت ایزوله‌سازی نقطه دسترسی (AP Isolation) در روتر، ارتباط بین دستگاه‌ها مسدود شده باشد که باید آن را در تنظیمات روتر غیرفعال کنید.';
+      'مطمئن شوید دریافت در هر دو دستگاه روشن است. برخی شبکه‌های مهمان دستگاه‌ها را از هم جدا می‌کنند. شبکه‌ای را امتحان کنید که در آن ارتباط دستگاه‌ها مجاز باشد.';
 }
 
 // Path: receiveHistoryPage.entryActions
@@ -1162,13 +1649,25 @@ class _Translations$deviceDetailsPage$channels$fa extends Translations$deviceDet
 
   // Translations
   @override
-  String get title => 'کانال‌ها';
+  String get title => 'جزئیات اتصال';
+  @override
+  String get copy => 'کپی نشانی و درگاه';
+  @override
+  String get encrypted => 'اتصال رمزگذاری‌شده';
+  @override
+  String get unencrypted => 'اتصال بدون رمزگذاری';
+  @override
+  String get mixed => 'بعضی از نشانی‌ها رمزگذاری نشده‌اند';
+  @override
+  String get unavailable => 'نشانی محلی در دسترس نیست';
   @override
   String get you => 'شما';
   @override
-  String get outgoing => 'خروجی';
+  String get outgoing => 'از این دستگاه';
   @override
-  String get incoming => 'ورودی';
+  String get incoming => 'از دستگاه دیگر';
+  @override
+  String get unreachable => 'اتصال به هیچ نشانی ممکن نشد';
   @override
   String get works => 'کار می‌کند';
   @override
@@ -1187,9 +1686,13 @@ class _Translations$deviceDetailsPage$logs$fa extends Translations$deviceDetails
 
   // Translations
   @override
-  String get title => 'گزارش‌ها';
+  String get title => 'تاریخچهٔ اتصال‌ها';
   @override
-  String get empty => 'هیچ گزارشی موجود نیست.';
+  String get empty => 'هنوز اتصالی ثبت نشده است.';
+  @override
+  String get refresh => 'تازه‌سازی تاریخچه';
+  @override
+  String get copy => 'کپی تاریخچهٔ اتصال‌ها';
   @override
   String outbound({required Object protocol, required Object host}) => 'از طریق ${protocol} (${host}) در دسترس بود';
   @override
@@ -1304,9 +1807,9 @@ class _Translations$dialogs$cancelSession$fa extends Translations$dialogs$cancel
 
   // Translations
   @override
-  String get title => 'لغو انتقال فایل‌ها';
+  String get title => 'انتقال متوقف شود؟';
   @override
-  String get content => 'واقعاً می‌خواهید انتقال فایل‌ها را لغو کنید؟';
+  String get content => 'فایل‌هایی را که انتقالشان کامل نشده است باید دوباره بفرستید.';
 }
 
 // Path: dialogs.cannotOpenFile
@@ -1319,7 +1822,7 @@ class _Translations$dialogs$cannotOpenFile$fa extends Translations$dialogs$canno
   @override
   String get title => 'نمی‌توان فایل را باز کرد ';
   @override
-  String content({required Object file}) => 'فایل "${file}" باز نشد. آیا این فایل جابه‌جا، تغییر نام یا حذف شده است؟';
+  String content({required Object file}) => 'بررسی کنید که «${file}» جابه‌جا، تغییر نام یا حذف نشده باشد.';
 }
 
 // Path: dialogs.encryptionDisabledNotice
@@ -1332,7 +1835,7 @@ class _Translations$dialogs$encryptionDisabledNotice$fa extends Translations$dia
   @override
   String get title => 'رمزنگاری غیرفعال شد';
   @override
-  String get content => 'ارتباط اکنون از طریق پروتکل رمزنگاری نشده HTTP انجام می‌شود. برای استفاده از پروتکل HTTPS، رمزنگاری را دوباره فعال کنید.';
+  String get content => 'وقتی رمزگذاری خاموش است، انتقال از طریق HTTP بدون رمزگذاری انجام می‌شود.';
 }
 
 // Path: dialogs.errorDialog
@@ -1343,7 +1846,7 @@ class _Translations$dialogs$errorDialog$fa extends Translations$dialogs$errorDia
 
   // Translations
   @override
-  String get title => 'خطایی رخ داد';
+  String get title => _root.general.error;
 }
 
 // Path: dialogs.favoriteDialog
@@ -1382,9 +1885,11 @@ class _Translations$dialogs$favoriteEditDialog$fa extends Translations$dialogs$f
 
   // Translations
   @override
+  String get alreadySaved => 'این دستگاه از قبل در فهرست دلخواه است. برای به‌روزرسانی مشخصات آن را ذخیره کنید.';
+  @override
   String get titleAdd => 'افزودن به علاقه‌مندی‌ها';
   @override
-  String get titleEdit => 'تنظیمات';
+  String get titleEdit => 'ویرایش دستگاه دلخواه';
   @override
   String get name => 'نام دستگاه';
   @override
@@ -1426,7 +1931,7 @@ class _Translations$dialogs$fileNameInput$fa extends Translations$dialogs$fileNa
 
   // Translations
   @override
-  String get title => 'نام فایل را وارد کنید';
+  String get title => 'تغییر نام فایل';
   @override
   String original({required Object original}) => 'اصلی: ${original}';
 }
@@ -1452,12 +1957,13 @@ class _Translations$dialogs$localNetworkUnauthorized$fa extends Translations$dia
 
   // Translations
   @override
-  String get title => 'عدم دسترسی به شبکه';
+  String get openFailed => 'تنظیمات باز نشد. اجازه‌های Kaze را دستی بررسی کنید.';
   @override
-  String get description =>
-      'لوکال‌سند بدون داشتن مجوز اسکن شبکه محلی نمی‌تواند دستگاه‌های دیگر را پیدا کند. لطفاً این دسترسی را در تنظیمات به برنامه اعطا کنید.';
+  String get title => 'اجازهٔ دسترسی به شبکهٔ محلی';
   @override
-  String get gotoSettings => 'تنظیمات';
+  String get description => 'برای یافتن دستگاه‌های نزدیک و انتقال فایل، در تنظیمات سیستم به Kaze اجازهٔ دسترسی به شبکهٔ محلی بدهید.';
+  @override
+  String get gotoSettings => 'باز کردن تنظیمات';
 }
 
 // Path: dialogs.messageInput
@@ -1496,7 +2002,7 @@ class _Translations$dialogs$noPermission$fa extends Translations$dialogs$noPermi
   @override
   String get title => 'عدم وجود دسترسی';
   @override
-  String get content => 'مجوزهای لازم اعطا نشده است. لطفاً آن‌ها را در تنظیمات فعال کنید.';
+  String get content => 'دسترسی رد شد. مجوزهای Kaze را در تنظیمات بررسی کنید.';
 }
 
 // Path: dialogs.notAvailableOnPlatform
@@ -1531,15 +2037,15 @@ class _Translations$dialogs$quickActions$fa extends Translations$dialogs$quickAc
 
   // Translations
   @override
-  String get title => 'اقدامات سریع';
+  String get title => 'تغییر نام گروهی';
   @override
-  String get counter => 'شمارنده';
+  String get counter => 'شماره‌ها';
   @override
-  String get prefix => 'پیشوند';
+  String get prefix => 'پیشوند نام';
   @override
-  String get padZero => 'همگام‌سازی نام‌ها با افزودن صفر';
+  String get padZero => 'افزودن صفر در ابتدا';
   @override
-  String get sortBeforeCount => 'مرتب‌سازی الفبایی پیش از شماره‌گذاری';
+  String get sortBeforeCount => 'ابتدا بر اساس نام مرتب کن';
   @override
   String get random => 'تصادفی';
 }
@@ -1552,10 +2058,9 @@ class _Translations$dialogs$quickSaveNotice$fa extends Translations$dialogs$quic
 
   // Translations
   @override
-  String get title => 'ذخیره سریع';
+  String get title => _root.general.quickSave;
   @override
-  String get content =>
-      'درخواست‌ها به صورت خودکار پذیرفته می‌شوند. توجه داشته باشید که همه افراد حاضر در شبکه محلی می‌توانند برای شما فایل ارسال کنند.';
+  String get content => 'هر کسی در این شبکه می‌تواند بدون درخواست تأیید برای شما فایل بفرستد.';
 }
 
 // Path: dialogs.quickSaveFromFavoritesNotice
@@ -1566,10 +2071,10 @@ class _Translations$dialogs$quickSaveFromFavoritesNotice$fa extends Translations
 
   // Translations
   @override
-  String get title => 'ذخیره سریع از علاقه‌مندی‌ها';
+  String get title => _root.general.quickSaveFromFavorites;
   @override
   List<String> get content => [
-    'درخواست‌ها به صورت خودکار از دستگاه‌های موجود در فهرست موردعلاقه‌ها پذیرفته می‌شوند.',
+    'Kaze فایل‌های دستگاه‌های دلخواه را خودکار می‌پذیرد.',
   ];
 }
 
@@ -1580,6 +2085,16 @@ class _Translations$dialogs$pin$fa extends Translations$dialogs$pin$en {
   final TranslationsFa _root; // ignore: unused_field
 
   // Translations
+  @override
+  String get webHint => 'هر کس پیوند دانلود را باز کند به این پین نیاز دارد.';
+  @override
+  String get receiveHint => 'برای ارسال فایل به این دستگاه باید این پین را وارد کرد.';
+  @override
+  String get field => 'پین';
+  @override
+  String get retry => 'پین درست نیست. دوباره تلاش کنید.';
+  @override
+  String get setTitle => 'تنظیم پین';
   @override
   String get title => 'رمز (PIN) را وارد کنید';
 }
@@ -1594,11 +2109,11 @@ class _Translations$dialogs$sendModeHelp$fa extends Translations$dialogs$sendMod
   @override
   String get title => 'حالت‌های ارسال';
   @override
-  String get single => 'فایل‌ها را به یک گیرنده ارسال می‌کند. لیست فایل‌های انتخاب‌شده پس از اتمام انتقال پاک می‌شود.';
+  String get single => 'به یک دستگاه ارسال کنید. پس از اتمام انتقال، انتخاب پاک می‌شود.';
   @override
-  String get multiple => 'فایل‌ها را برای چندین گیرنده ارسال می‌کند. لیست فایل‌های انتخاب‌شده پس از اتمام انتقال پاک نخواهد شد.';
+  String get multiple => 'انتخاب را برای ارسال به دستگاه‌های دیگر نگه دارید.';
   @override
-  String get link => 'گیرندگانی که لوکال‌سند را نصب نکرده‌اند، می‌توانند فایل‌ها را با باز کردن لینک در مرورگر خود دانلود کنند.';
+  String get link => 'پیوندی به اشتراک بگذارید تا افراد همان شبکه فایل‌های انتخاب‌شده را در مرورگر دانلود کنند.';
 }
 
 // Path: dialogs.zoom
@@ -1609,7 +2124,7 @@ class _Translations$dialogs$zoom$fa extends Translations$dialogs$zoom$en {
 
   // Translations
   @override
-  String get title => 'آدرس اینترنتی';
+  String get title => 'بزرگ‌نمایی پیوند';
 }
 
 // Path: settingsTab.general.brightnessOptions
@@ -1651,6 +2166,29 @@ class _Translations$settingsTab$general$languageOptions$fa extends Translations$
   // Translations
   @override
   String get system => 'سیستم';
+  @override
+  String get search => 'جستجوی زبان';
+  @override
+  String get noResults => 'زبانی یافت نشد';
+}
+
+// Path: settingsTab.network.deviceTypes
+class _Translations$settingsTab$network$deviceTypes$fa extends Translations$settingsTab$network$deviceTypes$en {
+  _Translations$settingsTab$network$deviceTypes$fa._(TranslationsFa root) : this._root = root, super.internal(root);
+
+  final TranslationsFa _root; // ignore: unused_field
+
+  // Translations
+  @override
+  String get mobile => 'همراه';
+  @override
+  String get desktop => 'رایانه';
+  @override
+  String get web => 'مرورگر';
+  @override
+  String get headless => 'خط فرمان';
+  @override
+  String get server => 'سرور';
 }
 
 // Path: settingsTab.network.networkOptions

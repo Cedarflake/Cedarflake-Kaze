@@ -11,6 +11,7 @@ import 'package:localsend_app/widget/file_thumbnail.dart';
 import 'package:localsend_app/widget/responsive_list_view.dart';
 import 'package:localsend_isolates/model/file_type.dart';
 import 'package:localsend_isolates/util/file_size_helper.dart';
+import 'package:material_symbols_icons/symbols.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:refena_flutter/refena_flutter.dart';
 import 'package:routerino/routerino.dart';
@@ -48,12 +49,18 @@ class SelectedFilesPage extends StatelessWidget {
                       ],
                     ),
                   ),
-                  FilledButton(
-                    onPressed: () {
-                      ref.redux(selectedSendingFilesProvider).dispatch(ClearSelectionAction());
-                      context.popUntilRoot();
-                    },
-                    child: Text(t.selectedFilesPage.deleteAll),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Align(
+                      alignment: AlignmentDirectional.centerEnd,
+                      child: FilledButton(
+                        onPressed: () {
+                          ref.redux(selectedSendingFilesProvider).dispatch(ClearSelectionAction());
+                          context.popUntilRoot();
+                        },
+                        child: Text(t.sendTab.selection.clear, textAlign: TextAlign.center),
+                      ),
+                    ),
                   ),
                 ],
               ),
@@ -102,11 +109,8 @@ class SelectedFilesPage extends StatelessWidget {
                                 ),
                               ),
                               if (messageBytes != null)
-                                TextButton(
-                                  style: TextButton.styleFrom(
-                                    foregroundColor: Theme.of(context).colorScheme.onSurface,
-                                    iconSize: 24,
-                                  ),
+                                IconButton(
+                                  tooltip: t.general.edit,
                                   onPressed: () async {
                                     final result = await showDialog<String>(
                                       context: context,
@@ -116,13 +120,10 @@ class SelectedFilesPage extends StatelessWidget {
                                       ref.redux(selectedSendingFilesProvider).dispatch(UpdateMessageAction(message: result, index: index));
                                     }
                                   },
-                                  child: const Icon(Icons.edit),
+                                  icon: const Icon(Symbols.edit_rounded),
                                 ),
-                              TextButton(
-                                style: TextButton.styleFrom(
-                                  foregroundColor: Theme.of(context).colorScheme.onSurface,
-                                  iconSize: 24,
-                                ),
+                              IconButton(
+                                tooltip: t.sendTab.selection.remove,
                                 onPressed: () {
                                   final currCount = ref.read(selectedSendingFilesProvider).length;
                                   ref.redux(selectedSendingFilesProvider).dispatch(RemoveSelectedFileAction(index));
@@ -130,7 +131,7 @@ class SelectedFilesPage extends StatelessWidget {
                                     context.popUntilRoot();
                                   }
                                 },
-                                child: const Icon(Icons.delete),
+                                icon: const Icon(Symbols.remove_circle_outline_rounded),
                               ),
                             ],
                           ),

@@ -1,4 +1,5 @@
 import 'package:intl/intl.dart';
+import 'package:localsend_app/gen/strings.g.dart';
 import 'package:localsend_app/provider/logging/discovery_logs_provider.dart';
 import 'package:localsend_app/provider/network/nearby_devices_provider.dart';
 import 'package:localsend_app/util/ui/clipboard.dart';
@@ -18,10 +19,10 @@ class DiscoveryDebugPage extends StatelessWidget {
     final logs = ref.watch(discoveryLoggerProvider);
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Discovery Debugging'),
+        title: Text(t.diagnostics.discovery),
         actions: [
           IconButton(
-            tooltip: 'Copy all logs',
+            tooltip: t.diagnostics.copyLogs,
             icon: const Icon(Icons.copy),
             onPressed: logs.isEmpty
                 ? null
@@ -32,16 +33,17 @@ class DiscoveryDebugPage extends StatelessWidget {
       body: ResponsiveListView(
         padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 30),
         children: [
-          Row(
+          Wrap(
+            spacing: 12,
+            runSpacing: 8,
             children: [
               ElevatedButton(
                 onPressed: () => ref.redux(nearbyDevicesProvider).dispatch(StartMulticastScan()),
-                child: const Text('Announce'),
+                child: Text(t.sendTab.scan),
               ),
-              const SizedBox(width: 20),
               ElevatedButton(
                 onPressed: () => ref.notifier(discoveryLoggerProvider).clear(),
-                child: const Text('Clear'),
+                child: Text(t.diagnostics.clearLogs),
               ),
             ],
           ),

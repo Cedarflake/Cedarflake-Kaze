@@ -1,4 +1,5 @@
 import 'package:flutter/foundation.dart';
+import 'package:localsend_app/gen/strings.g.dart';
 import 'package:localsend_app/pages/debug/discovery_debug_page.dart';
 import 'package:localsend_app/pages/debug/http_logs_page.dart';
 import 'package:localsend_app/pages/debug/security_debug_page.dart';
@@ -6,7 +7,9 @@ import 'package:localsend_app/provider/app_arguments_provider.dart';
 import 'package:localsend_app/provider/diagnostics_provider.dart';
 import 'package:localsend_app/provider/persistence_provider.dart';
 import 'package:localsend_app/util/native/runtime_diagnostics.dart';
+import 'package:localsend_app/util/ui/snackbar.dart';
 import 'package:localsend_app/widget/debug_entry.dart';
+import 'package:localsend_app/widget/dialogs/diagnostic_reset_dialog.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:refena_flutter/refena_flutter.dart';
 import 'package:routerino/routerino.dart';
@@ -19,37 +22,38 @@ class DebugPage extends StatelessWidget {
     final appArguments = context.watch(appArgumentsProvider);
     final portableMode = context.watch(persistenceProvider.select((state) => state.isPortableMode()));
     final runtime = readRuntimeDiagnostics();
+    final labels = t.diagnostics;
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Debugging'),
+        title: Text(t.aboutPage.diagnostics),
       ),
       body: ListView(
         padding: const EdgeInsets.only(left: 20, right: 20, top: 10, bottom: 30),
         children: [
           DebugEntry(
-            name: 'Debug Mode',
-            value: kDebugMode.toString(),
+            name: labels.debugMode,
+            value: kDebugMode ? t.general.on : t.general.off,
           ),
           DebugEntry(
-            name: 'Portable Mode',
-            value: portableMode ? 'true' : 'false',
+            name: labels.portableMode,
+            value: portableMode ? t.general.on : t.general.off,
           ),
           DebugEntry(
-            name: 'Executable Path',
+            name: labels.executable,
             value: runtime.executablePath,
           ),
           DebugEntry(
-            name: 'Working Directory',
+            name: labels.workingDirectory,
             value: runtime.workingDirectory,
           ),
           if (runtime.settingsPath != null)
             DebugEntry(
-              name: 'Settings Path',
+              name: labels.settingsPath,
               value: runtime.settingsPath,
             ),
           DebugEntry(
-            name: 'App Arguments',
+            name: labels.arguments,
             value: appArguments.isEmpty ? null : appArguments.map((e) => '"$e"').join(' '),
           ),
           DebugEntry(
@@ -57,7 +61,7 @@ class DebugPage extends StatelessWidget {
             value: runtime.dartSdk,
           ),
           const SizedBox(height: 20),
-          const Text('More', style: DebugEntry.headerStyle),
+          Text(t.settingsTab.other.title, style: DebugEntry.headerStyle),
           const SizedBox(height: 5),
           Wrap(
             spacing: 10,
@@ -65,15 +69,15 @@ class DebugPage extends StatelessWidget {
             children: [
               FilledButton(
                 onPressed: () async => context.push(() => const SecurityDebugPage()),
-                child: const Text('Security'),
+                child: Text(t.changelogPage.security),
               ),
               FilledButton(
                 onPressed: () async => context.push(() => const DiscoveryDebugPage()),
-                child: const Text('Discovery'),
+                child: Text(labels.discovery),
               ),
               FilledButton(
                 onPressed: () async => context.push(() => const HttpLogsPage()),
-                child: const Text('HTTP Logs'),
+                child: Text(labels.httpLogs),
               ),
               if (kDebugMode)
                 FilledButton(
@@ -82,28 +86,13 @@ class DebugPage extends StatelessWidget {
                 ),
               FilledButton(
                 onPressed: () async {
-                  await context
-                      .read(settingsResetProvider)
-                      .request(
-                        confirm: () async {
-                          final confirmed = await showDialog<bool>(
-                            context: context,
-                            builder: (dialog) => AlertDialog(
-                              title: const Text('Clear settings?'),
-                              content: const Text(
-                                'This clears saved preferences, favorites, history and device identity. Restart the app afterward.',
-                              ),
-                              actions: [
-                                TextButton(onPressed: () => Navigator.pop(dialog, false), child: const Text('Cancel')),
-                                FilledButton(onPressed: () => Navigator.pop(dialog, true), child: const Text('Clear settings')),
-                              ],
-                            ),
-                          );
-                          return context.mounted && confirmed == true;
-                        },
-                      );
+                  try {
+                    await context.read(settingsResetProvider).request(confirm: () => DiagnosticResetDialog.confirm(context, identity: false));
+                  } catch (_) {
+                    if (context.mounted) context.showSnackBar(t.failures.setting);
+                  }
                 },
-                child: const Text('Clear settings'),
+                child: Text(labels.clearSettings),
               ),
             ],
           ),

@@ -1,29 +1,22 @@
+import 'package:intl/intl.dart';
 import 'package:localsend_app/gen/strings.g.dart';
 
 Future<void> initI18n() async {
-  // Register default plural resolver
   for (final locale in AppLocale.values) {
-    if ([AppLocale.en, AppLocale.de].contains(locale)) {
-      continue;
-    }
-
+    // Slang has built-in rules for only some of the supported languages.
+    final tag = Intl.canonicalizedLocale(locale.languageTag);
     await LocaleSettings.setPluralResolver(
       locale: locale,
-      cardinalResolver: (n, {zero, one, two, few, many, other}) {
-        if (n == 0) {
-          return zero ?? other ?? n.toString();
-        }
-        if (n == 1) {
-          return one ?? other ?? n.toString();
-        }
-        if (locale == AppLocale.he && n == 2) {
-          return two ?? other ?? n.toString();
-        }
-        return other ?? n.toString();
-      },
-      ordinalResolver: (n, {zero, one, two, few, many, other}) {
-        return other ?? n.toString();
-      },
+      cardinalResolver: (n, {zero, one, two, few, many, other}) => Intl.plural(
+        n,
+        locale: tag,
+        zero: zero,
+        one: one,
+        two: two,
+        few: few,
+        many: many,
+        other: other ?? n.toString(),
+      ),
     );
   }
 }

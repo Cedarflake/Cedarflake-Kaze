@@ -63,8 +63,6 @@ class TranslationsZhTw extends Translations with BaseTranslations<AppLocale, Tra
   @override
   late final Translations$apkPickerPage$zh_TW apkPickerPage = Translations$apkPickerPage$zh_TW.internal(_root);
   @override
-  late final Translations$selectedFilesPage$zh_TW selectedFilesPage = Translations$selectedFilesPage$zh_TW.internal(_root);
-  @override
   late final Translations$deviceDetailsPage$zh_TW deviceDetailsPage = Translations$deviceDetailsPage$zh_TW.internal(_root);
   @override
   late final Translations$verifyPage$zh_TW verifyPage = Translations$verifyPage$zh_TW.internal(_root);
@@ -84,6 +82,8 @@ class TranslationsZhTw extends Translations with BaseTranslations<AppLocale, Tra
   late final Translations$aboutPage$zh_TW aboutPage = Translations$aboutPage$zh_TW.internal(_root);
   @override
   late final Translations$donationPage$zh_TW donationPage = Translations$donationPage$zh_TW.internal(_root);
+  @override
+  late final Translations$diagnostics$zh_TW diagnostics = Translations$diagnostics$zh_TW.internal(_root);
   @override
   late final Translations$changelogPage$zh_TW changelogPage = Translations$changelogPage$zh_TW.internal(_root);
   @override
@@ -580,17 +580,6 @@ class Translations$apkPickerPage$zh_TW extends Translations$apkPickerPage$en {
   String apps({required Object n}) => '${n} 個應用程式';
 }
 
-// Path: selectedFilesPage
-class Translations$selectedFilesPage$zh_TW extends Translations$selectedFilesPage$en {
-  Translations$selectedFilesPage$zh_TW.internal(TranslationsZhTw root) : this._root = root, super.internal(root);
-
-  final TranslationsZhTw _root; // ignore: unused_field
-
-  // Translations
-  @override
-  String get deleteAll => '全部刪除';
-}
-
 // Path: deviceDetailsPage
 class Translations$deviceDetailsPage$zh_TW extends Translations$deviceDetailsPage$en {
   Translations$deviceDetailsPage$zh_TW.internal(TranslationsZhTw root) : this._root = root, super.internal(root);
@@ -803,7 +792,7 @@ class Translations$aboutPage$zh_TW extends Translations$aboutPage$en {
   String get title => '關於 Kaze';
   @override
   List<String> get description => [
-    'Kaze 可在同一區域網路內的 Windows 電腦和 Android 裝置之間互傳檔案、資料夾和文字。無需帳號，也無需連上網際網路。',
+    '使用 Kaze 在同一區域網路內的裝置之間互傳檔案、資料夾和文字。無需帳號，也無需連上網際網路。',
   ];
   @override
   String get author => '作者';
@@ -840,6 +829,49 @@ class Translations$donationPage$zh_TW extends Translations$donationPage$en {
   String get thanks => '非常感謝您！';
   @override
   String get restore => '復原購買';
+}
+
+// Path: diagnostics
+class Translations$diagnostics$zh_TW extends Translations$diagnostics$en {
+  Translations$diagnostics$zh_TW.internal(TranslationsZhTw root) : this._root = root, super.internal(root);
+
+  final TranslationsZhTw _root; // ignore: unused_field
+
+  // Translations
+  @override
+  String get debugMode => '偵錯模式';
+  @override
+  String get portableMode => '可攜模式';
+  @override
+  String get executable => '程式路徑';
+  @override
+  String get workingDirectory => '工作目錄';
+  @override
+  String get settingsPath => '設定檔';
+  @override
+  String get arguments => '啟動參數';
+  @override
+  String get discovery => '搜尋裝置';
+  @override
+  String get httpLogs => 'HTTP 記錄';
+  @override
+  String get copyLogs => '複製所有記錄';
+  @override
+  String get clearLogs => '清空記錄';
+  @override
+  String get clearSettings => '清除設定';
+  @override
+  String get clearWarning => '將清除偏好設定、我的最愛、歷史記錄和本機身分。清除後請重新啟動 Kaze。';
+  @override
+  String get resetIdentity => '重設裝置身分';
+  @override
+  String get resetWarning => 'Kaze 將為這台裝置建立新身分，其他裝置需要重新驗證它。';
+  @override
+  String get fingerprint => '憑證指紋（SHA-256）';
+  @override
+  String get certificate => '憑證';
+  @override
+  String get publicKey => '公開金鑰';
 }
 
 // Path: changelogPage
@@ -879,6 +911,14 @@ class Translations$changelogPage$zh_TW extends Translations$changelogPage$en {
       '在 Windows 檔案總管指定下一批檔案的儲存位置。',
       '透過 Android 分享選單，或在 Kaze 裡選取內容，一次傳送至多台裝置。',
       '當來源和儲存位置都支援時，保留檔案原本的修改時間。',
+    ],
+    '0.1.0-alpha.8': [
+      '點一下手機頂端的裝置圖示，就能查看網路資訊，開啟或關閉接收功能。',
+      '在兩台裝置上分別開啟對方的詳細資料，啟用「同步剪貼簿」。從「剪貼簿」傳送文字或支援的檔案後，就能在另一台裝置上貼上。只複製不會自動傳送。',
+      '在 Windows 上點選接收狀態，即可查看或取消為下一批檔案指定的資料夾。預設儲存位置不會變更。',
+      '從歷史記錄開啟一筆傳輸，即使中途取消或只完成一部分，也能查看哪些檔案已送達。',
+      '傳輸失敗時，Kaze 會說明原因，並提示下一步可以怎麼做。',
+      'Windows、macOS 和 Linux 現已提供獨立的 Kaze 命令列工具，可從終端機傳送檔案、資料夾和文字。',
     ],
     '0.1.0-alpha.7': [
       '平板使用單欄版面時，檔案和相簿選項位於裝置清單上方。新發現的裝置會出現在下方。',

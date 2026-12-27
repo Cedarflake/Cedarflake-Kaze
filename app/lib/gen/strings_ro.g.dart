@@ -7,6 +7,7 @@
 import 'package:flutter/widgets.dart';
 import 'package:intl/intl.dart';
 import 'package:slang/generated.dart';
+
 import 'strings.g.dart';
 
 // Path: <root>
@@ -40,7 +41,11 @@ class TranslationsRo extends Translations with BaseTranslations<AppLocale, Trans
 
   // Translations
   @override
-  String get appName => 'LocalSend';
+  String get appName => 'Kaze';
+  @override
+  late final _Translations$safety$ro safety = _Translations$safety$ro._(_root);
+  @override
+  late final _Translations$failures$ro failures = _Translations$failures$ro._(_root);
   @override
   late final _Translations$general$ro general = _Translations$general$ro._(_root);
   @override
@@ -57,8 +62,6 @@ class TranslationsRo extends Translations with BaseTranslations<AppLocale, Trans
   late final _Translations$receiveHistoryPage$ro receiveHistoryPage = _Translations$receiveHistoryPage$ro._(_root);
   @override
   late final _Translations$apkPickerPage$ro apkPickerPage = _Translations$apkPickerPage$ro._(_root);
-  @override
-  late final _Translations$selectedFilesPage$ro selectedFilesPage = _Translations$selectedFilesPage$ro._(_root);
   @override
   late final _Translations$deviceDetailsPage$ro deviceDetailsPage = _Translations$deviceDetailsPage$ro._(_root);
   @override
@@ -80,6 +83,8 @@ class TranslationsRo extends Translations with BaseTranslations<AppLocale, Trans
   @override
   late final _Translations$donationPage$ro donationPage = _Translations$donationPage$ro._(_root);
   @override
+  late final _Translations$diagnostics$ro diagnostics = _Translations$diagnostics$ro._(_root);
+  @override
   late final _Translations$changelogPage$ro changelogPage = _Translations$changelogPage$ro._(_root);
   @override
   late final _Translations$whatsNewPage$ro whatsNewPage = _Translations$whatsNewPage$ro._(_root);
@@ -95,6 +100,145 @@ class TranslationsRo extends Translations with BaseTranslations<AppLocale, Trans
   late final _Translations$web$ro web = _Translations$web$ro._(_root);
   @override
   late final _Translations$assetPicker$ro assetPicker = _Translations$assetPicker$ro._(_root);
+}
+
+// Path: safety
+class _Translations$safety$ro extends Translations$safety$en {
+  _Translations$safety$ro._(TranslationsRo root) : this._root = root, super.internal(root);
+
+  final TranslationsRo _root; // ignore: unused_field
+
+  // Translations
+  @override
+  String get unverified => 'Dispozitiv neverificat';
+  @override
+  String get review => 'Verifică sursa înainte de a accepta';
+  @override
+  String get manual => 'Deschide din managerul de fișiere';
+  @override
+  String get manualHint => 'Kaze a salvat fișierul, dar nu îl va rula. Verifică numele și sursa fișierului înainte de a-l deschide.';
+}
+
+// Path: failures
+class _Translations$failures$ro extends Translations$failures$en {
+  _Translations$failures$ro._(TranslationsRo root) : this._root = root, super.internal(root);
+
+  final TranslationsRo _root; // ignore: unused_field
+
+  // Translations
+  @override
+  String get historyChange => 'Nu s-a putut actualiza istoricul. Încearcă din nou.';
+  @override
+  String get deviceName => 'Nu s-a putut obține numele dispozitivului. Introdu un nume sau generează unul.';
+  @override
+  String get setting => 'Nu s-a putut salva setarea. Încearcă din nou.';
+  @override
+  String get pinLimit => 'Roagă destinatarul să verifice codul PIN și să repornească primirea, apoi încearcă din nou să trimiți.';
+  @override
+  String get clipboardRead => 'Nu s-a putut citi conținutul clipboardului. Copiază din nou elementul și reîncearcă.';
+  @override
+  String get clipboardWrite => 'Nu s-a putut actualiza clipboardul';
+  @override
+  String get clipboardWriteHint => 'Conținutul a ajuns în Kaze. Copiază-l direct din transfer.';
+  @override
+  String get clipboardRevoked =>
+      'Sincronizarea clipboardului cu acest dispozitiv este dezactivată. Începe un transfer nou pentru a trimite în mod obișnuit.';
+  @override
+  String get clipboardMissing => 'Fișierul copiat nu mai este disponibil. Copiază-l din nou.';
+  @override
+  String get unreachable => 'Dispozitivul destinatarului nu este disponibil';
+  @override
+  String get unreachableHint => 'Conectează ambele dispozitive la aceeași rețea. Deschide Kaze pe celălalt dispozitiv și activează primirea.';
+  @override
+  String get address => 'Nu se poate stabili conexiunea cu acest dispozitiv';
+  @override
+  String get addressHint => 'Verifică adresa și portul și asigură-te că primirea este activată pe celălalt dispozitiv.';
+  @override
+  String get localAddress => 'Aceasta este adresa dispozitivului curent';
+  @override
+  String get localAddressHint => 'Introdu adresa dispozitivului la care vrei să te conectezi.';
+  @override
+  String get identity => 'Nu s-a putut verifica identitatea dispozitivului';
+  @override
+  String get identityHint => 'Verifică detaliile dispozitivului împreună cu cealaltă persoană, apoi selectează din nou dispozitivul.';
+  @override
+  String get timeout => 'A expirat timpul de conectare';
+  @override
+  String get timeoutHint => 'Verifică conexiunea pe ambele dispozitive și încearcă din nou.';
+  @override
+  String get interrupted => 'Transfer întrerupt';
+  @override
+  String get interruptedHint => 'Verifică ce fișiere au ajuns. După reconectare, expeditorul poate retrimite fișierele lipsă.';
+  @override
+  String get busy => 'Transferul anterior se încheie';
+  @override
+  String get busyHint => 'Încearcă din nou peste câteva clipe.';
+  @override
+  String get expired => 'Cererea a expirat';
+  @override
+  String get expiredHint => 'Roagă expeditorul să retrimită fișierele.';
+  @override
+  String get checksum => 'Verificarea fișierului a eșuat';
+  @override
+  String get checksumHint => 'Datele primite nu corespund fișierului original. Repetă transferul.';
+  @override
+  String get storage => 'Spațiu de stocare insuficient';
+  @override
+  String get storageHint => 'Eliberează spațiu sau alege alt dosar, apoi roagă expeditorul să retrimită fișierele lipsă.';
+  @override
+  String get save => 'Nu s-a putut salva fișierul';
+  @override
+  String get saveHint => 'Verifică dosarul de destinație și permisiunea de scriere, apoi roagă expeditorul să încerce din nou.';
+  @override
+  String get unreadable => 'Fișierul nu poate fi citit';
+  @override
+  String get unreadableHint => 'Verifică dacă fișierul este încă în același loc și selectează-l din nou.';
+  @override
+  String get send => 'Trimiterea nu s-a putut finaliza';
+  @override
+  String get sendHint => 'Verifică fișierele selectate și dispozitivul destinatarului, apoi încearcă din nou.';
+  @override
+  String get receive => 'Primirea nu s-a putut finaliza';
+  @override
+  String get receiveHint => 'Verifică dosarul de destinație și conexiunea la rețea, apoi roagă expeditorul să încerce din nou.';
+  @override
+  String get notSent => 'Netrimis';
+  @override
+  String get notReceived => 'Neprimit';
+  @override
+  String get unconfirmed => 'Livrarea nu a putut fi confirmată';
+  @override
+  String get unconfirmedHint => 'Înainte de a retrimite fișierele, verifică dacă au ajuns deja pe celălalt dispozitiv.';
+  @override
+  String get startup => 'Kaze nu a putut porni';
+  @override
+  String get startupHint => 'Închide și redeschide Kaze.';
+  @override
+  String get receiver => 'Primirea nu a putut porni. Verifică setările de rețea și de port și încearcă din nou.';
+  @override
+  String get folder => 'Nu s-a putut deschide dosarul. Verifică dacă se află încă în același loc.';
+  @override
+  String get gallery => 'Nu s-au putut deschide fotografiile. Vezi elementele salvate în aplicația de galerie.';
+  @override
+  String get destination => 'Nu se poate salva în acest dosar. Alege altul.';
+  @override
+  String get copy => 'Copierea în clipboard a eșuat. Încearcă din nou.';
+  @override
+  String get openLink => 'Nu s-a putut deschide linkul. Verifică adresa sau copiaz-o în browser.';
+  @override
+  String get logs => 'Nu s-a putut încărca istoricul conexiunilor';
+  @override
+  String get refreshLogs => 'Actualizarea a eșuat. Se afișează înregistrările anterioare.';
+  @override
+  String get shareLink => 'Verifică rețeaua, asigură-te că primirea este activată și încearcă din nou.';
+  @override
+  String get share => 'Elementele nu au putut fi partajate. Selectează din nou fișierele sau dispozitivul.';
+  @override
+  String get favorite => 'Nu s-au putut actualiza favoritele. Încearcă din nou.';
+  @override
+  String get nickname => 'Nu s-a putut salva numele local. Încearcă din nou.';
+  @override
+  String get summary => 'Transfer incomplet';
 }
 
 // Path: general
@@ -123,7 +267,7 @@ class _Translations$general$ro extends Translations$general$en {
   @override
   String get copy => 'Copiază';
   @override
-  String get copiedToClipboard => 'Copiat în Clipboard';
+  String get copiedToClipboard => 'Copiat în clipboard';
   @override
   String get decline => 'Respinge';
   @override
@@ -153,17 +297,17 @@ class _Translations$general$ro extends Translations$general$en {
   @override
   String get open => 'Deschide';
   @override
-  String get queue => 'Coadă';
+  String get queue => 'În așteptare';
   @override
-  String get quickSave => 'Salvare rapidă';
+  String get quickSave => 'Salvare automată';
   @override
-  String get quickSaveFromFavorites => 'Salvare rapidă pentru "Favorite"';
+  String get quickSaveFromFavorites => 'Salvare automată de la dispozitivele favorite';
   @override
   String get renamed => 'Redenumit';
   @override
   String get reset => 'Anulează modificările';
   @override
-  String get restart => 'Repornire';
+  String get restart => 'Repornește';
   @override
   String get settings => 'Setări';
   @override
@@ -179,7 +323,7 @@ class _Translations$general$ro extends Translations$general$en {
   @override
   String get unknown => 'Necunoscut';
   @override
-  String get noItemInClipboard => 'Fără elemente în clipboard.';
+  String get noItemInClipboard => 'Clipboardul este gol.';
 }
 
 // Path: receiveTab
@@ -190,7 +334,7 @@ class _Translations$receiveTab$ro extends Translations$receiveTab$en {
 
   // Translations
   @override
-  String get title => 'Primire';
+  String get title => 'Primește';
   @override
   late final _Translations$receiveTab$infoBox$ro infoBox = _Translations$receiveTab$infoBox$ro._(_root);
   @override
@@ -207,6 +351,71 @@ class _Translations$sendTab$ro extends Translations$sendTab$en {
 
   // Translations
   @override
+  String get storageFull => 'Nu este suficient spațiu pentru a adăuga aceste elemente. Eliberează spațiu pe acest dispozitiv și încearcă din nou.';
+  @override
+  String get readFailed => 'Nu s-au putut citi elementele selectate. Verifică dacă mai sunt disponibile, apoi selectează-le din nou.';
+  @override
+  String get mediaFailed => 'Nu s-a putut deschide biblioteca foto. Încearcă din nou sau alege un fișier.';
+  @override
+  late final _Translations$sendTab$mobile$ro mobile = _Translations$sendTab$mobile$ro._(_root);
+  @override
+  String get ready => 'Gata de primire';
+  @override
+  String get startingReceiver => 'Se pornește primirea';
+  @override
+  String get replaceContent => 'Înlocuiește selecția';
+  @override
+  String get dropToReplace => 'Plasează aici pentru a înlocui selecția';
+  @override
+  String get noDevices => 'Niciun dispozitiv în apropiere';
+  @override
+  String get chooseDevice => 'Alege un dispozitiv';
+  @override
+  String get connectByIp => 'Conectează prin IP';
+  @override
+  String get preparingShare => 'Se pregătesc elementele partajate';
+  @override
+  String get connecting => 'Se conectează la dispozitiv';
+  @override
+  String get scanning => 'Se caută dispozitive în apropiere…';
+  @override
+  String get discoveryHint => 'Deschide Kaze pe ambele dispozitive și conectează-le la aceeași rețea.';
+  @override
+  String sendTo({required Object device}) => 'Trimite către ${device}';
+  @override
+  String get ipSuffix => 'Ultimul octet';
+  @override
+  String get dropHere => 'Trage aici fișiere sau dosare';
+  @override
+  String get selectFiles => 'Selectează fișiere';
+  @override
+  String get receiveHere => 'Primește aici următorul lot';
+  @override
+  String get currentBatch => 'Ultimele fișiere primite';
+  @override
+  String get nextBatch => 'Următorul lot va fi salvat în';
+  @override
+  String get restoreFolder => 'Folosește dosarul implicit';
+  @override
+  String get invalidFolder => 'Alege un singur dosar existent pentru următorul transfer.';
+  @override
+  String get shareFailed => 'Unele fișiere partajate nu s-au putut deschide. Selectează-le din nou în Kaze.';
+  @override
+  String get pickerFailed =>
+      'Nu s-a putut deschide selectorul de fișiere al sistemului. Încearcă să partajezi fișierele cu Kaze din managerul de fișiere.';
+  @override
+  String get unreadableSelection => 'Unele fișiere selectate nu au putut fi citite. Selectează-le din nou.';
+  @override
+  String get cameraFailed => 'Nu s-a putut face fotografia. Încearcă din nou sau alege o fotografie din albume.';
+  @override
+  String get transfers => 'Transferuri';
+  @override
+  String get chooseContent => 'Alege ce să trimiți';
+  @override
+  String get transfer => 'Transfer';
+  @override
+  String get attribution => 'Kaze se bazează pe LocalSend și este întreținut independent de Cedarflake.';
+  @override
   String get title => 'Trimite';
   @override
   late final _Translations$sendTab$selection$ro selection = _Translations$sendTab$selection$ro._(_root);
@@ -215,7 +424,7 @@ class _Translations$sendTab$ro extends Translations$sendTab$en {
   @override
   String get shareIntentInfo => 'Poți utiliza, de asemenea, funcția „Partajare” a dispozitivului pentru a selecta mai ușor fișierele.';
   @override
-  String get nearbyDevices => 'Dispozitive din apropiere';
+  String get nearbyDevices => 'Dispozitive apropiate';
   @override
   String get thisDevice => 'Acest dispozitiv';
   @override
@@ -229,7 +438,7 @@ class _Translations$sendTab$ro extends Translations$sendTab$en {
   @override
   String get sendModeHelp => 'Explicație';
   @override
-  String get help => 'Verifică dacă destinația se află în aceeași rețea Wi-Fi.';
+  String get help => 'Verifică dacă ambele dispozitive sunt conectate la aceeași rețea.';
   @override
   String get placeItems => 'Adaugă elemente pentru a partaja.';
 }
@@ -267,11 +476,11 @@ class _Translations$troubleshootPage$ro extends Translations$troubleshootPage$en
   @override
   String get title => 'Depanare';
   @override
-  String get subTitle => 'Aplicația nu funcționează așa cum trebuie? Aici poți găsi câteva soluții comune.';
+  String get subTitle => 'Compară aceste setări pe ambele dispozitive.';
   @override
   String get solution => 'Soluția:';
   @override
-  String get fixButton => 'Repară automat';
+  String get fixButton => 'Permite conexiunile primite';
   @override
   late final _Translations$troubleshootPage$firewall$ro firewall = _Translations$troubleshootPage$firewall$ro._(_root);
   @override
@@ -291,7 +500,7 @@ class _Translations$networkInterfacesPage$ro extends Translations$networkInterfa
   String get title => 'Interfețe de rețea';
   @override
   String get info =>
-      'În mod implicit, LocalSend folosește toate interfețele de rețea disponibile. Poți exclude rețelele nedorite aici. Trebuie să repornești serverul pentru a aplica modificările.';
+      'În mod implicit, Kaze folosește toate rețelele disponibile. Alege rețelele de exclus, apoi repornește primirea pentru a aplica modificările.';
   @override
   String get preview => 'Previzualizare';
   @override
@@ -308,13 +517,49 @@ class _Translations$receiveHistoryPage$ro extends Translations$receiveHistoryPag
 
   // Translations
   @override
+  String get partial => 'Finalizat parțial';
+  @override
+  String get timedOut => 'Timp expirat';
+  @override
+  String get declined => 'Respins';
+  @override
+  String get withdrawn => 'Retras';
+  @override
+  String get canceled => 'Anulat';
+  @override
+  String get failed => 'Eșuat';
+  @override
+  String get clipboardFile => 'Fișier din clipboard';
+  @override
+  String get clipboardExpired => 'Fișierul din clipboard a expirat';
+  @override
+  String get earlier => 'Înregistrări anterioare';
+  @override
+  String itemCount({required num n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('ro'))(
+    n,
+    one: '${n} element',
+    few: '${n} elemente',
+    other: '${n} de elemente',
+  );
+  @override
+  String batchCount({required num n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('ro'))(
+    n,
+    one: '${n} transfer',
+    few: '${n} transferuri',
+    other: '${n} de transferuri',
+  );
+  @override
   String get title => 'Istoric';
   @override
   String get openFolder => 'Deschide dosarul';
   @override
   String get deleteHistory => 'Șterge istoricul';
   @override
-  String get empty => 'Istoricul este gol.';
+  String get empty => 'Încă nu există transferuri';
+  @override
+  String get hint => 'Aici vor apărea fișierele și mesajele trimise și primite.';
+  @override
+  String get disabledHint => 'Pentru a înregistra transferurile noi, activează „Salvează în istoric” în setări.';
   @override
   late final _Translations$receiveHistoryPage$entryActions$ro entryActions = _Translations$receiveHistoryPage$entryActions$ro._(_root);
 }
@@ -331,20 +576,15 @@ class _Translations$apkPickerPage$ro extends Translations$apkPickerPage$en {
   @override
   String get excludeSystemApps => 'Exclude aplicațiile de sistem';
   @override
-  String get excludeAppsWithoutLaunchIntent => 'Exclude aplicațiile nelansabile';
+  String get excludeAppsWithoutLaunchIntent => 'Exclude aplicațiile care nu pot fi deschise';
   @override
-  String apps({required Object n}) => '${n} Aplicații';
-}
-
-// Path: selectedFilesPage
-class _Translations$selectedFilesPage$ro extends Translations$selectedFilesPage$en {
-  _Translations$selectedFilesPage$ro._(TranslationsRo root) : this._root = root, super.internal(root);
-
-  final TranslationsRo _root; // ignore: unused_field
-
-  // Translations
+  String get filters => 'Filtrează aplicațiile';
   @override
-  String get deleteAll => 'Șterge tot';
+  String get noResults => 'Nicio aplicație găsită';
+  @override
+  String get loadFailed => 'Nu s-au putut încărca aplicațiile';
+  @override
+  String apps({required Object n}) => 'Aplicații: ${n}';
 }
 
 // Path: deviceDetailsPage
@@ -355,11 +595,30 @@ class _Translations$deviceDetailsPage$ro extends Translations$deviceDetailsPage$
 
   // Translations
   @override
+  String get clipboardSync => 'Sincronizează clipboardul';
+  @override
+  String get clipboardSyncHint =>
+      'Când sincronizarea este activată pe ambele dispozitive, trimiterea prin „Clipboard” înlocuiește conținutul clipboardului de pe celălalt dispozitiv. Kaze păstrează fișierele timp de 24 de ore.';
+  @override
+  String get clipboardNotSaved => 'Setarea nu a putut fi salvată. Sincronizarea este dezactivată.';
+  @override
+  String get clipboardRevokePending => 'Sincronizarea este oprită temporar. Încearcă să salvezi din nou setarea înainte de a reporni Kaze.';
+  @override
+  String get clipboardUnavailable => 'Este necesară o conexiune criptată și verificată.';
+  @override
   String get title => 'Detalii dispozitiv';
+  @override
+  String get nickname => 'Nume local';
+  @override
+  String nameWithNickname({required Object nickname, required Object name}) => '${nickname} (${name})';
+  @override
+  String get nicknameHint => 'Este vizibil doar pe acest dispozitiv. Lasă câmpul gol pentru a folosi numele dispozitivului.';
   @override
   String get favorite => 'Favorit';
   @override
-  String get verify => 'Verifică';
+  String get verify => 'Verifică identitatea dispozitivului';
+  @override
+  String get verifyHint => 'Verifică dacă pictogramele sau amprentele digitale coincid pe cele două dispozitive.';
   @override
   late final _Translations$deviceDetailsPage$info$ro info = _Translations$deviceDetailsPage$info$ro._(_root);
   @override
@@ -393,10 +652,13 @@ class _Translations$receivePage$ro extends Translations$receivePage$en {
 
   // Translations
   @override
+  String get confirmationFailed => 'Nu s-a putut confirma primirea. Repornește primirea fișierelor și roagă expeditorul să încerce din nou.';
+  @override
   String subTitle({required num n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('ro'))(
     n,
-    one: 'vrea să îți trimită un fișier',
-    other: 'vrea să îți trimită ${n} fișiere',
+    one: 'vrea să îți trimită ${n} fișier',
+    few: 'vrea să îți trimită ${n} fișiere',
+    other: 'vrea să îți trimită ${n} de fișiere',
   );
   @override
   String get subTitleMessage => 'ți-a trimis un mesaj:';
@@ -414,15 +676,19 @@ class _Translations$receiveOptionsPage$ro extends Translations$receiveOptionsPag
 
   // Translations
   @override
-  String get title => 'Opțiuni';
+  String get skipped => 'Nu va fi primit';
+  @override
+  String selected({required Object selected, required Object total}) => 'Selectate: ${selected} din ${total}';
+  @override
+  String get title => 'Opțiuni de primire';
   @override
   String get destination => _root.settingsTab.receive.destination;
   @override
-  String get appDirectory => '(Dosarul LocalSend)';
+  String get appDirectory => 'Dosarul aplicației';
   @override
   String get saveToGallery => _root.settingsTab.receive.saveToGallery;
   @override
-  String get saveToGalleryOff => 'Dezactivat automat deoarece există foldere.';
+  String get saveToGalleryOff => 'Dezactivată automat deoarece transferul include dosare.';
 }
 
 // Path: sendPage
@@ -435,13 +701,13 @@ class _Translations$sendPage$ro extends Translations$sendPage$en {
   @override
   String calculatingChecksum({required Object curr, required Object n}) => 'Se calculează suma de control (${curr} / ${n})';
   @override
-  String get waiting => 'Așteptare răspuns…';
+  String get waiting => 'Se așteaptă destinatarul';
   @override
   String get rejected => 'Destinatarul a respins cererea.';
   @override
-  String get tooManyAttempts => _root.web.tooManyAttempts;
+  String get tooManyAttempts => 'Prea multe încercări de introducere a codului PIN';
   @override
-  String get busy => 'Destinatarul este ocupat cu o altă cerere.';
+  String get busy => 'Destinatarul se ocupă de altă cerere.';
 }
 
 // Path: progressPage
@@ -451,6 +717,19 @@ class _Translations$progressPage$ro extends Translations$progressPage$en {
   final TranslationsRo _root; // ignore: unused_field
 
   // Translations
+  @override
+  String get received => 'Fișiere primite';
+  @override
+  String get sent => 'Fișiere trimise';
+  @override
+  String fileCount({required num n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('ro'))(
+    n,
+    one: '${n} fișier',
+    few: '${n} fișiere',
+    other: '${n} de fișiere',
+  );
+  @override
+  String get retry => 'Reîncearcă';
   @override
   String get titleSending => 'Trimitere fișiere';
   @override
@@ -473,16 +752,17 @@ class _Translations$webSharePage$ro extends Translations$webSharePage$en {
   @override
   String get title => 'Partajează prin link';
   @override
-  String get loading => 'Pornirea serverului…';
+  String get loading => 'Se pregătește linkul de descărcare';
   @override
-  String get stopping => 'Oprirea serverului…';
+  String get stopping => 'Se oprește partajarea prin link';
   @override
-  String get error => 'A apărut o eroare la pornirea serverului.';
+  String get error => 'Nu s-a putut pregăti linkul de descărcare';
   @override
   String openLink({required num n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('ro'))(
     n,
-    one: 'Deschide acest link în browserul tău:',
-    other: 'Deschide unul dintre aceste linkuri în browserul tău:',
+    one: 'Deschide acest link în browser',
+    few: 'Deschide unul dintre aceste linkuri în browser',
+    other: 'Deschide unul dintre aceste linkuri în browser',
   );
   @override
   String get requests => 'Cereri';
@@ -493,11 +773,11 @@ class _Translations$webSharePage$ro extends Translations$webSharePage$en {
   @override
   String get autoAccept => 'Acceptă automat cererile';
   @override
-  String get requirePin => 'Solicită PIN';
+  String get requirePin => 'Solicită cod PIN';
   @override
-  String pinHint({required Object pin}) => 'PIN-ul este "${pin}"';
+  String pinHint({required Object pin}) => 'Cod PIN: ${pin}';
   @override
-  String get encryptionHint => 'LocalSend folosește un certificat auto-semnat. Trebuie să-l accepți în browserul tău.';
+  String get encryptionHint => 'Kaze folosește un certificat autosemnat. Browserul îți poate cere să îl confirmi.';
   @override
   String pendingRequests({required Object n}) => 'Cereri în așteptare: ${n}';
 }
@@ -521,20 +801,27 @@ class _Translations$aboutPage$ro extends Translations$aboutPage$en {
 
   // Translations
   @override
-  String get title => 'Despre LocalSend';
+  String get title => 'Despre Kaze';
   @override
   List<String> get description => [
-    'LocalSend este o aplicație gratuită și open-source care îți permite să partajezi în siguranță fișiere și mesaje cu dispozitivele din apropiere prin rețeaua ta locală, fără a avea nevoie de o conexiune la internet.',
-    'Această aplicație este disponibilă pe Android, iOS, macOS, Windows și Linux. Poți găsi toate opțiunile de descărcare pe pagina oficială.',
+    'Cu Kaze poți trimite fișiere, dosare și text între dispozitive din aceeași rețea locală. Nu ai nevoie de cont sau de conexiune la internet.',
   ];
   @override
   String get author => 'Autor';
   @override
   String get contributors => 'Contribuitori';
   @override
-  String get packagers => 'Pachetari';
+  String get packagers => 'Responsabili de pachete';
   @override
   String get translators => 'Traducători';
+  @override
+  String get licenses => 'Licențe open-source';
+  @override
+  String get diagnostics => 'Diagnosticare';
+  @override
+  String get project => 'Kaze pe GitHub';
+  @override
+  String get credits => 'Mulțumiri echipei LocalSend';
 }
 
 // Path: donationPage
@@ -556,6 +843,49 @@ class _Translations$donationPage$ro extends Translations$donationPage$en {
   String get restore => 'Restabilește achiziția';
 }
 
+// Path: diagnostics
+class _Translations$diagnostics$ro extends Translations$diagnostics$en {
+  _Translations$diagnostics$ro._(TranslationsRo root) : this._root = root, super.internal(root);
+
+  final TranslationsRo _root; // ignore: unused_field
+
+  // Translations
+  @override
+  String get debugMode => 'Mod de depanare';
+  @override
+  String get portableMode => 'Mod portabil';
+  @override
+  String get executable => 'Calea fișierului executabil';
+  @override
+  String get workingDirectory => 'Director de lucru';
+  @override
+  String get settingsPath => 'Fișier de setări';
+  @override
+  String get arguments => 'Argumente de pornire';
+  @override
+  String get discovery => 'Descoperirea dispozitivelor';
+  @override
+  String get httpLogs => 'Jurnale HTTP';
+  @override
+  String get copyLogs => 'Copiază toate jurnalele';
+  @override
+  String get clearLogs => 'Șterge jurnalele';
+  @override
+  String get clearSettings => 'Șterge setările';
+  @override
+  String get clearWarning => 'Preferințele, favoritele, istoricul și identitatea dispozitivului vor fi șterse. Apoi repornește Kaze.';
+  @override
+  String get resetIdentity => 'Resetează identitatea dispozitivului';
+  @override
+  String get resetWarning => 'Kaze va crea o nouă identitate pentru acest dispozitiv. Celelalte dispozitive vor trebui să o verifice din nou.';
+  @override
+  String get fingerprint => 'Amprenta certificatului (SHA-256)';
+  @override
+  String get certificate => 'Certificat';
+  @override
+  String get publicKey => 'Cheie publică';
+}
+
 // Path: changelogPage
 class _Translations$changelogPage$ro extends Translations$changelogPage$en {
   _Translations$changelogPage$ro._(TranslationsRo root) : this._root = root, super.internal(root);
@@ -564,7 +894,89 @@ class _Translations$changelogPage$ro extends Translations$changelogPage$en {
 
   // Translations
   @override
-  String get title => 'Schimbări';
+  String get loadFailed => 'Nu s-a putut încărca jurnalul modificărilor.';
+  @override
+  String get translation => 'Traduceri';
+  @override
+  String get mobile => 'Dispozitive mobile';
+  @override
+  String get desktop => 'Calculatoare';
+  @override
+  String get breaking => 'Modificare incompatibilă';
+  @override
+  String get other => 'Alte modificări';
+  @override
+  String get fixes => 'Remedieri de erori';
+  @override
+  String get performance => 'Performanță';
+  @override
+  String get security => 'Securitate';
+  @override
+  String get features => 'Funcții noi';
+  @override
+  String get title => 'Jurnalul modificărilor';
+  @override
+  String get preview => 'Versiune preliminară Kaze';
+  @override
+  Map<String, List<String>> get notes => {
+    'preview': [
+      'În Explorer, alege dosarul în care vrei să primești următorul lot de fișiere.',
+      'Partajează conținut dintr-o aplicație Android sau alege fișiere în Kaze și trimite-le pe mai multe dispozitive.',
+      'Kaze păstrează data și ora inițiale ale modificării fișierului dacă sursa și destinația permit acest lucru.',
+    ],
+    '0.1.0-alpha.8': [
+      'Pe telefon, atinge pictograma dispozitivului din partea de sus pentru a vedea detaliile rețelei sau pentru a activa ori dezactiva primirea.',
+      'Pe fiecare dispozitiv, deschide detaliile celuilalt și activează „Sincronizează clipboardul”. Trimite text sau fișiere acceptate prin „Clipboard”, apoi lipește-le pe celălalt dispozitiv. Simpla copiere nu trimite nimic.',
+      'În Windows, poți verifica sau anula alegerea dosarului pentru următorul lot din meniul de primire. Dosarul implicit rămâne neschimbat.',
+      'Deschide un transfer din istoric pentru a vedea ce fișiere au ajuns, chiar dacă transferul a fost anulat sau a ajuns doar o parte din lot.',
+      'Dacă un transfer eșuează, Kaze îți explică ce s-a întâmplat și ce poți face în continuare.',
+      'Descarcă utilitarul independent Kaze CLI pentru Windows, macOS sau Linux ca să trimiți fișiere, dosare și text din terminal.',
+    ],
+    '0.1.0-alpha.7': [
+      'Pe tabletele cu un singur panou, alege fișiere și conținut media deasupra listei de dispozitive. Dispozitivele din apropiere apar sub comenzi pe măsură ce devin disponibile.',
+      'În vizualizarea cu două panouri, atinge rândul unui dispozitiv pentru a-l selecta. Folosește steluța pentru a gestiona favoritele și butonul de informații pentru a vedea detaliile.',
+      'Pe o tabletă cu două panouri, atinge „Trimite” înainte de a selecta un dispozitiv. În panoul destinatarilor, alege unul sau mai multe dispozitive sau închide panoul pentru a păstra ciorna.',
+      'Fișierele și destinatarii selectați se păstrează când rotești tableta, chiar dacă lista de favorite este deschisă.',
+    ],
+    '0.1.0-alpha.6': [
+      'Pe calculator, dă clic pe „Trimite” și alege unul sau mai multe dispozitive. Dacă sunt deja selectate, transferul începe imediat. Kaze reține selecția pentru următorul lot.',
+      'Pe calculator, dă clic pe rândul dispozitivului pentru a-l selecta. Cu steluța și butonul de informații poți gestiona favoritele sau vedea detaliile fără a schimba selecția.',
+      'Detaliile dispozitivului, istoricul și setările folosesc aceleași tranziții între pagini și respectă opțiunea sistemului de reducere a animațiilor.',
+      'Urmărește progresul fiecărui fișier în timpul transferului. După ce închizi rezultatele, selecția netrimisă se păstrează.',
+      'Deschide un transfer din istoric pentru a vedea fișierele acestuia. Înregistrările mai vechi ale primirilor fără număr de lot apar separat.',
+      'Pe Android, poți salva fișierele primite în dosarul de sistem Descărcări. Fotografiile partajate din galerie își păstrează data și ora modificării, dacă sunt disponibile.',
+      'Folosind linkul partajat, poți descărca fișierele selectate sau întregul lot ca arhivă ZIP.',
+      'Alege pachetul APK potrivit dispozitivului tău Android pentru a descărca o actualizare mai mică.',
+    ],
+    '0.1.0-alpha.5': [
+      'Pe calculator și pe telefon, caută noua pictogramă cu veverița dungată.',
+      'Încearcă noua paletă de nuanțe castanii în modul luminos sau întunecat. În Setări → Culoare, alege Kaze în locul culorilor sistemului sau al celor personalizate.',
+      'Pe Android, veverița apare și pe pictogramele tematice, în setările rapide și în notificările despre transferuri.',
+      'În macOS, rezultatul anterior dispare de pe pictograma din Dock când închizi un transfer sau începi altul.',
+    ],
+    '0.1.0-alpha.4': [
+      'Pe telefon, în modul peisaj, fișierele și dispozitivele din apropiere apar alături. Butonul de trimitere rămâne la îndemână când derulezi lista de fișiere.',
+      'Poți roti tableta sau redimensiona vizualizarea divizată fără a pierde selecția de fișiere și dispozitive. Ferestrele late afișează două panouri.',
+      'Poți derula fotografiile partajate din Android în timp ce miniaturile se încarcă în fundal.',
+      'Când închizi panoul de partajare, nu mai apare pentru o clipă alt dispozitiv sau un ecran gol în Kaze.',
+      'Când verifici fișierele primite, și numele lungi rămân pe un singur rând.',
+    ],
+    '0.1.0-alpha.3': [
+      'Pe ecranul de transferuri poți urmări progresul și deschide dosarul de destinație din rândul dispozitivului.',
+      'Verifică fișierele, mesajele și linkurile primite fără a părăsi ecranul de transferuri. La final, revii la selecția anterioară.',
+      'Când partajezi din altă aplicație Android, aplicația inițială rămâne vizibilă în spatele panoului Kaze.',
+      'În Explorer, găsești Kaze în meniul „Trimitere la”.',
+    ],
+    '0.1.0-alpha.2': [
+      'Pe calculator, poți redimensiona, maximiza sau restaura fereastra. Dispozitivele din apropiere și fișierele selectate rămân afișate alături.',
+      'În setări, activează „Reține dimensiunea și poziția ferestrei”. Kaze se va redeschide la ultima dimensiune a ferestrei în modul normal.',
+    ],
+    '0.1.0-alpha.1': [
+      'Trimite fișiere de pe calculator sau alege un dosar pentru următorul lot de fișiere primite.',
+      'Partajează dintr-o aplicație de pe telefon, verifică selecția și alege unul sau mai multe dispozitive.',
+      'Data și ora inițiale ale modificării se păstrează dacă sursa și destinația permit acest lucru.',
+    ],
+  };
 }
 
 // Path: whatsNewPage
@@ -744,7 +1156,7 @@ class _Translations$tray$ro extends Translations$tray$en {
   @override
   String get open => _root.general.open;
   @override
-  String get close => 'Închide LocalSend';
+  String get close => 'Închide Kaze';
   @override
   String get closeWindows => 'Ieșire';
 }
@@ -761,7 +1173,7 @@ class _Translations$web$ro extends Translations$web$en {
   @override
   String get enterPin => 'Introdu codul PIN';
   @override
-  String get invalidPin => 'Codul PIN introdus este greșit';
+  String get invalidPin => 'Cod PIN incorect';
   @override
   String get tooManyAttempts => 'Prea multe încercări';
   @override
@@ -804,9 +1216,9 @@ class _Translations$assetPicker$ro extends Translations$assetPicker$en {
   @override
   String get unableToAccessAll => 'Nu se pot accesa toate fișierele de pe dispozitiv';
   @override
-  String get viewingLimitedAssetsTip => 'Aplicația poate vizualiza doar fișiere și albume la care are acces.';
+  String get viewingLimitedAssetsTip => 'Sunt vizibile doar fișierele și albumele la care aplicația are acces.';
   @override
-  String get changeAccessibleLimitedAssets => 'Apasă pentru a actualiza fișierele accesibile';
+  String get changeAccessibleLimitedAssets => 'Atinge pentru a schimba lista fișierelor accesibile';
   @override
   String get accessAllTip =>
       'Aplicația are acces doar la unele fișiere de pe dispozitiv. Accesează setările de sistem și permite aplicației să acceseze toate fișierele media de pe dispozitiv.';
@@ -819,7 +1231,7 @@ class _Translations$assetPicker$ro extends Translations$assetPicker$en {
   @override
   String get sTypeAudioLabel => 'Audio';
   @override
-  String get sTypeImageLabel => 'Imagini';
+  String get sTypeImageLabel => 'Imagine';
   @override
   String get sTypeVideoLabel => 'Video';
   @override
@@ -837,7 +1249,7 @@ class _Translations$assetPicker$ro extends Translations$assetPicker$en {
   @override
   String get sNameDurationLabel => 'durată';
   @override
-  String get sUnitAssetCountLabel => 'cantitate';
+  String get sUnitAssetCountLabel => 'număr';
 }
 
 // Path: receiveTab.infoBox
@@ -852,7 +1264,7 @@ class _Translations$receiveTab$infoBox$ro extends Translations$receiveTab$infoBo
   @override
   String get port => 'Port:';
   @override
-  String get alias => 'Nume dispozitivului:';
+  String get alias => 'Numele dispozitivului:';
 }
 
 // Path: receiveTab.quickSave
@@ -863,11 +1275,62 @@ class _Translations$receiveTab$quickSave$ro extends Translations$receiveTab$quic
 
   // Translations
   @override
-  String get off => _root.general.off;
+  String get off => 'Întreabă de fiecare dată';
   @override
-  String get favorites => 'Favorite';
+  String get favorites => 'Doar favoritele';
   @override
-  String get on => _root.general.on;
+  String get on => 'Toate dispozitivele';
+}
+
+// Path: sendTab.mobile
+class _Translations$sendTab$mobile$ro extends Translations$sendTab$mobile$en {
+  _Translations$sendTab$mobile$ro._(TranslationsRo root) : this._root = root, super.internal(root);
+
+  final TranslationsRo _root; // ignore: unused_field
+
+  // Translations
+  @override
+  String get chooseContent => 'Alege conținutul';
+  @override
+  String get contentHint => 'Fișiere, dosare, fotografii sau text';
+  @override
+  String get receiverOff => 'Primire dezactivată';
+  @override
+  String get stoppingReceiver => 'Se oprește primirea';
+  @override
+  String get receiverInUse => 'Poți schimba această setare după încheierea transferurilor și a partajării.';
+  @override
+  String get receiverChanged => 'Starea primirii s-a schimbat. Verific-o și încearcă din nou.';
+  @override
+  String get receiverStopFailed => 'Nu s-a putut confirma oprirea primirii.';
+  @override
+  String selected({required Object n}) => 'Selectate: ${n}';
+  @override
+  String get clear => 'Golește';
+  @override
+  String get cleared => 'Selecția a fost golită';
+  @override
+  String get undo => 'Anulează';
+  @override
+  String get newDevice => 'Adaugă un dispozitiv';
+  @override
+  String get to => 'Destinatari';
+  @override
+  String several({required Object n}) => 'Trimite pe dispozitive (${n})';
+  @override
+  String get link => 'Link';
+  @override
+  String get browse => 'Răsfoiește fișierele';
+  @override
+  String get browseHint => 'Selectează mai multe fișiere în selectorul de sistem';
+  @override
+  String get folder => 'Alege un dosar';
+  @override
+  String get folderHint => 'Include fișierele din subdosare';
+  @override
+  String get emptyFolder => 'Acest dosar nu conține fișiere de trimis.';
+  @override
+  String get receive => 'Primești fișierele?';
 }
 
 // Path: sendTab.selection
@@ -878,9 +1341,19 @@ class _Translations$sendTab$selection$ro extends Translations$sendTab$selection$
 
   // Translations
   @override
+  String get pending => 'Gata de trimis';
+  @override
+  String get empty => 'Nimic selectat încă';
+  @override
+  String pasteHint({required Object shortcut}) => 'Apasă ${shortcut} pentru a lipi fișiere, imagini sau text';
+  @override
+  String get remove => 'Elimină din selecție';
+  @override
+  String get clear => 'Golește selecția';
+  @override
   String get title => 'Selecție';
   @override
-  String files({required Object files}) => 'Fișiere: ${files}';
+  String files({required Object files}) => 'Fișiere selectate: ${files}';
   @override
   String size({required Object size}) => 'Dimensiune: ${size}';
 }
@@ -893,6 +1366,18 @@ class _Translations$sendTab$picker$ro extends Translations$sendTab$picker$en {
 
   // Translations
   @override
+  String get camera => 'Cameră';
+  @override
+  String get albums => 'Albume';
+  @override
+  String get images => 'Imagini';
+  @override
+  String get audio => 'Audio';
+  @override
+  String get videos => 'Videoclipuri';
+  @override
+  String get otherFiles => 'Alte fișiere';
+  @override
   String get file => 'Fișier';
   @override
   String get folder => 'Dosar';
@@ -903,7 +1388,7 @@ class _Translations$sendTab$picker$ro extends Translations$sendTab$picker$en {
   @override
   String get app => 'Aplicație';
   @override
-  String get clipboard => 'Lipește';
+  String get clipboard => 'Clipboard';
 }
 
 // Path: sendTab.sendModes
@@ -931,7 +1416,7 @@ class _Translations$settingsTab$general$ro extends Translations$settingsTab$gene
   @override
   String get title => 'General';
   @override
-  String get brightness => 'Tema';
+  String get brightness => 'Temă';
   @override
   late final _Translations$settingsTab$general$brightnessOptions$ro brightnessOptions = _Translations$settingsTab$general$brightnessOptions$ro._(
     _root,
@@ -941,25 +1426,28 @@ class _Translations$settingsTab$general$ro extends Translations$settingsTab$gene
   @override
   late final _Translations$settingsTab$general$colorOptions$ro colorOptions = _Translations$settingsTab$general$colorOptions$ro._(_root);
   @override
-  String get language => 'Limba';
+  String get language => 'Limbă';
   @override
   late final _Translations$settingsTab$general$languageOptions$ro languageOptions = _Translations$settingsTab$general$languageOptions$ro._(_root);
   @override
-  String get saveWindowPlacement => 'Reține locația ferestrei după ieșire';
+  String get saveWindowPlacement => 'Salvează poziția ferestrei la ieșire';
   @override
-  String get saveWindowPlacementWindows => 'Salvarea poziției ferestrei după închidere';
+  String get saveWindowPlacementWindows => 'Reține dimensiunea și poziția ferestrei';
   @override
   String get alwaysOnTop => 'Mereu deasupra';
   @override
   String get alwaysOnTopUnavailable => 'Neacceptat pe Wayland';
   @override
-  String get minimizeToTray => 'Minimizează în Bara de Meniuri/Tray la închidere';
+  String get minimizeToTray => 'La închidere, minimizează în zona de notificări sau în bara de meniu';
   @override
   String get launchAtStartup => 'Pornire automată după autentificare';
   @override
-  String get launchMinimized => 'Autopornire: Pornire ascunsă';
+  String get launchMinimized => 'Ascunde fereastra la pornirea automată';
   @override
-  String get showInContextMenu => 'Afișează LocalSend în meniul contextual';
+  String get showInContextMenu => 'Afișează Kaze în meniurile din Explorer';
+  @override
+  String get contextMenuHint =>
+      'Dă clic dreapta pe fișiere și alege Trimitere la → Kaze. Pentru a primi fișiere într-un dosar, dă clic dreapta într-un spațiu liber din acel dosar.';
   @override
   String get softwareRendering => 'Randare software';
   @override
@@ -985,13 +1473,13 @@ class _Translations$settingsTab$receive$ro extends Translations$settingsTab$rece
   @override
   String get requirePin => _root.webSharePage.requirePin;
   @override
-  String get autoFinish => 'Finisare automată';
+  String get autoFinish => 'Finalizează automat transferul';
   @override
   String get destination => 'Salvează în dosar';
   @override
-  String get downloads => '(Descărcări)';
+  String get downloads => 'Descărcări';
   @override
-  String get saveToGallery => 'Salvează media în galerie';
+  String get saveToGallery => 'Salvează fișierele media în galerie';
   @override
   String get saveToHistory => 'Salvează în istoric';
   @override
@@ -1006,9 +1494,9 @@ class _Translations$settingsTab$send$ro extends Translations$settingsTab$send$en
 
   // Translations
   @override
-  String get title => 'Trimite';
+  String get title => 'Trimitere';
   @override
-  String get shareViaLinkAutoAccept => 'Acceptă automat cererile în modul „Partajare prin link”';
+  String get shareViaLinkAutoAccept => 'Acceptă automat cererile la partajarea prin link';
   @override
   String get createChecksums => 'Creează sume de control la trimiterea fișierelor';
 }
@@ -1023,15 +1511,17 @@ class _Translations$settingsTab$network$ro extends Translations$settingsTab$netw
   @override
   String get title => 'Rețea';
   @override
-  String get needRestart => 'Repornește serverul pentru a aplica setările!';
+  String get needRestart => 'Repornește primirea pentru a aplica modificările';
   @override
-  String get server => 'Server';
+  String get server => 'Primirea fișierelor';
   @override
-  String get alias => 'Nume dispozitiv';
+  String get alias => 'Numele dispozitivului';
   @override
-  String get deviceType => 'Tip dispozitiv';
+  String get deviceType => 'Tipul dispozitivului';
   @override
-  String get deviceModel => 'Model dispozitiv';
+  late final _Translations$settingsTab$network$deviceTypes$ro deviceTypes = _Translations$settingsTab$network$deviceTypes$ro._(_root);
+  @override
+  String get deviceModel => 'Modelul dispozitivului';
   @override
   String get port => 'Port';
   @override
@@ -1039,21 +1529,23 @@ class _Translations$settingsTab$network$ro extends Translations$settingsTab$netw
   @override
   late final _Translations$settingsTab$network$networkOptions$ro networkOptions = _Translations$settingsTab$network$networkOptions$ro._(_root);
   @override
-  String get discoveryTimeout => 'Expirare descoperire';
+  String get discoveryTimeout => 'Timp maxim de căutare (ms)';
+  @override
+  String get invalidTimeout => 'Introdu un număr întreg pozitiv de milisecunde.';
   @override
   String get useSystemName => 'Folosește numele sistemului';
   @override
-  String get generateRandomAlias => 'Generează alias aleatoriu';
+  String get generateRandomAlias => 'Generează un nume de dispozitiv';
   @override
   String portWarning({required Object defaultPort}) =>
-      'Este posibil să nu fii detectat de alte dispozitive pentru că folosești un port personalizat. (implicit: ${defaultPort})';
+      'Dacă folosești un port personalizat, alte dispozitive s-ar putea să nu îl găsească pe acesta. Port implicit: ${defaultPort}.';
   @override
   String get encryption => 'Criptare';
   @override
-  String get multicastGroup => 'Multicast';
+  String get multicastGroup => 'Adresă multicast';
   @override
   String multicastGroupWarning({required Object defaultMulticast}) =>
-      'Este posibil să nu fii detectat de alte dispozitive pentru că folosești o adresă multicast personalizată. (implicit: ${defaultMulticast})';
+      'Dacă folosești o adresă multicast personalizată, alte dispozitive s-ar putea să nu îl găsească pe acesta. Adresă implicită: ${defaultMulticast}.';
 }
 
 // Path: settingsTab.other
@@ -1083,13 +1575,19 @@ class _Translations$troubleshootPage$firewall$ro extends Translations$troublesho
 
   // Translations
   @override
-  String get symptom =>
-      'Această aplicație poate trimite fișiere la alte dispozitive, dar alte dispozitive nu pot trimite fișiere de pe acest dispozitiv.';
+  String get failed => 'Operația nu s-a putut finaliza. Verifică permisiunile sau consultă manual setările paravanului de protecție.';
+  @override
+  String confirm({required Object port}) =>
+      'Aceste reguli permit conexiuni TCP și UDP de intrare pe portul ${port} în toate profilurile de rețea. Windows va solicita drepturi de administrator.';
+  @override
+  String get preview => 'Vezi comenzile pentru paravanul de protecție';
+  @override
+  String get symptom => 'Pot trimite, dar nu pot primi';
   @override
   String solution({required Object port}) =>
-      'Cel mai probabil problema este de la firewall. Poți rezolva această problemă permițând conexiunile de intrare (UDP și TCP) pe portul ${port}.';
+      'Verifică dacă paravanul de protecție permite aplicației Kaze conexiuni TCP și UDP de intrare pe portul ${port}.';
   @override
-  String get openFirewall => 'Deschide Firewall';
+  String get openFirewall => 'Deschide setările paravanului de protecție';
 }
 
 // Path: troubleshootPage.noDiscovery
@@ -1100,10 +1598,10 @@ class _Translations$troubleshootPage$noDiscovery$ro extends Translations$trouble
 
   // Translations
   @override
-  String get symptom => 'Acest dispozitiv nu poate descoperi alte dispozitive.';
+  String get symptom => 'Nu găsesc un dispozitiv';
   @override
   String get solution =>
-      'Asigură-te că toate dispozitivele sunt pe aceeași rețea Wi-Fi și au aceeași configurație (port, adresă de multicast, criptare). Poți încerca să scrii manual adresa IP pe dispozitivul ales. Dacă merge, consideră să adaugi dispozitivul la favorite ca să fie găsit automat în viitor.';
+      'Conectează ambele dispozitive la aceeași rețea locală. Compară portul, adresa multicast și setările de criptare. Din lista de dispozitive te poți conecta și prin adresa IP.';
 }
 
 // Path: troubleshootPage.noConnection
@@ -1114,10 +1612,10 @@ class _Translations$troubleshootPage$noConnection$ro extends Translations$troubl
 
   // Translations
   @override
-  String get symptom => 'Ambele dispozitive nu se pot descoperi și nu pot partaja fișiere.';
+  String get symptom => 'Niciun dispozitiv nu se poate conecta';
   @override
   String get solution =>
-      'Problema există de ambele părți? Dacă da, trebuie să te asiguri că ambele dispozitive se află în aceeași rețea Wi-Fi și au aceeași configurație (port, adresă multicast, criptare). Este posibil ca rețeaua să nu permită comunicarea între participanți. În acest caz, această opțiune trebuie să fie activată pe router.';
+      'Verifică dacă primirea este activată pe ambele dispozitive. Unele rețele pentru oaspeți izolează dispozitivele. Încearcă o rețea care le permite să comunice.';
 }
 
 // Path: receiveHistoryPage.entryActions
@@ -1160,13 +1658,25 @@ class _Translations$deviceDetailsPage$channels$ro extends Translations$deviceDet
 
   // Translations
   @override
-  String get title => 'Canale';
+  String get title => 'Detaliile conexiunii';
+  @override
+  String get copy => 'Copiază adresa și portul';
+  @override
+  String get encrypted => 'Conexiune criptată';
+  @override
+  String get unencrypted => 'Conexiune necriptată';
+  @override
+  String get mixed => 'Unele adrese nu folosesc criptarea';
+  @override
+  String get unavailable => 'Nicio adresă locală disponibilă';
   @override
   String get you => 'Tu';
   @override
-  String get outgoing => 'De ieșire';
+  String get outgoing => 'De pe acest dispozitiv';
   @override
-  String get incoming => 'De intrare';
+  String get incoming => 'De pe celălalt dispozitiv';
+  @override
+  String get unreachable => 'Nu s-a putut stabili conexiunea la nicio adresă';
   @override
   String get works => 'Funcționează';
   @override
@@ -1174,7 +1684,7 @@ class _Translations$deviceDetailsPage$channels$ro extends Translations$deviceDet
   @override
   String get failed => 'Eșuat';
   @override
-  String get notSeen => 'Nevăzut';
+  String get notSeen => 'Nedetectat';
 }
 
 // Path: deviceDetailsPage.logs
@@ -1185,18 +1695,22 @@ class _Translations$deviceDetailsPage$logs$ro extends Translations$deviceDetails
 
   // Translations
   @override
-  String get title => 'Jurnale';
+  String get title => 'Istoricul conexiunilor';
   @override
-  String get empty => 'Nu sunt jurnale disponibile.';
+  String get empty => 'Încă nu s-a înregistrat nicio conexiune.';
+  @override
+  String get refresh => 'Actualizează istoricul';
+  @override
+  String get copy => 'Copiază istoricul conexiunilor';
   @override
   String outbound({required Object protocol, required Object host}) => 'Contactat prin ${protocol} (${host})';
   @override
   String outboundFailed({required Object protocol, required Object host, required Object error}) =>
       'Nu a putut fi contactat prin ${protocol} (${host}): ${error}';
   @override
-  String inbound({required Object protocol, required Object host}) => 'Ne-a contactat prin ${protocol} (${host})';
+  String inbound({required Object protocol, required Object host}) => 'Celălalt dispozitiv s-a conectat prin ${protocol} (${host})';
   @override
-  String multicastInbound({required Object host}) => 'Anunț recepționat (${host})';
+  String multicastInbound({required Object host}) => 'Anunț multicast primit (${host})';
 }
 
 // Path: progressPage.total
@@ -1226,12 +1740,12 @@ class _Translations$progressPage$remainingTime$ro extends Translations$progressP
   @override
   String minutesUnit({required num m}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('ro'))(
     m,
-    other: '${m}min',
+    other: '${m} min',
   );
   @override
   String hoursUnit({required num h}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('ro'))(
     h,
-    other: '${h}h',
+    other: '${h} h',
   );
   @override
   String minutes({required Object m, required Object ss}) => '${m}:${ss}';
@@ -1287,7 +1801,7 @@ class _Translations$dialogs$addressInput$ro extends Translations$dialogs$address
   @override
   String get title => 'Introdu adresa';
   @override
-  String get hashtag => 'Hashtag';
+  String get hashtag => 'Cod #';
   @override
   String get ip => 'Adresă IP';
   @override
@@ -1302,9 +1816,9 @@ class _Translations$dialogs$cancelSession$ro extends Translations$dialogs$cancel
 
   // Translations
   @override
-  String get title => 'Anulează trimiterea fișierelor';
+  String get title => 'Oprești transferul?';
   @override
-  String get content => 'Chiar vrei să anulezi transferul fișierelor?';
+  String get content => 'Fișierele al căror transfer nu s-a încheiat vor trebui trimise din nou.';
 }
 
 // Path: dialogs.cannotOpenFile
@@ -1317,7 +1831,7 @@ class _Translations$dialogs$cannotOpenFile$ro extends Translations$dialogs$canno
   @override
   String get title => 'Nu se poate deschide fișierul';
   @override
-  String content({required Object file}) => 'Nu s-a putut deschide \"${file}\". A fost mutat, redenumit sau șters?';
+  String content({required Object file}) => 'Verifică dacă fișierul „${file}” a fost mutat, redenumit sau șters.';
 }
 
 // Path: dialogs.encryptionDisabledNotice
@@ -1330,7 +1844,7 @@ class _Translations$dialogs$encryptionDisabledNotice$ro extends Translations$dia
   @override
   String get title => 'Criptare dezactivată';
   @override
-  String get content => 'Comunicarea are loc acum prin protocolul HTTP necriptat. Pentru a folosi HTTPS, activează din nou criptarea.';
+  String get content => 'Când criptarea este dezactivată, transferurile folosesc o conexiune HTTP necriptată.';
 }
 
 // Path: dialogs.errorDialog
@@ -1367,9 +1881,9 @@ class _Translations$dialogs$favoriteDeleteDialog$ro extends Translations$dialogs
 
   // Translations
   @override
-  String get title => 'Șterge din favorite';
+  String get title => 'Elimină din favorite';
   @override
-  String content({required Object name}) => 'Sigur vrei să ștergi din favorite "${name}"?';
+  String content({required Object name}) => 'Elimini „${name}” din favorite?';
 }
 
 // Path: dialogs.favoriteEditDialog
@@ -1380,13 +1894,15 @@ class _Translations$dialogs$favoriteEditDialog$ro extends Translations$dialogs$f
 
   // Translations
   @override
+  String get alreadySaved => 'Acest dispozitiv este deja în favorite. Salvează pentru a-i actualiza detaliile.';
+  @override
   String get titleAdd => 'Adaugă la favorite';
   @override
-  String get titleEdit => 'Setări';
+  String get titleEdit => 'Editează dispozitivul favorit';
   @override
   String get name => 'Numele dispozitivului';
   @override
-  String get auto => '(auto)';
+  String get auto => '(automat)';
   @override
   String get ip => 'Adresă IP';
   @override
@@ -1424,9 +1940,9 @@ class _Translations$dialogs$fileNameInput$ro extends Translations$dialogs$fileNa
 
   // Translations
   @override
-  String get title => 'Introdu numele fișierului';
+  String get title => 'Redenumește fișierul';
   @override
-  String original({required Object original}) => 'Original: ${original}';
+  String original({required Object original}) => 'Nume inițial: ${original}';
 }
 
 // Path: dialogs.historyClearDialog
@@ -1437,9 +1953,9 @@ class _Translations$dialogs$historyClearDialog$ro extends Translations$dialogs$h
 
   // Translations
   @override
-  String get title => 'Golește istoricul';
+  String get title => 'Șterge istoricul';
   @override
-  String get content => 'Sigur vrei să golești întregul istoric?';
+  String get content => 'Ștergi întregul istoric?';
 }
 
 // Path: dialogs.localNetworkUnauthorized
@@ -1450,12 +1966,14 @@ class _Translations$dialogs$localNetworkUnauthorized$ro extends Translations$dia
 
   // Translations
   @override
-  String get title => _root.dialogs.noPermission.title;
+  String get openFailed => 'Nu s-au putut deschide setările. Verifică manual permisiunile aplicației Kaze.';
+  @override
+  String get title => 'Permite accesul la rețeaua locală';
   @override
   String get description =>
-      'LocalSend nu poate găsi alte dispozitive fără permisiunea de a scana rețeaua locală. Acordă această permisiune în setări.';
+      'Pentru a găsi dispozitive din apropiere și a transfera fișiere, permite aplicației Kaze să acceseze rețeaua locală în setările sistemului.';
   @override
-  String get gotoSettings => 'Setări';
+  String get gotoSettings => 'Deschide setările';
 }
 
 // Path: dialogs.messageInput
@@ -1468,7 +1986,7 @@ class _Translations$dialogs$messageInput$ro extends Translations$dialogs$message
   @override
   String get title => 'Scrie un mesaj';
   @override
-  String get multiline => 'Multi-linie';
+  String get multiline => 'Mai multe rânduri';
 }
 
 // Path: dialogs.noFiles
@@ -1494,7 +2012,7 @@ class _Translations$dialogs$noPermission$ro extends Translations$dialogs$noPermi
   @override
   String get title => 'Fără permisiune';
   @override
-  String get content => 'Nu ai acordat permisiunile necesare. Acordă-le în setări.';
+  String get content => 'Acces refuzat. Verifică permisiunile aplicației Kaze în setări.';
 }
 
 // Path: dialogs.notAvailableOnPlatform
@@ -1529,15 +2047,15 @@ class _Translations$dialogs$quickActions$ro extends Translations$dialogs$quickAc
 
   // Translations
   @override
-  String get title => 'Acțiuni rapide';
+  String get title => 'Redenumire în lot';
   @override
-  String get counter => 'Contor';
+  String get counter => 'Numerotare';
   @override
-  String get prefix => 'Prefix';
+  String get prefix => 'Prefixul numelui';
   @override
-  String get padZero => 'Completează cu zerouri';
+  String get padZero => 'Adaugă zerouri la început';
   @override
-  String get sortBeforeCount => 'Sortează alfabetic înainte';
+  String get sortBeforeCount => 'Sortează mai întâi după nume';
   @override
   String get random => 'Aleatoriu';
 }
@@ -1552,7 +2070,7 @@ class _Translations$dialogs$quickSaveNotice$ro extends Translations$dialogs$quic
   @override
   String get title => _root.general.quickSave;
   @override
-  String get content => 'Cererile de fișiere sunt acceptate automat. Fii atent oricine din rețeaua locală îți poate trimite fișiere.';
+  String get content => 'Oricine din această rețea îți poate trimite fișiere fără să îți ceară acordul.';
 }
 
 // Path: dialogs.quickSaveFromFavoritesNotice
@@ -1566,7 +2084,7 @@ class _Translations$dialogs$quickSaveFromFavoritesNotice$ro extends Translations
   String get title => _root.general.quickSaveFromFavorites;
   @override
   List<String> get content => [
-    'Cererile de fișiere sunt acum acceptate automat de la dispozitivele din lista dispozitivelor favorite.',
+    'Kaze va accepta automat fișierele de pe dispozitivele favorite.',
   ];
 }
 
@@ -1577,6 +2095,16 @@ class _Translations$dialogs$pin$ro extends Translations$dialogs$pin$en {
   final TranslationsRo _root; // ignore: unused_field
 
   // Translations
+  @override
+  String get webHint => 'Oricine deschide linkul de descărcare va trebui să introducă acest cod PIN.';
+  @override
+  String get receiveHint => 'Expeditorii vor avea nevoie de acest cod PIN pentru a trimite fișiere pe acest dispozitiv.';
+  @override
+  String get field => 'Cod PIN';
+  @override
+  String get retry => 'Cod PIN incorect. Încearcă din nou.';
+  @override
+  String get setTitle => 'Setează codul PIN';
   @override
   String get title => 'Introdu codul PIN';
 }
@@ -1591,11 +2119,11 @@ class _Translations$dialogs$sendModeHelp$ro extends Translations$dialogs$sendMod
   @override
   String get title => 'Moduri de trimitere';
   @override
-  String get single => 'Trimite fișiere unui singur destinatar. Selecția va fi golită după ce transferul este finalizat.';
+  String get single => 'Trimite fișierele pe un singur dispozitiv și golește selecția la finalul transferului.';
   @override
-  String get multiple => 'Trimite fișiere la mai mulți destinatari. Selecția nu va fi ștearsă după transferul de fișiere terminate.';
+  String get multiple => 'Păstrează selecția pentru a putea trimite fișierele și pe alte dispozitive.';
   @override
-  String get link => 'Destinatarii care nu au LocalSend instalat pot descărca fișierele selectate prin deschiderea linkului în browserul lor.';
+  String get link => 'Partajează un link pentru ca alte persoane din aceeași rețea să poată descărca fișierele selectate în browser.';
 }
 
 // Path: dialogs.zoom
@@ -1606,7 +2134,7 @@ class _Translations$dialogs$zoom$ro extends Translations$dialogs$zoom$en {
 
   // Translations
   @override
-  String get title => 'URL';
+  String get title => 'Mărește linkul';
 }
 
 // Path: settingsTab.general.brightnessOptions
@@ -1617,9 +2145,9 @@ class _Translations$settingsTab$general$brightnessOptions$ro extends Translation
 
   // Translations
   @override
-  String get system => 'Sistem';
+  String get system => 'Ca în sistem';
   @override
-  String get dark => 'Întuneric';
+  String get dark => 'Întunecată';
   @override
   String get light => 'Luminoasă';
 }
@@ -1632,11 +2160,11 @@ class _Translations$settingsTab$general$colorOptions$ro extends Translations$set
 
   // Translations
   @override
-  String get system => 'Sistem';
+  String get system => 'Ca în sistem';
   @override
   String get oled => 'OLED';
   @override
-  String get custom => 'Personalizat';
+  String get custom => 'Personalizată';
 }
 
 // Path: settingsTab.general.languageOptions
@@ -1647,7 +2175,30 @@ class _Translations$settingsTab$general$languageOptions$ro extends Translations$
 
   // Translations
   @override
-  String get system => 'Sistem';
+  String get system => 'Ca în sistem';
+  @override
+  String get search => 'Caută o limbă';
+  @override
+  String get noResults => 'Nicio limbă găsită';
+}
+
+// Path: settingsTab.network.deviceTypes
+class _Translations$settingsTab$network$deviceTypes$ro extends Translations$settingsTab$network$deviceTypes$en {
+  _Translations$settingsTab$network$deviceTypes$ro._(TranslationsRo root) : this._root = root, super.internal(root);
+
+  final TranslationsRo _root; // ignore: unused_field
+
+  // Translations
+  @override
+  String get mobile => 'Dispozitiv mobil';
+  @override
+  String get desktop => 'Calculator';
+  @override
+  String get web => 'Browser';
+  @override
+  String get headless => 'Linie de comandă';
+  @override
+  String get server => 'Server';
 }
 
 // Path: settingsTab.network.networkOptions
@@ -1660,7 +2211,7 @@ class _Translations$settingsTab$network$networkOptions$ro extends Translations$s
   @override
   String get all => 'Toate';
   @override
-  String get filtered => 'Filtrat';
+  String get filtered => 'Filtrate';
 }
 
 // Path: progressPage.total.title

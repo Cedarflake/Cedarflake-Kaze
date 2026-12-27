@@ -1,20 +1,84 @@
 {
-  "appName": "LocalSend",
+  "appName": "Kaze",
+  "safety": {
+    "unverified": "Gléas gan fíorú",
+    "review": "Seiceáil an fhoinse sula nglacann tú leis",
+    "manual": "Oscail sa bhainisteoir comhad é",
+    "manualHint": "Shábháil Kaze an comhad ach ní osclóidh sé é. Seiceáil ainm agus foinse an chomhaid sula n-osclaíonn tú é."
+  },
+  "failures": {
+    "historyChange": "Níorbh fhéidir an stair a nuashonrú. Bain triail eile as.",
+    "deviceName": "Níorbh fhéidir ainm an ghléis a fháil. Cuir ainm isteach nó gin ceann.",
+    "setting": "Níorbh fhéidir an socrú seo a shábháil. Bain triail eile as.",
+    "pinLimit": "Iarr ar an bhfaighteoir an UAP a sheiceáil agus glacadh comhad a atosú sula seolann tú arís.",
+    "clipboardRead": "Níorbh fhéidir an ghearrthaisce a léamh. Cóipeáil an mhír arís agus bain triail eile as.",
+    "clipboardWrite": "Níorbh fhéidir an ghearrthaisce a nuashonrú",
+    "clipboardWriteHint": "Fuarthas an t-ábhar in Kaze. Cóipeáil ó scáileán an aistrithe é.",
+    "clipboardRevoked": "Tá sioncronú na gearrthaisce múchta don ghléas seo. Tosaigh aistriú nua chun seoladh mar is gnách.",
+    "clipboardMissing": "Níl ceann de na comhaid a chóipeáil tú ar fáil a thuilleadh. Cóipeáil arís é.",
+    "unreachable": "Ní féidir ceangal le gléas an fhaighteora",
+    "unreachableHint": "Ceangail an dá ghléas leis an líonra céanna. Oscail Kaze ar an ngléas eile agus cuir glacadh comhad ar siúl.",
+    "address": "Ní féidir ceangal leis an ngléas seo",
+    "addressHint": "Seiceáil an seoladh agus an port. Cinntigh go bhfuil an gléas eile réidh le comhaid a fháil.",
+    "localAddress": "Is leis an ngléas seo an seoladh",
+    "localAddressHint": "Cuir isteach seoladh an ghléis ar mhaith leat ceangal leis.",
+    "identity": "Níorbh fhéidir an gléas seo a fhíorú",
+    "identityHint": "Cuir sonraí an ghléis i gcomparáid le sonraí an duine eile agus roghnaigh an gléas arís.",
+    "timeout": "Chuaigh an ceangal thar am",
+    "timeoutHint": "Seiceáil an ceangal ar an dá ghléas agus bain triail eile as.",
+    "interrupted": "Briseadh an t-aistriú",
+    "interruptedHint": "Seiceáil cé na comhaid a tháinig. Nuair a bheidh an ceangal ar ais, is féidir leis an seoltóir na comhaid atá ar iarraidh a sheoladh arís.",
+    "busy": "Tá an t-aistriú deireanach ag críochnú",
+    "busyHint": "Bain triail eile as ar ball.",
+    "expired": "Chuaigh an t-iarratas in éag",
+    "expiredHint": "Iarr ar an seoltóir na comhaid a sheoladh arís.",
+    "checksum": "Theip ar fhíorú an chomhaid",
+    "checksumHint": "Ní hionann na sonraí a fuarthas agus an comhad bunaidh. Bain triail eile as an aistriú.",
+    "storage": "Níl go leor spáis ann",
+    "storageHint": "Cuir spás ar fáil nó roghnaigh fillteán eile. Ansin iarr ar an seoltóir na comhaid atá ar iarraidh a sheoladh arís.",
+    "save": "Níorbh fhéidir an comhad a shábháil",
+    "saveHint": "Seiceáil an spriocfhillteán agus na ceadanna scríofa, ansin iarr ar an seoltóir triail eile a bhaint as.",
+    "unreadable": "Ní féidir an comhad a léamh",
+    "unreadableHint": "Seiceáil go bhfuil an comhad ann fós agus roghnaigh arís é.",
+    "send": "Níor críochnaíodh an seoladh",
+    "sendHint": "Seiceáil na comhaid roghnaithe agus gléas an fhaighteora. Bain triail eile as ansin.",
+    "receive": "Níor críochnaíodh glacadh na gcomhad",
+    "receiveHint": "Seiceáil an spriocfhillteán agus an líonra, ansin iarr ar an seoltóir triail eile a bhaint as.",
+    "notSent": "Níor seoladh",
+    "notReceived": "Ní bhfuarthas",
+    "unconfirmed": "Níorbh fhéidir seachadadh a dheimhniú",
+    "unconfirmedHint": "Seiceáil ar ghléas an fhaighteora ar tháinig na comhaid sula seolann tú arís iad.",
+    "startup": "Níorbh fhéidir Kaze a thosú",
+    "startupHint": "Dún Kaze agus oscail arís é.",
+    "receiver": "Níorbh fhéidir glacadh comhad a thosú. Seiceáil socruithe an líonra agus an phoirt agus bain triail eile as.",
+    "folder": "Níorbh fhéidir an fillteán a oscailt. Seiceáil go bhfuil sé ann fós.",
+    "gallery": "Níorbh fhéidir do ghrianghraif a oscailt. Oscail aip an ghailearaí chun na míreanna sábháilte a fheiceáil.",
+    "destination": "Ní féidir sábháil san fhillteán seo. Roghnaigh ceann eile.",
+    "copy": "Níorbh fhéidir cóipeáil chuig an ngearrthaisce. Bain triail eile as.",
+    "openLink": "Níorbh fhéidir an nasc a oscailt. Seiceáil an seoladh nó greamaigh i do bhrabhsálaí é.",
+    "logs": "Níorbh fhéidir stair na nasc a lódáil",
+    "refreshLogs": "Theip ar an athnuachan. Tá na taifid roimhe seo fós ar taispeáint.",
+    "shareLink": "Seiceáil an líonra agus cinntigh go bhfuil glacadh comhad ar siúl. Bain triail eile as ansin.",
+    "share": "Níorbh fhéidir na míreanna seo a roinnt. Roghnaigh na comhaid nó an gléas arís.",
+    "favorite": "Níorbh fhéidir na ceanáin a nuashonrú. Bain triail eile as.",
+    "nickname": "Níorbh fhéidir an leasainm a shábháil. Bain triail eile as.",
+    "summary": "Aistriú neamhiomlán"
+  },
   "general": {
     "accept": "Glac",
     "accepted": "Glactha",
-    "add": "Cuir",
+    "add": "Cuir leis",
     "advanced": "Casta",
     "cancel": "Cealaigh",
     "close": "Dún",
     "confirm": "Deimhnigh",
     "continueStr": "Lean ar aghaidh",
     "copy": "Cóipeáil",
-    "copiedToClipboard": "Cóipeáilte chuig an nGearrthaisce",
-    "decline": "Diúltú",
+    "copiedToClipboard": "Cóipeáilte chuig an ngearrthaisce",
+    "decline": "Diúltaigh",
     "done": "Déanta",
     "delete": "Scrios",
-    "edit": "Cuir in Eagar",
+    "edit": "Cuir in eagar",
     "error": "Earráid",
     "example": "Sampla",
     "files": "Comhaid",
@@ -23,13 +87,13 @@
     "off": "As",
     "offline": "As líne",
     "on": "Ar",
-    "online": "Ar Líne",
+    "online": "Ar líne",
     "open": "Oscail",
     "queue": "Scuaine",
-    "quickSave": "Sábháil Thapa",
-    "quickSaveFromFavorites": "Sábháil Tapa do \"Ceanáin\"",
+    "quickSave": "Sábháil uathoibríoch",
+    "quickSaveFromFavorites": "Sábháil go huathoibríoch ó cheanáin",
     "renamed": "Athainmnithe",
-    "reset": "Cealaigh athruithe",
+    "reset": "Cealaigh na hathruithe",
     "restart": "Atosaigh",
     "settings": "Socruithe",
     "skipped": "Scipeáilte",
@@ -38,7 +102,7 @@
     "save": "Sábháil",
     "unchanged": "Gan athrú",
     "unknown": "Anaithnid",
-    "noItemInClipboard": "Gan aon mhíreanna sa Ghearrthaisce."
+    "noItemInClipboard": "Tá an ghearrthaisce folamh."
   },
   "receiveTab": {
     "title": "Faigh",
@@ -48,30 +112,95 @@
       "alias": "Ainm an ghléis:"
     },
     "quickSave": {
-      "off": "@:general.off",
-      "favorites": "Ceanáin",
-      "on": "@:general.on"
+      "off": "Fiafraigh gach uair",
+      "favorites": "Ceanáin amháin",
+      "on": "Gach gléas"
     },
     "link": "Faigh trí nasc"
   },
   "sendTab": {
+    "storageFull": "Níl dóthain spáis ann chun na míreanna seo a chur leis. Cuir spás ar fáil ar an ngléas agus bain triail eile as.",
+    "readFailed": "Níorbh fhéidir na míreanna roghnaithe a léamh. Seiceáil go bhfuil siad ar fáil fós agus roghnaigh arís iad.",
+    "mediaFailed": "Níorbh fhéidir an leabharlann grianghraf a oscailt. Bain triail eile as nó roghnaigh comhad.",
+    "mobile": {
+      "chooseContent": "Roghnaigh ábhar",
+      "contentHint": "Comhaid, fillteáin, grianghraif nó téacs",
+      "receiverOff": "Glacadh comhad múchta",
+      "stoppingReceiver": "Glacadh comhad á stopadh",
+      "receiverInUse": "Is féidir é seo a athrú nuair a bheidh an t-aistriú agus an chomhroinnt críochnaithe.",
+      "receiverChanged": "Tá stádas glactha na gcomhad athraithe. Seiceáil é agus bain triail eile as.",
+      "receiverStopFailed": "Níorbh fhéidir a dheimhniú go bhfuil glacadh comhad stoptha.",
+      "selected": "Roghnaithe: {n}",
+      "clear": "Glan",
+      "cleared": "Glanadh an roghnú",
+      "undo": "Cealaigh",
+      "newDevice": "Cuir gléas leis",
+      "to": "Seol chuig",
+      "several": "Seol chuig na gléasanna ({n})",
+      "link": "Nasc",
+      "browse": "Brabhsáil comhaid",
+      "browseHint": "Roghnaigh roinnt comhad le roghnóir comhad an chórais",
+      "folder": "Roghnaigh fillteán",
+      "folderHint": "Cuir comhaid sna fofhillteáin san áireamh",
+      "emptyFolder": "Níl aon chomhaid le seoladh san fhillteán seo.",
+      "receive": "Glac leis na comhaid?"
+    },
+    "ready": "Réidh le glacadh",
+    "startingReceiver": "Glacadh comhad á thosú",
+    "replaceContent": "Athraigh an roghnú",
+    "dropToReplace": "Scaoil anseo in áit an roghnúcháin reatha",
+    "noDevices": "Níor aimsíodh gléasanna in aice láimhe",
+    "chooseDevice": "Roghnaigh gléas",
+    "connectByIp": "Ceangail le IP",
+    "preparingShare": "Míreanna comhroinnte á n-ullmhú",
+    "connecting": "Ag ceangal leis an ngléas",
+    "scanning": "Gléasanna in aice láimhe á lorg…",
+    "discoveryHint": "Ceangail an dá ghléas leis an líonra céanna agus oscail Kaze ar an ngléas eile.",
+    "sendTo": "Seol chuig {device}",
+    "ipSuffix": "An t-ochtán deireanach",
+    "dropHere": "Scaoil comhaid nó fillteáin anseo",
+    "selectFiles": "Roghnaigh comhaid",
+    "receiveHere": "Faigh an chéad bhaisc eile anseo",
+    "currentBatch": "An méid is déanaí a fuarthas",
+    "nextBatch": "Sábhálfar an chéad bhaisc eile anseo",
+    "restoreFolder": "Úsáid an fillteán réamhshocraithe",
+    "invalidFolder": "Roghnaigh fillteán amháin atá ann cheana don chéad aistriú eile.",
+    "shareFailed": "Níorbh fhéidir cuid de na comhaid chomhroinnte a oscailt. Roghnaigh arís in Kaze iad.",
+    "pickerFailed": "Níorbh fhéidir roghnóir an chórais a oscailt. Bain triail as na comhaid a roinnt le Kaze ón mbainisteoir comhad.",
+    "unreadableSelection": "Níorbh fhéidir cuid de na comhaid a léamh. Roghnaigh arís iad.",
+    "cameraFailed": "Níorbh fhéidir grianghraf a thógáil. Bain triail eile as nó roghnaigh ceann ó Albaim.",
+    "transfers": "Aistrithe",
+    "chooseContent": "Roghnaigh a bhfuil le seoladh",
+    "transfer": "Aistriú",
+    "attribution": "Tá Kaze bunaithe ar LocalSend. Déanann Cedarflake cothabháil neamhspleách air.",
     "title": "Seol",
     "selection": {
-      "title": "Rogha",
-      "files": "Comhaid: {files}",
+      "pending": "Le seoladh",
+      "empty": "Níl aon rud roghnaithe fós",
+      "pasteHint": "Brúigh {shortcut} chun comhaid, íomhánna nó téacs a ghreamú",
+      "remove": "Bain den roghnú",
+      "clear": "Glan an roghnú",
+      "title": "Roghnú",
+      "files": "Roghnaithe: {files}",
       "size": "Méid: {size}"
     },
     "picker": {
+      "camera": "Ceamara",
+      "albums": "Albaim",
+      "images": "Íomhánna",
+      "audio": "Fuaim",
+      "videos": "Físeáin",
+      "otherFiles": "Comhaid eile",
       "file": "Comhad",
       "folder": "Fillteán",
       "media": "Meáin",
       "text": "Téacs",
       "app": "Aip",
-      "clipboard": "Greamaigh"
+      "clipboard": "Gearrthaisce"
     },
-    "shareIntentInfo": "Is féidir leat an ghné \"Comhroinn\" de do ghléas soghluaiste a úsáid freisin chun comhaid a roghnú ar bhealach níos éasca.",
+    "shareIntentInfo": "Is féidir comhaid a roghnú le “Comhroinn” ar do ghuthán freisin.",
     "nearbyDevices": "Gléasanna in aice láimhe",
-    "thisDevice": "An Gléas seo",
+    "thisDevice": "An gléas seo",
     "scan": "Cuardaigh gléasanna",
     "manualSending": "Seoladh de láimh",
     "sendMode": "Mód seolta",
@@ -81,8 +210,8 @@
       "link": "Comhroinn trí nasc"
     },
     "sendModeHelp": "Míniú",
-    "help": "Cinntigh le do thoil go bhfuil an sprioc atá uait ar an líonra Wi-Fi céanna freisin.",
-    "placeItems": "Cuir míreanna le roinnt."
+    "help": "Cinntigh go bhfuil an dá ghléas ar an líonra céanna.",
+    "placeItems": "Scaoil na míreanna atá le roinnt anseo."
   },
   "settingsTab": {
     "title": "Socruithe",
@@ -92,7 +221,7 @@
       "brightnessOptions": {
         "system": "Córas",
         "dark": "Dorcha",
-        "light": "Solas"
+        "light": "Geal"
       },
       "color": "Dath",
       "colorOptions": {
@@ -102,16 +231,19 @@
       },
       "language": "Teanga",
       "languageOptions": {
-        "system": "Córas"
+        "system": "Córas",
+        "search": "Cuardaigh teangacha",
+        "noResults": "Níor aimsíodh teanga oiriúnach"
       },
-      "saveWindowPlacement": "Sábháil suíomh na fuinneoige tar éis scoir",
-      "saveWindowPlacementWindows": "Sábháil suíomh na fuinneoige tar éis imeachta",
+      "saveWindowPlacement": "Sábháil suíomh na fuinneoige ar scor",
+      "saveWindowPlacementWindows": "Cuimhnigh ar mhéid agus suíomh na fuinneoige",
       "alwaysOnTop": "I gcónaí ar barr",
       "alwaysOnTopUnavailable": "Ní thacaítear leis ar Wayland",
-      "minimizeToTray": "Íoslaghdaigh go dtí an Tráidire Córais/Barra Roghchláir agus é á dhúnadh",
-      "launchAtStartup": "Uaththosú tar éis logáil isteach",
-      "launchMinimized": "Uaththosú: Tosaigh i bhfolach",
-      "showInContextMenu": "Taispeáin LocalSend sa roghchlár comhthéacs",
+      "minimizeToTray": "Íoslaghdaigh chuig tráidire an chórais nó an barra roghchláir ar dhúnadh",
+      "launchAtStartup": "Tosaigh go huathoibríoch tar éis logáil isteach",
+      "launchMinimized": "Tosaigh i bhfolach ar logáil isteach",
+      "showInContextMenu": "Taispeáin Kaze i roghchláir Thaiscéalaí na gComhad",
+      "contextMenuHint": "Deaschliceáil ar na comhaid agus roghnaigh Seol chuig → Kaze. Deaschliceáil ar spás folamh i bhfillteán chun comhaid a fháil ann.",
       "softwareRendering": "Rindreáil bogearraí",
       "softwareRenderingDescription": "Úsáid é seo má fhanann an fhuinneog bán, má bhíonn fabhtanna inti nó má dhúnann sí ag an tús. Tagann sé i bhfeidhm tar éis atosaithe.",
       "animations": "Beochana"
@@ -121,38 +253,46 @@
       "quickSave": "@:general.quickSave",
       "quickSaveFromFavorites": "@:general.quickSaveFromFavorites",
       "requirePin": "@:webSharePage.requirePin",
-      "autoFinish": "Críochnú Uathoibríoch",
-      "destination": "Sábháil chuig fillteán",
-      "downloads": "(Íoslódálacha)",
-      "saveToGallery": "Sábháil meáin chuig an ngailearaí",
-      "saveToHistory": "Sábháil chuig an stair",
+      "autoFinish": "Dún ag deireadh an aistrithe",
+      "destination": "Sábháil i bhfillteán",
+      "downloads": "Íoslódálacha",
+      "saveToGallery": "Sábháil meáin sa ghailearaí",
+      "saveToHistory": "Sábháil sa stair",
       "verifyChecksums": "Fíoraigh suimeanna seiceála agus comhaid á bhfáil"
     },
     "send": {
       "title": "Seol",
-      "shareViaLinkAutoAccept": "Glac le hiarratais go huathoibríoch sa mhód \"Comhroinn trí nasc\"",
+      "shareViaLinkAutoAccept": "Glac go huathoibríoch le hiarratais faoi “Comhroinn trí nasc”",
       "createChecksums": "Cruthaigh suimeanna seiceála agus comhaid á seoladh"
     },
     "network": {
       "title": "Líonra",
-      "needRestart": "Atosaigh an freastalaí chun na socruithe a chur i bhfeidhm!",
-      "server": "Freastalaí",
+      "needRestart": "Atosaigh glacadh comhad leis na hathruithe a chur i bhfeidhm",
+      "server": "Glacadh comhad",
       "alias": "Ainm an ghléis",
       "deviceType": "Cineál gléis",
+      "deviceTypes": {
+        "mobile": "Gléas soghluaiste",
+        "desktop": "Ríomhaire",
+        "web": "Brabhsálaí",
+        "headless": "Líne na n-orduithe",
+        "server": "Freastalaí"
+      },
       "deviceModel": "Múnla gléis",
       "port": "Port",
       "network": "Líonra",
       "networkOptions": {
-        "all": "Gach",
+        "all": "Gach líonra",
         "filtered": "Scagtha"
       },
-      "discoveryTimeout": "Am Teorann Fionnachtana",
+      "discoveryTimeout": "Teorainn ama cuardaigh (ms)",
+      "invalidTimeout": "Cuir isteach slánuimhir dheimhneach i milleasoicindí.",
       "useSystemName": "Úsáid ainm an chórais",
-      "generateRandomAlias": "Gin leasainm randamach",
-      "portWarning": "B’fhéidir nach mbraithfidh gléasanna eile thú mar go bhfuil port saincheaptha in úsáid agat. (réamhshocrú: {defaultPort})",
+      "generateRandomAlias": "Gin ainm gléis",
+      "portWarning": "Seans nach n-aimseoidh gléasanna eile an gléas seo má athraíonn tú an port. Port réamhshocraithe: {defaultPort}.",
       "encryption": "Criptiú",
       "multicastGroup": "Seoladh ilchraolta",
-      "multicastGroupWarning": "B’fhéidir nach mbraithfidh gléasanna eile thú mar go bhfuil seoladh ilchraolta saincheaptha in úsáid agat. (réamhshocrú: {defaultMulticast})"
+      "multicastGroupWarning": "Seans nach n-aimseoidh gléasanna eile an gléas seo má athraíonn tú an seoladh ilchraolta. Seoladh réamhshocraithe: {defaultMulticast}."
     },
     "other": {
       "title": "Eile",
@@ -165,77 +305,122 @@
   },
   "troubleshootPage": {
     "title": "Fabhtcheartú",
-    "subTitle": "Nach bhfuil an aip ag obair mar a bhíothas ag súil leis? Anseo, is féidir leat roinnt réitigh choitianta ar fhadhbanna a fháil.",
-    "solution": "Réiteach:",
-    "fixButton": "Deisigh go huathoibríoch",
+    "subTitle": "Cuir na socruithe seo ar an dá ghléas i gcomparáid lena chéile.",
+    "solution": "Réiteach",
+    "fixButton": "Ceadaigh ceangail isteach",
     "firewall": {
-      "symptom": "Is féidir leis an ngléas seo comhaid a sheoladh chuig gléasanna eile ach ní féidir le gléasanna eile comhaid a sheoladh chuig an ngléas seo.",
-      "solution": "Is dóichí gur fadhb le balla dóiteáin atá ann. Is féidir leat é seo a réiteach trí naisc isteach (UDP agus TCP) a cheadú ar phort {port}.",
-      "openFirewall": "Oscail Balla Dóiteáin"
+      "failed": "Níorbh fhéidir an gníomh seo a chur i gcrích. Seiceáil do cheadanna nó scrúdaigh socruithe an bhalla dóiteáin de láimh.",
+      "confirm": "Ceadaíonn na rialacha seo ceangail TCP agus UDP isteach ar phort {port} ar gach próifíl líonra. Iarrfaidh Windows cead riarthóra.",
+      "preview": "Féach ar orduithe an bhalla dóiteáin",
+      "symptom": "Is féidir liom comhaid a sheoladh ach ní féidir liom iad a fháil",
+      "solution": "Seiceáil go gceadaíonn an balla dóiteáin do Kaze ceangail TCP agus UDP a fháil ar phort {port}.",
+      "openFirewall": "Oscail socruithe an bhalla dóiteáin"
     },
     "noDiscovery": {
-      "symptom": "Ní féidir leis an ngléas seo gléasanna eile a aimsiú.",
-      "solution": "Cinntigh go bhfuil na gléasanna uile ar an líonra Wi-Fi céanna agus go roinneann siad an chumraíocht chéanna (port, seoladh ilchraolta, criptiú). Is féidir leat iarracht a dhéanamh seoladh IP an ghléis sprice a chlóscríobh de láimh. Má oibríonn sé seo, smaoinigh ar an ngléas seo a chur leis na cinn is fearr leat ionas gur féidir é a aimsiú go huathoibríoch amach anseo."
+      "symptom": "Ní féidir liom gléas a aimsiú",
+      "solution": "Ceangail an dá ghléas leis an líonra áitiúil céanna. Cuir an port, an seoladh ilchraolta agus na socruithe criptithe i gcomparáid lena chéile. Is féidir ceangal le seoladh IP ó liosta na ngléasanna freisin."
     },
     "noConnection": {
-      "symptom": "Ní féidir leis an dá fheiste a chéile a aimsiú ná ní féidir leo comhaid a roinnt.",
-      "solution": "An bhfuil an fhadhb ann ar an dá thaobh? Más ea, ní mór duit a chinntiú go bhfuil an dá fheiste ar an líonra Wi-Fi céanna agus go bhfuil an chumraíocht chéanna acu (port, seoladh ilchraolta, criptiú). B’fhéidir nach gceadaíonn an líonra Wi-Fi cumarsáid idir rannpháirtithe mar gheall ar Leithlisiú Pointe Rochtana (AP). Sa chás seo, ní mór an rogha seo a dhíchumasú ar an ródaire."
+      "symptom": "Ní féidir le ceachtar gléas ceangal a dhéanamh",
+      "solution": "Cinntigh go bhfuil glacadh comhad ar siúl ar an dá ghléas. Scarann roinnt líonraí aíonna na gléasanna óna chéile. Bain triail as líonra a ligeann dóibh cumarsáid a dhéanamh."
     }
   },
   "networkInterfacesPage": {
-    "title": "Comhéadain Líonra",
-    "info": "De réir réamhshocraithe, úsáideann LocalSend na comhéadain líonra go léir atá ar fáil. Is féidir leat líonraí nach dteastaíonn a eisiamh anseo. Ní mór duit an freastalaí a atosú chun na hathruithe a chur i bhfeidhm.",
+    "title": "Comhéadain líonra",
+    "info": "Úsáideann Kaze gach líonra atá ar fáil de réir réamhshocraithe. Roghnaigh na líonraí le fágáil ar lár, ansin atosaigh glacadh comhad chun na hathruithe a chur i bhfeidhm.",
     "preview": "Réamhamharc",
-    "whitelist": "Liosta bán",
-    "blacklist": "Liosta Dubh"
+    "whitelist": "Líonraí ceadaithe",
+    "blacklist": "Líonraí bactha"
   },
   "receiveHistoryPage": {
+    "partial": "Críochnaithe i bpáirt",
+    "timedOut": "Thar am",
+    "declined": "Diúltaithe",
+    "withdrawn": "Tarraingthe siar",
+    "canceled": "Cealaithe",
+    "failed": "Teipthe",
+    "clipboardFile": "Comhad ón ngearrthaisce",
+    "clipboardExpired": "Comhad ón ngearrthaisce imithe in éag",
+    "earlier": "Taifid níos sine",
+    "itemCount(plural, param=n)": {
+      "one": "{n} mhír",
+      "two": "{n} mhír",
+      "few": "{n} mhír",
+      "many": "{n} mír",
+      "other": "{n} mír"
+    },
+    "batchCount(plural, param=n)": {
+      "one": "{n} aistriú",
+      "two": "{n} aistriú",
+      "few": "{n} aistriú",
+      "many": "{n} n-aistriú",
+      "other": "{n} aistriú"
+    },
     "title": "Stair",
     "openFolder": "Oscail fillteán",
-    "deleteHistory": "Scrios stair",
-    "empty": "Tá an stair folamh.",
+    "deleteHistory": "Glan an stair",
+    "empty": "Gan aon aistrithe fós",
+    "hint": "Feicfidh tú anseo na comhaid agus na teachtaireachtaí a sheolann tú agus a fhaigheann tú.",
+    "disabledHint": "Cuir “Sábháil sa stair” ar siúl sna socruithe chun taifead a choinneáil d’aistrithe nua.",
     "entryActions": {
       "open": "Oscail comhad",
       "showInFolder": "Taispeáin sa bhfillteán",
       "info": "Eolas",
-      "deleteFromHistory": "Scrios ón stair"
+      "deleteFromHistory": "Bain den stair"
     }
   },
   "apkPickerPage": {
     "title": "Aipeanna (APK)",
-    "excludeSystemApps": "Eisiamh aip chóraiss",
-    "excludeAppsWithoutLaunchIntent": "Eisiamh aipeanna nach féidir a sheoladh",
-    "apps": "{n} Aipeanna"
-  },
-  "selectedFilesPage": {
-    "deleteAll": "Scrios gach rud"
+    "excludeSystemApps": "Fág aipeanna córais ar lár",
+    "excludeAppsWithoutLaunchIntent": "Fág aipeanna nach féidir a thosú ar lár",
+    "filters": "Scag aipeanna",
+    "noResults": "Níor aimsíodh aon aip a oireann don chuardach",
+    "loadFailed": "Níorbh fhéidir na haipeanna a lódáil",
+    "apps": "Aipeanna: {n}"
   },
   "deviceDetailsPage": {
-    "title": "Sonraí an Ghléis",
+    "clipboardSync": "Sioncronaigh an ghearrthaisce",
+    "clipboardSyncHint": "Má cheadaíonn an dá ghléas é, cuirtear an t-ábhar a sheolann tú ó “Gearrthaisce” in áit ábhar ghearrthaisce an ghléis eile. Coinníonn Kaze na comhaid ar feadh 24 uair an chloig.",
+    "clipboardNotSaved": "Níorbh fhéidir an socrú a shábháil. Tá sioncronú múchta.",
+    "clipboardRevokePending": "Tá sioncronú múchta faoi láthair. Déan iarracht an socrú a shábháil arís sula n-atosaíonn tú Kaze.",
+    "clipboardUnavailable": "Teastaíonn ceangal criptithe a bhfuil a chéannacht fíoraithe.",
+    "title": "Sonraí an ghléis",
+    "nickname": "Leasainm",
+    "nameWithNickname": "{nickname} ({name})",
+    "nicknameHint": "Ní fheictear é ach ar an ngléas seo. Fág bán é chun ainm an ghléis a úsáid.",
     "favorite": "Ceanán",
-    "verify": "Fíoraigh",
+    "verify": "Fíoraigh an gléas",
+    "verifyHint": "Seiceáil go bhfuil na deilbhíní nó na méarloirg mar an gcéanna ar an dá ghléas.",
     "info": {
       "name": "Ainm",
       "version": "Leagan",
       "protocol": "Prótacal v{version}"
     },
     "channels": {
-      "title": "Cainéil",
+      "title": "Sonraí an cheangail",
+      "copy": "Cóipeáil an seoladh agus an port",
+      "encrypted": "Ceangal criptithe",
+      "unencrypted": "Ceangal gan chriptiú",
+      "mixed": "Tá roinnt seoltaí gan chriptiú",
+      "unavailable": "Níl seoladh áitiúil ar fáil",
       "you": "Tusa",
-      "outgoing": "Amach",
-      "incoming": "Isteach",
-      "works": "Ag obair",
+      "outgoing": "Ón ngléas seo",
+      "incoming": "Ón ngléas eile",
+      "unreachable": "Níorbh fhéidir ceangal le seoladh ar bith",
+      "works": "Ag feidhmiú",
       "notTested": "Gan tástáil",
       "failed": "Theip air",
-      "notSeen": "Gan feiceáil"
+      "notSeen": "Gan aimsiú"
     },
     "logs": {
-      "title": "Logaí",
-      "empty": "Níl aon logaí ar fáil.",
-      "outbound": "Sroichte trí {protocol} ({host})",
-      "outboundFailed": "Níorbh fhéidir é a shroicheadh trí {protocol} ({host}): {error}",
-      "inbound": "Shroich sé sinn trí {protocol} ({host})",
-      "multicastInbound": "Fógra cloiste ({host})"
+      "title": "Stair na nasc",
+      "empty": "Níl ceangal ar bith taifeadta fós.",
+      "refresh": "Athnuaigh an stair",
+      "copy": "Cóipeáil stair na nasc",
+      "outbound": "Ceangal déanta trí {protocol} ({host})",
+      "outboundFailed": "Theip ar cheangal trí {protocol} ({host}): {error}",
+      "inbound": "Ceangal isteach trí {protocol} ({host})",
+      "multicastInbound": "Fuarthas fógra ilchraolta ({host})"
     }
   },
   "verifyPage": {
@@ -245,29 +430,45 @@
     "question": "An bhfuil sé mar an gcéanna ar an ngléas eile?"
   },
   "receivePage": {
+    "confirmationFailed": "Níorbh fhéidir a dheimhniú go bhfuarthas na comhaid. Atosaigh glacadh comhad agus iarr ar an seoltóir triail eile a bhaint as.",
     "subTitle": {
-      "one": "ag iarraidh comhad a sheoladh chugat",
+      "one": "ag iarraidh {n} chomhad a sheoladh chugat",
+      "two": "ag iarraidh {n} chomhad a sheoladh chugat",
+      "few": "ag iarraidh {n} chomhad a sheoladh chugat",
+      "many": "ag iarraidh {n} gcomhad a sheoladh chugat",
       "other": "ag iarraidh {n} comhad a sheoladh chugat"
     },
-    "subTitleMessage": "teachtaireacht curtha chugat:",
-    "subTitleLink": "sheol nasc chugat:",
+    "subTitleMessage": "seoladh teachtaireacht chugat:",
+    "subTitleLink": "seoladh nasc chugat:",
     "canceled": "Tá an t-iarratas curtha ar ceal ag an seoltóir."
   },
   "receiveOptionsPage": {
-    "title": "Roghanna",
+    "skipped": "Ná faigh",
+    "selected": "{selected} as {total} roghnaithe",
+    "title": "Roghanna glactha",
     "destination": "@:settingsTab.receive.destination",
-    "appDirectory": "(Fillteán LocalSend)",
+    "appDirectory": "Fillteán na haipe",
     "saveToGallery": "@:settingsTab.receive.saveToGallery",
-    "saveToGalleryOff": "Múchta go huathoibríoch mar go bhfuil fillteáin ann."
+    "saveToGalleryOff": "Múchadh go huathoibríoch é toisc go bhfuil fillteáin san áireamh."
   },
   "sendPage": {
     "calculatingChecksum": "Suim sheiceála á ríomh ({curr} / {n})",
-    "waiting": "Ag fanacht le freagra…",
+    "waiting": "Ag fanacht leis an bhfaighteoir",
     "rejected": "Dhiúltaigh an faighteoir don iarratas.",
-    "tooManyAttempts": "@:web.tooManyAttempts",
+    "tooManyAttempts": "An iomarca iarrachtaí ar an UAP",
     "busy": "Tá an faighteoir gnóthach le hiarratas eile."
   },
   "progressPage": {
+    "received": "Comhaid faighte",
+    "sent": "Comhaid seolta",
+    "fileCount(plural, param=n)": {
+      "one": "{n} chomhad",
+      "two": "{n} chomhad",
+      "few": "{n} chomhad",
+      "many": "{n} gcomhad",
+      "other": "{n} comhad"
+    },
+    "retry": "Bain triail eile as",
     "titleSending": "Ag seoladh comhad",
     "titleReceiving": "Ag fáil comhad",
     "savedToGallery": "Sábháilte i nGrianghraif",
@@ -276,7 +477,7 @@
         "sending": "Dul chun cinn iomlán ({time})",
         "finishedError": "Críochnaithe le hearráid",
         "canceledSender": "Cealaithe ag an seoltóir",
-        "canceledReceiver": "Cealaithe ag an nglacadóir"
+        "canceledReceiver": "Cealaithe ag an bhfaighteoir"
       },
       "count": "Comhaid: {curr} / {n}",
       "size": "Méid: {curr} / {n}",
@@ -284,10 +485,10 @@
     },
     "remainingTime": {
       "minutesUnit(plural, param=m)": {
-        "other": "{m}m"
+        "other": "{m} nóim"
       },
       "hoursUnit(plural, param=h)": {
-        "other": "{h}h"
+        "other": "{h} u"
       },
       "minutes": "{m}:{ss}",
       "hours": "@:.hoursUnit @:.minutesUnit"
@@ -295,45 +496,140 @@
   },
   "webSharePage": {
     "title": "Comhroinn trí nasc",
-    "loading": "Ag tosú an fhreastalaí…",
-    "stopping": "Ag stopadh an fhreastalaí…",
-    "error": "Tharla earráid agus an freastalaí á thosú.",
+    "loading": "Nasc íoslódála á ullmhú",
+    "stopping": "Comhroinnt trí nasc á stopadh",
+    "error": "Níorbh fhéidir an nasc íoslódála a ullmhú",
     "openLink": {
-      "one": "Oscail an nasc seo i do bhrabhsálaí:",
-      "other": "Oscail ceann de na naisc seo i do bhrabhsálaí:"
+      "one": "Oscail an nasc seo i do bhrabhsálaí",
+      "two": "Oscail ceann den dá nasc seo i do bhrabhsálaí",
+      "few": "Oscail ceann de na naisc seo i do bhrabhsálaí",
+      "many": "Oscail ceann de na naisc seo i do bhrabhsálaí",
+      "other": "Oscail ceann de na naisc seo i do bhrabhsálaí"
     },
     "requests": "Iarratais",
-    "noRequests": "Gan aon iarratais fós.",
+    "noRequests": "Níl aon iarratais ann fós.",
     "encryption": "@:settingsTab.network.encryption",
     "autoAccept": "Glac le hiarratais go huathoibríoch",
     "requirePin": "Éiligh UAP",
-    "pinHint": "Is é an UAP ná \"{pin}\"",
-    "encryptionHint": "Úsáideann LocalSend teastas féinshínithe. Ní mór duit glacadh leis i do bhrabhsálaí.",
+    "pinHint": "Is é “{pin}” an UAP",
+    "encryptionHint": "Úsáideann Kaze deimhniú féinsínithe. Seans go n-iarrfaidh do bhrabhsálaí ort é a dheimhniú.",
     "pendingRequests": "Iarratais ar feitheamh: {n}"
   },
   "webReceivePage": {
     "title": "Faigh trí nasc"
   },
   "aboutPage": {
-    "title": "Maidir le LocalSend",
+    "title": "Maidir le Kaze",
     "description": [
-      "Is aip foinse oscailte saor in aisce é LocalSend a ligeann duit comhaid agus teachtaireachtaí a roinnt go slán le gléasanna in aice láimhe thar do líonra áitiúil gan nasc idirlín a bheith ag teastáil.",
-      "Tá an aip seo ar fáil ar Android, iOS, macOS, Windows agus Linux. Is féidir leat na roghanna íoslódála go léir a fháil ar an leathanach baile oifigiúil."
+      "Le Kaze is féidir comhaid, fillteáin agus téacs a sheoladh idir gléasanna ar an líonra áitiúil céanna. Níl cuntas ná ceangal idirlín ag teastáil."
     ],
     "author": "Údar",
     "contributors": "Rannpháirtithe",
     "packagers": "Pacálaithe",
-    "translators": "Aistritheoirí"
+    "translators": "Aistritheoirí",
+    "licenses": "Ceadúnais foinse oscailte",
+    "diagnostics": "Diagnóisic",
+    "project": "Kaze ar GitHub",
+    "credits": "Creidiúintí LocalSend"
   },
   "donationPage": {
-    "title": "Tabhair Síntiús",
+    "title": "Tabhair síntiús",
     "info": "Tá LocalSend saor in aisce, foinse oscailte agus gan aon fhógraí. Más maith leat an aip, is féidir leat tacú leis an bhforbairt le síntiús.",
     "donate": "Tabhair síntiús {amount}",
     "thanks": "Go raibh míle maith agat!",
     "restore": "Athchóirigh an ceannachán"
   },
+  "diagnostics": {
+    "debugMode": "Mód dífhabhtaithe",
+    "portableMode": "Mód iniompartha",
+    "executable": "Conair an chomhaid inrite",
+    "workingDirectory": "Comhadlann oibre",
+    "settingsPath": "Comhad socruithe",
+    "arguments": "Argóintí tosaithe",
+    "discovery": "Aimsiú gléasanna",
+    "httpLogs": "Logaí HTTP",
+    "copyLogs": "Cóipeáil gach loga",
+    "clearLogs": "Glan na logaí",
+    "clearSettings": "Glan na socruithe",
+    "clearWarning": "Scriosfar do shainroghanna, do rogha gléasanna, do stair agus aitheantas an ghléis. Atosaigh Kaze ina dhiaidh sin.",
+    "resetIdentity": "Athshocraigh aitheantas an ghléis",
+    "resetWarning": "Cruthóidh Kaze aitheantas nua don ghléas seo. Beidh ar na gléasanna eile é a fhíorú arís.",
+    "fingerprint": "Méarlorg an teastais (SHA-256)",
+    "certificate": "Teastas",
+    "publicKey": "Eochair phoiblí"
+  },
   "changelogPage": {
-    "title": "Log Athruithe"
+    "loadFailed": "Níorbh fhéidir loga na n-athruithe a lódáil.",
+    "translation": "Aistriúchán",
+    "mobile": "Gléasanna soghluaiste",
+    "desktop": "Ríomhairí",
+    "breaking": "Athrú nach bhfuil comhoiriúnach le leaganacha roimhe seo",
+    "other": "Athruithe eile",
+    "fixes": "Ceartúcháin",
+    "performance": "Feidhmíocht",
+    "security": "Slándáil",
+    "features": "Gnéithe nua",
+    "title": "Loga na n-athruithe",
+    "preview": "Réamhamharc ar Kaze",
+    "notes(map)": {
+      "preview": [
+        "Roghnaigh fillteán i dTaiscéalaí na gComhad don chéad bhaisc comhad eile a gheobhaidh tú.",
+        "Comhroinn ó aip Android nó roghnaigh comhaid in Kaze agus seol chuig roinnt gléasanna iad.",
+        "Coinníonn Kaze am an athraithe bhunaidh ar an gcomhad má thacaíonn an fhoinse agus an ceann scríbe leis."
+      ],
+      "0.1.0-alpha.8": [
+        "Ar do ghuthán, tapáil deilbhín an ghléis ag barr an scáileáin chun sonraí an líonra a fheiceáil nó glacadh comhad a chur ar siúl nó a mhúchadh.",
+        "Ar an dá ghléas, oscail sonraí an ghléis eile agus cuir “Sioncronaigh an ghearrthaisce” ar siúl. Seol téacs nó comhaid a dtacaítear leo ó “Gearrthaisce”, ansin greamaigh ar an ngléas eile iad. Ní sheoltar rud ar bith nuair nach ndéanann tú ach é a chóipeáil.",
+        "Ar Windows, is féidir an fillteán don chéad bhaisc eile a sheiceáil nó an rogha a chealú sa roghchlár glactha. Ní athraíonn an fillteán réamhshocraithe.",
+        "Oscail aistriú sa stair le fáil amach cé na comhaid a tháinig, fiú má cealaíodh an t-aistriú nó mura bhfuarthas ach cuid den bhaisc.",
+        "Má theipeann ar aistriú, míníonn Kaze cad a tharla agus cad is féidir leat a dhéanamh ina dhiaidh sin.",
+        "Íoslódáil Kaze CLI mar uirlis neamhspleách do Windows, macOS nó Linux chun comhaid, fillteáin agus téacs a sheoladh ón teirminéal."
+      ],
+      "0.1.0-alpha.7": [
+        "Ar tháibléad le pána amháin, roghnaigh comhaid agus meáin os cionn liosta na ngléasanna. Feictear na gléasanna in aice láimhe faoi na rialtáin a luaithe a aimsítear iad.",
+        "I leagan amach dhá phána, tapáil ró an ghléis chun é a roghnú. Úsáid an réalta le haghaidh ceanán agus an cnaipe eolais chun na sonraí a fheiceáil.",
+        "Ar tháibléad le dhá phána, tapáil “Seol” gan gléas a roghnú chun painéal na bhfaighteoirí a oscailt. Roghnaigh gléas amháin nó níos mó, nó dún an painéal chun an dréacht a choinneáil.",
+        "Coinnítear na comhaid agus na faighteoirí a roghnaigh tú nuair a chasann tú an táibléad, fiú agus na ceanáin ar oscailt."
+      ],
+      "0.1.0-alpha.6": [
+        "Cliceáil “Seol” ar do ríomhaire chun gléas amháin nó níos mó a roghnú. Tosaíonn an t-aistriú láithreach má tá gléasanna roghnaithe agat cheana. Cuimhníonn Kaze ar do rogha don chéad bhaisc eile.",
+        "Cliceáil ró an ghléis ar an ríomhaire chun é a roghnú. Ní athraíonn an roghnú nuair a úsáideann tú an réalta nó an cnaipe eolais.",
+        "Úsáidtear na trasdulta céanna i sonraí an ghléis, sa stair agus sna socruithe. Cloítear le socrú an chórais chun gluaiseacht a laghdú.",
+        "Lean dul chun cinn gach comhaid. Nuair a dhúnann tú na torthaí, fanann na míreanna nár seoladh fós roghnaithe.",
+        "Oscail aistriú sa stair chun na comhaid a bhaineann leis a fheiceáil. Taispeántar taifid níos sine nach bhfuil uimhir bhaisce acu ar leithligh.",
+        "Ar Android, is féidir comhaid a fhaightear a shábháil i bhfillteán Íoslódálacha an chórais. Coinnítear am athraithe na ngrianghraf ón ngailearaí nuair atá sé ar fáil.",
+        "Íoslódáil comhaid roghnaithe nó an bhaisc iomlán mar chomhad ZIP ó nasc comhroinnte.",
+        "Roghnaigh an APK Android a oireann do do ghléas chun nuashonrú níos lú a íoslódáil."
+      ],
+      "0.1.0-alpha.5": [
+        "Feicfidh tú deilbhín nua an iora stríocaigh ar do ríomhaire agus ar do ghuthán.",
+        "Bain triail as an bpailéad donnrua sa mhód geal nó dorcha. Roghnaigh Kaze faoi Socruithe → Dath.",
+        "Feictear an t-iora freisin i ndeilbhíní téamacha, sna mearsocruithe agus i bhfógraí aistrithe Android.",
+        "Ar macOS, glantar an toradh roimhe seo ó dheilbhín an Duga nuair a dhúnann tú na torthaí nó a thosaíonn tú aistriú nua."
+      ],
+      "0.1.0-alpha.4": [
+        "Nuair atá an guthán ar a thaobh, feictear comhaid agus gléasanna in aice láimhe taobh le taobh. Fanann an cnaipe seolta inrochtana agus tú ag scrollú.",
+        "Cas an táibléad nó athraigh méid an amhairc scoilte gan na comhaid ná na gléasanna roghnaithe a chailleadh. Bíonn dhá phána i bhfuinneoga leathana.",
+        "Scrollaigh trí ghrianghraif a roinntear ó Android fad a lódáiltear na mionsamhlacha sa chúlra.",
+        "Nuair a dhúnann tú an painéal comhroinnte, ní fheictear gléas eile ná scáileán baile folamh Kaze ar feadh meandair a thuilleadh.",
+        "Fanann ainmneacha fada comhad ar líne amháin nuair a sheiceálann tú na comhaid atá ag teacht isteach."
+      ],
+      "0.1.0-alpha.3": [
+        "Lean dul chun cinn an aistrithe ar an scáileán aistrithe agus oscail an spriocfhillteán ó ró an ghléis.",
+        "Féach ar chomhaid, teachtaireachtaí agus naisc a fuarthas gan an scáileán aistrithe a fhágáil. Fillfidh tú ar an roghnú a bhí agat nuair a bheidh tú réidh.",
+        "Nuair a chomhroinneann tú ó aip eile ar Android, fanann an aip sin le feiceáil taobh thiar de phainéal Kaze.",
+        "Tá Kaze sa roghchlár “Seol chuig” i dTaiscéalaí na gComhad ar Windows."
+      ],
+      "0.1.0-alpha.2": [
+        "Athraigh méid na fuinneoige, uasmhéadaigh í nó cuir ar ais í. Fanann na gléasanna in aice láimhe agus na comhaid roghnaithe taobh le taobh.",
+        "Cuir “Cuimhnigh ar mhéid agus suíomh na fuinneoige” ar siúl sna socruithe chun Kaze a oscailt arís ag an ngnáthmhéid deireanach."
+      ],
+      "0.1.0-alpha.1": [
+        "Seol comhaid ón ríomhaire nó roghnaigh fillteán don chéad bhaisc eile a gheobhaidh tú.",
+        "Comhroinn ó aip ar do ghuthán, seiceáil na míreanna a roghnaigh tú agus roghnaigh gléas amháin nó níos mó.",
+        "Coinnítear am an athraithe bhunaidh má thacaíonn an fhoinse agus an ceann scríbe leis."
+      ]
+    }
   },
   "whatsNewPage": {
     "title": "Cad atá nua i leagan {version}",
@@ -422,7 +718,7 @@
   },
   "dialogs": {
     "addFile": {
-      "title": "Cuir leis an rogha",
+      "title": "Cuir leis an roghnú",
       "content": "Cad ba mhaith leat a chur leis?"
     },
     "openFile": {
@@ -436,32 +732,33 @@
       "recentlyUsed": "Úsáidte le déanaí: "
     },
     "cancelSession": {
-      "title": "Cealaigh aistriú comhad",
-      "content": "An bhfuil tú cinnte gur mhaith leat an t-aistriú comhad a chealú?"
+      "title": "Stop an t-aistriú seo?",
+      "content": "Beidh ort na comhaid nár aistríodh go hiomlán a sheoladh arís."
     },
     "cannotOpenFile": {
       "title": "Ní féidir an comhad a oscailt",
-      "content": "Níorbh fhéidir \"{file}\" a oscailt. An ndearnadh an comhad seo a bhogadh, a athainmniú nó a scriosadh?"
+      "content": "Seiceáil ar aistríodh, ar athainmníodh nó ar scriosadh “{file}”."
     },
     "encryptionDisabledNotice": {
       "title": "Criptiú díchumasaithe",
-      "content": "Déantar cumarsáid anois tríd an bprótacal HTTP neamhchriptithe. Chun prótacal HTTPS a úsáid, cumasaigh criptiú arís."
+      "content": "Nuair a bhíonn criptiú múchta, seoltar na comhaid thar HTTP gan chriptiú."
     },
     "errorDialog": {
       "title": "@:general.error"
     },
     "favoriteDialog": {
       "title": "Ceanáin",
-      "noFavorites": "Níl aon ghléasanna is fearr leat fós.",
-      "addFavorite": "Cuir"
+      "noFavorites": "Níl gléas ar bith sna ceanáin fós.",
+      "addFavorite": "Cuir leis"
     },
     "favoriteDeleteDialog": {
-      "title": "Scrios ó cheanáin",
-      "content": "An bhfuil tú cinnte gur mhaith leat \"{name}\" a scriosadh ó na cinn is fearr leat?"
+      "title": "Bain de na ceanáin",
+      "content": "Bain “{name}” de na ceanáin?"
     },
     "favoriteEditDialog": {
-      "titleAdd": "Cuir le ceanáin",
-      "titleEdit": "Socruithe",
+      "alreadySaved": "Tá an gléas seo sna ceanáin cheana féin. Sábháil chun a chuid sonraí a nuashonrú.",
+      "titleAdd": "Cuir leis na ceanáin",
+      "titleEdit": "Cuir ceanán in eagar",
       "name": "Ainm an ghléis",
       "auto": "(uathoibríoch)",
       "ip": "Seoladh IP",
@@ -469,7 +766,7 @@
       "invalidPort": "Iontráil slánuimhir idir 1 agus 65535."
     },
     "fileInfo": {
-      "title": "Eolas comhaid",
+      "title": "Eolas faoin gcomhad",
       "fileName": "Ainm comhaid:",
       "path": "Cosán:",
       "size": "Méid:",
@@ -477,17 +774,18 @@
       "time": "Am:"
     },
     "fileNameInput": {
-      "title": "Cuir isteach ainm comhaid",
+      "title": "Athainmnigh comhad",
       "original": "Bunaidh: {original}"
     },
     "historyClearDialog": {
-      "title": "Glan stair",
-      "content": "An bhfuil tú cinnte gur mhaith leat an stair ar fad a scriosadh?"
+      "title": "Glan an stair",
+      "content": "Scrios an stair ar fad?"
     },
     "localNetworkUnauthorized": {
-      "title": "@:dialogs.noPermission.title",
-      "description": "Ní féidir le LocalSend gléasanna eile a aimsiú gan cead a bheith aige an líonra áitiúil a scanadh. Deonaigh an cead seo sna socruithe le do thoil.",
-      "gotoSettings": "Socruithe"
+      "openFailed": "Níorbh fhéidir na socruithe a oscailt. Seiceáil ceadanna Kaze de láimh.",
+      "title": "Ceadaigh rochtain ar an líonra áitiúil",
+      "description": "Chun gléasanna in aice láimhe a aimsiú agus comhaid a aistriú, tabhair rochtain ar an líonra áitiúil do Kaze i socruithe an chórais.",
+      "gotoSettings": "Oscail na socruithe"
     },
     "messageInput": {
       "title": "Clóscríobh teachtaireacht",
@@ -499,7 +797,7 @@
     },
     "noPermission": {
       "title": "Gan cead",
-      "content": "Níor dheonaigh tú na ceadanna riachtanacha. Deonaigh iad sna socruithe le do thoil."
+      "content": "Diúltaíodh don rochtain. Seiceáil ceadanna Kaze sna socruithe."
     },
     "notAvailableOnPlatform": {
       "title": "Níl sé ar fáil",
@@ -509,36 +807,39 @@
       "title": "Cód QR"
     },
     "quickActions": {
-      "title": "Gníomhartha Tapa",
-      "counter": "Áiritheoir",
-      "prefix": "Réimír",
-      "padZero": "Ceap le nialais",
-      "sortBeforeCount": "Sórtáil in ord aibítre roimh ré (A-Z)",
+      "title": "Athainmnigh i mbaisc",
+      "counter": "Uimhriú",
+      "prefix": "Réimír ainm comhaid",
+      "padZero": "Cuir nialais chun tosaigh",
+      "sortBeforeCount": "Sórtáil de réir ainm ar dtús",
       "random": "Randamach"
     },
     "quickSaveNotice": {
       "title": "@:general.quickSave",
-      "content": "Glactar le hiarratais ar chomhaid go huathoibríoch anois. Tabhair faoi deara gur féidir le gach duine ar an líonra áitiúil comhaid a sheoladh chugat."
+      "content": "Beidh aon duine ar an líonra seo in ann comhaid a sheoladh chugat gan chead a iarraidh ort roimh ré."
     },
     "quickSaveFromFavoritesNotice": {
       "title": "@:general.quickSaveFromFavorites",
       "content": [
-        "Glactar le hiarratais chomhaid go huathoibríoch anois ó ghléasanna i do liosta is fearr leat.",
-        "Rabhadh! Faoi láthair, níl sé seo slán go hiomlán, mar is féidir le haiceálaí a bhfuil méarloirg aon ghléis aige ó do liosta is fearr leat comhaid a sheoladh chugat gan srian.",
-        "Mar sin féin, tá an rogha seo níos sábháilte fós ná ligean do gach úsáideoir ar an líonra áitiúil comhaid a sheoladh chugat gan srian."
+        "Glacfaidh Kaze go huathoibríoch le comhaid ó ghléasanna sna ceanáin."
       ]
     },
     "pin": {
-      "title": "Iontráil UAP"
+      "webHint": "Beidh an UAP seo de dhíth ar gach duine a osclaíonn an nasc íoslódála.",
+      "receiveHint": "Beidh an UAP seo de dhíth ar sheoltóirí chun comhaid a sheoladh chuig an ngléas seo.",
+      "field": "UAP",
+      "retry": "UAP mícheart. Bain triail eile as.",
+      "setTitle": "Socraigh UAP",
+      "title": "Cuir isteach an UAP"
     },
     "sendModeHelp": {
       "title": "Modhanna seolta",
-      "single": "Seolann sé comhaid chuig faighteoir amháin. Glanfar an rogha tar éis aistriú comhad a bheith críochnaithe.",
-      "multiple": "Seolann sé comhaid chuig ilfhaighteoirí. Ní ghlanfar an rogha tar éis aistriú comhad a bheith críochnaithe.",
-      "link": "Is féidir le faighteoirí nach bhfuil LocalSend suiteáilte acu na comhaid roghnaithe a íoslódáil tríd an nasc a oscailt ina mbrabhsálaí."
+      "single": "Seol chuig gléas amháin agus glan an roghnú nuair a bheidh an t-aistriú críochnaithe.",
+      "multiple": "Coinnigh an roghnú chun na míreanna a sheoladh chuig gléasanna eile.",
+      "link": "Roinn nasc le duine ar an líonra céanna ionas gur féidir leis na comhaid roghnaithe a íoslódáil i mbrabhsálaí."
     },
     "zoom": {
-      "title": "URL"
+      "title": "Méadaigh an nasc"
     }
   },
   "sanitization": {
@@ -548,14 +849,14 @@
   "tray": {
     "@info": "Tá Treoirlínte Apple an-dian maidir leis an bhfoclaíocht \"dún\".",
     "open": "@:general.open",
-    "close": "Scoir LocalSend",
+    "close": "Scoir de Kaze",
     "closeWindows": "Scoir"
   },
   "web": {
     "waiting": "@:sendPage.waiting",
-    "enterPin": "Iontráil UAP",
+    "enterPin": "Cuir isteach an UAP",
     "invalidPin": "UAP neamhbhailí",
-    "tooManyAttempts": "Iarrachtaí an iomarca",
+    "tooManyAttempts": "An iomarca iarrachtaí",
     "rejected": "Diúltaithe",
     "files": "Comhaid",
     "fileName": "Ainm comhaid",
@@ -565,17 +866,17 @@
     "@info": "Aistriúcháin don uirlis roghnúcháin Meán le haghaidh Android agus iPhone",
     "confirm": "Deimhnigh",
     "cancel": "Cealaigh",
-    "edit": "Cuir in Eagar",
+    "edit": "Cuir in eagar",
     "gifIndicator": "GIF",
     "loadFailed": "Theip ar an luchtú",
-    "original": "Bunús",
+    "original": "Bunleagan",
     "preview": "Réamhamharc",
     "select": "Roghnaigh",
     "emptyList": "Liosta folamh",
     "unSupportedAssetType": "Cineál comhaid gan tacaíocht.",
     "unableToAccessAll": "Ní féidir rochtain a fháil ar gach comhad ar an ngléas",
-    "viewingLimitedAssetsTip": "Féach ar chomhaid agus albaim amháin atá inrochtana ag an aip.",
-    "changeAccessibleLimitedAssets": "Cliceáil chun comhaid inrochtana a nuashonrú",
+    "viewingLimitedAssetsTip": "Ní thaispeántar ach na comhaid agus na halbaim a bhfuil teacht ag an aip orthu.",
+    "changeAccessibleLimitedAssets": "Athraigh na comhaid atá ar fáil don aip",
     "accessAllTip": "Ní féidir leis an aip rochtain a fháil ach ar roinnt comhad ar an ngléas. Téigh chuig socruithe an chórais agus lig don aip rochtain a fháil ar na meáin go léir ar an ngléas.",
     "goToSystemSettings": "Téigh chuig socruithe an chórais",
     "accessLimitedAssets": "Lean ar aghaidh le rochtain theoranta",

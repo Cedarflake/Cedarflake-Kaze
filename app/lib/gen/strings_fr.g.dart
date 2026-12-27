@@ -7,6 +7,7 @@
 import 'package:flutter/widgets.dart';
 import 'package:intl/intl.dart';
 import 'package:slang/generated.dart';
+
 import 'strings.g.dart';
 
 // Path: <root>
@@ -40,7 +41,11 @@ class TranslationsFr extends Translations with BaseTranslations<AppLocale, Trans
 
   // Translations
   @override
-  String get appName => 'LocalSend';
+  String get appName => 'Kaze';
+  @override
+  late final _Translations$safety$fr safety = _Translations$safety$fr._(_root);
+  @override
+  late final _Translations$failures$fr failures = _Translations$failures$fr._(_root);
   @override
   late final _Translations$general$fr general = _Translations$general$fr._(_root);
   @override
@@ -57,8 +62,6 @@ class TranslationsFr extends Translations with BaseTranslations<AppLocale, Trans
   late final _Translations$receiveHistoryPage$fr receiveHistoryPage = _Translations$receiveHistoryPage$fr._(_root);
   @override
   late final _Translations$apkPickerPage$fr apkPickerPage = _Translations$apkPickerPage$fr._(_root);
-  @override
-  late final _Translations$selectedFilesPage$fr selectedFilesPage = _Translations$selectedFilesPage$fr._(_root);
   @override
   late final _Translations$deviceDetailsPage$fr deviceDetailsPage = _Translations$deviceDetailsPage$fr._(_root);
   @override
@@ -80,6 +83,8 @@ class TranslationsFr extends Translations with BaseTranslations<AppLocale, Trans
   @override
   late final _Translations$donationPage$fr donationPage = _Translations$donationPage$fr._(_root);
   @override
+  late final _Translations$diagnostics$fr diagnostics = _Translations$diagnostics$fr._(_root);
+  @override
   late final _Translations$changelogPage$fr changelogPage = _Translations$changelogPage$fr._(_root);
   @override
   late final _Translations$whatsNewPage$fr whatsNewPage = _Translations$whatsNewPage$fr._(_root);
@@ -93,6 +98,146 @@ class TranslationsFr extends Translations with BaseTranslations<AppLocale, Trans
   late final _Translations$web$fr web = _Translations$web$fr._(_root);
   @override
   late final _Translations$assetPicker$fr assetPicker = _Translations$assetPicker$fr._(_root);
+}
+
+// Path: safety
+class _Translations$safety$fr extends Translations$safety$en {
+  _Translations$safety$fr._(TranslationsFr root) : this._root = root, super.internal(root);
+
+  final TranslationsFr _root; // ignore: unused_field
+
+  // Translations
+  @override
+  String get unverified => 'Appareil non vérifié';
+  @override
+  String get review => 'Vérifiez la provenance avant d’accepter';
+  @override
+  String get manual => 'Ouvrez le fichier depuis le gestionnaire de fichiers';
+  @override
+  String get manualHint => 'Kaze a enregistré ce fichier sans l’ouvrir. Vérifiez son nom et sa provenance avant de l’ouvrir.';
+}
+
+// Path: failures
+class _Translations$failures$fr extends Translations$failures$en {
+  _Translations$failures$fr._(TranslationsFr root) : this._root = root, super.internal(root);
+
+  final TranslationsFr _root; // ignore: unused_field
+
+  // Translations
+  @override
+  String get historyChange => 'Impossible de mettre à jour l’historique. Réessayez.';
+  @override
+  String get deviceName => 'Impossible de récupérer le nom de l’appareil. Saisissez un nom ou générez-en un.';
+  @override
+  String get setting => 'Impossible d’enregistrer ce réglage. Réessayez.';
+  @override
+  String get pinLimit => 'Avant de réessayer, demandez au destinataire de vérifier le code PIN et de redémarrer la réception.';
+  @override
+  String get clipboardRead => 'Impossible de lire le presse-papiers. Copiez à nouveau l’élément et réessayez.';
+  @override
+  String get clipboardWrite => 'Impossible de mettre à jour le presse-papiers';
+  @override
+  String get clipboardWriteHint => 'Le contenu est arrivé dans Kaze. Copiez-le depuis le transfert.';
+  @override
+  String get clipboardRevoked =>
+      'La synchronisation du presse-papiers est désactivée pour cet appareil. Lancez un nouveau transfert pour un envoi classique.';
+  @override
+  String get clipboardMissing => 'Un fichier copié n’est plus disponible. Copiez-le à nouveau.';
+  @override
+  String get unreachable => 'Appareil destinataire inaccessible';
+  @override
+  String get unreachableHint => 'Connectez les deux appareils au même réseau. Sur l’autre appareil, ouvrez Kaze et activez la réception.';
+  @override
+  String get address => 'Appareil inaccessible';
+  @override
+  String get addressHint => 'Vérifiez l’adresse et le port. Assurez-vous que l’autre appareil est prêt à recevoir.';
+  @override
+  String get localAddress => 'Cette adresse est celle de votre appareil';
+  @override
+  String get localAddressHint => 'Saisissez l’adresse de l’appareil auquel vous voulez vous connecter.';
+  @override
+  String get identity => 'Impossible de vérifier cet appareil';
+  @override
+  String get identityHint => 'Comparez les informations de l’appareil avec votre interlocuteur, puis sélectionnez à nouveau l’appareil.';
+  @override
+  String get timeout => 'Délai de connexion dépassé';
+  @override
+  String get timeoutHint => 'Vérifiez la connexion des deux appareils et réessayez.';
+  @override
+  String get interrupted => 'Transfert interrompu';
+  @override
+  String get interruptedHint =>
+      'Vérifiez quels fichiers sont arrivés. Une fois la connexion rétablie, l’expéditeur peut renvoyer les fichiers manquants.';
+  @override
+  String get busy => 'Le transfert précédent se termine';
+  @override
+  String get busyHint => 'Réessayez dans quelques instants.';
+  @override
+  String get expired => 'Demande expirée';
+  @override
+  String get expiredHint => 'Demandez à l’expéditeur de renvoyer les fichiers.';
+  @override
+  String get checksum => 'Échec de la vérification du fichier';
+  @override
+  String get checksumHint => 'Les données reçues ne correspondent pas au fichier d’origine. Relancez le transfert.';
+  @override
+  String get storage => 'Espace insuffisant';
+  @override
+  String get storageHint => 'Libérez de l’espace ou choisissez un autre dossier, puis demandez à l’expéditeur de renvoyer les fichiers manquants.';
+  @override
+  String get save => 'Impossible d’enregistrer le fichier';
+  @override
+  String get saveHint => 'Vérifiez le dossier de destination et vos droits d’écriture, puis demandez à l’expéditeur de réessayer.';
+  @override
+  String get unreadable => 'Impossible de lire le fichier';
+  @override
+  String get unreadableHint => 'Vérifiez que le fichier est toujours disponible, puis sélectionnez-le à nouveau.';
+  @override
+  String get send => 'Envoi incomplet';
+  @override
+  String get sendHint => 'Vérifiez les fichiers sélectionnés et l’appareil destinataire, puis réessayez.';
+  @override
+  String get receive => 'Réception incomplète';
+  @override
+  String get receiveHint => 'Vérifiez le dossier de destination et le réseau, puis demandez à l’expéditeur de réessayer.';
+  @override
+  String get notSent => 'Non envoyé';
+  @override
+  String get notReceived => 'Non reçu';
+  @override
+  String get unconfirmed => 'Réception non confirmée';
+  @override
+  String get unconfirmedHint => 'Vérifiez si les fichiers sont arrivés sur l’appareil destinataire avant de les renvoyer.';
+  @override
+  String get startup => 'Impossible de démarrer Kaze';
+  @override
+  String get startupHint => 'Fermez Kaze et ouvrez-le à nouveau.';
+  @override
+  String get receiver => 'Impossible de démarrer la réception. Vérifiez les paramètres réseau et le port, puis réessayez.';
+  @override
+  String get folder => 'Impossible d’ouvrir le dossier. Vérifiez qu’il existe toujours.';
+  @override
+  String get gallery => 'Impossible d’ouvrir vos photos. Consultez votre galerie pour voir les éléments enregistrés.';
+  @override
+  String get destination => 'Impossible d’enregistrer les fichiers dans ce dossier. Choisissez-en un autre.';
+  @override
+  String get copy => 'Impossible de copier dans le presse-papiers. Réessayez.';
+  @override
+  String get openLink => 'Impossible d’ouvrir le lien. Vérifiez l’adresse ou copiez-la dans votre navigateur.';
+  @override
+  String get logs => 'Impossible de charger l’historique des connexions';
+  @override
+  String get refreshLogs => 'Actualisation impossible. Les données précédentes restent affichées.';
+  @override
+  String get shareLink => 'Vérifiez le réseau et assurez-vous que la réception est activée, puis réessayez.';
+  @override
+  String get share => 'Partage impossible. Sélectionnez à nouveau les fichiers ou l’appareil.';
+  @override
+  String get favorite => 'Impossible de mettre à jour les favoris. Réessayez.';
+  @override
+  String get nickname => 'Impossible d’enregistrer le surnom. Réessayez.';
+  @override
+  String get summary => 'Transfert incomplet';
 }
 
 // Path: general
@@ -151,15 +296,15 @@ class _Translations$general$fr extends Translations$general$en {
   @override
   String get open => 'Ouvrir';
   @override
-  String get queue => 'File d\'attente';
+  String get queue => 'File d’attente';
   @override
-  String get quickSave => 'Sauvegarde rapide';
+  String get quickSave => 'Réception automatique';
   @override
-  String get quickSaveFromFavorites => 'Sauvegarde rapide des favoris';
+  String get quickSaveFromFavorites => 'Réception automatique des favoris';
   @override
   String get renamed => 'Renommé';
   @override
-  String get reset => 'Annuler les changements';
+  String get reset => 'Annuler les modifications';
   @override
   String get restart => 'Redémarrer';
   @override
@@ -171,13 +316,13 @@ class _Translations$general$fr extends Translations$general$en {
   @override
   String get stop => 'Arrêter';
   @override
-  String get save => 'Sauvegarder';
+  String get save => 'Enregistrer';
   @override
   String get unchanged => 'Inchangé';
   @override
   String get unknown => 'Inconnu';
   @override
-  String get noItemInClipboard => 'Aucun élément dans le presse-papiers.';
+  String get noItemInClipboard => 'Le presse-papiers est vide.';
 }
 
 // Path: receiveTab
@@ -205,32 +350,95 @@ class _Translations$sendTab$fr extends Translations$sendTab$en {
 
   // Translations
   @override
+  String get storageFull => 'Espace insuffisant pour ajouter ces éléments. Libérez de l’espace sur cet appareil et réessayez.';
+  @override
+  String get readFailed => 'Impossible de lire les éléments choisis. Vérifiez leur disponibilité, puis sélectionnez-les à nouveau.';
+  @override
+  String get mediaFailed => 'Impossible d’ouvrir la photothèque. Réessayez ou choisissez un fichier.';
+  @override
+  late final _Translations$sendTab$mobile$fr mobile = _Translations$sendTab$mobile$fr._(_root);
+  @override
+  String get ready => 'Prêt à recevoir';
+  @override
+  String get startingReceiver => 'Démarrage de la réception…';
+  @override
+  String get replaceContent => 'Remplacer la sélection';
+  @override
+  String get dropToReplace => 'Déposez ici pour remplacer la sélection';
+  @override
+  String get noDevices => 'Aucun appareil à proximité';
+  @override
+  String get chooseDevice => 'Choisir un appareil';
+  @override
+  String get connectByIp => 'Connexion par IP';
+  @override
+  String get preparingShare => 'Préparation du partage…';
+  @override
+  String get connecting => 'Connexion à l’appareil…';
+  @override
+  String get scanning => 'Recherche d’appareils à proximité…';
+  @override
+  String get discoveryHint => 'Ouvrez Kaze sur l’autre appareil et connectez les deux au même réseau.';
+  @override
+  String sendTo({required Object device}) => 'Envoyer à ${device}';
+  @override
+  String get ipSuffix => 'Dernier octet';
+  @override
+  String get dropHere => 'Déposez ici des fichiers ou dossiers';
+  @override
+  String get selectFiles => 'Choisir des fichiers';
+  @override
+  String get receiveHere => 'Recevoir le prochain lot ici';
+  @override
+  String get currentBatch => 'Dernière réception';
+  @override
+  String get nextBatch => 'Destination du prochain lot';
+  @override
+  String get restoreFolder => 'Utiliser le dossier par défaut';
+  @override
+  String get invalidFolder => 'Choisissez un seul dossier existant pour le prochain transfert.';
+  @override
+  String get shareFailed => 'Certains fichiers partagés n’ont pas pu être ouverts. Sélectionnez-les à nouveau dans Kaze.';
+  @override
+  String get pickerFailed => 'Impossible d’ouvrir le sélecteur du système. Partagez les fichiers avec Kaze depuis le gestionnaire de fichiers.';
+  @override
+  String get unreadableSelection => 'Impossible de lire certains fichiers. Sélectionnez-les à nouveau.';
+  @override
+  String get cameraFailed => 'Impossible de prendre une photo. Réessayez ou choisissez-en une dans Albums.';
+  @override
+  String get transfers => 'Transferts';
+  @override
+  String get chooseContent => 'Choisir le contenu à envoyer';
+  @override
+  String get transfer => 'Transfert';
+  @override
+  String get attribution => 'Kaze est basé sur LocalSend et maintenu de façon indépendante par Cedarflake.';
+  @override
   String get title => 'Envoyer';
   @override
   late final _Translations$sendTab$selection$fr selection = _Translations$sendTab$selection$fr._(_root);
   @override
   late final _Translations$sendTab$picker$fr picker = _Translations$sendTab$picker$fr._(_root);
   @override
-  String get shareIntentInfo =>
-      'Vous pouvez également utiliser la fonction "Partager" de votre appareil pour sélectionner des fichiers plus facilement.';
+  String get shareIntentInfo => 'Vous pouvez aussi choisir des fichiers avec la fonction « Partager » de votre téléphone.';
   @override
   String get nearbyDevices => 'Appareils à proximité';
   @override
-  String get thisDevice => 'Cet Appareil';
+  String get thisDevice => 'Cet appareil';
   @override
-  String get scan => 'Recherche automatique';
+  String get scan => 'Rechercher des appareils';
   @override
-  String get manualSending => 'Recherche manuelle';
+  String get manualSending => 'Envoi manuel';
   @override
-  String get sendMode => 'Mode d\'envoi';
+  String get sendMode => 'Mode d’envoi';
   @override
   late final _Translations$sendTab$sendModes$fr sendModes = _Translations$sendTab$sendModes$fr._(_root);
   @override
-  String get sendModeHelp => 'Explication';
+  String get sendModeHelp => 'Aide';
   @override
-  String get help => 'Veuillez vous assurer que l\'appareil cible se trouve sur le même réseau Wi-Fi.';
+  String get help => 'Vérifiez que les deux appareils sont sur le même réseau.';
   @override
-  String get placeItems => 'Placez des éléments à partager.';
+  String get placeItems => 'Déposez les éléments à partager.';
 }
 
 // Path: settingsTab
@@ -266,11 +474,11 @@ class _Translations$troubleshootPage$fr extends Translations$troubleshootPage$en
   @override
   String get title => 'Dépannage';
   @override
-  String get subTitle => 'Cette application ne fonctionne pas comme vous l\'espérez ? Vous trouverez ici des solutions aux problèmes communs.';
+  String get subTitle => 'Comparez ces réglages sur les deux appareils.';
   @override
-  String get solution => 'Solution :';
+  String get solution => 'Solution';
   @override
-  String get fixButton => 'Corriger automatiquement';
+  String get fixButton => 'Autoriser les connexions entrantes';
   @override
   late final _Translations$troubleshootPage$firewall$fr firewall = _Translations$troubleshootPage$firewall$fr._(_root);
   @override
@@ -290,13 +498,13 @@ class _Translations$networkInterfacesPage$fr extends Translations$networkInterfa
   String get title => 'Interfaces réseau';
   @override
   String get info =>
-      'Par défaut, LocalSend utilise toutes les interfaces réseau disponibles. Vous pouvez exclure les réseaux indésirables ici. Vous aurez besoin de redémarrer le serveur pour appliquer les changements.';
+      'Par défaut, Kaze utilise tous les réseaux disponibles. Choisissez les réseaux à exclure, puis redémarrez la réception pour appliquer les modifications.';
   @override
   String get preview => 'Aperçu';
   @override
-  String get whitelist => 'Liste blanche';
+  String get whitelist => 'Liste des réseaux autorisés';
   @override
-  String get blacklist => 'Liste noire';
+  String get blacklist => 'Liste des réseaux bloqués';
 }
 
 // Path: receiveHistoryPage
@@ -307,13 +515,47 @@ class _Translations$receiveHistoryPage$fr extends Translations$receiveHistoryPag
 
   // Translations
   @override
+  String get partial => 'Partiellement terminé';
+  @override
+  String get timedOut => 'Délai dépassé';
+  @override
+  String get declined => 'Refusé';
+  @override
+  String get withdrawn => 'Retiré';
+  @override
+  String get canceled => 'Annulé';
+  @override
+  String get failed => 'Échec';
+  @override
+  String get clipboardFile => 'Fichier du presse-papiers';
+  @override
+  String get clipboardExpired => 'Fichier du presse-papiers expiré';
+  @override
+  String get earlier => 'Transferts antérieurs';
+  @override
+  String itemCount({required num n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('fr'))(
+    n,
+    one: '${n} élément',
+    other: '${n} éléments',
+  );
+  @override
+  String batchCount({required num n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('fr'))(
+    n,
+    one: '${n} transfert',
+    other: '${n} transferts',
+  );
+  @override
   String get title => 'Historique';
   @override
   String get openFolder => 'Ouvrir le dossier';
   @override
-  String get deleteHistory => 'Supprimer l\'historique';
+  String get deleteHistory => 'Effacer l’historique';
   @override
-  String get empty => 'L\'historique est vide.';
+  String get empty => 'Aucun transfert pour le moment';
+  @override
+  String get hint => 'Les fichiers et messages envoyés ou reçus s’afficheront ici.';
+  @override
+  String get disabledHint => 'Dans les paramètres, activez « Enregistrer dans l’historique » pour conserver la trace des nouveaux transferts.';
   @override
   late final _Translations$receiveHistoryPage$entryActions$fr entryActions = _Translations$receiveHistoryPage$entryActions$fr._(_root);
 }
@@ -326,24 +568,19 @@ class _Translations$apkPickerPage$fr extends Translations$apkPickerPage$en {
 
   // Translations
   @override
-  String get title => 'Application (APK)';
+  String get title => 'Applications (APK)';
   @override
   String get excludeSystemApps => 'Exclure les applications système';
   @override
-  String get excludeAppsWithoutLaunchIntent => 'Exclure les applications non-lançables';
+  String get excludeAppsWithoutLaunchIntent => 'Exclure les applications qui ne peuvent pas être lancées';
   @override
-  String apps({required Object n}) => '${n} Applications';
-}
-
-// Path: selectedFilesPage
-class _Translations$selectedFilesPage$fr extends Translations$selectedFilesPage$en {
-  _Translations$selectedFilesPage$fr._(TranslationsFr root) : this._root = root, super.internal(root);
-
-  final TranslationsFr _root; // ignore: unused_field
-
-  // Translations
+  String get filters => 'Filtrer les applications';
   @override
-  String get deleteAll => 'Tout supprimer';
+  String get noResults => 'Aucune application trouvée';
+  @override
+  String get loadFailed => 'Impossible de charger les applications';
+  @override
+  String apps({required Object n}) => 'Applications : ${n}';
 }
 
 // Path: deviceDetailsPage
@@ -354,11 +591,30 @@ class _Translations$deviceDetailsPage$fr extends Translations$deviceDetailsPage$
 
   // Translations
   @override
-  String get title => 'Détails de l\'appareil';
+  String get clipboardSync => 'Synchroniser le presse-papiers';
+  @override
+  String get clipboardSyncHint =>
+      'Si la synchronisation est activée sur les deux appareils, un envoi via « Presse-papiers » remplace le contenu du presse-papiers de l’autre appareil. Kaze conserve les fichiers pendant 24 h.';
+  @override
+  String get clipboardNotSaved => 'Réglage non enregistré. La synchronisation reste désactivée.';
+  @override
+  String get clipboardRevokePending => 'La synchronisation est désactivée pour l’instant. Réessayez d’enregistrer avant de relancer Kaze.';
+  @override
+  String get clipboardUnavailable => 'Une connexion chiffrée avec vérification de l’identité est nécessaire.';
+  @override
+  String get title => 'Détails de l’appareil';
+  @override
+  String get nickname => 'Surnom';
+  @override
+  String nameWithNickname({required Object nickname, required Object name}) => '${nickname} (${name})';
+  @override
+  String get nicknameHint => 'Visible uniquement sur cet appareil. Laissez le champ vide pour utiliser le nom de l’appareil.';
   @override
   String get favorite => 'Favori';
   @override
-  String get verify => 'Vérifier';
+  String get verify => 'Vérifier l’identité';
+  @override
+  String get verifyHint => 'Vérifiez que les icônes ou les empreintes correspondent sur les deux appareils.';
   @override
   late final _Translations$deviceDetailsPage$info$fr info = _Translations$deviceDetailsPage$info$fr._(_root);
   @override
@@ -381,7 +637,7 @@ class _Translations$verifyPage$fr extends Translations$verifyPage$en {
   @override
   String get text => 'Texte';
   @override
-  String get question => 'Est-ce identique sur l\'autre appareil ?';
+  String get question => 'L’affichage est-il identique sur l’autre appareil ?';
 }
 
 // Path: receivePage
@@ -392,17 +648,20 @@ class _Translations$receivePage$fr extends Translations$receivePage$en {
 
   // Translations
   @override
+  String get confirmationFailed =>
+      'Impossible de confirmer la réception. Redémarrez la réception de fichiers et demandez à l’expéditeur de réessayer.';
+  @override
   String subTitle({required num n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('fr'))(
     n,
-    one: 'veut vous envoyer un fichier',
-    other: 'veut vous envoyer ${n} fichiers',
+    one: 'souhaite vous envoyer ${n} fichier',
+    other: 'souhaite vous envoyer ${n} fichiers',
   );
   @override
-  String get subTitleMessage => 'vous a envoyé un message :';
+  String get subTitleMessage => 'vous a envoyé un message :';
   @override
-  String get subTitleLink => 'vous a envoyé un lien :';
+  String get subTitleLink => 'vous a envoyé un lien :';
   @override
-  String get canceled => 'L\'expéditeur a annulé la demande.';
+  String get canceled => 'L’expéditeur a annulé la demande.';
 }
 
 // Path: receiveOptionsPage
@@ -413,15 +672,19 @@ class _Translations$receiveOptionsPage$fr extends Translations$receiveOptionsPag
 
   // Translations
   @override
-  String get title => 'Options';
+  String get skipped => 'Ignorer';
+  @override
+  String selected({required Object selected, required Object total}) => 'Sélection : ${selected} sur ${total}';
+  @override
+  String get title => 'Options de réception';
   @override
   String get destination => _root.settingsTab.receive.destination;
   @override
-  String get appDirectory => '(dossier LocalSend)';
+  String get appDirectory => 'Dossier de l’application';
   @override
   String get saveToGallery => _root.settingsTab.receive.saveToGallery;
   @override
-  String get saveToGalleryOff => 'Désactivé automatiquement car des dossiers sont présents.';
+  String get saveToGalleryOff => 'Désactivé automatiquement car le transfert contient des dossiers.';
 }
 
 // Path: sendPage
@@ -434,13 +697,13 @@ class _Translations$sendPage$fr extends Translations$sendPage$en {
   @override
   String calculatingChecksum({required Object curr, required Object n}) => 'Calcul de la somme de contrôle (${curr} / ${n})';
   @override
-  String get waiting => 'En attente d\'une réponse …';
+  String get waiting => 'En attente du destinataire';
   @override
-  String get rejected => 'Le destinataire a rejeté la demande.';
+  String get rejected => 'Le destinataire a refusé la demande.';
   @override
-  String get tooManyAttempts => _root.web.tooManyAttempts;
+  String get tooManyAttempts => 'Trop de tentatives de saisie du code PIN';
   @override
-  String get busy => 'Le destinataire ne peut pas traiter la requête actuelle. Veuillez réessayer ultérieument.';
+  String get busy => 'Le destinataire traite déjà une autre demande.';
 }
 
 // Path: progressPage
@@ -451,11 +714,23 @@ class _Translations$progressPage$fr extends Translations$progressPage$en {
 
   // Translations
   @override
-  String get titleSending => 'Envoi de fichiers';
+  String get received => 'Fichiers reçus';
+  @override
+  String get sent => 'Fichiers envoyés';
+  @override
+  String fileCount({required num n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('fr'))(
+    n,
+    one: '${n} fichier',
+    other: '${n} fichiers',
+  );
+  @override
+  String get retry => 'Réessayer';
+  @override
+  String get titleSending => 'Envoi des fichiers';
   @override
   String get titleReceiving => 'Réception des fichiers';
   @override
-  String get savedToGallery => 'Sauvegardé dans la Galerie';
+  String get savedToGallery => 'Enregistré dans Photos';
   @override
   late final _Translations$progressPage$total$fr total = _Translations$progressPage$total$fr._(_root);
   @override
@@ -472,33 +747,33 @@ class _Translations$webSharePage$fr extends Translations$webSharePage$en {
   @override
   String get title => 'Partager via un lien';
   @override
-  String get loading => 'Démarrage du serveur …';
+  String get loading => 'Préparation du lien de téléchargement…';
   @override
-  String get stopping => 'Arrêt du serveur …';
+  String get stopping => 'Arrêt du partage par lien…';
   @override
-  String get error => 'Une erreur est survenue lors du démarrage du serveur.';
+  String get error => 'Impossible de préparer le lien de téléchargement';
   @override
   String openLink({required num n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('fr'))(
     n,
-    one: 'Ouvrir ce lien dans le navigateur :',
-    other: 'Ouvrir un des liens suivants dans le navigateur :',
+    one: 'Ouvrez ce lien dans votre navigateur',
+    other: 'Ouvrez l’un de ces liens dans votre navigateur',
   );
   @override
-  String get requests => 'Requêtes';
+  String get requests => 'Demandes';
   @override
-  String get noRequests => 'Aucune requête en attente.';
+  String get noRequests => 'Aucune demande pour le moment.';
   @override
   String get encryption => _root.settingsTab.network.encryption;
   @override
-  String get autoAccept => 'Accepter automatiquement les requêtes';
+  String get autoAccept => 'Accepter automatiquement les demandes';
   @override
-  String get requirePin => 'Code PIN requis';
+  String get requirePin => 'Exiger un code PIN';
   @override
-  String pinHint({required Object pin}) => 'Le code PIN est "${pin}"';
+  String pinHint({required Object pin}) => 'Le code PIN est « ${pin} »';
   @override
-  String get encryptionHint => 'LocalSend utilise un certificat auto-signé. Vous devez l\'accepter dans le navigateur.';
+  String get encryptionHint => 'Kaze utilise un certificat autosigné. Votre navigateur peut vous demander de le confirmer.';
   @override
-  String pendingRequests({required Object n}) => 'Requêtes en attente : ${n}';
+  String pendingRequests({required Object n}) => 'Demandes en attente : ${n}';
 }
 
 // Path: webReceivePage
@@ -520,20 +795,27 @@ class _Translations$aboutPage$fr extends Translations$aboutPage$en {
 
   // Translations
   @override
-  String get title => 'À propos de LocalSend';
+  String get title => 'À propos de Kaze';
   @override
   List<String> get description => [
-    'Localsend est un logiciel gratuit et open-source qui vous permet de partager de manière sécurisée des fichiers et des messages avec d\'autres appareils connectés à votre réseau local. Une connexion à internet n\'est pas requise.',
-    'Localsend est disponible sur Android, iOS, macOS, Windows et Linux. Vous pouvez accéder à ces téléchargements depuis la page officielle.',
+    'Kaze permet d’envoyer des fichiers, des dossiers et du texte entre appareils sur un même réseau local, sans compte ni connexion Internet.',
   ];
   @override
   String get author => 'Auteur';
   @override
   String get contributors => 'Contributeurs';
   @override
-  String get packagers => 'Distributeurs';
+  String get packagers => 'Responsables des paquets';
   @override
   String get translators => 'Traducteurs';
+  @override
+  String get licenses => 'Licences open source';
+  @override
+  String get diagnostics => 'Diagnostic';
+  @override
+  String get project => 'Kaze sur GitHub';
+  @override
+  String get credits => 'Crédits de LocalSend';
 }
 
 // Path: donationPage
@@ -556,6 +838,49 @@ class _Translations$donationPage$fr extends Translations$donationPage$en {
   String get restore => 'Restaurer les achats';
 }
 
+// Path: diagnostics
+class _Translations$diagnostics$fr extends Translations$diagnostics$en {
+  _Translations$diagnostics$fr._(TranslationsFr root) : this._root = root, super.internal(root);
+
+  final TranslationsFr _root; // ignore: unused_field
+
+  // Translations
+  @override
+  String get debugMode => 'Mode débogage';
+  @override
+  String get portableMode => 'Mode portable';
+  @override
+  String get executable => 'Chemin du fichier exécutable';
+  @override
+  String get workingDirectory => 'Dossier de travail';
+  @override
+  String get settingsPath => 'Fichier de configuration';
+  @override
+  String get arguments => 'Arguments de démarrage';
+  @override
+  String get discovery => 'Détection des appareils';
+  @override
+  String get httpLogs => 'Journaux HTTP';
+  @override
+  String get copyLogs => 'Copier tous les journaux';
+  @override
+  String get clearLogs => 'Effacer les journaux';
+  @override
+  String get clearSettings => 'Effacer les paramètres';
+  @override
+  String get clearWarning => 'Vos préférences, vos favoris, votre historique et l’identité de l’appareil seront supprimés. Redémarrez ensuite Kaze.';
+  @override
+  String get resetIdentity => 'Réinitialiser l’identité de l’appareil';
+  @override
+  String get resetWarning => 'Kaze créera une nouvelle identité pour cet appareil. Les autres appareils devront la vérifier à nouveau.';
+  @override
+  String get fingerprint => 'Empreinte du certificat (SHA-256)';
+  @override
+  String get certificate => 'Certificat';
+  @override
+  String get publicKey => 'Clé publique';
+}
+
 // Path: changelogPage
 class _Translations$changelogPage$fr extends Translations$changelogPage$en {
   _Translations$changelogPage$fr._(TranslationsFr root) : this._root = root, super.internal(root);
@@ -564,7 +889,89 @@ class _Translations$changelogPage$fr extends Translations$changelogPage$en {
 
   // Translations
   @override
-  String get title => 'Historique des mises à jour';
+  String get loadFailed => 'Impossible de charger le journal des modifications.';
+  @override
+  String get translation => 'Traduction';
+  @override
+  String get mobile => 'Mobile';
+  @override
+  String get desktop => 'Ordinateur';
+  @override
+  String get breaking => 'Rupture de compatibilité';
+  @override
+  String get other => 'Autres changements';
+  @override
+  String get fixes => 'Corrections';
+  @override
+  String get performance => 'Performances';
+  @override
+  String get security => 'Sécurité';
+  @override
+  String get features => 'Nouveautés';
+  @override
+  String get title => 'Journal des modifications';
+  @override
+  String get preview => 'Aperçu de Kaze';
+  @override
+  Map<String, List<String>> get notes => {
+    'preview': [
+      'Dans l’Explorateur de fichiers, choisissez le dossier où recevoir le prochain lot de fichiers.',
+      'Partagez des fichiers depuis une appli Android ou sélectionnez-les dans Kaze pour les envoyer à plusieurs appareils.',
+      'Kaze conserve la date de modification d’origine lorsque la source et la destination le permettent.',
+    ],
+    '0.1.0-alpha.8': [
+      'Sur votre téléphone, touchez l’icône de l’appareil en haut de l’écran pour consulter les détails du réseau ou activer et désactiver la réception.',
+      'Sur chaque appareil, ouvrez les détails de l’autre et activez « Synchroniser le presse-papiers ». Envoyez du texte ou des fichiers compatibles via « Presse-papiers », puis collez-les sur l’autre appareil. Une simple copie ne déclenche aucun envoi.',
+      'Sous Windows, le menu de réception permet de vérifier ou d’annuler le choix du dossier du prochain lot. Le dossier par défaut reste inchangé.',
+      'Ouvrez un transfert dans l’historique pour voir les fichiers reçus, même si le transfert a été annulé ou si le lot est incomplet.',
+      'Si un transfert échoue, Kaze explique ce qui s’est passé et indique les mesures à prendre.',
+      'Téléchargez la version autonome de Kaze CLI pour Windows, macOS ou Linux afin d’envoyer des fichiers, des dossiers et du texte depuis un terminal.',
+    ],
+    '0.1.0-alpha.7': [
+      'Sur une tablette à un seul volet, choisissez les fichiers et les médias au-dessus de la liste des appareils. Les appareils à proximité apparaissent en dessous dès leur détection.',
+      'Dans la vue à deux volets, touchez la ligne d’un appareil pour le sélectionner. L’étoile gère les favoris et le bouton d’information affiche les détails.',
+      'Sur une tablette à deux volets, touchez « Envoyer » sans avoir sélectionné d’appareil. Choisissez un ou plusieurs destinataires ou fermez le panneau pour conserver le brouillon.',
+      'La rotation de la tablette conserve les fichiers et les destinataires sélectionnés, même si les favoris sont ouverts.',
+    ],
+    '0.1.0-alpha.6': [
+      'Sur ordinateur, cliquez sur « Envoyer » pour choisir un ou plusieurs appareils. Si des appareils sont déjà sélectionnés, l’envoi démarre immédiatement. Kaze mémorise votre choix pour le prochain lot.',
+      'Sur ordinateur, cliquez sur la ligne d’un appareil pour le sélectionner. L’étoile et le bouton d’information permettent de gérer les favoris et de consulter les détails sans modifier la sélection.',
+      'Les détails des appareils, l’historique et les paramètres utilisent les mêmes transitions et respectent le réglage de réduction des animations.',
+      'Suivez la progression de chaque fichier. Lorsque vous fermez les résultats, les éléments qui n’ont pas encore été envoyés restent sélectionnés.',
+      'Ouvrez un transfert dans l’historique pour voir ses fichiers. Les anciennes réceptions sans numéro de lot apparaissent séparément.',
+      'Sur Android, enregistrez les fichiers reçus dans le dossier Téléchargements du système. Les photos partagées depuis la galerie conservent leur date de modification si elle est disponible.',
+      'Depuis un lien de partage, téléchargez les fichiers de votre choix ou le lot complet au format ZIP.',
+      'Choisissez l’APK Android adapté à votre appareil pour réduire la taille de la mise à jour.',
+    ],
+    '0.1.0-alpha.5': [
+      'Retrouvez la nouvelle icône de tamia sur votre ordinateur et votre téléphone.',
+      'Essayez la palette châtaigne en mode clair ou sombre. Sélectionnez Kaze dans Paramètres → Couleur.',
+      'Le tamia apparaît aussi dans les icônes thématiques, les réglages rapides et les notifications de transfert d’Android.',
+      'Sur macOS, l’icône du Dock efface le résultat précédent quand vous fermez le bilan d’un transfert ou en démarrez un autre.',
+    ],
+    '0.1.0-alpha.4': [
+      'En mode paysage sur téléphone, les fichiers et les appareils à proximité s’affichent côte à côte. Le bouton d’envoi reste accessible pendant le défilement.',
+      'Faites pivoter la tablette ou redimensionnez la vue partagée sans perdre votre sélection de fichiers et d’appareils. Les fenêtres larges affichent deux volets.',
+      'Faites défiler les photos partagées depuis Android pendant que les miniatures se chargent en arrière-plan.',
+      'Le panneau de partage se ferme sans afficher brièvement un autre appareil ou un écran vide de Kaze.',
+      'Lors de la vérification des fichiers entrants, les noms longs tiennent sur une seule ligne.',
+    ],
+    '0.1.0-alpha.3': [
+      'Suivez la progression sur l’écran des transferts et ouvrez le dossier de destination depuis la ligne de l’appareil.',
+      'Consultez les fichiers, messages et liens reçus depuis l’écran des transferts. Retrouvez ensuite votre sélection précédente.',
+      'Lors d’un partage depuis une autre appli Android, celle-ci reste visible derrière le panneau de Kaze.',
+      'Retrouvez Kaze dans le menu « Envoyer vers » de l’Explorateur de fichiers Windows.',
+    ],
+    '0.1.0-alpha.2': [
+      'Redimensionnez, agrandissez ou restaurez la fenêtre sur ordinateur. Les appareils à proximité et les fichiers sélectionnés restent côte à côte.',
+      'Dans les paramètres, activez « Mémoriser la taille et la position de la fenêtre » pour rouvrir Kaze à la dernière taille utilisée hors du mode agrandi.',
+    ],
+    '0.1.0-alpha.1': [
+      'Envoyez des fichiers depuis votre ordinateur ou choisissez un dossier pour la prochaine réception.',
+      'Partagez depuis une appli sur votre téléphone, vérifiez la sélection et choisissez un ou plusieurs appareils.',
+      'Les fichiers conservent leur date de modification d’origine lorsque la source et la destination le permettent.',
+    ],
+  };
 }
 
 // Path: whatsNewPage
@@ -663,9 +1070,9 @@ class _Translations$tray$fr extends Translations$tray$en {
   @override
   String get open => _root.general.open;
   @override
-  String get close => 'Quitter LocalSend';
+  String get close => 'Quitter Kaze';
   @override
-  String get closeWindows => 'Fermer';
+  String get closeWindows => 'Quitter';
 }
 
 // Path: web
@@ -678,13 +1085,13 @@ class _Translations$web$fr extends Translations$web$en {
   @override
   String get waiting => _root.sendPage.waiting;
   @override
-  String get enterPin => 'Entrez le code PIN';
+  String get enterPin => 'Saisissez le code PIN';
   @override
-  String get invalidPin => 'Code PIN invalide';
+  String get invalidPin => 'Code PIN incorrect';
   @override
-  String get tooManyAttempts => 'Trop d\'essais infructueux';
+  String get tooManyAttempts => 'Trop de tentatives';
   @override
-  String get rejected => 'Rejeté';
+  String get rejected => 'Refusé';
   @override
   String get files => 'Fichiers';
   @override
@@ -701,7 +1108,7 @@ class _Translations$assetPicker$fr extends Translations$assetPicker$en {
 
   // Translations
   @override
-  String get confirm => 'OK';
+  String get confirm => 'Confirmer';
   @override
   String get cancel => 'Annuler';
   @override
@@ -709,7 +1116,7 @@ class _Translations$assetPicker$fr extends Translations$assetPicker$en {
   @override
   String get gifIndicator => 'GIF';
   @override
-  String get loadFailed => 'Echec du chargement';
+  String get loadFailed => 'Échec du chargement';
   @override
   String get original => 'Original';
   @override
@@ -719,22 +1126,22 @@ class _Translations$assetPicker$fr extends Translations$assetPicker$en {
   @override
   String get emptyList => 'Liste vide';
   @override
-  String get unSupportedAssetType => 'Type de fichier non supporté.';
+  String get unSupportedAssetType => 'Type de fichier non pris en charge.';
   @override
-  String get unableToAccessAll => 'Impossible d\'accéder aux médias de votre appareil';
+  String get unableToAccessAll => 'Impossible d’accéder à tous les fichiers de l’appareil';
   @override
-  String get viewingLimitedAssetsTip => 'Affichage limité des médias et des albums.';
+  String get viewingLimitedAssetsTip => 'Seuls les fichiers et albums accessibles à l’application sont affichés.';
   @override
-  String get changeAccessibleLimitedAssets => 'Modifier l\'accès limité aux médias';
+  String get changeAccessibleLimitedAssets => 'Modifier les fichiers accessibles';
   @override
   String get accessAllTip =>
-      'L\'application ne peut accéder qu\'à certains medias. Allez dans les paramètres système et autorisez l\'application à accéder à tous les medias sur l\'appareil.';
+      'L’application n’a accès qu’à certains fichiers. Pour lui donner accès à tous les médias, modifiez les autorisations dans les paramètres du système.';
   @override
-  String get goToSystemSettings => 'Allez dans les paramètres système';
+  String get goToSystemSettings => 'Ouvrir les paramètres du système';
   @override
   String get accessLimitedAssets => 'Continuer avec un accès limité';
   @override
-  String get accessiblePathName => 'Medias accessible';
+  String get accessiblePathName => 'Fichiers accessibles';
   @override
   String get sTypeAudioLabel => 'Audio';
   @override
@@ -742,7 +1149,7 @@ class _Translations$assetPicker$fr extends Translations$assetPicker$en {
   @override
   String get sTypeVideoLabel => 'Vidéo';
   @override
-  String get sTypeOtherLabel => 'Autre';
+  String get sTypeOtherLabel => 'Autres médias';
   @override
   String get sActionPlayHint => 'lire';
   @override
@@ -752,7 +1159,7 @@ class _Translations$assetPicker$fr extends Translations$assetPicker$en {
   @override
   String get sActionSwitchPathLabel => 'changer le dossier';
   @override
-  String get sActionUseCameraHint => 'Utiliser la Caméra';
+  String get sActionUseCameraHint => 'utiliser l’appareil photo';
   @override
   String get sNameDurationLabel => 'durée';
   @override
@@ -771,7 +1178,7 @@ class _Translations$receiveTab$infoBox$fr extends Translations$receiveTab$infoBo
   @override
   String get port => 'Port :';
   @override
-  String get alias => 'Nom du périphérique :';
+  String get alias => 'Nom de l’appareil :';
 }
 
 // Path: receiveTab.quickSave
@@ -782,11 +1189,62 @@ class _Translations$receiveTab$quickSave$fr extends Translations$receiveTab$quic
 
   // Translations
   @override
-  String get off => _root.general.off;
+  String get off => 'Toujours demander';
   @override
-  String get favorites => 'Favoris';
+  String get favorites => 'Favoris uniquement';
   @override
-  String get on => _root.general.on;
+  String get on => 'Tous les appareils';
+}
+
+// Path: sendTab.mobile
+class _Translations$sendTab$mobile$fr extends Translations$sendTab$mobile$en {
+  _Translations$sendTab$mobile$fr._(TranslationsFr root) : this._root = root, super.internal(root);
+
+  final TranslationsFr _root; // ignore: unused_field
+
+  // Translations
+  @override
+  String get chooseContent => 'Choisir le contenu';
+  @override
+  String get contentHint => 'Fichiers, dossiers, photos ou texte';
+  @override
+  String get receiverOff => 'Réception désactivée';
+  @override
+  String get stoppingReceiver => 'Arrêt de la réception…';
+  @override
+  String get receiverInUse => 'Vous pourrez modifier ce réglage une fois les transferts et les partages terminés.';
+  @override
+  String get receiverChanged => 'L’état de la réception a changé. Vérifiez-le et réessayez.';
+  @override
+  String get receiverStopFailed => 'Impossible de confirmer l’arrêt de la réception.';
+  @override
+  String selected({required Object n}) => 'Sélection : ${n}';
+  @override
+  String get clear => 'Effacer';
+  @override
+  String get cleared => 'Sélection effacée';
+  @override
+  String get undo => 'Annuler';
+  @override
+  String get newDevice => 'Ajouter un appareil';
+  @override
+  String get to => 'Envoyer à';
+  @override
+  String several({required Object n}) => 'Envoyer à ${n} appareils';
+  @override
+  String get link => 'Lien';
+  @override
+  String get browse => 'Parcourir les fichiers';
+  @override
+  String get browseHint => 'Sélectionnez plusieurs fichiers dans le sélecteur du système';
+  @override
+  String get folder => 'Choisir un dossier';
+  @override
+  String get folderHint => 'Inclut les fichiers des sous-dossiers';
+  @override
+  String get emptyFolder => 'Ce dossier ne contient aucun fichier à envoyer.';
+  @override
+  String get receive => 'Recevoir les fichiers ?';
 }
 
 // Path: sendTab.selection
@@ -797,9 +1255,19 @@ class _Translations$sendTab$selection$fr extends Translations$sendTab$selection$
 
   // Translations
   @override
+  String get pending => 'Prêt à envoyer';
+  @override
+  String get empty => 'Aucune sélection';
+  @override
+  String pasteHint({required Object shortcut}) => 'Appuyez sur ${shortcut} pour coller des fichiers, des images ou du texte';
+  @override
+  String get remove => 'Retirer de la sélection';
+  @override
+  String get clear => 'Effacer la sélection';
+  @override
   String get title => 'Sélection';
   @override
-  String files({required Object files}) => 'Fichiers : ${files}';
+  String files({required Object files}) => 'Sélection : ${files}';
   @override
   String size({required Object size}) => 'Taille : ${size}';
 }
@@ -812,15 +1280,27 @@ class _Translations$sendTab$picker$fr extends Translations$sendTab$picker$en {
 
   // Translations
   @override
+  String get camera => 'Appareil photo';
+  @override
+  String get albums => 'Albums';
+  @override
+  String get images => 'Images';
+  @override
+  String get audio => 'Audio';
+  @override
+  String get videos => 'Vidéos';
+  @override
+  String get otherFiles => 'Autres fichiers';
+  @override
   String get file => 'Fichier';
   @override
   String get folder => 'Dossier';
   @override
-  String get media => 'Média';
+  String get media => 'Médias';
   @override
   String get text => 'Texte';
   @override
-  String get app => 'Application';
+  String get app => 'Appli';
   @override
   String get clipboard => 'Presse-papiers';
 }
@@ -864,21 +1344,24 @@ class _Translations$settingsTab$general$fr extends Translations$settingsTab$gene
   @override
   late final _Translations$settingsTab$general$languageOptions$fr languageOptions = _Translations$settingsTab$general$languageOptions$fr._(_root);
   @override
-  String get saveWindowPlacement => 'Sauvegarder l\'emplacement de la fenêtre à la fermeture';
+  String get saveWindowPlacement => 'Mémoriser la position de la fenêtre à la fermeture';
   @override
-  String get saveWindowPlacementWindows => 'Sauvegarder la position de la fenêtre en quittant';
+  String get saveWindowPlacementWindows => 'Mémoriser la taille et la position de la fenêtre';
   @override
   String get alwaysOnTop => 'Toujours au premier plan';
   @override
   String get alwaysOnTopUnavailable => 'Non pris en charge sous Wayland';
   @override
-  String get minimizeToTray => 'Réduire dans la barre des tâches à la fermeture';
+  String get minimizeToTray => 'Réduire dans la zone de notification ou la barre des menus à la fermeture';
   @override
-  String get launchAtStartup => 'Lancer LocalSend à la connexion de l\'utilisateur';
+  String get launchAtStartup => 'Lancer à l’ouverture de session';
   @override
-  String get launchMinimized => 'Minimiser LocalSend lors du lancement';
+  String get launchMinimized => 'Démarrer en arrière-plan';
   @override
-  String get showInContextMenu => 'Afficher LocalSend dans le menu contextuel';
+  String get showInContextMenu => 'Afficher Kaze dans les menus de l’Explorateur de fichiers';
+  @override
+  String get contextMenuHint =>
+      'Faites un clic droit sur les fichiers et choisissez « Envoyer vers » → Kaze. Pour recevoir dans un dossier, faites un clic droit dans un espace vide de ce dossier.';
   @override
   String get softwareRendering => 'Rendu logiciel';
   @override
@@ -904,17 +1387,17 @@ class _Translations$settingsTab$receive$fr extends Translations$settingsTab$rece
   @override
   String get requirePin => _root.webSharePage.requirePin;
   @override
-  String get autoFinish => 'Fermer la page du transfert lorqu\'il est terminé';
+  String get autoFinish => 'Fermer à la fin du transfert';
   @override
-  String get destination => 'Destination';
+  String get destination => 'Dossier de destination';
   @override
-  String get downloads => '(Téléchargements)';
+  String get downloads => 'Téléchargements';
   @override
-  String get saveToGallery => 'Sauvegarder les médias dans la galerie';
+  String get saveToGallery => 'Enregistrer les médias dans la galerie';
   @override
-  String get saveToHistory => 'Activer l\'historique';
+  String get saveToHistory => 'Enregistrer dans l’historique';
   @override
-  String get verifyChecksums => 'Vérifier les sommes de contrôle lors de la réception de fichiers';
+  String get verifyChecksums => 'Vérifier les sommes de contrôle à la réception';
 }
 
 // Path: settingsTab.send
@@ -925,11 +1408,11 @@ class _Translations$settingsTab$send$fr extends Translations$settingsTab$send$en
 
   // Translations
   @override
-  String get title => 'Envoyer';
+  String get title => 'Envoi';
   @override
-  String get shareViaLinkAutoAccept => 'Accepter automatiquement les demandes de téléchargement d\'un partage par lien';
+  String get shareViaLinkAutoAccept => 'Accepter automatiquement les demandes de partage par lien';
   @override
-  String get createChecksums => 'Créer des sommes de contrôle lors de l\'envoi de fichiers';
+  String get createChecksums => 'Calculer les sommes de contrôle à l’envoi';
 }
 
 // Path: settingsTab.network
@@ -942,15 +1425,17 @@ class _Translations$settingsTab$network$fr extends Translations$settingsTab$netw
   @override
   String get title => 'Réseau';
   @override
-  String get needRestart => 'Redémarrez le serveur pour appliquer les paramètres !';
+  String get needRestart => 'Redémarrez la réception pour appliquer les modifications';
   @override
-  String get server => 'Serveur';
+  String get server => 'Réception de fichiers';
   @override
-  String get alias => 'Alias';
+  String get alias => 'Nom de l’appareil';
   @override
-  String get deviceType => 'Type d\'appareil';
+  String get deviceType => 'Type d’appareil';
   @override
-  String get deviceModel => 'Modèle d\'appareil';
+  late final _Translations$settingsTab$network$deviceTypes$fr deviceTypes = _Translations$settingsTab$network$deviceTypes$fr._(_root);
+  @override
+  String get deviceModel => 'Modèle de l’appareil';
   @override
   String get port => 'Port';
   @override
@@ -958,21 +1443,23 @@ class _Translations$settingsTab$network$fr extends Translations$settingsTab$netw
   @override
   late final _Translations$settingsTab$network$networkOptions$fr networkOptions = _Translations$settingsTab$network$networkOptions$fr._(_root);
   @override
-  String get discoveryTimeout => 'Délai d\'expiration de la recherche';
+  String get discoveryTimeout => 'Délai de recherche (ms)';
+  @override
+  String get invalidTimeout => 'Saisissez un nombre entier de millisecondes supérieur à zéro.';
   @override
   String get useSystemName => 'Utiliser le nom du système';
   @override
-  String get generateRandomAlias => 'Générer un alias aléatoire';
+  String get generateRandomAlias => 'Générer un nom d’appareil';
   @override
   String portWarning({required Object defaultPort}) =>
-      'Il se peut que vous ne soyez pas détecté par d\'autres appareils car vous utilisez un port personnalisé. (par défaut : ${defaultPort})';
+      'Avec un port personnalisé, les autres appareils risquent de ne pas vous détecter. Port par défaut : ${defaultPort}.';
   @override
   String get encryption => 'Chiffrement';
   @override
-  String get multicastGroup => 'Multicast';
+  String get multicastGroup => 'Adresse de multidiffusion';
   @override
   String multicastGroupWarning({required Object defaultMulticast}) =>
-      'Il est possible que vous ne soyez pas détecté par d\'autres appareils car vous utilisez une adresse multicast différente de celle par défaut. (par défaut : ${defaultMulticast})';
+      'Une adresse de multidiffusion personnalisée peut empêcher la détection de votre appareil. Adresse par défaut : ${defaultMulticast}.';
 }
 
 // Path: settingsTab.other
@@ -1002,12 +1489,18 @@ class _Translations$troubleshootPage$firewall$fr extends Translations$troublesho
 
   // Translations
   @override
-  String get symptom => 'Cet appareil peut envoyer des fichiers mais pas en recevoir.';
+  String get failed => 'Opération impossible. Vérifiez vos autorisations ou contrôlez les paramètres du pare-feu manuellement.';
   @override
-  String solution({required Object port}) =>
-      'Il se peut que votre pare-feu bloque la réception de fichiers. Pour corriger ce problème, il est nécessaire d\'autoriser les connections entrantes (UDP et TCP) sur le port ${port}.';
+  String confirm({required Object port}) =>
+      'Ces règles autorisent les connexions entrantes TCP et UDP sur le port ${port} pour tous les profils réseau. Windows demandera les droits d’administrateur.';
   @override
-  String get openFirewall => 'Ouvrir le pare-feu';
+  String get preview => 'Examiner les commandes du pare-feu';
+  @override
+  String get symptom => 'L’envoi fonctionne, mais pas la réception';
+  @override
+  String solution({required Object port}) => 'Vérifiez que le pare-feu autorise Kaze à recevoir les connexions TCP et UDP sur le port ${port}.';
+  @override
+  String get openFirewall => 'Ouvrir les paramètres du pare-feu';
 }
 
 // Path: troubleshootPage.noDiscovery
@@ -1018,10 +1511,10 @@ class _Translations$troubleshootPage$noDiscovery$fr extends Translations$trouble
 
   // Translations
   @override
-  String get symptom => 'Cet appareil ne peut pas trouver d\'autres appareils.';
+  String get symptom => 'Appareil introuvable';
   @override
   String get solution =>
-      'Assurez-vous que tous les appareils soient sur le même réseau Wi-Fi et qu\'ils partagent la même configuration (port, adresse multicast, chiffrement). Vous pouvez également rechercher manuellement d\'autres appareils en utilisant leur addresse IP. Pensez à ajouter l\'appareil à vos favoris pour faciliter les prochains transferts de fichiers.';
+      'Connectez les deux appareils au même réseau local. Comparez le port, l’adresse de multidiffusion et les paramètres de chiffrement. Vous pouvez aussi vous connecter par adresse IP depuis la liste des appareils.';
 }
 
 // Path: troubleshootPage.noConnection
@@ -1032,10 +1525,10 @@ class _Translations$troubleshootPage$noConnection$fr extends Translations$troubl
 
   // Translations
   @override
-  String get symptom => 'Les deux appareils ne peuvent ni se trouver, ni partager des fichiers.';
+  String get symptom => 'Aucun des deux appareils ne peut se connecter';
   @override
   String get solution =>
-      'Le problème existe-il des deux côtés ? Si oui, vérifiez que les deux appareils soient connectés au même réseau Wi-Fi et qu\'ils partagent la même configuration (port, adresse multicast, chiffrement). Il se peut que les appareils soient isolés les uns des autres, empêchant toutes communications entre eux. Cet isolement peut être désactivé dans votre routeur/box internet via l\'option "Isolement du point d\'accès" ou "AP Isolation".';
+      'Vérifiez que la réception est activée sur les deux appareils. Certains réseaux invités isolent les appareils. Essayez un réseau qui leur permet de communiquer.';
 }
 
 // Path: receiveHistoryPage.entryActions
@@ -1048,11 +1541,11 @@ class _Translations$receiveHistoryPage$entryActions$fr extends Translations$rece
   @override
   String get open => 'Ouvrir le fichier';
   @override
-  String get showInFolder => 'Ouvrir le dossier';
+  String get showInFolder => 'Afficher dans le dossier';
   @override
-  String get info => 'Information';
+  String get info => 'Informations';
   @override
-  String get deleteFromHistory => 'Supprimer de l\'historique';
+  String get deleteFromHistory => 'Supprimer de l’historique';
 }
 
 // Path: deviceDetailsPage.info
@@ -1078,13 +1571,25 @@ class _Translations$deviceDetailsPage$channels$fr extends Translations$deviceDet
 
   // Translations
   @override
-  String get title => 'Canaux';
+  String get title => 'Détails de la connexion';
+  @override
+  String get copy => 'Copier l’adresse et le port';
+  @override
+  String get encrypted => 'Connexion chiffrée';
+  @override
+  String get unencrypted => 'Connexion non chiffrée';
+  @override
+  String get mixed => 'Certaines adresses utilisent une connexion non chiffrée';
+  @override
+  String get unavailable => 'Aucune adresse locale disponible';
   @override
   String get you => 'Vous';
   @override
-  String get outgoing => 'Sortant';
+  String get outgoing => 'Depuis cet appareil';
   @override
-  String get incoming => 'Entrant';
+  String get incoming => 'Depuis l’autre appareil';
+  @override
+  String get unreachable => 'Impossible de joindre une adresse';
   @override
   String get works => 'Fonctionne';
   @override
@@ -1092,7 +1597,7 @@ class _Translations$deviceDetailsPage$channels$fr extends Translations$deviceDet
   @override
   String get failed => 'Échec';
   @override
-  String get notSeen => 'Jamais vu';
+  String get notSeen => 'Non détecté';
 }
 
 // Path: deviceDetailsPage.logs
@@ -1103,18 +1608,22 @@ class _Translations$deviceDetailsPage$logs$fr extends Translations$deviceDetails
 
   // Translations
   @override
-  String get title => 'Journaux';
+  String get title => 'Historique des connexions';
   @override
-  String get empty => 'Aucun journal disponible.';
+  String get empty => 'Aucune connexion enregistrée.';
   @override
-  String outbound({required Object protocol, required Object host}) => 'Contacté via ${protocol} (${host})';
+  String get refresh => 'Actualiser l’historique';
+  @override
+  String get copy => 'Copier l’historique des connexions';
+  @override
+  String outbound({required Object protocol, required Object host}) => 'Connexion établie via ${protocol} (${host})';
   @override
   String outboundFailed({required Object protocol, required Object host, required Object error}) =>
-      'Impossible de contacter via ${protocol} (${host}) : ${error}';
+      'Échec de la connexion via ${protocol} (${host}) : ${error}';
   @override
-  String inbound({required Object protocol, required Object host}) => 'Nous a contactés via ${protocol} (${host})';
+  String inbound({required Object protocol, required Object host}) => 'Connexion reçue via ${protocol} (${host})';
   @override
-  String multicastInbound({required Object host}) => 'Annonce reçue (${host})';
+  String multicastInbound({required Object host}) => 'Annonce de multidiffusion reçue (${host})';
 }
 
 // Path: progressPage.total
@@ -1144,12 +1653,12 @@ class _Translations$progressPage$remainingTime$fr extends Translations$progressP
   @override
   String minutesUnit({required num m}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('fr'))(
     m,
-    other: '${m}min',
+    other: '${m} min',
   );
   @override
   String hoursUnit({required num h}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('fr'))(
     h,
-    other: '${h}h',
+    other: '${h} h',
   );
   @override
   String minutes({required Object m, required Object ss}) => '${m}:${ss}';
@@ -1179,7 +1688,7 @@ class _Translations$dialogs$addFile$fr extends Translations$dialogs$addFile$en {
   @override
   String get title => 'Ajouter à la sélection';
   @override
-  String get content => 'Que voulez-vous ajouter ?';
+  String get content => 'Que voulez-vous ajouter ?';
 }
 
 // Path: dialogs.openFile
@@ -1192,7 +1701,7 @@ class _Translations$dialogs$openFile$fr extends Translations$dialogs$openFile$en
   @override
   String get title => 'Ouvrir le fichier';
   @override
-  String get content => 'Voulez-vous ouvrir le fichier reçu ?';
+  String get content => 'Ouvrir le fichier reçu ?';
 }
 
 // Path: dialogs.addressInput
@@ -1203,7 +1712,7 @@ class _Translations$dialogs$addressInput$fr extends Translations$dialogs$address
 
   // Translations
   @override
-  String get title => 'Entrez l\'adresse IP';
+  String get title => 'Saisir une adresse';
   @override
   String get hashtag => 'Hashtag';
   @override
@@ -1220,9 +1729,9 @@ class _Translations$dialogs$cancelSession$fr extends Translations$dialogs$cancel
 
   // Translations
   @override
-  String get title => 'Annuler le transfert de fichiers';
+  String get title => 'Arrêter ce transfert ?';
   @override
-  String get content => 'Voulez-vous vraiment annuler le transfert de fichiers ?';
+  String get content => 'Il faudra renvoyer les fichiers dont le transfert n’est pas terminé.';
 }
 
 // Path: dialogs.cannotOpenFile
@@ -1233,9 +1742,9 @@ class _Translations$dialogs$cannotOpenFile$fr extends Translations$dialogs$canno
 
   // Translations
   @override
-  String get title => 'Ne peut pas ouvrir le fichier';
+  String get title => 'Impossible d’ouvrir le fichier';
   @override
-  String content({required Object file}) => 'Ne peut pas ouvrir "${file}". Ce fichier a-t-il été déplacé, renommé ou supprimé ?';
+  String content({required Object file}) => 'Vérifiez si « ${file} » a été déplacé, renommé ou supprimé.';
 }
 
 // Path: dialogs.encryptionDisabledNotice
@@ -1248,7 +1757,7 @@ class _Translations$dialogs$encryptionDisabledNotice$fr extends Translations$dia
   @override
   String get title => 'Chiffrement désactivé';
   @override
-  String get content => 'La communication s\'effectue désormais via le protocole non chiffré HTTP. Pour utiliser HTTPS, réactivez le chiffrement.';
+  String get content => 'Si vous désactivez le chiffrement, les transferts passent par HTTP en clair.';
 }
 
 // Path: dialogs.errorDialog
@@ -1285,9 +1794,9 @@ class _Translations$dialogs$favoriteDeleteDialog$fr extends Translations$dialogs
 
   // Translations
   @override
-  String get title => 'Supprimer des favoris';
+  String get title => 'Retirer des favoris';
   @override
-  String content({required Object name}) => 'Voulez-vous vraiment supprimer "${name}" des favoris ?';
+  String content({required Object name}) => 'Retirer « ${name} » des favoris ?';
 }
 
 // Path: dialogs.favoriteEditDialog
@@ -1298,11 +1807,13 @@ class _Translations$dialogs$favoriteEditDialog$fr extends Translations$dialogs$f
 
   // Translations
   @override
+  String get alreadySaved => 'Cet appareil figure déjà dans vos favoris. Enregistrez pour mettre à jour ses informations.';
+  @override
   String get titleAdd => 'Ajouter aux favoris';
   @override
   String get titleEdit => 'Modifier le favori';
   @override
-  String get name => 'Alias';
+  String get name => 'Nom de l’appareil';
   @override
   String get auto => '(automatique)';
   @override
@@ -1310,7 +1821,7 @@ class _Translations$dialogs$favoriteEditDialog$fr extends Translations$dialogs$f
   @override
   String get port => 'Port';
   @override
-  String get invalidPort => 'Entrez un nombre entier entre 1 et 65535.';
+  String get invalidPort => 'Saisissez un entier compris entre 1 et 65 535.';
 }
 
 // Path: dialogs.fileInfo
@@ -1323,15 +1834,15 @@ class _Translations$dialogs$fileInfo$fr extends Translations$dialogs$fileInfo$en
   @override
   String get title => 'Informations sur le fichier';
   @override
-  String get fileName => 'Nom du fichier :';
+  String get fileName => 'Nom du fichier :';
   @override
-  String get path => 'Chemin :';
+  String get path => 'Chemin :';
   @override
-  String get size => 'Taille :';
+  String get size => 'Taille :';
   @override
-  String get sender => 'Expéditeur :';
+  String get sender => 'Expéditeur :';
   @override
-  String get time => 'Date :';
+  String get time => 'Heure :';
 }
 
 // Path: dialogs.fileNameInput
@@ -1342,7 +1853,7 @@ class _Translations$dialogs$fileNameInput$fr extends Translations$dialogs$fileNa
 
   // Translations
   @override
-  String get title => 'Entrez le nom du fichier';
+  String get title => 'Renommer le fichier';
   @override
   String original({required Object original}) => 'Original : ${original}';
 }
@@ -1355,9 +1866,9 @@ class _Translations$dialogs$historyClearDialog$fr extends Translations$dialogs$h
 
   // Translations
   @override
-  String get title => 'Effacer l\'historique';
+  String get title => 'Effacer l’historique';
   @override
-  String get content => 'Voulez-vous vraiment effacer l\'historique ?';
+  String get content => 'Effacer tout l’historique ?';
 }
 
 // Path: dialogs.localNetworkUnauthorized
@@ -1368,12 +1879,14 @@ class _Translations$dialogs$localNetworkUnauthorized$fr extends Translations$dia
 
   // Translations
   @override
-  String get title => _root.dialogs.noPermission.title;
+  String get openFailed => 'Impossible d’ouvrir les paramètres. Vérifiez manuellement les autorisations de Kaze.';
+  @override
+  String get title => 'Autoriser l’accès au réseau local';
   @override
   String get description =>
-      'LocalSend ne peut pas trouver d\'autres appareils sans la permission de scanner votre réseau local. Veuillez donner cette permission à LocalSend dans les paramètres système.';
+      'Pour trouver les appareils à proximité et transférer des fichiers, autorisez Kaze à accéder au réseau local dans les paramètres du système.';
   @override
-  String get gotoSettings => 'Paramètres';
+  String get gotoSettings => 'Ouvrir les paramètres';
 }
 
 // Path: dialogs.messageInput
@@ -1384,7 +1897,7 @@ class _Translations$dialogs$messageInput$fr extends Translations$dialogs$message
 
   // Translations
   @override
-  String get title => 'Tapez un message';
+  String get title => 'Saisir un message';
   @override
   String get multiline => 'Multiligne';
 }
@@ -1410,9 +1923,9 @@ class _Translations$dialogs$noPermission$fr extends Translations$dialogs$noPermi
 
   // Translations
   @override
-  String get title => 'LocalSend n\'a pas la permission';
+  String get title => 'Autorisation manquante';
   @override
-  String get content => 'Vous n\'avez pas accordé les autorisations nécessaires. Veuillez les accorder dans les paramètres systèmes.';
+  String get content => 'Accès refusé. Vérifiez les autorisations de Kaze dans les paramètres.';
 }
 
 // Path: dialogs.notAvailableOnPlatform
@@ -1436,7 +1949,7 @@ class _Translations$dialogs$qr$fr extends Translations$dialogs$qr$en {
 
   // Translations
   @override
-  String get title => 'QR Code';
+  String get title => 'Code QR';
 }
 
 // Path: dialogs.quickActions
@@ -1447,15 +1960,15 @@ class _Translations$dialogs$quickActions$fr extends Translations$dialogs$quickAc
 
   // Translations
   @override
-  String get title => 'Actions Rapides';
+  String get title => 'Renommer par lot';
   @override
-  String get counter => 'Compteur';
+  String get counter => 'Numérotation';
   @override
-  String get prefix => 'Préfixe';
+  String get prefix => 'Préfixe du nom';
   @override
-  String get padZero => 'Remplir de zéros';
+  String get padZero => 'Ajouter des zéros à gauche';
   @override
-  String get sortBeforeCount => 'Trier préalablement par ordre alphabétique';
+  String get sortBeforeCount => 'Trier d’abord par nom';
   @override
   String get random => 'Aléatoire';
 }
@@ -1470,8 +1983,7 @@ class _Translations$dialogs$quickSaveNotice$fr extends Translations$dialogs$quic
   @override
   String get title => _root.general.quickSave;
   @override
-  String get content =>
-      'Les demandes d\'envoi de fichiers sont désormais automatiquement acceptées. Veuillez noter que tous les appareils connectés au réseau local pourront vous envoyer des fichiers.';
+  String get content => 'Toute personne sur ce réseau pourra vous envoyer des fichiers sans demander votre accord.';
 }
 
 // Path: dialogs.quickSaveFromFavoritesNotice
@@ -1485,7 +1997,7 @@ class _Translations$dialogs$quickSaveFromFavoritesNotice$fr extends Translations
   String get title => _root.general.quickSaveFromFavorites;
   @override
   List<String> get content => [
-    'Les demandes de fichiers provenant de vos appareils favoris sont désormais automatiquement acceptées.',
+    'Kaze acceptera automatiquement les fichiers envoyés par vos appareils favoris.',
   ];
 }
 
@@ -1497,7 +2009,17 @@ class _Translations$dialogs$pin$fr extends Translations$dialogs$pin$en {
 
   // Translations
   @override
-  String get title => 'Entrez le code PIN';
+  String get webHint => 'Ce code PIN sera demandé à toute personne qui ouvre le lien de téléchargement.';
+  @override
+  String get receiveHint => 'Les expéditeurs devront saisir ce code PIN pour envoyer des fichiers à cet appareil.';
+  @override
+  String get field => 'Code PIN';
+  @override
+  String get retry => 'Code PIN incorrect. Réessayez.';
+  @override
+  String get setTitle => 'Définir un code PIN';
+  @override
+  String get title => 'Saisir le code PIN';
 }
 
 // Path: dialogs.sendModeHelp
@@ -1508,14 +2030,13 @@ class _Translations$dialogs$sendModeHelp$fr extends Translations$dialogs$sendMod
 
   // Translations
   @override
-  String get title => 'Modes d\'envoi';
+  String get title => 'Modes d’envoi';
   @override
-  String get single => 'Envoyer des fichiers à un destinataire. La sélection sera effacée une fois l\'envoi du fichier terminé.';
+  String get single => 'Envoyer à un seul appareil et effacer la sélection à la fin du transfert.';
   @override
-  String get multiple => 'Envoyer des fichiers à plusieurs destinataires. La sélection ne sera pas effacée.';
+  String get multiple => 'Garder la sélection pour pouvoir l’envoyer à d’autres appareils.';
   @override
-  String get link =>
-      'Les destinataires n\'ayant pas LocalSend installé peuvent télécharger les fichiers sélectionnés en ouvrant le lien dans leur navigateur.';
+  String get link => 'Partagez un lien pour permettre à une personne sur le même réseau de télécharger les fichiers sélectionnés dans un navigateur.';
 }
 
 // Path: dialogs.zoom
@@ -1526,7 +2047,7 @@ class _Translations$dialogs$zoom$fr extends Translations$dialogs$zoom$en {
 
   // Translations
   @override
-  String get title => 'URL';
+  String get title => 'Agrandir le lien';
 }
 
 // Path: settingsTab.general.brightnessOptions
@@ -1568,6 +2089,29 @@ class _Translations$settingsTab$general$languageOptions$fr extends Translations$
   // Translations
   @override
   String get system => 'Système';
+  @override
+  String get search => 'Rechercher une langue';
+  @override
+  String get noResults => 'Aucune langue trouvée';
+}
+
+// Path: settingsTab.network.deviceTypes
+class _Translations$settingsTab$network$deviceTypes$fr extends Translations$settingsTab$network$deviceTypes$en {
+  _Translations$settingsTab$network$deviceTypes$fr._(TranslationsFr root) : this._root = root, super.internal(root);
+
+  final TranslationsFr _root; // ignore: unused_field
+
+  // Translations
+  @override
+  String get mobile => 'Mobile';
+  @override
+  String get desktop => 'Ordinateur';
+  @override
+  String get web => 'Navigateur';
+  @override
+  String get headless => 'Ligne de commande';
+  @override
+  String get server => 'Serveur';
 }
 
 // Path: settingsTab.network.networkOptions
@@ -1578,9 +2122,9 @@ class _Translations$settingsTab$network$networkOptions$fr extends Translations$s
 
   // Translations
   @override
-  String get all => 'Tout';
+  String get all => 'Tous';
   @override
-  String get filtered => 'Filtré';
+  String get filtered => 'Filtrés';
 }
 
 // Path: progressPage.total.title
@@ -1595,7 +2139,7 @@ class _Translations$progressPage$total$title$fr extends Translations$progressPag
   @override
   String get finishedError => 'Terminé avec une erreur';
   @override
-  String get canceledSender => 'Annulé par l\'expéditeur';
+  String get canceledSender => 'Annulé par l’expéditeur';
   @override
   String get canceledReceiver => 'Annulé par le destinataire';
 }

@@ -7,6 +7,7 @@
 import 'package:flutter/widgets.dart';
 import 'package:intl/intl.dart';
 import 'package:slang/generated.dart';
+
 import 'strings.g.dart';
 
 // Path: <root>
@@ -40,7 +41,11 @@ class TranslationsTr extends Translations with BaseTranslations<AppLocale, Trans
 
   // Translations
   @override
-  String get appName => 'LocalSend';
+  String get appName => 'Kaze';
+  @override
+  late final _Translations$safety$tr safety = _Translations$safety$tr._(_root);
+  @override
+  late final _Translations$failures$tr failures = _Translations$failures$tr._(_root);
   @override
   late final _Translations$general$tr general = _Translations$general$tr._(_root);
   @override
@@ -57,8 +62,6 @@ class TranslationsTr extends Translations with BaseTranslations<AppLocale, Trans
   late final _Translations$receiveHistoryPage$tr receiveHistoryPage = _Translations$receiveHistoryPage$tr._(_root);
   @override
   late final _Translations$apkPickerPage$tr apkPickerPage = _Translations$apkPickerPage$tr._(_root);
-  @override
-  late final _Translations$selectedFilesPage$tr selectedFilesPage = _Translations$selectedFilesPage$tr._(_root);
   @override
   late final _Translations$deviceDetailsPage$tr deviceDetailsPage = _Translations$deviceDetailsPage$tr._(_root);
   @override
@@ -80,6 +83,8 @@ class TranslationsTr extends Translations with BaseTranslations<AppLocale, Trans
   @override
   late final _Translations$donationPage$tr donationPage = _Translations$donationPage$tr._(_root);
   @override
+  late final _Translations$diagnostics$tr diagnostics = _Translations$diagnostics$tr._(_root);
+  @override
   late final _Translations$changelogPage$tr changelogPage = _Translations$changelogPage$tr._(_root);
   @override
   late final _Translations$whatsNewPage$tr whatsNewPage = _Translations$whatsNewPage$tr._(_root);
@@ -95,6 +100,144 @@ class TranslationsTr extends Translations with BaseTranslations<AppLocale, Trans
   late final _Translations$web$tr web = _Translations$web$tr._(_root);
   @override
   late final _Translations$assetPicker$tr assetPicker = _Translations$assetPicker$tr._(_root);
+}
+
+// Path: safety
+class _Translations$safety$tr extends Translations$safety$en {
+  _Translations$safety$tr._(TranslationsTr root) : this._root = root, super.internal(root);
+
+  final TranslationsTr _root; // ignore: unused_field
+
+  // Translations
+  @override
+  String get unverified => 'Doğrulanmamış cihaz';
+  @override
+  String get review => 'Kabul etmeden önce kaynağı kontrol edin';
+  @override
+  String get manual => 'Dosya yöneticisinden açın';
+  @override
+  String get manualHint => 'Kaze bu dosyayı kaydetti ancak çalıştırmayacak. Açmadan önce adını ve kaynağını kontrol edin.';
+}
+
+// Path: failures
+class _Translations$failures$tr extends Translations$failures$en {
+  _Translations$failures$tr._(TranslationsTr root) : this._root = root, super.internal(root);
+
+  final TranslationsTr _root; // ignore: unused_field
+
+  // Translations
+  @override
+  String get historyChange => 'Geçmiş güncellenemedi. Tekrar deneyin.';
+  @override
+  String get deviceName => 'Cihaz adı alınamadı. Bir ad girin veya yeni bir ad oluşturun.';
+  @override
+  String get setting => 'Ayar kaydedilemedi. Tekrar deneyin.';
+  @override
+  String get pinLimit => 'Yeniden göndermeden önce alıcıdan PIN’i kontrol etmesini ve dosya alımını yeniden başlatmasını isteyin.';
+  @override
+  String get clipboardRead => 'Pano okunamadı. Öğeyi yeniden kopyalayıp tekrar deneyin.';
+  @override
+  String get clipboardWrite => 'Pano güncellenemedi';
+  @override
+  String get clipboardWriteHint => 'İçerik Kaze’ye ulaştı. Aktarım ayrıntılarından kopyalayabilirsiniz.';
+  @override
+  String get clipboardRevoked => 'Bu cihaz için pano eşitleme kapalı. Normal şekilde göndermek için yeni bir aktarım başlatın.';
+  @override
+  String get clipboardMissing => 'Kopyalanan dosyalardan biri artık kullanılamıyor. Yeniden kopyalayın.';
+  @override
+  String get unreachable => 'Alıcı cihaza ulaşılamıyor';
+  @override
+  String get unreachableHint => 'İki cihazı aynı ağa bağlayın. Diğer cihazda Kaze’yi açıp dosya alımını etkinleştirin.';
+  @override
+  String get address => 'Bu cihaza ulaşılamıyor';
+  @override
+  String get addressHint => 'Adresi ve bağlantı noktasını kontrol edin. Diğer cihazın almaya hazır olduğundan emin olun.';
+  @override
+  String get localAddress => 'Bu adres bu cihaza ait';
+  @override
+  String get localAddressHint => 'Bağlanmak istediğiniz cihazın adresini girin.';
+  @override
+  String get identity => 'Cihaz doğrulanamadı';
+  @override
+  String get identityHint => 'Cihaz bilgilerini karşı tarafla karşılaştırın, ardından cihazı yeniden seçin.';
+  @override
+  String get timeout => 'Bağlantı zaman aşımına uğradı';
+  @override
+  String get timeoutHint => 'İki cihazın da bağlantısını kontrol edip tekrar deneyin.';
+  @override
+  String get interrupted => 'Aktarım kesildi';
+  @override
+  String get interruptedHint => 'Hangi dosyaların geldiğini kontrol edin. Bağlantı kurulunca gönderen eksik dosyaları tekrar gönderebilir.';
+  @override
+  String get busy => 'Önceki aktarım sonlandırılıyor';
+  @override
+  String get busyHint => 'Biraz sonra tekrar deneyin.';
+  @override
+  String get expired => 'İsteğin süresi doldu';
+  @override
+  String get expiredHint => 'Gönderenden dosyaları tekrar göndermesini isteyin.';
+  @override
+  String get checksum => 'Dosya doğrulanamadı';
+  @override
+  String get checksumHint => 'Alınan veriler özgün dosyayla eşleşmiyor. Aktarımı tekrarlayın.';
+  @override
+  String get storage => 'Yeterli alan yok';
+  @override
+  String get storageHint => 'Yer açın veya başka bir klasör seçin. Gönderenden eksik dosyaları tekrar göndermesini isteyin.';
+  @override
+  String get save => 'Dosya kaydedilemedi';
+  @override
+  String get saveHint => 'Hedef klasörü ve yazma iznini kontrol edip gönderenden tekrar denemesini isteyin.';
+  @override
+  String get unreadable => 'Dosya okunamıyor';
+  @override
+  String get unreadableHint => 'Dosyanın hâlâ yerinde olduğunu kontrol edin ve yeniden seçin.';
+  @override
+  String get send => 'Gönderme tamamlanamadı';
+  @override
+  String get sendHint => 'Seçili dosyaları ve alıcı cihazı kontrol edip tekrar deneyin.';
+  @override
+  String get receive => 'Alma tamamlanamadı';
+  @override
+  String get receiveHint => 'Hedef klasörü ve ağı kontrol edip gönderenden tekrar denemesini isteyin.';
+  @override
+  String get notSent => 'Gönderilmedi';
+  @override
+  String get notReceived => 'Alınmadı';
+  @override
+  String get unconfirmed => 'Teslimat doğrulanamadı';
+  @override
+  String get unconfirmedHint => 'Tekrar göndermeden önce dosyaların alıcı cihaza ulaşıp ulaşmadığını kontrol edin.';
+  @override
+  String get startup => 'Kaze başlatılamadı';
+  @override
+  String get startupHint => 'Kaze’yi kapatıp tekrar açın.';
+  @override
+  String get receiver => 'Alım başlatılamadı. Ağ ve bağlantı noktası ayarlarını kontrol edip tekrar deneyin.';
+  @override
+  String get folder => 'Klasör açılamadı. Hâlâ yerinde olup olmadığını kontrol edin.';
+  @override
+  String get gallery => 'Fotoğraflar açılamadı. Kaydedilen öğeleri görmek için galeriyi açın.';
+  @override
+  String get destination => 'Bu klasöre kaydedilemiyor. Başka bir klasör seçin.';
+  @override
+  String get copy => 'Panoya kopyalanamadı. Tekrar deneyin.';
+  @override
+  String get openLink => 'Bağlantı açılamadı. Adresi kontrol edin veya tarayıcınıza kopyalayın.';
+  @override
+  String get logs => 'Bağlantı geçmişi yüklenemedi';
+  @override
+  String get refreshLogs => 'Yenilenemedi. Önceki kayıtlar gösteriliyor.';
+  @override
+  String get shareLink => 'Ağınızı ve dosya alımının açık olduğunu kontrol edip tekrar deneyin.';
+  @override
+  String get share => 'Bu öğeler paylaşılamadı. Dosyaları veya cihazı tekrar seçin.';
+  @override
+  String get favorite => 'Favoriler güncellenemedi. Tekrar deneyin.';
+  @override
+  String get nickname => 'Takma ad kaydedilemedi. Tekrar deneyin.';
+  @override
+  String get summary => 'Aktarım tamamlanmadı';
 }
 
 // Path: general
@@ -157,7 +300,7 @@ class _Translations$general$tr extends Translations$general$en {
   @override
   String get quickSave => 'Hızlı Kaydet';
   @override
-  String get quickSaveFromFavorites => '"Favoriler" için Hızlı Kaydet';
+  String get quickSaveFromFavorites => 'Favorilerden hızlı kaydet';
   @override
   String get renamed => 'Yeniden adlandırıldı';
   @override
@@ -207,6 +350,70 @@ class _Translations$sendTab$tr extends Translations$sendTab$en {
 
   // Translations
   @override
+  String get storageFull => 'Bu öğeleri eklemek için yeterli yer yok. Bu cihazda yer açıp tekrar deneyin.';
+  @override
+  String get readFailed => 'Seçili öğeler okunamadı. Hâlâ kullanılabilir olduklarını kontrol edin ve tekrar seçin.';
+  @override
+  String get mediaFailed => 'Fotoğraf arşivi açılamadı. Tekrar deneyin veya bir dosya seçin.';
+  @override
+  late final _Translations$sendTab$mobile$tr mobile = _Translations$sendTab$mobile$tr._(_root);
+  @override
+  String get ready => 'Almaya hazır';
+  @override
+  String get startingReceiver => 'Alım başlatılıyor';
+  @override
+  String get replaceContent => 'Seçimi değiştir';
+  @override
+  String get dropToReplace => 'Geçerli seçimi değiştirmek için bırakın';
+  @override
+  String get noDevices => 'Yakında cihaz yok';
+  @override
+  String get chooseDevice => 'Cihaz seç';
+  @override
+  String get connectByIp => 'IP ile bağlan';
+  @override
+  String get preparingShare => 'Paylaşılan öğeler hazırlanıyor';
+  @override
+  String get connecting => 'Cihaza bağlanılıyor';
+  @override
+  String get scanning => 'Yakındaki cihazlar aranıyor…';
+  @override
+  String get discoveryHint => 'Her iki cihazda da Kaze’yi açın ve cihazları aynı ağa bağlayın.';
+  @override
+  String sendTo({required Object device}) => 'Alıcı: ${device}';
+  @override
+  String get ipSuffix => 'Son sekizli';
+  @override
+  String get dropHere => 'Dosya veya klasörleri buraya bırakın';
+  @override
+  String get selectFiles => 'Dosya seç';
+  @override
+  String get receiveHere => 'Sonraki aktarımı burada al';
+  @override
+  String get currentBatch => 'Son alınanlar';
+  @override
+  String get nextBatch => 'Sonraki aktarımın kaydedileceği yer';
+  @override
+  String get restoreFolder => 'Varsayılan klasörü kullan';
+  @override
+  String get invalidFolder => 'Sonraki aktarım için mevcut bir klasör seçin.';
+  @override
+  String get shareFailed => 'Paylaşılan bazı dosyalar açılamadı. Bunları Kaze’de yeniden seçin.';
+  @override
+  String get pickerFailed => 'Sistem seçicisi açılamadı. Dosya yöneticinizden Kaze ile paylaşmayı deneyin.';
+  @override
+  String get unreadableSelection => 'Seçili bazı dosyalar okunamadı. Yeniden seçin.';
+  @override
+  String get cameraFailed => 'Fotoğraf çekilemedi. Tekrar deneyin veya albümlerden bir fotoğraf seçin.';
+  @override
+  String get transfers => 'Aktarımlar';
+  @override
+  String get chooseContent => 'Ne göndermek istiyorsunuz?';
+  @override
+  String get transfer => 'Aktarım';
+  @override
+  String get attribution => 'LocalSend tabanlı Kaze, Cedarflake tarafından bağımsız olarak geliştirilmektedir.';
+  @override
   String get title => 'Gönder';
   @override
   late final _Translations$sendTab$selection$tr selection = _Translations$sendTab$selection$tr._(_root);
@@ -221,7 +428,7 @@ class _Translations$sendTab$tr extends Translations$sendTab$en {
   @override
   String get scan => 'Cihaz ara';
   @override
-  String get manualSending => 'Manuel gönderim';
+  String get manualSending => 'Elle gönder';
   @override
   String get sendMode => 'Gönderim modu';
   @override
@@ -229,7 +436,7 @@ class _Translations$sendTab$tr extends Translations$sendTab$en {
   @override
   String get sendModeHelp => 'Açıklama';
   @override
-  String get help => 'Lütfen göndermek istediğiniz cihazın da aynı Wi-Fi ağında olduğundan emin olun.';
+  String get help => 'İki cihazın da aynı ağa bağlı olduğunu kontrol edin.';
   @override
   String get placeItems => 'Paylaşmak istediğiniz öğeleri buraya bırakın.';
 }
@@ -267,11 +474,11 @@ class _Translations$troubleshootPage$tr extends Translations$troubleshootPage$en
   @override
   String get title => 'Sorun Giderme';
   @override
-  String get subTitle => 'Uygulama beklediğiniz gibi çalışmıyor mu? Yaygın sorunların çözümlerini burada bulabilirsiniz.';
+  String get subTitle => 'İki cihazdaki ayarları karşılaştırın.';
   @override
   String get solution => 'Çözüm:';
   @override
-  String get fixButton => 'Otomatik düzelt';
+  String get fixButton => 'Gelen bağlantılara izin ver';
   @override
   late final _Translations$troubleshootPage$firewall$tr firewall = _Translations$troubleshootPage$firewall$tr._(_root);
   @override
@@ -290,8 +497,7 @@ class _Translations$networkInterfacesPage$tr extends Translations$networkInterfa
   @override
   String get title => 'Ağ Arayüzleri';
   @override
-  String get info =>
-      'LocalSend varsayılan olarak kullanılabilir tüm ağ arayüzlerini kullanır. İstemediğiniz ağları buradan hariç tutabilirsiniz. Değişikliklerin geçerli olması için sunucuyu yeniden başlatmanız gerekir.';
+  String get info => 'Kaze varsayılan olarak tüm kullanılabilir ağları kullanır. Hariç tutmak istediğiniz ağları seçip alımı yeniden başlatın.';
   @override
   String get preview => 'Önizleme';
   @override
@@ -308,13 +514,45 @@ class _Translations$receiveHistoryPage$tr extends Translations$receiveHistoryPag
 
   // Translations
   @override
+  String get partial => 'Kısmen tamamlandı';
+  @override
+  String get timedOut => 'Zaman aşımına uğradı';
+  @override
+  String get declined => 'Reddedildi';
+  @override
+  String get withdrawn => 'Geri çekildi';
+  @override
+  String get canceled => 'İptal edildi';
+  @override
+  String get failed => 'Başarısız';
+  @override
+  String get clipboardFile => 'Panodaki dosya';
+  @override
+  String get clipboardExpired => 'Panodaki dosyanın süresi doldu';
+  @override
+  String get earlier => 'Eski kayıtlar';
+  @override
+  String itemCount({required num n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('tr'))(
+    n,
+    other: '${n} öğe',
+  );
+  @override
+  String batchCount({required num n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('tr'))(
+    n,
+    other: '${n} aktarım',
+  );
+  @override
   String get title => 'Geçmiş';
   @override
   String get openFolder => 'Klasörü aç';
   @override
   String get deleteHistory => 'Geçmişi temizle';
   @override
-  String get empty => 'Geçmiş boş.';
+  String get empty => 'Henüz aktarım yok';
+  @override
+  String get hint => 'Gönderilen ve alınan dosyalar ve mesajlar burada görünür.';
+  @override
+  String get disabledHint => 'Yeni aktarımları kaydetmek için Ayarlar’da “Geçmişe kaydet” seçeneğini açın.';
   @override
   late final _Translations$receiveHistoryPage$entryActions$tr entryActions = _Translations$receiveHistoryPage$entryActions$tr._(_root);
 }
@@ -333,18 +571,13 @@ class _Translations$apkPickerPage$tr extends Translations$apkPickerPage$en {
   @override
   String get excludeAppsWithoutLaunchIntent => 'Başlatılamayan uygulamaları gizle';
   @override
-  String apps({required Object n}) => '${n} Uygulama';
-}
-
-// Path: selectedFilesPage
-class _Translations$selectedFilesPage$tr extends Translations$selectedFilesPage$en {
-  _Translations$selectedFilesPage$tr._(TranslationsTr root) : this._root = root, super.internal(root);
-
-  final TranslationsTr _root; // ignore: unused_field
-
-  // Translations
+  String get filters => 'Uygulamaları filtrele';
   @override
-  String get deleteAll => 'Tümünü kaldır';
+  String get noResults => 'Eşleşen uygulama yok';
+  @override
+  String get loadFailed => 'Uygulamalar yüklenemedi';
+  @override
+  String apps({required Object n}) => '${n} Uygulama';
 }
 
 // Path: deviceDetailsPage
@@ -355,11 +588,30 @@ class _Translations$deviceDetailsPage$tr extends Translations$deviceDetailsPage$
 
   // Translations
   @override
+  String get clipboardSync => 'Panoyu eşitle';
+  @override
+  String get clipboardSyncHint =>
+      'İki cihazda da açıksa Pano’dan gönderdiğiniz içerik diğer cihazın panosunun yerini alır. Dosyalar Kaze’de 24 saat saklanır.';
+  @override
+  String get clipboardNotSaved => 'Ayar kaydedilemedi. Eşitleme kapalı.';
+  @override
+  String get clipboardRevokePending => 'Eşitleme şimdilik kapalı. Kaze’yi yeniden başlatmadan önce kaydetmeyi tekrar deneyin.';
+  @override
+  String get clipboardUnavailable => 'Doğrulanmış, şifreli bir bağlantı gerekir.';
+  @override
   String get title => 'Cihaz Ayrıntıları';
+  @override
+  String get nickname => 'Takma ad';
+  @override
+  String nameWithNickname({required Object nickname, required Object name}) => '${nickname} (${name})';
+  @override
+  String get nicknameHint => 'Yalnızca bu cihazda görünür. Cihaz adını kullanmak için boş bırakın.';
   @override
   String get favorite => 'Favori';
   @override
-  String get verify => 'Doğrula';
+  String get verify => 'Cihaz kimliğini doğrula';
+  @override
+  String get verifyHint => 'Simgelerin veya parmak izlerinin iki cihazda da aynı olduğunu kontrol edin.';
   @override
   late final _Translations$deviceDetailsPage$info$tr info = _Translations$deviceDetailsPage$info$tr._(_root);
   @override
@@ -393,6 +645,8 @@ class _Translations$receivePage$tr extends Translations$receivePage$en {
 
   // Translations
   @override
+  String get confirmationFailed => 'Alım doğrulanamadı. Dosya alımını yeniden başlatıp gönderenden tekrar denemesini isteyin.';
+  @override
   String subTitle({required num n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('tr'))(
     n,
     one: 'size bir dosya göndermek istiyor',
@@ -414,11 +668,15 @@ class _Translations$receiveOptionsPage$tr extends Translations$receiveOptionsPag
 
   // Translations
   @override
-  String get title => 'Seçenekler';
+  String get skipped => 'Alınmayacak';
+  @override
+  String selected({required Object selected, required Object total}) => '${selected}/${total} seçildi';
+  @override
+  String get title => 'Alım seçenekleri';
   @override
   String get destination => _root.settingsTab.receive.destination;
   @override
-  String get appDirectory => '(LocalSend klasörü)';
+  String get appDirectory => 'Uygulama klasörü';
   @override
   String get saveToGallery => _root.settingsTab.receive.saveToGallery;
   @override
@@ -435,11 +693,11 @@ class _Translations$sendPage$tr extends Translations$sendPage$en {
   @override
   String calculatingChecksum({required Object curr, required Object n}) => 'Sağlama toplamı hesaplanıyor (${curr} / ${n})';
   @override
-  String get waiting => 'Yanıt bekleniyor…';
+  String get waiting => 'Alıcı bekleniyor';
   @override
   String get rejected => 'Alıcı isteği reddetti.';
   @override
-  String get tooManyAttempts => _root.web.tooManyAttempts;
+  String get tooManyAttempts => 'Çok fazla PIN denemesi';
   @override
   String get busy => 'Alıcı şu anda başka bir istekle meşgul.';
 }
@@ -451,6 +709,17 @@ class _Translations$progressPage$tr extends Translations$progressPage$en {
   final TranslationsTr _root; // ignore: unused_field
 
   // Translations
+  @override
+  String get received => 'Alınan dosyalar';
+  @override
+  String get sent => 'Gönderilen dosyalar';
+  @override
+  String fileCount({required num n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('tr'))(
+    n,
+    other: '${n} dosya',
+  );
+  @override
+  String get retry => 'Tekrar dene';
   @override
   String get titleSending => 'Dosyalar gönderiliyor';
   @override
@@ -473,16 +742,16 @@ class _Translations$webSharePage$tr extends Translations$webSharePage$en {
   @override
   String get title => 'Bağlantıyla paylaş';
   @override
-  String get loading => 'Sunucu başlatılıyor…';
+  String get loading => 'İndirme bağlantısı hazırlanıyor';
   @override
-  String get stopping => 'Sunucu durduruluyor…';
+  String get stopping => 'Bağlantıyla paylaşım durduruluyor';
   @override
-  String get error => 'Sunucu başlatılırken bir hata oluştu.';
+  String get error => 'İndirme bağlantısı hazırlanamadı';
   @override
   String openLink({required num n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('tr'))(
     n,
-    one: 'Bu bağlantıyı tarayıcınızda açın:',
-    other: 'Bu bağlantılardan birini tarayıcınızda açın:',
+    one: 'Tarayıcınızda bu bağlantıyı açın',
+    other: 'Tarayıcınızda bu bağlantılardan birini açın',
   );
   @override
   String get requests => 'İstekler';
@@ -497,7 +766,7 @@ class _Translations$webSharePage$tr extends Translations$webSharePage$en {
   @override
   String pinHint({required Object pin}) => 'PIN kodu: "${pin}"';
   @override
-  String get encryptionHint => 'LocalSend kendinden imzalı (self-signed) bir sertifika kullanır. Tarayıcınızda bu sertifikayı onaylamanız gerekir.';
+  String get encryptionHint => 'Kaze kendinden imzalı bir sertifika kullanır. Tarayıcınız onay isteyebilir.';
   @override
   String pendingRequests({required Object n}) => 'Bekleyen istekler: ${n}';
 }
@@ -521,11 +790,10 @@ class _Translations$aboutPage$tr extends Translations$aboutPage$en {
 
   // Translations
   @override
-  String get title => 'LocalSend Hakkında';
+  String get title => 'Kaze hakkında';
   @override
   List<String> get description => [
-    'LocalSend; internet bağlantısına ihtiyaç duymadan, yerel ağınız üzerinden yakındaki cihazlarla güvenli bir şekilde dosya ve mesaj paylaşmanızı sağlayan ücretsiz ve açık kaynaklı bir uygulamadır.',
-    'Bu uygulama Android, iOS, macOS, Windows ve Linux platformlarında kullanılabilir. Tüm indirme seçeneklerini resmi web sitesinde bulabilirsiniz.',
+    'Kaze ile aynı yerel ağdaki cihazlar arasında dosya, klasör ve metin gönderin. Hesap veya internet bağlantısı gerekmez.',
   ];
   @override
   String get author => 'Geliştirici';
@@ -535,6 +803,14 @@ class _Translations$aboutPage$tr extends Translations$aboutPage$en {
   String get packagers => 'Paketleyiciler';
   @override
   String get translators => 'Çevirmenler';
+  @override
+  String get licenses => 'Açık kaynak lisansları';
+  @override
+  String get diagnostics => 'Tanılama';
+  @override
+  String get project => 'GitHub’da Kaze';
+  @override
+  String get credits => 'LocalSend’e katkıda bulunanlar';
 }
 
 // Path: donationPage
@@ -557,6 +833,49 @@ class _Translations$donationPage$tr extends Translations$donationPage$en {
   String get restore => 'Satın alımı geri yükle';
 }
 
+// Path: diagnostics
+class _Translations$diagnostics$tr extends Translations$diagnostics$en {
+  _Translations$diagnostics$tr._(TranslationsTr root) : this._root = root, super.internal(root);
+
+  final TranslationsTr _root; // ignore: unused_field
+
+  // Translations
+  @override
+  String get debugMode => 'Hata ayıklama modu';
+  @override
+  String get portableMode => 'Taşınabilir mod';
+  @override
+  String get executable => 'Çalıştırılabilir dosyanın yolu';
+  @override
+  String get workingDirectory => 'Çalışma dizini';
+  @override
+  String get settingsPath => 'Ayar dosyası';
+  @override
+  String get arguments => 'Başlatma bağımsız değişkenleri';
+  @override
+  String get discovery => 'Cihaz bulma';
+  @override
+  String get httpLogs => 'HTTP günlükleri';
+  @override
+  String get copyLogs => 'Tüm günlükleri kopyala';
+  @override
+  String get clearLogs => 'Günlükleri temizle';
+  @override
+  String get clearSettings => 'Ayarları temizle';
+  @override
+  String get clearWarning => 'Tercihler, favoriler, geçmiş ve cihaz kimliği silinecek. Ardından Kaze’yi yeniden başlatın.';
+  @override
+  String get resetIdentity => 'Cihaz kimliğini sıfırla';
+  @override
+  String get resetWarning => 'Kaze bu cihaz için yeni bir kimlik oluşturacak. Diğer cihazların bu kimliği yeniden doğrulaması gerekecek.';
+  @override
+  String get fingerprint => 'Sertifika parmak izi (SHA-256)';
+  @override
+  String get certificate => 'Sertifika';
+  @override
+  String get publicKey => 'Açık anahtar';
+}
+
 // Path: changelogPage
 class _Translations$changelogPage$tr extends Translations$changelogPage$en {
   _Translations$changelogPage$tr._(TranslationsTr root) : this._root = root, super.internal(root);
@@ -565,7 +884,89 @@ class _Translations$changelogPage$tr extends Translations$changelogPage$en {
 
   // Translations
   @override
+  String get loadFailed => 'Değişiklik günlüğü yüklenemedi.';
+  @override
+  String get translation => 'Çeviri';
+  @override
+  String get mobile => 'Mobil';
+  @override
+  String get desktop => 'Masaüstü';
+  @override
+  String get breaking => 'Geriye uyumsuz değişiklik';
+  @override
+  String get other => 'Diğer değişiklikler';
+  @override
+  String get fixes => 'Hata düzeltmeleri';
+  @override
+  String get performance => 'Performans';
+  @override
+  String get security => 'Güvenlik';
+  @override
+  String get features => 'Yenilikler';
+  @override
   String get title => 'Sürüm Notları';
+  @override
+  String get preview => 'Kaze önizlemesi';
+  @override
+  Map<String, List<String>> get notes => {
+    'preview': [
+      'Dosya Gezgini’nde bir sonraki aktarımın kaydedileceği klasörü seçin.',
+      'Android paylaşım menüsünden veya Kaze’de içerik seçerek aynı anda birden fazla cihaza gönderin.',
+      'Kaynak ve hedef destekliyorsa Kaze dosyanın özgün değiştirilme zamanını korur.',
+    ],
+    '0.1.0-alpha.8': [
+      'Ağ bilgilerini görmek ya da alımı açıp kapatmak için telefonda üstteki cihaz simgesine dokunun.',
+      'İki cihazda da diğerinin ayrıntılarını açıp Panoyu eşitle seçeneğini etkinleştirin. Pano’dan metin veya desteklenen dosyaları gönderip diğer cihazda yapıştırın. Sadece kopyalamak hiçbir şey göndermez.',
+      'Windows’ta alım menüsünden bir sonraki aktarım için seçilen klasörü görebilir veya seçimi iptal edebilirsiniz. Varsayılan klasör değişmez.',
+      'Aktarım iptal edilse veya kısmen tamamlansa bile hangi dosyaların ulaştığını Geçmiş’ten görebilirsiniz.',
+      'Aktarım başarısız olursa Kaze ne olduğunu ve ne yapabileceğinizi açıklar.',
+      'Terminalden dosya, klasör ve metin göndermek için Windows, macOS veya Linux’a yönelik bağımsız Kaze CLI aracını indirin.',
+    ],
+    '0.1.0-alpha.7': [
+      'Tek bölmeli tablette dosyaları ve medyayı cihaz listesinin üstünden seçin. Çevrimiçi olan cihazlar altta görünür.',
+      'İki bölmeli düzende seçmek için cihaz satırına dokunun. Yıldızla favorileri yönetin, bilgi düğmesiyle ayrıntıları açın.',
+      'İki bölmeli tablette cihaz seçmeden Gönder’e dokunarak alıcı panelini açın. Bir veya daha fazla cihaz seçin ya da taslağı korumak için paneli kapatın.',
+      'Tableti çevirdiğinizde Favoriler açık olsa bile dosyalarınız ve alıcılarınız korunur.',
+    ],
+    '0.1.0-alpha.6': [
+      'Bilgisayarda Gönder’e tıklayıp bir veya daha fazla cihaz seçin. Seçim varsa aktarım hemen başlar. Kaze bir sonraki aktarım için seçimi hatırlar.',
+      'Bilgisayarda seçmek için cihaz satırına tıklayın. Yıldız ve bilgi düğmeleri seçimi değiştirmez.',
+      'Cihaz ayrıntıları, geçmiş ve ayarlar aynı geçişleri kullanır ve azaltılmış hareket ayarına uyar.',
+      'Her dosyanın ilerlemesini izleyin. Sonuçları kapattığınızda gönderilmemiş seçim korunur.',
+      'Dosyalarını görmek için Geçmiş’ten aktarımı açın. Grup numarası olmayan eski kayıtlar ayrı görünür.',
+      'Android’de gelen dosyaları İndirilenler klasörüne kaydedin. Galeriden paylaşılan fotoğrafların değişiklik zamanı mümkünse korunur.',
+      'Paylaşılan bağlantıdan seçili dosyaları veya hepsini ZIP olarak indirin.',
+      'Daha küçük bir güncelleme için cihazınıza uygun Android APK’sını seçin.',
+    ],
+    '0.1.0-alpha.5': [
+      'Bilgisayarınızda ve telefonunuzda çizgili sincap simgesini arayın.',
+      'Açık veya koyu temada kestane renklerini deneyin. Ayarlar → Renk bölümünden Kaze’yi seçin.',
+      'Android temalı simgelerinde, Hızlı Ayarlar’da ve aktarım bildirimlerinde sincap simgesi görünür.',
+      'macOS’ta sonucu kapattığınızda veya yeni aktarım başlattığınızda Dock simgesindeki önceki sonuç temizlenir.',
+    ],
+    '0.1.0-alpha.4': [
+      'Telefon yatayken dosyalarla yakındaki cihazlar yan yana görünür. Dosyaları kaydırırken gönderme düğmesi erişilebilir kalır.',
+      'Tableti çevirirken veya bölünmüş görünümü yeniden boyutlandırırken seçimleriniz korunur. Geniş pencerelerde iki bölme görünür.',
+      'Android’den paylaşılan fotoğrafları kaydırırken küçük önizlemeler arka planda yüklenir.',
+      'Paylaşım panelini kapatırken başka bir cihaz veya boş bir Kaze ekranı anlık olarak görünmez.',
+      'Gelen dosyaların uzun adları tek satırda görünür.',
+    ],
+    '0.1.0-alpha.3': [
+      'İlerlemeyi aktarım ekranından izleyin ve cihaz satırından hedef klasörü açın.',
+      'Gelen dosyaları, mesajları ve bağlantıları aynı ekranda inceleyip önceki seçiminize dönün.',
+      'Android’de başka bir uygulamadan paylaşırken o uygulama Kaze panelinin arkasında görünür.',
+      'Dosya Gezgini’nde Gönder menüsünde Kaze’yi bulun.',
+    ],
+    '0.1.0-alpha.2': [
+      'Masaüstü penceresinin boyutunu değiştirin, büyütün veya geri yükleyin. Yakındaki cihazlar ve seçili dosyalar yan yana kalır.',
+      'Kaze’yi son pencere boyutunda açmak için Ayarlar’da pencere boyutunu ve konumunu hatırlama seçeneğini açın.',
+    ],
+    '0.1.0-alpha.1': [
+      'Bilgisayarınızdan dosya gönderin veya sonraki aktarım için hedef klasörü seçin.',
+      'Telefondaki bir uygulamadan paylaşın, seçimi inceleyin ve bir veya daha fazla cihaz seçin.',
+      'Kaynak ve hedef desteklediğinde özgün değiştirilme zamanlarını koruyun.',
+    ],
+  };
 }
 
 // Path: whatsNewPage
@@ -747,7 +1148,7 @@ class _Translations$tray$tr extends Translations$tray$en {
   @override
   String get open => _root.general.open;
   @override
-  String get close => 'LocalSend\'den Çık';
+  String get close => 'Kaze’den çık';
   @override
   String get closeWindows => 'Çıkış';
 }
@@ -866,11 +1267,62 @@ class _Translations$receiveTab$quickSave$tr extends Translations$receiveTab$quic
 
   // Translations
   @override
-  String get off => _root.general.off;
+  String get off => 'Her seferinde sor';
   @override
-  String get favorites => 'Favoriler';
+  String get favorites => 'Yalnızca favoriler';
   @override
-  String get on => _root.general.on;
+  String get on => 'Tüm cihazlar';
+}
+
+// Path: sendTab.mobile
+class _Translations$sendTab$mobile$tr extends Translations$sendTab$mobile$en {
+  _Translations$sendTab$mobile$tr._(TranslationsTr root) : this._root = root, super.internal(root);
+
+  final TranslationsTr _root; // ignore: unused_field
+
+  // Translations
+  @override
+  String get chooseContent => 'İçerik seç';
+  @override
+  String get contentHint => 'Dosya, klasör, fotoğraf veya metin';
+  @override
+  String get receiverOff => 'Dosya alımı kapalı';
+  @override
+  String get stoppingReceiver => 'Alım durduruluyor';
+  @override
+  String get receiverInUse => 'Bu ayarı aktarım ve paylaşım bitince değiştirebilirsiniz.';
+  @override
+  String get receiverChanged => 'Alım durumu değişti. Kontrol edip tekrar deneyin.';
+  @override
+  String get receiverStopFailed => 'Alımın durduğu doğrulanamadı.';
+  @override
+  String selected({required Object n}) => '${n} öğe seçildi';
+  @override
+  String get clear => 'Temizle';
+  @override
+  String get cleared => 'Seçim temizlendi';
+  @override
+  String get undo => 'Geri al';
+  @override
+  String get newDevice => 'Cihaz ekle';
+  @override
+  String get to => 'Alıcılar';
+  @override
+  String several({required Object n}) => '${n} cihaza gönder';
+  @override
+  String get link => 'Bağlantı';
+  @override
+  String get browse => 'Dosyalara göz at';
+  @override
+  String get browseHint => 'Sistem dosya seçicisinden birden fazla dosya seçin';
+  @override
+  String get folder => 'Klasör seç';
+  @override
+  String get folderHint => 'Alt klasörlerdeki dosyaları da ekle';
+  @override
+  String get emptyFolder => 'Bu klasörde gönderilecek dosya yok.';
+  @override
+  String get receive => 'Dosyalar alınsın mı?';
 }
 
 // Path: sendTab.selection
@@ -881,9 +1333,19 @@ class _Translations$sendTab$selection$tr extends Translations$sendTab$selection$
 
   // Translations
   @override
+  String get pending => 'Gönderime hazır';
+  @override
+  String get empty => 'Henüz seçim yapılmadı';
+  @override
+  String pasteHint({required Object shortcut}) => 'Dosya, resim veya metin yapıştırmak için ${shortcut} tuşlarına basın';
+  @override
+  String get remove => 'Seçimden çıkar';
+  @override
+  String get clear => 'Seçimi temizle';
+  @override
   String get title => 'Seçilenler';
   @override
-  String files({required Object files}) => 'Dosyalar: ${files}';
+  String files({required Object files}) => '${files} seçildi';
   @override
   String size({required Object size}) => 'Boyut: ${size}';
 }
@@ -896,6 +1358,18 @@ class _Translations$sendTab$picker$tr extends Translations$sendTab$picker$en {
 
   // Translations
   @override
+  String get camera => 'Kamera';
+  @override
+  String get albums => 'Albümler';
+  @override
+  String get images => 'Resimler';
+  @override
+  String get audio => 'Ses';
+  @override
+  String get videos => 'Videolar';
+  @override
+  String get otherFiles => 'Diğer dosyalar';
+  @override
   String get file => 'Dosya';
   @override
   String get folder => 'Klasör';
@@ -906,7 +1380,7 @@ class _Translations$sendTab$picker$tr extends Translations$sendTab$picker$en {
   @override
   String get app => 'Uygulama';
   @override
-  String get clipboard => 'Yapıştır';
+  String get clipboard => 'Pano';
 }
 
 // Path: sendTab.sendModes
@@ -950,7 +1424,7 @@ class _Translations$settingsTab$general$tr extends Translations$settingsTab$gene
   @override
   String get saveWindowPlacement => 'Uygulamadan çıkınca pencere konumunu kaydet';
   @override
-  String get saveWindowPlacementWindows => 'Çıkışta pencere konumunu kaydet';
+  String get saveWindowPlacementWindows => 'Pencere boyutunu ve konumunu hatırla';
   @override
   String get alwaysOnTop => 'Her zaman üstte tut';
   @override
@@ -962,7 +1436,10 @@ class _Translations$settingsTab$general$tr extends Translations$settingsTab$gene
   @override
   String get launchMinimized => 'Otomatik başlatma: Gizli başlat';
   @override
-  String get showInContextMenu => 'Sağ tık menüsünde LocalSend\'i göster';
+  String get showInContextMenu => 'Kaze’yi Dosya Gezgini menülerinde göster';
+  @override
+  String get contextMenuHint =>
+      'Dosyalara sağ tıklayıp Gönder → Kaze’yi seçin. Dosyaları bir klasöre almak için klasördeki boş bir yere sağ tıklayın.';
   @override
   String get softwareRendering => 'Yazılımsal işleme';
   @override
@@ -992,7 +1469,7 @@ class _Translations$settingsTab$receive$tr extends Translations$settingsTab$rece
   @override
   String get destination => 'Kaydedilecek klasör';
   @override
-  String get downloads => '(İndirilenler)';
+  String get downloads => 'İndirilenler';
   @override
   String get saveToGallery => 'Medyayı galeriye kaydet';
   @override
@@ -1026,13 +1503,15 @@ class _Translations$settingsTab$network$tr extends Translations$settingsTab$netw
   @override
   String get title => 'Ağ';
   @override
-  String get needRestart => 'Ayarların geçerli olması için sunucuyu yeniden başlatın!';
+  String get needRestart => 'Değişiklikleri uygulamak için alımı yeniden başlatın';
   @override
-  String get server => 'Sunucu';
+  String get server => 'Dosya alımı';
   @override
   String get alias => 'Cihaz adı';
   @override
   String get deviceType => 'Cihaz türü';
+  @override
+  late final _Translations$settingsTab$network$deviceTypes$tr deviceTypes = _Translations$settingsTab$network$deviceTypes$tr._(_root);
   @override
   String get deviceModel => 'Cihaz modeli';
   @override
@@ -1042,11 +1521,13 @@ class _Translations$settingsTab$network$tr extends Translations$settingsTab$netw
   @override
   late final _Translations$settingsTab$network$networkOptions$tr networkOptions = _Translations$settingsTab$network$networkOptions$tr._(_root);
   @override
-  String get discoveryTimeout => 'Keşif zaman aşımı';
+  String get discoveryTimeout => 'Arama zaman aşımı (ms)';
+  @override
+  String get invalidTimeout => 'Milisaniye cinsinden pozitif bir tam sayı girin.';
   @override
   String get useSystemName => 'Sistem adını kullan';
   @override
-  String get generateRandomAlias => 'Rastgele ad oluştur';
+  String get generateRandomAlias => 'Cihaz adı oluştur';
   @override
   String portWarning({required Object defaultPort}) =>
       'Özel bir port kullandığınız için diğer cihazlar sizi göremeyebilir. (varsayılan: ${defaultPort})';
@@ -1069,7 +1550,7 @@ class _Translations$settingsTab$other$tr extends Translations$settingsTab$other$
   @override
   String get title => 'Diğer';
   @override
-  String get support => 'LocalSend\'i Destekle';
+  String get support => 'LocalSend’i destekle';
   @override
   String get donate => 'Bağış Yap';
   @override
@@ -1086,12 +1567,19 @@ class _Translations$troubleshootPage$firewall$tr extends Translations$troublesho
 
   // Translations
   @override
-  String get symptom => 'Bu cihaz diğer cihazlara dosya gönderebiliyor ama diğer cihazlar bu cihaza dosya gönderemiyor.';
+  String get failed => 'İşlem tamamlanamadı. İzinlerinizi veya güvenlik duvarı ayarlarını kontrol edin.';
+  @override
+  String confirm({required Object port}) =>
+      'Bu kurallar, tüm ağ profillerinde ${port} bağlantı noktasından gelen TCP ve UDP bağlantılarına izin verir. Windows yönetici izni isteyecek.';
+  @override
+  String get preview => 'Güvenlik duvarı komutlarını incele';
+  @override
+  String get symptom => 'Gönderebiliyorum ama alamıyorum';
   @override
   String solution({required Object port}) =>
-      'Büyük ihtimalle güvenlik duvarından kaynaklanıyor. ${port} numaralı portta gelen bağlantılara (UDP ve TCP) izin vererek bu sorunu çözebilirsiniz.';
+      'Güvenlik duvarının Kaze’ye ${port} bağlantı noktasından gelen TCP ve UDP bağlantılarına izin verdiğini kontrol edin.';
   @override
-  String get openFirewall => 'Güvenlik Duvarını Aç';
+  String get openFirewall => 'Güvenlik duvarı ayarlarını aç';
 }
 
 // Path: troubleshootPage.noDiscovery
@@ -1102,10 +1590,10 @@ class _Translations$troubleshootPage$noDiscovery$tr extends Translations$trouble
 
   // Translations
   @override
-  String get symptom => 'Bu cihaz diğer cihazları bulamıyor.';
+  String get symptom => 'Cihaz bulunamıyor';
   @override
   String get solution =>
-      'Lütfen tüm cihazların aynı Wi-Fi ağında olduğundan ve aynı ayarları (port, multicast adresi, şifreleme) kullandığından emin olun. Hedef cihazın IP adresini elle girmeyi de deneyebilirsiniz. Bu yöntem işe yararsa, ileride otomatik olarak bulunabilmesi için cihazı favorilerinize ekleyebilirsiniz.';
+      'İki cihazı aynı yerel ağa bağlayın. Bağlantı noktasını, çok noktaya yayın adresini ve şifreleme ayarlarını karşılaştırın. Cihaz listesinden IP adresiyle de bağlanabilirsiniz.';
 }
 
 // Path: troubleshootPage.noConnection
@@ -1116,10 +1604,10 @@ class _Translations$troubleshootPage$noConnection$tr extends Translations$troubl
 
   // Translations
   @override
-  String get symptom => 'Cihazlar ne birbirini bulabiliyor ne de dosya paylaşabiliyor.';
+  String get symptom => 'İki cihaz da bağlanamıyor';
   @override
   String get solution =>
-      'Sorun her iki tarafta da mı yaşanıyor? Öyleyse her iki cihazın da aynı Wi-Fi ağında olduğundan ve aynı ayarları (port, multicast adresi, şifreleme) kullandığından emin olun. Wi-Fi ağınız, Erişim Noktası (AP) İzolasyonu nedeniyle cihazlar arası iletişimi engelliyor olabilir. Bu durumda yönlendirici (modem/router) ayarlarından bu özelliği kapatmanız gerekir.';
+      'İki cihazda da alımın açık olduğundan emin olun. Bazı misafir ağları cihazları birbirinden yalıtır. Cihazların iletişim kurabildiği bir ağ deneyin.';
 }
 
 // Path: receiveHistoryPage.entryActions
@@ -1162,13 +1650,25 @@ class _Translations$deviceDetailsPage$channels$tr extends Translations$deviceDet
 
   // Translations
   @override
-  String get title => 'Kanallar';
+  String get title => 'Bağlantı ayrıntıları';
+  @override
+  String get copy => 'Adresi ve bağlantı noktasını kopyala';
+  @override
+  String get encrypted => 'Şifreli bağlantı';
+  @override
+  String get unencrypted => 'Şifresiz bağlantı';
+  @override
+  String get mixed => 'Bazı adreslerde şifreleme yok';
+  @override
+  String get unavailable => 'Yerel adres yok';
   @override
   String get you => 'Siz';
   @override
-  String get outgoing => 'Giden';
+  String get outgoing => 'Bu cihazdan';
   @override
-  String get incoming => 'Gelen';
+  String get incoming => 'Diğer cihazdan';
+  @override
+  String get unreachable => 'Hiçbir adrese bağlanılamadı';
   @override
   String get works => 'Çalışıyor';
   @override
@@ -1187,9 +1687,13 @@ class _Translations$deviceDetailsPage$logs$tr extends Translations$deviceDetails
 
   // Translations
   @override
-  String get title => 'Kayıtlar';
+  String get title => 'Bağlantı geçmişi';
   @override
-  String get empty => 'Henüz kayıt yok.';
+  String get empty => 'Henüz kaydedilmiş bağlantı yok.';
+  @override
+  String get refresh => 'Geçmişi yenile';
+  @override
+  String get copy => 'Bağlantı geçmişini kopyala';
   @override
   String outbound({required Object protocol, required Object host}) => '${protocol} üzerinden ulaşıldı (${host})';
   @override
@@ -1304,9 +1808,9 @@ class _Translations$dialogs$cancelSession$tr extends Translations$dialogs$cancel
 
   // Translations
   @override
-  String get title => 'Dosya aktarımını iptal et';
+  String get title => 'Aktarım durdurulsun mu?';
   @override
-  String get content => 'Dosya aktarımını iptal etmek istediğinizden emin misiniz?';
+  String get content => 'Aktarımı tamamlanmayan dosyaların yeniden gönderilmesi gerekir.';
 }
 
 // Path: dialogs.cannotOpenFile
@@ -1319,7 +1823,8 @@ class _Translations$dialogs$cannotOpenFile$tr extends Translations$dialogs$canno
   @override
   String get title => 'Dosya açılamıyor';
   @override
-  String content({required Object file}) => '"${file}" açılamadı. Dosya taşınmış, yeniden adlandırılmış veya silinmiş olabilir mi?';
+  String content({required Object file}) =>
+      '“${file}” dosyasının taşınıp taşınmadığını, yeniden adlandırılıp adlandırılmadığını veya silinip silinmediğini kontrol edin.';
 }
 
 // Path: dialogs.encryptionDisabledNotice
@@ -1332,8 +1837,7 @@ class _Translations$dialogs$encryptionDisabledNotice$tr extends Translations$dia
   @override
   String get title => 'Şifreleme devre dışı';
   @override
-  String get content =>
-      'İletişim artık şifrelenmemiş HTTP protokolü üzerinden gerçekleşiyor. HTTPS protokolünü kullanmak için şifrelemeyi tekrar açın.';
+  String get content => 'Şifreleme kapalıyken aktarımlar şifresiz HTTP üzerinden yapılır.';
 }
 
 // Path: dialogs.errorDialog
@@ -1383,9 +1887,11 @@ class _Translations$dialogs$favoriteEditDialog$tr extends Translations$dialogs$f
 
   // Translations
   @override
+  String get alreadySaved => 'Bu cihaz zaten favorilerde. Bilgilerini güncellemek için kaydedin.';
+  @override
   String get titleAdd => 'Favorilere ekle';
   @override
-  String get titleEdit => 'Ayarlar';
+  String get titleEdit => 'Favoriyi düzenle';
   @override
   String get name => 'Cihaz adı';
   @override
@@ -1427,7 +1933,7 @@ class _Translations$dialogs$fileNameInput$tr extends Translations$dialogs$fileNa
 
   // Translations
   @override
-  String get title => 'Dosya adını girin';
+  String get title => 'Dosyayı yeniden adlandır';
   @override
   String original({required Object original}) => 'Orijinali: ${original}';
 }
@@ -1453,11 +1959,13 @@ class _Translations$dialogs$localNetworkUnauthorized$tr extends Translations$dia
 
   // Translations
   @override
-  String get title => _root.dialogs.noPermission.title;
+  String get openFailed => 'Ayarlar açılamadı. Kaze izinlerini elle kontrol edin.';
   @override
-  String get description => 'LocalSend, yerel ağı tarama izni olmadan diğer cihazları bulamaz. Lütfen ayarlardan bu izni verin.';
+  String get title => 'Yerel ağ erişimine izin ver';
   @override
-  String get gotoSettings => 'Ayarlar';
+  String get description => 'Yakındaki cihazları bulmak ve dosya aktarmak için sistem ayarlarından Kaze’ye yerel ağ erişimi verin.';
+  @override
+  String get gotoSettings => 'Ayarları aç';
 }
 
 // Path: dialogs.messageInput
@@ -1496,7 +2004,7 @@ class _Translations$dialogs$noPermission$tr extends Translations$dialogs$noPermi
   @override
   String get title => 'İzin yok';
   @override
-  String get content => 'Gerekli izinleri vermediniz. Lütfen ayarlardan gerekli izinleri verin.';
+  String get content => 'Erişim reddedildi. Ayarlar’da Kaze’nin izinlerini kontrol edin.';
 }
 
 // Path: dialogs.notAvailableOnPlatform
@@ -1531,15 +2039,15 @@ class _Translations$dialogs$quickActions$tr extends Translations$dialogs$quickAc
 
   // Translations
   @override
-  String get title => 'Hızlı İşlemler';
+  String get title => 'Toplu adlandır';
   @override
-  String get counter => 'Sayaç';
+  String get counter => 'Numaralar';
   @override
-  String get prefix => 'Ön ek';
+  String get prefix => 'Ad ön eki';
   @override
-  String get padZero => 'Başına sıfır ekle';
+  String get padZero => 'Başa sıfır ekle';
   @override
-  String get sortBeforeCount => 'Öncesinde alfabetik sırala (A-Z)';
+  String get sortBeforeCount => 'Önce ada göre sırala';
   @override
   String get random => 'Rastgele';
 }
@@ -1554,7 +2062,7 @@ class _Translations$dialogs$quickSaveNotice$tr extends Translations$dialogs$quic
   @override
   String get title => _root.general.quickSave;
   @override
-  String get content => 'Gelen dosya istekleri artık otomatik olarak kabul edilecek. Yerel ağdaki herkesin size dosya gönderebileceğini unutmayın.';
+  String get content => 'Bu ağdaki herkes önceden onay almadan size dosya gönderebilir.';
 }
 
 // Path: dialogs.quickSaveFromFavoritesNotice
@@ -1568,7 +2076,7 @@ class _Translations$dialogs$quickSaveFromFavoritesNotice$tr extends Translations
   String get title => _root.general.quickSaveFromFavorites;
   @override
   List<String> get content => [
-    'Favori listenizdeki cihazlardan gelen dosya istekleri artık otomatik olarak kabul edilecek.',
+    'Kaze favorilerinizdeki cihazlardan gelen dosyaları otomatik olarak kabul eder.',
   ];
 }
 
@@ -1579,6 +2087,16 @@ class _Translations$dialogs$pin$tr extends Translations$dialogs$pin$en {
   final TranslationsTr _root; // ignore: unused_field
 
   // Translations
+  @override
+  String get webHint => 'İndirme bağlantısını açan herkesin bu PIN’i girmesi gerekir.';
+  @override
+  String get receiveHint => 'Bu cihaza dosya göndermek için bu PIN gerekir.';
+  @override
+  String get field => 'PIN';
+  @override
+  String get retry => 'PIN yanlış. Tekrar deneyin.';
+  @override
+  String get setTitle => 'PIN belirle';
   @override
   String get title => 'PIN\'i girin';
 }
@@ -1593,11 +2111,11 @@ class _Translations$dialogs$sendModeHelp$tr extends Translations$dialogs$sendMod
   @override
   String get title => 'Gönderim modları';
   @override
-  String get single => 'Dosyaları tek bir alıcıya gönderir. Aktarım tamamlandıktan sonra seçilen dosyalar temizlenir.';
+  String get single => 'Tek cihaza gönderin. Aktarım bitince seçim temizlenir.';
   @override
-  String get multiple => 'Dosyaları birden fazla alıcıya gönderir. Aktarım tamamlandıktan sonra seçilen dosyalar listede kalır.';
+  String get multiple => 'Başka cihazlara da göndermek için seçiminizi koruyun.';
   @override
-  String get link => 'LocalSend yüklü olmayan kişiler, verilen bağlantıyı tarayıcılarında açarak seçili dosyaları indirebilir.';
+  String get link => 'Aynı ağdaki kişiler seçili dosyaları tarayıcıdan indirebilsin diye bir bağlantı paylaşın.';
 }
 
 // Path: dialogs.zoom
@@ -1608,7 +2126,7 @@ class _Translations$dialogs$zoom$tr extends Translations$dialogs$zoom$en {
 
   // Translations
   @override
-  String get title => 'URL';
+  String get title => 'Bağlantıyı büyüt';
 }
 
 // Path: settingsTab.general.brightnessOptions
@@ -1650,6 +2168,29 @@ class _Translations$settingsTab$general$languageOptions$tr extends Translations$
   // Translations
   @override
   String get system => 'Sistem';
+  @override
+  String get search => 'Dil ara';
+  @override
+  String get noResults => 'Eşleşen dil yok';
+}
+
+// Path: settingsTab.network.deviceTypes
+class _Translations$settingsTab$network$deviceTypes$tr extends Translations$settingsTab$network$deviceTypes$en {
+  _Translations$settingsTab$network$deviceTypes$tr._(TranslationsTr root) : this._root = root, super.internal(root);
+
+  final TranslationsTr _root; // ignore: unused_field
+
+  // Translations
+  @override
+  String get mobile => 'Mobil cihaz';
+  @override
+  String get desktop => 'Bilgisayar';
+  @override
+  String get web => 'Tarayıcı';
+  @override
+  String get headless => 'Komut satırı';
+  @override
+  String get server => 'Sunucu';
 }
 
 // Path: settingsTab.network.networkOptions

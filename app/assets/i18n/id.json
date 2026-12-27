@@ -1,5 +1,69 @@
 {
-  "appName": "LocalSend",
+  "appName": "Kaze",
+  "safety": {
+    "unverified": "Perangkat belum terverifikasi",
+    "review": "Periksa sumbernya sebelum menerima",
+    "manual": "Buka dari pengelola berkas",
+    "manualHint": "Kaze telah menyimpan berkas ini tanpa membukanya secara otomatis. Periksa nama dan sumber berkas sebelum membukanya."
+  },
+  "failures": {
+    "historyChange": "Riwayat gagal diperbarui. Coba lagi.",
+    "deviceName": "Nama perangkat tidak dapat diperoleh. Masukkan nama atau buat nama acak.",
+    "setting": "Pengaturan ini gagal disimpan. Coba lagi.",
+    "pinLimit": "Minta penerima memeriksa PIN dan memulai ulang layanan penerimaan sebelum Anda mengirim lagi.",
+    "clipboardRead": "Papan klip tidak dapat dibaca. Salin ulang item dan coba lagi.",
+    "clipboardWrite": "Papan klip gagal diperbarui",
+    "clipboardWriteHint": "Item sudah diterima di Kaze. Salin item dari halaman transfer.",
+    "clipboardRevoked": "Sinkronisasi papan klip untuk perangkat ini nonaktif. Mulai transfer baru untuk mengirim seperti biasa.",
+    "clipboardMissing": "Berkas yang disalin sudah tidak tersedia. Salin lagi.",
+    "unreachable": "Tidak dapat terhubung ke perangkat penerima",
+    "unreachableHint": "Hubungkan kedua perangkat ke jaringan yang sama. Buka Kaze di perangkat lain dan aktifkan penerimaan.",
+    "address": "Tidak dapat terhubung ke perangkat ini",
+    "addressHint": "Periksa alamat dan port, lalu pastikan perangkat lain siap menerima.",
+    "localAddress": "Alamat ini milik perangkat Anda",
+    "localAddressHint": "Masukkan alamat perangkat yang ingin Anda hubungi.",
+    "identity": "Perangkat tidak dapat diverifikasi",
+    "identityHint": "Cocokkan detail perangkat dengan pengguna lain, lalu pilih ulang perangkat.",
+    "timeout": "Waktu koneksi habis",
+    "timeoutHint": "Periksa koneksi kedua perangkat dan coba lagi.",
+    "interrupted": "Transfer terputus",
+    "interruptedHint": "Periksa berkas yang sudah diterima. Setelah terhubung kembali, pengirim dapat mengirim ulang berkas yang belum diterima.",
+    "busy": "Transfer sebelumnya belum berakhir",
+    "busyHint": "Coba lagi nanti.",
+    "expired": "Permintaan kedaluwarsa",
+    "expiredHint": "Minta pengirim mengirim ulang berkas.",
+    "checksum": "Verifikasi berkas gagal",
+    "checksumHint": "Data yang diterima tidak sama dengan berkas asli. Ulangi transfer.",
+    "storage": "Ruang penyimpanan tidak cukup",
+    "storageHint": "Kosongkan ruang atau pilih folder lain, lalu minta pengirim mengirim ulang berkas yang belum diterima.",
+    "save": "Berkas gagal disimpan",
+    "saveHint": "Periksa folder tujuan dan izin tulis, lalu minta pengirim mencoba lagi.",
+    "unreadable": "Berkas tidak dapat dibaca",
+    "unreadableHint": "Pastikan berkas masih ada di lokasi semula, lalu pilih lagi.",
+    "send": "Pengiriman tidak selesai",
+    "sendHint": "Periksa berkas yang dipilih dan perangkat penerima, lalu coba lagi.",
+    "receive": "Penerimaan tidak selesai",
+    "receiveHint": "Periksa folder tujuan dan jaringan, lalu minta pengirim mencoba lagi.",
+    "notSent": "Tidak terkirim",
+    "notReceived": "Tidak diterima",
+    "unconfirmed": "Penerimaan belum dapat dikonfirmasi",
+    "unconfirmedHint": "Periksa berkas di perangkat penerima sebelum mengirim ulang.",
+    "startup": "Kaze tidak dapat dijalankan",
+    "startupHint": "Tutup Kaze dan buka kembali.",
+    "receiver": "Layanan penerimaan tidak dapat dimulai. Periksa pengaturan jaringan dan port, lalu coba lagi.",
+    "folder": "Folder tidak dapat dibuka. Pastikan folder masih ada di lokasi semula.",
+    "gallery": "Galeri tidak dapat dibuka. Buka aplikasi galeri untuk melihat item yang disimpan.",
+    "destination": "Tidak dapat menyimpan ke folder ini. Pilih folder lain.",
+    "copy": "Gagal menyalin ke papan klip. Coba lagi.",
+    "openLink": "Tautan tidak dapat dibuka. Periksa alamat atau salin tautan ke peramban.",
+    "logs": "Riwayat koneksi gagal dimuat",
+    "refreshLogs": "Gagal memuat ulang. Riwayat sebelumnya masih ditampilkan.",
+    "shareLink": "Periksa jaringan dan pastikan penerimaan aktif, lalu coba lagi.",
+    "share": "Gagal membagikan item ini. Pilih ulang berkas atau perangkat.",
+    "favorite": "Favorit gagal diperbarui. Coba lagi.",
+    "nickname": "Nama panggilan gagal disimpan. Coba lagi.",
+    "summary": "Transfer tidak selesai"
+  },
   "general": {
     "accept": "Terima",
     "accepted": "Diterima",
@@ -10,7 +74,7 @@
     "confirm": "Konfirmasi",
     "continueStr": "Lanjut",
     "copy": "Salin",
-    "copiedToClipboard": "Disalin ke Papan Klip",
+    "copiedToClipboard": "Disalin ke papan klip",
     "decline": "Tolak",
     "done": "Selesai",
     "delete": "Hapus",
@@ -20,69 +84,134 @@
     "files": "Berkas",
     "finished": "Selesai",
     "hide": "Sembunyikan",
-    "off": "Mati",
+    "off": "Nonaktif",
     "offline": "Luring",
-    "on": "Hidup",
+    "on": "Aktif",
     "online": "Daring",
     "open": "Buka",
     "queue": "Antrean",
-    "quickSave": "Penyimpanan Cepat",
-    "quickSaveFromFavorites": "Simpan Cepat di “Favorit”",
-    "renamed": "Ganti nama",
+    "quickSave": "Simpan otomatis",
+    "quickSaveFromFavorites": "Simpan otomatis dari perangkat favorit",
+    "renamed": "Nama diubah",
     "reset": "Batalkan perubahan",
-    "restart": "Mengulang Kembali",
+    "restart": "Mulai ulang",
     "settings": "Pengaturan",
     "skipped": "Dilewati",
     "start": "Mulai",
     "stop": "Berhenti",
     "save": "Simpan",
-    "unchanged": "Takberubah",
-    "unknown": "Takdikenal",
-    "noItemInClipboard": "Tidak ada item di Papan Klip."
+    "unchanged": "Tidak berubah",
+    "unknown": "Tidak dikenal",
+    "noItemInClipboard": "Papan klip kosong."
   },
   "receiveTab": {
     "title": "Terima",
     "infoBox": {
       "ip": "IP:",
-      "port": "Porta:",
+      "port": "Port:",
       "alias": "Nama perangkat:"
     },
     "quickSave": {
-      "off": "@:general.off",
-      "favorites": "Favorit",
-      "on": "@:general.on"
+      "off": "Selalu tanya",
+      "favorites": "Hanya perangkat favorit",
+      "on": "Semua perangkat"
     },
     "link": "Terima melalui tautan"
   },
   "sendTab": {
+    "storageFull": "Ruang tidak cukup untuk menambahkan item ini. Kosongkan ruang di perangkat lalu coba lagi.",
+    "readFailed": "Item yang dipilih tidak dapat dibaca. Pastikan item masih tersedia lalu pilih lagi.",
+    "mediaFailed": "Galeri tidak dapat dibuka. Coba lagi atau pilih berkas.",
+    "mobile": {
+      "chooseContent": "Pilih konten",
+      "contentHint": "Berkas, folder, foto, atau teks",
+      "receiverOff": "Penerimaan nonaktif",
+      "stoppingReceiver": "Menghentikan penerimaan",
+      "receiverInUse": "Pengaturan ini dapat diubah setelah transfer dan berbagi selesai.",
+      "receiverChanged": "Status penerimaan berubah. Periksa lalu coba lagi.",
+      "receiverStopFailed": "Belum dapat dipastikan apakah penerimaan sudah berhenti.",
+      "selected": "{n} dipilih",
+      "clear": "Kosongkan",
+      "cleared": "Pilihan dikosongkan",
+      "undo": "Urungkan",
+      "newDevice": "Tambah perangkat",
+      "to": "Kirim ke",
+      "several": "Kirim ke {n} perangkat",
+      "link": "Tautan",
+      "browse": "Telusuri berkas",
+      "browseHint": "Pilih beberapa berkas lewat pemilih berkas sistem",
+      "folder": "Pilih folder",
+      "folderHint": "Sertakan berkas dalam subfolder",
+      "emptyFolder": "Tidak ada berkas yang dapat dikirim dari folder ini.",
+      "receive": "Terima berkas?"
+    },
+    "ready": "Siap menerima",
+    "startingReceiver": "Menyiapkan penerimaan",
+    "replaceContent": "Ganti pilihan",
+    "dropToReplace": "Lepaskan untuk mengganti pilihan saat ini",
+    "noDevices": "Tidak ada perangkat di sekitar",
+    "chooseDevice": "Pilih perangkat",
+    "connectByIp": "Hubungkan lewat IP",
+    "preparingShare": "Menyiapkan item yang dibagikan",
+    "connecting": "Menghubungkan ke perangkat",
+    "scanning": "Mencari perangkat di sekitar…",
+    "discoveryHint": "Buka Kaze di kedua perangkat dan hubungkan ke jaringan yang sama.",
+    "sendTo": "Kirim ke {device}",
+    "ipSuffix": "Oktet terakhir IP",
+    "dropHere": "Letakkan berkas atau folder di sini",
+    "selectFiles": "Pilih berkas",
+    "receiveHere": "Terima kiriman berikutnya di sini",
+    "currentBatch": "Terakhir diterima",
+    "nextBatch": "Kiriman berikutnya akan disimpan di",
+    "restoreFolder": "Gunakan folder bawaan",
+    "invalidFolder": "Pilih satu folder yang sudah ada untuk transfer berikutnya.",
+    "shareFailed": "Beberapa berkas yang dibagikan tidak dapat dibuka. Pilih lagi di Kaze.",
+    "pickerFailed": "Pemilih berkas sistem tidak dapat dibuka. Coba bagikan berkas ke Kaze dari pengelola berkas.",
+    "unreadableSelection": "Beberapa berkas yang dipilih tidak dapat dibaca. Pilih lagi.",
+    "cameraFailed": "Gagal mengambil foto. Coba lagi atau pilih foto dari album.",
+    "transfers": "Daftar transfer",
+    "chooseContent": "Pilih yang ingin dikirim",
+    "transfer": "Transfer",
+    "attribution": "Kaze dikembangkan dari LocalSend dan dikelola secara mandiri oleh Cedarflake.",
     "title": "Kirim",
     "selection": {
+      "pending": "Siap dikirim",
+      "empty": "Belum ada yang dipilih",
+      "pasteHint": "Tekan {shortcut} untuk menempelkan berkas, gambar, atau teks",
+      "remove": "Hapus dari pilihan",
+      "clear": "Kosongkan pilihan",
       "title": "Pilihan",
-      "files": "Berkas: {files}",
+      "files": "{files} berkas dipilih",
       "size": "Ukuran: {size}"
     },
     "picker": {
+      "camera": "Kamera",
+      "albums": "Album",
+      "images": "Gambar",
+      "audio": "Audio",
+      "videos": "Video",
+      "otherFiles": "Berkas lain",
       "file": "Berkas",
-      "folder": "Direktori",
+      "folder": "Folder",
       "media": "Media",
       "text": "Teks",
       "app": "Aplikasi",
-      "clipboard": "Tempel"
+      "clipboard": "Papan klip"
     },
     "shareIntentInfo": "Anda juga dapat menggunakan fitur \"Berbagi\" agar dapat memilih berkas dengan lebih mudah.",
-    "nearbyDevices": "Perangkat Terdekat",
-    "thisDevice": "Perangkat Ini",
+    "nearbyDevices": "Perangkat di sekitar",
+    "thisDevice": "Perangkat ini",
     "scan": "Cari perangkat",
     "manualSending": "Kirim secara manual",
-    "sendMode": "Mode Pengiriman",
+    "sendMode": "Mode pengiriman",
     "sendModes": {
       "single": "Penerima tunggal",
       "multiple": "Banyak penerima",
       "link": "Bagikan melalui tautan"
     },
     "sendModeHelp": "Penjelasan",
-    "help": "Pastikan perangkat tujuan juga terkoneksi pada jaringan Wi-Fi yang sama.",
-    "placeItems": "Letakkan item untuk dibagikan."
+    "help": "Pastikan kedua perangkat terhubung ke jaringan yang sama.",
+    "placeItems": "Lepaskan item untuk membagikannya."
   },
   "settingsTab": {
     "title": "Pengaturan",
@@ -102,57 +231,68 @@
       },
       "language": "Bahasa",
       "languageOptions": {
-        "system": "Sistem"
+        "system": "Sistem",
+        "search": "Cari bahasa",
+        "noResults": "Tidak ada bahasa yang cocok"
       },
-      "saveWindowPlacement": "Keluar: Simpan posisi jendela",
-      "saveWindowPlacementWindows": "Simpan posisi jendela setelah keluar",
+      "saveWindowPlacement": "Simpan posisi jendela saat keluar",
+      "saveWindowPlacementWindows": "Ingat ukuran dan posisi jendela",
       "alwaysOnTop": "Selalu di atas",
       "alwaysOnTopUnavailable": "Tidak didukung di Wayland",
-      "minimizeToTray": "Keluar: Perkecil ke pojok bawah",
+      "minimizeToTray": "Minimalkan ke baki sistem atau bar menu saat ditutup",
       "launchAtStartup": "Mulai otomatis setelah masuk",
-      "launchMinimized": "Mulai otomatis: Berjalan di latar",
-      "showInContextMenu": "Tampilkan LocalSend di menu konteks",
+      "launchMinimized": "Sembunyikan jendela saat mulai otomatis",
+      "showInContextMenu": "Tampilkan Kaze di menu File Explorer",
+      "contextMenuHint": "Klik kanan berkas, lalu pilih Kirim ke → Kaze. Untuk menerima berkas di suatu folder, klik kanan area kosong di folder tersebut.",
       "softwareRendering": "Rendering perangkat lunak",
       "softwareRenderingDescription": "Gunakan jika jendela tetap kosong, bermasalah, atau tertutup saat dimulai. Berlaku setelah dimulai ulang.",
       "animations": "Animasi"
     },
     "receive": {
-      "title": "Menerima",
+      "title": "Terima",
       "quickSave": "@:general.quickSave",
       "quickSaveFromFavorites": "@:general.quickSaveFromFavorites",
       "requirePin": "@:webSharePage.requirePin",
-      "autoFinish": "Selesai Otomatis",
-      "destination": "Tujuan",
-      "downloads": "(Unduhan)",
+      "autoFinish": "Selesaikan otomatis",
+      "destination": "Simpan ke folder",
+      "downloads": "Unduhan",
       "saveToGallery": "Simpan media ke galeri",
       "saveToHistory": "Simpan ke riwayat",
       "verifyChecksums": "Verifikasi checksum saat menerima berkas"
     },
     "send": {
       "title": "Kirim",
-      "shareViaLinkAutoAccept": "Bagikan melalui tautan: Terima otomatis",
+      "shareViaLinkAutoAccept": "Terima permintaan otomatis saat berbagi melalui tautan",
       "createChecksums": "Buat checksum saat mengirim berkas"
     },
     "network": {
       "title": "Jaringan",
-      "needRestart": "Mulai ulang agar dapat menerapkan pengaturan!",
-      "server": "Peladen",
-      "alias": "Alias",
-      "deviceType": "Tipe Perangkat",
-      "deviceModel": "Model Perangkat",
-      "port": "Porta",
+      "needRestart": "Mulai ulang layanan penerimaan untuk menerapkan perubahan",
+      "server": "Layanan penerimaan berkas",
+      "alias": "Nama perangkat",
+      "deviceType": "Jenis perangkat",
+      "deviceTypes": {
+        "mobile": "Perangkat seluler",
+        "desktop": "Komputer",
+        "web": "Peramban",
+        "headless": "Baris perintah",
+        "server": "Server"
+      },
+      "deviceModel": "Model perangkat",
+      "port": "Port",
       "network": "Jaringan",
       "networkOptions": {
         "all": "Semua",
         "filtered": "Tersaring"
       },
-      "discoveryTimeout": "Waktu penemuan habis",
+      "discoveryTimeout": "Batas waktu pencarian (ms)",
+      "invalidTimeout": "Masukkan jumlah milidetik berupa bilangan bulat lebih dari 0.",
       "useSystemName": "Gunakan nama sistem",
-      "generateRandomAlias": "Hasilkan alias acak",
-      "portWarning": "Anda mungkin tidak terdeteksi oleh perangkat lain karena menggunakan porta kustom. (bawaan: {defaultPort})",
+      "generateRandomAlias": "Buat nama perangkat",
+      "portWarning": "Jika Anda memakai port khusus, perangkat lain mungkin tidak dapat menemukan Anda. Port bawaan: {defaultPort}",
       "encryption": "Enkripsi",
-      "multicastGroup": "Multicast",
-      "multicastGroupWarning": "Anda mungkin tidak terdeteksi oleh perangkat lain karena menggunakan alamat multicast khusus. (bawaan: {defaultMulticast})"
+      "multicastGroup": "Alamat multicast",
+      "multicastGroupWarning": "Jika Anda memakai alamat multicast khusus, perangkat lain mungkin tidak dapat menemukan Anda. Alamat bawaan: {defaultMulticast}"
     },
     "other": {
       "title": "Lainnya",
@@ -164,36 +304,58 @@
     "advancedSettings": "Pengaturan Lanjutan"
   },
   "troubleshootPage": {
-    "title": "Perbaikan Masalah",
-    "subTitle": "Aplikasi ini tidak berfungsi seperti yang diharapkan? Temukan penyelesaian masalah umum di sini.",
+    "title": "Pemecahan masalah",
+    "subTitle": "Bandingkan pengaturan ini di kedua perangkat.",
     "solution": "Penyelesaian:",
-    "fixButton": "Perbaiki secara otomatis",
+    "fixButton": "Izinkan koneksi masuk",
     "firewall": {
-      "symptom": "Aplikasi ini dapat mengirim berkas ke perangkat lain, tetapi tidak sebaliknya.",
-      "solution": "Hal ini kemungkinan merupakan masalah tembok api (firewall). Anda dapat memperbaiki masalah ini dengan memperbolehkan koneksi masuk (UDP dan TCP) pada porta {port}.",
-      "openFirewall": "Buka Tembok Api"
+      "failed": "Tindakan ini tidak dapat diselesaikan. Periksa izin atau tinjau pengaturan firewall secara manual.",
+      "confirm": "Aturan ini mengizinkan koneksi TCP dan UDP masuk di port {port} untuk semua profil jaringan. Windows akan meminta izin administrator.",
+      "preview": "Tinjau perintah firewall",
+      "symptom": "Bisa mengirim tetapi tidak bisa menerima",
+      "solution": "Periksa apakah firewall mengizinkan Kaze menerima koneksi TCP dan UDP di port {port}.",
+      "openFirewall": "Buka pengaturan firewall"
     },
     "noDiscovery": {
-      "symptom": "Perangkat ini tidak dapat menemukan perangkat lain.",
-      "solution": "Pastikan semua perangkat berada pada jaringan Wi-Fi yang sama dan menggunakan konfigurasi yang sama (porta, alamat multicast, dan enkripsi). Anda dapat mencoba mengetik alamat IP perangkat target secara manual. Jika cara ini berhasil, pertimbangkan menambahkan perangkat ini ke daftar favorit sehingga perangkat dapat ditemukan secara otomatis pada lain waktu."
+      "symptom": "Perangkat tidak ditemukan",
+      "solution": "Hubungkan kedua perangkat ke jaringan lokal yang sama. Cocokkan port, alamat multicast, dan pengaturan enkripsi. Anda juga bisa terhubung lewat alamat IP dari daftar perangkat."
     },
     "noConnection": {
-      "symptom": "Kedua perangkat tidak dapat saling menemukan dan berbagi berkas.",
-      "solution": "Pastikan kedua perangkat berada pada jaringan Wi-Fi yang sama dan berbagi konfigurasi yang sama (porta, alamat multicast, enkripsi). Jika Wi-Fi tidak mengizinkan komunikasi, aktifkan pilihan ini pada ruter."
+      "symptom": "Kedua perangkat tidak bisa terhubung",
+      "solution": "Pastikan penerimaan aktif di kedua perangkat. Beberapa jaringan tamu mengisolasi perangkat. Coba jaringan yang mengizinkan komunikasi antarperangkat."
     }
   },
   "networkInterfacesPage": {
     "title": "Antarmuka Jaringan",
-    "info": "Secara default, LocalSend menggunakan semua antarmuka jaringan yang tersedia. Anda dapat mengecualikan jaringan yang tidak diinginkan di sini. Anda perlu memulai ulang server untuk menerapkan perubahan.",
+    "info": "Secara bawaan, Kaze menggunakan semua jaringan yang tersedia. Pilih jaringan yang ingin dikecualikan, lalu mulai ulang layanan penerimaan untuk menerapkan perubahan.",
     "preview": "Pratinjau",
     "whitelist": "Daftar putih",
     "blacklist": "Daftar hitam"
   },
   "receiveHistoryPage": {
+    "partial": "Selesai sebagian",
+    "timedOut": "Waktu habis",
+    "declined": "Ditolak",
+    "withdrawn": "Ditarik kembali",
+    "canceled": "Dibatalkan",
+    "failed": "Gagal",
+    "clipboardFile": "Berkas papan klip",
+    "clipboardExpired": "Berkas papan klip kedaluwarsa",
+    "earlier": "Riwayat lama",
+    "itemCount(plural, param=n)": {
+      "one": "1 item",
+      "other": "{n} item"
+    },
+    "batchCount(plural, param=n)": {
+      "one": "1 transfer",
+      "other": "{n} transfer"
+    },
     "title": "Riwayat",
     "openFolder": "Buka folder",
     "deleteHistory": "Hapus riwayat",
-    "empty": "Riwayat kosong.",
+    "empty": "Belum ada transfer",
+    "hint": "Berkas dan pesan yang dikirim atau diterima akan muncul di sini.",
+    "disabledHint": "Aktifkan “Simpan ke riwayat” di Pengaturan untuk mencatat transfer berikutnya.",
     "entryActions": {
       "open": "Buka berkas",
       "showInFolder": "Tampilkan di folder",
@@ -205,37 +367,54 @@
     "title": "Aplikasi (APK)",
     "excludeSystemApps": "Kecualikan aplikasi sistem",
     "excludeAppsWithoutLaunchIntent": "Kecualikan aplikasi yang tidak dapat diluncurkan",
-    "apps": "{n} Aplikasi"
-  },
-  "selectedFilesPage": {
-    "deleteAll": "Hapus semua"
+    "filters": "Filter aplikasi",
+    "noResults": "Tidak ada aplikasi yang cocok",
+    "loadFailed": "Daftar aplikasi gagal dimuat",
+    "apps": "{n} aplikasi"
   },
   "deviceDetailsPage": {
-    "title": "Detail Perangkat",
+    "clipboardSync": "Sinkronkan papan klip",
+    "clipboardSyncHint": "Jika sinkronisasi aktif di kedua perangkat, pengiriman lewat “Papan klip” akan mengganti isi papan klip perangkat lain. Berkas disimpan di Kaze selama 24 jam.",
+    "clipboardNotSaved": "Pengaturan gagal disimpan. Sinkronisasi tetap nonaktif.",
+    "clipboardRevokePending": "Sinkronisasi dinonaktifkan sementara. Coba simpan lagi sebelum memulai ulang Kaze.",
+    "clipboardUnavailable": "Memerlukan koneksi terenkripsi yang terverifikasi.",
+    "title": "Detail perangkat",
+    "nickname": "Nama panggilan",
+    "nameWithNickname": "{nickname} ({name})",
+    "nicknameHint": "Hanya terlihat di perangkat ini. Kosongkan untuk menggunakan nama perangkat.",
     "favorite": "Favorit",
-    "verify": "Verifikasi",
+    "verify": "Verifikasi identitas perangkat",
+    "verifyHint": "Pastikan ikon atau sidik jari perangkat cocok di kedua layar.",
     "info": {
       "name": "Nama",
       "version": "Versi",
       "protocol": "Protokol v{version}"
     },
     "channels": {
-      "title": "Saluran",
+      "title": "Detail koneksi",
+      "copy": "Salin alamat dan port",
+      "encrypted": "Koneksi terenkripsi",
+      "unencrypted": "Koneksi tidak terenkripsi",
+      "mixed": "Beberapa alamat tidak menggunakan enkripsi",
+      "unavailable": "Alamat lokal tidak tersedia",
       "you": "Anda",
-      "outgoing": "Keluar",
-      "incoming": "Masuk",
+      "outgoing": "Dari perangkat ini",
+      "incoming": "Dari perangkat lain",
+      "unreachable": "Tidak dapat terhubung ke alamat mana pun",
       "works": "Berfungsi",
       "notTested": "Belum diuji",
       "failed": "Gagal",
       "notSeen": "Belum terlihat"
     },
     "logs": {
-      "title": "Log",
-      "empty": "Tidak ada log yang tersedia.",
+      "title": "Riwayat koneksi",
+      "empty": "Belum ada koneksi yang tercatat.",
+      "refresh": "Muat ulang riwayat",
+      "copy": "Salin riwayat koneksi",
       "outbound": "Terhubung melalui {protocol} ({host})",
       "outboundFailed": "Tidak dapat terhubung melalui {protocol} ({host}): {error}",
-      "inbound": "Menghubungi kami melalui {protocol} ({host})",
-      "multicastInbound": "Pengumuman diterima ({host})"
+      "inbound": "Terhubung ke perangkat ini melalui {protocol} ({host})",
+      "multicastInbound": "Pengumuman multicast diterima ({host})"
     }
   },
   "verifyPage": {
@@ -245,35 +424,45 @@
     "question": "Apakah tampilannya sama di perangkat lain?"
   },
   "receivePage": {
+    "confirmationFailed": "Penerimaan tidak dapat dikonfirmasi. Mulai ulang layanan penerimaan lalu minta pengirim mencoba lagi.",
     "subTitle": {
       "one": "ingin mengirimi Anda sebuah berkas",
       "other": "ingin mengirimi Anda {n} berkas"
     },
-    "subTitleMessage": "mengirimi Anda pesan sbb.:",
-    "subTitleLink": "mengirimi Anda tautan sbb.:",
+    "subTitleMessage": "mengirimi Anda pesan:",
+    "subTitleLink": "mengirimi Anda tautan:",
     "canceled": "Pengirim membatalkan permintaan."
   },
   "receiveOptionsPage": {
-    "title": "Pilihan",
+    "skipped": "Lewati",
+    "selected": "{selected} dari {total} dipilih",
+    "title": "Opsi penerimaan",
     "destination": "@:settingsTab.receive.destination",
-    "appDirectory": "(folder LocalSend)",
+    "appDirectory": "Folder aplikasi",
     "saveToGallery": "@:settingsTab.receive.saveToGallery",
-    "saveToGalleryOff": "Dimatikan secara otomatis karena ada direktori."
+    "saveToGalleryOff": "Dinonaktifkan otomatis karena kiriman berisi folder."
   },
   "sendPage": {
     "calculatingChecksum": "Menghitung checksum ({curr} / {n})",
-    "waiting": "Menunggu tanggapan…",
+    "waiting": "Menunggu penerima",
     "rejected": "Penerima menolak permintaan.",
-    "tooManyAttempts": "@:web.tooManyAttempts",
+    "tooManyAttempts": "Terlalu banyak percobaan PIN",
     "busy": "Penerima sedang sibuk dengan permintaan lain."
   },
   "progressPage": {
-    "titleSending": "Mengirim Berkas",
-    "titleReceiving": "Menerima Berkas",
-    "savedToGallery": "Simpan di galeri",
+    "received": "Berkas diterima",
+    "sent": "Berkas terkirim",
+    "fileCount(plural, param=n)": {
+      "one": "1 berkas",
+      "other": "{n} berkas"
+    },
+    "retry": "Coba lagi",
+    "titleSending": "Mengirim berkas",
+    "titleReceiving": "Menerima berkas",
+    "savedToGallery": "Disimpan di galeri",
     "total": {
       "title": {
-        "sending": "Total proses ({time})",
+        "sending": "Progres keseluruhan ({time})",
         "finishedError": "Selesai, tetapi ada galat",
         "canceledSender": "Dibatalkan pengirim",
         "canceledReceiver": "Dibatalkan penerima"
@@ -284,20 +473,20 @@
     },
     "remainingTime": {
       "minutesUnit(plural, param=m)": {
-        "other": "{m}m"
+        "other": "{m} mnt"
       },
       "hoursUnit(plural, param=h)": {
-        "other": "{h}j"
+        "other": "{h} jam"
       },
       "minutes": "{m}:{ss}",
       "hours": "@:.hoursUnit @:.minutesUnit"
     }
   },
   "webSharePage": {
-    "title": "Bagikan melalui Tautan",
-    "loading": "Memulai peladen…",
-    "stopping": "Menghentikan peladen…",
-    "error": "Ada galat saat menjalankan peladen.",
+    "title": "Bagikan melalui tautan",
+    "loading": "Menyiapkan tautan unduhan",
+    "stopping": "Menghentikan berbagi tautan",
+    "error": "Gagal menyiapkan tautan unduhan",
     "openLink": {
       "one": "Buka tautan ini di peramban:",
       "other": "Buka salah satu tautan ini di peramban:"
@@ -308,32 +497,124 @@
     "autoAccept": "Terima permintaan secara otomatis",
     "requirePin": "Memerlukan PIN",
     "pinHint": "PIN-nya adalah \"{pin}\"",
-    "encryptionHint": "LocalSend menggunakan sertifikat self-signed. Anda perlu menerimanya di peramban.",
-    "pendingRequests": "Banyaknya permintaan yang tertunda: {n}"
+    "encryptionHint": "Kaze menggunakan sertifikat yang ditandatangani sendiri. Peramban mungkin meminta konfirmasi Anda.",
+    "pendingRequests": "Permintaan tertunda: {n}"
   },
   "webReceivePage": {
     "title": "Terima melalui tautan"
   },
   "aboutPage": {
-    "title": "Tentang LocalSend",
+    "title": "Tentang Kaze",
     "description": [
-      "LocalSend adalah aplikasi gratis dan bersumber terbuka yang memungkinkan Anda untuk membagikan berkas dan pesan secara aman dengan perangkat lain yang terhubung pada jaringan lokal tanpa memerlukan koneksi internet atau paket data.",
-      "Aplikasi ini tersedia untuk platform Android, iOS, macOS, Windows, dan Linux. Semua pilihan pengunduhan dapat ditemukan di laman situs resmi kami."
+      "Kaze mengirim berkas, folder, dan teks antarperangkat di jaringan lokal yang sama. Anda tidak memerlukan akun atau koneksi internet."
     ],
     "author": "Pembuat",
     "contributors": "Daftar Kontributor",
     "packagers": "Pengemas",
-    "translators": "Daftar Penerjemah"
+    "translators": "Daftar Penerjemah",
+    "licenses": "Lisensi sumber terbuka",
+    "diagnostics": "Diagnostik",
+    "project": "Kaze di GitHub",
+    "credits": "Penghargaan untuk LocalSend"
   },
   "donationPage": {
     "title": "Donasi",
     "info": "LocalSend adalah aplikasi gratis, bersumber terbuka, dan bebas iklan. Jika Anda menyukai aplikasi ini, mohon berikan kami dukungan dengan cara memberikan donasi.",
     "donate": "Donasi {amount}",
     "thanks": "Terima kasih banyak!",
-    "restore": "Kembalikan dana"
+    "restore": "Pulihkan pembelian"
+  },
+  "diagnostics": {
+    "debugMode": "Mode debug",
+    "portableMode": "Mode portabel",
+    "executable": "Lokasi berkas program",
+    "workingDirectory": "Direktori kerja",
+    "settingsPath": "Berkas pengaturan",
+    "arguments": "Argumen saat memulai",
+    "discovery": "Penemuan perangkat",
+    "httpLogs": "Log HTTP",
+    "copyLogs": "Salin semua log",
+    "clearLogs": "Hapus log",
+    "clearSettings": "Hapus pengaturan",
+    "clearWarning": "Preferensi, perangkat favorit, riwayat, dan identitas perangkat Anda akan dihapus. Setelah itu, mulai ulang Kaze.",
+    "resetIdentity": "Setel ulang identitas perangkat",
+    "resetWarning": "Kaze akan membuat identitas baru untuk perangkat ini. Perangkat lain harus memverifikasinya kembali.",
+    "fingerprint": "Sidik jari sertifikat (SHA-256)",
+    "certificate": "Sertifikat",
+    "publicKey": "Kunci publik"
   },
   "changelogPage": {
-    "title": "Catatan Perubahan"
+    "loadFailed": "Catatan perubahan gagal dimuat.",
+    "translation": "Terjemahan",
+    "mobile": "Seluler",
+    "desktop": "Desktop",
+    "breaking": "Perubahan yang tidak kompatibel dengan versi sebelumnya",
+    "other": "Perubahan lain",
+    "fixes": "Perbaikan bug",
+    "performance": "Performa",
+    "security": "Keamanan",
+    "features": "Fitur baru",
+    "title": "Catatan perubahan",
+    "preview": "Pratinjau Kaze",
+    "notes(map)": {
+      "preview": [
+        "Pilih folder di File Explorer untuk menerima kiriman berkas berikutnya.",
+        "Bagikan dari aplikasi Android atau pilih berkas di Kaze, lalu kirim ke beberapa perangkat.",
+        "Kaze mempertahankan waktu modifikasi asli jika lokasi asal dan tujuan mendukungnya."
+      ],
+      "0.1.0-alpha.8": [
+        "Di ponsel, ketuk ikon perangkat di bagian atas untuk melihat detail jaringan atau mengaktifkan dan menonaktifkan penerimaan.",
+        "Di setiap perangkat, buka detail perangkat lainnya dan aktifkan “Sinkronkan papan klip”. Kirim teks atau berkas yang didukung dari “Papan klip”, lalu tempelkan di perangkat lain. Menyalin saja tidak akan mengirim apa pun.",
+        "Di Windows, buka menu penerimaan untuk memeriksa atau membatalkan pilihan folder untuk kiriman berikutnya. Folder bawaan Anda tetap sama.",
+        "Buka transfer di Riwayat untuk melihat berkas yang sudah diterima, termasuk jika transfer dibatalkan atau hanya sebagian berkas yang diterima.",
+        "Jika transfer gagal, Kaze kini menjelaskan apa yang terjadi dan langkah yang dapat Anda lakukan.",
+        "Unduh Kaze CLI terpisah untuk Windows, macOS, atau Linux untuk mengirim berkas, folder, dan teks dari terminal."
+      ],
+      "0.1.0-alpha.7": [
+        "Pada tablet dengan satu panel, pilih berkas dan media di atas daftar perangkat. Perangkat di sekitar akan muncul di bawah tombol pilihan saat tersambung.",
+        "Pada tampilan dua panel, ketuk baris perangkat untuk memilihnya. Gunakan ikon bintang untuk mengelola favorit dan tombol info untuk melihat detail.",
+        "Pada tablet dengan dua panel, ketuk “Kirim” sebelum memilih perangkat untuk membuka daftar penerima. Pilih satu atau beberapa perangkat, atau tutup daftar untuk mempertahankan draf.",
+        "Berkas dan penerima tetap terpilih saat tablet diputar, termasuk ketika Favorit terbuka."
+      ],
+      "0.1.0-alpha.6": [
+        "Klik “Kirim” di komputer untuk memilih satu atau beberapa perangkat. Jika sudah ada perangkat yang dipilih, transfer langsung dimulai. Kaze mengingat pilihan Anda untuk kiriman berikutnya.",
+        "Klik baris perangkat di komputer untuk memilihnya. Gunakan tombol bintang dan info untuk mengelola favorit atau melihat detail tanpa mengubah pilihan.",
+        "Halaman detail perangkat, riwayat, dan pengaturan kini memakai transisi yang sama dan mengikuti pengaturan pengurangan gerakan.",
+        "Pantau progres setiap berkas selama transfer. Setelah hasil ditutup, item yang belum terkirim tetap terpilih.",
+        "Buka transfer di Riwayat untuk melihat berkasnya. Catatan lama tanpa nomor kelompok transfer ditampilkan terpisah.",
+        "Di Android, simpan berkas yang diterima ke folder Unduhan sistem. Foto yang dibagikan dari galeri mempertahankan waktu modifikasi asli jika tersedia.",
+        "Gunakan tautan berbagi untuk mengunduh berkas pilihan atau seluruh kiriman dalam format ZIP.",
+        "Pilih APK Android yang sesuai dengan perangkat Anda agar ukuran unduhan pembaruan lebih kecil."
+      ],
+      "0.1.0-alpha.5": [
+        "Cari ikon tupai bergaris di komputer dan ponsel Anda.",
+        "Coba palet warna cokelat kastanye dalam mode terang atau gelap. Pilih Kaze di Pengaturan → Warna untuk beralih dari warna sistem atau kustom.",
+        "Di Android, ikon tupai bergaris juga muncul di ikon bertema, Setelan Cepat, dan notifikasi transfer.",
+        "Di macOS, ikon Dock menghapus status sebelumnya saat Anda menutup hasil transfer atau memulai transfer baru."
+      ],
+      "0.1.0-alpha.4": [
+        "Saat ponsel dalam posisi mendatar, berkas dan perangkat di sekitar tampil berdampingan. Tombol kirim tetap terjangkau saat daftar berkas digulir.",
+        "Putar tablet atau ubah ukuran layar terbagi tanpa kehilangan pilihan berkas dan perangkat. Jendela lebar menampilkan dua panel.",
+        "Gulir foto yang dibagikan dari Android sambil menunggu pratinjau kecil dimuat di latar belakang.",
+        "Saat panel berbagi ditutup, perangkat lain atau layar kosong Kaze tidak lagi muncul sekilas.",
+        "Nama berkas yang panjang tetap ditampilkan dalam satu baris saat Anda memeriksa kiriman masuk."
+      ],
+      "0.1.0-alpha.3": [
+        "Pantau progres di halaman transfer dan buka folder tujuan dari baris perangkat.",
+        "Periksa berkas, pesan, dan tautan yang masuk tanpa meninggalkan halaman transfer. Setelah selesai, Anda kembali ke pilihan sebelumnya.",
+        "Saat berbagi dari aplikasi Android lain, aplikasi asal tetap terlihat di balik panel Kaze.",
+        "Temukan Kaze di menu “Kirim ke” di File Explorer."
+      ],
+      "0.1.0-alpha.2": [
+        "Saat Anda mengubah ukuran, memaksimalkan, atau memulihkan jendela komputer, perangkat di sekitar dan berkas pilihan tetap berdampingan.",
+        "Aktifkan “Ingat ukuran dan posisi jendela” di Pengaturan agar Kaze dibuka kembali dengan ukuran jendela normal terakhir."
+      ],
+      "0.1.0-alpha.1": [
+        "Kirim berkas dari komputer atau pilih folder untuk kiriman masuk berikutnya.",
+        "Bagikan dari aplikasi di ponsel, periksa pilihan Anda, lalu pilih satu atau beberapa perangkat.",
+        "Kaze mempertahankan waktu modifikasi asli jika lokasi asal dan tujuan mendukungnya."
+      ]
+    }
   },
   "whatsNewPage": {
     "title": "Apa yang baru di {version}",
@@ -366,16 +647,16 @@
       "recentlyUsed": "Baru saja digunakan: "
     },
     "cancelSession": {
-      "title": "Batalkan pentransferan berkas",
-      "content": "Anda yakin ingin membatalkan pengiriman berkas?"
+      "title": "Hentikan transfer ini?",
+      "content": "Berkas yang belum selesai ditransfer perlu dikirim ulang."
     },
     "cannotOpenFile": {
       "title": "Tidak dapat membuka berkas",
-      "content": "Tidak dapat membuka \"{file}\". Apakah berkas ini telah dipindahkan, berganti nama, atau dihapus?"
+      "content": "Periksa apakah “{file}” dipindahkan, diganti namanya, atau dihapus."
     },
     "encryptionDisabledNotice": {
       "title": "Enkripsi dinonaktifkan",
-      "content": "Komunikasi sekarang terjadi melalui protokol HTTP yang takterenkripsi. Untuk menggunakan HTTPS, aktifkan kembali enkripsi."
+      "content": "Saat enkripsi nonaktif, transfer menggunakan HTTP tanpa enkripsi."
     },
     "errorDialog": {
       "title": "@:general.error"
@@ -387,15 +668,16 @@
     },
     "favoriteDeleteDialog": {
       "title": "Hapus dari daftar favorit",
-      "content": "Anda yakin ingin menghapus ini dari daftar favorit? \"{name}\"?"
+      "content": "Hapus “{name}” dari favorit?"
     },
     "favoriteEditDialog": {
+      "alreadySaved": "Perangkat ini sudah ada di favorit. Simpan untuk memperbarui detailnya.",
       "titleAdd": "Tambah ke daftar favorit",
-      "titleEdit": "Pengaturan",
+      "titleEdit": "Edit favorit",
       "name": "Nama perangkat",
       "auto": "(otomatis)",
       "ip": "Alamat IP",
-      "port": "Porta",
+      "port": "Port",
       "invalidPort": "Masukkan bilangan bulat antara 1 dan 65535."
     },
     "fileInfo": {
@@ -407,7 +689,7 @@
       "time": "Waktu:"
     },
     "fileNameInput": {
-      "title": "Masukkan nama berkas",
+      "title": "Ubah nama berkas",
       "original": "Asli: {original}"
     },
     "historyClearDialog": {
@@ -415,9 +697,10 @@
       "content": "Anda yakin ingin menghapus seluruh riwayat?"
     },
     "localNetworkUnauthorized": {
-      "title": "@:dialogs.noPermission.title",
-      "description": "LocalSend tidak dapat menemukan perangkat lain tanpa izin untuk memindai jaringan lokal. Mohon berikan izin ini di pengaturan.",
-      "gotoSettings": "Pengaturan"
+      "openFailed": "Pengaturan tidak dapat dibuka. Periksa izin Kaze secara manual.",
+      "title": "Izinkan akses jaringan lokal",
+      "description": "Izinkan Kaze mengakses jaringan lokal di pengaturan sistem agar dapat menemukan perangkat di sekitar dan mentransfer berkas.",
+      "gotoSettings": "Buka pengaturan"
     },
     "messageInput": {
       "title": "Ketik pesan",
@@ -429,7 +712,7 @@
     },
     "noPermission": {
       "title": "Tidak ada izin",
-      "content": "Anda belum memberikan izin yang diperlukan. Harap berikan izin tersebut di pengaturan."
+      "content": "Akses ditolak. Periksa izin Kaze di Pengaturan."
     },
     "notAvailableOnPlatform": {
       "title": "Tidak tersedia",
@@ -439,44 +722,49 @@
       "title": "Kode QR"
     },
     "quickActions": {
-      "title": "Aksi Cepat",
-      "counter": "Penghitung",
-      "prefix": "Awalan",
-      "padZero": "Isi dengan nol",
-      "sortBeforeCount": "Urutkan berdasarkan abjad sebelumnya",
+      "title": "Ubah nama sekaligus",
+      "counter": "Nomor urut",
+      "prefix": "Awalan nama",
+      "padZero": "Tambahkan nol di depan",
+      "sortBeforeCount": "Urutkan berdasarkan nama terlebih dahulu",
       "random": "Acak"
     },
     "quickSaveNotice": {
       "title": "@:general.quickSave",
-      "content": "Semua permintaan akan langsung diterima. Harap berhati-hati bahwa semua orang di jaringan lokal dapat mengirim berkas."
+      "content": "Siapa pun di jaringan ini dapat mengirim berkas kepada Anda tanpa perlu persetujuan."
     },
     "quickSaveFromFavoritesNotice": {
       "title": "@:general.quickSaveFromFavorites",
       "content": [
-        "Permintaan berkas sekarang diterima secara otomatis dari perangkat di daftar favorit Anda."
+        "Kaze akan otomatis menerima berkas dari perangkat favorit Anda."
       ]
     },
     "pin": {
+      "webHint": "Siapa pun yang membuka tautan unduhan harus memasukkan PIN ini.",
+      "receiveHint": "Pengirim memerlukan PIN ini untuk mengirim berkas ke perangkat ini.",
+      "field": "PIN",
+      "retry": "PIN salah. Coba lagi.",
+      "setTitle": "Atur PIN",
       "title": "Masukkan PIN"
     },
     "sendModeHelp": {
-      "title": "Mode Pengiriman",
-      "single": "Mengirim berkas ke satu penerima. Pilihan penerima akan dihapus setelah selesai membagikan berkas.",
-      "multiple": "Mengirim berkas ke beberapa penerima. Pilihan penerima tidak akan dihapus.",
-      "link": "Penerima yang tidak memiliki LocalSend dapat mengunduh berkas yang dipilih dengan membuka tautan di peramban."
+      "title": "Mode pengiriman",
+      "single": "Kirim ke satu perangkat dan kosongkan pilihan setelah transfer selesai.",
+      "multiple": "Pertahankan pilihan agar Anda bisa mengirimnya ke perangkat lain.",
+      "link": "Bagikan tautan agar orang di jaringan yang sama dapat mengunduh berkas yang dipilih lewat peramban."
     },
     "zoom": {
-      "title": "URL"
+      "title": "Perbesar tautan"
     }
   },
   "sanitization": {
     "empty": "Nama berkas tidak boleh kosong",
-    "invalid": "Nama berkas mengandung karakter yang takvalid"
+    "invalid": "Nama berkas mengandung karakter yang tidak valid"
   },
   "tray": {
     "@info": "Pedoman Apple sangat ketat mengenai kata-kata 'tutup'.",
     "open": "@:general.open",
-    "close": "Tutup LocalSend",
+    "close": "Keluar dari Kaze",
     "closeWindows": "Keluar"
   },
   "web": {

@@ -372,9 +372,6 @@
     "loadFailed": "無法載入應用程式清單",
     "apps": "{n} 個應用程式"
   },
-  "selectedFilesPage": {
-    "deleteAll": "全部刪除"
-  },
   "deviceDetailsPage": {
     "clipboardSync": "同步剪貼簿",
     "clipboardSyncHint": "雙方都開啟後，選「貼上」傳送會取代對方的剪貼簿內容。檔案會在 Kaze 保留 24 小時。",
@@ -508,7 +505,7 @@
   "aboutPage": {
     "title": "關於 Kaze",
     "description": [
-      "Kaze 可在同一區域網路內的 Windows 電腦和 Android 裝置之間互傳檔案、資料夾和文字。無需帳號，也無需連上網際網路。"
+      "使用 Kaze 在同一區域網路內的裝置之間互傳檔案、資料夾和文字。無需帳號，也無需連上網際網路。"
     ],
     "author": "作者",
     "contributors": "貢獻者",
@@ -525,6 +522,25 @@
     "donate": "贊助 {amount}",
     "thanks": "非常感謝您！",
     "restore": "復原購買"
+  },
+  "diagnostics": {
+    "debugMode": "偵錯模式",
+    "portableMode": "可攜模式",
+    "executable": "程式路徑",
+    "workingDirectory": "工作目錄",
+    "settingsPath": "設定檔",
+    "arguments": "啟動參數",
+    "discovery": "搜尋裝置",
+    "httpLogs": "HTTP 記錄",
+    "copyLogs": "複製所有記錄",
+    "clearLogs": "清空記錄",
+    "clearSettings": "清除設定",
+    "clearWarning": "將清除偏好設定、我的最愛、歷史記錄和本機身分。清除後請重新啟動 Kaze。",
+    "resetIdentity": "重設裝置身分",
+    "resetWarning": "Kaze 將為這台裝置建立新身分，其他裝置需要重新驗證它。",
+    "fingerprint": "憑證指紋（SHA-256）",
+    "certificate": "憑證",
+    "publicKey": "公開金鑰"
   },
   "changelogPage": {
     "loadFailed": "無法載入變更記錄。",
@@ -544,6 +560,14 @@
         "在 Windows 檔案總管指定下一批檔案的儲存位置。",
         "透過 Android 分享選單，或在 Kaze 裡選取內容，一次傳送至多台裝置。",
         "當來源和儲存位置都支援時，保留檔案原本的修改時間。"
+      ],
+      "0.1.0-alpha.8": [
+        "點一下手機頂端的裝置圖示，就能查看網路資訊，開啟或關閉接收功能。",
+        "在兩台裝置上分別開啟對方的詳細資料，啟用「同步剪貼簿」。從「剪貼簿」傳送文字或支援的檔案後，就能在另一台裝置上貼上。只複製不會自動傳送。",
+        "在 Windows 上點選接收狀態，即可查看或取消為下一批檔案指定的資料夾。預設儲存位置不會變更。",
+        "從歷史記錄開啟一筆傳輸，即使中途取消或只完成一部分，也能查看哪些檔案已送達。",
+        "傳輸失敗時，Kaze 會說明原因，並提示下一步可以怎麼做。",
+        "Windows、macOS 和 Linux 現已提供獨立的 Kaze 命令列工具，可從終端機傳送檔案、資料夾和文字。"
       ],
       "0.1.0-alpha.7": [
         "平板使用單欄版面時，檔案和相簿選項位於裝置清單上方。新發現的裝置會出現在下方。",

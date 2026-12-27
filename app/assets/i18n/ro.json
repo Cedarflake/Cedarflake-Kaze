@@ -1,5 +1,69 @@
 {
-  "appName": "LocalSend",
+  "appName": "Kaze",
+  "safety": {
+    "unverified": "Dispozitiv neverificat",
+    "review": "Verifică sursa înainte de a accepta",
+    "manual": "Deschide din managerul de fișiere",
+    "manualHint": "Kaze a salvat fișierul, dar nu îl va rula. Verifică numele și sursa fișierului înainte de a-l deschide."
+  },
+  "failures": {
+    "historyChange": "Nu s-a putut actualiza istoricul. Încearcă din nou.",
+    "deviceName": "Nu s-a putut obține numele dispozitivului. Introdu un nume sau generează unul.",
+    "setting": "Nu s-a putut salva setarea. Încearcă din nou.",
+    "pinLimit": "Roagă destinatarul să verifice codul PIN și să repornească primirea, apoi încearcă din nou să trimiți.",
+    "clipboardRead": "Nu s-a putut citi conținutul clipboardului. Copiază din nou elementul și reîncearcă.",
+    "clipboardWrite": "Nu s-a putut actualiza clipboardul",
+    "clipboardWriteHint": "Conținutul a ajuns în Kaze. Copiază-l direct din transfer.",
+    "clipboardRevoked": "Sincronizarea clipboardului cu acest dispozitiv este dezactivată. Începe un transfer nou pentru a trimite în mod obișnuit.",
+    "clipboardMissing": "Fișierul copiat nu mai este disponibil. Copiază-l din nou.",
+    "unreachable": "Dispozitivul destinatarului nu este disponibil",
+    "unreachableHint": "Conectează ambele dispozitive la aceeași rețea. Deschide Kaze pe celălalt dispozitiv și activează primirea.",
+    "address": "Nu se poate stabili conexiunea cu acest dispozitiv",
+    "addressHint": "Verifică adresa și portul și asigură-te că primirea este activată pe celălalt dispozitiv.",
+    "localAddress": "Aceasta este adresa dispozitivului curent",
+    "localAddressHint": "Introdu adresa dispozitivului la care vrei să te conectezi.",
+    "identity": "Nu s-a putut verifica identitatea dispozitivului",
+    "identityHint": "Verifică detaliile dispozitivului împreună cu cealaltă persoană, apoi selectează din nou dispozitivul.",
+    "timeout": "A expirat timpul de conectare",
+    "timeoutHint": "Verifică conexiunea pe ambele dispozitive și încearcă din nou.",
+    "interrupted": "Transfer întrerupt",
+    "interruptedHint": "Verifică ce fișiere au ajuns. După reconectare, expeditorul poate retrimite fișierele lipsă.",
+    "busy": "Transferul anterior se încheie",
+    "busyHint": "Încearcă din nou peste câteva clipe.",
+    "expired": "Cererea a expirat",
+    "expiredHint": "Roagă expeditorul să retrimită fișierele.",
+    "checksum": "Verificarea fișierului a eșuat",
+    "checksumHint": "Datele primite nu corespund fișierului original. Repetă transferul.",
+    "storage": "Spațiu de stocare insuficient",
+    "storageHint": "Eliberează spațiu sau alege alt dosar, apoi roagă expeditorul să retrimită fișierele lipsă.",
+    "save": "Nu s-a putut salva fișierul",
+    "saveHint": "Verifică dosarul de destinație și permisiunea de scriere, apoi roagă expeditorul să încerce din nou.",
+    "unreadable": "Fișierul nu poate fi citit",
+    "unreadableHint": "Verifică dacă fișierul este încă în același loc și selectează-l din nou.",
+    "send": "Trimiterea nu s-a putut finaliza",
+    "sendHint": "Verifică fișierele selectate și dispozitivul destinatarului, apoi încearcă din nou.",
+    "receive": "Primirea nu s-a putut finaliza",
+    "receiveHint": "Verifică dosarul de destinație și conexiunea la rețea, apoi roagă expeditorul să încerce din nou.",
+    "notSent": "Netrimis",
+    "notReceived": "Neprimit",
+    "unconfirmed": "Livrarea nu a putut fi confirmată",
+    "unconfirmedHint": "Înainte de a retrimite fișierele, verifică dacă au ajuns deja pe celălalt dispozitiv.",
+    "startup": "Kaze nu a putut porni",
+    "startupHint": "Închide și redeschide Kaze.",
+    "receiver": "Primirea nu a putut porni. Verifică setările de rețea și de port și încearcă din nou.",
+    "folder": "Nu s-a putut deschide dosarul. Verifică dacă se află încă în același loc.",
+    "gallery": "Nu s-au putut deschide fotografiile. Vezi elementele salvate în aplicația de galerie.",
+    "destination": "Nu se poate salva în acest dosar. Alege altul.",
+    "copy": "Copierea în clipboard a eșuat. Încearcă din nou.",
+    "openLink": "Nu s-a putut deschide linkul. Verifică adresa sau copiaz-o în browser.",
+    "logs": "Nu s-a putut încărca istoricul conexiunilor",
+    "refreshLogs": "Actualizarea a eșuat. Se afișează înregistrările anterioare.",
+    "shareLink": "Verifică rețeaua, asigură-te că primirea este activată și încearcă din nou.",
+    "share": "Elementele nu au putut fi partajate. Selectează din nou fișierele sau dispozitivul.",
+    "favorite": "Nu s-au putut actualiza favoritele. Încearcă din nou.",
+    "nickname": "Nu s-a putut salva numele local. Încearcă din nou.",
+    "summary": "Transfer incomplet"
+  },
   "general": {
     "accept": "Acceptă",
     "accepted": "Acceptat",
@@ -10,7 +74,7 @@
     "confirm": "Confirmă",
     "continueStr": "Continuă",
     "copy": "Copiază",
-    "copiedToClipboard": "Copiat în Clipboard",
+    "copiedToClipboard": "Copiat în clipboard",
     "decline": "Respinge",
     "done": "Finalizat",
     "delete": "Șterge",
@@ -25,12 +89,12 @@
     "on": "Pornit",
     "online": "Online",
     "open": "Deschide",
-    "queue": "Coadă",
-    "quickSave": "Salvare rapidă",
-    "quickSaveFromFavorites": "Salvare rapidă pentru \"Favorite\"",
+    "queue": "În așteptare",
+    "quickSave": "Salvare automată",
+    "quickSaveFromFavorites": "Salvare automată de la dispozitivele favorite",
     "renamed": "Redenumit",
     "reset": "Anulează modificările",
-    "restart": "Repornire",
+    "restart": "Repornește",
     "settings": "Setări",
     "skipped": "Omis",
     "start": "Pornește",
@@ -38,39 +102,104 @@
     "save": "Salvează",
     "unchanged": "Neschimbat",
     "unknown": "Necunoscut",
-    "noItemInClipboard": "Fără elemente în clipboard."
+    "noItemInClipboard": "Clipboardul este gol."
   },
   "receiveTab": {
-    "title": "Primire",
+    "title": "Primește",
     "infoBox": {
       "ip": "IP:",
       "port": "Port:",
-      "alias": "Nume dispozitivului:"
+      "alias": "Numele dispozitivului:"
     },
     "quickSave": {
-      "off": "@:general.off",
-      "favorites": "Favorite",
-      "on": "@:general.on"
+      "off": "Întreabă de fiecare dată",
+      "favorites": "Doar favoritele",
+      "on": "Toate dispozitivele"
     },
     "link": "Primește prin link"
   },
   "sendTab": {
+    "storageFull": "Nu este suficient spațiu pentru a adăuga aceste elemente. Eliberează spațiu pe acest dispozitiv și încearcă din nou.",
+    "readFailed": "Nu s-au putut citi elementele selectate. Verifică dacă mai sunt disponibile, apoi selectează-le din nou.",
+    "mediaFailed": "Nu s-a putut deschide biblioteca foto. Încearcă din nou sau alege un fișier.",
+    "mobile": {
+      "chooseContent": "Alege conținutul",
+      "contentHint": "Fișiere, dosare, fotografii sau text",
+      "receiverOff": "Primire dezactivată",
+      "stoppingReceiver": "Se oprește primirea",
+      "receiverInUse": "Poți schimba această setare după încheierea transferurilor și a partajării.",
+      "receiverChanged": "Starea primirii s-a schimbat. Verific-o și încearcă din nou.",
+      "receiverStopFailed": "Nu s-a putut confirma oprirea primirii.",
+      "selected": "Selectate: {n}",
+      "clear": "Golește",
+      "cleared": "Selecția a fost golită",
+      "undo": "Anulează",
+      "newDevice": "Adaugă un dispozitiv",
+      "to": "Destinatari",
+      "several": "Trimite pe dispozitive ({n})",
+      "link": "Link",
+      "browse": "Răsfoiește fișierele",
+      "browseHint": "Selectează mai multe fișiere în selectorul de sistem",
+      "folder": "Alege un dosar",
+      "folderHint": "Include fișierele din subdosare",
+      "emptyFolder": "Acest dosar nu conține fișiere de trimis.",
+      "receive": "Primești fișierele?"
+    },
+    "ready": "Gata de primire",
+    "startingReceiver": "Se pornește primirea",
+    "replaceContent": "Înlocuiește selecția",
+    "dropToReplace": "Plasează aici pentru a înlocui selecția",
+    "noDevices": "Niciun dispozitiv în apropiere",
+    "chooseDevice": "Alege un dispozitiv",
+    "connectByIp": "Conectează prin IP",
+    "preparingShare": "Se pregătesc elementele partajate",
+    "connecting": "Se conectează la dispozitiv",
+    "scanning": "Se caută dispozitive în apropiere…",
+    "discoveryHint": "Deschide Kaze pe ambele dispozitive și conectează-le la aceeași rețea.",
+    "sendTo": "Trimite către {device}",
+    "ipSuffix": "Ultimul octet",
+    "dropHere": "Trage aici fișiere sau dosare",
+    "selectFiles": "Selectează fișiere",
+    "receiveHere": "Primește aici următorul lot",
+    "currentBatch": "Ultimele fișiere primite",
+    "nextBatch": "Următorul lot va fi salvat în",
+    "restoreFolder": "Folosește dosarul implicit",
+    "invalidFolder": "Alege un singur dosar existent pentru următorul transfer.",
+    "shareFailed": "Unele fișiere partajate nu s-au putut deschide. Selectează-le din nou în Kaze.",
+    "pickerFailed": "Nu s-a putut deschide selectorul de fișiere al sistemului. Încearcă să partajezi fișierele cu Kaze din managerul de fișiere.",
+    "unreadableSelection": "Unele fișiere selectate nu au putut fi citite. Selectează-le din nou.",
+    "cameraFailed": "Nu s-a putut face fotografia. Încearcă din nou sau alege o fotografie din albume.",
+    "transfers": "Transferuri",
+    "chooseContent": "Alege ce să trimiți",
+    "transfer": "Transfer",
+    "attribution": "Kaze se bazează pe LocalSend și este întreținut independent de Cedarflake.",
     "title": "Trimite",
     "selection": {
+      "pending": "Gata de trimis",
+      "empty": "Nimic selectat încă",
+      "pasteHint": "Apasă {shortcut} pentru a lipi fișiere, imagini sau text",
+      "remove": "Elimină din selecție",
+      "clear": "Golește selecția",
       "title": "Selecție",
-      "files": "Fișiere: {files}",
+      "files": "Fișiere selectate: {files}",
       "size": "Dimensiune: {size}"
     },
     "picker": {
+      "camera": "Cameră",
+      "albums": "Albume",
+      "images": "Imagini",
+      "audio": "Audio",
+      "videos": "Videoclipuri",
+      "otherFiles": "Alte fișiere",
       "file": "Fișier",
       "folder": "Dosar",
       "media": "Media",
       "text": "Text",
       "app": "Aplicație",
-      "clipboard": "Lipește"
+      "clipboard": "Clipboard"
     },
     "shareIntentInfo": "Poți utiliza, de asemenea, funcția „Partajare” a dispozitivului pentru a selecta mai ușor fișierele.",
-    "nearbyDevices": "Dispozitive din apropiere",
+    "nearbyDevices": "Dispozitive apropiate",
     "thisDevice": "Acest dispozitiv",
     "scan": "Caută dispozitive",
     "manualSending": "Trimitere manuală",
@@ -81,37 +210,40 @@
       "link": "Partajează prin link"
     },
     "sendModeHelp": "Explicație",
-    "help": "Verifică dacă destinația se află în aceeași rețea Wi-Fi.",
+    "help": "Verifică dacă ambele dispozitive sunt conectate la aceeași rețea.",
     "placeItems": "Adaugă elemente pentru a partaja."
   },
   "settingsTab": {
     "title": "Setări",
     "general": {
       "title": "General",
-      "brightness": "Tema",
+      "brightness": "Temă",
       "brightnessOptions": {
-        "system": "Sistem",
-        "dark": "Întuneric",
+        "system": "Ca în sistem",
+        "dark": "Întunecată",
         "light": "Luminoasă"
       },
       "color": "Culoare",
       "colorOptions": {
-        "system": "Sistem",
+        "system": "Ca în sistem",
         "oled": "OLED",
-        "custom": "Personalizat"
+        "custom": "Personalizată"
       },
-      "language": "Limba",
+      "language": "Limbă",
       "languageOptions": {
-        "system": "Sistem"
+        "system": "Ca în sistem",
+        "search": "Caută o limbă",
+        "noResults": "Nicio limbă găsită"
       },
-      "saveWindowPlacement": "Reține locația ferestrei după ieșire",
-      "saveWindowPlacementWindows": "Salvarea poziției ferestrei după închidere",
+      "saveWindowPlacement": "Salvează poziția ferestrei la ieșire",
+      "saveWindowPlacementWindows": "Reține dimensiunea și poziția ferestrei",
       "alwaysOnTop": "Mereu deasupra",
       "alwaysOnTopUnavailable": "Neacceptat pe Wayland",
-      "minimizeToTray": "Minimizează în Bara de Meniuri/Tray la închidere",
+      "minimizeToTray": "La închidere, minimizează în zona de notificări sau în bara de meniu",
       "launchAtStartup": "Pornire automată după autentificare",
-      "launchMinimized": "Autopornire: Pornire ascunsă",
-      "showInContextMenu": "Afișează LocalSend în meniul contextual",
+      "launchMinimized": "Ascunde fereastra la pornirea automată",
+      "showInContextMenu": "Afișează Kaze în meniurile din Explorer",
+      "contextMenuHint": "Dă clic dreapta pe fișiere și alege Trimitere la → Kaze. Pentru a primi fișiere într-un dosar, dă clic dreapta într-un spațiu liber din acel dosar.",
       "softwareRendering": "Randare software",
       "softwareRenderingDescription": "Folosește dacă fereastra rămâne goală, are erori grafice sau se închide la pornire. Se aplică după repornire.",
       "animations": "Animații"
@@ -121,38 +253,46 @@
       "quickSave": "@:general.quickSave",
       "quickSaveFromFavorites": "@:general.quickSaveFromFavorites",
       "requirePin": "@:webSharePage.requirePin",
-      "autoFinish": "Finisare automată",
+      "autoFinish": "Finalizează automat transferul",
       "destination": "Salvează în dosar",
-      "downloads": "(Descărcări)",
-      "saveToGallery": "Salvează media în galerie",
+      "downloads": "Descărcări",
+      "saveToGallery": "Salvează fișierele media în galerie",
       "saveToHistory": "Salvează în istoric",
       "verifyChecksums": "Verifică sumele de control la primirea fișierelor"
     },
     "send": {
-      "title": "Trimite",
-      "shareViaLinkAutoAccept": "Acceptă automat cererile în modul „Partajare prin link”",
+      "title": "Trimitere",
+      "shareViaLinkAutoAccept": "Acceptă automat cererile la partajarea prin link",
       "createChecksums": "Creează sume de control la trimiterea fișierelor"
     },
     "network": {
       "title": "Rețea",
-      "needRestart": "Repornește serverul pentru a aplica setările!",
-      "server": "Server",
-      "alias": "Nume dispozitiv",
-      "deviceType": "Tip dispozitiv",
-      "deviceModel": "Model dispozitiv",
+      "needRestart": "Repornește primirea pentru a aplica modificările",
+      "server": "Primirea fișierelor",
+      "alias": "Numele dispozitivului",
+      "deviceType": "Tipul dispozitivului",
+      "deviceTypes": {
+        "mobile": "Dispozitiv mobil",
+        "desktop": "Calculator",
+        "web": "Browser",
+        "headless": "Linie de comandă",
+        "server": "Server"
+      },
+      "deviceModel": "Modelul dispozitivului",
       "port": "Port",
       "network": "Rețea",
       "networkOptions": {
         "all": "Toate",
-        "filtered": "Filtrat"
+        "filtered": "Filtrate"
       },
-      "discoveryTimeout": "Expirare descoperire",
+      "discoveryTimeout": "Timp maxim de căutare (ms)",
+      "invalidTimeout": "Introdu un număr întreg pozitiv de milisecunde.",
       "useSystemName": "Folosește numele sistemului",
-      "generateRandomAlias": "Generează alias aleatoriu",
-      "portWarning": "Este posibil să nu fii detectat de alte dispozitive pentru că folosești un port personalizat. (implicit: {defaultPort})",
+      "generateRandomAlias": "Generează un nume de dispozitiv",
+      "portWarning": "Dacă folosești un port personalizat, alte dispozitive s-ar putea să nu îl găsească pe acesta. Port implicit: {defaultPort}.",
       "encryption": "Criptare",
-      "multicastGroup": "Multicast",
-      "multicastGroupWarning": "Este posibil să nu fii detectat de alte dispozitive pentru că folosești o adresă multicast personalizată. (implicit: {defaultMulticast})"
+      "multicastGroup": "Adresă multicast",
+      "multicastGroupWarning": "Dacă folosești o adresă multicast personalizată, alte dispozitive s-ar putea să nu îl găsească pe acesta. Adresă implicită: {defaultMulticast}."
     },
     "other": {
       "title": "Altele",
@@ -165,35 +305,59 @@
   },
   "troubleshootPage": {
     "title": "Depanare",
-    "subTitle": "Aplicația nu funcționează așa cum trebuie? Aici poți găsi câteva soluții comune.",
+    "subTitle": "Compară aceste setări pe ambele dispozitive.",
     "solution": "Soluția:",
-    "fixButton": "Repară automat",
+    "fixButton": "Permite conexiunile primite",
     "firewall": {
-      "symptom": "Această aplicație poate trimite fișiere la alte dispozitive, dar alte dispozitive nu pot trimite fișiere de pe acest dispozitiv.",
-      "solution": "Cel mai probabil problema este de la firewall. Poți rezolva această problemă permițând conexiunile de intrare (UDP și TCP) pe portul {port}.",
-      "openFirewall": "Deschide Firewall"
+      "failed": "Operația nu s-a putut finaliza. Verifică permisiunile sau consultă manual setările paravanului de protecție.",
+      "confirm": "Aceste reguli permit conexiuni TCP și UDP de intrare pe portul {port} în toate profilurile de rețea. Windows va solicita drepturi de administrator.",
+      "preview": "Vezi comenzile pentru paravanul de protecție",
+      "symptom": "Pot trimite, dar nu pot primi",
+      "solution": "Verifică dacă paravanul de protecție permite aplicației Kaze conexiuni TCP și UDP de intrare pe portul {port}.",
+      "openFirewall": "Deschide setările paravanului de protecție"
     },
     "noDiscovery": {
-      "symptom": "Acest dispozitiv nu poate descoperi alte dispozitive.",
-      "solution": "Asigură-te că toate dispozitivele sunt pe aceeași rețea Wi-Fi și au aceeași configurație (port, adresă de multicast, criptare). Poți încerca să scrii manual adresa IP pe dispozitivul ales. Dacă merge, consideră să adaugi dispozitivul la favorite ca să fie găsit automat în viitor."
+      "symptom": "Nu găsesc un dispozitiv",
+      "solution": "Conectează ambele dispozitive la aceeași rețea locală. Compară portul, adresa multicast și setările de criptare. Din lista de dispozitive te poți conecta și prin adresa IP."
     },
     "noConnection": {
-      "symptom": "Ambele dispozitive nu se pot descoperi și nu pot partaja fișiere.",
-      "solution": "Problema există de ambele părți? Dacă da, trebuie să te asiguri că ambele dispozitive se află în aceeași rețea Wi-Fi și au aceeași configurație (port, adresă multicast, criptare). Este posibil ca rețeaua să nu permită comunicarea între participanți. În acest caz, această opțiune trebuie să fie activată pe router."
+      "symptom": "Niciun dispozitiv nu se poate conecta",
+      "solution": "Verifică dacă primirea este activată pe ambele dispozitive. Unele rețele pentru oaspeți izolează dispozitivele. Încearcă o rețea care le permite să comunice."
     }
   },
   "networkInterfacesPage": {
     "title": "Interfețe de rețea",
-    "info": "În mod implicit, LocalSend folosește toate interfețele de rețea disponibile. Poți exclude rețelele nedorite aici. Trebuie să repornești serverul pentru a aplica modificările.",
+    "info": "În mod implicit, Kaze folosește toate rețelele disponibile. Alege rețelele de exclus, apoi repornește primirea pentru a aplica modificările.",
     "preview": "Previzualizare",
     "whitelist": "Lista albă",
     "blacklist": "Lista neagră"
   },
   "receiveHistoryPage": {
+    "partial": "Finalizat parțial",
+    "timedOut": "Timp expirat",
+    "declined": "Respins",
+    "withdrawn": "Retras",
+    "canceled": "Anulat",
+    "failed": "Eșuat",
+    "clipboardFile": "Fișier din clipboard",
+    "clipboardExpired": "Fișierul din clipboard a expirat",
+    "earlier": "Înregistrări anterioare",
+    "itemCount(plural, param=n)": {
+      "one": "{n} element",
+      "few": "{n} elemente",
+      "other": "{n} de elemente"
+    },
+    "batchCount(plural, param=n)": {
+      "one": "{n} transfer",
+      "few": "{n} transferuri",
+      "other": "{n} de transferuri"
+    },
     "title": "Istoric",
     "openFolder": "Deschide dosarul",
     "deleteHistory": "Șterge istoricul",
-    "empty": "Istoricul este gol.",
+    "empty": "Încă nu există transferuri",
+    "hint": "Aici vor apărea fișierele și mesajele trimise și primite.",
+    "disabledHint": "Pentru a înregistra transferurile noi, activează „Salvează în istoric” în setări.",
     "entryActions": {
       "open": "Deschide fișierul",
       "showInFolder": "Afișează în dosar",
@@ -204,38 +368,55 @@
   "apkPickerPage": {
     "title": "Aplicații (APK)",
     "excludeSystemApps": "Exclude aplicațiile de sistem",
-    "excludeAppsWithoutLaunchIntent": "Exclude aplicațiile nelansabile",
-    "apps": "{n} Aplicații"
-  },
-  "selectedFilesPage": {
-    "deleteAll": "Șterge tot"
+    "excludeAppsWithoutLaunchIntent": "Exclude aplicațiile care nu pot fi deschise",
+    "filters": "Filtrează aplicațiile",
+    "noResults": "Nicio aplicație găsită",
+    "loadFailed": "Nu s-au putut încărca aplicațiile",
+    "apps": "Aplicații: {n}"
   },
   "deviceDetailsPage": {
+    "clipboardSync": "Sincronizează clipboardul",
+    "clipboardSyncHint": "Când sincronizarea este activată pe ambele dispozitive, trimiterea prin „Clipboard” înlocuiește conținutul clipboardului de pe celălalt dispozitiv. Kaze păstrează fișierele timp de 24 de ore.",
+    "clipboardNotSaved": "Setarea nu a putut fi salvată. Sincronizarea este dezactivată.",
+    "clipboardRevokePending": "Sincronizarea este oprită temporar. Încearcă să salvezi din nou setarea înainte de a reporni Kaze.",
+    "clipboardUnavailable": "Este necesară o conexiune criptată și verificată.",
     "title": "Detalii dispozitiv",
+    "nickname": "Nume local",
+    "nameWithNickname": "{nickname} ({name})",
+    "nicknameHint": "Este vizibil doar pe acest dispozitiv. Lasă câmpul gol pentru a folosi numele dispozitivului.",
     "favorite": "Favorit",
-    "verify": "Verifică",
+    "verify": "Verifică identitatea dispozitivului",
+    "verifyHint": "Verifică dacă pictogramele sau amprentele digitale coincid pe cele două dispozitive.",
     "info": {
       "name": "Nume",
       "version": "Versiune",
       "protocol": "Protocol v{version}"
     },
     "channels": {
-      "title": "Canale",
+      "title": "Detaliile conexiunii",
+      "copy": "Copiază adresa și portul",
+      "encrypted": "Conexiune criptată",
+      "unencrypted": "Conexiune necriptată",
+      "mixed": "Unele adrese nu folosesc criptarea",
+      "unavailable": "Nicio adresă locală disponibilă",
       "you": "Tu",
-      "outgoing": "De ieșire",
-      "incoming": "De intrare",
+      "outgoing": "De pe acest dispozitiv",
+      "incoming": "De pe celălalt dispozitiv",
+      "unreachable": "Nu s-a putut stabili conexiunea la nicio adresă",
       "works": "Funcționează",
       "notTested": "Netestat",
       "failed": "Eșuat",
-      "notSeen": "Nevăzut"
+      "notSeen": "Nedetectat"
     },
     "logs": {
-      "title": "Jurnale",
-      "empty": "Nu sunt jurnale disponibile.",
+      "title": "Istoricul conexiunilor",
+      "empty": "Încă nu s-a înregistrat nicio conexiune.",
+      "refresh": "Actualizează istoricul",
+      "copy": "Copiază istoricul conexiunilor",
       "outbound": "Contactat prin {protocol} ({host})",
       "outboundFailed": "Nu a putut fi contactat prin {protocol} ({host}): {error}",
-      "inbound": "Ne-a contactat prin {protocol} ({host})",
-      "multicastInbound": "Anunț recepționat ({host})"
+      "inbound": "Celălalt dispozitiv s-a conectat prin {protocol} ({host})",
+      "multicastInbound": "Anunț multicast primit ({host})"
     }
   },
   "verifyPage": {
@@ -245,29 +426,41 @@
     "question": "Arată la fel pe celălalt dispozitiv?"
   },
   "receivePage": {
+    "confirmationFailed": "Nu s-a putut confirma primirea. Repornește primirea fișierelor și roagă expeditorul să încerce din nou.",
     "subTitle": {
-      "one": "vrea să îți trimită un fișier",
-      "other": "vrea să îți trimită {n} fișiere"
+      "one": "vrea să îți trimită {n} fișier",
+      "few": "vrea să îți trimită {n} fișiere",
+      "other": "vrea să îți trimită {n} de fișiere"
     },
     "subTitleMessage": "ți-a trimis un mesaj:",
     "subTitleLink": "ți-a trimis un link:",
     "canceled": "Expeditorul a anulat cererea."
   },
   "receiveOptionsPage": {
-    "title": "Opțiuni",
+    "skipped": "Nu va fi primit",
+    "selected": "Selectate: {selected} din {total}",
+    "title": "Opțiuni de primire",
     "destination": "@:settingsTab.receive.destination",
-    "appDirectory": "(Dosarul LocalSend)",
+    "appDirectory": "Dosarul aplicației",
     "saveToGallery": "@:settingsTab.receive.saveToGallery",
-    "saveToGalleryOff": "Dezactivat automat deoarece există foldere."
+    "saveToGalleryOff": "Dezactivată automat deoarece transferul include dosare."
   },
   "sendPage": {
     "calculatingChecksum": "Se calculează suma de control ({curr} / {n})",
-    "waiting": "Așteptare răspuns…",
+    "waiting": "Se așteaptă destinatarul",
     "rejected": "Destinatarul a respins cererea.",
-    "tooManyAttempts": "@:web.tooManyAttempts",
-    "busy": "Destinatarul este ocupat cu o altă cerere."
+    "tooManyAttempts": "Prea multe încercări de introducere a codului PIN",
+    "busy": "Destinatarul se ocupă de altă cerere."
   },
   "progressPage": {
+    "received": "Fișiere primite",
+    "sent": "Fișiere trimise",
+    "fileCount(plural, param=n)": {
+      "one": "{n} fișier",
+      "few": "{n} fișiere",
+      "other": "{n} de fișiere"
+    },
+    "retry": "Reîncearcă",
     "titleSending": "Trimitere fișiere",
     "titleReceiving": "Primire fișiere",
     "savedToGallery": "Salvat în Galerie",
@@ -284,10 +477,10 @@
     },
     "remainingTime": {
       "minutesUnit(plural, param=m)": {
-        "other": "{m}min"
+        "other": "{m} min"
       },
       "hoursUnit(plural, param=h)": {
-        "other": "{h}h"
+        "other": "{h} h"
       },
       "minutes": "{m}:{ss}",
       "hours": "@:.hoursUnit @:.minutesUnit"
@@ -295,35 +488,39 @@
   },
   "webSharePage": {
     "title": "Partajează prin link",
-    "loading": "Pornirea serverului…",
-    "stopping": "Oprirea serverului…",
-    "error": "A apărut o eroare la pornirea serverului.",
+    "loading": "Se pregătește linkul de descărcare",
+    "stopping": "Se oprește partajarea prin link",
+    "error": "Nu s-a putut pregăti linkul de descărcare",
     "openLink": {
-      "one": "Deschide acest link în browserul tău:",
-      "other": "Deschide unul dintre aceste linkuri în browserul tău:"
+      "one": "Deschide acest link în browser",
+      "few": "Deschide unul dintre aceste linkuri în browser",
+      "other": "Deschide unul dintre aceste linkuri în browser"
     },
     "requests": "Cereri",
     "noRequests": "Nicio cerere încă.",
     "encryption": "@:settingsTab.network.encryption",
     "autoAccept": "Acceptă automat cererile",
-    "requirePin": "Solicită PIN",
-    "pinHint": "PIN-ul este \"{pin}\"",
-    "encryptionHint": "LocalSend folosește un certificat auto-semnat. Trebuie să-l accepți în browserul tău.",
+    "requirePin": "Solicită cod PIN",
+    "pinHint": "Cod PIN: {pin}",
+    "encryptionHint": "Kaze folosește un certificat autosemnat. Browserul îți poate cere să îl confirmi.",
     "pendingRequests": "Cereri în așteptare: {n}"
   },
   "webReceivePage": {
     "title": "Primește prin link"
   },
   "aboutPage": {
-    "title": "Despre LocalSend",
+    "title": "Despre Kaze",
     "description": [
-      "LocalSend este o aplicație gratuită și open-source care îți permite să partajezi în siguranță fișiere și mesaje cu dispozitivele din apropiere prin rețeaua ta locală, fără a avea nevoie de o conexiune la internet.",
-      "Această aplicație este disponibilă pe Android, iOS, macOS, Windows și Linux. Poți găsi toate opțiunile de descărcare pe pagina oficială."
+      "Cu Kaze poți trimite fișiere, dosare și text între dispozitive din aceeași rețea locală. Nu ai nevoie de cont sau de conexiune la internet."
     ],
     "author": "Autor",
     "contributors": "Contribuitori",
-    "packagers": "Pachetari",
-    "translators": "Traducători"
+    "packagers": "Responsabili de pachete",
+    "translators": "Traducători",
+    "licenses": "Licențe open-source",
+    "diagnostics": "Diagnosticare",
+    "project": "Kaze pe GitHub",
+    "credits": "Mulțumiri echipei LocalSend"
   },
   "donationPage": {
     "title": "Donează",
@@ -332,8 +529,97 @@
     "thanks": "Îți mulțumim foarte mult!",
     "restore": "Restabilește achiziția"
   },
+  "diagnostics": {
+    "debugMode": "Mod de depanare",
+    "portableMode": "Mod portabil",
+    "executable": "Calea fișierului executabil",
+    "workingDirectory": "Director de lucru",
+    "settingsPath": "Fișier de setări",
+    "arguments": "Argumente de pornire",
+    "discovery": "Descoperirea dispozitivelor",
+    "httpLogs": "Jurnale HTTP",
+    "copyLogs": "Copiază toate jurnalele",
+    "clearLogs": "Șterge jurnalele",
+    "clearSettings": "Șterge setările",
+    "clearWarning": "Preferințele, favoritele, istoricul și identitatea dispozitivului vor fi șterse. Apoi repornește Kaze.",
+    "resetIdentity": "Resetează identitatea dispozitivului",
+    "resetWarning": "Kaze va crea o nouă identitate pentru acest dispozitiv. Celelalte dispozitive vor trebui să o verifice din nou.",
+    "fingerprint": "Amprenta certificatului (SHA-256)",
+    "certificate": "Certificat",
+    "publicKey": "Cheie publică"
+  },
   "changelogPage": {
-    "title": "Schimbări"
+    "loadFailed": "Nu s-a putut încărca jurnalul modificărilor.",
+    "translation": "Traduceri",
+    "mobile": "Dispozitive mobile",
+    "desktop": "Calculatoare",
+    "breaking": "Modificare incompatibilă",
+    "other": "Alte modificări",
+    "fixes": "Remedieri de erori",
+    "performance": "Performanță",
+    "security": "Securitate",
+    "features": "Funcții noi",
+    "title": "Jurnalul modificărilor",
+    "preview": "Versiune preliminară Kaze",
+    "notes(map)": {
+      "preview": [
+        "În Explorer, alege dosarul în care vrei să primești următorul lot de fișiere.",
+        "Partajează conținut dintr-o aplicație Android sau alege fișiere în Kaze și trimite-le pe mai multe dispozitive.",
+        "Kaze păstrează data și ora inițiale ale modificării fișierului dacă sursa și destinația permit acest lucru."
+      ],
+      "0.1.0-alpha.8": [
+        "Pe telefon, atinge pictograma dispozitivului din partea de sus pentru a vedea detaliile rețelei sau pentru a activa ori dezactiva primirea.",
+        "Pe fiecare dispozitiv, deschide detaliile celuilalt și activează „Sincronizează clipboardul”. Trimite text sau fișiere acceptate prin „Clipboard”, apoi lipește-le pe celălalt dispozitiv. Simpla copiere nu trimite nimic.",
+        "În Windows, poți verifica sau anula alegerea dosarului pentru următorul lot din meniul de primire. Dosarul implicit rămâne neschimbat.",
+        "Deschide un transfer din istoric pentru a vedea ce fișiere au ajuns, chiar dacă transferul a fost anulat sau a ajuns doar o parte din lot.",
+        "Dacă un transfer eșuează, Kaze îți explică ce s-a întâmplat și ce poți face în continuare.",
+        "Descarcă utilitarul independent Kaze CLI pentru Windows, macOS sau Linux ca să trimiți fișiere, dosare și text din terminal."
+      ],
+      "0.1.0-alpha.7": [
+        "Pe tabletele cu un singur panou, alege fișiere și conținut media deasupra listei de dispozitive. Dispozitivele din apropiere apar sub comenzi pe măsură ce devin disponibile.",
+        "În vizualizarea cu două panouri, atinge rândul unui dispozitiv pentru a-l selecta. Folosește steluța pentru a gestiona favoritele și butonul de informații pentru a vedea detaliile.",
+        "Pe o tabletă cu două panouri, atinge „Trimite” înainte de a selecta un dispozitiv. În panoul destinatarilor, alege unul sau mai multe dispozitive sau închide panoul pentru a păstra ciorna.",
+        "Fișierele și destinatarii selectați se păstrează când rotești tableta, chiar dacă lista de favorite este deschisă."
+      ],
+      "0.1.0-alpha.6": [
+        "Pe calculator, dă clic pe „Trimite” și alege unul sau mai multe dispozitive. Dacă sunt deja selectate, transferul începe imediat. Kaze reține selecția pentru următorul lot.",
+        "Pe calculator, dă clic pe rândul dispozitivului pentru a-l selecta. Cu steluța și butonul de informații poți gestiona favoritele sau vedea detaliile fără a schimba selecția.",
+        "Detaliile dispozitivului, istoricul și setările folosesc aceleași tranziții între pagini și respectă opțiunea sistemului de reducere a animațiilor.",
+        "Urmărește progresul fiecărui fișier în timpul transferului. După ce închizi rezultatele, selecția netrimisă se păstrează.",
+        "Deschide un transfer din istoric pentru a vedea fișierele acestuia. Înregistrările mai vechi ale primirilor fără număr de lot apar separat.",
+        "Pe Android, poți salva fișierele primite în dosarul de sistem Descărcări. Fotografiile partajate din galerie își păstrează data și ora modificării, dacă sunt disponibile.",
+        "Folosind linkul partajat, poți descărca fișierele selectate sau întregul lot ca arhivă ZIP.",
+        "Alege pachetul APK potrivit dispozitivului tău Android pentru a descărca o actualizare mai mică."
+      ],
+      "0.1.0-alpha.5": [
+        "Pe calculator și pe telefon, caută noua pictogramă cu veverița dungată.",
+        "Încearcă noua paletă de nuanțe castanii în modul luminos sau întunecat. În Setări → Culoare, alege Kaze în locul culorilor sistemului sau al celor personalizate.",
+        "Pe Android, veverița apare și pe pictogramele tematice, în setările rapide și în notificările despre transferuri.",
+        "În macOS, rezultatul anterior dispare de pe pictograma din Dock când închizi un transfer sau începi altul."
+      ],
+      "0.1.0-alpha.4": [
+        "Pe telefon, în modul peisaj, fișierele și dispozitivele din apropiere apar alături. Butonul de trimitere rămâne la îndemână când derulezi lista de fișiere.",
+        "Poți roti tableta sau redimensiona vizualizarea divizată fără a pierde selecția de fișiere și dispozitive. Ferestrele late afișează două panouri.",
+        "Poți derula fotografiile partajate din Android în timp ce miniaturile se încarcă în fundal.",
+        "Când închizi panoul de partajare, nu mai apare pentru o clipă alt dispozitiv sau un ecran gol în Kaze.",
+        "Când verifici fișierele primite, și numele lungi rămân pe un singur rând."
+      ],
+      "0.1.0-alpha.3": [
+        "Pe ecranul de transferuri poți urmări progresul și deschide dosarul de destinație din rândul dispozitivului.",
+        "Verifică fișierele, mesajele și linkurile primite fără a părăsi ecranul de transferuri. La final, revii la selecția anterioară.",
+        "Când partajezi din altă aplicație Android, aplicația inițială rămâne vizibilă în spatele panoului Kaze.",
+        "În Explorer, găsești Kaze în meniul „Trimitere la”."
+      ],
+      "0.1.0-alpha.2": [
+        "Pe calculator, poți redimensiona, maximiza sau restaura fereastra. Dispozitivele din apropiere și fișierele selectate rămân afișate alături.",
+        "În setări, activează „Reține dimensiunea și poziția ferestrei”. Kaze se va redeschide la ultima dimensiune a ferestrei în modul normal."
+      ],
+      "0.1.0-alpha.1": [
+        "Trimite fișiere de pe calculator sau alege un dosar pentru următorul lot de fișiere primite.",
+        "Partajează dintr-o aplicație de pe telefon, verifică selecția și alege unul sau mai multe dispozitive.",
+        "Data și ora inițiale ale modificării se păstrează dacă sursa și destinația permit acest lucru."
+      ]
+    }
   },
   "whatsNewPage": {
     "title": "Noutăți în {version}",
@@ -429,21 +715,21 @@
     },
     "addressInput": {
       "title": "Introdu adresa",
-      "hashtag": "Hashtag",
+      "hashtag": "Cod #",
       "ip": "Adresă IP",
       "recentlyUsed": "Folosit recent: "
     },
     "cancelSession": {
-      "title": "Anulează trimiterea fișierelor",
-      "content": "Chiar vrei să anulezi transferul fișierelor?"
+      "title": "Oprești transferul?",
+      "content": "Fișierele al căror transfer nu s-a încheiat vor trebui trimise din nou."
     },
     "cannotOpenFile": {
       "title": "Nu se poate deschide fișierul",
-      "content": "Nu s-a putut deschide \\\"{file}\\\". A fost mutat, redenumit sau șters?"
+      "content": "Verifică dacă fișierul „{file}” a fost mutat, redenumit sau șters."
     },
     "encryptionDisabledNotice": {
       "title": "Criptare dezactivată",
-      "content": "Comunicarea are loc acum prin protocolul HTTP necriptat. Pentru a folosi HTTPS, activează din nou criptarea."
+      "content": "Când criptarea este dezactivată, transferurile folosesc o conexiune HTTP necriptată."
     },
     "errorDialog": {
       "title": "@:general.error"
@@ -454,14 +740,15 @@
       "addFavorite": "Adaugă"
     },
     "favoriteDeleteDialog": {
-      "title": "Șterge din favorite",
-      "content": "Sigur vrei să ștergi din favorite \"{name}\"?"
+      "title": "Elimină din favorite",
+      "content": "Elimini „{name}” din favorite?"
     },
     "favoriteEditDialog": {
+      "alreadySaved": "Acest dispozitiv este deja în favorite. Salvează pentru a-i actualiza detaliile.",
       "titleAdd": "Adaugă la favorite",
-      "titleEdit": "Setări",
+      "titleEdit": "Editează dispozitivul favorit",
       "name": "Numele dispozitivului",
-      "auto": "(auto)",
+      "auto": "(automat)",
       "ip": "Adresă IP",
       "port": "Port",
       "invalidPort": "Introdu un număr întreg între 1 și 65535."
@@ -475,21 +762,22 @@
       "time": "Timp:"
     },
     "fileNameInput": {
-      "title": "Introdu numele fișierului",
-      "original": "Original: {original}"
+      "title": "Redenumește fișierul",
+      "original": "Nume inițial: {original}"
     },
     "historyClearDialog": {
-      "title": "Golește istoricul",
-      "content": "Sigur vrei să golești întregul istoric?"
+      "title": "Șterge istoricul",
+      "content": "Ștergi întregul istoric?"
     },
     "localNetworkUnauthorized": {
-      "title": "@:dialogs.noPermission.title",
-      "description": "LocalSend nu poate găsi alte dispozitive fără permisiunea de a scana rețeaua locală. Acordă această permisiune în setări.",
-      "gotoSettings": "Setări"
+      "openFailed": "Nu s-au putut deschide setările. Verifică manual permisiunile aplicației Kaze.",
+      "title": "Permite accesul la rețeaua locală",
+      "description": "Pentru a găsi dispozitive din apropiere și a transfera fișiere, permite aplicației Kaze să acceseze rețeaua locală în setările sistemului.",
+      "gotoSettings": "Deschide setările"
     },
     "messageInput": {
       "title": "Scrie un mesaj",
-      "multiline": "Multi-linie"
+      "multiline": "Mai multe rânduri"
     },
     "noFiles": {
       "title": "Niciun fișier selectat",
@@ -497,7 +785,7 @@
     },
     "noPermission": {
       "title": "Fără permisiune",
-      "content": "Nu ai acordat permisiunile necesare. Acordă-le în setări."
+      "content": "Acces refuzat. Verifică permisiunile aplicației Kaze în setări."
     },
     "notAvailableOnPlatform": {
       "title": "Nu este disponibil",
@@ -507,34 +795,39 @@
       "title": "Cod QR"
     },
     "quickActions": {
-      "title": "Acțiuni rapide",
-      "counter": "Contor",
-      "prefix": "Prefix",
-      "padZero": "Completează cu zerouri",
-      "sortBeforeCount": "Sortează alfabetic înainte",
+      "title": "Redenumire în lot",
+      "counter": "Numerotare",
+      "prefix": "Prefixul numelui",
+      "padZero": "Adaugă zerouri la început",
+      "sortBeforeCount": "Sortează mai întâi după nume",
       "random": "Aleatoriu"
     },
     "quickSaveNotice": {
       "title": "@:general.quickSave",
-      "content": "Cererile de fișiere sunt acceptate automat. Fii atent oricine din rețeaua locală îți poate trimite fișiere."
+      "content": "Oricine din această rețea îți poate trimite fișiere fără să îți ceară acordul."
     },
     "quickSaveFromFavoritesNotice": {
       "title": "@:general.quickSaveFromFavorites",
       "content": [
-        "Cererile de fișiere sunt acum acceptate automat de la dispozitivele din lista dispozitivelor favorite."
+        "Kaze va accepta automat fișierele de pe dispozitivele favorite."
       ]
     },
     "pin": {
+      "webHint": "Oricine deschide linkul de descărcare va trebui să introducă acest cod PIN.",
+      "receiveHint": "Expeditorii vor avea nevoie de acest cod PIN pentru a trimite fișiere pe acest dispozitiv.",
+      "field": "Cod PIN",
+      "retry": "Cod PIN incorect. Încearcă din nou.",
+      "setTitle": "Setează codul PIN",
       "title": "Introdu codul PIN"
     },
     "sendModeHelp": {
       "title": "Moduri de trimitere",
-      "single": "Trimite fișiere unui singur destinatar. Selecția va fi golită după ce transferul este finalizat.",
-      "multiple": "Trimite fișiere la mai mulți destinatari. Selecția nu va fi ștearsă după transferul de fișiere terminate.",
-      "link": "Destinatarii care nu au LocalSend instalat pot descărca fișierele selectate prin deschiderea linkului în browserul lor."
+      "single": "Trimite fișierele pe un singur dispozitiv și golește selecția la finalul transferului.",
+      "multiple": "Păstrează selecția pentru a putea trimite fișierele și pe alte dispozitive.",
+      "link": "Partajează un link pentru ca alte persoane din aceeași rețea să poată descărca fișierele selectate în browser."
     },
     "zoom": {
-      "title": "URL"
+      "title": "Mărește linkul"
     }
   },
   "sanitization": {
@@ -544,13 +837,13 @@
   "tray": {
     "@info": "Apple Guidelines are very strict about the 'close' wording.",
     "open": "@:general.open",
-    "close": "Închide LocalSend",
+    "close": "Închide Kaze",
     "closeWindows": "Ieșire"
   },
   "web": {
     "waiting": "@:sendPage.waiting",
     "enterPin": "Introdu codul PIN",
-    "invalidPin": "Codul PIN introdus este greșit",
+    "invalidPin": "Cod PIN incorect",
     "tooManyAttempts": "Prea multe încercări",
     "rejected": "Respins",
     "files": "Fișiere",
@@ -570,14 +863,14 @@
     "emptyList": "Listă goală",
     "unSupportedAssetType": "Tip de fișier neacceptat.",
     "unableToAccessAll": "Nu se pot accesa toate fișierele de pe dispozitiv",
-    "viewingLimitedAssetsTip": "Aplicația poate vizualiza doar fișiere și albume la care are acces.",
-    "changeAccessibleLimitedAssets": "Apasă pentru a actualiza fișierele accesibile",
+    "viewingLimitedAssetsTip": "Sunt vizibile doar fișierele și albumele la care aplicația are acces.",
+    "changeAccessibleLimitedAssets": "Atinge pentru a schimba lista fișierelor accesibile",
     "accessAllTip": "Aplicația are acces doar la unele fișiere de pe dispozitiv. Accesează setările de sistem și permite aplicației să acceseze toate fișierele media de pe dispozitiv.",
     "goToSystemSettings": "Accesează setările sistemului",
     "accessLimitedAssets": "Continuă cu acces limitat",
     "accessiblePathName": "Fișiere accesibile",
     "sTypeAudioLabel": "Audio",
-    "sTypeImageLabel": "Imagini",
+    "sTypeImageLabel": "Imagine",
     "sTypeVideoLabel": "Video",
     "sTypeOtherLabel": "Alte fișiere media",
     "sActionPlayHint": "redare",
@@ -586,6 +879,6 @@
     "sActionSwitchPathLabel": "schimbă calea",
     "sActionUseCameraHint": "folosește camera",
     "sNameDurationLabel": "durată",
-    "sUnitAssetCountLabel": "cantitate"
+    "sUnitAssetCountLabel": "număr"
   }
 }

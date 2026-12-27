@@ -1,10 +1,74 @@
 {
-  "appName": "LocalSend",
+  "appName": "Kaze",
+  "safety": {
+    "unverified": "Vahvistamaton laite",
+    "review": "Tarkista lähettäjä ennen hyväksymistä",
+    "manual": "Avaa tiedostonhallinnassa",
+    "manualHint": "Kaze tallensi tiedoston, mutta ei avaa sitä. Tarkista tiedoston nimi ja alkuperä ennen avaamista."
+  },
+  "failures": {
+    "historyChange": "Historian päivittäminen epäonnistui. Yritä uudelleen.",
+    "deviceName": "Laitteen nimeä ei saatu selville. Anna nimi tai luo se automaattisesti.",
+    "setting": "Asetusta ei voitu tallentaa. Yritä uudelleen.",
+    "pinLimit": "Pyydä vastaanottajaa tarkistamaan PIN-koodi ja käynnistämään vastaanotto uudelleen ennen kuin lähetät tiedostot uudestaan.",
+    "clipboardRead": "Leikepöytää ei voitu lukea. Kopioi sisältö uudelleen ja yritä sitten uudestaan.",
+    "clipboardWrite": "Leikepöydän päivitys epäonnistui",
+    "clipboardWriteHint": "Sisältö saapui Kazeen. Kopioi se suoraan siirrosta.",
+    "clipboardRevoked": "Leikepöytää ei synkronoida tämän laitteen kanssa. Lähetä sisältö tavalliseen tapaan aloittamalla uusi siirto.",
+    "clipboardMissing": "Kopioitu tiedosto ei ole enää saatavilla. Kopioi se uudelleen.",
+    "unreachable": "Vastaanottavaan laitteeseen ei saada yhteyttä",
+    "unreachableHint": "Yhdistä molemmat laitteet samaan verkkoon. Avaa Kaze toisessa laitteessa ja ota vastaanotto käyttöön.",
+    "address": "Laitteeseen ei saada yhteyttä",
+    "addressHint": "Tarkista osoite ja portti. Varmista, että toinen laite on valmis vastaanottamaan tiedostoja.",
+    "localAddress": "Osoite kuuluu tälle laitteelle",
+    "localAddressHint": "Anna sen laitteen osoite, johon haluat muodostaa yhteyden.",
+    "identity": "Laitetta ei voitu vahvistaa",
+    "identityHint": "Vertaa laitetietoja toisen osapuolen kanssa ja valitse laite uudelleen.",
+    "timeout": "Yhteys aikakatkaistiin",
+    "timeoutHint": "Tarkista molempien laitteiden yhteys ja yritä uudelleen.",
+    "interrupted": "Siirto keskeytyi",
+    "interruptedHint": "Tarkista, mitkä tiedostot saapuivat. Kun yhteys on palautunut, lähettäjä voi lähettää puuttuvat tiedostot uudelleen.",
+    "busy": "Edellistä siirtoa viimeistellään",
+    "busyHint": "Yritä hetken kuluttua uudelleen.",
+    "expired": "Pyyntö on vanhentunut",
+    "expiredHint": "Pyydä lähettäjää lähettämään tiedostot uudelleen.",
+    "checksum": "Tiedoston tarkistus epäonnistui",
+    "checksumHint": "Vastaanotetut tiedot eivät vastaa alkuperäistä tiedostoa. Yritä siirtää tiedosto uudelleen.",
+    "storage": "Tallennustila ei riitä",
+    "storageHint": "Vapauta tilaa tai valitse toinen kansio. Pyydä sitten lähettäjää lähettämään puuttuvat tiedostot uudelleen.",
+    "save": "Tiedostoa ei voitu tallentaa",
+    "saveHint": "Tarkista kohdekansio ja sen kirjoitusoikeudet. Pyydä sitten lähettäjää yrittämään uudelleen.",
+    "unreadable": "Tiedostoa ei voi lukea",
+    "unreadableHint": "Tarkista, että tiedosto on yhä saatavilla, ja valitse se uudelleen.",
+    "send": "Lähetys jäi kesken",
+    "sendHint": "Tarkista valitut tiedostot ja vastaanottava laite ja yritä uudelleen.",
+    "receive": "Vastaanotto jäi kesken",
+    "receiveHint": "Tarkista kohdekansio ja verkko. Pyydä sitten lähettäjää yrittämään uudelleen.",
+    "notSent": "Ei lähetetty",
+    "notReceived": "Ei vastaanotettu",
+    "unconfirmed": "Toimitusta ei voitu vahvistaa",
+    "unconfirmedHint": "Tarkista ennen uutta lähetystä, ovatko tiedostot jo vastaanottavassa laitteessa.",
+    "startup": "Kaze ei käynnistynyt",
+    "startupHint": "Sulje Kaze ja avaa se uudelleen.",
+    "receiver": "Vastaanottoa ei voitu käynnistää. Tarkista verkko- ja porttiasetukset ja yritä uudelleen.",
+    "folder": "Kansiota ei voitu avata. Tarkista, että se on yhä olemassa.",
+    "gallery": "Kuvia ei voitu avata. Näet tallennetut kohteet galleriasovelluksessa.",
+    "destination": "Tähän kansioon ei voi tallentaa. Valitse toinen kansio.",
+    "copy": "Kopiointi leikepöydälle epäonnistui. Yritä uudelleen.",
+    "openLink": "Linkkiä ei voitu avata. Tarkista osoite tai kopioi se selaimeen.",
+    "logs": "Yhteyshistoriaa ei voitu ladata",
+    "refreshLogs": "Päivitys epäonnistui. Näet aiemmat tiedot.",
+    "shareLink": "Tarkista verkko ja varmista, että vastaanotto on käytössä. Yritä sitten uudelleen.",
+    "share": "Jakaminen epäonnistui. Valitse tiedostot tai laite uudelleen.",
+    "favorite": "Suosikkeja ei voitu päivittää. Yritä uudelleen.",
+    "nickname": "Lempinimeä ei voitu tallentaa. Yritä uudelleen.",
+    "summary": "Siirto jäi kesken"
+  },
   "general": {
     "accept": "Hyväksy",
     "accepted": "Hyväksytty",
     "add": "Lisää",
-    "advanced": "Edistynyt",
+    "advanced": "Lisäasetukset",
     "cancel": "Peruuta",
     "close": "Sulje",
     "confirm": "Vahvista",
@@ -20,74 +84,139 @@
     "files": "Tiedostot",
     "finished": "Valmis",
     "hide": "Piilota",
-    "off": "Pois",
-    "offline": "Offline",
-    "on": "Päällä",
-    "online": "Online",
+    "off": "Pois käytöstä",
+    "offline": "Ei yhteyttä",
+    "on": "Käytössä",
+    "online": "Yhdistetty",
     "open": "Avaa",
     "queue": "Jono",
-    "quickSave": "Pikatallennus",
-    "quickSaveFromFavorites": "Pikatallennus suosikeiksi",
+    "quickSave": "Automaattinen tallennus",
+    "quickSaveFromFavorites": "Tallenna suosikeilta automaattisesti",
     "renamed": "Nimetty uudelleen",
-    "reset": "Nollaa",
+    "reset": "Kumoa muutokset",
     "restart": "Käynnistä uudelleen",
     "settings": "Asetukset",
     "skipped": "Ohitettu",
     "start": "Aloita",
     "stop": "Pysäytä",
     "save": "Tallenna",
-    "unchanged": "Muuttumaton",
+    "unchanged": "Ennallaan",
     "unknown": "Tuntematon",
-    "noItemInClipboard": "Leikepöydällä ei ole mitään."
+    "noItemInClipboard": "Leikepöytä on tyhjä."
   },
   "receiveTab": {
-    "title": "Ota vastaan",
+    "title": "Vastaanota",
     "infoBox": {
       "ip": "IP-osoite:",
       "port": "Portti:",
       "alias": "Laitteen nimi:"
     },
     "quickSave": {
-      "off": "@:general.off",
-      "favorites": "Suosikit",
-      "on": "@:general.on"
+      "off": "Kysy aina",
+      "favorites": "Vain suosikit",
+      "on": "Kaikki laitteet"
     },
     "link": "Vastaanota linkin kautta"
   },
   "sendTab": {
+    "storageFull": "Tila ei riitä näiden kohteiden lisäämiseen. Vapauta laitteesta tilaa ja yritä uudelleen.",
+    "readFailed": "Valittuja kohteita ei voitu lukea. Tarkista, että ne ovat yhä saatavilla, ja valitse ne uudelleen.",
+    "mediaFailed": "Kuvakirjastoa ei voitu avata. Yritä uudelleen tai valitse tiedosto.",
+    "mobile": {
+      "chooseContent": "Valitse sisältö",
+      "contentHint": "Tiedostoja, kansioita, kuvia tai tekstiä",
+      "receiverOff": "Vastaanotto ei ole käytössä",
+      "stoppingReceiver": "Pysäytetään vastaanottoa",
+      "receiverInUse": "Voit muuttaa asetusta, kun siirrot ja jakaminen ovat päättyneet.",
+      "receiverChanged": "Vastaanoton tila muuttui. Tarkista tila ja yritä uudelleen.",
+      "receiverStopFailed": "Vastaanoton päättymistä ei voitu vahvistaa.",
+      "selected": "Valittu: {n}",
+      "clear": "Tyhjennä",
+      "cleared": "Valinta tyhjennetty",
+      "undo": "Kumoa",
+      "newDevice": "Lisää laite",
+      "to": "Lähetä",
+      "several": "Lähetä {n} laitteeseen",
+      "link": "Linkki",
+      "browse": "Selaa tiedostoja",
+      "browseHint": "Valitse useita tiedostoja järjestelmän tiedostovalitsimella",
+      "folder": "Valitse kansio",
+      "folderHint": "Sisällytä alikansioiden tiedostot",
+      "emptyFolder": "Kansiossa ei ole lähetettäviä tiedostoja.",
+      "receive": "Vastaanotetaanko tiedostot?"
+    },
+    "ready": "Valmis vastaanottamaan",
+    "startingReceiver": "Käynnistetään vastaanottoa",
+    "replaceContent": "Korvaa valinta",
+    "dropToReplace": "Korvaa nykyinen valinta pudottamalla tähän",
+    "noDevices": "Ei laitteita lähellä",
+    "chooseDevice": "Valitse laite",
+    "connectByIp": "Yhdistä IP-osoitteella",
+    "preparingShare": "Valmistellaan jaettavaa sisältöä",
+    "connecting": "Muodostetaan yhteyttä laitteeseen",
+    "scanning": "Etsitään lähellä olevia laitteita…",
+    "discoveryHint": "Avaa Kaze molemmissa laitteissa ja yhdistä ne samaan verkkoon.",
+    "sendTo": "Lähetä laitteeseen {device}",
+    "ipSuffix": "Viimeinen oktetti",
+    "dropHere": "Pudota tiedostot tai kansiot tähän",
+    "selectFiles": "Valitse tiedostot",
+    "receiveHere": "Vastaanota seuraava erä tähän",
+    "currentBatch": "Viimeksi vastaanotetut",
+    "nextBatch": "Seuraavan erän tallennuskansio",
+    "restoreFolder": "Käytä oletuskansiota",
+    "invalidFolder": "Valitse seuraavaa siirtoa varten yksi olemassa oleva kansio.",
+    "shareFailed": "Kaikkia jaettuja tiedostoja ei voitu avata. Valitse ne uudelleen Kazessa.",
+    "pickerFailed": "Järjestelmän tiedostovalitsinta ei voitu avata. Kokeile jakaa tiedostot Kazeen tiedostonhallinnasta.",
+    "unreadableSelection": "Kaikkia valittuja tiedostoja ei voitu lukea. Valitse ne uudelleen.",
+    "cameraFailed": "Kuvan ottaminen epäonnistui. Yritä uudelleen tai valitse kuva albumeista.",
+    "transfers": "Siirrot",
+    "chooseContent": "Valitse lähetettävä sisältö",
+    "transfer": "Siirto",
+    "attribution": "Cedarflake ylläpitää Kazea itsenäisenä projektina, joka perustuu LocalSendiin.",
     "title": "Lähetä",
     "selection": {
+      "pending": "Lähetysvalmis",
+      "empty": "Mitään ei ole vielä valittu",
+      "pasteHint": "Liitä tiedostoja, kuvia tai tekstiä painamalla {shortcut}",
+      "remove": "Poista valinnasta",
+      "clear": "Tyhjennä valinta",
       "title": "Valinta",
-      "files": "Tiedostot: {files}",
+      "files": "Valittu: {files}",
       "size": "Koko: {size}"
     },
     "picker": {
+      "camera": "Kamera",
+      "albums": "Albumit",
+      "images": "Kuvat",
+      "audio": "Ääni",
+      "videos": "Videot",
+      "otherFiles": "Muut tiedostot",
       "file": "Tiedosto",
       "folder": "Kansio",
       "media": "Media",
       "text": "Teksti",
       "app": "Sovellus",
-      "clipboard": "Liitä"
+      "clipboard": "Leikepöytä"
     },
-    "shareIntentInfo": "Sinä voit myös käyttää laitteesi \"Jaa\"-toimintoa valitaksesi tiedostoja helpommin.",
+    "shareIntentInfo": "Voit valita tiedostoja myös puhelimesi Jaa-toiminnolla.",
     "nearbyDevices": "Lähellä olevat laitteet",
     "thisDevice": "Tämä laite",
     "scan": "Etsi laitteita",
-    "manualSending": "Manuaalinen lähetys",
+    "manualSending": "Lähetä manuaalisesti",
     "sendMode": "Lähetystapa",
     "sendModes": {
       "single": "Yksi vastaanottaja",
-      "multiple": "Monta vastaanottajaa",
+      "multiple": "Useita vastaanottajia",
       "link": "Jaa linkillä"
     },
     "sendModeHelp": "Selitys",
-    "help": "Varmista, että haluttu kohde on myös samassa Wi-Fi-verkossa.",
-    "placeItems": "Lisää tiedostot tähän, jotta voit lähettää ne."
+    "help": "Tarkista, että molemmat laitteet ovat samassa verkossa.",
+    "placeItems": "Jaa pudottamalla tähän."
   },
   "settingsTab": {
     "title": "Asetukset",
     "general": {
-      "title": "Yleinen",
+      "title": "Yleiset",
       "brightness": "Teema",
       "brightnessOptions": {
         "system": "Järjestelmä",
@@ -102,43 +231,53 @@
       },
       "language": "Kieli",
       "languageOptions": {
-        "system": "Järjestelmä"
+        "system": "Järjestelmä",
+        "search": "Hae kieliä",
+        "noResults": "Vastaavia kieliä ei löytynyt"
       },
-      "saveWindowPlacement": "Poistu: Tallenna ikkunan sijainti",
-      "saveWindowPlacementWindows": "Tallenna ikkunan sijainti poistumisen jälkeen",
+      "saveWindowPlacement": "Tallenna ikkunan sijainti suljettaessa",
+      "saveWindowPlacementWindows": "Muista ikkunan koko ja sijainti",
       "alwaysOnTop": "Aina päällimmäisenä",
       "alwaysOnTopUnavailable": "Ei tuettu Waylandissa",
-      "minimizeToTray": "Poistu: Minimoi ilmoitusalueelle",
-      "launchAtStartup": "Automaattinen käynnistys",
-      "launchMinimized": "Automaattinen käynnistys: Käynnistä piiilotettuna",
-      "showInContextMenu": "Näytä LocalSend kontekstivalikossa",
+      "minimizeToTray": "Pienennä suljettaessa ilmoitusalueelle tai valikkoriville",
+      "launchAtStartup": "Käynnistä automaattisesti kirjautuessa",
+      "launchMinimized": "Piilota ikkuna automaattikäynnistyksessä",
+      "showInContextMenu": "Näytä Kaze Resurssienhallinnan valikoissa",
+      "contextMenuHint": "Napsauta tiedostoja hiiren kakkospainikkeella ja valitse Lähetä → Kaze. Voit vastaanottaa tiedostoja kansioon napsauttamalla sen tyhjää kohtaa hiiren kakkospainikkeella.",
       "softwareRendering": "Ohjelmistorenderöinti",
       "softwareRenderingDescription": "Käytä, jos ikkuna jää tyhjäksi, välkkyy tai sulkeutuu käynnistyksessä. Tulee voimaan uudelleenkäynnistyksen jälkeen.",
       "animations": "Animaatiot"
     },
     "receive": {
       "title": "Vastaanotto",
-      "quickSave": "Automaattinen tallennus",
-      "quickSaveFromFavorites": "Automaattinen tallennus suosikeista",
-      "requirePin": "Kiinnitä",
-      "autoFinish": "Automaattinen lopetus",
-      "destination": "Kohde",
-      "downloads": "(Lataukset)",
-      "saveToGallery": "Tallenna media galleriaan",
+      "quickSave": "@:general.quickSave",
+      "quickSaveFromFavorites": "@:general.quickSaveFromFavorites",
+      "requirePin": "@:webSharePage.requirePin",
+      "autoFinish": "Viimeistele siirto automaattisesti",
+      "destination": "Tallennuskansio",
+      "downloads": "Lataukset",
+      "saveToGallery": "Tallenna mediatiedostot galleriaan",
       "saveToHistory": "Tallenna historiaan",
-      "verifyChecksums": "Vahvista tarkistussummat tiedostoja vastaanotettaessa"
+      "verifyChecksums": "Tarkista tarkistussummat vastaanotettaessa"
     },
     "send": {
       "title": "Lähetys",
-      "shareViaLinkAutoAccept": "Jaa linkki: Hyväksy automaattisesti",
+      "shareViaLinkAutoAccept": "Hyväksy pyynnöt automaattisesti linkillä jaettaessa",
       "createChecksums": "Luo tarkistussummat tiedostoja lähetettäessä"
     },
     "network": {
       "title": "Verkko",
-      "needRestart": "Käynnistä LocalSend uudelleen saadaksesi muutokset käyttöön!",
-      "server": "Palvelin",
+      "needRestart": "Ota muutokset käyttöön käynnistämällä vastaanotto uudelleen",
+      "server": "Tiedostojen vastaanotto",
       "alias": "Laitteen nimi",
       "deviceType": "Laitteen tyyppi",
+      "deviceTypes": {
+        "mobile": "Mobiililaite",
+        "desktop": "Tietokone",
+        "web": "Selain",
+        "headless": "Komentorivi",
+        "server": "Palvelin"
+      },
       "deviceModel": "Laitteen malli",
       "port": "Portti",
       "network": "Verkko",
@@ -146,13 +285,14 @@
         "all": "Kaikki",
         "filtered": "Suodatettu"
       },
-      "discoveryTimeout": "Laitteiden etsintäaika",
+      "discoveryTimeout": "Laitehaun aikaraja (ms)",
+      "invalidTimeout": "Anna aika millisekunteina positiivisena kokonaislukuna.",
       "useSystemName": "Käytä järjestelmän nimeä",
-      "generateRandomAlias": "Luo satunnainen alias",
-      "portWarning": "Sinua ei ehkä havaita muiden laitteiden toimesta, koska käytät mukautettua porttia. (oletus: {defaultPort})",
+      "generateRandomAlias": "Luo laitteen nimi",
+      "portWarning": "Muut laitteet eivät välttämättä löydä tätä laitetta, jos vaihdat porttia. Oletusportti: {defaultPort}",
       "encryption": "Salaus",
-      "multicastGroup": "Multicast",
-      "multicastGroupWarning": "Sinua ei ehkä havaita muiden laitteiden toimesta, koska käytät mukautettua multicast-osoitetta. (oletus: {defaultMulticast})"
+      "multicastGroup": "Monilähetysosoite",
+      "multicastGroupWarning": "Muut laitteet eivät välttämättä löydä tätä laitetta, jos vaihdat monilähetysosoitetta. Oletusosoite: {defaultMulticast}"
     },
     "other": {
       "title": "Muut",
@@ -161,39 +301,61 @@
       "privacyPolicy": "Tietosuojakäytäntö",
       "termsOfUse": "Käyttöehdot"
     },
-    "advancedSettings": "Edistyneet asetukset"
+    "advancedSettings": "Lisäasetukset"
   },
   "troubleshootPage": {
     "title": "Ongelmanratkaisu",
-    "subTitle": "Eikö sovellus toimi odotetusti? Täältä löydät joitain yleisiä ratkaisuja.",
+    "subTitle": "Vertaa näitä asetuksia molemmissa laitteissa.",
     "solution": "Ratkaisu:",
-    "fixButton": "Automaattinen korjaus",
+    "fixButton": "Salli saapuvat yhteydet",
     "firewall": {
-      "symptom": "Tämä sovellus voi lähettää tiedostoja muihin laitteisiin, mutta muut laitteet eivät voi lähettää tiedostoja tähän laitteeseen.",
-      "solution": "Tämä on todennäköisesti palomuuriongelma. Voit ratkaista tämän sallimalla saapuvat yhteydet (UDP ja TCP) porttiin {port}.",
-      "openFirewall": "Avaa palomuuri"
+      "failed": "Toimintoa ei voitu suorittaa. Tarkista käyttöoikeutesi tai käy palomuurin asetukset läpi itse.",
+      "confirm": "Säännöt sallivat saapuvat TCP- ja UDP-yhteydet porttiin {port} kaikissa verkkoprofiileissa. Windows pyytää järjestelmänvalvojan oikeuksia.",
+      "preview": "Tarkista palomuurikomennot",
+      "symptom": "Lähetys onnistuu, vastaanotto ei",
+      "solution": "Tarkista, salliiko palomuuri Kazen vastaanottaa TCP- ja UDP-yhteyksiä portissa {port}.",
+      "openFirewall": "Avaa palomuurin asetukset"
     },
     "noDiscovery": {
-      "symptom": "Tämä laite ei pysty löytämään muita laitteita.",
-      "solution": "Varmista, että kaikki laitteet ovat samassa Wi-Fi-verkossa ja jakavat saman kokoonpanon (portti, monilähetysosoite, salaus). Voit yrittää kirjoittaa kohdelaitteen IP-osoitteen manuaalisesti. Jos tämä toimii, harkitse tämän laitteen lisäämistä suosikkeihin, jotta se voidaan löytää automaattisesti tulevaisuudessa."
+      "symptom": "Laitetta ei löydy",
+      "solution": "Yhdistä molemmat laitteet samaan lähiverkkoon. Vertaa porttia, monilähetysosoitetta ja salausasetuksia. Voit myös yhdistää laiteluettelosta IP-osoitteella."
     },
     "noConnection": {
-      "symptom": "Molemmat laitteet eivät voi löytää toisiaan eivätkä jakaa tiedostoja.",
-      "solution": "Onko ongelma olemassa molemmin puolin? Jos on, sinun on varmistettava, että molemmat laitteet ovat samassa Wi-Fi-verkossa ja jakavat saman kokoonpanon (portti, multicast-osoite, salaus). Verkko ei ehkä salli viestintää osallistujien välillä. Tässä tapauksessa tämä vaihtoehto on otettava käyttöön reitittimessä."
+      "symptom": "Kumpikaan laite ei saa yhteyttä",
+      "solution": "Varmista, että vastaanotto on käytössä molemmissa laitteissa. Jotkin vierasverkot eristävät laitteet toisistaan. Kokeile verkkoa, jossa laitteet voivat viestiä keskenään."
     }
   },
   "networkInterfacesPage": {
-    "title": "Verkkokäyttöliittymät",
-    "info": "Oletuksena LocalSend käyttää kaikkia saatavilla olevia verkkoliitäntöjä. Voit sulkea pois verkkoliitännät, joita et halua. Sinun tulee uudelleenkäynnistää LocalSend ottaaksesi muutokset käyttöön.",
+    "title": "Verkkoliitännät",
+    "info": "Kaze käyttää oletuksena kaikkia saatavilla olevia verkkoja. Valitse pois jätettävät verkot ja ota muutokset käyttöön käynnistämällä vastaanotto uudelleen.",
     "preview": "Esikatselu",
-    "whitelist": "Sallittujen lista",
-    "blacklist": "Estettyjen lista"
+    "whitelist": "Sallitut verkot",
+    "blacklist": "Estetyt verkot"
   },
   "receiveHistoryPage": {
+    "partial": "Osittain valmis",
+    "timedOut": "Aikakatkaisu",
+    "declined": "Hylätty",
+    "withdrawn": "Vedetty takaisin",
+    "canceled": "Peruutettu",
+    "failed": "Epäonnistui",
+    "clipboardFile": "Tiedosto leikepöydältä",
+    "clipboardExpired": "Leikepöydän tiedosto on vanhentunut",
+    "earlier": "Aiemmat tiedot",
+    "itemCount(plural, param=n)": {
+      "one": "1 kohde",
+      "other": "{n} kohdetta"
+    },
+    "batchCount(plural, param=n)": {
+      "one": "1 siirto",
+      "other": "{n} siirtoa"
+    },
     "title": "Historia",
     "openFolder": "Avaa kansio",
     "deleteHistory": "Tyhjennä historia",
-    "empty": "Historia on tyhjä.",
+    "empty": "Ei vielä siirtoja",
+    "hint": "Lähetetyt ja vastaanotetut tiedostot ja viestit näkyvät tässä.",
+    "disabledHint": "Ota asetuksista käyttöön Tallenna historiaan, niin uudet siirrot tallentuvat historiaan.",
     "entryActions": {
       "open": "Avaa tiedosto",
       "showInFolder": "Näytä kansiossa",
@@ -203,78 +365,105 @@
   },
   "apkPickerPage": {
     "title": "Sovellukset (APK)",
-    "excludeSystemApps": "lukuun ottamatta järjestelmäsovelluksia",
-    "excludeAppsWithoutLaunchIntent": "lukuun ottamatta sovelluksia, joilla ei ole käynnistysintentiota",
-    "apps": "{n} sovellusta"
-  },
-  "selectedFilesPage": {
-    "deleteAll": "Poista kaikki"
+    "excludeSystemApps": "Jätä järjestelmäsovellukset pois",
+    "excludeAppsWithoutLaunchIntent": "Jätä pois sovellukset, joita ei voi käynnistää",
+    "filters": "Suodata sovelluksia",
+    "noResults": "Vastaavia sovelluksia ei löytynyt",
+    "loadFailed": "Sovelluksia ei voitu ladata",
+    "apps": "Sovelluksia: {n}"
   },
   "deviceDetailsPage": {
+    "clipboardSync": "Synkronoi leikepöytä",
+    "clipboardSyncHint": "Kun synkronointi on käytössä molemmissa laitteissa, Leikepöytä-toiminnolla lähettämäsi sisältö korvaa toisen laitteen leikepöydän sisällön. Kaze säilyttää tiedostoja 24 tuntia.",
+    "clipboardNotSaved": "Asetusta ei voitu tallentaa. Synkronointi ei ole käytössä.",
+    "clipboardRevokePending": "Synkronointi on toistaiseksi pois käytöstä. Yritä tallentaa asetus uudelleen ennen Kazen seuraavaa käynnistystä.",
+    "clipboardUnavailable": "Edellyttää vahvistettua ja salattua yhteyttä.",
     "title": "Laitteen tiedot",
+    "nickname": "Lempinimi",
+    "nameWithNickname": "{nickname} ({name})",
+    "nicknameHint": "Näkyy vain tässä laitteessa. Jos jätät kentän tyhjäksi, käytetään laitteen nimeä.",
     "favorite": "Suosikki",
-    "verify": "Vahvista",
+    "verify": "Varmista laitteen aitous",
+    "verifyHint": "Tarkista, että kuvakkeet tai sormenjäljet täsmäävät molemmissa laitteissa.",
     "info": {
       "name": "Nimi",
       "version": "Versio",
       "protocol": "Protokolla v{version}"
     },
     "channels": {
-      "title": "Kanavat",
+      "title": "Yhteyden tiedot",
+      "copy": "Kopioi osoite ja portti",
+      "encrypted": "Salattu yhteys",
+      "unencrypted": "Salaamaton yhteys",
+      "mixed": "Osa osoitteista on salaamattomia",
+      "unavailable": "Ei paikallista osoitetta saatavilla",
       "you": "Sinä",
-      "outgoing": "Lähtevä",
-      "incoming": "Saapuva",
+      "outgoing": "Tästä laitteesta",
+      "incoming": "Toisesta laitteesta",
+      "unreachable": "Yhteyttä ei saatu mihinkään osoitteeseen",
       "works": "Toimii",
       "notTested": "Ei testattu",
       "failed": "Epäonnistui",
-      "notSeen": "Ei nähty"
+      "notSeen": "Ei vastaanotettu"
     },
     "logs": {
-      "title": "Lokit",
-      "empty": "Lokeja ei ole saatavilla.",
-      "outbound": "Tavoitettu protokollalla {protocol} ({host})",
-      "outboundFailed": "Ei tavoitettu protokollalla {protocol} ({host}): {error}",
-      "inbound": "Tavoitti meidät protokollalla {protocol} ({host})",
-      "multicastInbound": "Ilmoitus vastaanotettu ({host})"
+      "title": "Yhteyshistoria",
+      "empty": "Ei vielä tallennettuja yhteyksiä.",
+      "refresh": "Päivitä historia",
+      "copy": "Kopioi yhteyshistoria",
+      "outbound": "Yhteys muodostettu: {protocol} ({host})",
+      "outboundFailed": "Yhteys epäonnistui: {protocol} ({host}) – {error}",
+      "inbound": "Saapuva yhteys: {protocol} ({host})",
+      "multicastInbound": "Monilähetysilmoitus vastaanotettu ({host})"
     }
   },
   "verifyPage": {
     "title": "Vahvista",
     "icons": "Kuvakkeet",
     "text": "Teksti",
-    "question": "Näyttääkö se samalta toisella laitteella?"
+    "question": "Näyttääkö se samalta toisessa laitteessa?"
   },
   "receivePage": {
+    "confirmationFailed": "Vastaanottoa ei voitu vahvistaa. Käynnistä vastaanotto uudelleen ja pyydä lähettäjää yrittämään uudestaan.",
     "subTitle": {
-      "one": "on lähettämässä sinulle tiedostoa",
-      "other": "on lähettämässä sinulle {n} tiedostoa"
+      "one": "haluaa lähettää sinulle tiedoston",
+      "other": "haluaa lähettää sinulle {n} tiedostoa"
     },
     "subTitleMessage": "lähetti sinulle viestin:",
     "subTitleLink": "lähetti sinulle linkin:",
     "canceled": "Lähettäjä on peruuttanut pyynnön."
   },
   "receiveOptionsPage": {
-    "title": "Asetukset",
-    "destination": "Vastaanottoasetukset",
-    "appDirectory": "(LocalSend-kansio)",
-    "saveToGallery": "Tallenna galleriaan",
-    "saveToGalleryOff": "Poistettu käytöstä automaattisesti, koska lähetetyissä tiedostoissa on kansioita."
+    "skipped": "Ei vastaanoteta",
+    "selected": "Valittu {selected}/{total}",
+    "title": "Vastaanottoasetukset",
+    "destination": "@:settingsTab.receive.destination",
+    "appDirectory": "Sovelluksen kansio",
+    "saveToGallery": "@:settingsTab.receive.saveToGallery",
+    "saveToGalleryOff": "Poistettu automaattisesti käytöstä, koska siirrossa on kansioita."
   },
   "sendPage": {
     "calculatingChecksum": "Lasketaan tarkistussummaa ({curr} / {n})",
-    "waiting": "Odotetaan vastausta...",
-    "rejected": "Vastaanottaja on peruuttanut pyynnön.",
-    "tooManyAttempts": "Liian monta yritystä",
-    "busy": "Vastaanottaja vastaanottaa toista pyyntöä."
+    "waiting": "Odotetaan vastaanottajaa",
+    "rejected": "Vastaanottaja hylkäsi pyynnön.",
+    "tooManyAttempts": "Liian monta PIN-yritystä",
+    "busy": "Vastaanottaja käsittelee toista pyyntöä."
   },
   "progressPage": {
-    "titleSending": "Tiedostojen lähetys",
-    "titleReceiving": "Tiedostojen vastaanotto",
-    "savedToGallery": "Tallennettu Kuvat-kansioon",
+    "received": "Tiedostot vastaanotettu",
+    "sent": "Tiedostot lähetetty",
+    "fileCount(plural, param=n)": {
+      "one": "1 tiedosto",
+      "other": "{n} tiedostoa"
+    },
+    "retry": "Yritä uudelleen",
+    "titleSending": "Lähetetään tiedostoja",
+    "titleReceiving": "Vastaanotetaan tiedostoja",
+    "savedToGallery": "Tallennettu Kuviin",
     "total": {
       "title": {
-        "sending": "Lähetysprosessi ({time})",
-        "finishedError": "Päättynyt virheellä",
+        "sending": "Kokonaisedistyminen ({time})",
+        "finishedError": "Valmis, siirrossa ilmeni virhe",
         "canceledSender": "Lähettäjä peruutti",
         "canceledReceiver": "Vastaanottaja peruutti"
       },
@@ -284,46 +473,49 @@
     },
     "remainingTime": {
       "minutesUnit(plural, param=m)": {
-        "other": "{m}min"
+        "other": "{m} min"
       },
       "hoursUnit(plural, param=h)": {
-        "other": "{h}t"
+        "other": "{h} t"
       },
       "minutes": "{m}:{ss}",
       "hours": "@:.hoursUnit @:.minutesUnit"
     }
   },
   "webSharePage": {
-    "title": "Jaa linkin kautta",
-    "loading": "Käynnistetään palvelinta…",
-    "stopping": "Pysäytetään palvelinta…",
-    "error": "Palvelimen käynnistyksessä tapahtui virhe.",
+    "title": "Jaa linkillä",
+    "loading": "Valmistellaan latauslinkkiä",
+    "stopping": "Lopetetaan linkillä jakamista",
+    "error": "Latauslinkkiä ei voitu luoda",
     "openLink": {
-      "one": "Avaa tämä linkki selaimessasi:",
-      "other": "Avaa jokin näistä linkeistä selaimessasi:"
+      "one": "Avaa tämä linkki selaimessa",
+      "other": "Avaa jokin näistä linkeistä selaimessa"
     },
     "requests": "Pyynnöt",
-    "noRequests": "Ei pyyntöjä vielä.",
-    "encryption": "Verkon salaus",
+    "noRequests": "Ei vielä pyyntöjä.",
+    "encryption": "@:settingsTab.network.encryption",
     "autoAccept": "Hyväksy pyynnöt automaattisesti",
     "requirePin": "Vaadi PIN-koodi",
-    "pinHint": "PIN-koodi on \"{pin}\"",
-    "encryptionHint": "LocalSend käyttää itse allekirjoitettua sertifikaattia. Sinun on hyväksyttävä se selaimessasi.",
+    "pinHint": "PIN-koodi on ”{pin}”",
+    "encryptionHint": "Kaze käyttää itse allekirjoitettua varmennetta. Selain saattaa pyytää sinua vahvistamaan sen.",
     "pendingRequests": "Odottavat pyynnöt: {n}"
   },
   "webReceivePage": {
     "title": "Vastaanota linkin kautta"
   },
   "aboutPage": {
-    "title": "Tietoja LocalSendista",
+    "title": "Tietoja Kazesta",
     "description": [
-      "LocalSend on ilmainen, avoimen lähdekoodin sovellus, jonka avulla voit turvallisesti jakaa tiedostoja ja lähettää viestejä läheisten laitteiden kanssa paikallisessa verkossasi ilman internet-yhteyttä.",
-      "LocalSend on saatavilla Androidille, iOS:lle, Linuxille, macOS:lle ja Windowsille. Kaikki latausvaihtoehdot löytyvät virallisilta kotisivuilta."
+      "Kazella voit lähettää tiedostoja, kansioita ja tekstiä saman lähiverkon laitteiden välillä. Et tarvitse käyttäjätiliä tai internetyhteyttä."
     ],
     "author": "Tekijä",
     "contributors": "Avustajat",
     "packagers": "Pakkaajat",
-    "translators": "Kääntäjät"
+    "translators": "Kääntäjät",
+    "licenses": "Avoimen lähdekoodin lisenssit",
+    "diagnostics": "Diagnostiikka",
+    "project": "Kaze GitHubissa",
+    "credits": "Kiitokset LocalSendin tekijöille"
   },
   "donationPage": {
     "title": "Lahjoita",
@@ -332,8 +524,97 @@
     "thanks": "Suuret kiitokset!",
     "restore": "Palauta ostos"
   },
+  "diagnostics": {
+    "debugMode": "Virheenkorjaustila",
+    "portableMode": "Siirrettävä tila",
+    "executable": "Ohjelmatiedoston polku",
+    "workingDirectory": "Työhakemisto",
+    "settingsPath": "Asetustiedosto",
+    "arguments": "Käynnistysparametrit",
+    "discovery": "Laitteiden etsintä",
+    "httpLogs": "HTTP-lokit",
+    "copyLogs": "Kopioi kaikki lokit",
+    "clearLogs": "Tyhjennä lokit",
+    "clearSettings": "Tyhjennä asetukset",
+    "clearWarning": "Asetukset, suosikit, historia ja laitteen tunnistetiedot poistetaan. Käynnistä Kaze sen jälkeen uudelleen.",
+    "resetIdentity": "Nollaa laitteen tunnistetiedot",
+    "resetWarning": "Kaze luo laitteelle uudet tunnistetiedot. Ne on vahvistettava uudelleen muissa laitteissa.",
+    "fingerprint": "Varmenteen sormenjälki (SHA-256)",
+    "certificate": "Varmenne",
+    "publicKey": "Julkinen avain"
+  },
   "changelogPage": {
-    "title": "Muutosloki"
+    "loadFailed": "Muutoslokia ei voitu ladata.",
+    "translation": "Käännökset",
+    "mobile": "Mobiililaitteet",
+    "desktop": "Tietokoneet",
+    "breaking": "Yhteensopimaton muutos",
+    "other": "Muut muutokset",
+    "fixes": "Virheenkorjaukset",
+    "performance": "Suorituskyky",
+    "security": "Tietoturva",
+    "features": "Uudet ominaisuudet",
+    "title": "Muutosloki",
+    "preview": "Kazen esiversio",
+    "notes(map)": {
+      "preview": [
+        "Valitse Resurssienhallinnassa kansio seuraaville vastaanotettaville tiedostoille.",
+        "Jaa tiedostoja Android-sovelluksesta tai valitse ne Kazessa ja lähetä useaan laitteeseen.",
+        "Kaze säilyttää alkuperäisen muokkausajan, kun sekä lähde että kohde tukevat sitä."
+      ],
+      "0.1.0-alpha.8": [
+        "Napauta puhelimen yläreunan laitekuvaketta, kun haluat tarkistaa verkkotiedot tai ottaa vastaanoton käyttöön tai poistaa sen käytöstä.",
+        "Avaa kummassakin laitteessa toisen laitteen tiedot ja ota Synkronoi leikepöytä käyttöön. Lähetä tekstiä tai tuettuja tiedostoja Leikepöytä-toiminnolla ja liitä sisältö toisessa laitteessa. Pelkkä kopiointi ei lähetä mitään.",
+        "Windowsin vastaanottovalikosta voit tarkistaa seuraavalle erälle valitun kansion tai perua valinnan. Oletuskansio ei muutu.",
+        "Avaa siirto historiasta, niin näet, mitkä tiedostot saapuivat. Näet tiedot myös silloin, kun siirto peruttiin tai vain osa tiedostoista saapui.",
+        "Jos siirto epäonnistuu, Kaze kertoo nyt, mitä tapahtui ja mitä voit tehdä seuraavaksi.",
+        "Lataa erillinen Kaze CLI -komentorivityökalu Windowsille, macOS:lle tai Linuxille, jos haluat lähettää tiedostoja, kansioita ja tekstiä päätteestä."
+      ],
+      "0.1.0-alpha.7": [
+        "Tabletin yksipalstaisessa näkymässä tiedostot ja media valitaan laiteluettelon yläpuolelta. Lähellä olevat laitteet tulevat näkyviin valintojen alle, kun ne löytyvät.",
+        "Valitse laite napauttamalla sen riviä kaksipalstaisessa näkymässä. Tähdellä voit hallita suosikkeja ja tietopainikkeella avata laitteen tiedot.",
+        "Jos et ole vielä valinnut laitetta tabletin kaksipalstaisessa näkymässä, avaa vastaanottajavalikko napauttamalla Lähetä. Valitse yksi tai useampi laite tai sulje valikko säilyttääksesi luonnoksen.",
+        "Valitut tiedostot ja vastaanottajat säilyvät, kun käännät tablettia, vaikka Suosikit olisi auki."
+      ],
+      "0.1.0-alpha.6": [
+        "Valitse tietokoneella yksi tai useampi laite napsauttamalla Lähetä. Jos olet jo valinnut laitteita, siirto alkaa heti. Kaze muistaa valintasi seuraavaa erää varten.",
+        "Valitse laite napsauttamalla sen riviä tietokoneella. Tähti- ja tietopainikkeilla voit hallita suosikkeja ja tarkastella tietoja muuttamatta valintaa.",
+        "Laitteen tiedoissa, historiassa ja asetuksissa on nyt samat sivusiirtymät. Ne noudattavat järjestelmän liikkeen vähentämisen asetusta.",
+        "Seuraa jokaisen tiedoston siirtoa erikseen. Lähettämättä jääneet valinnat säilyvät, kun suljet tulokset.",
+        "Katso siirron tiedostot avaamalla siirto historiasta. Vanhat merkinnät, joilta puuttuu erätunnus, näytetään erikseen.",
+        "Androidissa voit tallentaa vastaanotetut tiedostot järjestelmän Lataukset-kansioon. Galleriasta jaettujen kuvien alkuperäinen muokkausaika säilytetään, jos mahdollista.",
+        "Lataa jaetusta linkistä valitut tiedostot tai koko erä ZIP-tiedostona.",
+        "Pienennä ladattavan päivityksen kokoa valitsemalla laitteellesi sopiva Androidin APK-paketti."
+      ],
+      "0.1.0-alpha.5": [
+        "Tunnistat Kazen tietokoneella ja puhelimella uudesta maaoravakuvakkeesta.",
+        "Kokeile kastanjanruskeita sävyjä vaaleassa tai tummassa teemassa. Vaihda järjestelmän väreistä tai omista väreistä uuteen teemaan valitsemalla Asetukset → Väri → Kaze.",
+        "Androidissa maaorava näkyy myös teemakuvakkeissa, pika-asetuksissa ja siirtoilmoituksissa.",
+        "macOS:ssä edellinen tulos poistuu Dockin kuvakkeesta, kun suljet tuloksen tai aloitat uuden siirron."
+      ],
+      "0.1.0-alpha.4": [
+        "Puhelimen vaakanäkymässä tiedostot ja lähellä olevat laitteet näkyvät rinnakkain. Lähetä-painike pysyy näkyvissä tiedostoja selatessa.",
+        "Käännä tablettia tai muuta jaetun näkymän kokoa menettämättä tiedosto- ja laitevalintoja. Leveissä ikkunoissa on kaksi palstaa.",
+        "Voit selata Androidista jaettuja kuvia samalla, kun pienoiskuvat latautuvat taustalla.",
+        "Kun suljet jakopaneelin, ruudulla ei enää välähdä toista laitetta tai tyhjää Kaze-näkymää.",
+        "Pitkät tiedostonimet pysyvät yhdellä rivillä, kun tarkistat saapuvia tiedostoja."
+      ],
+      "0.1.0-alpha.3": [
+        "Seuraa siirron etenemistä siirtonäkymässä ja avaa kohdekansio laiteriviltä.",
+        "Tarkista saapuvat tiedostot, viestit ja linkit suoraan siirtonäkymässä. Kun olet valmis, palaat aiempaan valintaasi.",
+        "Kun jaat sisältöä toisesta Android-sovelluksesta, se pysyy näkyvissä Kazen jakopaneelin takana.",
+        "Kaze löytyy Resurssienhallinnan Lähetä-valikosta."
+      ],
+      "0.1.0-alpha.2": [
+        "Lähellä olevat laitteet ja valitut tiedostot näkyvät rinnakkain myös silloin, kun muutat ikkunan kokoa, suurennat sen tai palautat sen aiempaan kokoon.",
+        "Ota asetuksissa käyttöön ”Muista ikkunan koko ja sijainti”, jotta Kaze avautuu viimeksi käytetyssä normaalikoossa."
+      ],
+      "0.1.0-alpha.1": [
+        "Lähetä tiedostoja tietokoneelta tai valitse kohdekansio seuraaville saapuville tiedostoille.",
+        "Jaa sisältöä puhelimen sovelluksesta, tarkista valinta ja valitse yksi tai useampi laite.",
+        "Alkuperäinen muokkausaika säilytetään, kun sekä lähde että kohde tukevat sitä."
+      ]
+    }
   },
   "whatsNewPage": {
     "title": "Uutta versiossa {version}",
@@ -438,37 +719,38 @@
     },
     "addressInput": {
       "title": "Anna osoite",
-      "hashtag": "Hashtag",
+      "hashtag": "Aihetunniste",
       "ip": "IP-osoite",
       "recentlyUsed": "Äskettäin käytetty: "
     },
     "cancelSession": {
-      "title": "Peruuta tiedostonsiirto",
-      "content": "Haluatko varmasti peruuttaa tiedostonsiirron?"
+      "title": "Keskeytetäänkö siirto?",
+      "content": "Keskeneräiset tiedostot on lähetettävä uudelleen."
     },
     "cannotOpenFile": {
       "title": "Tiedostoa ei voi avata",
-      "content": "Tiedostoa \"{file}\" ei voitu avata. Onko tämä tiedosto siirretty, nimetty uudelleen tai poistettu?"
+      "content": "Tarkista, onko tiedosto ”{file}” siirretty, nimetty uudelleen tai poistettu."
     },
     "encryptionDisabledNotice": {
       "title": "Salaus poistettu käytöstä",
-      "content": "Viestintä tapahtuu nyt salaamattoman HTTP-protokollan kautta. Jos haluat käyttää HTTPS:ää, ota salaus uudelleen käyttöön."
+      "content": "Kun salaus ei ole käytössä, siirrot käyttävät salaamatonta HTTP-yhteyttä."
     },
     "errorDialog": {
       "title": "@:general.error"
     },
     "favoriteDialog": {
       "title": "Suosikit",
-      "noFavorites": "Ei suosikkilaitteita vielä.",
+      "noFavorites": "Ei vielä suosikkilaitteita.",
       "addFavorite": "Lisää"
     },
     "favoriteDeleteDialog": {
       "title": "Poista suosikeista",
-      "content": "Haluatko varmasti poistaa suosikeista \"{name}\"?"
+      "content": "Poistetaanko ”{name}” suosikeista?"
     },
     "favoriteEditDialog": {
+      "alreadySaved": "Laite on jo suosikeissa. Päivitä sen tiedot valitsemalla Tallenna.",
       "titleAdd": "Lisää suosikkeihin",
-      "titleEdit": "Asetukset",
+      "titleEdit": "Muokkaa suosikkia",
       "name": "Laitteen nimi",
       "auto": "(automaattinen)",
       "ip": "IP-osoite",
@@ -484,7 +766,7 @@
       "time": "Aika:"
     },
     "fileNameInput": {
-      "title": "Anna tiedoston nimi",
+      "title": "Nimeä tiedosto uudelleen",
       "original": "Alkuperäinen: {original}"
     },
     "historyClearDialog": {
@@ -492,58 +774,64 @@
       "content": "Haluatko varmasti poistaa koko historian?"
     },
     "localNetworkUnauthorized": {
-      "title": "@:dialogs.noPermission.title",
-      "description": "LocalSend ei löydä muita laitteita ilman lupaa skannata paikallisverkkoa. Anna tämä lupa asetuksissa.",
-      "gotoSettings": "Asetukset"
+      "openFailed": "Asetuksia ei voitu avata. Tarkista Kazen käyttöoikeudet itse.",
+      "title": "Salli lähiverkon käyttö",
+      "description": "Anna Kazelle järjestelmäasetuksissa lupa käyttää lähiverkkoa, jotta voit löytää lähellä olevia laitteita ja siirtää tiedostoja.",
+      "gotoSettings": "Avaa asetukset"
     },
     "messageInput": {
       "title": "Kirjoita viesti",
       "multiline": "Monirivinen"
     },
     "noFiles": {
-      "title": "Ei tiedostoa valittuna",
+      "title": "Ei valittuja tiedostoja",
       "content": "Valitse vähintään yksi tiedosto."
     },
     "noPermission": {
-      "title": "Ei oikeuksia",
-      "content": "Et ole myöntänyt tarvittavia oikeuksia. Myönnä ne asetuksissa."
+      "title": "Käyttöoikeus puuttuu",
+      "content": "Käyttö estetty. Tarkista Kazen käyttöoikeudet asetuksista."
     },
     "notAvailableOnPlatform": {
       "title": "Ei saatavilla",
-      "content": "Tämä ominaisuus on saatavilla vain:"
+      "content": "Tämä toiminto on käytettävissä vain seuraavilla alustoilla:"
     },
     "qr": {
       "title": "QR-koodi"
     },
     "quickActions": {
-      "title": "Pikatoiminnot",
-      "counter": "Laskuri",
-      "prefix": "Etuliite",
-      "padZero": "Täytä nollilla",
-      "sortBeforeCount": "Lajittele aakkosjärjestykseen ennen laskentaa",
+      "title": "Nimeä tiedostoja uudelleen",
+      "counter": "Numerointi",
+      "prefix": "Nimen etuliite",
+      "padZero": "Lisää etunollat",
+      "sortBeforeCount": "Lajittele ensin nimen mukaan",
       "random": "Satunnainen"
     },
     "quickSaveNotice": {
-      "title": "Pikatallennus",
-      "content": "Tiedostopyynnöt hyväksytään automaattisesti. Huomaa, että kuka tahansa paikallisverkossa voi lähettää sinulle tiedostoja."
+      "title": "@:general.quickSave",
+      "content": "Kuka tahansa tässä verkossa voi lähettää sinulle tiedostoja kysymättä ensin lupaa."
     },
     "quickSaveFromFavoritesNotice": {
       "title": "@:general.quickSaveFromFavorites",
       "content": [
-        "Tiedostopyynnöt hyväksytään nyt automaattisesti suosikkiluettelossasi olevilta laitteilta."
+        "Kaze hyväksyy suosikkeihin lisätyiltä laitteilta tulevat tiedostot automaattisesti."
       ]
     },
     "pin": {
-      "title": "Syötä PIN-koodi"
+      "webHint": "Kaikki latauslinkin avaavat tarvitsevat tämän PIN-koodin.",
+      "receiveHint": "Lähettäjä tarvitsee tämän PIN-koodin lähettääkseen tiedostoja tähän laitteeseen.",
+      "field": "PIN-koodi",
+      "retry": "Väärä PIN-koodi. Yritä uudelleen.",
+      "setTitle": "Aseta PIN-koodi",
+      "title": "Anna PIN-koodi"
     },
     "sendModeHelp": {
-      "title": "Lähetystilat",
-      "single": "Lähettää tiedostoja yhdelle vastaanottajalle. Valinta tyhjennetään tiedostonsiirron päätyttyä.",
-      "multiple": "Lähettää tiedostoja useille vastaanottajille. Valinta ei tyhjene.",
-      "link": "Vastaanottajat, joilla ei ole LocalSendia asennettuna, voivat ladata valitut tiedostot avaamalla linkin selaimessaan."
+      "title": "Lähetystavat",
+      "single": "Lähetä yhdelle laitteelle ja tyhjennä valinta siirron päätyttyä.",
+      "multiple": "Säilytä valinta, jotta voit lähettää sen muillekin laitteille.",
+      "link": "Jaa linkki, jotta muut samassa verkossa olevat voivat ladata valitut tiedostot selaimessa."
     },
     "zoom": {
-      "title": "URL"
+      "title": "Suurenna linkkiä"
     }
   },
   "sanitization": {
@@ -552,13 +840,13 @@
   },
   "tray": {
     "@info": "Applen ohjeistukset ovat hyvin tiukat 'sulje'-sanan käytöstä.",
-    "open": "Avaa",
-    "close": "Lopeta LocalSend",
-    "closeWindows": "Poistu"
+    "open": "@:general.open",
+    "close": "Lopeta Kaze",
+    "closeWindows": "Lopeta"
   },
   "web": {
-    "waiting": "Odotetaan vastausta...",
-    "enterPin": "Syötä PIN-koodi",
+    "waiting": "@:sendPage.waiting",
+    "enterPin": "Anna PIN-koodi",
     "invalidPin": "Virheellinen PIN-koodi",
     "tooManyAttempts": "Liian monta yritystä",
     "rejected": "Hylätty",
@@ -576,23 +864,23 @@
     "original": "Alkuperäinen",
     "preview": "Esikatselu",
     "select": "Valitse",
-    "emptyList": "Tyhjä lista",
+    "emptyList": "Tyhjä luettelo",
     "unSupportedAssetType": "Tiedostotyyppiä ei tueta.",
-    "unableToAccessAll": "Kaikkien tiedostojen käyttö laitteella ei onnistu",
-    "viewingLimitedAssetsTip": "Näytä vain sovelluksen käyttöön saatavilla olevat tiedostot ja albumit.",
-    "changeAccessibleLimitedAssets": "Päivitä käytettävissä olevat tiedostot napsauttamalla",
-    "accessAllTip": "Sovellus pääsee käsiksi vain osaan laitteen tiedostoista. Siirry järjestelmäasetuksiin ja salli sovelluksen pääsy kaikkiin laitteen mediaan.",
+    "unableToAccessAll": "Kaikkiin laitteen tiedostoihin ei ole käyttöoikeutta",
+    "viewingLimitedAssetsTip": "Näytä vain tiedostot ja albumit, joihin sovelluksella on pääsy.",
+    "changeAccessibleLimitedAssets": "Muuta käytettävissä olevia tiedostoja napauttamalla",
+    "accessAllTip": "Sovellus voi käyttää vain osaa laitteen tiedostoista. Salli kaikkien mediatiedostojen käyttö järjestelmäasetuksissa.",
     "goToSystemSettings": "Siirry järjestelmäasetuksiin",
-    "accessLimitedAssets": "Jatka rajoitetulla pääsyllä",
+    "accessLimitedAssets": "Jatka rajoitetuin oikeuksin",
     "accessiblePathName": "Käytettävissä olevat tiedostot",
     "sTypeAudioLabel": "Ääni",
     "sTypeImageLabel": "Kuva",
     "sTypeVideoLabel": "Video",
-    "sTypeOtherLabel": "Muut mediat",
+    "sTypeOtherLabel": "Muut mediatiedostot",
     "sActionPlayHint": "toista",
     "sActionPreviewHint": "esikatsele",
     "sActionSelectHint": "valitse",
-    "sActionSwitchPathLabel": "vaihda polkua",
+    "sActionSwitchPathLabel": "vaihda kansiota",
     "sActionUseCameraHint": "käytä kameraa",
     "sNameDurationLabel": "kesto",
     "sUnitAssetCountLabel": "määrä"

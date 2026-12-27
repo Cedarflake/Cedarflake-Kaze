@@ -1,158 +1,298 @@
 {
-  "appName": "LocalSend",
+  "appName": "Kaze",
+  "safety": {
+    "unverified": "Hindi pa na-verify ang device",
+    "review": "Suriin ang pinagmulan bago tanggapin",
+    "manual": "Buksan mula sa file manager",
+    "manualHint": "Na-save na ng Kaze ang file pero hindi ito awtomatikong bubuksan. Suriin ang pangalan at pinagmulan nito bago buksan."
+  },
+  "failures": {
+    "historyChange": "Hindi na-update ang kasaysayan. Subukan ulit.",
+    "deviceName": "Hindi makuha ang pangalan ng device. Maglagay ng pangalan o magpagawa nito sa Kaze.",
+    "setting": "Hindi na-save ang setting na ito. Subukan ulit.",
+    "pinLimit": "Bago magpadala ulit, hilingin sa tatanggap na tingnan ang PIN at i-restart ang pagtanggap.",
+    "clipboardRead": "Hindi mabasa ang clipboard. Kopyahin ulit ang item at subukang muli.",
+    "clipboardWrite": "Hindi na-update ang clipboard",
+    "clipboardWriteHint": "Natanggap na sa Kaze. Kopyahin ang item mula sa paglilipat.",
+    "clipboardRevoked": "Naka-off ang pag-sync ng clipboard para sa device na ito. Magsimula ng bagong paglilipat para magpadala gaya ng dati.",
+    "clipboardMissing": "Hindi na available ang kinopyang file. Kopyahin ito ulit.",
+    "unreachable": "Hindi makakonekta sa tatanggap na device",
+    "unreachableHint": "Ikonekta ang dalawang device sa iisang network. Buksan ang Kaze sa kabilang device at i-on ang pagtanggap.",
+    "address": "Hindi makakonekta sa device na ito",
+    "addressHint": "Suriin ang address at port, at tiyaking handang tumanggap ang kabilang device.",
+    "localAddress": "Sa device na ito ang address na inilagay mo",
+    "localAddressHint": "Ilagay ang address ng device na gusto mong konektahan.",
+    "identity": "Hindi ma-verify ang device",
+    "identityHint": "Ihambing ang mga detalye ng device sa kausap mo, saka piliin ulit ang device.",
+    "timeout": "Lumampas sa oras ang pagkonekta",
+    "timeoutHint": "Suriin ang koneksyon ng dalawang device at subukan ulit.",
+    "interrupted": "Naputol ang paglilipat",
+    "interruptedHint": "Tingnan kung aling mga file ang natanggap. Kapag nakakonekta na ulit, puwedeng ipadala muli ng nagpadala ang mga kulang.",
+    "busy": "Tinatapos pa ang nakaraang paglilipat",
+    "busyHint": "Subukan ulit pagkaraan ng ilang sandali.",
+    "expired": "Nag-expire ang kahilingan",
+    "expiredHint": "Hilingin sa nagpadala na ipadala ulit ang mga file.",
+    "checksum": "Hindi na-verify ang file",
+    "checksumHint": "Hindi tugma ang natanggap na data sa orihinal na file. Ulitin ang paglilipat.",
+    "storage": "Kulang ang espasyo sa storage",
+    "storageHint": "Magbakante ng espasyo o pumili ng ibang folder, saka hilingin sa nagpadala na ipadala ulit ang mga kulang.",
+    "save": "Hindi na-save ang file",
+    "saveHint": "Tingnan kung may pahintulot kang mag-save sa napiling folder, saka hilingin sa nagpadala na subukan ulit.",
+    "unreadable": "Hindi mabasa ang file",
+    "unreadableHint": "Tiyaking nasa dati pa rin nitong lokasyon ang file, saka ito piliin ulit.",
+    "send": "Hindi natapos ang pagpapadala",
+    "sendHint": "Suriin ang mga napiling file at ang tatanggap na device, saka subukan ulit.",
+    "receive": "Hindi natapos ang pagtanggap",
+    "receiveHint": "Suriin ang napiling folder at ang network, saka hilingin sa nagpadala na subukan ulit.",
+    "notSent": "Hindi naipadala",
+    "notReceived": "Hindi natanggap",
+    "unconfirmed": "Hindi makumpirma ang pagtanggap",
+    "unconfirmedHint": "Tingnan muna sa tatanggap na device kung naroon na ang mga file bago ipadala ulit.",
+    "startup": "Hindi masimulan ang Kaze",
+    "startupHint": "Isara ang Kaze at buksan ulit.",
+    "receiver": "Hindi masimulan ang pagtanggap. Suriin ang mga setting ng network at port, saka subukan ulit.",
+    "folder": "Hindi mabuksan ang folder. Tiyaking nasa dati pa rin nitong lokasyon ang folder.",
+    "gallery": "Hindi mabuksan ang mga larawan. Buksan ang gallery app para makita ang mga na-save.",
+    "destination": "Hindi makapag-save sa folder na ito. Pumili ng iba.",
+    "copy": "Hindi makopya sa clipboard. Subukan ulit.",
+    "openLink": "Hindi mabuksan ang link. Suriin ang address o kopyahin ito sa browser.",
+    "logs": "Hindi ma-load ang kasaysayan ng koneksyon",
+    "refreshLogs": "Hindi ma-refresh. Mga dating tala pa rin ang ipinapakita.",
+    "shareLink": "Suriin ang network at tiyaking naka-on ang pagtanggap, saka subukan ulit.",
+    "share": "Hindi maibahagi ang mga item na ito. Piliin ulit ang mga file o device.",
+    "favorite": "Hindi na-update ang mga paborito. Subukan ulit.",
+    "nickname": "Hindi na-save ang palayaw. Subukan ulit.",
+    "summary": "Hindi kumpleto ang paglilipat"
+  },
   "general": {
     "accept": "Tanggapin",
     "accepted": "Tinanggap",
     "add": "Magdagdag",
-    "advanced": "Advanced",
+    "advanced": "Mga karagdagang opsyon",
     "cancel": "Kanselahin",
     "close": "Isara",
     "confirm": "Kumpirmahin",
     "continueStr": "Magpatuloy",
     "copy": "Kopyahin",
-    "copiedToClipboard": "Kopyahin sa Clipboard",
+    "copiedToClipboard": "Nakopya sa clipboard",
     "decline": "Tanggihan",
-    "done": "Tapos Na",
+    "done": "Tapos",
     "delete": "Tanggalin",
     "edit": "Baguhin",
-    "error": "Error",
+    "error": "May error",
     "example": "Halimbawa",
-    "files": "Files",
-    "finished": "Tapos Na",
+    "files": "Mga file",
+    "finished": "Tapos na",
     "hide": "Itago",
-    "off": "Sarado",
-    "offline": "Offline",
-    "on": "Bukas",
-    "online": "Online",
+    "off": "Naka-off",
+    "offline": "Hindi nakakonekta",
+    "on": "Naka-on",
+    "online": "Nakakonekta",
     "open": "Buksan",
     "queue": "Pila",
-    "quickSave": "Quick Save",
-    "quickSaveFromFavorites": "I-save agad kapag galing sa \"Favorites\"",
-    "renamed": "Pinangalanan",
-    "reset": "Reset",
-    "restart": "Restart",
-    "settings": "Settings",
+    "quickSave": "Awtomatikong i-save",
+    "quickSaveFromFavorites": "Awtomatikong i-save mula sa mga paborito",
+    "renamed": "Napalitan ang pangalan",
+    "reset": "I-undo ang mga pagbabago",
+    "restart": "I-restart",
+    "settings": "Mga setting",
     "skipped": "Nilaktawan",
     "start": "Simulan",
     "stop": "Ihinto",
-    "save": "Save",
-    "unchanged": "Walang Pagbabago",
-    "unknown": "Hindi Kilala",
-    "noItemInClipboard": "Walang Item sa Clipboard"
+    "save": "I-save",
+    "unchanged": "Walang pagbabago",
+    "unknown": "Hindi kilala",
+    "noItemInClipboard": "Walang laman ang clipboard."
   },
   "receiveTab": {
     "title": "Tumanggap",
     "infoBox": {
       "ip": "IP:",
       "port": "Port:",
-      "alias": "Alias:"
+      "alias": "Pangalan ng device:"
     },
     "quickSave": {
-      "off": "@:general.off",
-      "favorites": "Mga Paborito",
-      "on": "@:general.on"
+      "off": "Magtanong sa bawat pagkakataon",
+      "favorites": "Mga paborito lang",
+      "on": "Lahat ng device"
     },
-    "link": "Tumanggap sa pamamagitan ng link"
+    "link": "Tumanggap gamit ang link"
   },
   "sendTab": {
+    "storageFull": "Kulang ang espasyo para idagdag ang mga item na ito. Magbakante ng espasyo sa device at subukan ulit.",
+    "readFailed": "Hindi mabasa ang mga napili. Tiyaking available pa ang mga ito, saka piliin ulit.",
+    "mediaFailed": "Hindi mabuksan ang mga larawan. Subukan ulit o pumili ng file.",
+    "mobile": {
+      "chooseContent": "Pumili ng nilalaman",
+      "contentHint": "Mga file, folder, larawan o teksto",
+      "receiverOff": "Naka-off ang pagtanggap",
+      "stoppingReceiver": "Inihihinto ang pagtanggap",
+      "receiverInUse": "Puwede mo itong baguhin kapag tapos na ang paglilipat at pagbabahagi.",
+      "receiverChanged": "Nagbago ang katayuan ng pagtanggap. Suriin ito at subukan ulit.",
+      "receiverStopFailed": "Hindi makumpirma kung nahinto na ang pagtanggap.",
+      "selected": "{n} ang napili",
+      "clear": "Alisin lahat",
+      "cleared": "Inalis ang mga napili",
+      "undo": "I-undo",
+      "newDevice": "Magdagdag ng device",
+      "to": "Ipadala sa",
+      "several": "Ipadala sa {n} device",
+      "link": "Link",
+      "browse": "Maghanap ng mga file",
+      "browseHint": "Pumili ng ilang file gamit ang tagapili ng file ng system",
+      "folder": "Pumili ng folder",
+      "folderHint": "Isama ang mga file sa mga subfolder",
+      "emptyFolder": "Walang maipapadalang file sa folder na ito.",
+      "receive": "Tanggapin ang mga file?"
+    },
+    "ready": "Handang tumanggap",
+    "startingReceiver": "Inihahanda ang pagtanggap",
+    "replaceContent": "Palitan ang napili",
+    "dropToReplace": "Bitawan para palitan ang mga napili",
+    "noDevices": "Walang device sa malapit",
+    "chooseDevice": "Pumili ng device",
+    "connectByIp": "Kumonekta gamit ang IP",
+    "preparingShare": "Inihahanda ang mga ibinahagi",
+    "connecting": "Kumokonekta sa device",
+    "scanning": "Naghahanap ng mga device sa malapit…",
+    "discoveryHint": "Buksan ang Kaze sa dalawang device at ikonekta ang mga ito sa iisang network.",
+    "sendTo": "Ipadala sa {device}",
+    "ipSuffix": "Huling bahagi ng IP",
+    "dropHere": "Bitawan dito ang mga file o folder",
+    "selectFiles": "Pumili ng mga file",
+    "receiveHere": "Dito tanggapin ang susunod na pangkat ng mga file",
+    "currentBatch": "Huling natanggap",
+    "nextBatch": "Dito ise-save ang susunod na pangkat ng mga file",
+    "restoreFolder": "Gamitin ang default na folder",
+    "invalidFolder": "Pumili ng isang kasalukuyang folder para sa susunod na paglilipat.",
+    "shareFailed": "Hindi mabuksan ang ilan sa mga ibinahaging file. Piliin ulit ang mga ito sa Kaze.",
+    "pickerFailed": "Hindi mabuksan ang tagapili ng file ng system. Subukang ibahagi ang mga file sa Kaze mula sa file manager.",
+    "unreadableSelection": "Hindi mabasa ang ilan sa mga napiling file. Piliin ulit ang mga ito.",
+    "cameraFailed": "Hindi makakuha ng larawan. Subukan ulit o pumili mula sa mga album.",
+    "transfers": "Mga paglilipat",
+    "chooseContent": "Piliin ang ipapadala",
+    "transfer": "Paglilipat",
+    "attribution": "Nakabatay ang Kaze sa LocalSend. Hiwalay itong pinangangasiwaan ng Cedarflake.",
     "title": "Magpadala",
     "selection": {
-      "title": "Pagpipilian",
-      "files": "Mga File: {files}",
-      "size": "Size: {size}"
+      "pending": "Handang ipadala",
+      "empty": "Wala pang napili",
+      "pasteHint": "Pindutin ang {shortcut} para mag-paste ng mga file, larawan o teksto",
+      "remove": "Alisin sa mga napili",
+      "clear": "Alisin ang lahat ng napili",
+      "title": "Mga napili",
+      "files": "{files} file ang napili",
+      "size": "Laki: {size}"
     },
     "picker": {
+      "camera": "Camera",
+      "albums": "Mga album",
+      "images": "Mga larawan",
+      "audio": "Audio",
+      "videos": "Mga video",
+      "otherFiles": "Iba pang file",
       "file": "File",
       "folder": "Folder",
       "media": "Media",
-      "text": "Text",
+      "text": "Teksto",
       "app": "App",
-      "clipboard": "Paste"
+      "clipboard": "Clipboard"
     },
-    "shareIntentInfo": "Maaaring gamitin ang \"Share\" feature sa iyong mobile device para sa mas madaling pagpili ng mga file.",
-    "nearbyDevices": "Malalapit na mga device",
-    "thisDevice": "Ang Device na Ito",
+    "shareIntentInfo": "Puwede mo ring gamitin ang “Ibahagi” sa telepono para mas madaling pumili ng mga file.",
+    "nearbyDevices": "Mga device sa malapit",
+    "thisDevice": "Ang device na ito",
     "scan": "Maghanap ng mga device",
     "manualSending": "Mano-manong pagpapadala",
-    "sendMode": "Send mode",
+    "sendMode": "Paraan ng pagpapadala",
     "sendModes": {
       "single": "Isang tatanggap",
-      "multiple": "Maramihang tatanggap",
-      "link": "I-share gamit ang link"
+      "multiple": "Maraming tatanggap",
+      "link": "Ibahagi gamit ang link"
     },
     "sendModeHelp": "Paliwanag",
-    "help": "Mangyaring siguraduhin na ang target ay nasa parehas na wifi network.",
-    "placeItems": "Maglagay ng mga bagay na i-share."
+    "help": "Tiyaking nakakonekta sa iisang network ang dalawang device.",
+    "placeItems": "Bitawan ang mga item para ibahagi."
   },
   "settingsTab": {
-    "title": "Settings",
+    "title": "Mga setting",
     "general": {
-      "title": "General",
+      "title": "Pangkalahatan",
       "brightness": "Tema",
       "brightnessOptions": {
-        "system": "System",
+        "system": "Ayon sa system",
         "dark": "Madilim",
         "light": "Maliwanag"
       },
       "color": "Kulay",
       "colorOptions": {
-        "system": "System",
+        "system": "Ayon sa system",
         "oled": "OLED",
         "custom": "Pasadya"
       },
       "language": "Wika",
       "languageOptions": {
-        "system": "System"
+        "system": "Ayon sa system",
+        "search": "Maghanap ng wika",
+        "noResults": "Walang tumugmang wika"
       },
-      "saveWindowPlacement": "Quit: I-save ang window placement",
-      "saveWindowPlacementWindows": "I-save ang posisyon ng window pagkasara",
+      "saveWindowPlacement": "I-save ang posisyon ng window paglabas",
+      "saveWindowPlacementWindows": "Tandaan ang laki at posisyon ng window",
       "alwaysOnTop": "Laging nasa itaas",
       "alwaysOnTopUnavailable": "Hindi suportado sa Wayland",
-      "minimizeToTray": "Quit: Paliitin sa Tray/Menu Bar",
-      "launchAtStartup": "I-autostart pagkatapos mag-login",
-      "launchMinimized": "Autostart: I-start nang nakatago",
-      "showInContextMenu": "Ipakita ang LocalSend sa context menu",
-      "softwareRendering": "Software rendering",
-      "softwareRenderingDescription": "Gamitin kung nananatiling blangko, nagloloko, o nagsasara ang window pagbukas. Magkakabisa pagkatapos mag-restart.",
-      "animations": "Animations"
+      "minimizeToTray": "I-minimize sa system tray o menu bar kapag isinara",
+      "launchAtStartup": "Awtomatikong simulan pagka-log in",
+      "launchMinimized": "Itago ang window kapag awtomatikong nagsimula",
+      "showInContextMenu": "Ipakita ang Kaze sa mga menu ng File Explorer",
+      "contextMenuHint": "I-right-click ang mga file at piliin ang Ipadala sa → Kaze. Para tumanggap sa isang folder, i-right-click ang bakanteng bahagi sa loob nito.",
+      "softwareRendering": "Pag-render gamit ang software",
+      "softwareRenderingDescription": "Gamitin kung blangko ang window, may problema sa display o kusang nagsasara ang app pagbukas. Magkakabisa pagkatapos mag-restart.",
+      "animations": "Mga animation"
     },
     "receive": {
       "title": "Tumanggap",
       "quickSave": "@:general.quickSave",
       "quickSaveFromFavorites": "@:general.quickSaveFromFavorites",
       "requirePin": "@:webSharePage.requirePin",
-      "autoFinish": "Auto Finish",
-      "destination": "Patutunguhan",
-      "downloads": "(Downloads)",
+      "autoFinish": "Awtomatikong tapusin",
+      "destination": "I-save sa folder",
+      "downloads": "Mga download",
       "saveToGallery": "I-save ang media sa gallery",
-      "saveToHistory": "I-save sa history",
+      "saveToHistory": "I-save sa kasaysayan",
       "verifyChecksums": "I-verify ang mga checksum kapag tumatanggap ng mga file"
     },
     "send": {
-      "title": "Ipasa",
-      "shareViaLinkAutoAccept": "Kusang tanggapin ang request sa \"Share via link\" mode",
+      "title": "Magpadala",
+      "shareViaLinkAutoAccept": "Awtomatikong tanggapin ang mga kahilingan kapag nagbabahagi gamit ang link",
       "createChecksums": "Gumawa ng mga checksum kapag nagpapadala ng mga file"
     },
     "network": {
       "title": "Network",
-      "needRestart": "I-restart ang server para ma-apply ang settings!",
-      "server": "Server",
-      "alias": "Alias",
-      "deviceType": "Device type",
-      "deviceModel": "Device model",
+      "needRestart": "I-restart ang pagtanggap para magkabisa ang mga pagbabago",
+      "server": "Tagatanggap ng file",
+      "alias": "Pangalan ng device",
+      "deviceType": "Uri ng device",
+      "deviceTypes": {
+        "mobile": "Telepono o tablet",
+        "desktop": "Kompyuter",
+        "web": "Browser",
+        "headless": "Linya ng utos",
+        "server": "Server"
+      },
+      "deviceModel": "Modelo ng device",
       "port": "Port",
       "network": "Network",
       "networkOptions": {
         "all": "Lahat",
         "filtered": "Na-filter"
       },
-      "discoveryTimeout": "Nag Timeout ang Discovery",
+      "discoveryTimeout": "Limitasyon sa oras ng paghahanap (ms)",
+      "invalidTimeout": "Maglagay ng buong bilang ng millisecond na higit sa 0.",
       "useSystemName": "Gamitin ang pangalan ng system",
-      "generateRandomAlias": "Mag-generate ng random na alias",
-      "portWarning": "Maaaring hindi ka ma-detect ng ibang devices dahil ikaw ay gumagamit ng ibang port. (default: {defaultPort})",
-      "encryption": "Encryption",
-      "multicastGroup": "Multicast",
-      "multicastGroupWarning": "Maaaring hindi ka ma-detect ng ibang devices dahil ikaw ay gumagamit ng ibang multicast address. (default: {defaultMulticast})"
+      "generateRandomAlias": "Gumawa ng pangalan ng device",
+      "portWarning": "Maaaring hindi ka makita ng ibang device kung pasadya ang port. Default na port: {defaultPort}",
+      "encryption": "Pag-encrypt",
+      "multicastGroup": "Address ng multicast",
+      "multicastGroupWarning": "Maaaring hindi ka makita ng ibang device kung pasadya ang address ng multicast. Default na address: {defaultMulticast}"
     },
     "other": {
       "title": "Iba Pa",
@@ -161,81 +301,120 @@
       "privacyPolicy": "Patakaran sa Privacy",
       "termsOfUse": "Mga Tuntunin sa Paggamit"
     },
-    "advancedSettings": "Advanced settings"
+    "advancedSettings": "Mga karagdagang setting"
   },
   "troubleshootPage": {
-    "title": "Troubleshoot",
-    "subTitle": "Hindi gumagana ang app na ito gaya nang inaasahan? Narito ang mga madalas na solusyon.",
+    "title": "Paglutas ng problema",
+    "subTitle": "Ihambing ang mga setting na ito sa dalawang device.",
     "solution": "Solusyon:",
-    "fixButton": "Awtomatikong ayusin",
+    "fixButton": "Payagan ang mga papasok na koneksyon",
     "firewall": {
-      "symptom": "Ang app na ito ay nakakapagpadala ng mga file sa ibang mga device ngunit ang ibang mga device ay hindi makapagpadala sa device na ito.",
-      "solution": "Ito ay kadalasang isyu sa firewall. Maaari mong maayos ito sa pamamagitan nang pag-allow ng mga incoming connections (UDP at TCP) sa port {port}.",
-      "openFirewall": "Buksan ang Firewall"
+      "failed": "Hindi natapos ang pagkilos na ito. Suriin ang iyong mga pahintulot o tingnan mismo ang mga setting ng firewall.",
+      "confirm": "Papayagan ng mga tuntuning ito ang mga papasok na koneksyong TCP at UDP sa port {port} sa lahat ng profile ng network. Hihingi ang Windows ng pahintulot ng administrator.",
+      "preview": "Suriin ang mga utos sa firewall",
+      "symptom": "Nakapagpapadala pero hindi nakatatanggap",
+      "solution": "Tingnan kung pinapayagan ng firewall ang Kaze na tumanggap ng mga koneksyong TCP at UDP sa port {port}.",
+      "openFirewall": "Buksan ang mga setting ng firewall"
     },
     "noDiscovery": {
-      "symptom": "Ang device na'to ay hindi maka-discover ng ibang devices.",
-      "solution": "Siguraduhing lahat ng device ay nasa same WI-FI network at i-share ang parehong configuration (port, multicast address, encryption). Pwedeng i-type manually ang IP address ng target device. Kung gumana, i-consider na i-dagdag ang device sa favorites upang automatic na ma discover sa susunod na paggamit."
+      "symptom": "Hindi mahanap ang device",
+      "solution": "Ikonekta ang dalawang device sa iisang lokal na network. Ihambing ang port, address ng multicast at mga setting ng pag-encrypt. Puwede ka ring kumonekta gamit ang IP address mula sa listahan ng mga device."
     },
     "noConnection": {
-      "symptom": "Ang dalawa o higit pang device ay hindi ma-discover ang isa't isa o hindi makapag-share ng mga file.",
-      "solution": "Ang problema ay nangyayari sa dalawang device? Mangyaring siguraduhin na ang dalawang device ay nasa parehas na wifi network at mayroong parehas na configuration (port, multicast address, encryption). Maaaring ang wifi ay hindi pinahihintulutan and komunikasyon sa pagitan nang mga participants. Sa ganitong pangyayari, ang option na ito ay dapat i-enable sa router."
+      "symptom": "Hindi makakonekta ang alinmang device",
+      "solution": "Tiyaking naka-on ang pagtanggap sa dalawang device. Pinaghihiwalay ng ilang guest network ang mga device. Sumubok ng network na nagpapahintulot sa mga device na mag-ugnayan."
     }
   },
   "networkInterfacesPage": {
-    "title": "Mga Interface ng Network",
-    "info": "Bilang default, ang LocalSend ay gumagamit ng lahat ng mga available na network interface. Maaari mong ibukod ang mga hindi mo gustong network dito. Kinakailangang i-restart ang server upang mai-apply ang mga pagbabago",
+    "title": "Mga interface ng network",
+    "info": "Ginagamit ng Kaze ang lahat ng available na network bilang default. Piliin ang mga network na ibubukod, saka i-restart ang pagtanggap para magkabisa ang mga pagbabago.",
     "preview": "Silipin",
-    "whitelist": "Whitelist",
-    "blacklist": "Blacklist"
+    "whitelist": "Listahan ng pinapayagan",
+    "blacklist": "Listahan ng bina-block"
   },
   "receiveHistoryPage": {
-    "title": "History",
+    "partial": "Bahagyang natapos",
+    "timedOut": "Lumampas sa oras",
+    "declined": "Tinanggihan",
+    "withdrawn": "Binawi",
+    "canceled": "Kinansela",
+    "failed": "Nabigo",
+    "clipboardFile": "File mula sa clipboard",
+    "clipboardExpired": "Nag-expire ang file sa clipboard",
+    "earlier": "Mga dating tala",
+    "itemCount(plural, param=n)": {
+      "one": "{n} item",
+      "other": "{n} na item"
+    },
+    "batchCount(plural, param=n)": {
+      "one": "{n} paglilipat",
+      "other": "{n} na paglilipat"
+    },
+    "title": "Kasaysayan",
     "openFolder": "Buksan ang folder",
-    "deleteHistory": "Burahin ang history",
-    "empty": "Walang laman ang history.",
+    "deleteHistory": "Burahin ang kasaysayan",
+    "empty": "Wala pang paglilipat",
+    "hint": "Lalabas dito ang mga ipinadala at natanggap na file at mensahe.",
+    "disabledHint": "I-on ang “I-save sa kasaysayan” sa Mga setting para maitala ang mga susunod na paglilipat.",
     "entryActions": {
       "open": "Buksan ang file",
-      "showInFolder": "Buksan sa folder",
+      "showInFolder": "Ipakita sa folder",
       "info": "Impormasyon",
-      "deleteFromHistory": "Burahin sa history"
+      "deleteFromHistory": "Alisin sa kasaysayan"
     }
   },
   "apkPickerPage": {
-    "title": "Apps (APK)",
+    "title": "Mga app (APK)",
     "excludeSystemApps": "Ibukod ang mga system app",
-    "excludeAppsWithoutLaunchIntent": "Ibukod and mga non-launchable app",
-    "apps": "{n} Apps"
-  },
-  "selectedFilesPage": {
-    "deleteAll": "Burahin lahat"
+    "excludeAppsWithoutLaunchIntent": "Ibukod ang mga app na hindi mabubuksan",
+    "filters": "I-filter ang mga app",
+    "noResults": "Walang tumugmang app",
+    "loadFailed": "Hindi ma-load ang mga app",
+    "apps": "{n} app"
   },
   "deviceDetailsPage": {
-    "title": "Mga Detalye ng Device",
+    "clipboardSync": "I-sync ang clipboard",
+    "clipboardSyncHint": "Kapag naka-on ang pag-sync sa dalawang device, papalitan ng ipinadala mula sa “Clipboard” ang laman ng clipboard ng kabilang device. Mananatili ang mga file sa Kaze nang 24 na oras.",
+    "clipboardNotSaved": "Hindi na-save ang setting. Naka-off pa rin ang pag-sync.",
+    "clipboardRevokePending": "Pansamantalang naka-off ang pag-sync. Subukang i-save ulit bago i-restart ang Kaze.",
+    "clipboardUnavailable": "Kailangan ng na-verify at naka-encrypt na koneksyon.",
+    "title": "Mga detalye ng device",
+    "nickname": "Palayaw",
+    "nameWithNickname": "{nickname} ({name})",
+    "nicknameHint": "Sa device na ito lang makikita. Iwang blangko para gamitin ang pangalan ng device.",
     "favorite": "Paborito",
-    "verify": "I-verify",
+    "verify": "I-verify ang pagkakakilanlan ng device",
+    "verifyHint": "Tiyaking magkapareho ang mga icon o fingerprint sa dalawang device.",
     "info": {
       "name": "Pangalan",
       "version": "Bersyon",
-      "protocol": "Protocol v{version}"
+      "protocol": "Protokol v{version}"
     },
     "channels": {
-      "title": "Mga Channel",
+      "title": "Mga detalye ng koneksyon",
+      "copy": "Kopyahin ang address at port",
+      "encrypted": "Naka-encrypt ang koneksyon",
+      "unencrypted": "Hindi naka-encrypt ang koneksyon",
+      "mixed": "Hindi naka-encrypt ang ilang address",
+      "unavailable": "Walang available na lokal na address",
       "you": "Ikaw",
-      "outgoing": "Palabas",
-      "incoming": "Papasok",
+      "outgoing": "Mula sa device na ito",
+      "incoming": "Mula sa kabilang device",
+      "unreachable": "Walang makonektahang address",
       "works": "Gumagana",
       "notTested": "Hindi pa nasubukan",
       "failed": "Nabigo",
       "notSeen": "Hindi pa nakita"
     },
     "logs": {
-      "title": "Mga Log",
-      "empty": "Walang available na mga log.",
-      "outbound": "Naabot gamit ang {protocol} ({host})",
-      "outboundFailed": "Hindi maabot gamit ang {protocol} ({host}): {error}",
-      "inbound": "Kumonekta sa atin gamit ang {protocol} ({host})",
-      "multicastInbound": "Narinig ang announcement ({host})"
+      "title": "Kasaysayan ng koneksyon",
+      "empty": "Wala pang naitalang koneksyon.",
+      "refresh": "I-refresh ang kasaysayan",
+      "copy": "Kopyahin ang kasaysayan ng koneksyon",
+      "outbound": "Nakakonekta gamit ang {protocol} ({host})",
+      "outboundFailed": "Hindi makakonekta gamit ang {protocol} ({host}): {error}",
+      "inbound": "Kumonekta rito gamit ang {protocol} ({host})",
+      "multicastInbound": "Nakatanggap ng abiso sa multicast ({host})"
     }
   },
   "verifyPage": {
@@ -245,29 +424,39 @@
     "question": "Pareho ba ang hitsura nito sa kabilang device?"
   },
   "receivePage": {
+    "confirmationFailed": "Hindi makumpirma ang pagtanggap. I-restart ang pagtanggap ng file at hilingin sa nagpadala na subukan ulit.",
     "subTitle": {
-      "one": "ay gustong magpadala sa iyo ng file",
-      "other": "ay gustong magpadala sa iyo ng {n} na mga file"
+      "one": "ay gustong magpadala sa iyo ng {n} file",
+      "other": "ay gustong magpadala sa iyo ng {n} na file"
     },
     "subTitleMessage": "ay nagpadala sa iyo ng mensahe:",
     "subTitleLink": "ay nagpadala sa iyo ng link:",
-    "canceled": "Ang sender ay nagkansela ng request."
+    "canceled": "Kinansela ng nagpadala ang kahilingan."
   },
   "receiveOptionsPage": {
-    "title": "Options",
+    "skipped": "Huwag tanggapin",
+    "selected": "{selected} sa {total} ang napili",
+    "title": "Mga opsyon sa pagtanggap",
     "destination": "@:settingsTab.receive.destination",
-    "appDirectory": "(LocalSend folder)",
+    "appDirectory": "Folder ng app",
     "saveToGallery": "@:settingsTab.receive.saveToGallery",
-    "saveToGalleryOff": "Awtomatikong pinatay dahil mayroong mga directories."
+    "saveToGalleryOff": "Awtomatikong na-off dahil may kasamang mga folder."
   },
   "sendPage": {
     "calculatingChecksum": "Kinakalkula ang checksum ({curr} / {n})",
-    "waiting": "Naghihintay ng response...",
-    "rejected": "Tinanggihan ng recipient ang request.",
-    "tooManyAttempts": "@:web.tooManyAttempts",
-    "busy": "Ang recipient ay abala pa sa ibang request."
+    "waiting": "Hinihintay ang tatanggap",
+    "rejected": "Tinanggihan ng tatanggap ang kahilingan.",
+    "tooManyAttempts": "Masyado nang maraming pagsubok ng PIN",
+    "busy": "May iba pang kahilingang inaasikaso ang tatanggap."
   },
   "progressPage": {
+    "received": "Mga natanggap na file",
+    "sent": "Mga naipadalang file",
+    "fileCount(plural, param=n)": {
+      "one": "{n} file",
+      "other": "{n} na file"
+    },
+    "retry": "Subukan ulit",
     "titleSending": "Nagpapadala ng mga file",
     "titleReceiving": "Tumatanggap ng mga file",
     "savedToGallery": "Naka-save sa Photos",
@@ -275,65 +464,157 @@
       "title": {
         "sending": "Kabuuang progreso ({time})",
         "finishedError": "Natapos nang may error",
-        "canceledSender": "Kinansela ng sender",
-        "canceledReceiver": "Kinansela ng receiver"
+        "canceledSender": "Kinansela ng nagpadala",
+        "canceledReceiver": "Kinansela ng tatanggap"
       },
-      "count": "Files: {curr} / {n}",
-      "size": "Size: {curr} / {n}",
-      "speed": "Speed: {speed}/s"
+      "count": "Mga file: {curr} / {n}",
+      "size": "Laki: {curr} / {n}",
+      "speed": "Bilis: {speed}/s"
     },
     "remainingTime": {
       "minutesUnit(plural, param=m)": {
-        "other": "{m}m"
+        "other": "{m} min"
       },
       "hoursUnit(plural, param=h)": {
-        "other": "{h}h"
+        "other": "{h} oras"
       },
       "minutes": "{m}:{ss}",
       "hours": "@:.hoursUnit @:.minutesUnit"
     }
   },
   "webSharePage": {
-    "title": "I-share gamit ang link",
-    "loading": "Binubuksan ang server...",
-    "stopping": "Ihinihinto ang server...",
-    "error": "May nangyaring error habang binubuksan ang server.",
+    "title": "Ibahagi gamit ang link",
+    "loading": "Inihahanda ang link sa pag-download",
+    "stopping": "Inihihinto ang pagbabahagi ng link",
+    "error": "Hindi maihanda ang link sa pag-download",
     "openLink": {
       "one": "Buksan ang link na ito sa browser:",
       "other": "Buksan ang isa sa mga link na ito sa browser:"
     },
-    "requests": "Requests",
-    "noRequests": "Wala pang mga request.",
+    "requests": "Mga kahilingan",
+    "noRequests": "Wala pang kahilingan.",
     "encryption": "@:settingsTab.network.encryption",
-    "autoAccept": "Kusang I-accept ang request",
-    "requirePin": "I-require ang Pin",
-    "pinHint": "Ang Pin ay \"{pin}\"",
-    "encryptionHint": "Ang LocalSend ay gumagamit ng self-signed certificate. Kailangan mo itong i-accept sa browser.",
-    "pendingRequests": "Mga naka-pending na request: {n}"
+    "autoAccept": "Awtomatikong tanggapin ang mga kahilingan",
+    "requirePin": "Humingi ng PIN",
+    "pinHint": "Ang PIN ay “{pin}”",
+    "encryptionHint": "Ang Kaze mismo ang lumagda sa sertipiko nito. Maaaring humingi ang browser ng kumpirmasyon.",
+    "pendingRequests": "Mga naghihintay na kahilingan: {n}"
   },
   "webReceivePage": {
-    "title": "Tumanggap sa pamamagitan ng link"
+    "title": "Tumanggap gamit ang link"
   },
   "aboutPage": {
-    "title": "Tungkol sa LocalSend",
+    "title": "Tungkol sa Kaze",
     "description": [
-      "Ang LocalSend ay isang libre at open-source na app na nagbibigay-daan sa secure na pagbabahagi ng mga file at mga message sa mga kalapit na device sa iyong local network nang hindi nangangailangan ng koneksyon sa internet.",
-      "Available ang app na ito sa Android, iOS, macOS, Windows, at Linux. Maaari mong mahanap ang lahat ng mga pagpipilian sa pag-download sa opisyal na homepage."
+      "Nagpapadala ang Kaze ng mga file, folder at teksto sa pagitan ng mga device sa iisang lokal na network. Hindi kailangan ng account o koneksyon sa internet."
     ],
-    "author": "Author",
-    "contributors": "Mga Contributor",
-    "packagers": "Mga Packagers",
-    "translators": "Mga Translator"
+    "author": "May-akda",
+    "contributors": "Mga nag-ambag",
+    "packagers": "Mga naghanda ng package",
+    "translators": "Mga tagasalin",
+    "licenses": "Mga lisensya ng open source",
+    "diagnostics": "Pagsusuri ng problema",
+    "project": "Kaze sa GitHub",
+    "credits": "Pagkilala sa LocalSend"
   },
   "donationPage": {
     "title": "Mag-donate",
     "info": "Ang LocalSend ay libre, open-source, at walang anumang mga ad. Kung iyong nagustuhan ang app, maaari mong suportahan ang development sa pamamagitan ng donasyon.",
     "donate": "Mag-donate ng {amount}",
     "thanks": "Maraming salamat!",
-    "restore": "Restore purchase"
+    "restore": "Ibalik ang binili"
+  },
+  "diagnostics": {
+    "debugMode": "Debug mode",
+    "portableMode": "Portable mode",
+    "executable": "Path ng executable",
+    "workingDirectory": "Kasalukuyang folder",
+    "settingsPath": "File ng mga setting",
+    "arguments": "Mga argumento sa pagsisimula",
+    "discovery": "Pagtuklas ng device",
+    "httpLogs": "Mga HTTP log",
+    "copyLogs": "Kopyahin ang lahat ng log",
+    "clearLogs": "I-clear ang mga log",
+    "clearSettings": "I-clear ang mga setting",
+    "clearWarning": "Mabubura ang iyong mga setting, paboritong device, history at pagkakakilanlan ng device. Pagkatapos, i-restart ang Kaze.",
+    "resetIdentity": "I-reset ang pagkakakilanlan ng device",
+    "resetWarning": "Gagawa ang Kaze ng bagong pagkakakilanlan para sa device na ito. Kailangang i-verify itong muli sa iba pang device.",
+    "fingerprint": "Fingerprint ng certificate (SHA-256)",
+    "certificate": "Certificate",
+    "publicKey": "Pampublikong key"
   },
   "changelogPage": {
-    "title": "Changelog"
+    "loadFailed": "Hindi ma-load ang tala ng mga pagbabago.",
+    "translation": "Pagsasalin",
+    "mobile": "Telepono at tablet",
+    "desktop": "Kompyuter",
+    "breaking": "Pagbabagong hindi tugma sa dating bersyon",
+    "other": "Iba pang pagbabago",
+    "fixes": "Mga inayos na problema",
+    "performance": "Pagganap",
+    "security": "Seguridad",
+    "features": "Mga bagong tampok",
+    "title": "Tala ng mga pagbabago",
+    "preview": "Paunang bersyon ng Kaze",
+    "notes(map)": {
+      "preview": [
+        "Pumili ng folder sa File Explorer para sa susunod na pangkat ng mga file na tatanggapin.",
+        "Magbahagi mula sa isang Android app o pumili ng mga file sa Kaze, saka ipadala sa ilang device.",
+        "Pinapanatili ng Kaze ang orihinal na oras ng pagbabago ng file kung sinusuportahan ito ng pinagmulan at patutunguhan."
+      ],
+      "0.1.0-alpha.8": [
+        "Sa telepono, i-tap ang icon ng device sa itaas para makita ang mga detalye ng network o i-on o i-off ang pagtanggap.",
+        "Sa bawat device, buksan ang mga detalye ng kabilang device at i-on ang “I-sync ang clipboard”. Magpadala ng teksto o mga suportadong file mula sa “Clipboard”, saka i-paste ang mga ito sa kabilang device. Walang maipapadala kung kokopyahin mo lang.",
+        "Sa Windows, buksan ang menu ng tagatanggap para tingnan o kanselahin ang napiling folder para sa susunod na pangkat ng mga file. Hindi magbabago ang default na folder.",
+        "Buksan ang isang paglilipat sa Kasaysayan para makita kung aling mga file ang natanggap, kahit nakansela ang paglilipat o ilan lang ang dumating.",
+        "Kapag hindi nagtagumpay ang paglilipat, ipinapaliwanag na ng Kaze ang nangyari at ang puwede mong gawin.",
+        "I-download ang hiwalay na Kaze CLI para sa Windows, macOS o Linux para magpadala ng mga file, folder at teksto mula sa terminal."
+      ],
+      "0.1.0-alpha.7": [
+        "Sa tablet na may isang panel, pumili ng mga file at media sa itaas ng listahan ng mga device. Lalabas ang mga kalapit na device sa ibaba ng mga kontrol kapag nakakonekta na.",
+        "Kapag may dalawang panel, i-tap ang hilera ng device para piliin ito. Gamitin ang bituin para pamahalaan ang mga paborito at ang button ng impormasyon para makita ang mga detalye.",
+        "Sa tablet na may dalawang panel, i-tap ang “Magpadala” bago pumili ng device para buksan ang listahan ng mga tatanggap. Pumili ng isa o higit pang device, o isara ang listahan para mapanatili ang draft.",
+        "Mananatiling napili ang mga file at tatanggap kapag inikot mo ang tablet, kahit nakabukas ang Mga paborito."
+      ],
+      "0.1.0-alpha.6": [
+        "I-click ang “Magpadala” sa kompyuter para pumili ng isa o higit pang device. Kung may napili na, magsisimula agad ang paglilipat. Tatandaan ng Kaze ang pagpili mo para sa susunod na pagpapadala.",
+        "I-click ang hilera ng device sa kompyuter para piliin ito. Gamitin ang bituin at button ng impormasyon para pamahalaan ang mga paborito o tumingin ng mga detalye nang hindi binabago ang mga napili.",
+        "Pareho na ang animation sa pagbukas ng mga detalye ng device, kasaysayan at mga setting. Sinusunod din ang setting para bawasan ang galaw.",
+        "Subaybayan ang paglipat ng bawat file. Kapag isinara mo ang mga resulta, mananatiling napili ang mga hindi pa naipapadala.",
+        "Buksan ang isang paglilipat sa Kasaysayan para makita ang mga file nito. Hiwalay na ipinapakita ang mga dating tala na walang numero ng pangkat.",
+        "Sa Android, i-save ang mga natanggap na file sa folder na Mga download ng system. Pinapanatili ang oras ng huling pagbabago ng mga larawang ibinahagi mula sa gallery kung available ito.",
+        "Gamit ang ibinahaging link, i-download ang mga napiling file o ang buong pangkat bilang isang ZIP.",
+        "Piliin ang Android APK para sa device mo para mas maliit ang ida-download na update."
+      ],
+      "0.1.0-alpha.5": [
+        "Hanapin ang icon ng chipmunk sa kompyuter at telepono.",
+        "Subukan ang mga bagong kulay na hango sa kastanyas sa maliwanag o madilim na tema. Piliin ang Kaze sa Mga setting → Kulay para lumipat mula sa kulay ng system o sa pasadyang kulay.",
+        "Makikita rin ang chipmunk sa mga icon na sumusunod sa tema, Mga Mabilisang Setting at mga notification ng paglilipat sa Android.",
+        "Sa macOS, mawawala ang dating resulta sa icon sa Dock kapag isinara mo ang resulta ng paglilipat o nagsimula ka ng panibago."
+      ],
+      "0.1.0-alpha.4": [
+        "Kapag nakatagilid ang telepono, magkatabi ang mga file at device sa malapit. Kita pa rin ang button sa pagpapadala habang nag-i-scroll sa mga file.",
+        "Ikutin ang tablet o baguhin ang laki ng hati ng screen nang hindi nawawala ang mga napiling file at device. Dalawang panel ang makikita sa malalapad na window.",
+        "Mag-scroll sa mga larawang ibinahagi mula sa Android habang nilo-load sa background ang maliliit na preview.",
+        "Kapag isinara ang panel ng pagbabahagi, hindi na sisilip sandali ang ibang device o ang blangkong screen ng Kaze.",
+        "Nasa isang linya pa rin ang mahahabang pangalan kapag sinusuri ang mga papasok na file."
+      ],
+      "0.1.0-alpha.3": [
+        "Subaybayan ang progreso sa pahina ng paglilipat at buksan ang patutunguhang folder mula sa hilera ng device.",
+        "Suriin ang mga papasok na file, mensahe at link sa pahina ng paglilipat. Pagkatapos, babalik ka sa mga dati mong pinili.",
+        "Kapag nagbahagi mula sa ibang Android app, makikita pa rin ang pinagmulang app sa likod ng panel ng Kaze.",
+        "Hanapin ang Kaze sa menu na “Ipadala sa” sa File Explorer."
+      ],
+      "0.1.0-alpha.2": [
+        "Mananatiling magkatabi ang mga device sa malapit at ang mga napiling file kapag binago ang laki, pinalaki nang todo o ibinalik sa dating laki ang window sa kompyuter.",
+        "I-on ang “Tandaan ang laki at posisyon ng window” sa Mga setting para muling buksan ang Kaze sa huling karaniwang laki ng window."
+      ],
+      "0.1.0-alpha.1": [
+        "Magpadala ng mga file mula sa kompyuter o pumili ng folder para sa susunod na pangkat ng mga file na tatanggapin.",
+        "Magbahagi mula sa isang app sa telepono, suriin ang mga napili, saka pumili ng isa o higit pang device.",
+        "Pinapanatili ng Kaze ang orihinal na oras ng pagbabago ng file kung sinusuportahan ito ng pinagmulan at patutunguhan."
+      ]
+    }
   },
   "whatsNewPage": {
     "title": "Ano ang bago sa {version}",
@@ -422,7 +703,7 @@
   },
   "dialogs": {
     "addFile": {
-      "title": "Idagdag sa selection",
+      "title": "Idagdag sa mga napili",
       "content": "Ano ang gusto mong idagdag?"
     },
     "openFile": {
@@ -432,39 +713,40 @@
     "addressInput": {
       "title": "Ilagay ang address",
       "hashtag": "Hashtag",
-      "ip": "IP Address",
-      "recentlyUsed": "Recently used: "
+      "ip": "IP address",
+      "recentlyUsed": "Huling ginamit:"
     },
     "cancelSession": {
-      "title": "Kanselahin ang pagpapadala ng file",
-      "content": "Gusto mo ba talagang kanselahin ang pagpapadala ng file?"
+      "title": "Ihinto ang paglilipat na ito?",
+      "content": "Kailangang ipadala ulit ang mga file na hindi pa tapos ilipat."
     },
     "cannotOpenFile": {
       "title": "Hindi mabuksan ang file",
-      "content": "Hindi mabuksan ang \"{file}\". Ito ba ay nalipat, pinangalanan, o nabura?"
+      "content": "Tingnan kung inilipat, pinalitan ng pangalan o binura ang “{file}”."
     },
     "encryptionDisabledNotice": {
-      "title": "Ang encryption ay naka-disable",
-      "content": "Ang communication ngayon ay nangyayari gamit ang unencrypted HTTP protocol. Para gamitin ang HTTPS, muling i-enable ang encryption."
+      "title": "Naka-off ang pag-encrypt",
+      "content": "Kapag naka-off ang pag-encrypt, dumadaan ang mga paglilipat sa HTTP na walang encryption."
     },
     "errorDialog": {
       "title": "@:general.error"
     },
     "favoriteDialog": {
-      "title": "Favorites",
-      "noFavorites": "Wala pang favorites sa mga device.",
+      "title": "Mga paborito",
+      "noFavorites": "Wala pang paboritong device.",
       "addFavorite": "Magdagdag"
     },
     "favoriteDeleteDialog": {
-      "title": "Burahin sa favorites",
-      "content": "Gusto mo ba talagang burahin ang favorites \"{name}\"?"
+      "title": "Alisin sa mga paborito",
+      "content": "Alisin ang “{name}” sa mga paborito?"
     },
     "favoriteEditDialog": {
-      "titleAdd": "Idagdag sa favorites",
-      "titleEdit": "Adjust",
-      "name": "Alias",
+      "alreadySaved": "Nasa mga paborito na ang device na ito. I-save para ma-update ang mga detalye nito.",
+      "titleAdd": "Idagdag sa mga paborito",
+      "titleEdit": "Baguhin ang paborito",
+      "name": "Pangalan ng device",
       "auto": "(auto)",
-      "ip": "IP Address",
+      "ip": "IP address",
       "port": "Port",
       "invalidPort": "Maglagay ng buong numero mula 1 hanggang 65535."
     },
@@ -472,34 +754,35 @@
       "title": "Impormasyon sa file",
       "fileName": "Pangalan ng file:",
       "path": "Lokasyon:",
-      "size": "Size:",
-      "sender": "Sender:",
-      "time": "Time:"
+      "size": "Laki:",
+      "sender": "Nagpadala:",
+      "time": "Oras:"
     },
     "fileNameInput": {
-      "title": "Ilagay ang pangalan ng file",
+      "title": "Palitan ang pangalan ng file",
       "original": "Orihinal: {original}"
     },
     "historyClearDialog": {
-      "title": "Burahin ang history",
-      "content": "Gusto mo ba talagang burahin ang buong history?"
+      "title": "Burahin ang kasaysayan",
+      "content": "Burahin ang buong kasaysayan?"
     },
     "localNetworkUnauthorized": {
-      "title": "@:dialogs.noPermission.title",
-      "description": "Hindi makikita ng LocalSend ang ibang devices hangga't hindi nabibigyan ng permission para mag-scan sa lokal na network. Mangyaring bigyan ito ng permission sa settings.",
-      "gotoSettings": "Settings"
+      "openFailed": "Hindi mabuksan ang mga setting. Suriin mismo ang mga pahintulot ng Kaze.",
+      "title": "Payagan ang access sa lokal na network",
+      "description": "Sa mga setting ng system, payagang gamitin ng Kaze ang lokal na network para makahanap ng mga device sa malapit at makapaglipat ng mga file.",
+      "gotoSettings": "Buksan ang mga setting"
     },
     "messageInput": {
-      "title": "I-type ang message",
-      "multiline": "Multiline"
+      "title": "Mag-type ng mensahe",
+      "multiline": "Maraming linya"
     },
     "noFiles": {
-      "title": "Walang file na pinli",
-      "content": "Mangyaring pumili nang kahit isang file."
+      "title": "Walang napiling file",
+      "content": "Pumili ng kahit isang file."
     },
     "noPermission": {
-      "title": "Walang permission",
-      "content": "Hindi nabigyan ng mga kinakailangang permissions. Mangyaring bigyan ito ng permission sa settings."
+      "title": "Walang pahintulot",
+      "content": "Tinanggihan ang access. Suriin ang mga pahintulot ng Kaze sa Mga setting."
     },
     "notAvailableOnPlatform": {
       "title": "Hindi available",
@@ -509,55 +792,60 @@
       "title": "QR Code"
     },
     "quickActions": {
-      "title": "Quick Actions",
-      "counter": "Counter",
-      "prefix": "Prefix",
-      "padZero": "Pad with zeros",
-      "sortBeforeCount": "Pagsunud-sunurin ayon sa alpabeto",
-      "random": "Random"
+      "title": "Palitan ang mga pangalan nang sabay-sabay",
+      "counter": "Mga numero",
+      "prefix": "Idadagdag sa unahan ng pangalan",
+      "padZero": "Magdagdag ng mga zero sa unahan",
+      "sortBeforeCount": "Pagbukud-bukurin muna ayon sa pangalan",
+      "random": "Walang takdang ayos"
     },
     "quickSaveNotice": {
       "title": "@:general.quickSave",
-      "content": "Ang mga file request ay awtomatikong tinatanggap. Mabatid lamang na ang lahat ng nasa lokal na network ay maaaring magpadala sa iyo ng mga file."
+      "content": "Makakapagpadala sa iyo ng mga file ang sinuman sa network na ito nang hindi muna humihingi ng pahintulot."
     },
     "quickSaveFromFavoritesNotice": {
       "title": "@:general.quickSaveFromFavorites",
       "content": [
-        "Ang mga file request ngayon ay awtomatikong tinatanggap sa mga device sa iyong listahan ng mga paborito."
+        "Awtomatikong tatanggap ang Kaze ng mga file mula sa mga paborito mong device."
       ]
     },
     "pin": {
+      "webHint": "Kailangan ng PIN na ito para mabuksan ang link sa pag-download.",
+      "receiveHint": "Kailangang ilagay ng magpapadala ang PIN na ito para makapagpadala ng mga file sa device na ito.",
+      "field": "PIN",
+      "retry": "Mali ang PIN. Subukan ulit.",
+      "setTitle": "Magtakda ng PIN",
       "title": "Ilagay ang PIN"
     },
     "sendModeHelp": {
-      "title": "Send modes",
-      "single": "Magpadala ng mga file sa iisang recipient o tatanggap. Ang mga pagpipilian ay maaalis pagkatapos ipadala ang file.",
-      "multiple": "Magpadala ng mga file sa maraming recipient o tatanggap. Ang mga pagpipilian ay hindi maaalis.",
-      "link": "Ang mga recipient o tatanggap na walang nakainstall na LocalSend ay maaaring mag download nang mga napiling file sa pamamagitan ng pagbukas ng link sa kanilang browser."
+      "title": "Mga paraan ng pagpapadala",
+      "single": "Magpadala sa isang device at alisin ang mga napili pagkatapos ng paglilipat.",
+      "multiple": "Panatilihin ang mga napili para maipadala rin sa iba pang device.",
+      "link": "Magbahagi ng link para ma-download ng iba sa parehong network ang mga napiling file gamit ang browser."
     },
     "zoom": {
-      "title": "URL"
+      "title": "Palakihin ang link"
     }
   },
   "sanitization": {
-    "empty": "Ang Filename ay hindi maaaring walang laman",
-    "invalid": "Ang Filename ay naglalaman ng hindi suportado na characters"
+    "empty": "Hindi puwedeng walang pangalan ang file",
+    "invalid": "May hindi pinapayagang character sa pangalan ng file"
   },
   "tray": {
     "@info": "Apple Guidelines are very strict about the 'close' wording.",
     "open": "@:general.open",
-    "close": "Isara ang LocalSend",
-    "closeWindows": "Isara"
+    "close": "Lumabas sa Kaze",
+    "closeWindows": "Lumabas"
   },
   "web": {
     "waiting": "@:sendPage.waiting",
     "enterPin": "Ilagay ang PIN",
-    "invalidPin": "Ang PIN ay invalid",
-    "tooManyAttempts": "Marami nang pagsubok",
-    "rejected": "Hindi Tinanggap",
-    "files": "Files",
+    "invalidPin": "Hindi wasto ang PIN",
+    "tooManyAttempts": "Masyado nang maraming pagsubok",
+    "rejected": "Tinanggihan",
+    "files": "Mga file",
     "fileName": "Pangalan ng file",
-    "size": "Size"
+    "size": "Laki"
   },
   "assetPicker": {
     "@info": "Translations for the Media selection tool for Android and Iphone",
@@ -565,29 +853,29 @@
     "cancel": "Kanselahin",
     "edit": "Baguhin",
     "gifIndicator": "GIF",
-    "loadFailed": "Load failed",
-    "original": "Pinagmulan",
+    "loadFailed": "Hindi ma-load",
+    "original": "Orihinal",
     "preview": "Silipin",
     "select": "Piliin",
-    "emptyList": "Walang lamang listahan",
-    "unSupportedAssetType": "Hindi suportadong file type.",
-    "unableToAccessAll": "Hindi ma-access ang lahat ng mga file sa device",
-    "viewingLimitedAssetsTip": "Makikita lamang ang mga file at mga album na accessible sa app",
-    "changeAccessibleLimitedAssets": "I-click para i-update ang accessible na mga file",
-    "accessAllTip": "Ang app na ito ay kaya lamang mag-access ng iilang mga file sa device. Magtungo sa system settings at i-allow ang app para ma-access ang lahat ng media sa device.",
-    "goToSystemSettings": "Magpunta sa system settings",
-    "accessLimitedAssets": "Ituloy nang limitadong access",
-    "accessiblePathName": "Accessible na mga file",
+    "emptyList": "Walang laman ang listahan",
+    "unSupportedAssetType": "Hindi suportado ang ganitong uri ng file.",
+    "unableToAccessAll": "Hindi ma-access ang lahat ng file sa device",
+    "viewingLimitedAssetsTip": "Ang mga file at album lang na puwedeng ma-access ng app ang makikita.",
+    "changeAccessibleLimitedAssets": "I-tap para palitan ang mga file na maa-access",
+    "accessAllTip": "Ilang file lang ang maa-access ng app. Sa mga setting ng system, payagan ang app na ma-access ang lahat ng media sa device.",
+    "goToSystemSettings": "Pumunta sa mga setting ng system",
+    "accessLimitedAssets": "Magpatuloy nang may limitadong access",
+    "accessiblePathName": "Mga file na maa-access",
     "sTypeAudioLabel": "Audio",
-    "sTypeImageLabel": "Image",
+    "sTypeImageLabel": "Larawan",
     "sTypeVideoLabel": "Video",
     "sTypeOtherLabel": "Iba pang media",
-    "sActionPlayHint": "play",
+    "sActionPlayHint": "i-play",
     "sActionPreviewHint": "silipin",
     "sActionSelectHint": "piliin",
     "sActionSwitchPathLabel": "baguhin ang lokasyon",
-    "sActionUseCameraHint": "gamiting ang camera",
-    "sNameDurationLabel": "duration",
-    "sUnitAssetCountLabel": "count"
+    "sActionUseCameraHint": "gamitin ang camera",
+    "sNameDurationLabel": "tagal",
+    "sUnitAssetCountLabel": "bilang"
   }
 }

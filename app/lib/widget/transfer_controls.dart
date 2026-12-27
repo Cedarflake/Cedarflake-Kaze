@@ -305,6 +305,8 @@ class _Breeze extends CustomPainter {
   bool shouldRepaint(_Breeze oldDelegate) => oldDelegate.color != color;
 }
 
+String _sourceLabel(FilePickerOption option) => option == FilePickerOption.file ? t.sendTab.selectFiles : option.label;
+
 class TransferSourceGroup extends StatelessWidget {
   const TransferSourceGroup.media({required this.options, required this.onPick, super.key}) : _media = true;
   const TransferSourceGroup.files({required this.options, required this.onPick, super.key}) : _media = false;
@@ -316,9 +318,22 @@ class TransferSourceGroup extends StatelessWidget {
   @override
   Widget build(BuildContext context) => LayoutBuilder(
     builder: (context, constraints) {
-      final scale = MediaQuery.textScalerOf(context).scale(14) / 14;
       final short = WorkspaceSurface.hasCompactHeight(context);
-      final minWidth = (_media ? 94 : 120) * math.max(1.0, scale);
+      final theme = Theme.of(context).textTheme;
+      final labels = options.map(_sourceLabel).join('\n');
+      // Measure the longest translated label once for the whole group.
+      double labelWidth(TextStyle style) => TextPainter.computeWidth(
+        text: TextSpan(
+          text: labels,
+          style: MediaQuery.boldTextOf(context) ? style.copyWith(fontWeight: FontWeight.bold) : style,
+        ),
+        textDirection: Directionality.of(context),
+        locale: Localizations.maybeLocaleOf(context),
+        textScaler: MediaQuery.textScalerOf(context),
+      ).ceilToDouble();
+
+      // Small and medium expressive buttons use different icons and padding.
+      final minWidth = math.max(_media ? 94.0 : 120.0, labelWidth(theme.labelLarge!) + 20 + 8 + 2 * 4);
       const gap = 8.0;
       final available = ((constraints.maxWidth + gap) / (minWidth + gap)).floor();
       final columns = _media
@@ -326,6 +341,8 @@ class TransferSourceGroup extends StatelessWidget {
           : available >= 4
           ? 4
           : available.clamp(1, 2);
+      final cellWidth = (constraints.maxWidth - gap * (columns - 1)) / columns;
+      final compact = short || cellWidth < 122 || cellWidth < labelWidth(theme.titleMedium!) + 24 + 8 + 2 * 8;
       return Column(
         mainAxisSize: MainAxisSize.min,
         spacing: short ? 0 : 4,
@@ -339,7 +356,7 @@ class TransferSourceGroup extends StatelessWidget {
                     child: TransferSourceButton(
                       option: option,
                       primary: option == FilePickerOption.file,
-                      compact: short || constraints.maxWidth / columns < 122,
+                      compact: compact,
                       onPick: onPick,
                     ),
                   ),
@@ -373,7 +390,7 @@ class TransferSourceButton extends StatelessWidget {
       padding: EdgeInsets.symmetric(horizontal: compact ? 4 : 8),
     );
     final glyph = Icon(option.icon);
-    final text = Text(option == FilePickerOption.file ? t.sendTab.selectFiles : option.label, textAlign: TextAlign.center);
+    final text = Text(_sourceLabel(option), textAlign: TextAlign.center);
     return primary
         ? FilledButton.icon(onPressed: () => onPick(option), style: style, icon: glyph, label: text)
         : FilledButton.tonalIcon(onPressed: () => onPick(option), style: style, icon: glyph, label: text);

@@ -13,8 +13,8 @@ identifiers, credentials and raw logs out of examples.
 
 The [English resource](app/assets/i18n/en.json) is the source and fallback for Slang.
 Edit the corresponding files in [app/assets/i18n](app/assets/i18n). Keep placeholders,
-plural forms and translator metadata intact. For the current Kaze interface, check English
-and the three Chinese variants (`zh-CN`, `zh-HK`, `zh-TW`) against the same actions.
+plural forms and translator metadata intact. Provide new interface strings in every supported
+locale. Match localized release entries to the order in [the changelog](app/assets/CHANGELOG.md).
 Files named `_missing_translations_*.json` are reports, not active translations.
 
 Follow the [generation instructions](support/docs/verification.md#toolchains-and-generation).

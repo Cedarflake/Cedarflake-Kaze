@@ -7,6 +7,7 @@
 import 'package:flutter/widgets.dart';
 import 'package:intl/intl.dart';
 import 'package:slang/generated.dart';
+
 import 'strings.g.dart';
 
 // Path: <root>
@@ -40,7 +41,11 @@ class TranslationsGu extends Translations with BaseTranslations<AppLocale, Trans
 
   // Translations
   @override
-  String get appName => 'LocalSend';
+  String get appName => 'Kaze';
+  @override
+  late final _Translations$safety$gu safety = _Translations$safety$gu._(_root);
+  @override
+  late final _Translations$failures$gu failures = _Translations$failures$gu._(_root);
   @override
   late final _Translations$general$gu general = _Translations$general$gu._(_root);
   @override
@@ -57,8 +62,6 @@ class TranslationsGu extends Translations with BaseTranslations<AppLocale, Trans
   late final _Translations$receiveHistoryPage$gu receiveHistoryPage = _Translations$receiveHistoryPage$gu._(_root);
   @override
   late final _Translations$apkPickerPage$gu apkPickerPage = _Translations$apkPickerPage$gu._(_root);
-  @override
-  late final _Translations$selectedFilesPage$gu selectedFilesPage = _Translations$selectedFilesPage$gu._(_root);
   @override
   late final _Translations$deviceDetailsPage$gu deviceDetailsPage = _Translations$deviceDetailsPage$gu._(_root);
   @override
@@ -80,6 +83,8 @@ class TranslationsGu extends Translations with BaseTranslations<AppLocale, Trans
   @override
   late final _Translations$donationPage$gu donationPage = _Translations$donationPage$gu._(_root);
   @override
+  late final _Translations$diagnostics$gu diagnostics = _Translations$diagnostics$gu._(_root);
+  @override
   late final _Translations$changelogPage$gu changelogPage = _Translations$changelogPage$gu._(_root);
   @override
   late final _Translations$whatsNewPage$gu whatsNewPage = _Translations$whatsNewPage$gu._(_root);
@@ -95,6 +100,144 @@ class TranslationsGu extends Translations with BaseTranslations<AppLocale, Trans
   late final _Translations$web$gu web = _Translations$web$gu._(_root);
   @override
   late final _Translations$assetPicker$gu assetPicker = _Translations$assetPicker$gu._(_root);
+}
+
+// Path: safety
+class _Translations$safety$gu extends Translations$safety$en {
+  _Translations$safety$gu._(TranslationsGu root) : this._root = root, super.internal(root);
+
+  final TranslationsGu _root; // ignore: unused_field
+
+  // Translations
+  @override
+  String get unverified => 'ઉપકરણની ઓળખ ચકાસેલી નથી';
+  @override
+  String get review => 'સ્વીકારતાં પહેલાં સ્રોત ચકાસો';
+  @override
+  String get manual => 'ફાઇલ મૅનેજરમાંથી ખોલો';
+  @override
+  String get manualHint => 'Kaze એ આ ફાઇલ સાચવી છે પણ તે ફાઇલ ખોલશે નહીં. ખોલતાં પહેલાં ફાઇલનું નામ અને સ્રોત ચકાસો.';
+}
+
+// Path: failures
+class _Translations$failures$gu extends Translations$failures$en {
+  _Translations$failures$gu._(TranslationsGu root) : this._root = root, super.internal(root);
+
+  final TranslationsGu _root; // ignore: unused_field
+
+  // Translations
+  @override
+  String get historyChange => 'ઇતિહાસ અપડેટ કરી શકાયો નહીં. ફરી પ્રયાસ કરો.';
+  @override
+  String get deviceName => 'ઉપકરણનું નામ મળ્યું નહીં. નામ લખો અથવા નવું નામ બનાવો.';
+  @override
+  String get setting => 'આ સેટિંગ સાચવી શકાયું નહીં. ફરી પ્રયાસ કરો.';
+  @override
+  String get pinLimit => 'ફરી મોકલતાં પહેલાં પ્રાપ્તકર્તાને PIN ચકાસીને ફાઇલો મેળવવાની સેવા ફરી શરૂ કરવા કહો.';
+  @override
+  String get clipboardRead => 'ક્લિપબોર્ડ વાંચી શકાયું નહીં. આઇટમ ફરી કૉપિ કરીને પ્રયાસ કરો.';
+  @override
+  String get clipboardWrite => 'ક્લિપબોર્ડ અપડેટ કરી શકાયું નહીં';
+  @override
+  String get clipboardWriteHint => 'સામગ્રી Kaze માં મળી છે. ટ્રાન્સફરમાંથી કૉપિ કરો.';
+  @override
+  String get clipboardRevoked => 'આ ઉપકરણ સાથે ક્લિપબોર્ડ સિંક બંધ છે. સામાન્ય રીતે મોકલવા માટે નવું ટ્રાન્સફર શરૂ કરો.';
+  @override
+  String get clipboardMissing => 'કૉપિ કરેલી એક ફાઇલ હવે ઉપલબ્ધ નથી. તેને ફરી કૉપિ કરો.';
+  @override
+  String get unreachable => 'પ્રાપ્તકર્તાના ઉપકરણ સાથે જોડાઈ શકાતું નથી';
+  @override
+  String get unreachableHint => 'બંને ઉપકરણો એક જ નેટવર્ક સાથે જોડો. બીજા ઉપકરણ પર Kaze ખોલીને ફાઇલો મેળવવાની સેવા ચાલુ કરો.';
+  @override
+  String get address => 'આ ઉપકરણ સાથે જોડાઈ શકાતું નથી';
+  @override
+  String get addressHint => 'સરનામું અને પોર્ટ ચકાસો. બીજું ઉપકરણ ફાઇલો મેળવવા તૈયાર છે તેની ખાતરી કરો.';
+  @override
+  String get localAddress => 'આ સરનામું આ જ ઉપકરણનું છે';
+  @override
+  String get localAddressHint => 'જે ઉપકરણ સાથે જોડાવું હોય તેનું સરનામું લખો.';
+  @override
+  String get identity => 'આ ઉપકરણની ઓળખ ચકાસી શકાઈ નહીં';
+  @override
+  String get identityHint => 'સામેની વ્યક્તિ સાથે ઉપકરણની વિગતો સરખાવીને ઉપકરણ ફરી પસંદ કરો.';
+  @override
+  String get timeout => 'કનેક્શનનો સમય પૂરો થયો';
+  @override
+  String get timeoutHint => 'બંને ઉપકરણોનું કનેક્શન તપાસીને ફરી પ્રયાસ કરો.';
+  @override
+  String get interrupted => 'ટ્રાન્સફર અધવચ્ચે અટક્યું';
+  @override
+  String get interruptedHint => 'કઈ ફાઇલો મળી છે તે જુઓ. ફરી જોડાયા પછી મોકલનાર બાકીની ફાઇલો ફરી મોકલી શકે છે.';
+  @override
+  String get busy => 'અગાઉનું ટ્રાન્સફર હજી પૂરું થયું નથી';
+  @override
+  String get busyHint => 'થોડી વાર પછી ફરી પ્રયાસ કરો.';
+  @override
+  String get expired => 'વિનંતીની મુદત પૂરી થઈ';
+  @override
+  String get expiredHint => 'મોકલનારને ફરી ફાઇલો મોકલવા કહો.';
+  @override
+  String get checksum => 'ફાઇલની ચકાસણી નિષ્ફળ ગઈ';
+  @override
+  String get checksumHint => 'મળેલો ડેટા મૂળ ફાઇલ સાથે મેળ ખાતો નથી. ફરી ટ્રાન્સફર કરો.';
+  @override
+  String get storage => 'પૂરતી જગ્યા નથી';
+  @override
+  String get storageHint => 'જગ્યા ખાલી કરો અથવા બીજું ફોલ્ડર પસંદ કરો. પછી મોકલનારને બાકીની ફાઇલો ફરી મોકલવા કહો.';
+  @override
+  String get save => 'ફાઇલ સાચવી શકાઈ નહીં';
+  @override
+  String get saveHint => 'ફાઇલ સાચવવાનું ફોલ્ડર અને તેમાં લખવાની પરવાનગી ચકાસીને મોકલનારને ફરી પ્રયાસ કરવા કહો.';
+  @override
+  String get unreadable => 'ફાઇલ વાંચી શકાતી નથી';
+  @override
+  String get unreadableHint => 'ફાઇલ હજી ત્યાં જ છે કે નહીં તે ચકાસીને ફરી પસંદ કરો.';
+  @override
+  String get send => 'મોકલવાનું પૂરું થયું નહીં';
+  @override
+  String get sendHint => 'પસંદ કરેલી ફાઇલો અને પ્રાપ્તકર્તાનું ઉપકરણ ચકાસીને ફરી પ્રયાસ કરો.';
+  @override
+  String get receive => 'બધી સામગ્રી મળી નહીં';
+  @override
+  String get receiveHint => 'ફાઇલ સાચવવાનું ફોલ્ડર અને નેટવર્ક ચકાસીને મોકલનારને ફરી પ્રયાસ કરવા કહો.';
+  @override
+  String get notSent => 'મોકલાયું નથી';
+  @override
+  String get notReceived => 'મળ્યું નથી';
+  @override
+  String get unconfirmed => 'ફાઇલો પહોંચ્યાની ખાતરી થઈ શકી નહીં';
+  @override
+  String get unconfirmedHint => 'ફરી મોકલતાં પહેલાં બીજા ઉપકરણ પર ફાઇલો મળી છે કે નહીં તે જુઓ.';
+  @override
+  String get startup => 'Kaze શરૂ થઈ શક્યું નહીં';
+  @override
+  String get startupHint => 'Kaze બંધ કરીને ફરી ખોલો.';
+  @override
+  String get receiver => 'ફાઇલો મેળવવાની સેવા શરૂ કરી શકાઈ નહીં. નેટવર્ક અને પોર્ટનાં સેટિંગ્સ ચકાસીને ફરી પ્રયાસ કરો.';
+  @override
+  String get folder => 'ફોલ્ડર ખોલી શકાયું નહીં. તે હજી ત્યાં જ છે કે નહીં તે જુઓ.';
+  @override
+  String get gallery => 'ફોટા ખોલી શકાયા નહીં. સાચવેલી સામગ્રી જોવા ગૅલેરી ઍપ ખોલો.';
+  @override
+  String get destination => 'આ ફોલ્ડરમાં સાચવી શકાતું નથી. બીજું ફોલ્ડર પસંદ કરો.';
+  @override
+  String get copy => 'ક્લિપબોર્ડ પર કૉપિ કરી શકાયું નહીં. ફરી પ્રયાસ કરો.';
+  @override
+  String get openLink => 'લિંક ખોલી શકાઈ નહીં. સરનામું ચકાસો અથવા લિંક કૉપિ કરીને બ્રાઉઝરમાં ખોલો.';
+  @override
+  String get logs => 'કનેક્શનનો ઇતિહાસ લોડ કરી શકાયો નહીં';
+  @override
+  String get refreshLogs => 'રિફ્રેશ કરી શકાયું નહીં. અગાઉની નોંધો દેખાય છે.';
+  @override
+  String get shareLink => 'નેટવર્ક ચકાસો અને ફાઇલો મેળવવાની સેવા ચાલુ છે તેની ખાતરી કરીને ફરી પ્રયાસ કરો.';
+  @override
+  String get share => 'આ આઇટમ શેર કરી શકાઈ નહીં. ફાઇલો અથવા ઉપકરણ ફરી પસંદ કરો.';
+  @override
+  String get favorite => 'મનપસંદની સૂચિ અપડેટ કરી શકાઈ નહીં. ફરી પ્રયાસ કરો.';
+  @override
+  String get nickname => 'ઉપનામ સાચવી શકાયું નહીં. ફરી પ્રયાસ કરો.';
+  @override
+  String get summary => 'ટ્રાન્સફર અધૂરું છે';
 }
 
 // Path: general
@@ -125,7 +268,7 @@ class _Translations$general$gu extends Translations$general$en {
   @override
   String get copiedToClipboard => 'ક્લિપબોર્ડ પર કૉપિ થયું';
   @override
-  String get decline => 'અસ્વીકારો';
+  String get decline => 'નકારો';
   @override
   String get done => 'પૂર્ણ';
   @override
@@ -141,7 +284,7 @@ class _Translations$general$gu extends Translations$general$en {
   @override
   String get finished => 'સમાપ્ત';
   @override
-  String get hide => 'છૂપાવો';
+  String get hide => 'છુપાવો';
   @override
   String get off => 'બંધ';
   @override
@@ -155,13 +298,13 @@ class _Translations$general$gu extends Translations$general$en {
   @override
   String get queue => 'કતાર';
   @override
-  String get quickSave => 'ઝડપથી સેવ કરો';
+  String get quickSave => 'આપમેળે સાચવો';
   @override
-  String get quickSaveFromFavorites => '"મનપસંદ" માટે ક્વિક સેવ કરો';
+  String get quickSaveFromFavorites => 'મનપસંદ ઉપકરણોની ફાઇલો આપમેળે સાચવો';
   @override
   String get renamed => 'નામ બદલ્યું';
   @override
-  String get reset => 'રીસેટ કરો';
+  String get reset => 'ફેરફારો પૂર્વવત્ કરો';
   @override
   String get restart => 'ફરીથી શરૂ કરો';
   @override
@@ -171,15 +314,15 @@ class _Translations$general$gu extends Translations$general$en {
   @override
   String get start => 'શરૂ કરો';
   @override
-  String get stop => 'બંધ કરો';
+  String get stop => 'રોકો';
   @override
-  String get save => 'સેવ કરો';
+  String get save => 'સાચવો';
   @override
   String get unchanged => 'બદલાયું નથી';
   @override
   String get unknown => 'અજ્ઞાત';
   @override
-  String get noItemInClipboard => 'ક્લિપબોર્ડમાં કોઈ વસ્તુ નથી';
+  String get noItemInClipboard => 'ક્લિપબોર્ડ ખાલી છે.';
 }
 
 // Path: receiveTab
@@ -190,7 +333,7 @@ class _Translations$receiveTab$gu extends Translations$receiveTab$en {
 
   // Translations
   @override
-  String get title => 'પ્રાપ્ત કરો';
+  String get title => 'મેળવો';
   @override
   late final _Translations$receiveTab$infoBox$gu infoBox = _Translations$receiveTab$infoBox$gu._(_root);
   @override
@@ -207,31 +350,95 @@ class _Translations$sendTab$gu extends Translations$sendTab$en {
 
   // Translations
   @override
+  String get storageFull => 'આ આઇટમ ઉમેરવા પૂરતી જગ્યા નથી. ઉપકરણ પર જગ્યા ખાલી કરીને ફરી પ્રયાસ કરો.';
+  @override
+  String get readFailed => 'પસંદ કરેલી આઇટમ વાંચી શકાઈ નહીં. તે હજી ઉપલબ્ધ છે કે નહીં તે તપાસીને ફરી પસંદ કરો.';
+  @override
+  String get mediaFailed => 'ફોટા લાઇબ્રેરી ખોલી શકાઈ નહીં. ફરી પ્રયાસ કરો અથવા ફાઇલ પસંદ કરો.';
+  @override
+  late final _Translations$sendTab$mobile$gu mobile = _Translations$sendTab$mobile$gu._(_root);
+  @override
+  String get ready => 'ફાઇલો મેળવવા તૈયાર';
+  @override
+  String get startingReceiver => 'ફાઇલો મેળવવાની સેવા શરૂ થઈ રહી છે';
+  @override
+  String get replaceContent => 'પસંદગી બદલો';
+  @override
+  String get dropToReplace => 'હાલની પસંદગી બદલવા અહીં છોડો';
+  @override
+  String get noDevices => 'નજીકમાં કોઈ ઉપકરણ નથી';
+  @override
+  String get chooseDevice => 'ઉપકરણ પસંદ કરો';
+  @override
+  String get connectByIp => 'IP દ્વારા જોડાઓ';
+  @override
+  String get preparingShare => 'શેર કરેલી આઇટમ તૈયાર થઈ રહી છે';
+  @override
+  String get connecting => 'ઉપકરણ સાથે જોડાઈ રહ્યું છે';
+  @override
+  String get scanning => 'નજીકનાં ઉપકરણો શોધી રહ્યાં છીએ…';
+  @override
+  String get discoveryHint => 'બંને ઉપકરણો પર Kaze ખોલો અને તેમને એક જ નેટવર્ક સાથે જોડો.';
+  @override
+  String sendTo({required Object device}) => '${device} પર મોકલો';
+  @override
+  String get ipSuffix => 'IP નો છેલ્લો ભાગ';
+  @override
+  String get dropHere => 'ફાઇલો અથવા ફોલ્ડર અહીં છોડો';
+  @override
+  String get selectFiles => 'ફાઇલો પસંદ કરો';
+  @override
+  String get receiveHere => 'હવે પછીની ફાઇલો અહીં મેળવો';
+  @override
+  String get currentBatch => 'છેલ્લે મળેલી ફાઇલો';
+  @override
+  String get nextBatch => 'હવે પછીની ફાઇલો અહીં સચવાશે';
+  @override
+  String get restoreFolder => 'ડિફૉલ્ટ ફોલ્ડર વાપરો';
+  @override
+  String get invalidFolder => 'આગલા ટ્રાન્સફર માટે પહેલેથી હાજર એક ફોલ્ડર પસંદ કરો.';
+  @override
+  String get shareFailed => 'શેર કરેલી કેટલીક ફાઇલો ખોલી શકાઈ નહીં. Kaze માં ફરી પસંદ કરો.';
+  @override
+  String get pickerFailed => 'સિસ્ટમનું ફાઇલ પિકર ખોલી શકાયું નહીં. ફાઇલ મૅનેજરમાંથી Kaze માં ફાઇલો શેર કરી જુઓ.';
+  @override
+  String get unreadableSelection => 'પસંદ કરેલી કેટલીક ફાઇલો વાંચી શકાઈ નહીં. ફરી પસંદ કરો.';
+  @override
+  String get cameraFailed => 'ફોટો લઈ શકાયો નહીં. ફરી પ્રયાસ કરો અથવા આલ્બમમાંથી ફોટો પસંદ કરો.';
+  @override
+  String get transfers => 'ટ્રાન્સફર';
+  @override
+  String get chooseContent => 'શું મોકલવું તે પસંદ કરો';
+  @override
+  String get transfer => 'ટ્રાન્સફર';
+  @override
+  String get attribution => 'Kaze એ LocalSend પર આધારિત છે. Cedarflake સ્વતંત્ર રીતે તેની જાળવણી કરે છે.';
+  @override
   String get title => 'મોકલો';
   @override
   late final _Translations$sendTab$selection$gu selection = _Translations$sendTab$selection$gu._(_root);
   @override
   late final _Translations$sendTab$picker$gu picker = _Translations$sendTab$picker$gu._(_root);
   @override
-  String get shareIntentInfo => 'તમારા મોબાઇલ ડિવાઇસના "શેર" ફીચરને પણ વાપરીને ફાઇલોને વધુ સરળતાથી પસંદ કરી શકો છો.';
+  String get shareIntentInfo => 'સરળતાથી ફાઇલો પસંદ કરવા તમે ફોન પર “શેર કરો” વિકલ્પ પણ વાપરી શકો છો.';
   @override
-  String get nearbyDevices => 'નજીકના ઉપકરણો';
+  String get nearbyDevices => 'નજીકનાં ઉપકરણો';
   @override
   String get thisDevice => 'આ ઉપકરણ';
   @override
   String get scan => 'ઉપકરણો શોધો';
   @override
-  String get manualSending => 'મૈન્યુલ મોકલવું';
+  String get manualSending => 'જાતે મોકલો';
   @override
-  String get sendMode => 'મોડ મોકલો';
+  String get sendMode => 'મોકલવાની રીત';
   @override
   late final _Translations$sendTab$sendModes$gu sendModes = _Translations$sendTab$sendModes$gu._(_root);
   @override
-  String get sendModeHelp => 'સમજાણ';
+  String get sendModeHelp => 'સમજણ';
   @override
-  String get help => 'મહેરબાની કરીને ખાતરી કરો કે ઇચ્છિત લક્ષ્ય પણ તે જ Wi-Fi નેટવર્ક પર છે.';
+  String get help => 'બંને ઉપકરણો એક જ નેટવર્ક પર છે કે નહીં તે તપાસો.';
   @override
-  String get placeItems => 'શેર કરવા માટે વસ્તુઓ મૂકો.';
+  String get placeItems => 'શેર કરવા માટે આઇટમ અહીં છોડો.';
 }
 
 // Path: settingsTab
@@ -265,13 +472,13 @@ class _Translations$troubleshootPage$gu extends Translations$troubleshootPage$en
 
   // Translations
   @override
-  String get title => 'ટ્રબલશૂટ';
+  String get title => 'સમસ્યા ઉકેલો';
   @override
-  String get subTitle => 'એપ્લિકેશન અપેક્ષિત રીતે કાર્ય કરતી નથી? અહીં તમે કેટલાક સામાન્ય ઉકેલો મેળવી શકો છો.';
+  String get subTitle => 'બંને ઉપકરણો પર આ સેટિંગ્સ સરખાવો.';
   @override
   String get solution => 'ઉકેલ:';
   @override
-  String get fixButton => 'સ્વયંચાલિત રીતે ઉકેલો';
+  String get fixButton => 'આવતા કનેક્શનને મંજૂરી આપો';
   @override
   late final _Translations$troubleshootPage$firewall$gu firewall = _Translations$troubleshootPage$firewall$gu._(_root);
   @override
@@ -291,13 +498,13 @@ class _Translations$networkInterfacesPage$gu extends Translations$networkInterfa
   String get title => 'નેટવર્ક ઇન્ટરફેસ';
   @override
   String get info =>
-      'ડિફૌલ્ટ રૂપે, LocalSend બધા ઉપલબ્ધ નેટવર્ક ઇન્ટરફેસ વાપરશે. તમે અહી નજોયતા નેટવર્ક ને કાઢી શકો છો. બદલાવ જોયા માટે તમને સર્વર ને ફરી ચાલુ કરવું પડસે.';
+      'Kaze ડિફૉલ્ટ રૂપે બધાં ઉપલબ્ધ નેટવર્ક વાપરે છે. જે નેટવર્ક બાકાત રાખવાં હોય તે પસંદ કરો અને ફેરફાર લાગુ કરવા ફાઇલો મેળવવાની સેવા ફરી શરૂ કરો.';
   @override
   String get preview => 'પ્રીવ્યૂ';
   @override
-  String get whitelist => 'જોયતીસૂચી';
+  String get whitelist => 'મંજૂર સૂચિ';
   @override
-  String get blacklist => 'નજોયતીસૂચી';
+  String get blacklist => 'અવરોધિત સૂચિ';
 }
 
 // Path: receiveHistoryPage
@@ -308,13 +515,47 @@ class _Translations$receiveHistoryPage$gu extends Translations$receiveHistoryPag
 
   // Translations
   @override
+  String get partial => 'આંશિક રીતે પૂરું થયું';
+  @override
+  String get timedOut => 'સમય પૂરો થયો';
+  @override
+  String get declined => 'નકાર્યું';
+  @override
+  String get withdrawn => 'પાછું ખેંચ્યું';
+  @override
+  String get canceled => 'રદ કર્યું';
+  @override
+  String get failed => 'નિષ્ફળ';
+  @override
+  String get clipboardFile => 'ક્લિપબોર્ડની ફાઇલ';
+  @override
+  String get clipboardExpired => 'ક્લિપબોર્ડની ફાઇલની મુદત પૂરી થઈ';
+  @override
+  String get earlier => 'જૂની નોંધો';
+  @override
+  String itemCount({required num n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('gu'))(
+    n,
+    one: '${n} આઇટમ',
+    other: '${n} આઇટમ',
+  );
+  @override
+  String batchCount({required num n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('gu'))(
+    n,
+    one: '${n} ટ્રાન્સફર',
+    other: '${n} ટ્રાન્સફર',
+  );
+  @override
   String get title => 'ઇતિહાસ';
   @override
   String get openFolder => 'ફોલ્ડર ખોલો';
   @override
-  String get deleteHistory => 'ઇતિહાસ ડિલીટ કરો';
+  String get deleteHistory => 'ઇતિહાસ કાઢી નાખો';
   @override
-  String get empty => 'ઇતિહાસ ખાલી છે.';
+  String get empty => 'હજી કોઈ ટ્રાન્સફર થયું નથી';
+  @override
+  String get hint => 'મોકલેલી અને મળેલી ફાઇલો તથા સંદેશા અહીં દેખાશે.';
+  @override
+  String get disabledHint => 'નવાં ટ્રાન્સફરની નોંધ રાખવા સેટિંગ્સમાં “ઇતિહાસમાં સાચવો” ચાલુ કરો.';
   @override
   late final _Translations$receiveHistoryPage$entryActions$gu entryActions = _Translations$receiveHistoryPage$entryActions$gu._(_root);
 }
@@ -327,24 +568,19 @@ class _Translations$apkPickerPage$gu extends Translations$apkPickerPage$en {
 
   // Translations
   @override
-  String get title => 'એપ્સ (APK)';
+  String get title => 'ઍપ (APK)';
   @override
-  String get excludeSystemApps => 'સિસ્ટમ એપ્સનો સમાવેશ ન કરો';
+  String get excludeSystemApps => 'સિસ્ટમ ઍપ બાકાત રાખો';
   @override
-  String get excludeAppsWithoutLaunchIntent => 'લૉન્ચ નહીં કરી શકાય તેવા એપ્સનો સમાવેશ ન કરો';
+  String get excludeAppsWithoutLaunchIntent => 'ખોલી ન શકાય તેવી ઍપ બાકાત રાખો';
   @override
-  String apps({required Object n}) => '${n} એપ્સ';
-}
-
-// Path: selectedFilesPage
-class _Translations$selectedFilesPage$gu extends Translations$selectedFilesPage$en {
-  _Translations$selectedFilesPage$gu._(TranslationsGu root) : this._root = root, super.internal(root);
-
-  final TranslationsGu _root; // ignore: unused_field
-
-  // Translations
+  String get filters => 'ઍપ ફિલ્ટર કરો';
   @override
-  String get deleteAll => 'બધા ડિલીટ કરો';
+  String get noResults => 'કોઈ મેળ ખાતી ઍપ મળી નહીં';
+  @override
+  String get loadFailed => 'ઍપ લોડ કરી શકાઈ નહીં';
+  @override
+  String apps({required Object n}) => '${n} ઍપ';
 }
 
 // Path: deviceDetailsPage
@@ -355,11 +591,30 @@ class _Translations$deviceDetailsPage$gu extends Translations$deviceDetailsPage$
 
   // Translations
   @override
+  String get clipboardSync => 'ક્લિપબોર્ડ સિંક કરો';
+  @override
+  String get clipboardSyncHint =>
+      'બંને ઉપકરણો પર સિંક ચાલુ હોય ત્યારે ક્લિપબોર્ડમાંથી મોકલેલી સામગ્રી બીજા ઉપકરણના ક્લિપબોર્ડની સામગ્રી બદલે છે. ફાઇલો Kaze માં ૨૪ કલાક રહે છે.';
+  @override
+  String get clipboardNotSaved => 'આ સેટિંગ સાચવી શકાયું નહીં. સિંક બંધ છે.';
+  @override
+  String get clipboardRevokePending => 'હાલ પૂરતું સિંક બંધ છે. Kaze ફરી શરૂ કરતાં પહેલાં સેટિંગ ફરી સાચવવાનો પ્રયાસ કરો.';
+  @override
+  String get clipboardUnavailable => 'ચકાસેલું અને એન્ક્રિપ્ટ કરેલું કનેક્શન જરૂરી છે.';
+  @override
   String get title => 'ઉપકરણની વિગતો';
+  @override
+  String get nickname => 'ઉપનામ';
+  @override
+  String nameWithNickname({required Object nickname, required Object name}) => '${nickname} (${name})';
+  @override
+  String get nicknameHint => 'ફક્ત આ ઉપકરણ પર દેખાશે. ઉપકરણનું નામ વાપરવા ખાલી રાખો.';
   @override
   String get favorite => 'મનપસંદ';
   @override
-  String get verify => 'ચકાસો';
+  String get verify => 'ઉપકરણની ઓળખ ચકાસો';
+  @override
+  String get verifyHint => 'બંને ઉપકરણો પરનાં આઇકન અથવા ફિંગરપ્રિન્ટ સરખાં છે કે નહીં તે જુઓ.';
   @override
   late final _Translations$deviceDetailsPage$info$gu info = _Translations$deviceDetailsPage$info$gu._(_root);
   @override
@@ -393,17 +648,19 @@ class _Translations$receivePage$gu extends Translations$receivePage$en {
 
   // Translations
   @override
+  String get confirmationFailed => 'ફાઇલો મળ્યાની પુષ્ટિ કરી શકાઈ નહીં. ફાઇલો મેળવવાની સેવા ફરી શરૂ કરીને મોકલનારને ફરી પ્રયાસ કરવા કહો.';
+  @override
   String subTitle({required num n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('gu'))(
     n,
-    one: 'તમે ફાઇલ મોકલવા માંગે છે',
-    other: 'તમે ${n} ફાઇલો મોકલવા માંગે છે',
+    one: 'તમને ${n} ફાઇલ મોકલવા માંગે છે',
+    other: 'તમને ${n} ફાઇલો મોકલવા માંગે છે',
   );
   @override
-  String get subTitleMessage => 'તમે સંદેશો મોકલ્યો:';
+  String get subTitleMessage => 'તમને સંદેશ મોકલ્યો છે:';
   @override
-  String get subTitleLink => 'તમે લિંક મોકલી:';
+  String get subTitleLink => 'તમને લિંક મોકલી છે:';
   @override
-  String get canceled => 'પ્રેષક એ વિનંતી રદ કરી છે.';
+  String get canceled => 'મોકલનારે વિનંતી રદ કરી છે.';
 }
 
 // Path: receiveOptionsPage
@@ -414,15 +671,19 @@ class _Translations$receiveOptionsPage$gu extends Translations$receiveOptionsPag
 
   // Translations
   @override
-  String get title => 'વિકલ્પો';
+  String get skipped => 'મેળવવાની નથી';
+  @override
+  String selected({required Object total, required Object selected}) => '${total}માંથી ${selected} પસંદ કર્યાં';
+  @override
+  String get title => 'ફાઇલો મેળવવાના વિકલ્પો';
   @override
   String get destination => _root.settingsTab.receive.destination;
   @override
-  String get appDirectory => '(લોકલસેન્ડ ફોલ્ડર)';
+  String get appDirectory => 'ઍપનું ફોલ્ડર';
   @override
   String get saveToGallery => _root.settingsTab.receive.saveToGallery;
   @override
-  String get saveToGalleryOff => 'સ્વયંચાલિત રીતે બંધ કરી દેવામાં આવ્યું છે કારણ કે ડિરેક્ટરીઓ છે.';
+  String get saveToGalleryOff => 'ફોલ્ડર સામેલ હોવાથી આપમેળે બંધ થયું.';
 }
 
 // Path: sendPage
@@ -435,11 +696,11 @@ class _Translations$sendPage$gu extends Translations$sendPage$en {
   @override
   String calculatingChecksum({required Object curr, required Object n}) => 'ચેકસમની ગણતરી થઈ રહી છે (${curr} / ${n})';
   @override
-  String get waiting => 'પ્રતિસાદની રાહ જોવામાં આવી રહી છે...';
+  String get waiting => 'પ્રાપ્તકર્તાના જવાબની રાહ જોવાઈ રહી છે';
   @override
-  String get rejected => 'પ્રાપ્તકર્તાએ વિનંતી અસ્વીકાર કરી છે.';
+  String get rejected => 'પ્રાપ્તકર્તાએ વિનંતી નકારી છે.';
   @override
-  String get tooManyAttempts => '@:વેબ.બહુ_બધા_પ્રયાસ';
+  String get tooManyAttempts => 'ઘણી વાર PIN નાખવાનો પ્રયાસ થયો';
   @override
   String get busy => 'પ્રાપ્તકર્તા બીજી વિનંતી સાથે વ્યસ્ત છે.';
 }
@@ -452,11 +713,23 @@ class _Translations$progressPage$gu extends Translations$progressPage$en {
 
   // Translations
   @override
-  String get titleSending => 'ફાઈલો મોકલી રહ્યા છે';
+  String get received => 'ફાઇલો મળી';
   @override
-  String get titleReceiving => 'ફાઈલો મેળવી રહ્યા છે';
+  String get sent => 'ફાઇલો મોકલી';
   @override
-  String get savedToGallery => 'ફોટોઝ માં સાચવ્યું';
+  String fileCount({required num n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('gu'))(
+    n,
+    one: '${n} ફાઇલ',
+    other: '${n} ફાઇલો',
+  );
+  @override
+  String get retry => 'ફરી પ્રયાસ કરો';
+  @override
+  String get titleSending => 'ફાઇલો મોકલાઈ રહી છે';
+  @override
+  String get titleReceiving => 'ફાઇલો મળી રહી છે';
+  @override
+  String get savedToGallery => 'ફોટામાં સાચવ્યું';
   @override
   late final _Translations$progressPage$total$gu total = _Translations$progressPage$total$gu._(_root);
   @override
@@ -473,11 +746,11 @@ class _Translations$webSharePage$gu extends Translations$webSharePage$en {
   @override
   String get title => 'લિંક દ્વારા શેર કરો';
   @override
-  String get loading => 'સર્વર શરૂ કરી રહ્યો છે...';
+  String get loading => 'ડાઉનલોડ લિંક તૈયાર થઈ રહી છે';
   @override
-  String get stopping => 'સર્વર બંધ કરી રહ્યો છે...';
+  String get stopping => 'લિંક શેર કરવાનું બંધ થઈ રહ્યું છે';
   @override
-  String get error => 'સર્વર શરૂ કરતી વખતે એક ભૂલ થઈ.';
+  String get error => 'ડાઉનલોડ લિંક તૈયાર કરી શકાઈ નહીં';
   @override
   String openLink({required num n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('gu'))(
     n,
@@ -485,21 +758,21 @@ class _Translations$webSharePage$gu extends Translations$webSharePage$en {
     other: 'તમારા બ્રાઉઝરમાં આમાંથી કોઈ એક લિંક ખોલો:',
   );
   @override
-  String get requests => 'વિનંતિઓ';
+  String get requests => 'વિનંતીઓ';
   @override
-  String get noRequests => 'હજી સુધી કોઈ વિનંતિ નથી.';
+  String get noRequests => 'હજી કોઈ વિનંતી નથી.';
   @override
   String get encryption => _root.settingsTab.network.encryption;
   @override
-  String get autoAccept => 'સ્વયંસંચાલિત રીતે વિનંતિઓ સ્વીકારો';
+  String get autoAccept => 'વિનંતીઓ આપમેળે સ્વીકારો';
   @override
-  String get requirePin => 'પિન જોયશે';
+  String get requirePin => 'PIN જરૂરી છે';
   @override
-  String pinHint({required Object pin}) => 'પિન "${pin}" છે';
+  String pinHint({required Object pin}) => 'PIN “${pin}” છે';
   @override
-  String get encryptionHint => 'લોકલસેન્ડ એ સ્વ-સાઇન્ડ સર્ટિફિકેટનો ઉપયોગ કરે છે. તમારે તેને તમારા બ્રાઉઝરમાં સ્વીકારવું પડશે.';
+  String get encryptionHint => 'Kaze પોતે સહી કરેલું પ્રમાણપત્ર વાપરે છે. બ્રાઉઝર તમને તેની પુષ્ટિ કરવા કહી શકે છે.';
   @override
-  String pendingRequests({required Object n}) => 'બાકી વિનંતિઓ: ${n}';
+  String pendingRequests({required Object n}) => 'બાકી વિનંતીઓ: ${n}';
 }
 
 // Path: webReceivePage
@@ -521,20 +794,27 @@ class _Translations$aboutPage$gu extends Translations$aboutPage$en {
 
   // Translations
   @override
-  String get title => 'લોકલસેન્ડ વિશે';
+  String get title => 'Kaze વિશે';
   @override
   List<String> get description => [
-    'લોકલસેન્ડ એક મફત, ઓપન-સોર્સ એપ છે જે તમને તમારા સ્થાનિક નેટવર્ક પર નજીકના ઉપકરણો સાથે સુરક્ષિત રીતે ફાઈલો અને સંદેશાઓ શેર કરવાની મંજૂરી આપે છે અને તે માટે ઈન્ટરનેટ કનેક્શનની જરૂર નથી.',
-    'આ એપ એન્ડ્રોઇડ, ios, મેકઓએસ, વિન્ડોઝ અને લિનક્સ પર ઉપલબ્ધ છે. તમે તમામ ડાઉનલોડ વિકલ્પો આધિકારીક હોમપેજ પર શોધી શકો છો.',
+    'Kaze એક જ સ્થાનિક નેટવર્ક પરનાં ઉપકરણો વચ્ચે ફાઇલો, ફોલ્ડર અને ટેક્સ્ટ મોકલે છે. ખાતા કે ઇન્ટરનેટ કનેક્શનની જરૂર નથી.',
   ];
   @override
   String get author => 'લેખક';
   @override
   String get contributors => 'યોગદાનકર્તાઓ';
   @override
-  String get packagers => 'પૅકેજકરતાં';
+  String get packagers => 'પૅકેજ બનાવનાર';
   @override
   String get translators => 'અનુવાદકો';
+  @override
+  String get licenses => 'ઓપન સોર્સ લાઇસન્સ';
+  @override
+  String get diagnostics => 'સમસ્યાનું નિદાન';
+  @override
+  String get project => 'GitHub પર Kaze';
+  @override
+  String get credits => 'LocalSend નો આભાર';
 }
 
 // Path: donationPage
@@ -547,13 +827,56 @@ class _Translations$donationPage$gu extends Translations$donationPage$en {
   @override
   String get title => 'દાન આપો';
   @override
-  String get info => 'લોકલસેન્ડ મફત, ઓપન-સોર્સ છે અને તેમાં કોઈ જ જાહેરાતો નથી. જો તમને એપ ગમે, તો તમે દાન દ્વારા વિકાસને સપોર્ટ કરી શકો છો.';
+  String get info => 'LocalSend મફત અને ઓપન સોર્સ છે. તેમાં કોઈ જાહેરાતો નથી. ઍપ ગમે તો દાન આપીને તેના વિકાસમાં મદદ કરી શકો છો.';
   @override
-  String donate({required Object amount}) => 'દાન આપો ${amount}';
+  String donate({required Object amount}) => '${amount} દાન આપો';
   @override
-  String get thanks => 'તમારો ખુબ ખુબ આભાર!';
+  String get thanks => 'ખૂબ ખૂબ આભાર!';
   @override
   String get restore => 'ખરીદી પુનઃસ્થાપિત કરો';
+}
+
+// Path: diagnostics
+class _Translations$diagnostics$gu extends Translations$diagnostics$en {
+  _Translations$diagnostics$gu._(TranslationsGu root) : this._root = root, super.internal(root);
+
+  final TranslationsGu _root; // ignore: unused_field
+
+  // Translations
+  @override
+  String get debugMode => 'ડિબગ મોડ';
+  @override
+  String get portableMode => 'પોર્ટેબલ મોડ';
+  @override
+  String get executable => 'પ્રોગ્રામ ફાઇલનો પાથ';
+  @override
+  String get workingDirectory => 'કાર્યકારી ફોલ્ડર';
+  @override
+  String get settingsPath => 'સેટિંગની ફાઇલ';
+  @override
+  String get arguments => 'શરૂઆતની દલીલો';
+  @override
+  String get discovery => 'ડિવાઇસની શોધ';
+  @override
+  String get httpLogs => 'HTTP લૉગ';
+  @override
+  String get copyLogs => 'બધા લૉગ કૉપિ કરો';
+  @override
+  String get clearLogs => 'લૉગ સાફ કરો';
+  @override
+  String get clearSettings => 'સેટિંગ સાફ કરો';
+  @override
+  String get clearWarning => 'તમારા સેટિંગ, મનપસંદ ડિવાઇસ, ઇતિહાસ અને ડિવાઇસની ઓળખ દૂર થશે. પછી Kaze ફરી શરૂ કરો.';
+  @override
+  String get resetIdentity => 'ડિવાઇસની ઓળખ રીસેટ કરો';
+  @override
+  String get resetWarning => 'Kaze આ ડિવાઇસ માટે નવી ઓળખ બનાવશે. અન્ય ડિવાઇસ પર તેની ફરી ચકાસણી કરવી પડશે.';
+  @override
+  String get fingerprint => 'પ્રમાણપત્રની ફિંગરપ્રિન્ટ (SHA-256)';
+  @override
+  String get certificate => 'પ્રમાણપત્ર';
+  @override
+  String get publicKey => 'સાર્વજનિક કી';
 }
 
 // Path: changelogPage
@@ -564,7 +887,89 @@ class _Translations$changelogPage$gu extends Translations$changelogPage$en {
 
   // Translations
   @override
-  String get title => 'ચેન્જલોગ';
+  String get loadFailed => 'ફેરફારોની સૂચિ લોડ કરી શકાઈ નહીં.';
+  @override
+  String get translation => 'અનુવાદ';
+  @override
+  String get mobile => 'મોબાઇલ';
+  @override
+  String get desktop => 'ડેસ્કટૉપ';
+  @override
+  String get breaking => 'જૂનાં સંસ્કરણ સાથે અસંગત ફેરફાર';
+  @override
+  String get other => 'અન્ય ફેરફારો';
+  @override
+  String get fixes => 'ભૂલ સુધારા';
+  @override
+  String get performance => 'કાર્યક્ષમતા';
+  @override
+  String get security => 'સુરક્ષા';
+  @override
+  String get features => 'નવી સુવિધાઓ';
+  @override
+  String get title => 'ફેરફારોની સૂચિ';
+  @override
+  String get preview => 'Kaze પૂર્વાવલોકન';
+  @override
+  Map<String, List<String>> get notes => {
+    'preview': [
+      'હવે પછીની ફાઇલો મેળવવા માટે ફાઇલ એક્સપ્લોરરમાં ફોલ્ડર પસંદ કરો.',
+      'Android ઍપમાંથી શેર કરો અથવા Kaze માં ફાઇલો પસંદ કરીને એકથી વધુ ઉપકરણો પર મોકલો.',
+      'સ્રોત અને ગંતવ્ય બંને પર સુવિધા ઉપલબ્ધ હોય ત્યારે Kaze ફાઇલમાં થયેલા છેલ્લા ફેરફારનો મૂળ સમય જાળવે છે.',
+    ],
+    '0.1.0-alpha.8': [
+      'ફોન પર નેટવર્કની વિગતો જોવા કે ફાઇલો મેળવવાની સેવા ચાલુ અથવા બંધ કરવા ઉપરના ઉપકરણના આઇકન પર ટૅપ કરો.',
+      'બંને ઉપકરણો પર એકબીજાની વિગતો ખોલીને “ક્લિપબોર્ડ સિંક કરો” ચાલુ કરો. ક્લિપબોર્ડમાંથી ટેક્સ્ટ અથવા સમર્થિત ફાઇલો મોકલીને બીજા ઉપકરણ પર પેસ્ટ કરો. ફક્ત કૉપિ કરવાથી કંઈ મોકલાતું નથી.',
+      'Windows માં ફાઇલો મેળવવાની સેવાના મેનુમાંથી હવે પછીની ફાઇલો માટે પસંદ કરેલું ફોલ્ડર જુઓ અથવા તેની પસંદગી રદ કરો. ડિફૉલ્ટ ફોલ્ડર બદલાશે નહીં.',
+      'કઈ ફાઇલો પહોંચી તે જોવા ઇતિહાસમાં ટ્રાન્સફર ખોલો. ટ્રાન્સફર રદ થયું હોય કે અમુક જ ફાઇલો પહોંચી હોય તો પણ વિગતો જોઈ શકશો.',
+      'ટ્રાન્સફર નિષ્ફળ જાય ત્યારે હવે Kaze જણાવે છે કે શું થયું અને તમે આગળ શું કરી શકો.',
+      'ટર્મિનલમાંથી ફાઇલો, ફોલ્ડર અને ટેક્સ્ટ મોકલવા Windows, macOS કે Linux માટે અલગ Kaze CLI ડાઉનલોડ કરો.',
+    ],
+    '0.1.0-alpha.7': [
+      'એક પૅનલવાળા ટૅબ્લેટમાં ઉપકરણોની સૂચિની ઉપરથી ફાઇલો અને મીડિયા પસંદ કરો. નજીકનાં ઉપકરણો ઑનલાઇન થતાં નીચે દેખાશે.',
+      'બે પૅનલવાળી ગોઠવણીમાં ઉપકરણ પસંદ કરવા તેની પંક્તિ પર ટૅપ કરો. મનપસંદની સૂચિમાં ફેરફાર કરવા તારા પર અને વિગતો જોવા માહિતી બટન પર ટૅપ કરો.',
+      'બે પૅનલવાળા ટૅબ્લેટમાં ઉપકરણ પસંદ કરતાં પહેલાં “મોકલો” પર ટૅપ કરતાં પ્રાપ્તકર્તાની સૂચિ ખૂલે છે. એક કે વધુ ઉપકરણો પસંદ કરો અથવા સૂચિ બંધ કરો. તમારો ડ્રાફ્ટ જળવાશે.',
+      'મનપસંદની સૂચિ ખુલ્લી હોય ત્યારે પણ ટૅબ્લેટ ફેરવવાથી પસંદ કરેલી ફાઇલો અને પ્રાપ્તકર્તા જળવાય છે.',
+    ],
+    '0.1.0-alpha.6': [
+      'કમ્પ્યુટર પર એક કે વધુ ઉપકરણો પસંદ કરવા “મોકલો” પર ક્લિક કરો. ઉપકરણો પહેલેથી પસંદ કરેલાં હોય તો તરત ટ્રાન્સફર શરૂ થશે. Kaze હવે પછીની ફાઇલો માટે પસંદગી યાદ રાખશે.',
+      'કમ્પ્યુટર પર ઉપકરણ પસંદ કરવા તેની પંક્તિ પર ક્લિક કરો. તારા અને માહિતી બટનથી પસંદગી બદલ્યા વિના મનપસંદની સૂચિમાં ફેરફાર કરી શકો છો અથવા વિગતો જોઈ શકો છો.',
+      'ઉપકરણની વિગતો, ઇતિહાસ અને સેટિંગ્સનાં પાનાં બદલતી વખતે હવે સમાન એનિમેશન દેખાય છે અને ગતિ ઘટાડવાનું સેટિંગ લાગુ પડે છે.',
+      'ટ્રાન્સફર દરમિયાન દરેક ફાઇલની પ્રગતિ જુઓ. પરિણામ બંધ કરશો ત્યારે ન મોકલેલી સામગ્રી પસંદ કરેલી રહેશે.',
+      'ફાઇલો જોવા ઇતિહાસમાં ટ્રાન્સફર ખોલો. બૅચ નંબર વગરની જૂની નોંધો અલગ દેખાશે.',
+      'Android પર મળેલી ફાઇલો સિસ્ટમના ડાઉનલોડ્સ ફોલ્ડરમાં સાચવો. ગૅલેરીમાંથી શેર કરેલા ફોટામાં થયેલા છેલ્લા ફેરફારનો સમય ઉપલબ્ધ હોય તો જળવાશે.',
+      'શેર કરેલી લિંક પરથી પસંદ કરેલી ફાઇલો અથવા આખી બૅચ ZIP તરીકે ડાઉનલોડ કરો.',
+      'નાના કદનું અપડેટ મેળવવા તમારા ઉપકરણને અનુરૂપ Android APK પસંદ કરો.',
+    ],
+    '0.1.0-alpha.5': [
+      'કમ્પ્યુટર અને ફોન પર ચિપમન્કનું આઇકન જુઓ.',
+      'લાઇટ અથવા ડાર્ક મોડમાં નવા ચેસ્ટનટ રંગો અજમાવો. સિસ્ટમ અથવા કસ્ટમ રંગો બદલવા સેટિંગ્સ → રંગમાં Kaze પસંદ કરો.',
+      'Android માં થીમ મુજબનાં આઇકન, ઝડપી સેટિંગ્સ અને ટ્રાન્સફરની સૂચનાઓમાં પણ ચિપમન્ક દેખાશે.',
+      'macOS માં ટ્રાન્સફર બંધ કરો કે નવું શરૂ કરો ત્યારે Dock ના આઇકન પરથી અગાઉનું પરિણામ દૂર થાય છે.',
+    ],
+    '0.1.0-alpha.4': [
+      'ફોન આડો રાખવાથી ફાઇલો અને નજીકનાં ઉપકરણો બાજુબાજુમાં દેખાય છે. ફાઇલોની સૂચિ સ્ક્રોલ કરતી વખતે પણ મોકલવાનું બટન દેખાય છે.',
+      'ટૅબ્લેટ ફેરવતાં અથવા વિભાજિત દૃશ્યનું કદ બદલતાં ફાઇલો અને ઉપકરણોની પસંદગી જળવાય છે. પહોળી વિન્ડોમાં બે પૅનલ દેખાય છે.',
+      'Android પરથી શેર કરેલા ફોટા સ્ક્રોલ કરો. નાનાં પૂર્વાવલોકન પાછળ લોડ થતાં રહેશે.',
+      'શેર પૅનલ બંધ કરતાં હવે થોડી ક્ષણ માટે બીજું ઉપકરણ કે Kaze ની ખાલી સ્ક્રીન દેખાતી નથી.',
+      'આવતી ફાઇલો જોતી વખતે લાંબાં નામ પણ એક જ લીટીમાં રહે છે.',
+    ],
+    '0.1.0-alpha.3': [
+      'ટ્રાન્સફર પાનાં પર પ્રગતિ જુઓ અને ઉપકરણની પંક્તિમાંથી ફાઇલ સાચવેલું ફોલ્ડર ખોલો.',
+      'એ જ પાનાં પર આવતી ફાઇલો, સંદેશા અને લિંક જુઓ. પૂરું થયા પછી અગાઉની પસંદગી પર પાછા ફરો.',
+      'બીજી Android ઍપમાંથી શેર કરતી વખતે તે ઍપ Kaze ની પૅનલ પાછળ દેખાય છે.',
+      'ફાઇલ એક્સપ્લોરરના **મોકલો** મેનુમાં Kaze શોધો.',
+    ],
+    '0.1.0-alpha.2': [
+      'કમ્પ્યુટરની વિન્ડોનું કદ બદલતાં, મહત્તમ કરતાં કે મૂળ કદમાં પાછા ફરતાં નજીકનાં ઉપકરણો અને પસંદ કરેલી ફાઇલો બાજુબાજુમાં રહે છે.',
+      'સેટિંગ્સમાં **વિન્ડોનું કદ અને સ્થાન યાદ રાખો** ચાલુ કરો. Kaze ફરી ખોલશો ત્યારે વિન્ડો છેલ્લાં સામાન્ય કદમાં ખૂલશે.',
+    ],
+    '0.1.0-alpha.1': [
+      'કમ્પ્યુટરથી ફાઇલો મોકલો અથવા હવે પછીની ફાઇલો મેળવવા માટે ફોલ્ડર પસંદ કરો.',
+      'ફોનની ઍપમાંથી શેર કરો, પસંદગી તપાસો અને એક કે વધુ ઉપકરણો પસંદ કરો.',
+      'સ્રોત અને ગંતવ્ય બંને પર સુવિધા હોય ત્યારે ફાઇલમાં થયેલા છેલ્લા ફેરફારનો મૂળ સમય જળવાય છે.',
+    ],
+  };
 }
 
 // Path: whatsNewPage
@@ -731,9 +1136,9 @@ class _Translations$sanitization$gu extends Translations$sanitization$en {
 
   // Translations
   @override
-  String get empty => 'ફાઈલનામ ખાલી ન હોઈ શકે';
+  String get empty => 'ફાઇલનું નામ ખાલી ન હોઈ શકે';
   @override
-  String get invalid => 'ફાઈલનામમાં અમાન્ય અક્ષરો છે';
+  String get invalid => 'ફાઇલના નામમાં અમાન્ય અક્ષરો છે';
 }
 
 // Path: tray
@@ -746,9 +1151,9 @@ class _Translations$tray$gu extends Translations$tray$en {
   @override
   String get open => _root.general.open;
   @override
-  String get close => 'LocalSend બંધ કરો';
+  String get close => 'Kaze બંધ કરો';
   @override
-  String get closeWindows => 'બહાર નિકડો';
+  String get closeWindows => 'બહાર નીકળો';
 }
 
 // Path: web
@@ -761,19 +1166,19 @@ class _Translations$web$gu extends Translations$web$en {
   @override
   String get waiting => _root.sendPage.waiting;
   @override
-  String get enterPin => 'પિન નાખો';
+  String get enterPin => 'PIN લખો';
   @override
-  String get invalidPin => 'પિન ગલત છે';
+  String get invalidPin => 'અમાન્ય PIN';
   @override
-  String get tooManyAttempts => 'બહુ બધા પ્રયાસ કરી દીધા';
+  String get tooManyAttempts => 'ઘણા બધા પ્રયાસ થયા';
   @override
-  String get rejected => 'નકારી કાઢ્યું';
+  String get rejected => 'નકાર્યું';
   @override
-  String get files => 'ફાઈલો';
+  String get files => 'ફાઇલો';
   @override
-  String get fileName => 'ફાઈલનું નામ';
+  String get fileName => 'ફાઇલનું નામ';
   @override
-  String get size => 'માપ';
+  String get size => 'કદ';
 }
 
 // Path: assetPicker
@@ -784,7 +1189,7 @@ class _Translations$assetPicker$gu extends Translations$assetPicker$en {
 
   // Translations
   @override
-  String get confirm => 'ખાતરી કરો';
+  String get confirm => 'પુષ્ટિ કરો';
   @override
   String get cancel => 'રદ કરો';
   @override
@@ -802,21 +1207,21 @@ class _Translations$assetPicker$gu extends Translations$assetPicker$en {
   @override
   String get emptyList => 'ખાલી યાદી';
   @override
-  String get unSupportedAssetType => 'અમાન્ય ફાઈલ પ્રકાર.';
+  String get unSupportedAssetType => 'આ પ્રકારની ફાઇલ સમર્થિત નથી.';
   @override
-  String get unableToAccessAll => 'ડિવાઇસ પરની તમામ ફાઇલોનેઍક્સેસ કરી શકાતી નથી';
+  String get unableToAccessAll => 'ઉપકરણ પરની બધી ફાઇલોની ઍક્સેસ મળી નથી';
   @override
-  String get viewingLimitedAssetsTip => 'એપને ઉપલબ્ધ ફાઈલો અને આલ્બમ્સ જુઓ.';
+  String get viewingLimitedAssetsTip => 'ઍપને ઍક્સેસ હોય તેવી જ ફાઇલો અને આલ્બમ જુઓ.';
   @override
-  String get changeAccessibleLimitedAssets => 'પ્રાપ્ય ફાઈલો અપડેટ કરવા માટે ક્લિક કરો';
+  String get changeAccessibleLimitedAssets => 'ઉપલબ્ધ ફાઇલો બદલવા ટૅપ કરો';
   @override
-  String get accessAllTip => 'અમુક ફાઇલો જોવા એપને પરવાનગી નથી. સેટિંગ્સમાં જઈને બધી મીડિયા ફાઇલોની પરવાનગી આપો.';
+  String get accessAllTip => 'ઍપને અમુક ફાઇલોની જ ઍક્સેસ છે. સિસ્ટમ સેટિંગ્સમાં જઈને ઍપને ઉપકરણ પરના બધા મીડિયાની ઍક્સેસ આપો.';
   @override
   String get goToSystemSettings => 'સિસ્ટમ સેટિંગ્સ પર જાઓ';
   @override
   String get accessLimitedAssets => 'મર્યાદિત ઍક્સેસ સાથે ચાલુ રાખો';
   @override
-  String get accessiblePathName => 'પ્રાપ્ય ફાઈલો';
+  String get accessiblePathName => 'ઉપલબ્ધ ફાઇલો';
   @override
   String get sTypeAudioLabel => 'ઑડિઓ';
   @override
@@ -853,7 +1258,7 @@ class _Translations$receiveTab$infoBox$gu extends Translations$receiveTab$infoBo
   @override
   String get port => 'પોર્ટ:';
   @override
-  String get alias => 'ડિવાઇસનું નામ:';
+  String get alias => 'ઉપકરણનું નામ:';
 }
 
 // Path: receiveTab.quickSave
@@ -864,11 +1269,62 @@ class _Translations$receiveTab$quickSave$gu extends Translations$receiveTab$quic
 
   // Translations
   @override
-  String get off => _root.general.off;
+  String get off => 'દર વખતે પૂછો';
   @override
-  String get favorites => 'મનપસંદ';
+  String get favorites => 'ફક્ત મનપસંદ ઉપકરણો';
   @override
-  String get on => _root.general.on;
+  String get on => 'બધાં ઉપકરણો';
+}
+
+// Path: sendTab.mobile
+class _Translations$sendTab$mobile$gu extends Translations$sendTab$mobile$en {
+  _Translations$sendTab$mobile$gu._(TranslationsGu root) : this._root = root, super.internal(root);
+
+  final TranslationsGu _root; // ignore: unused_field
+
+  // Translations
+  @override
+  String get chooseContent => 'સામગ્રી પસંદ કરો';
+  @override
+  String get contentHint => 'ફાઇલો, ફોલ્ડર, ફોટા અથવા ટેક્સ્ટ';
+  @override
+  String get receiverOff => 'ફાઇલો મેળવવાની સેવા બંધ છે';
+  @override
+  String get stoppingReceiver => 'ફાઇલો મેળવવાની સેવા બંધ થઈ રહી છે';
+  @override
+  String get receiverInUse => 'ટ્રાન્સફર અને શેર કરવાનું પૂરું થાય પછી આ બદલી શકશો.';
+  @override
+  String get receiverChanged => 'ફાઇલો મેળવવાની સેવાની સ્થિતિ બદલાઈ છે. ચકાસીને ફરી પ્રયાસ કરો.';
+  @override
+  String get receiverStopFailed => 'ફાઇલો મેળવવાની સેવા બંધ થઈ હોવાની ખાતરી થઈ શકી નહીં.';
+  @override
+  String selected({required Object n}) => '${n} પસંદ કર્યાં';
+  @override
+  String get clear => 'સાફ કરો';
+  @override
+  String get cleared => 'પસંદગી દૂર કરી';
+  @override
+  String get undo => 'પૂર્વવત્ કરો';
+  @override
+  String get newDevice => 'ઉપકરણ ઉમેરો';
+  @override
+  String get to => 'આને મોકલો';
+  @override
+  String several({required Object n}) => '${n} ઉપકરણો પર મોકલો';
+  @override
+  String get link => 'લિંક';
+  @override
+  String get browse => 'ફાઇલો જુઓ';
+  @override
+  String get browseHint => 'સિસ્ટમના ફાઇલ પિકરમાં એકથી વધુ ફાઇલો પસંદ કરો';
+  @override
+  String get folder => 'ફોલ્ડર પસંદ કરો';
+  @override
+  String get folderHint => 'અંદરનાં ફોલ્ડરની ફાઇલો પણ સામેલ કરો';
+  @override
+  String get emptyFolder => 'આ ફોલ્ડરમાં મોકલવા માટે કોઈ ફાઇલ નથી.';
+  @override
+  String get receive => 'ફાઇલો મેળવવી છે?';
 }
 
 // Path: sendTab.selection
@@ -879,9 +1335,19 @@ class _Translations$sendTab$selection$gu extends Translations$sendTab$selection$
 
   // Translations
   @override
+  String get pending => 'મોકલવા તૈયાર';
+  @override
+  String get empty => 'હજી કંઈ પસંદ કર્યું નથી';
+  @override
+  String pasteHint({required Object shortcut}) => 'ફાઇલો, છબીઓ કે ટેક્સ્ટ પેસ્ટ કરવા ${shortcut} દબાવો';
+  @override
+  String get remove => 'પસંદગીમાંથી દૂર કરો';
+  @override
+  String get clear => 'પસંદગી સાફ કરો';
+  @override
   String get title => 'પસંદગી';
   @override
-  String files({required Object files}) => 'ફાઇલો: ${files}';
+  String files({required Object files}) => '${files} ફાઇલો પસંદ કરી';
   @override
   String size({required Object size}) => 'કદ: ${size}';
 }
@@ -894,6 +1360,18 @@ class _Translations$sendTab$picker$gu extends Translations$sendTab$picker$en {
 
   // Translations
   @override
+  String get camera => 'કૅમેરા';
+  @override
+  String get albums => 'આલ્બમ';
+  @override
+  String get images => 'છબીઓ';
+  @override
+  String get audio => 'ઑડિયો';
+  @override
+  String get videos => 'વિડિયો';
+  @override
+  String get otherFiles => 'અન્ય ફાઇલો';
+  @override
   String get file => 'ફાઇલ';
   @override
   String get folder => 'ફોલ્ડર';
@@ -902,9 +1380,9 @@ class _Translations$sendTab$picker$gu extends Translations$sendTab$picker$en {
   @override
   String get text => 'ટેક્સ્ટ';
   @override
-  String get app => 'એપ';
+  String get app => 'ઍપ';
   @override
-  String get clipboard => 'પેસ્ટ કરો';
+  String get clipboard => 'ક્લિપબોર્ડ';
 }
 
 // Path: sendTab.sendModes
@@ -915,9 +1393,9 @@ class _Translations$sendTab$sendModes$gu extends Translations$sendTab$sendModes$
 
   // Translations
   @override
-  String get single => 'એકમાત્ર પ્રાપ્તકર્તા';
+  String get single => 'એક પ્રાપ્તકર્તા';
   @override
-  String get multiple => 'એકથી વધારે પ્રાપ્તકર્તાઓ';
+  String get multiple => 'એકથી વધુ પ્રાપ્તકર્તા';
   @override
   String get link => 'લિંક દ્વારા શેર કરો';
 }
@@ -932,7 +1410,7 @@ class _Translations$settingsTab$general$gu extends Translations$settingsTab$gene
   @override
   String get title => 'સામાન્ય';
   @override
-  String get brightness => 'વિષય';
+  String get brightness => 'થીમ';
   @override
   late final _Translations$settingsTab$general$brightnessOptions$gu brightnessOptions = _Translations$settingsTab$general$brightnessOptions$gu._(
     _root,
@@ -946,25 +1424,27 @@ class _Translations$settingsTab$general$gu extends Translations$settingsTab$gene
   @override
   late final _Translations$settingsTab$general$languageOptions$gu languageOptions = _Translations$settingsTab$general$languageOptions$gu._(_root);
   @override
-  String get saveWindowPlacement => 'બંધ કરો: વિન્ડો પ્લેસમેન્ટ સેવ કરો';
+  String get saveWindowPlacement => 'બહાર નીકળતી વખતે વિન્ડોનું સ્થાન સાચવો';
   @override
-  String get saveWindowPlacementWindows => 'બહાર નીકળ્યા પછી વિન્ડો ની જગ્યા સાચવો';
+  String get saveWindowPlacementWindows => 'વિન્ડોનું કદ અને સ્થાન યાદ રાખો';
   @override
   String get alwaysOnTop => 'હંમેશા ટોચ પર';
   @override
   String get alwaysOnTopUnavailable => 'Wayland પર સપોર્ટેડ નથી';
   @override
-  String get minimizeToTray => 'બંધ કરો: ટ્રે/મેનુ બારમાં મિનિમાઇઝ';
+  String get minimizeToTray => 'બંધ કરતી વખતે સિસ્ટમ ટ્રે અથવા મેનુ બારમાં નાની કરો';
   @override
-  String get launchAtStartup => 'લૉગિન પછી સ્વયંચાલિત શરૂઆત';
+  String get launchAtStartup => 'લૉગિન પછી આપમેળે શરૂ કરો';
   @override
-  String get launchMinimized => 'સ્વયંચાલિત શરૂઆત: છુપાવેલી સ્થિતિમાં શરૂ કરો';
+  String get launchMinimized => 'આપમેળે શરૂ થાય ત્યારે વિન્ડો છુપાવો';
   @override
-  String get showInContextMenu => 'કૉટેક્સ્ટ મેન્યુ માં LocalSend દેખાડો';
+  String get showInContextMenu => 'ફાઇલ એક્સપ્લોરરના મેનુમાં Kaze બતાવો';
+  @override
+  String get contextMenuHint => 'ફાઇલો પર જમણું ક્લિક કરીને મોકલો → Kaze પસંદ કરો. કોઈ ફોલ્ડરમાં ફાઇલો મેળવવા તેની ખાલી જગ્યા પર જમણું ક્લિક કરો.';
   @override
   String get softwareRendering => 'સોફ્ટવેર રેન્ડરિંગ';
   @override
-  String get softwareRenderingDescription => 'જો વિન્ડો ખાલી રહે, ગ્લિચ થાય અથવા શરૂ થતાં જ બંધ થઈ જાય તો ઉપયોગ કરો. ફરીથી શરૂ કર્યા પછી લાગુ થશે.';
+  String get softwareRenderingDescription => 'વિન્ડો ખાલી રહે, બરાબર ન દેખાય અથવા શરૂ થતાં જ બંધ થઈ જાય તો આ વાપરો. ફરી શરૂ કર્યા પછી લાગુ થશે.';
   @override
   String get animations => 'એનિમેશન';
 }
@@ -977,7 +1457,7 @@ class _Translations$settingsTab$receive$gu extends Translations$settingsTab$rece
 
   // Translations
   @override
-  String get title => 'સ્વીકારો';
+  String get title => 'મેળવો';
   @override
   String get quickSave => _root.general.quickSave;
   @override
@@ -985,15 +1465,15 @@ class _Translations$settingsTab$receive$gu extends Translations$settingsTab$rece
   @override
   String get requirePin => _root.webSharePage.requirePin;
   @override
-  String get autoFinish => 'સ્વયંચાલિત પૂરણ';
+  String get autoFinish => 'આપમેળે પૂરું કરો';
   @override
-  String get destination => 'સ્થળ';
+  String get destination => 'સાચવવાનું ફોલ્ડર';
   @override
-  String get downloads => '(ડાઉનલોડ્સ)';
+  String get downloads => 'ડાઉનલોડ્સ';
   @override
-  String get saveToGallery => 'મીડિયા ગેલેરીમાં સેવ કરો';
+  String get saveToGallery => 'મીડિયા ગૅલેરીમાં સાચવો';
   @override
-  String get saveToHistory => 'ઇતિહાસમાં સેવ કરો';
+  String get saveToHistory => 'ઇતિહાસમાં સાચવો';
   @override
   String get verifyChecksums => 'ફાઇલો મેળવતી વખતે ચેકસમ ચકાસો';
 }
@@ -1008,7 +1488,7 @@ class _Translations$settingsTab$send$gu extends Translations$settingsTab$send$en
   @override
   String get title => 'મોકલો';
   @override
-  String get shareViaLinkAutoAccept => 'લિંક દ્વારા શેર કરો: સ્વયંચાલિત સ્વીકારો';
+  String get shareViaLinkAutoAccept => '“લિંક દ્વારા શેર કરો” મોડમાં વિનંતીઓ આપમેળે સ્વીકારો';
   @override
   String get createChecksums => 'ફાઇલો મોકલતી વખતે ચેકસમ બનાવો';
 }
@@ -1023,37 +1503,40 @@ class _Translations$settingsTab$network$gu extends Translations$settingsTab$netw
   @override
   String get title => 'નેટવર્ક';
   @override
-  String get needRestart => 'સેટિંગ્સ લાગુ કરવા સર્વરને પુનઃપ્રારંભ કરો!';
+  String get needRestart => 'ફેરફાર લાગુ કરવા ફાઇલો મેળવવાની સેવા ફરી શરૂ કરો';
   @override
-  String get server => 'સર્વર';
+  String get server => 'ફાઇલો મેળવવાની સેવા';
   @override
-  String get alias => 'ડિવાઇસ નામ';
+  String get alias => 'ઉપકરણનું નામ';
   @override
-  String get deviceType => 'ડિવાઇસ પ્રકાર';
+  String get deviceType => 'ઉપકરણનો પ્રકાર';
   @override
-  String get deviceModel => 'ડિવાઇસ મોડલ';
+  late final _Translations$settingsTab$network$deviceTypes$gu deviceTypes = _Translations$settingsTab$network$deviceTypes$gu._(_root);
+  @override
+  String get deviceModel => 'ઉપકરણનું મૉડલ';
   @override
   String get port => 'પોર્ટ';
   @override
-  String get network => 'નૅટવર્ક';
+  String get network => 'નેટવર્ક';
   @override
   late final _Translations$settingsTab$network$networkOptions$gu networkOptions = _Translations$settingsTab$network$networkOptions$gu._(_root);
   @override
-  String get discoveryTimeout => 'ડિસ્કવરી ટાઈમઆઉટ';
+  String get discoveryTimeout => 'શોધની સમયમર્યાદા (મિલિસેકન્ડ)';
+  @override
+  String get invalidTimeout => 'મિલિસેકન્ડમાં શૂન્યથી મોટી પૂર્ણ સંખ્યા લખો.';
   @override
   String get useSystemName => 'સિસ્ટમ નામ વાપરો';
   @override
-  String get generateRandomAlias => 'રેનડમ ઉપનામ બનાવો';
+  String get generateRandomAlias => 'ઉપકરણનું નામ બનાવો';
   @override
-  String portWarning({required Object defaultPort}) =>
-      'તમે કસ્ટમ પોર્ટનો ઉપયોગ કરી રહ્યા છો તેથી તમે અન્ય ડિવાઇસ દ્વારા શોધી શકાય નહીં. (મૂળભૂત: ${defaultPort})';
+  String portWarning({required Object defaultPort}) => 'કસ્ટમ પોર્ટ વાપરવાથી અન્ય ઉપકરણોને આ ઉપકરણ ન પણ મળે. ડિફૉલ્ટ પોર્ટ ${defaultPort} છે.';
   @override
   String get encryption => 'એન્ક્રિપ્શન';
   @override
-  String get multicastGroup => 'મલ્ટીકાસ્ટ';
+  String get multicastGroup => 'મલ્ટિકાસ્ટ સરનામું';
   @override
   String multicastGroupWarning({required Object defaultMulticast}) =>
-      'તમે કસ્ટમ મલ્ટીકાસ્ટ સરનામાનો ઉપયોગ કરી રહ્યા છો તેથી તમે અન્ય ડિવાઇસ દ્વારા શોધી શકાય નહીં. (મૂળભૂત: ${defaultMulticast})';
+      'કસ્ટમ મલ્ટિકાસ્ટ સરનામું વાપરવાથી અન્ય ઉપકરણોને આ ઉપકરણ ન પણ મળે. ડિફૉલ્ટ સરનામું ${defaultMulticast} છે.';
 }
 
 // Path: settingsTab.other
@@ -1066,7 +1549,7 @@ class _Translations$settingsTab$other$gu extends Translations$settingsTab$other$
   @override
   String get title => 'અન્ય';
   @override
-  String get support => 'લોકલસેન્ડને સપોર્ટ કરો';
+  String get support => 'LocalSend ને સહાય કરો';
   @override
   String get donate => 'દાન આપો';
   @override
@@ -1083,12 +1566,18 @@ class _Translations$troubleshootPage$firewall$gu extends Translations$troublesho
 
   // Translations
   @override
-  String get symptom => 'આ એપ્લિકેશન અન્ય ડિવાઇસને ફાઈલો મોકલી શકે છે; પરંતુ અન્ય ડિવાઇસ આ ડિવાઇસને ફાઈલો મોકલી શકતા નથી.';
+  String get failed => 'આ કામ પૂરું કરી શકાયું નહીં. તમારી પરવાનગીઓ અથવા ફાયરવૉલનાં સેટિંગ્સ જાતે તપાસો.';
   @override
-  String solution({required Object port}) =>
-      'આ મોટાભાગે ફાયરવોલનો પ્રશ્ન છે. તમે ${port} પોર્ટ પર આવનારી કનેક્શન્સ (UDP અને TCP) ને મંજૂરી આપીને આ ઉકેલી શકો છો.';
+  String confirm({required Object port}) =>
+      'આ નિયમો બધી નેટવર્ક પ્રોફાઇલમાં પોર્ટ ${port} પર આવતા TCP અને UDP કનેક્શનને મંજૂરી આપશે. Windows ઍડમિનિસ્ટ્રેટરની પરવાનગી માંગશે.';
   @override
-  String get openFirewall => 'ફાયરવોલ ખોલો';
+  String get preview => 'ફાયરવૉલના આદેશો તપાસો';
+  @override
+  String get symptom => 'મોકલી શકાય છે પણ મેળવી શકાતું નથી';
+  @override
+  String solution({required Object port}) => 'ફાયરવૉલ Kaze ને પોર્ટ ${port} પર આવતા TCP અને UDP કનેક્શન સ્વીકારવા દે છે કે નહીં તે તપાસો.';
+  @override
+  String get openFirewall => 'ફાયરવૉલનાં સેટિંગ્સ ખોલો';
 }
 
 // Path: troubleshootPage.noDiscovery
@@ -1099,10 +1588,10 @@ class _Translations$troubleshootPage$noDiscovery$gu extends Translations$trouble
 
   // Translations
   @override
-  String get symptom => 'આ ડિવાઇસ બીજા ડિવાઇસ ને શોધી નથી શકતો.';
+  String get symptom => 'ઉપકરણ મળતું નથી';
   @override
   String get solution =>
-      'પક્કું કરો કે તમારા બધા ડિવાઇસ એજ વાઈફાઈ પર છે એંડ એજ કૉંફઈગુરેશન (પોર્ટ, મલ્ટીકાષ્ટ એડ્રેસ, એનક્રિપશન) છે. તમે જોયતા ડિવાઇસ નું આઇપી એડ્રેસ લખવનો પ્રયાસ કરી શકો છો. અગર આ કામ કયરૂ તોહ તમે આ ડિવાઇસ ને તમારા મનપસંદ માં જોડી શકો છો જેનાથી, ભવિષ્ય માં એ એની મેતે શોધી લેસે.';
+      'બંને ઉપકરણો એક જ સ્થાનિક નેટવર્ક સાથે જોડો. પોર્ટ, મલ્ટિકાસ્ટ સરનામું અને એન્ક્રિપ્શનનાં સેટિંગ્સ સરખાવો. ઉપકરણોની સૂચિમાંથી IP સરનામા વડે પણ જોડાઈ શકો છો.';
 }
 
 // Path: troubleshootPage.noConnection
@@ -1113,10 +1602,10 @@ class _Translations$troubleshootPage$noConnection$gu extends Translations$troubl
 
   // Translations
   @override
-  String get symptom => 'બંને ડિવાઇસ એકબીજાને શોધી શકતા નથી કે ફાઈલો શેર કરી શકતા નથી.';
+  String get symptom => 'એકેય ઉપકરણ જોડાઈ શકતું નથી';
   @override
   String get solution =>
-      'શું સમસ્યા બંને બાજુ છે? જો આવું હોય, તો તમને ખાતરી કરવી જોઈએ કે બંને ડિવાઇસ એ જ Wi-Fi નેટવર્ક પર છે અને એ જ રૂપરેખા (પોર્ટ, મલ્ટીકાસ્ટ સરનામું, એન્ક્રિપ્શન) શેર કરે છે. નેટવર્ક ભાગ લેનારા વચ્ચે સંવાદિતા મંજૂરી ન આપી શકે. આ કિસ્સામાં, આ વિકલ્પને રાઉટરમાં સક્રિય કરવો પડશે.';
+      'બંને ઉપકરણો પર ફાઇલો મેળવવાની સેવા ચાલુ છે તેની ખાતરી કરો. કેટલાક ગેસ્ટ નેટવર્ક ઉપકરણોને અલગ રાખે છે. તેમને એકબીજા સાથે જોડાવા દેતું નેટવર્ક અજમાવો.';
 }
 
 // Path: receiveHistoryPage.entryActions
@@ -1129,11 +1618,11 @@ class _Translations$receiveHistoryPage$entryActions$gu extends Translations$rece
   @override
   String get open => 'ફાઇલ ખોલો';
   @override
-  String get showInFolder => 'ફોલ્ડર માં બતાવો';
+  String get showInFolder => 'ફોલ્ડરમાં બતાવો';
   @override
   String get info => 'માહિતી';
   @override
-  String get deleteFromHistory => 'ઇતિહાસમાંથી ડિલીટ કરો';
+  String get deleteFromHistory => 'ઇતિહાસમાંથી દૂર કરો';
 }
 
 // Path: deviceDetailsPage.info
@@ -1159,13 +1648,25 @@ class _Translations$deviceDetailsPage$channels$gu extends Translations$deviceDet
 
   // Translations
   @override
-  String get title => 'ચેનલ';
+  String get title => 'કનેક્શનની વિગતો';
+  @override
+  String get copy => 'સરનામું અને પોર્ટ કૉપિ કરો';
+  @override
+  String get encrypted => 'એન્ક્રિપ્ટ કરેલું કનેક્શન';
+  @override
+  String get unencrypted => 'એન્ક્રિપ્શન વિનાનું કનેક્શન';
+  @override
+  String get mixed => 'કેટલાંક સરનામાં પર એન્ક્રિપ્શન નથી';
+  @override
+  String get unavailable => 'કોઈ સ્થાનિક સરનામું ઉપલબ્ધ નથી';
   @override
   String get you => 'તમે';
   @override
-  String get outgoing => 'આઉટગોઇંગ';
+  String get outgoing => 'આ ઉપકરણથી';
   @override
-  String get incoming => 'ઇનકમિંગ';
+  String get incoming => 'બીજા ઉપકરણથી';
+  @override
+  String get unreachable => 'કોઈ સરનામા પર જોડાઈ શકાયું નહીં';
   @override
   String get works => 'કામ કરે છે';
   @override
@@ -1184,18 +1685,22 @@ class _Translations$deviceDetailsPage$logs$gu extends Translations$deviceDetails
 
   // Translations
   @override
-  String get title => 'લોગ';
+  String get title => 'કનેક્શનનો ઇતિહાસ';
   @override
-  String get empty => 'કોઈ લોગ ઉપલબ્ધ નથી.';
+  String get empty => 'હજી કોઈ કનેક્શન નોંધાયું નથી.';
   @override
-  String outbound({required Object protocol, required Object host}) => '${protocol} (${host}) દ્વારા પહોંચ્યા';
+  String get refresh => 'ઇતિહાસ રિફ્રેશ કરો';
+  @override
+  String get copy => 'કનેક્શનનો ઇતિહાસ કૉપિ કરો';
+  @override
+  String outbound({required Object protocol, required Object host}) => '${protocol} (${host}) વડે જોડાયું';
   @override
   String outboundFailed({required Object protocol, required Object host, required Object error}) =>
-      '${protocol} (${host}) દ્વારા પહોંચી શકાયું નહીં: ${error}';
+      '${protocol} (${host}) વડે જોડાઈ શકાયું નહીં. ${error}';
   @override
-  String inbound({required Object protocol, required Object host}) => '${protocol} (${host}) દ્વારા અમારા સુધી પહોંચ્યું';
+  String inbound({required Object protocol, required Object host}) => 'બીજું ઉપકરણ ${protocol} (${host}) વડે જોડાયું';
   @override
-  String multicastInbound({required Object host}) => 'ઘોષણા મળી (${host})';
+  String multicastInbound({required Object host}) => 'મલ્ટિકાસ્ટ સૂચના મળી (${host})';
 }
 
 // Path: progressPage.total
@@ -1208,7 +1713,7 @@ class _Translations$progressPage$total$gu extends Translations$progressPage$tota
   @override
   late final _Translations$progressPage$total$title$gu title = _Translations$progressPage$total$title$gu._(_root);
   @override
-  String count({required Object curr, required Object n}) => 'ફાઈલો: ${curr} / ${n}';
+  String count({required Object curr, required Object n}) => 'ફાઇલો: ${curr} / ${n}';
   @override
   String size({required Object curr, required Object n}) => 'કદ: ${curr} / ${n}';
   @override
@@ -1225,12 +1730,12 @@ class _Translations$progressPage$remainingTime$gu extends Translations$progressP
   @override
   String minutesUnit({required num m}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('gu'))(
     m,
-    other: '${m}મિ',
+    other: '${m} મિનિટ',
   );
   @override
   String hoursUnit({required num h}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('gu'))(
     h,
-    other: '${h}ક',
+    other: '${h} કલાક',
   );
   @override
   String minutes({required Object m, required Object ss}) => '${m}:${ss}';
@@ -1273,7 +1778,7 @@ class _Translations$dialogs$openFile$gu extends Translations$dialogs$openFile$en
   @override
   String get title => 'ફાઇલ ખોલો';
   @override
-  String get content => 'પ્રાપ્ત થઈલી ફાઇલ ખોલવી છે?';
+  String get content => 'મળેલી ફાઇલ ખોલવી છે?';
 }
 
 // Path: dialogs.addressInput
@@ -1301,9 +1806,9 @@ class _Translations$dialogs$cancelSession$gu extends Translations$dialogs$cancel
 
   // Translations
   @override
-  String get title => 'ફાઇલ ટ્રાન્સફર રદ કરો';
+  String get title => 'આ ટ્રાન્સફર રોકવું છે?';
   @override
-  String get content => 'શું તમે ખરેખર ફાઇલ ટ્રાન્સફર રદ કરવા માંગો છો?';
+  String get content => 'જે ફાઇલોનું ટ્રાન્સફર પૂરું નથી થયું તે ફરી મોકલવી પડશે.';
 }
 
 // Path: dialogs.cannotOpenFile
@@ -1314,9 +1819,9 @@ class _Translations$dialogs$cannotOpenFile$gu extends Translations$dialogs$canno
 
   // Translations
   @override
-  String get title => 'ફાઇલ ખોલી શકતા નથી';
+  String get title => 'ફાઇલ ખોલી શકાતી નથી';
   @override
-  String content({required Object file}) => '"${file}" ખોલી શક્યા નહીં. શું આ ફાઇલ ખસેડવામાં આવી છે, નામ બદલવામાં આવ્યું છે કે દૂર કરવામાં આવી છે?';
+  String content({required Object file}) => '“${file}” ખસેડી છે, તેનું નામ બદલ્યું છે કે તેને કાઢી નાખી છે તે તપાસો.';
 }
 
 // Path: dialogs.encryptionDisabledNotice
@@ -1327,9 +1832,9 @@ class _Translations$dialogs$encryptionDisabledNotice$gu extends Translations$dia
 
   // Translations
   @override
-  String get title => 'એન્ક્રિપ્શન નિષ્ક્રિય';
+  String get title => 'એન્ક્રિપ્શન બંધ છે';
   @override
-  String get content => 'આંકડાશાસ્ત્ર હવે કોડ ન કરાયેલા HTTP પ્રોટોકોલ દ્વારા થાય છે. HTTPS નો ઉપયોગ કરવા માટે, ફરીથી એન્ક્રિપ્શન સક્રિય કરો.';
+  String get content => 'એન્ક્રિપ્શન બંધ હોય ત્યારે ટ્રાન્સફર માટે એન્ક્રિપ્શન વિનાના HTTP નો ઉપયોગ થાય છે.';
 }
 
 // Path: dialogs.errorDialog
@@ -1379,9 +1884,11 @@ class _Translations$dialogs$favoriteEditDialog$gu extends Translations$dialogs$f
 
   // Translations
   @override
+  String get alreadySaved => 'આ ઉપકરણ પહેલેથી મનપસંદમાં છે. તેની વિગતો અપડેટ કરવા સાચવો.';
+  @override
   String get titleAdd => 'મનપસંદમાં ઉમેરો';
   @override
-  String get titleEdit => 'સેટિંગ્સ';
+  String get titleEdit => 'મનપસંદ ઉપકરણમાં ફેરફાર કરો';
   @override
   String get name => 'ઉપકરણનું નામ';
   @override
@@ -1423,7 +1930,7 @@ class _Translations$dialogs$fileNameInput$gu extends Translations$dialogs$fileNa
 
   // Translations
   @override
-  String get title => 'ફાઇલનું નામ દાખલ કરો';
+  String get title => 'ફાઇલનું નામ બદલો';
   @override
   String original({required Object original}) => 'મૂળ: ${original}';
 }
@@ -1436,9 +1943,9 @@ class _Translations$dialogs$historyClearDialog$gu extends Translations$dialogs$h
 
   // Translations
   @override
-  String get title => 'ઈતિહાસ સાફ કરો';
+  String get title => 'ઇતિહાસ સાફ કરો';
   @override
-  String get content => 'શું તમે ખરેખર સંપૂર્ણ ઈતિહાસ કાઢવા માંગો છો?';
+  String get content => 'આખો ઇતિહાસ કાઢી નાખવો છે?';
 }
 
 // Path: dialogs.localNetworkUnauthorized
@@ -1449,11 +1956,13 @@ class _Translations$dialogs$localNetworkUnauthorized$gu extends Translations$dia
 
   // Translations
   @override
-  String get title => _root.dialogs.noPermission.title;
+  String get openFailed => 'સેટિંગ્સ ખોલી શકાયાં નહીં. Kaze ની પરવાનગીઓ જાતે તપાસો.';
   @override
-  String get description => 'લોકલસેન્ડને સ્થાનિક નેટવર્ક સ્કેન કરવાની પરવાનગી વિના અન્ય ઉપકરણો શોધી શકતા નથી. કૃપા કરીને સેટિંગ્સમાં આ પરવાનગી આપો.';
+  String get title => 'સ્થાનિક નેટવર્ક વાપરવાની મંજૂરી આપો';
   @override
-  String get gotoSettings => 'સેટિંગ્સ';
+  String get description => 'નજીકનાં ઉપકરણો શોધવા અને ફાઇલો ટ્રાન્સફર કરવા સિસ્ટમ સેટિંગ્સમાં Kaze ને સ્થાનિક નેટવર્ક વાપરવાની પરવાનગી આપો.';
+  @override
+  String get gotoSettings => 'સેટિંગ્સ ખોલો';
 }
 
 // Path: dialogs.messageInput
@@ -1492,7 +2001,7 @@ class _Translations$dialogs$noPermission$gu extends Translations$dialogs$noPermi
   @override
   String get title => 'પરવાનગી નથી';
   @override
-  String get content => 'તમે જરૂરી પરવાનગીઓ આપી નથી. કૃપા કરીને સેટિંગ્સમાં તે આપો.';
+  String get content => 'ઍક્સેસ મળી નથી. સેટિંગ્સમાં Kaze ની પરવાનગીઓ તપાસો.';
 }
 
 // Path: dialogs.notAvailableOnPlatform
@@ -1527,15 +2036,15 @@ class _Translations$dialogs$quickActions$gu extends Translations$dialogs$quickAc
 
   // Translations
   @override
-  String get title => 'ઝડપી કાર્યવાહી';
+  String get title => 'એકસાથે ઘણાં નામ બદલો';
   @override
-  String get counter => 'કાઉન્ટર';
+  String get counter => 'ક્રમ સંખ્યા';
   @override
-  String get prefix => 'પ્રેફિક્સ';
+  String get prefix => 'નામની શરૂઆતમાં ઉમેરો';
   @override
-  String get padZero => 'શૂન્ય સાથે ભરવો';
+  String get padZero => 'શરૂઆતમાં શૂન્ય ઉમેરો';
   @override
-  String get sortBeforeCount => 'ગણતરી પહેલાં આલ્ફાબેટિક ક્રમમાં ગોઠવો';
+  String get sortBeforeCount => 'પહેલાં નામ પ્રમાણે ગોઠવો';
   @override
   String get random => 'રેન્ડમ';
 }
@@ -1550,7 +2059,7 @@ class _Translations$dialogs$quickSaveNotice$gu extends Translations$dialogs$quic
   @override
   String get title => _root.general.quickSave;
   @override
-  String get content => 'ફાઈલ વિનંતીઓ આપમેળે સ્વીકારવામાં આવે છે. ધ્યાન રાખો કે સ્થાનિક નેટવર્ક પરના દરેક વ્યક્તિ તમને ફાઈલો મોકલી શકે છે.';
+  String get content => 'આ નેટવર્ક પર કોઈ પણ વ્યક્તિ તમને પૂછ્યા વિના ફાઇલો મોકલી શકે છે.';
 }
 
 // Path: dialogs.quickSaveFromFavoritesNotice
@@ -1564,7 +2073,7 @@ class _Translations$dialogs$quickSaveFromFavoritesNotice$gu extends Translations
   String get title => _root.general.quickSaveFromFavorites;
   @override
   List<String> get content => [
-    'તમારા મનપસંદ સૂચી માં હોય એ ડિવાઇસ ના ફાઇલ અનુરોધ એની મેતે સ્વીકાર કરી લેશે.',
+    'Kaze મનપસંદ ઉપકરણો પરથી આવતી ફાઇલો આપમેળે સ્વીકારશે.',
   ];
 }
 
@@ -1576,7 +2085,17 @@ class _Translations$dialogs$pin$gu extends Translations$dialogs$pin$en {
 
   // Translations
   @override
-  String get title => 'પિન નાખો';
+  String get webHint => 'ડાઉનલોડ લિંક ખોલવા માટે આ PIN જરૂરી છે.';
+  @override
+  String get receiveHint => 'આ ઉપકરણ પર ફાઇલો મોકલવા માટે મોકલનારને આ PIN ની જરૂર પડશે.';
+  @override
+  String get field => 'PIN';
+  @override
+  String get retry => 'ખોટો PIN. ફરી પ્રયાસ કરો.';
+  @override
+  String get setTitle => 'PIN સેટ કરો';
+  @override
+  String get title => 'PIN લખો';
 }
 
 // Path: dialogs.sendModeHelp
@@ -1587,13 +2106,13 @@ class _Translations$dialogs$sendModeHelp$gu extends Translations$dialogs$sendMod
 
   // Translations
   @override
-  String get title => 'મોડ મોકલો';
+  String get title => 'મોકલવાની રીતો';
   @override
-  String get single => 'ફાઈલોને એક પ્રાપ્તકર્તાને મોકલવામાં આવે છે. ફાઈલ ટ્રાન્સફર પૂરી થયા પછી પસંદગી સાફ કરવામાં આવશે.';
+  String get single => 'એક ઉપકરણ પર મોકલો. ટ્રાન્સફર પૂરું થાય ત્યારે પસંદગી સાફ થઈ જશે.';
   @override
-  String get multiple => 'ફાઈલોને ઘણા પ્રાપ્તકર્તાઓને મોકલવામાં આવે છે. પસંદગી સાફ કરવામાં આવશે નહીં.';
+  String get multiple => 'બીજાં ઉપકરણો પર પણ મોકલી શકો તે માટે પસંદગી જાળવો.';
   @override
-  String get link => 'જે પ્રાપ્તકર્તાઓ પાસે LocalSend સ્થાપિત નથી તેઓ તેમના બ્રાઉઝરમાં લિંક ખોલીને પસંદ કરેલી ફાઈલો ડાઉનલોડ કરી શકે છે.';
+  String get link => 'લિંક શેર કરો જેથી એ જ નેટવર્ક પરની વ્યક્તિ બ્રાઉઝરમાં પસંદ કરેલી ફાઇલો ડાઉનલોડ કરી શકે.';
 }
 
 // Path: dialogs.zoom
@@ -1604,7 +2123,7 @@ class _Translations$dialogs$zoom$gu extends Translations$dialogs$zoom$en {
 
   // Translations
   @override
-  String get title => 'URL';
+  String get title => 'લિંક મોટી કરો';
 }
 
 // Path: settingsTab.general.brightnessOptions
@@ -1646,6 +2165,29 @@ class _Translations$settingsTab$general$languageOptions$gu extends Translations$
   // Translations
   @override
   String get system => 'સિસ્ટમ';
+  @override
+  String get search => 'ભાષા શોધો';
+  @override
+  String get noResults => 'કોઈ મેળ ખાતી ભાષા મળી નહીં';
+}
+
+// Path: settingsTab.network.deviceTypes
+class _Translations$settingsTab$network$deviceTypes$gu extends Translations$settingsTab$network$deviceTypes$en {
+  _Translations$settingsTab$network$deviceTypes$gu._(TranslationsGu root) : this._root = root, super.internal(root);
+
+  final TranslationsGu _root; // ignore: unused_field
+
+  // Translations
+  @override
+  String get mobile => 'મોબાઇલ';
+  @override
+  String get desktop => 'કમ્પ્યુટર';
+  @override
+  String get web => 'બ્રાઉઝર';
+  @override
+  String get headless => 'કમાન્ડ લાઇન';
+  @override
+  String get server => 'સર્વર';
 }
 
 // Path: settingsTab.network.networkOptions
@@ -1658,7 +2200,7 @@ class _Translations$settingsTab$network$networkOptions$gu extends Translations$s
   @override
   String get all => 'બધા';
   @override
-  String get filtered => 'છાણેલા';
+  String get filtered => 'ફિલ્ટર કરેલાં';
 }
 
 // Path: progressPage.total.title

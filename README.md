@@ -48,7 +48,7 @@ On your phone, turn on **Settings → Receive → Save media to gallery** to see
 
 ## Paste on another device
 
-Open the other device’s details on both ends and turn on **Sync clipboard**. In Kaze, choose **Paste**, select the device and send. You can then paste the text or supported files there. Copying something on its own never sends it.
+Open the other device’s details on both ends and turn on **Sync clipboard**. In Kaze, choose **Clipboard**, select the device and send. You can then paste the text or supported files there. Copying something on its own never sends it.
 
 Kaze keeps temporary file copies for 24 hours and waits to remove copies still in use. Files you paste into a folder stay there.
 

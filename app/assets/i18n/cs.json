@@ -1,5 +1,69 @@
 {
-  "appName": "LocalSend",
+  "appName": "Kaze",
+  "safety": {
+    "unverified": "Neověřené zařízení",
+    "review": "Před přijetím ověřte zdroj",
+    "manual": "Otevřít ve správci souborů",
+    "manualHint": "Kaze soubor uložil, ale nespustí ho. Před otevřením zkontrolujte název a zdroj souboru."
+  },
+  "failures": {
+    "historyChange": "Historii se nepodařilo aktualizovat. Zkuste to znovu.",
+    "deviceName": "Název zařízení se nepodařilo zjistit. Zadejte ho nebo vygenerujte nový.",
+    "setting": "Nastavení se nepodařilo uložit. Zkuste to znovu.",
+    "pinLimit": "Požádejte příjemce, aby zkontroloval PIN a znovu spustil příjem. Pak zkuste odeslání znovu.",
+    "clipboardRead": "Obsah schránky nelze přečíst. Zkopírujte položku znovu a opakujte akci.",
+    "clipboardWrite": "Schránku se nepodařilo aktualizovat",
+    "clipboardWriteHint": "Obsah dorazil do Kaze. Zkopírujte ho přímo z přenosu.",
+    "clipboardRevoked": "Synchronizace schránky s tímto zařízením je vypnutá. Pro běžné odeslání zahajte nový přenos.",
+    "clipboardMissing": "Zkopírovaný soubor už není dostupný. Zkopírujte ho znovu.",
+    "unreachable": "K přijímajícímu zařízení se nelze připojit",
+    "unreachableHint": "Připojte obě zařízení ke stejné síti. Na druhém zařízení otevřete Kaze a zapněte příjem.",
+    "address": "K zařízení se nelze připojit",
+    "addressHint": "Zkontrolujte adresu a port a ověřte, že je na druhém zařízení zapnutý příjem.",
+    "localAddress": "Tato adresa patří tomuto zařízení",
+    "localAddressHint": "Zadejte adresu zařízení, ke kterému se chcete připojit.",
+    "identity": "Identitu zařízení se nepodařilo ověřit",
+    "identityHint": "Porovnejte údaje o zařízení s druhou stranou a pak zařízení vyberte znovu.",
+    "timeout": "Časový limit připojení vypršel",
+    "timeoutHint": "Zkontrolujte připojení obou zařízení a zkuste to znovu.",
+    "interrupted": "Přenos byl přerušen",
+    "interruptedHint": "Zkontrolujte, které soubory dorazily. Po obnovení připojení může odesílatel chybějící soubory poslat znovu.",
+    "busy": "Předchozí přenos se stále ukončuje",
+    "busyHint": "Zkuste to za chvíli znovu.",
+    "expired": "Platnost žádosti vypršela",
+    "expiredHint": "Požádejte odesílatele, aby soubory poslal znovu.",
+    "checksum": "Ověření souboru selhalo",
+    "checksumHint": "Přijatá data se liší od původního souboru. Zkuste přenos zopakovat.",
+    "storage": "Nedostatek místa v úložišti",
+    "storageHint": "Uvolněte místo nebo vyberte jinou složku. Pak požádejte odesílatele o opětovné zaslání chybějících souborů.",
+    "save": "Soubor se nepodařilo uložit",
+    "saveHint": "Zkontrolujte cílovou složku a oprávnění k zápisu. Pak požádejte odesílatele, aby to zkusil znovu.",
+    "unreadable": "Soubor nelze přečíst",
+    "unreadableHint": "Ověřte, že je soubor stále na původním místě, a vyberte ho znovu.",
+    "send": "Odesílání se nepodařilo dokončit",
+    "sendHint": "Zkontrolujte vybrané soubory a přijímající zařízení a zkuste to znovu.",
+    "receive": "Příjem se nepodařilo dokončit",
+    "receiveHint": "Zkontrolujte cílovou složku a připojení k síti. Pak požádejte odesílatele, aby to zkusil znovu.",
+    "notSent": "Neodesláno",
+    "notReceived": "Nepřijato",
+    "unconfirmed": "Doručení se nepodařilo potvrdit",
+    "unconfirmedHint": "Než soubory odešlete znovu, ověřte, zda už na druhé zařízení nedorazily.",
+    "startup": "Kaze se nepodařilo spustit",
+    "startupHint": "Zavřete Kaze a znovu ho otevřete.",
+    "receiver": "Příjem se nepodařilo spustit. Zkontrolujte nastavení sítě a portu a zkuste to znovu.",
+    "folder": "Složku nelze otevřít. Ověřte, že je stále na původním místě.",
+    "gallery": "Fotky nelze otevřít. Uložené položky najdete v galerii.",
+    "destination": "Do této složky nelze ukládat. Vyberte jinou.",
+    "copy": "Kopírování do schránky se nezdařilo. Zkuste to znovu.",
+    "openLink": "Odkaz nelze otevřít. Zkontrolujte adresu nebo ji zkopírujte do prohlížeče.",
+    "logs": "Historii připojení nelze načíst",
+    "refreshLogs": "Aktualizace se nezdařila. Zobrazují se předchozí záznamy.",
+    "shareLink": "Zkontrolujte síť a ověřte, že je zapnutý příjem. Pak to zkuste znovu.",
+    "share": "Položky se nepodařilo sdílet. Vyberte soubory nebo zařízení znovu.",
+    "favorite": "Oblíbená zařízení se nepodařilo aktualizovat. Zkuste to znovu.",
+    "nickname": "Přezdívku se nepodařilo uložit. Zkuste to znovu.",
+    "summary": "Přenos není dokončen"
+  },
   "general": {
     "accept": "Přijmout",
     "accepted": "Přijato",
@@ -13,23 +77,23 @@
     "copiedToClipboard": "Zkopírováno do schránky",
     "decline": "Odmítnout",
     "done": "Hotovo",
-    "delete": "Vymazat",
+    "delete": "Odstranit",
     "edit": "Upravit",
     "error": "Chyba",
     "example": "Příklad",
     "files": "Soubory",
-    "finished": "Hotovo",
+    "finished": "Dokončeno",
     "hide": "Skrýt",
     "off": "Vypnuto",
     "offline": "Offline",
     "on": "Zapnuto",
     "online": "Online",
     "open": "Otevřít",
-    "queue": "Fronta",
-    "quickSave": "Rychlé uložení",
-    "quickSaveFromFavorites": "Rychlé uložení pro \"Oblíbené\"",
+    "queue": "Ve frontě",
+    "quickSave": "Automatické ukládání",
+    "quickSaveFromFavorites": "Automaticky ukládat z oblíbených zařízení",
     "renamed": "Přejmenováno",
-    "reset": "Resetovat",
+    "reset": "Vrátit změny",
     "restart": "Restartovat",
     "settings": "Nastavení",
     "skipped": "Přeskočeno",
@@ -37,37 +101,102 @@
     "stop": "Zastavit",
     "save": "Uložit",
     "unchanged": "Nezměněno",
-    "unknown": "Neznámý",
-    "noItemInClipboard": "Žádná položka ve schránce"
+    "unknown": "Neznámé",
+    "noItemInClipboard": "Schránka je prázdná."
   },
   "receiveTab": {
-    "title": "Příjmout",
+    "title": "Přijmout",
     "infoBox": {
       "ip": "IP:",
       "port": "Port:",
-      "alias": "Alias:"
+      "alias": "Název zařízení:"
     },
     "quickSave": {
-      "off": "@:general.off",
-      "favorites": "Oblíbené",
-      "on": "@:general.on"
+      "off": "Vždy se zeptat",
+      "favorites": "Jen oblíbená zařízení",
+      "on": "Všechna zařízení"
     },
     "link": "Přijmout přes odkaz"
   },
   "sendTab": {
+    "storageFull": "Na přidání těchto položek není dost místa. Uvolněte místo v tomto zařízení a zkuste to znovu.",
+    "readFailed": "Vybrané položky nelze přečíst. Ověřte, že jsou stále dostupné, a vyberte je znovu.",
+    "mediaFailed": "Knihovnu fotek nelze otevřít. Zkuste to znovu nebo vyberte soubor.",
+    "mobile": {
+      "chooseContent": "Vybrat obsah",
+      "contentHint": "Soubory, složky, fotky nebo text",
+      "receiverOff": "Příjem je vypnutý",
+      "stoppingReceiver": "Vypínání příjmu",
+      "receiverInUse": "Příjem můžete změnit po dokončení přenosů a sdílení.",
+      "receiverChanged": "Stav příjmu se změnil. Zkontrolujte ho a zkuste to znovu.",
+      "receiverStopFailed": "Vypnutí příjmu se nepodařilo potvrdit.",
+      "selected": "Vybráno: {n}",
+      "clear": "Vymazat",
+      "cleared": "Výběr byl vymazán",
+      "undo": "Zpět",
+      "newDevice": "Přidat zařízení",
+      "to": "Příjemci",
+      "several": "Odeslat na {n} zařízení",
+      "link": "Odkaz",
+      "browse": "Procházet soubory",
+      "browseHint": "V systémovém dialogu můžete vybrat více souborů",
+      "folder": "Vybrat složku",
+      "folderHint": "Zahrnout soubory z podsložek",
+      "emptyFolder": "Ve složce nejsou žádné soubory k odeslání.",
+      "receive": "Přijmout soubory?"
+    },
+    "ready": "Připraveno k příjmu",
+    "startingReceiver": "Spouštění příjmu",
+    "replaceContent": "Nahradit výběr",
+    "dropToReplace": "Puštěním nahradíte aktuální výběr",
+    "noDevices": "Žádná zařízení v okolí",
+    "chooseDevice": "Vybrat zařízení",
+    "connectByIp": "Připojit přes IP",
+    "preparingShare": "Příprava sdílených položek",
+    "connecting": "Připojování k zařízení",
+    "scanning": "Vyhledávání zařízení v okolí…",
+    "discoveryHint": "Otevřete Kaze na obou zařízeních a připojte je ke stejné síti.",
+    "sendTo": "Odeslat na {device}",
+    "ipSuffix": "Poslední oktet",
+    "dropHere": "Sem přetáhněte soubory nebo složky",
+    "selectFiles": "Vybrat soubory",
+    "receiveHere": "Přijmout další dávku sem",
+    "currentBatch": "Naposledy přijato",
+    "nextBatch": "Další dávka se uloží do",
+    "restoreFolder": "Použít výchozí složku",
+    "invalidFolder": "Pro příští přenos vyberte jednu existující složku.",
+    "shareFailed": "Některé sdílené soubory nelze otevřít. Vyberte je znovu v Kaze.",
+    "pickerFailed": "Systémový výběr souborů nelze otevřít. Zkuste soubory sdílet do Kaze ze správce souborů.",
+    "unreadableSelection": "Některé vybrané soubory nelze přečíst. Vyberte je znovu.",
+    "cameraFailed": "Fotku se nepodařilo pořídit. Zkuste to znovu nebo vyberte fotku z alba.",
+    "transfers": "Přenosy",
+    "chooseContent": "Vyberte, co chcete odeslat",
+    "transfer": "Přenos",
+    "attribution": "Kaze vychází z projektu LocalSend a nezávisle ho spravuje Cedarflake.",
     "title": "Odeslat",
     "selection": {
-      "title": "Vybrat",
-      "files": "Soubory: {files}",
+      "pending": "Připraveno k odeslání",
+      "empty": "Zatím není nic vybráno",
+      "pasteHint": "Stisknutím {shortcut} vložíte soubory, obrázky nebo text",
+      "remove": "Odebrat z výběru",
+      "clear": "Vymazat výběr",
+      "title": "Výběr",
+      "files": "Vybráno souborů: {files}",
       "size": "Velikost: {size}"
     },
     "picker": {
+      "camera": "Fotoaparát",
+      "albums": "Alba",
+      "images": "Obrázky",
+      "audio": "Zvuk",
+      "videos": "Videa",
+      "otherFiles": "Další soubory",
       "file": "Soubor",
       "folder": "Složka",
       "media": "Média",
       "text": "Text",
       "app": "Aplikace",
-      "clipboard": "Vložit"
+      "clipboard": "Schránka"
     },
     "shareIntentInfo": "Pro snazší výběr souborů můžete také použít funkci \"Sdílet\" svého mobilního zařízení.",
     "nearbyDevices": "Zařízení v okolí",
@@ -78,67 +207,77 @@
     "sendModes": {
       "single": "Jediný příjemce",
       "multiple": "Více příjemců",
-      "link": "Sdílet pomocí odkazu"
+      "link": "Sdílet přes odkaz"
     },
     "sendModeHelp": "Vysvětlení",
-    "help": "Ujistěte se, že se požadovaný cíl nachází ve stejné síti Wi-Fi.",
+    "help": "Ověřte, že jsou obě zařízení ve stejné síti.",
     "placeItems": "Vložte položky, které chcete sdílet."
   },
   "settingsTab": {
     "title": "Nastavení",
     "general": {
-      "title": "Všeobecné",
+      "title": "Obecné",
       "brightness": "Motiv",
       "brightnessOptions": {
-        "system": "Systém",
+        "system": "Podle systému",
         "dark": "Tmavý",
         "light": "Světlý"
       },
       "color": "Barva",
       "colorOptions": {
-        "system": "Systém",
+        "system": "Podle systému",
         "oled": "OLED",
         "custom": "Vlastní"
       },
       "language": "Jazyk",
       "languageOptions": {
-        "system": "Systém"
+        "system": "Podle systému",
+        "search": "Hledat jazyk",
+        "noResults": "Žádný jazyk neodpovídá hledání"
       },
       "saveWindowPlacement": "Při ukončení uložit umístění okna",
-      "saveWindowPlacementWindows": "Uložit polohu okna po ukončení",
+      "saveWindowPlacementWindows": "Pamatovat si velikost a polohu okna",
       "alwaysOnTop": "Vždy navrchu",
       "alwaysOnTopUnavailable": "Není podporováno ve Waylandu",
-      "minimizeToTray": "Při ukončení minimalizovat do lišty",
+      "minimizeToTray": "Při zavření skrýt do oznamovací oblasti nebo řádku nabídek",
       "launchAtStartup": "Automatické spuštění po přihlášení",
-      "launchMinimized": "Automatické spuštění: skrytý start",
-      "showInContextMenu": "Zobrazit LocalSend v kontextové nabídce",
+      "launchMinimized": "Při automatickém spuštění skrýt okno",
+      "showInContextMenu": "Zobrazit Kaze v nabídkách Průzkumníka souborů",
+      "contextMenuHint": "Klikněte pravým tlačítkem na soubory a zvolte Odeslat → Kaze. Kliknutím pravým tlačítkem na prázdné místo ve složce ji zvolíte pro příjem.",
       "softwareRendering": "Softwarové vykreslování",
       "softwareRenderingDescription": "Použijte, pokud okno zůstává prázdné, má grafické chyby nebo se při spuštění zavře. Projeví se po restartu.",
       "animations": "Animace"
     },
     "receive": {
-      "title": "Soubory",
+      "title": "Příjem",
       "quickSave": "@:general.quickSave",
       "quickSaveFromFavorites": "@:general.quickSaveFromFavorites",
       "requirePin": "@:webSharePage.requirePin",
-      "autoFinish": "Automatické dokončování",
-      "destination": "Uložit do",
-      "downloads": "(Downloads)",
-      "saveToGallery": "Uložit média do galerie",
-      "saveToHistory": "Uložit do historie",
+      "autoFinish": "Automaticky dokončit přenos",
+      "destination": "Uložit do složky",
+      "downloads": "Stažené soubory",
+      "saveToGallery": "Ukládat média do galerie",
+      "saveToHistory": "Ukládat do historie",
       "verifyChecksums": "Ověřovat kontrolní součty při přijímání souborů"
     },
     "send": {
-      "title": "Poslat",
-      "shareViaLinkAutoAccept": "Automaticky přijímat požadavky v režimu \"Sdílet přes odkaz\".",
+      "title": "Odesílání",
+      "shareViaLinkAutoAccept": "Při sdílení přes odkaz automaticky přijímat žádosti",
       "createChecksums": "Vytvářet kontrolní součty při odesílání souborů"
     },
     "network": {
       "title": "Síť",
-      "needRestart": "Chcete-li použít nastavení, restartujte server!",
-      "server": "Server",
-      "alias": "Alias",
+      "needRestart": "Změny se projeví po restartování příjmu",
+      "server": "Příjem souborů",
+      "alias": "Název zařízení",
       "deviceType": "Typ zařízení",
+      "deviceTypes": {
+        "mobile": "Mobilní zařízení",
+        "desktop": "Počítač",
+        "web": "Prohlížeč",
+        "headless": "Příkazový řádek",
+        "server": "Server"
+      },
       "deviceModel": "Model zařízení",
       "port": "Port",
       "network": "Síť",
@@ -146,17 +285,18 @@
         "all": "Vše",
         "filtered": "Filtrované"
       },
-      "discoveryTimeout": "Časový limit zjišťování",
+      "discoveryTimeout": "Časový limit vyhledávání (ms)",
+      "invalidTimeout": "Zadejte kladný celý počet milisekund.",
       "useSystemName": "Použít název systému",
-      "generateRandomAlias": "Generovat náhodný alias",
-      "portWarning": "Je možné, že vás ostatní zařízení nezjistí, protože používáte vlastní port. (výchozí: {defaultPort})",
+      "generateRandomAlias": "Vygenerovat název zařízení",
+      "portWarning": "Při použití vlastního portu vás ostatní zařízení nemusí najít. Výchozí port: {defaultPort}.",
       "encryption": "Šifrování",
-      "multicastGroup": "Multicast",
-      "multicastGroupWarning": "Je možné, že vás ostatní zařízení nezjistí, protože používáte vlastní adresu vícesměrového vysílání. (výchozí: {defaultMulticast})"
+      "multicastGroup": "Adresa vícesměrového vysílání",
+      "multicastGroupWarning": "Při použití vlastní adresy vícesměrového vysílání vás ostatní zařízení nemusí najít. Výchozí adresa: {defaultMulticast}."
     },
     "other": {
       "title": "Ostatní",
-      "support": "Podpora LocalSend",
+      "support": "Podpořit LocalSend",
       "donate": "Darovat",
       "privacyPolicy": "Zásady ochrany osobních údajů",
       "termsOfUse": "Podmínky použití"
@@ -165,35 +305,61 @@
   },
   "troubleshootPage": {
     "title": "Odstraňování problémů",
-    "subTitle": "Tato aplikace nefunguje podle očekávání? Zde najdete častá řešení.",
+    "subTitle": "Porovnejte tato nastavení na obou zařízeních.",
     "solution": "Řešení:",
-    "fixButton": "Opravit automaticky",
+    "fixButton": "Povolit příchozí připojení",
     "firewall": {
-      "symptom": "Tato aplikace může odesílat soubory do jiných zařízení, ale jiná zařízení nemohou odesílat soubory do tohoto zařízení.",
-      "solution": "S největší pravděpodobností se jedná o problém s firewallem. Můžete to vyřešit povolením příchozích připojení (UDP a TCP) na portu {port}.",
-      "openFirewall": "Otevřít bránu firewall"
+      "failed": "Akci nelze dokončit. Zkontrolujte oprávnění nebo ručně ověřte nastavení brány firewall.",
+      "confirm": "Tato pravidla povolí příchozí připojení TCP a UDP na portu {port} ve všech síťových profilech. Windows požádá o oprávnění správce.",
+      "preview": "Zobrazit příkazy brány firewall",
+      "symptom": "Odesílání funguje, příjem ne",
+      "solution": "Ověřte, že brána firewall povoluje aplikaci Kaze příchozí připojení TCP a UDP na portu {port}.",
+      "openFirewall": "Otevřít nastavení brány firewall"
     },
     "noDiscovery": {
-      "symptom": "Toto zařízení nemůže zjistit jiná zařízení.",
-      "solution": "Ujistěte se, že jsou všechna zařízení ve stejné síti Wi-Fi a sdílejí stejnou konfiguraci (port, adresa vícesměrového vysílání, šifrování). Můžete zkusit zadat IP adresu cílového zařízení ručně. Pokud to funguje, zvažte přidání tohoto zařízení do oblíbených, aby mohlo být v budoucnu automaticky objeveno."
+      "symptom": "Zařízení nelze najít",
+      "solution": "Připojte obě zařízení ke stejné místní síti. Porovnejte port, adresu vícesměrového vysílání a nastavení šifrování. V seznamu zařízení se také můžete připojit přes IP adresu."
     },
     "noConnection": {
-      "symptom": "Obě zařízení se nemohou navzájem objevit ani nemohou sdílet soubory.",
-      "solution": "Problém je na obou stranách? Pak se musíte ujistit, že jsou obě zařízení ve stejné wifi síti a sdílejí stejnou konfiguraci (port, multicastová adresa, šifrování). Wifi nemusí umožňovat komunikaci mezi účastníky. V takovém případě musí být tato možnost povolena na routeru."
+      "symptom": "Ani jedno zařízení se nemůže připojit",
+      "solution": "Ověřte, že je na obou zařízeních zapnutý příjem. Některé sítě pro hosty zařízení vzájemně izolují. Zkuste síť, která umožňuje komunikaci mezi zařízeními."
     }
   },
   "networkInterfacesPage": {
     "title": "Síťová rozhraní",
-    "info": "Ve výchozím nastavení používá LocalSend všechna dostupná síťová rozhraní. Zde můžete vyloučit nežádoucí sítě. Chcete-li použít změny, musíte restartovat server.",
+    "info": "Kaze ve výchozím nastavení používá všechny dostupné sítě. Vyberte sítě, které chcete vyloučit, a restartujte příjem.",
     "preview": "Náhled",
     "whitelist": "Seznam povolených",
     "blacklist": "Seznam zakázaných"
   },
   "receiveHistoryPage": {
+    "partial": "Částečně dokončeno",
+    "timedOut": "Vypršel časový limit",
+    "declined": "Odmítnuto",
+    "withdrawn": "Odvoláno",
+    "canceled": "Zrušeno",
+    "failed": "Nezdařilo se",
+    "clipboardFile": "Soubor ze schránky",
+    "clipboardExpired": "Platnost souboru ze schránky vypršela",
+    "earlier": "Starší záznamy",
+    "itemCount(plural, param=n)": {
+      "one": "{n} položka",
+      "few": "{n} položky",
+      "many": "{n} položky",
+      "other": "{n} položek"
+    },
+    "batchCount(plural, param=n)": {
+      "one": "{n} přenos",
+      "few": "{n} přenosy",
+      "many": "{n} přenosu",
+      "other": "{n} přenosů"
+    },
     "title": "Historie",
     "openFolder": "Otevřít složku",
     "deleteHistory": "Smazat historii",
-    "empty": "Historie je prázdná.",
+    "empty": "Zatím žádné přenosy",
+    "hint": "Zde se zobrazí odeslané a přijaté soubory a zprávy.",
+    "disabledHint": "Chcete-li zaznamenávat nové přenosy, zapněte v nastavení možnost „Ukládat do historie“.",
     "entryActions": {
       "open": "Otevřít soubor",
       "showInFolder": "Zobrazit ve složce",
@@ -205,37 +371,54 @@
     "title": "Aplikace (APK)",
     "excludeSystemApps": "Vyloučit systémové aplikace",
     "excludeAppsWithoutLaunchIntent": "Vyloučit aplikace, které nelze spustit",
-    "apps": "{n} Aplikace"
-  },
-  "selectedFilesPage": {
-    "deleteAll": "Smazat vše"
+    "filters": "Filtrovat aplikace",
+    "noResults": "Žádné odpovídající aplikace",
+    "loadFailed": "Aplikace se nepodařilo načíst",
+    "apps": "Aplikace: {n}"
   },
   "deviceDetailsPage": {
+    "clipboardSync": "Synchronizovat schránku",
+    "clipboardSyncHint": "Pokud synchronizaci povolíte na obou zařízeních, odesláním přes volbu „Schránka“ nahradíte obsah schránky na druhém zařízení. Kaze uchovává soubory 24 hodin.",
+    "clipboardNotSaved": "Nastavení se nepodařilo uložit. Synchronizace je vypnutá.",
+    "clipboardRevokePending": "Synchronizace je dočasně vypnutá. Před restartováním Kaze zkuste nastavení uložit znovu.",
+    "clipboardUnavailable": "Je nutné ověřené šifrované připojení.",
     "title": "Podrobnosti o zařízení",
+    "nickname": "Přezdívka",
+    "nameWithNickname": "{nickname} ({name})",
+    "nicknameHint": "Viditelná jen na tomto zařízení. Pro původní název nechte pole prázdné.",
     "favorite": "Oblíbené",
-    "verify": "Ověřit",
+    "verify": "Ověřit identitu zařízení",
+    "verifyHint": "Ověřte, že se ikony nebo otisky na obou zařízeních shodují.",
     "info": {
       "name": "Název",
       "version": "Verze",
       "protocol": "Protokol v{version}"
     },
     "channels": {
-      "title": "Kanály",
+      "title": "Podrobnosti připojení",
+      "copy": "Kopírovat adresu a port",
+      "encrypted": "Šifrované připojení",
+      "unencrypted": "Nešifrované připojení",
+      "mixed": "Některé adresy nepoužívají šifrování",
+      "unavailable": "Žádná místní adresa není dostupná",
       "you": "Vy",
-      "outgoing": "Odchozí",
-      "incoming": "Příchozí",
+      "outgoing": "Z tohoto zařízení",
+      "incoming": "Z druhého zařízení",
+      "unreachable": "K žádné adrese se nelze připojit",
       "works": "Funguje",
       "notTested": "Netestováno",
       "failed": "Selhalo",
       "notSeen": "Nezaznamenáno"
     },
     "logs": {
-      "title": "Záznamy",
-      "empty": "Žádné záznamy nejsou k dispozici.",
+      "title": "Historie připojení",
+      "empty": "Zatím nebylo zaznamenáno žádné připojení.",
+      "refresh": "Aktualizovat historii",
+      "copy": "Kopírovat historii připojení",
       "outbound": "Připojeno přes {protocol} ({host})",
       "outboundFailed": "Nelze se připojit přes {protocol} ({host}): {error}",
-      "inbound": "Připojilo se k nám přes {protocol} ({host})",
-      "multicastInbound": "Přijato oznámení ({host})"
+      "inbound": "Druhé zařízení se připojilo přes {protocol} ({host})",
+      "multicastInbound": "Přijato oznámení vícesměrového vysílání ({host})"
     }
   },
   "verifyPage": {
@@ -245,29 +428,43 @@
     "question": "Vypadá to na druhém zařízení stejně?"
   },
   "receivePage": {
+    "confirmationFailed": "Příjem nelze potvrdit. Restartujte příjem souborů a požádejte odesílatele, aby to zkusil znovu.",
     "subTitle": {
-      "one": "vám chce poslat soubor",
-      "other": "vám chce poslat několik souborů: {n}"
+      "one": "vám chce poslat {n} soubor",
+      "few": "vám chce poslat {n} soubory",
+      "many": "vám chce poslat {n} souboru",
+      "other": "vám chce poslat {n} souborů"
     },
     "subTitleMessage": "vám poslal zprávu:",
     "subTitleLink": "vám poslal odkaz:",
     "canceled": "Odesílatel zrušil požadavek."
   },
   "receiveOptionsPage": {
-    "title": "Možnosti",
+    "skipped": "Nebude přijato",
+    "selected": "Vybráno {selected} z {total}",
+    "title": "Možnosti příjmu",
     "destination": "@:settingsTab.receive.destination",
-    "appDirectory": "(LocalSend folder)",
+    "appDirectory": "Složka aplikace",
     "saveToGallery": "@:settingsTab.receive.saveToGallery",
-    "saveToGalleryOff": "Automaticky vypnuto, protože existují adresáře."
+    "saveToGalleryOff": "Automaticky vypnuto, protože přenos obsahuje složky."
   },
   "sendPage": {
     "calculatingChecksum": "Výpočet kontrolního součtu ({curr} / {n})",
-    "waiting": "Čekání na odpověď...",
+    "waiting": "Čekání na příjemce",
     "rejected": "Příjemce žádost odmítl.",
-    "tooManyAttempts": "@:web.tooManyAttempts",
-    "busy": "Příjemce je zaneprázdněn dalším požadavkem."
+    "tooManyAttempts": "Příliš mnoho pokusů o zadání PINu",
+    "busy": "Příjemce právě vyřizuje jinou žádost."
   },
   "progressPage": {
+    "received": "Soubory přijaty",
+    "sent": "Soubory odeslány",
+    "fileCount(plural, param=n)": {
+      "one": "{n} soubor",
+      "few": "{n} soubory",
+      "many": "{n} souboru",
+      "other": "{n} souborů"
+    },
+    "retry": "Zkusit znovu",
     "titleSending": "Odesílání souborů",
     "titleReceiving": "Přijímání souborů",
     "savedToGallery": "Uloženo ve Fotkách",
@@ -284,56 +481,150 @@
     },
     "remainingTime": {
       "minutesUnit(plural, param=m)": {
-        "other": "{m}m"
+        "other": "{m} min"
       },
       "hoursUnit(plural, param=h)": {
-        "other": "{h}h"
+        "other": "{h} h"
       },
       "minutes": "{m}:{ss}",
       "hours": "@:.hoursUnit @:.minutesUnit"
     }
   },
   "webSharePage": {
-    "title": "Sdílet pomocí odkazu",
-    "loading": "Spouštění serveru...",
-    "stopping": "Zastavování serveru...",
-    "error": "Při spouštění serveru došlo k chybě.",
+    "title": "Sdílet přes odkaz",
+    "loading": "Příprava odkazu ke stažení",
+    "stopping": "Ukončování sdílení přes odkaz",
+    "error": "Odkaz ke stažení se nepodařilo připravit",
     "openLink": {
-      "one": "Otevřete tento odkaz v prohlížeči:",
-      "other": "Otevřete v prohlížeči jeden z těchto odkazů:"
+      "one": "Otevřete tento odkaz v prohlížeči",
+      "few": "V prohlížeči otevřete jeden z těchto odkazů",
+      "many": "V prohlížeči otevřete jeden z těchto odkazů",
+      "other": "V prohlížeči otevřete jeden z těchto odkazů"
     },
     "requests": "Žádosti",
     "noRequests": "Zatím žádné žádosti.",
     "encryption": "@:settingsTab.network.encryption",
     "autoAccept": "Automaticky přijímat žádosti",
     "requirePin": "Vyžadovat PIN",
-    "pinHint": "PIN je \"{pin}\"",
-    "encryptionHint": "LocalSend používá self-signed certifikát. Musíte ho přijmout ve vašem prohlížeči.",
+    "pinHint": "PIN: {pin}",
+    "encryptionHint": "Kaze používá certifikát podepsaný vlastním klíčem. Prohlížeč může požádat o jeho potvrzení.",
     "pendingRequests": "Čekající žádosti: {n}"
   },
   "webReceivePage": {
     "title": "Přijmout přes odkaz"
   },
   "aboutPage": {
-    "title": "O aplikaci LocalSend",
+    "title": "O aplikaci Kaze",
     "description": [
-      "LocalSend je bezplatná aplikace s otevřeným zdrojovým kódem, která vám umožňuje bezpečně sdílet soubory a zprávy s okolními zařízeními přes vaši místní síť, aniž byste potřebovali připojení k internetu.",
-      "Tato aplikace je dostupná pro Android, iOS, macOS, Windows a Linux. Všechny možnosti stahování najdete na oficiální domovské stránce."
+      "S Kaze můžete přenášet soubory, složky a text mezi zařízeními ve stejné místní síti. Nepotřebujete účet ani připojení k internetu."
     ],
     "author": "Autor",
     "contributors": "Přispěvatelé",
-    "packagers": "Baliči",
-    "translators": "Překladatelé"
+    "packagers": "Správci balíčků",
+    "translators": "Překladatelé",
+    "licenses": "Licence otevřeného softwaru",
+    "diagnostics": "Diagnostika",
+    "project": "Kaze na GitHubu",
+    "credits": "Poděkování projektu LocalSend"
   },
   "donationPage": {
     "title": "Darovat",
     "info": "LocalSend je zdarma, open source a bez reklam. Pokud se vám aplikace líbí, můžete její vývoj podpořit darem.",
     "donate": "Darovat {amount}",
     "thanks": "Děkuji mnohokrát!",
-    "restore": "Obnovit"
+    "restore": "Obnovit nákup"
+  },
+  "diagnostics": {
+    "debugMode": "Režim ladění",
+    "portableMode": "Přenosný režim",
+    "executable": "Cesta ke spustitelnému souboru",
+    "workingDirectory": "Pracovní adresář",
+    "settingsPath": "Soubor nastavení",
+    "arguments": "Parametry spuštění",
+    "discovery": "Vyhledávání zařízení",
+    "httpLogs": "Protokoly HTTP",
+    "copyLogs": "Kopírovat všechny protokoly",
+    "clearLogs": "Vymazat protokoly",
+    "clearSettings": "Vymazat nastavení",
+    "clearWarning": "Odstraní se předvolby, oblíbená zařízení, historie a identita zařízení. Poté Kaze restartujte.",
+    "resetIdentity": "Obnovit identitu zařízení",
+    "resetWarning": "Kaze vytvoří tomuto zařízení novou identitu. Ostatní zařízení ji budou muset znovu ověřit.",
+    "fingerprint": "Otisk certifikátu (SHA-256)",
+    "certificate": "Certifikát",
+    "publicKey": "Veřejný klíč"
   },
   "changelogPage": {
-    "title": "Seznam změn"
+    "loadFailed": "Seznam změn se nepodařilo načíst.",
+    "translation": "Překlady",
+    "mobile": "Mobilní zařízení",
+    "desktop": "Počítače",
+    "breaking": "Nekompatibilní změna",
+    "other": "Další změny",
+    "fixes": "Opravy chyb",
+    "performance": "Výkon",
+    "security": "Zabezpečení",
+    "features": "Nové funkce",
+    "title": "Seznam změn",
+    "preview": "Náhledová verze Kaze",
+    "notes(map)": {
+      "preview": [
+        "V Průzkumníku souborů vyberte složku pro příjem další dávky souborů.",
+        "Sdílejte obsah z aplikace pro Android nebo vyberte soubory v Kaze a odešlete je na více zařízení.",
+        "Pokud to zdroj i cíl podporují, Kaze zachová původní čas poslední změny souboru."
+      ],
+      "0.1.0-alpha.8": [
+        "Klepnutím na ikonu zařízení nahoře na telefonu zobrazíte údaje o síti a můžete zapnout nebo vypnout příjem.",
+        "Na obou zařízeních otevřete podrobnosti o tom druhém a zapněte „Synchronizovat schránku“. Přes volbu „Schránka“ odešlete text nebo podporované soubory a na druhém zařízení je vložte. Samotným zkopírováním se nic neodešle.",
+        "Ve Windows můžete v nabídce příjmu zkontrolovat nebo zrušit volbu složky pro další dávku. Výchozí složka se nezmění.",
+        "V historii otevřete přenos a podívejte se, které soubory dorazily. Zjistíte to i u zrušených nebo jen částečně dokončených přenosů.",
+        "Pokud se přenos nezdaří, Kaze vysvětlí, co se stalo a jak dál postupovat.",
+        "Stáhněte si samostatný nástroj Kaze CLI pro Windows, macOS nebo Linux a posílejte soubory, složky a text z terminálu."
+      ],
+      "0.1.0-alpha.7": [
+        "Na tabletu s jedním sloupcem vybíráte soubory a média nad seznamem zařízení. Nově nalezená zařízení v okolí se zobrazují pod ovládacími prvky.",
+        "Při zobrazení ve dvou sloupcích klepnutím na řádek vyberete zařízení. Hvězdičkou spravujete oblíbené a tlačítkem informací zobrazíte podrobnosti.",
+        "Na tabletu se dvěma sloupci klepněte na „Odeslat“ bez vybraného zařízení. V nabídce příjemců vyberte jedno nebo více zařízení, nebo ji zavřete a výběr souborů zůstane zachovaný.",
+        "Po otočení tabletu zůstanou soubory i příjemci vybraní, i když máte otevřené oblíbené položky."
+      ],
+      "0.1.0-alpha.6": [
+        "Kliknutím na „Odeslat“ v počítači vyberete jedno nebo více zařízení. Pokud už máte vybráno, přenos začne ihned. Kaze si volbu zapamatuje pro příští dávku.",
+        "V počítači vyberete zařízení kliknutím na jeho řádek. Hvězdička a tlačítko informací umožňují spravovat oblíbené nebo zobrazit podrobnosti beze změny výběru.",
+        "Podrobnosti o zařízení, historie a nastavení používají stejné přechody mezi stránkami a respektují systémové omezení pohybu.",
+        "Sledujte průběh přenosu každého souboru. Po zavření výsledků zůstane zachován i dosud neodeslaný výběr.",
+        "Otevřete přenos v historii a prohlédněte si jeho soubory. Starší záznamy o příjmu bez čísla dávky se zobrazují samostatně.",
+        "Na Androidu můžete ukládat přijaté soubory do systémové složky Stažené soubory. U fotek sdílených z galerie se zachová čas poslední změny, pokud je k dispozici.",
+        "Ze sdíleného odkazu můžete stáhnout vybrané soubory nebo celou dávku v archivu ZIP.",
+        "Chcete-li stáhnout menší aktualizaci, vyberte balíček APK pro své zařízení s Androidem."
+      ],
+      "0.1.0-alpha.5": [
+        "Na počítači i telefonu najdete novou ikonu s burundukem.",
+        "Vyzkoušejte novou kaštanovou paletu ve světlém i tmavém režimu. Místo systémových nebo vlastních barev vyberte v nabídce Nastavení → Barva možnost Kaze.",
+        "Na Androidu se burunduk objeví i na tematických ikonách, v rychlém nastavení a v oznámeních o přenosu.",
+        "Na macOS se z ikony v Docku odstraní poslední výsledek, jakmile zavřete přenos nebo spustíte nový."
+      ],
+      "0.1.0-alpha.4": [
+        "Na telefonu na šířku uvidíte soubory a zařízení v okolí vedle sebe. Tlačítko pro odeslání zůstane po ruce i při posouvání seznamu souborů.",
+        "Po otočení tabletu nebo změně velikosti rozděleného zobrazení zůstanou soubory i zařízení vybrané. V širokých oknech se zobrazí dva sloupce.",
+        "Fotkami sdílenými z Androidu můžete procházet, zatímco se na pozadí načítají miniatury.",
+        "Při zavírání panelu sdílení už neproblikne jiné zařízení ani prázdná obrazovka Kaze.",
+        "Při kontrole příchozích souborů se i dlouhé názvy vejdou na jeden řádek."
+      ],
+      "0.1.0-alpha.3": [
+        "Na obrazovce přenosu můžete sledovat průběh a z řádku zařízení otevřít cílovou složku.",
+        "Příchozí soubory, zprávy a odkazy můžete zkontrolovat přímo na obrazovce přenosu. Potom se vrátíte k předchozímu výběru.",
+        "Při sdílení z jiné aplikace na Androidu zůstane původní aplikace viditelná za panelem Kaze.",
+        "V Průzkumníku souborů najdete Kaze v nabídce „Odeslat“."
+      ],
+      "0.1.0-alpha.2": [
+        "I po změně velikosti, maximalizaci nebo obnovení okna v počítači uvidíte zařízení v okolí a vybrané soubory vedle sebe.",
+        "V nastavení zapněte „Pamatovat si velikost a polohu okna“. Kaze se příště otevře v poslední velikosti běžného okna."
+      ],
+      "0.1.0-alpha.1": [
+        "Posílejte soubory z počítače nebo vyberte složku pro další dávku příchozích souborů.",
+        "Sdílejte obsah z aplikace v telefonu, zkontrolujte výběr a zvolte jedno nebo více zařízení.",
+        "Původní čas poslední změny se zachová, pokud to zdroj i cíl podporují."
+      ]
+    }
   },
   "whatsNewPage": {
     "title": "Co je nového ve verzi {version}",
@@ -361,21 +652,21 @@
     },
     "addressInput": {
       "title": "Zadat adresu",
-      "hashtag": "Hashtag",
-      "ip": "IP Adresa",
+      "hashtag": "Kód #",
+      "ip": "IP adresa",
       "recentlyUsed": "Nedávno použité: "
     },
     "cancelSession": {
-      "title": "Zrušit přenos souborů",
-      "content": "Opravdu chcete zrušit přenos souborů?"
+      "title": "Zastavit přenos?",
+      "content": "Soubory, které se nestihly přenést celé, bude nutné odeslat znovu."
     },
     "cannotOpenFile": {
       "title": "Nelze otevřít soubor",
-      "content": "Nelze otevřít \"{file}\". Byl tento soubor přesunut, přejmenován nebo smazán?"
+      "content": "Zkontrolujte, zda soubor „{file}“ nebyl přesunut, přejmenován nebo odstraněn."
     },
     "encryptionDisabledNotice": {
       "title": "Šifrování zakázáno",
-      "content": "Komunikace nyní probíhá prostřednictvím nešifrovaného protokolu HTTP. Chcete-li použít HTTPS, znovu povolte šifrování."
+      "content": "Když je šifrování vypnuté, přenosy používají nešifrované připojení HTTP."
     },
     "errorDialog": {
       "title": "@:general.error"
@@ -386,14 +677,15 @@
       "addFavorite": "Přidat"
     },
     "favoriteDeleteDialog": {
-      "title": "Smazat z oblíbených",
-      "content": "Opravdu chcete smazat \"{name}\" z oblíbených?"
+      "title": "Odebrat z oblíbených",
+      "content": "Odebrat zařízení „{name}“ z oblíbených?"
     },
     "favoriteEditDialog": {
+      "alreadySaved": "Zařízení už je v oblíbených. Uložením aktualizujete jeho údaje.",
       "titleAdd": "Přidat k oblíbeným",
-      "titleEdit": "Upravit",
+      "titleEdit": "Upravit oblíbené zařízení",
       "name": "Název zařízení",
-      "auto": "(auto)",
+      "auto": "(automaticky)",
       "ip": "IP adresa",
       "port": "Port",
       "invalidPort": "Zadejte celé číslo od 1 do 65535."
@@ -407,7 +699,7 @@
       "time": "Čas:"
     },
     "fileNameInput": {
-      "title": "Zadejte název souboru",
+      "title": "Přejmenovat soubor",
       "original": "Původní: {original}"
     },
     "historyClearDialog": {
@@ -415,9 +707,10 @@
       "content": "Opravdu chcete smazat celou historii?"
     },
     "localNetworkUnauthorized": {
-      "title": "@:dialogs.noPermission.title",
-      "description": "LocalSend nemůže najít jiná zařízení, aniž by měl oprávnění skenovat místní síť. Udělte prosím toto oprávnění v nastavení.",
-      "gotoSettings": "Nastavení"
+      "openFailed": "Nastavení nelze otevřít. Zkontrolujte oprávnění aplikace Kaze ručně.",
+      "title": "Povolit přístup k místní síti",
+      "description": "Aby Kaze mohl vyhledávat zařízení v okolí a přenášet soubory, povolte mu v nastavení systému přístup k místní síti.",
+      "gotoSettings": "Otevřít nastavení"
     },
     "messageInput": {
       "title": "Napište zprávu",
@@ -425,11 +718,11 @@
     },
     "noFiles": {
       "title": "Žádný soubor nevybrán",
-      "content": "Vyberte prosím alespoň jeden soubor."
+      "content": "Vyberte alespoň jeden soubor."
     },
     "noPermission": {
       "title": "Žádné oprávnění",
-      "content": "Neposkytli jste potřebná oprávnění. Prosím, udělte je v nastavení."
+      "content": "Přístup byl odepřen. Zkontrolujte oprávnění aplikace Kaze v nastavení."
     },
     "notAvailableOnPlatform": {
       "title": "Není k dispozici",
@@ -439,34 +732,39 @@
       "title": "QR kód"
     },
     "quickActions": {
-      "title": "Rychlé akce",
-      "counter": "Číslo",
-      "prefix": "Předpona",
-      "padZero": "Přidat nuly",
-      "sortBeforeCount": "Nejprve seřadit abecedně",
-      "random": "Náhodné jméno"
+      "title": "Hromadné přejmenování",
+      "counter": "Číslování",
+      "prefix": "Předpona názvu",
+      "padZero": "Doplnit nuly na začátek",
+      "sortBeforeCount": "Nejdřív seřadit podle názvu",
+      "random": "Náhodně"
     },
     "quickSaveNotice": {
       "title": "@:general.quickSave",
-      "content": "Požadavky na soubor jsou automaticky přijímány. Uvědomte si, že každý v místní síti vám může posílat soubory."
+      "content": "Kdokoliv v této síti vám může posílat soubory bez vašeho potvrzení."
     },
     "quickSaveFromFavoritesNotice": {
       "title": "@:general.quickSaveFromFavorites",
       "content": [
-        "Žádosti o soubory jsou nyní přijímány automaticky ze zařízení ve vašem seznamu oblíbených."
+        "Kaze automaticky přijme soubory z oblíbených zařízení."
       ]
     },
     "pin": {
-      "title": "Vložit PIN"
+      "webHint": "Tento PIN bude potřeba k otevření odkazu ke stažení.",
+      "receiveHint": "Kdo chce na toto zařízení posílat soubory, musí zadat tento PIN.",
+      "field": "PIN",
+      "retry": "Nesprávný PIN. Zkuste to znovu.",
+      "setTitle": "Nastavit PIN",
+      "title": "Zadat PIN"
     },
     "sendModeHelp": {
       "title": "Režimy odesílání",
-      "single": "Odešle soubory jednomu příjemci. Po dokončení přenosu souboru bude výběr vymazán.",
-      "multiple": "Odešle soubory více příjemcům. Výběr nebude vymazán.",
-      "link": "Příjemci, kteří nemají nainstalovaný LocalSend, si mohou vybrané soubory stáhnout otevřením odkazu ve svém prohlížeči."
+      "single": "Odešle soubory na jedno zařízení a po dokončení přenosu vymaže výběr.",
+      "multiple": "Ponechá výběr, abyste ho mohli odeslat i na další zařízení.",
+      "link": "Sdílejte odkaz, aby si lidé ve stejné síti mohli vybrané soubory stáhnout v prohlížeči."
     },
     "zoom": {
-      "title": "URL"
+      "title": "Zvětšit odkaz"
     }
   },
   "sanitization": {
@@ -476,12 +774,12 @@
   "tray": {
     "@info": "Apple Guidelines are very strict about the 'close' wording.",
     "open": "@:general.open",
-    "close": "Ukončit LocalSend",
-    "closeWindows": "Konec"
+    "close": "Ukončit Kaze",
+    "closeWindows": "Ukončit"
   },
   "web": {
     "waiting": "@:sendPage.waiting",
-    "enterPin": "Vložit PIN",
+    "enterPin": "Zadat PIN",
     "invalidPin": "Neplatný PIN",
     "tooManyAttempts": "Příliš mnoho pokusů",
     "rejected": "Odmítnuto",
@@ -493,22 +791,22 @@
     "@info": "Translations for the Media selection tool for Android and Iphone",
     "confirm": "Potvrdit",
     "cancel": "Zrušit",
-    "edit": "Editovat",
+    "edit": "Upravit",
     "gifIndicator": "GIF",
     "loadFailed": "Načtení se nezdařilo",
-    "original": "Původ",
+    "original": "Originál",
     "preview": "Náhled",
     "select": "Vybrat",
     "emptyList": "Prázdný seznam",
     "unSupportedAssetType": "Nepodporovaný typ souboru.",
     "unableToAccessAll": "Nelze získat přístup ke všem souborům v zařízení",
-    "viewingLimitedAssetsTip": "Zobrazit pouze soubory a alba, ke kterým má aplikace přístup.",
-    "changeAccessibleLimitedAssets": "Kliknutím aktualizujete přístupné soubory",
+    "viewingLimitedAssetsTip": "Zobrazí se jen soubory a alba, ke kterým má aplikace přístup.",
+    "changeAccessibleLimitedAssets": "Klepnutím změníte výběr přístupných souborů",
     "accessAllTip": "Aplikace má přístup pouze k některým souborům v zařízení. Přejděte do nastavení systému a povolte aplikaci přístup ke všem médiím v zařízení.",
     "goToSystemSettings": "Přejít do nastavení systému",
     "accessLimitedAssets": "Pokračovat s omezeným přístupem",
     "accessiblePathName": "Přístupné soubory",
-    "sTypeAudioLabel": "Audio",
+    "sTypeAudioLabel": "Zvuk",
     "sTypeImageLabel": "Obrázek",
     "sTypeVideoLabel": "Video",
     "sTypeOtherLabel": "Ostatní média",
@@ -516,7 +814,7 @@
     "sActionPreviewHint": "náhled",
     "sActionSelectHint": "vybrat",
     "sActionSwitchPathLabel": "změnit cestu",
-    "sActionUseCameraHint": "použít kameru",
+    "sActionUseCameraHint": "použít fotoaparát",
     "sNameDurationLabel": "doba trvání",
     "sUnitAssetCountLabel": "počet"
   }

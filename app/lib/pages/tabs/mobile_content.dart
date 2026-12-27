@@ -161,15 +161,15 @@ class _ContentSources extends StatelessWidget {
       children: [
         TransferSourceGroup.media(options: FilePickerOption.mediaSources(theme.platform), onPick: (source) => _pick(context, source)),
         const SizedBox(height: 6),
-        Row(
+        OverflowBar(
+          alignment: MainAxisAlignment.spaceEvenly,
+          overflowAlignment: OverflowBarAlignment.center,
           children: [
             for (final option in [FilePickerOption.text, FilePickerOption.clipboard])
-              Expanded(
-                child: TextButton.icon(
-                  onPressed: () => _pick(context, option),
-                  icon: Icon(option.icon, size: 20),
-                  label: Text(option.label),
-                ),
+              TextButton.icon(
+                onPressed: () => _pick(context, option),
+                icon: Icon(option.icon, size: 20),
+                label: Text(option.label, textAlign: TextAlign.center),
               ),
           ],
         ),

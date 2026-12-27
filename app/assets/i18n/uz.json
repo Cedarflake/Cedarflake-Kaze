@@ -1,5 +1,69 @@
 {
-  "appName": "LocalSend",
+  "appName": "Kaze",
+  "safety": {
+    "unverified": "Tasdiqlanmagan qurilma",
+    "review": "Qabul qilishdan oldin manbani tekshiring",
+    "manual": "Fayl menejeridan oching",
+    "manualHint": "Kaze faylni saqladi, lekin uni ishga tushirmaydi. Ochishdan oldin nomi va manbasini tekshiring."
+  },
+  "failures": {
+    "historyChange": "Tarix yangilanmadi. Qayta urining.",
+    "deviceName": "Qurilma nomini olib boʻlmadi. Nom kiriting yoki yarating.",
+    "setting": "Sozlama saqlanmadi. Qayta urining.",
+    "pinLimit": "Qayta yuborishdan oldin qabul qiluvchidan PIN kodni tekshirib, qabul qilishni qayta ishga tushirishini soʻrang.",
+    "clipboardRead": "Almashuv buferini oʻqib boʻlmadi. Elementni qayta nusxalab, yana urining.",
+    "clipboardWrite": "Almashuv buferi yangilanmadi",
+    "clipboardWriteHint": "Kontent Kaze orqali qabul qilindi. Uni uzatish tafsilotlaridan nusxalashingiz mumkin.",
+    "clipboardRevoked": "Bu qurilma uchun bufer sinxronlash oʻchirilgan. Odatdagidek yuborish uchun yangi uzatishni boshlang.",
+    "clipboardMissing": "Nusxalangan fayllardan biri endi mavjud emas. Uni qayta nusxalang.",
+    "unreachable": "Qabul qiluvchi qurilmaga ulanib boʻlmadi",
+    "unreachableHint": "Ikkala qurilmani bitta tarmoqqa ulang. Boshqa qurilmada Kaze’ni oching va qabul qilishni yoqing.",
+    "address": "Bu qurilmaga ulanib boʻlmadi",
+    "addressHint": "Manzil va portni tekshiring. Boshqa qurilma qabul qilishga tayyorligiga ishonch hosil qiling.",
+    "localAddress": "Bu manzil shu qurilmaga tegishli",
+    "localAddressHint": "Ulanmoqchi boʻlgan qurilmangiz manzilini kiriting.",
+    "identity": "Qurilma tasdiqlanmadi",
+    "identityHint": "Qurilma maʼlumotlarini boshqa tomon bilan solishtiring va qurilmani qayta tanlang.",
+    "timeout": "Ulanish vaqti tugadi",
+    "timeoutHint": "Ikkala qurilmadagi ulanishni tekshirib, qayta urining.",
+    "interrupted": "Uzatish uzildi",
+    "interruptedHint": "Qaysi fayllar yetib kelganini tekshiring. Qayta ulangach, yuboruvchi yetishmayotgan fayllarni yana yuborishi mumkin.",
+    "busy": "Oldingi uzatish yakunlanmoqda",
+    "busyHint": "Birozdan keyin yana urining.",
+    "expired": "Soʻrov muddati tugadi",
+    "expiredHint": "Yuboruvchidan fayllarni qayta yuborishini soʻrang.",
+    "checksum": "Fayl tekshiruvdan oʻtmadi",
+    "checksumHint": "Qabul qilingan maʼlumotlar asl faylga mos kelmadi. Qayta uzating.",
+    "storage": "Xotirada joy yetarli emas",
+    "storageHint": "Joy boʻshating yoki boshqa jild tanlang, soʻng yetishmayotgan fayllarni qayta yuborishni soʻrang.",
+    "save": "Fayl saqlanmadi",
+    "saveHint": "Saqlash jildini va yozish ruxsatini tekshiring, soʻng yuboruvchidan qayta urinishini soʻrang.",
+    "unreadable": "Faylni oʻqib boʻlmadi",
+    "unreadableHint": "Fayl hali ham oʻz joyida ekanini tekshirib, uni qayta tanlang.",
+    "send": "Yuborish yakunlanmadi",
+    "sendHint": "Tanlangan fayllar va qabul qiluvchi qurilmani tekshirib, qayta urining.",
+    "receive": "Qabul qilish yakunlanmadi",
+    "receiveHint": "Saqlash jildi va tarmoqni tekshiring, soʻng yuboruvchidan qayta urinishini soʻrang.",
+    "notSent": "Yuborilmadi",
+    "notReceived": "Qabul qilinmadi",
+    "unconfirmed": "Yetkazilgani tasdiqlanmadi",
+    "unconfirmedHint": "Qayta yuborishdan oldin fayllar qabul qiluvchi qurilmaga yetib borganini tekshiring.",
+    "startup": "Kaze ishga tushmadi",
+    "startupHint": "Kaze’ni yoping va qayta oching.",
+    "receiver": "Qabul qilish boshlanmadi. Tarmoq va port sozlamalarini tekshirib, qayta urining.",
+    "folder": "Jild ochilmadi. Hali mavjudligini tekshiring.",
+    "gallery": "Rasmlar ochilmadi. Saqlangan elementlarni galereyada koʻring.",
+    "destination": "Bu jildga saqlab boʻlmaydi. Boshqa jild tanlang.",
+    "copy": "Buferga nusxalanmadi. Qayta urining.",
+    "openLink": "Havola ochilmadi. Manzilni tekshiring yoki brauzerga nusxalang.",
+    "logs": "Ulanishlar tarixi yuklanmadi",
+    "refreshLogs": "Yangilanmadi. Oldingi yozuvlar koʻrsatilmoqda.",
+    "shareLink": "Tarmoqni va qabul qilish yoqilganini tekshirib, qayta urining.",
+    "share": "Bu elementlarni ulashib boʻlmadi. Fayllar yoki qurilmani qayta tanlang.",
+    "favorite": "Saralanganlar yangilanmadi. Qayta urining.",
+    "nickname": "Taxallus saqlanmadi. Qayta urining.",
+    "summary": "Uzatish tugallanmagan"
+  },
   "general": {
     "accept": "Qabul qilish",
     "accepted": "Qabul qilindi",
@@ -27,7 +91,7 @@
     "open": "Ochish",
     "queue": "Navbat",
     "quickSave": "Tez saqlash",
-    "quickSaveFromFavorites": "\"Sevimlilar\" uchun tez saqlash",
+    "quickSaveFromFavorites": "Saralanganlardan tez saqlash",
     "renamed": "Nomi oʻzgartirildi",
     "reset": "Oʻzgarishlarni bekor qilish",
     "restart": "Qayta ishga tushirish",
@@ -48,26 +112,91 @@
       "alias": "Qurilma nomi:"
     },
     "quickSave": {
-      "off": "@:general.off",
-      "favorites": "Sevimlilar",
-      "on": "@:general.on"
+      "off": "Har safar soʻrash",
+      "favorites": "Faqat saralanganlar",
+      "on": "Barcha qurilmalar"
     },
     "link": "Havola orqali qabul qilish"
   },
   "sendTab": {
+    "storageFull": "Bu elementlarni qoʻshish uchun joy yetarli emas. Qurilmada joy boʻshatib, qayta urining.",
+    "readFailed": "Tanlangan elementlar oʻqilmadi. Hali mavjudligini tekshirib, ularni qayta tanlang.",
+    "mediaFailed": "Rasmlar kutubxonasi ochilmadi. Qayta urining yoki fayl tanlang.",
+    "mobile": {
+      "chooseContent": "Kontent tanlash",
+      "contentHint": "Fayllar, jildlar, rasmlar yoki matn",
+      "receiverOff": "Qabul qilish oʻchiq",
+      "stoppingReceiver": "Qabul qilish toʻxtatilmoqda",
+      "receiverInUse": "Uzatish va ulashish tugagach, bu sozlamani oʻzgartirish mumkin.",
+      "receiverChanged": "Qabul holati oʻzgardi. Tekshirib, qayta urining.",
+      "receiverStopFailed": "Qabul qilish toʻxtagani tasdiqlanmadi.",
+      "selected": "{n} ta tanlandi",
+      "clear": "Tozalash",
+      "cleared": "Tanlov tozalandi",
+      "undo": "Qaytarish",
+      "newDevice": "Qurilma qoʻshish",
+      "to": "Kimga",
+      "several": "{n} ta qurilmaga yuborish",
+      "link": "Havola",
+      "browse": "Fayllarni koʻrish",
+      "browseHint": "Tizim fayl tanlagichida bir nechta faylni tanlang",
+      "folder": "Jild tanlash",
+      "folderHint": "Ichki jildlardagi fayllarni ham qoʻshish",
+      "emptyFolder": "Bu jildda yuboriladigan fayl yoʻq.",
+      "receive": "Fayllar qabul qilinsinmi?"
+    },
+    "ready": "Qabul qilishga tayyor",
+    "startingReceiver": "Qabul qilish boshlanmoqda",
+    "replaceContent": "Tanlovni almashtirish",
+    "dropToReplace": "Joriy tanlovni almashtirish uchun shu yerga tashlang",
+    "noDevices": "Yaqin atrofda qurilmalar yoʻq",
+    "chooseDevice": "Qurilma tanlash",
+    "connectByIp": "IP orqali ulanish",
+    "preparingShare": "Ulashiladigan elementlar tayyorlanmoqda",
+    "connecting": "Qurilmaga ulanilmoqda",
+    "scanning": "Yaqin qurilmalar qidirilmoqda…",
+    "discoveryHint": "Ikkala qurilmada Kaze’ni oching va ularni bitta tarmoqqa ulang.",
+    "sendTo": "Qabul qiluvchi: {device}",
+    "ipSuffix": "Oxirgi oktet",
+    "dropHere": "Fayl yoki jildlarni shu yerga tashlang",
+    "selectFiles": "Fayllarni tanlash",
+    "receiveHere": "Keyingi fayllarni shu yerga olish",
+    "currentBatch": "Oxirgi qabul qilinganlar",
+    "nextBatch": "Keyingi fayllar saqlanadigan joy",
+    "restoreFolder": "Standart jilddan foydalanish",
+    "invalidFolder": "Keyingi uzatish uchun mavjud jildni tanlang.",
+    "shareFailed": "Ulashilgan ayrim fayllar ochilmadi. Ularni Kaze’da qayta tanlang.",
+    "pickerFailed": "Tizim fayl tanlagichi ochilmadi. Fayl menejeridan Kaze orqali ulashib koʻring.",
+    "unreadableSelection": "Tanlangan ayrim fayllar oʻqilmadi. Ularni qayta tanlang.",
+    "cameraFailed": "Suratga olib boʻlmadi. Qayta urining yoki albomdan rasm tanlang.",
+    "transfers": "Uzatishlar",
+    "chooseContent": "Yuboriladigan kontentni tanlang",
+    "transfer": "Uzatish",
+    "attribution": "Kaze LocalSend asosida yaratilgan. Uni Cedarflake mustaqil rivojlantiradi.",
     "title": "Yuborish",
     "selection": {
+      "pending": "Yuborishga tayyor",
+      "empty": "Hali hech narsa tanlanmagan",
+      "pasteHint": "Fayl, rasm yoki matn joylash uchun {shortcut} tugmalarini bosing",
+      "remove": "Tanlovdan chiqarish",
+      "clear": "Tanlovni tozalash",
       "title": "Tanlov",
-      "files": "Fayllar: {files}",
+      "files": "{files} tanlandi",
       "size": "Hajmi: {size}"
     },
     "picker": {
+      "camera": "Kamera",
+      "albums": "Albomlar",
+      "images": "Rasmlar",
+      "audio": "Audio",
+      "videos": "Videolar",
+      "otherFiles": "Boshqa fayllar",
       "file": "Fayl",
       "folder": "Papka",
       "media": "Media",
       "text": "Matn",
       "app": "Ilova",
-      "clipboard": "Joylashtirish"
+      "clipboard": "Bufer"
     },
     "shareIntentInfo": "Fayllarni osonroq tanlash uchun mobil qurilmangizning \"Ulashish\" funksiyasidan ham foydalanishingiz mumkin.",
     "nearbyDevices": "Yaqin atrofdagi qurilmalar",
@@ -81,7 +210,7 @@
       "link": "Havola orqali ulashish"
     },
     "sendModeHelp": "Tushuntirish",
-    "help": "Kerakli qurilma ham bir xil Wi-Fi tarmogʻida ekanligiga ishonch hosil qiling.",
+    "help": "Ikkala qurilma bir tarmoqqa ulanganini tekshiring.",
     "placeItems": "Ulashish uchun elementlarni joylashtiring."
   },
   "settingsTab": {
@@ -102,16 +231,19 @@
       },
       "language": "Til",
       "languageOptions": {
-        "system": "Tizim"
+        "system": "Tizim",
+        "search": "Tilni qidirish",
+        "noResults": "Mos til topilmadi"
       },
       "saveWindowPlacement": "Chiqishdan soʻng oyna joylashuvini saqlash",
-      "saveWindowPlacementWindows": "Chiqishdan soʻng oyna joylashuvini saqlash",
+      "saveWindowPlacementWindows": "Oyna oʻlchami va joylashuvini eslab qolish",
       "alwaysOnTop": "Doim yuqorida",
       "alwaysOnTopUnavailable": "Waylandda qoʻllab-quvvatlanmaydi",
       "minimizeToTray": "Yopganda tizim treyi/menyu paneliga kichraytirish",
       "launchAtStartup": "Tizimga kirgandan soʻng avtomatik ishga tushirish",
       "launchMinimized": "Avtomatik ishga tushirish: yashirin holda boshlash",
-      "showInContextMenu": "LocalSendni kontekst menyusida koʻrsatish",
+      "showInContextMenu": "Fayl menejeri menyularida Kaze’ni koʻrsatish",
+      "contextMenuHint": "Fayllarni oʻng tugma bilan bosing va Yuborish → Kaze ni tanlang. Fayllarni jildga qabul qilish uchun undagi boʻsh joyni oʻng tugma bilan bosing.",
       "softwareRendering": "Dasturiy renderlash",
       "softwareRenderingDescription": "Oyna boʻsh qolsa, buzilib koʻrinsa yoki ishga tushganda yopilsa, foydalaning. Qayta ishga tushirilgandan soʻng kuchga kiradi.",
       "animations": "Animatsiyalar"
@@ -123,7 +255,7 @@
       "requirePin": "@:webSharePage.requirePin",
       "autoFinish": "Avtomatik tugatish",
       "destination": "Papkaga saqlash",
-      "downloads": "(Yuklanmalar)",
+      "downloads": "Yuklanmalar",
       "saveToGallery": "Mediani galereyaga saqlash",
       "saveToHistory": "Tarixga saqlash",
       "verifyChecksums": "Fayllarni qabul qilishda nazorat summalarini tekshirish"
@@ -135,10 +267,17 @@
     },
     "network": {
       "title": "Tarmoq",
-      "needRestart": "Sozlamalarni qoʻllash uchun serverni qayta ishga tushiring!",
-      "server": "Server",
+      "needRestart": "Oʻzgarishlar kuchga kirishi uchun qabul qilishni qayta ishga tushiring",
+      "server": "Fayl qabul qilish",
       "alias": "Qurilma nomi",
       "deviceType": "Qurilma turi",
+      "deviceTypes": {
+        "mobile": "Mobil qurilma",
+        "desktop": "Kompyuter",
+        "web": "Brauzer",
+        "headless": "Buyruq satri",
+        "server": "Server"
+      },
       "deviceModel": "Qurilma modeli",
       "port": "Port",
       "network": "Tarmoq",
@@ -146,9 +285,10 @@
         "all": "Barchasi",
         "filtered": "Filtrlangan"
       },
-      "discoveryTimeout": "Aniqlash vaqti tugashi",
+      "discoveryTimeout": "Qidirish muddati (ms)",
+      "invalidTimeout": "Millisekundda musbat butun son kiriting.",
       "useSystemName": "Tizim nomidan foydalanish",
-      "generateRandomAlias": "Tasodifiy nom yaratish",
+      "generateRandomAlias": "Qurilma nomini yaratish",
       "portWarning": "Maxsus portdan foydalanayotganingiz uchun boshqa qurilmalar sizni aniqlay olmasligi mumkin. (standart: {defaultPort})",
       "encryption": "Shifrlash",
       "multicastGroup": "Multicast manzili",
@@ -156,7 +296,7 @@
     },
     "other": {
       "title": "Boshqa",
-      "support": "LocalSendni qoʻllab-quvvatlash",
+      "support": "LocalSend’ni qoʻllab-quvvatlash",
       "donate": "Xayriya",
       "privacyPolicy": "Maxfiylik siyosati",
       "termsOfUse": "Foydalanish shartlari"
@@ -165,35 +305,55 @@
   },
   "troubleshootPage": {
     "title": "Muammolarni bartaraf etish",
-    "subTitle": "Ilova kutilganidek ishlamayaptimi? Bu yerda umumiy muammolarga baʼzi yechimlarni topishingiz mumkin.",
+    "subTitle": "Ikkala qurilmadagi sozlamalarni solishtiring.",
     "solution": "Yechim:",
-    "fixButton": "Avtomatik tuzatish",
+    "fixButton": "Kiruvchi ulanishlarga ruxsat berish",
     "firewall": {
-      "symptom": "Bu qurilma boshqa qurilmalarga fayllar yubora oladi, lekin boshqa qurilmalar bu qurilmaga fayllar yubora olmaydi.",
-      "solution": "Bu, ehtimol, xavfsizlik devori muammosi. Buni {port} portida kiruvchi ulanishlarga (UDP va TCP) ruxsat berish orqali hal qilishingiz mumkin.",
-      "openFirewall": "Xavfsizlik devorini ochish"
+      "failed": "Amal bajarilmadi. Ruxsatlar yoki tarmoqlararo ekran sozlamalarini tekshiring.",
+      "confirm": "Bu qoidalar barcha tarmoq profillarida {port} porti orqali kiruvchi TCP va UDP ulanishlariga ruxsat beradi. Windows administrator ruxsatini soʻraydi.",
+      "preview": "Tarmoqlararo ekran buyruqlarini koʻrish",
+      "symptom": "Yubora olaman, ammo qabul qila olmayman",
+      "solution": "Tarmoqlararo ekran Kaze’ga {port} portida TCP va UDP ulanishlarini qabul qilishga ruxsat berishini tekshiring.",
+      "openFirewall": "Tarmoqlararo ekran sozlamalarini ochish"
     },
     "noDiscovery": {
-      "symptom": "Bu qurilma boshqa qurilmalarni aniqlay olmaydi.",
-      "solution": "Iltimos, barcha qurilmalar bir xil Wi-Fi tarmogʻida ekanligiga va bir xil konfiguratsiyaga (port, multicast manzili, shifrlash) egaligiga ishonch hosil qiling. Maqsadli qurilmaning IP manzilini qoʻlda kiritib koʻrishingiz mumkin. Agar bu ishlasa, kelajakda avtomatik aniqlanishi uchun bu qurilmani sevimlilarga qoʻshishni koʻrib chiqing."
+      "symptom": "Qurilma topilmadi",
+      "solution": "Qurilmalarni bir xil mahalliy tarmoqqa ulang. Port, guruhli uzatish manzili va shifrlash sozlamalarini solishtiring. Qurilmalar roʻyxatidan IP manzil orqali ham ulanish mumkin."
     },
     "noConnection": {
-      "symptom": "Ikkala qurilma ham bir-birini aniqlay olmaydi va fayllarni ulasha olmaydi.",
-      "solution": "Muammo ikkala tomonda ham mavjudmi? Agar shunday boʻlsa, ikkala qurilma ham bir xil Wi-Fi tarmogʻida ekanligiga va bir xil konfiguratsiyaga (port, multicast manzili, shifrlash) egaligiga ishonch hosil qilishingiz kerak. Wi-Fi tarmogʻi Access Point (AP) izolyatsiyasi tufayli ishtirokchilar oʻrtasidagi aloqaga ruxsat bermasligi mumkin. Bunday holda, bu parametr routerda oʻchirilishi kerak."
+      "symptom": "Ikkala qurilma ham ulana olmayapti",
+      "solution": "Ikkala qurilmada ham qabul qilish yoqilganini tekshiring. Ayrim mehmon tarmoqlari qurilmalarni ajratib turadi. Oʻzaro aloqa qilish mumkin boʻlgan tarmoqni sinab koʻring."
     }
   },
   "networkInterfacesPage": {
     "title": "Tarmoq interfeyslari",
-    "info": "Standart holatda LocalSend barcha mavjud tarmoq interfeyslaridan foydalanadi. Bu yerda keraksiz tarmoqlarni chiqarib tashlashingiz mumkin. Oʻzgarishlarni qoʻllash uchun serverni qayta ishga tushirishingiz kerak.",
+    "info": "Kaze odatda barcha mavjud tarmoqlardan foydalanadi. Ishlatilmaydigan tarmoqlarni tanlang va qabul qilishni qayta ishga tushiring.",
     "preview": "Oldindan koʻrish",
     "whitelist": "Ruxsat etilganlar roʻyxati",
     "blacklist": "Taqiqlanganlar roʻyxati"
   },
   "receiveHistoryPage": {
+    "partial": "Qisman bajarildi",
+    "timedOut": "Vaqt tugadi",
+    "declined": "Rad etildi",
+    "withdrawn": "Qaytarib olindi",
+    "canceled": "Bekor qilindi",
+    "failed": "Xatolik",
+    "clipboardFile": "Buferdagi fayl",
+    "clipboardExpired": "Buferdagi fayl muddati tugadi",
+    "earlier": "Avvalgi yozuvlar",
+    "itemCount(plural, param=n)": {
+      "other": "{n} ta element"
+    },
+    "batchCount(plural, param=n)": {
+      "other": "{n} ta uzatish"
+    },
     "title": "Tarix",
     "openFolder": "Papkani ochish",
     "deleteHistory": "Tarixni oʻchirish",
-    "empty": "Tarix boʻsh.",
+    "empty": "Hozircha uzatishlar yoʻq",
+    "hint": "Yuborilgan va qabul qilingan fayl hamda xabarlar shu yerda koʻrinadi.",
+    "disabledHint": "Yangi uzatishlar saqlanishi uchun sozlamalarda “Tarixga saqlash”ni yoqing.",
     "entryActions": {
       "open": "Faylni ochish",
       "showInFolder": "Papkada koʻrsatish",
@@ -205,33 +365,50 @@
     "title": "Ilovalar (APK)",
     "excludeSystemApps": "Tizim ilovalarini chiqarib tashlash",
     "excludeAppsWithoutLaunchIntent": "Ishga tushmaydigan ilovalarni chiqarib tashlash",
+    "filters": "Ilovalarni filtrlash",
+    "noResults": "Mos ilova topilmadi",
+    "loadFailed": "Ilovalar yuklanmadi",
     "apps": "{n} ta ilova"
   },
-  "selectedFilesPage": {
-    "deleteAll": "Barchasini oʻchirish"
-  },
   "deviceDetailsPage": {
+    "clipboardSync": "Buferni sinxronlash",
+    "clipboardSyncHint": "Ikkala qurilmada ham yoqilsa, buferdan yuborilgan kontent boshqa qurilma buferi tarkibini almashtiradi. Fayllar Kaze’da 24 soat saqlanadi.",
+    "clipboardNotSaved": "Sozlama saqlanmadi. Sinxronlash oʻchiq.",
+    "clipboardRevokePending": "Sinxronlash vaqtincha oʻchirilgan. Kaze’ni qayta ishga tushirishdan oldin yana saqlab koʻring.",
+    "clipboardUnavailable": "Tasdiqlangan va shifrlangan ulanish kerak.",
     "title": "Qurilma tafsilotlari",
+    "nickname": "Taxallus",
+    "nameWithNickname": "{nickname} ({name})",
+    "nicknameHint": "Faqat shu qurilmada koʻrinadi. Qurilma nomini ishlatish uchun boʻsh qoldiring.",
     "favorite": "Sevimli",
-    "verify": "Tasdiqlash",
+    "verify": "Qurilmani tasdiqlash",
+    "verifyHint": "Ikkala qurilmada belgilar yoki raqamli izlar bir xil ekanini tekshiring.",
     "info": {
       "name": "Nomi",
       "version": "Versiya",
       "protocol": "Protokol v{version}"
     },
     "channels": {
-      "title": "Kanallar",
+      "title": "Ulanish tafsilotlari",
+      "copy": "Manzil va portni nusxalash",
+      "encrypted": "Shifrlangan ulanish",
+      "unencrypted": "Shifrlanmagan ulanish",
+      "mixed": "Ayrim manzillar shifrlanmagan",
+      "unavailable": "Mahalliy manzil mavjud emas",
       "you": "Siz",
-      "outgoing": "Chiquvchi",
-      "incoming": "Kiruvchi",
+      "outgoing": "Shu qurilmadan",
+      "incoming": "Boshqa qurilmadan",
+      "unreachable": "Hech bir manzilga ulanib boʻlmadi",
       "works": "Ishlaydi",
       "notTested": "Sinalmagan",
       "failed": "Muvaffaqiyatsiz",
       "notSeen": "Koʻrilmagan"
     },
     "logs": {
-      "title": "Jurnallar",
-      "empty": "Jurnallar mavjud emas.",
+      "title": "Ulanishlar tarixi",
+      "empty": "Hozircha ulanishlar qayd etilmagan.",
+      "refresh": "Tarixni yangilash",
+      "copy": "Ulanishlar tarixini nusxalash",
       "outbound": "{protocol} orqali ulanildi ({host})",
       "outboundFailed": "{protocol} orqali ulanib boʻlmadi ({host}): {error}",
       "inbound": "Biz bilan {protocol} orqali bogʻlandi ({host})",
@@ -245,6 +422,7 @@
     "question": "Boshqa qurilmada ham xuddi shunday koʻrinyaptimi?"
   },
   "receivePage": {
+    "confirmationFailed": "Qabul tasdiqlanmadi. Fayl qabul qilishni qayta ishga tushiring va yuboruvchidan yana urinishini soʻrang.",
     "subTitle": {
       "one": "sizga fayl yubormoqchi",
       "other": "sizga {n} ta fayl yubormoqchi"
@@ -254,20 +432,28 @@
     "canceled": "Yuboruvchi soʻrovni bekor qildi."
   },
   "receiveOptionsPage": {
-    "title": "Parametrlar",
+    "skipped": "Qabul qilinmaydi",
+    "selected": "{total} tadan {selected} tasi tanlandi",
+    "title": "Qabul qilish parametrlari",
     "destination": "@:settingsTab.receive.destination",
-    "appDirectory": "(LocalSend papkasi)",
+    "appDirectory": "Ilova jildi",
     "saveToGallery": "@:settingsTab.receive.saveToGallery",
     "saveToGalleryOff": "Papkalar mavjud boʻlgani uchun avtomatik oʻchirildi."
   },
   "sendPage": {
     "calculatingChecksum": "Nazorat summasi hisoblanmoqda ({curr} / {n})",
-    "waiting": "Javob kutilmoqda…",
+    "waiting": "Qabul qiluvchi kutilmoqda",
     "rejected": "Qabul qiluvchi soʻrovni rad etdi.",
-    "tooManyAttempts": "@:web.tooManyAttempts",
+    "tooManyAttempts": "PIN kod kiritish urinishlari haddan oshdi",
     "busy": "Qabul qiluvchi boshqa soʻrov bilan band."
   },
   "progressPage": {
+    "received": "Qabul qilingan fayllar",
+    "sent": "Yuborilgan fayllar",
+    "fileCount(plural, param=n)": {
+      "other": "{n} ta fayl"
+    },
+    "retry": "Qayta urinish",
     "titleSending": "Fayllar yuborilmoqda",
     "titleReceiving": "Fayllar qabul qilinmoqda",
     "savedToGallery": "Suratlarga saqlandi",
@@ -295,12 +481,12 @@
   },
   "webSharePage": {
     "title": "Havola orqali ulashish",
-    "loading": "Server ishga tushirilmoqda…",
-    "stopping": "Server toʻxtatilmoqda…",
-    "error": "Serverni ishga tushirishda xato yuz berdi.",
+    "loading": "Yuklab olish havolasi tayyorlanmoqda",
+    "stopping": "Havola orqali ulashish toʻxtatilmoqda",
+    "error": "Yuklab olish havolasi tayyorlanmadi",
     "openLink": {
-      "one": "Ushbu havolani brauzeringizda oching:",
-      "other": "Ushbu havolalardan birini brauzeringizda oching:"
+      "one": "Havolani brauzerda oching",
+      "other": "Havolalardan birini brauzerda oching"
     },
     "requests": "Soʻrovlar",
     "noRequests": "Hali soʻrovlar yoʻq.",
@@ -308,22 +494,25 @@
     "autoAccept": "Soʻrovlarni avtomatik qabul qilish",
     "requirePin": "PIN talab qilish",
     "pinHint": "PIN \"{pin}\"",
-    "encryptionHint": "LocalSend oʻz-oʻzini imzolagan sertifikatdan foydalanadi. Uni brauzeringizda qabul qilishingiz kerak.",
+    "encryptionHint": "Kaze oʻzi imzolagan sertifikatdan foydalanadi. Brauzer uni tasdiqlashingizni soʻrashi mumkin.",
     "pendingRequests": "Kutilayotgan soʻrovlar: {n}"
   },
   "webReceivePage": {
     "title": "Havola orqali qabul qilish"
   },
   "aboutPage": {
-    "title": "LocalSend haqida",
+    "title": "Kaze haqida",
     "description": [
-      "LocalSend — bu bepul, ochiq manbali ilova boʻlib, u internet ulanishisiz mahalliy tarmoq orqali yaqin atrofdagi qurilmalar bilan fayllar va xabarlarni xavfsiz ulashish imkonini beradi.",
-      "Ushbu ilova Android, iOS, macOS, Windows va Linuxda mavjud. Barcha yuklab olish variantlarini rasmiy sahifada topishingiz mumkin."
+      "Kaze orqali bitta mahalliy tarmoqdagi qurilmalar orasida fayl, jild va matn yuboring. Hisob yoki internet aloqasi shart emas."
     ],
     "author": "Muallif",
     "contributors": "Hissa qoʻshuvchilar",
     "packagers": "Paketlovchilar",
-    "translators": "Tarjimonlar"
+    "translators": "Tarjimonlar",
+    "licenses": "Ochiq kodli litsenziyalar",
+    "diagnostics": "Diagnostika",
+    "project": "GitHub’dagi Kaze",
+    "credits": "LocalSend mualliflariga tashakkur"
   },
   "donationPage": {
     "title": "Xayriya",
@@ -332,8 +521,97 @@
     "thanks": "Katta rahmat!",
     "restore": "Xaridni tiklash"
   },
+  "diagnostics": {
+    "debugMode": "Nosozliklarni tuzatish rejimi",
+    "portableMode": "Koʻchma rejim",
+    "executable": "Bajariladigan fayl yoʻli",
+    "workingDirectory": "Ish jildi",
+    "settingsPath": "Sozlamalar fayli",
+    "arguments": "Ishga tushirish parametrlari",
+    "discovery": "Qurilmalarni qidirish",
+    "httpLogs": "HTTP jurnallari",
+    "copyLogs": "Barcha jurnallarni nusxalash",
+    "clearLogs": "Jurnallarni tozalash",
+    "clearSettings": "Sozlamalarni tozalash",
+    "clearWarning": "Sozlamalar, saralanganlar, tarix va qurilma identifikatori oʻchadi. Keyin Kaze’ni qayta ishga tushiring.",
+    "resetIdentity": "Qurilma identifikatorini yangilash",
+    "resetWarning": "Kaze bu qurilma uchun yangi identifikator yaratadi. Boshqa qurilmalar uni qayta tasdiqlashi kerak.",
+    "fingerprint": "Sertifikatning raqamli izi (SHA-256)",
+    "certificate": "Sertifikat",
+    "publicKey": "Ochiq kalit"
+  },
   "changelogPage": {
-    "title": "Oʻzgarishlar tarixi"
+    "loadFailed": "Oʻzgarishlar tarixini yuklab boʻlmadi.",
+    "translation": "Tarjima",
+    "mobile": "Mobil",
+    "desktop": "Kompyuter",
+    "breaking": "Avvalgi versiyaga mos kelmaydigan oʻzgarish",
+    "other": "Boshqa oʻzgarishlar",
+    "fixes": "Tuzatilgan xatolar",
+    "performance": "Unumdorlik",
+    "security": "Xavfsizlik",
+    "features": "Yangi imkoniyatlar",
+    "title": "Oʻzgarishlar tarixi",
+    "preview": "Kaze sinov versiyasi",
+    "notes(map)": {
+      "preview": [
+        "Fayl menejeridan keyingi uzatish uchun qabul jildini tanlang.",
+        "Android ilovasidan ulashing yoki Kaze’da fayl tanlab, bir nechta qurilmaga bir vaqtda yuboring.",
+        "Manba va manzil qoʻllasa, Kaze faylning asl oʻzgartirilgan vaqtini saqlaydi."
+      ],
+      "0.1.0-alpha.8": [
+        "Tarmoq tafsilotlarini koʻrish, qabulni yoqish yoki oʻchirish uchun telefon ekranining yuqorisidagi qurilma belgisiga teging.",
+        "Har bir qurilmada ikkinchi qurilma tafsilotlarini ochib, bufer sinxronlashni yoqing. Matn yoki qoʻllab-quvvatlanadigan fayllarni buferdan yuborib, boshqa qurilmaga joylang. Nusxalashning oʻzi hech narsa yubormaydi.",
+        "Windows’da keyingi uzatish uchun tanlangan jildni qabul menyusidan tekshiring yoki tanlovni bekor qiling. Standart jild oʻzgarmaydi.",
+        "Uzatish bekor qilingan yoki qisman yakunlangan boʻlsa ham, tarixdan qaysi fayllar yetib kelganini bilib oling.",
+        "Uzatish amalga oshmasa, Kaze nima boʻlganini va nima qilish mumkinligini tushuntiradi.",
+        "Terminaldan fayl, jild va matn yuborish uchun Windows, macOS yoki Linux tizimiga mos alohida Kaze CLI vositasini yuklab oling."
+      ],
+      "0.1.0-alpha.7": [
+        "Bir panelli planshetda fayllar va mediani qurilmalar roʻyxati ustidan tanlang. Yaqindagi qurilmalar tarmoqqa ulangach, pastda koʻrinadi.",
+        "Ikki panelli koʻrinishda qurilma qatoriga tegib uni tanlang. Yulduzcha orqali saralanganlarni boshqaring, maʼlumot tugmasi orqali tafsilotlarni koʻring.",
+        "Ikki panelli planshetda qurilma tanlashdan oldin Yuborish tugmasiga teging. Bir yoki bir nechta qurilmani tanlang yoki qoralamani saqlash uchun panelni yoping.",
+        "Planshetni aylantirganda, hatto saralanganlar ochiq boʻlsa ham, tanlangan fayl va qurilmalar saqlanadi."
+      ],
+      "0.1.0-alpha.6": [
+        "Kompyuterda Yuborish tugmasini bosib, bir yoki bir nechta qurilmani tanlang. Tanlov mavjud boʻlsa, uzatish darhol boshlanadi. Kaze keyingi safar ham uni eslab qoladi.",
+        "Qurilmani tanlash uchun kompyuterda uning qatorini bosing. Yulduzcha va maʼlumot tugmasi tanlovni oʻzgartirmaydi.",
+        "Qurilma tafsilotlari, tarix va sozlamalar bir xil oʻtish effektlarini ishlatadi va harakatni kamaytirish sozlamasini hisobga oladi.",
+        "Har bir fayl uzatilishini kuzating. Natijalarni yopganda yuborilmagan tanlov saqlanib qoladi.",
+        "Fayllarni koʻrish uchun tarixdagi uzatishni oching. Guruh raqamisiz eski yozuvlar alohida koʻrsatiladi.",
+        "Android’da qabul qilingan fayllarni tizimning Yuklanmalar jildiga saqlang. Galereyadan ulashilgan rasmlarning oʻzgartirilgan vaqti imkoni boʻlsa saqlanadi.",
+        "Havola orqali tanlangan fayllarni yoki hammasini ZIP shaklida yuklab oling.",
+        "Kichikroq yangilanish uchun Android qurilmangizga mos APK faylini tanlang."
+      ],
+      "0.1.0-alpha.5": [
+        "Kompyuter va telefonda yoʻl-yoʻl olmaxon belgisini qidiring.",
+        "Och va toʻq mavzularda kashtan ranglarini sinab koʻring. Sozlamalar → Rang boʻlimida Kaze’ni tanlang.",
+        "Android mavzuli belgilarida, tezkor sozlamalarda va uzatish bildirishnomalarida olmaxon koʻrinadi.",
+        "macOS’da natijani yopganingizda yoki yangi uzatishni boshlaganingizda Dock belgisidagi avvalgi natija oʻchadi."
+      ],
+      "0.1.0-alpha.4": [
+        "Telefonni yotiq tutganda fayllar va qurilmalar yonma-yon turadi. Roʻyxatni aylantirganda ham yuborish tugmasi koʻrinadi.",
+        "Planshetni aylantirganda yoki boʻlingan oyna oʻlchami oʻzgarganda tanlov saqlanadi. Keng oynada ikki panel koʻrinadi.",
+        "Android’dan ulashilgan rasmlarni varaqlayotganda kichik tasvirlar fonda yuklanadi.",
+        "Ulashish paneli yopilganda boshqa qurilma yoki boʻsh Kaze ekrani bir zumga koʻrinib ketmaydi.",
+        "Kiruvchi fayllarning uzun nomlari bir satrda koʻrsatiladi."
+      ],
+      "0.1.0-alpha.3": [
+        "Jarayonni uzatish sahifasida kuzating va qurilma qatoridan saqlash jildini oching.",
+        "Kelgan fayllar, xabarlar va havolalarni shu ekranda koʻrib, avvalgi tanlovga qayting.",
+        "Boshqa Android ilovasidan ulashganda oʻsha ilova Kaze paneli ortida koʻrinib turadi.",
+        "Fayl menejeridagi Yuborish menyusidan Kaze’ni toping."
+      ],
+      "0.1.0-alpha.2": [
+        "Kompyuter oynasini oʻzgartiring, kattalashtiring yoki avvalgi oʻlchamga qaytaring. Qurilmalar va tanlangan fayllar yonma-yon qoladi.",
+        "Kaze oxirgi odatiy oʻlchamda ochilishi uchun sozlamalarda oyna oʻlchamini va joylashuvini eslab qolishni yoqing."
+      ],
+      "0.1.0-alpha.1": [
+        "Kompyuterdan fayl yuboring yoki keyingi uzatish uchun jild tanlang.",
+        "Telefondagi ilovadan ulashing, tanlovni tekshiring va bir yoki bir nechta qurilmani tanlang.",
+        "Manba va manzil qoʻllasa, asl oʻzgartirilgan vaqt saqlanadi."
+      ]
+    }
   },
   "whatsNewPage": {
     "title": "{version} versiyasidagi yangiliklar",
@@ -363,16 +641,16 @@
       "recentlyUsed": "Yaqinda ishlatilgan: "
     },
     "cancelSession": {
-      "title": "Fayl uzatishni bekor qilish",
-      "content": "Fayl uzatishni haqiqatan ham bekor qilmoqchimisiz?"
+      "title": "Uzatish toʻxtatilsinmi?",
+      "content": "Oxirigacha uzatilmagan fayllarni qayta yuborish kerak boʻladi."
     },
     "cannotOpenFile": {
       "title": "Faylni ochib boʻlmadi",
-      "content": "\"{file}\" ochib boʻlmadi. Bu fayl koʻchirilgan, nomi oʻzgartirilgan yoki oʻchirilganmi?"
+      "content": "“{file}” boshqa joyga koʻchirilgani, qayta nomlangani yoki oʻchirilganini tekshiring."
     },
     "encryptionDisabledNotice": {
       "title": "Shifrlash oʻchirildi",
-      "content": "Endi aloqa shifrlanmagan HTTP protokoli orqali amalga oshiriladi. HTTPS protokolidan foydalanish uchun shifrlashni qayta yoqing."
+      "content": "Shifrlash oʻchirilganda fayllar shifrlanmagan HTTP orqali uzatiladi."
     },
     "errorDialog": {
       "title": "@:general.error"
@@ -387,8 +665,9 @@
       "content": "\"{name}\"ni sevimlilardan haqiqatan ham oʻchirmoqchimisiz?"
     },
     "favoriteEditDialog": {
+      "alreadySaved": "Bu qurilma allaqachon saralangan. Tafsilotlarni yangilash uchun saqlang.",
       "titleAdd": "Sevimlilarga qoʻshish",
-      "titleEdit": "Sozlamalar",
+      "titleEdit": "Saralangan qurilmani tahrirlash",
       "name": "Qurilma nomi",
       "auto": "(avto)",
       "ip": "IP manzil",
@@ -404,7 +683,7 @@
       "time": "Vaqt:"
     },
     "fileNameInput": {
-      "title": "Fayl nomini kiriting",
+      "title": "Faylni qayta nomlash",
       "original": "Asl: {original}"
     },
     "historyClearDialog": {
@@ -412,9 +691,10 @@
       "content": "Butun tarixni haqiqatan ham oʻchirmoqchimisiz?"
     },
     "localNetworkUnauthorized": {
-      "title": "@:dialogs.noPermission.title",
-      "description": "LocalSend mahalliy tarmoqni skanerlash ruxsatisiz boshqa qurilmalarni topa olmaydi. Iltimos, ushbu ruxsatni sozlamalarda bering.",
-      "gotoSettings": "Sozlamalar"
+      "openFailed": "Sozlamalar ochilmadi. Kaze ruxsatlarini qoʻlda tekshiring.",
+      "title": "Mahalliy tarmoqqa kirishga ruxsat berish",
+      "description": "Yaqin qurilmalarni topish va fayl uzatish uchun tizim sozlamalarida Kaze’ga mahalliy tarmoqdan foydalanishga ruxsat bering.",
+      "gotoSettings": "Sozlamalarni ochish"
     },
     "messageInput": {
       "title": "Xabar yozing",
@@ -426,7 +706,7 @@
     },
     "noPermission": {
       "title": "Ruxsat yoʻq",
-      "content": "Siz kerakli ruxsatlarni bermadingiz. Iltimos, ularni sozlamalarda bering."
+      "content": "Kirish rad etildi. Sozlamalarda Kaze ruxsatlarini tekshiring."
     },
     "notAvailableOnPlatform": {
       "title": "Mavjud emas",
@@ -436,34 +716,39 @@
       "title": "QR kod"
     },
     "quickActions": {
-      "title": "Tezkor amallar",
-      "counter": "Hisoblagich",
-      "prefix": "Prefiks",
-      "padZero": "Nollar bilan toʻldirish",
-      "sortBeforeCount": "Avval alifbo tartibida saralash (A-Z)",
+      "title": "Ommaviy qayta nomlash",
+      "counter": "Raqamlar",
+      "prefix": "Nom boshiga qoʻshiladigan matn",
+      "padZero": "Boshiga nol qoʻshish",
+      "sortBeforeCount": "Avval nomi boʻyicha saralash",
       "random": "Tasodifiy"
     },
     "quickSaveNotice": {
       "title": "@:general.quickSave",
-      "content": "Fayl soʻrovlari endi avtomatik qabul qilinadi. Eslatib oʻtamiz, mahalliy tarmoqdagi har bir kishi sizga fayllar yuborishi mumkin."
+      "content": "Bu tarmoqdagi har kim oldindan soʻramay sizga fayl yuborishi mumkin."
     },
     "quickSaveFromFavoritesNotice": {
       "title": "@:general.quickSaveFromFavorites",
       "content": [
-        "Fayl soʻrovlari endi sevimlilar roʻyxatidagi qurilmalardan avtomatik qabul qilinadi."
+        "Kaze saralangan qurilmalardan fayllarni avtomatik qabul qiladi."
       ]
     },
     "pin": {
+      "webHint": "Yuklab olish havolasini ochgan har kimga bu PIN kod kerak boʻladi.",
+      "receiveHint": "Bu qurilmaga fayl yuborish uchun ushbu PIN kod kerak.",
+      "field": "PIN kod",
+      "retry": "PIN kod xato. Qayta urining.",
+      "setTitle": "PIN kod belgilash",
       "title": "PIN kiriting"
     },
     "sendModeHelp": {
       "title": "Yuborish rejimlari",
-      "single": "Fayllarni bitta qabul qiluvchiga yuboradi. Fayl uzatish tugagandan soʻng tanlov tozalanadi.",
-      "multiple": "Fayllarni bir nechta qabul qiluvchiga yuboradi. Fayl uzatish tugagandan soʻng tanlov tozalanmaydi.",
-      "link": "LocalSend oʻrnatilmagan qabul qiluvchilar havolani brauzerlarida ochish orqali tanlangan fayllarni yuklab olishlari mumkin."
+      "single": "Bitta qurilmaga yuboring. Uzatish tugagach, tanlov tozalanadi.",
+      "multiple": "Boshqa qurilmalarga ham yuborish uchun tanlovni saqlang.",
+      "link": "Havolani ulashing. Shu tarmoqdagi odamlar tanlangan fayllarni brauzer orqali yuklab olishi mumkin."
     },
     "zoom": {
-      "title": "URL"
+      "title": "Havolani kattalashtirish"
     }
   },
   "sanitization": {
@@ -472,7 +757,7 @@
   },
   "tray": {
     "open": "@:general.open",
-    "close": "LocalSenddan chiqish",
+    "close": "Kaze’dan chiqish",
     "closeWindows": "Chiqish"
   },
   "web": {

@@ -1,5 +1,69 @@
 {
-  "appName": "LocalSend",
+  "appName": "Kaze",
+  "safety": {
+    "unverified": "Nepreverjena naprava",
+    "review": "Pred sprejemom preverite vir",
+    "manual": "Odprite v upravljalniku datotek",
+    "manualHint": "Kaze je datoteko shranil, vendar je ne bo zagnal. Preden jo odprete, preverite njeno ime in vir."
+  },
+  "failures": {
+    "historyChange": "Zgodovine ni bilo mogoče posodobiti. Poskusite znova.",
+    "deviceName": "Imena naprave ni bilo mogoče pridobiti. Vnesite ga ali ustvarite novega.",
+    "setting": "Nastavitve ni bilo mogoče shraniti. Poskusite znova.",
+    "pinLimit": "Prejemnika prosite, naj preveri PIN in znova zažene prejemanje. Nato poskusite poslati znova.",
+    "clipboardRead": "Vsebine odložišča ni bilo mogoče prebrati. Znova kopirajte element in poskusite še enkrat.",
+    "clipboardWrite": "Odložišča ni bilo mogoče posodobiti",
+    "clipboardWriteHint": "Kaze je vsebino prejel. Kopirajte jo neposredno iz prenosa.",
+    "clipboardRevoked": "Sinhronizacija odložišča s to napravo je izklopljena. Za običajno pošiljanje začnite nov prenos.",
+    "clipboardMissing": "Kopirana datoteka ni več na voljo. Kopirajte jo znova.",
+    "unreachable": "Povezava s prejemnikovo napravo ni mogoča",
+    "unreachableHint": "Obe napravi povežite z istim omrežjem. V drugi napravi odprite Kaze in vklopite prejemanje.",
+    "address": "Povezava s to napravo ni mogoča",
+    "addressHint": "Preverite naslov in vrata ter se prepričajte, da je v drugi napravi vklopljeno prejemanje.",
+    "localAddress": "Ta naslov pripada tej napravi",
+    "localAddressHint": "Vnesite naslov naprave, s katero se želite povezati.",
+    "identity": "Identitete naprave ni bilo mogoče preveriti",
+    "identityHint": "Z drugo osebo primerjajte podatke o napravi in nato napravo znova izberite.",
+    "timeout": "Čas za vzpostavitev povezave je potekel",
+    "timeoutHint": "Preverite povezavo v obeh napravah in poskusite znova.",
+    "interrupted": "Prenos je prekinjen",
+    "interruptedHint": "Preverite, katere datoteke so prispele. Ko se povezava obnovi, lahko pošiljatelj manjkajoče datoteke pošlje znova.",
+    "busy": "Prejšnji prenos se še zaključuje",
+    "busyHint": "Čez nekaj trenutkov poskusite znova.",
+    "expired": "Zahteva je potekla",
+    "expiredHint": "Pošiljatelja prosite, naj datoteke znova pošlje.",
+    "checksum": "Preverjanje datoteke ni uspelo",
+    "checksumHint": "Prejeti podatki se ne ujemajo z izvirno datoteko. Ponovite prenos.",
+    "storage": "Premalo prostora v shrambi",
+    "storageHint": "Sprostite prostor ali izberite drugo mapo. Nato pošiljatelja prosite, naj znova pošlje manjkajoče datoteke.",
+    "save": "Datoteke ni bilo mogoče shraniti",
+    "saveHint": "Preverite ciljno mapo in dovoljenje za pisanje. Nato pošiljatelja prosite, naj poskusi znova.",
+    "unreadable": "Datoteke ni mogoče prebrati",
+    "unreadableHint": "Preverite, ali je datoteka še na istem mestu, in jo znova izberite.",
+    "send": "Pošiljanja ni bilo mogoče dokončati",
+    "sendHint": "Preverite izbrane datoteke in prejemnikovo napravo ter poskusite znova.",
+    "receive": "Prejemanja ni bilo mogoče dokončati",
+    "receiveHint": "Preverite ciljno mapo in omrežno povezavo. Nato pošiljatelja prosite, naj poskusi znova.",
+    "notSent": "Ni poslano",
+    "notReceived": "Ni prejeto",
+    "unconfirmed": "Dostave ni bilo mogoče potrditi",
+    "unconfirmedHint": "Preden datoteke znova pošljete, preverite, ali so že prispele v drugo napravo.",
+    "startup": "Aplikacije Kaze ni bilo mogoče zagnati",
+    "startupHint": "Zaprite Kaze in ga znova odprite.",
+    "receiver": "Prejemanja ni bilo mogoče zagnati. Preverite nastavitve omrežja in vrat ter poskusite znova.",
+    "folder": "Mape ni mogoče odpreti. Preverite, ali je še na istem mestu.",
+    "gallery": "Fotografij ni mogoče odpreti. Shranjene elemente si oglejte v galeriji.",
+    "destination": "V to mapo ni mogoče shranjevati. Izberite drugo.",
+    "copy": "Kopiranje v odložišče ni uspelo. Poskusite znova.",
+    "openLink": "Povezave ni mogoče odpreti. Preverite naslov ali ga kopirajte v brskalnik.",
+    "logs": "Zgodovine povezav ni mogoče naložiti",
+    "refreshLogs": "Osvežitev ni uspela. Prikazani so prejšnji zapisi.",
+    "shareLink": "Preverite omrežno povezavo in se prepričajte, da je prejemanje vklopljeno. Nato poskusite znova.",
+    "share": "Elementov ni bilo mogoče deliti. Znova izberite datoteke ali napravo.",
+    "favorite": "Priljubljenih ni bilo mogoče posodobiti. Poskusite znova.",
+    "nickname": "Vzdevka ni bilo mogoče shraniti. Poskusite znova.",
+    "summary": "Prenos ni končan"
+  },
   "general": {
     "accept": "Sprejmi",
     "accepted": "Sprejeto",
@@ -23,14 +87,14 @@
     "off": "Izklopljeno",
     "offline": "Brez povezave",
     "on": "Vklopljeno",
-    "online": "Na spletu",
+    "online": "Povezano",
     "open": "Odpri",
-    "queue": "Čakalna vrsta",
-    "quickSave": "Hitro shranjevanje",
-    "quickSaveFromFavorites": "Hitro shranjevanje za »Priljubljene«",
+    "queue": "V čakalni vrsti",
+    "quickSave": "Samodejno shranjevanje",
+    "quickSaveFromFavorites": "Samodejno shrani iz priljubljenih naprav",
     "renamed": "Preimenovano",
     "reset": "Razveljavi spremembe",
-    "restart": "Ponovni zagon",
+    "restart": "Znova zaženi",
     "settings": "Nastavitve",
     "skipped": "Preskočeno",
     "start": "Začni",
@@ -38,36 +102,101 @@
     "save": "Shrani",
     "unchanged": "Nespremenjeno",
     "unknown": "Neznano",
-    "noItemInClipboard": "V odložišču ni elementov."
+    "noItemInClipboard": "Odložišče je prazno."
   },
   "receiveTab": {
-    "title": "Prejem",
+    "title": "Prejmi",
     "infoBox": {
       "ip": "IP:",
       "port": "Vrata:",
       "alias": "Ime naprave:"
     },
     "quickSave": {
-      "off": "@:general.off",
-      "favorites": "Priljubljene",
-      "on": "@:general.on"
+      "off": "Vedno vprašaj",
+      "favorites": "Samo priljubljene naprave",
+      "on": "Vse naprave"
     },
     "link": "Prejmi prek povezave"
   },
   "sendTab": {
+    "storageFull": "Za dodajanje teh elementov ni dovolj prostora. Sprostite prostor v tej napravi in poskusite znova.",
+    "readFailed": "Izbranih elementov ni mogoče prebrati. Preverite, ali so še na voljo, in jih znova izberite.",
+    "mediaFailed": "Knjižnice fotografij ni mogoče odpreti. Poskusite znova ali izberite datoteko.",
+    "mobile": {
+      "chooseContent": "Izberi vsebino",
+      "contentHint": "Datoteke, mape, fotografije ali besedilo",
+      "receiverOff": "Prejemanje je izklopljeno",
+      "stoppingReceiver": "Izklapljanje prejemanja",
+      "receiverInUse": "Nastavitev lahko spremenite, ko se prenosi in deljenje končajo.",
+      "receiverChanged": "Stanje prejemanja se je spremenilo. Preverite ga in poskusite znova.",
+      "receiverStopFailed": "Izklopa prejemanja ni bilo mogoče potrditi.",
+      "selected": "Izbrano: {n}",
+      "clear": "Počisti",
+      "cleared": "Izbira je počiščena",
+      "undo": "Razveljavi",
+      "newDevice": "Dodaj napravo",
+      "to": "Prejemniki",
+      "several": "Pošlji v naprave ({n})",
+      "link": "Povezava",
+      "browse": "Prebrskaj datoteke",
+      "browseHint": "V sistemskem izbirniku izberite več datotek",
+      "folder": "Izberi mapo",
+      "folderHint": "Vključi datoteke iz podmap",
+      "emptyFolder": "V mapi ni datotek za pošiljanje.",
+      "receive": "Želite prejeti datoteke?"
+    },
+    "ready": "Pripravljeno za prejemanje",
+    "startingReceiver": "Zaganjanje prejemanja",
+    "replaceContent": "Zamenjaj izbiro",
+    "dropToReplace": "Spustite, da zamenjate trenutno izbiro",
+    "noDevices": "V bližini ni naprav",
+    "chooseDevice": "Izberi napravo",
+    "connectByIp": "Poveži prek IP",
+    "preparingShare": "Priprava elementov za deljenje",
+    "connecting": "Povezovanje z napravo",
+    "scanning": "Iskanje naprav v bližini…",
+    "discoveryHint": "V obeh napravah odprite Kaze in ju povežite z istim omrežjem.",
+    "sendTo": "Pošlji v {device}",
+    "ipSuffix": "Zadnji oktet",
+    "dropHere": "Sem povlecite datoteke ali mape",
+    "selectFiles": "Izberi datoteke",
+    "receiveHere": "Naslednji paket prejmi tukaj",
+    "currentBatch": "Nazadnje prejeto",
+    "nextBatch": "Naslednji paket bo shranjen v",
+    "restoreFolder": "Uporabi privzeto mapo",
+    "invalidFolder": "Za naslednji prenos izberite eno obstoječo mapo.",
+    "shareFailed": "Nekaterih datotek v skupni rabi ni bilo mogoče odpreti. Znova jih izberite v aplikaciji Kaze.",
+    "pickerFailed": "Sistemskega izbirnika datotek ni bilo mogoče odpreti. Poskusite jih deliti z aplikacijo Kaze iz upravljalnika datotek.",
+    "unreadableSelection": "Nekaterih izbranih datotek ni bilo mogoče prebrati. Znova jih izberite.",
+    "cameraFailed": "Fotografiranje ni uspelo. Poskusite znova ali izberite fotografijo iz albuma.",
+    "transfers": "Prenosi",
+    "chooseContent": "Izberite, kaj želite poslati",
+    "transfer": "Prenos",
+    "attribution": "Kaze temelji na projektu LocalSend. Neodvisno ga vzdržuje Cedarflake.",
     "title": "Pošlji",
     "selection": {
+      "pending": "Pripravljeno za pošiljanje",
+      "empty": "Nič še ni izbrano",
+      "pasteHint": "S tipkami {shortcut} prilepite datoteke, slike ali besedilo",
+      "remove": "Odstrani iz izbire",
+      "clear": "Počisti izbiro",
       "title": "Izbira",
-      "files": "Datoteke: {files}",
+      "files": "Izbrane datoteke: {files}",
       "size": "Velikost: {size}"
     },
     "picker": {
+      "camera": "Fotoaparat",
+      "albums": "Albumi",
+      "images": "Slike",
+      "audio": "Zvok",
+      "videos": "Videi",
+      "otherFiles": "Druge datoteke",
       "file": "Datoteka",
       "folder": "Mapa",
       "media": "Mediji",
       "text": "Besedilo",
       "app": "Aplikacija",
-      "clipboard": "Prilepi"
+      "clipboard": "Odložišče"
     },
     "shareIntentInfo": "Lahko uporabite funkcijo »Deli« na vaši mobilni napravi za lažjo izbiro datotek.",
     "nearbyDevices": "Naprave v bližini",
@@ -81,7 +210,7 @@
       "link": "Deli prek povezave"
     },
     "sendModeHelp": "Pojasnilo",
-    "help": "Preverite, da je ciljna naprava povezana v isto Wi-Fi omrežje.",
+    "help": "Preverite, ali sta obe napravi v istem omrežju.",
     "placeItems": "Postavite elemente za deljenje."
   },
   "settingsTab": {
@@ -90,55 +219,65 @@
       "title": "Splošno",
       "brightness": "Tema",
       "brightnessOptions": {
-        "system": "Sistem",
+        "system": "Sistemska",
         "dark": "Temna",
         "light": "Svetla"
       },
       "color": "Barva",
       "colorOptions": {
-        "system": "Sistem",
+        "system": "Sistemska",
         "oled": "OLED",
         "custom": "Po meri"
       },
       "language": "Jezik",
       "languageOptions": {
-        "system": "Sistem"
+        "system": "Sistemski",
+        "search": "Poišči jezik",
+        "noResults": "Ni ustreznih jezikov"
       },
       "saveWindowPlacement": "Shrani položaj okna ob izhodu",
-      "saveWindowPlacementWindows": "Shrani položaj okna ob zaprtju",
+      "saveWindowPlacementWindows": "Zapomni si velikost in položaj okna",
       "alwaysOnTop": "Vedno na vrhu",
       "alwaysOnTopUnavailable": "Ni podprto v Waylandu",
-      "minimizeToTray": "Ob zaprtju minimiziraj v sistemski pladenj / meni",
+      "minimizeToTray": "Ob zaprtju skrij v sistemsko vrstico ali menijsko vrstico",
       "launchAtStartup": "Samodejni zagon po prijavi",
-      "launchMinimized": "Samodejni zagon: Začni skrito",
-      "showInContextMenu": "Prikaži LocalSend v kontekstnem meniju",
+      "launchMinimized": "Ob samodejnem zagonu skrij okno",
+      "showInContextMenu": "Prikaži Kaze v menijih Raziskovalca",
+      "contextMenuHint": "Z desno tipko kliknite datoteke in izberite Pošlji → Kaze. Če želite datoteke prejeti v določeno mapo, v njej z desno tipko kliknite prazen prostor.",
       "softwareRendering": "Programsko upodabljanje",
       "softwareRenderingDescription": "Uporabite, če okno ostane prazno, se napačno prikazuje ali se ob zagonu zapre. Učinkuje po ponovnem zagonu.",
       "animations": "Animacije"
     },
     "receive": {
-      "title": "Prejem",
+      "title": "Prejemanje",
       "quickSave": "@:general.quickSave",
       "quickSaveFromFavorites": "@:general.quickSaveFromFavorites",
       "requirePin": "@:webSharePage.requirePin",
-      "autoFinish": "Samodejno dokončaj",
+      "autoFinish": "Samodejno končaj prenos",
       "destination": "Shrani v mapo",
-      "downloads": "(Prenosi)",
+      "downloads": "Prenosi",
       "saveToGallery": "Shrani medije v galerijo",
       "saveToHistory": "Shrani v zgodovino",
       "verifyChecksums": "Preveri kontrolne vsote ob prejemanju datotek"
     },
     "send": {
-      "title": "Pošlji",
-      "shareViaLinkAutoAccept": "Samodejno sprejmi zahteve v načinu »Deli prek povezave«",
+      "title": "Pošiljanje",
+      "shareViaLinkAutoAccept": "Pri deljenju prek povezave samodejno sprejmi zahteve",
       "createChecksums": "Ustvari kontrolne vsote ob pošiljanju datotek"
     },
     "network": {
       "title": "Omrežje",
-      "needRestart": "Ponovno zaženite strežnik, da uveljavite nastavitve!",
-      "server": "Strežnik",
+      "needRestart": "Za uveljavitev sprememb znova zaženite prejemanje",
+      "server": "Prejemanje datotek",
       "alias": "Ime naprave",
       "deviceType": "Tip naprave",
+      "deviceTypes": {
+        "mobile": "Mobilna naprava",
+        "desktop": "Računalnik",
+        "web": "Brskalnik",
+        "headless": "Ukazna vrstica",
+        "server": "Strežnik"
+      },
       "deviceModel": "Model naprave",
       "port": "Vrata",
       "network": "Omrežje",
@@ -146,13 +285,14 @@
         "all": "Vsa",
         "filtered": "Filtrirana"
       },
-      "discoveryTimeout": "Časovna omejitev za odkrivanje",
+      "discoveryTimeout": "Časovna omejitev iskanja (ms)",
+      "invalidTimeout": "Vnesite pozitivno celo število milisekund.",
       "useSystemName": "Uporabi sistemsko ime",
-      "generateRandomAlias": "Ustvari naključni vzdevek",
-      "portWarning": "Morda vas druge naprave ne bodo zaznale, ker uporabljate nestandardna vrata. (privzeto: {defaultPort})",
+      "generateRandomAlias": "Ustvari ime naprave",
+      "portWarning": "Če uporabite vrata po meri, vas druge naprave morda ne bodo zaznale. Privzeta vrata: {defaultPort}.",
       "encryption": "Šifriranje",
       "multicastGroup": "Večtočkovni naslov",
-      "multicastGroupWarning": "Morda vas druge naprave ne bodo zaznale, ker uporabljate nestandardni večtočkovni naslov. (privzeto: {defaultMulticast})"
+      "multicastGroupWarning": "Če uporabite večtočkovni naslov po meri, vas druge naprave morda ne bodo zaznale. Privzeti naslov: {defaultMulticast}."
     },
     "other": {
       "title": "Drugo",
@@ -165,35 +305,61 @@
   },
   "troubleshootPage": {
     "title": "Odpravljanje težav",
-    "subTitle": "Aplikacija ne deluje pravilno? Tukaj najdete rešitve za pogoste težave.",
+    "subTitle": "Primerjajte te nastavitve v obeh napravah.",
     "solution": "Rešitev:",
-    "fixButton": "Samodejno odpravi",
+    "fixButton": "Dovoli dohodne povezave",
     "firewall": {
-      "symptom": "Ta naprava lahko pošilja datoteke, ne more pa jih prejemati.",
-      "solution": "Verjetno gre za težavo z požarnim zidom. Dovoli dohodne povezave (UDP in TCP) na vrata {port}.",
-      "openFirewall": "Odpri požarni zid"
+      "failed": "Dejanja ni bilo mogoče dokončati. Preverite dovoljenja ali ročno preglejte nastavitve požarnega zidu.",
+      "confirm": "Ta pravila omogočajo dohodne povezave TCP in UDP na vratih {port} v vseh omrežnih profilih. Windows bo zahteval skrbniške pravice.",
+      "preview": "Preglej ukaze požarnega zidu",
+      "symptom": "Pošiljanje deluje, prejemanje pa ne",
+      "solution": "Preverite, ali požarni zid aplikaciji Kaze dovoljuje dohodne povezave TCP in UDP na vratih {port}.",
+      "openFirewall": "Odpri nastavitve požarnega zidu"
     },
     "noDiscovery": {
-      "symptom": "Ta naprava ne more najti drugih naprav.",
-      "solution": "Preverite, da so vse naprave v istem Wi-Fi omrežju in imajo enako konfiguracijo (vrata, večtočkovni naslov, šifriranje). Poskusite ročno vnesti IP naslov ciljne naprave. Če to deluje, jo dodajte med priljubljene za prihodnje odkrivanje."
+      "symptom": "Naprave ni mogoče najti",
+      "solution": "Obe napravi povežite z istim lokalnim omrežjem. Primerjajte vrata, večtočkovni naslov in nastavitve šifriranja. Na seznamu naprav se lahko povežete tudi prek naslova IP."
     },
     "noConnection": {
-      "symptom": "Naprave se ne najdejo in ne morejo deliti datotek.",
-      "solution": "Preverite, da so obe napravi v istem Wi-Fi omrežju in imajo enake nastavitve (vrata, večtočkovni naslov, šifriranje). Morda omrežje preprečuje komunikacijo med udeleženci (izolacija AP)."
+      "symptom": "Nobena naprava se ne more povezati",
+      "solution": "Preverite, ali je prejemanje vklopljeno v obeh napravah. Nekatera omrežja za goste ločujejo naprave med seboj. Poskusite omrežje, ki omogoča komunikacijo med napravami."
     }
   },
   "networkInterfacesPage": {
     "title": "Omrežni vmesniki",
-    "info": "LocalSend privzeto uporablja vse razpoložljive omrežne vmesnike. Tukaj lahko izključite neželena omrežja. Za uveljavitev sprememb morate znova zagnati strežnik.",
+    "info": "Kaze privzeto uporablja vsa razpoložljiva omrežja. Izberite tista, ki jih želite izključiti, in znova zaženite prejemanje.",
     "preview": "Predogled",
     "whitelist": "Seznam dovoljenih",
     "blacklist": "Seznam blokiranih"
   },
   "receiveHistoryPage": {
+    "partial": "Delno končano",
+    "timedOut": "Čas je potekel",
+    "declined": "Zavrnjeno",
+    "withdrawn": "Umaknjeno",
+    "canceled": "Preklicano",
+    "failed": "Ni uspelo",
+    "clipboardFile": "Datoteka iz odložišča",
+    "clipboardExpired": "Datoteka iz odložišča je potekla",
+    "earlier": "Starejši zapisi",
+    "itemCount(plural, param=n)": {
+      "one": "{n} element",
+      "two": "{n} elementa",
+      "few": "{n} elementi",
+      "other": "{n} elementov"
+    },
+    "batchCount(plural, param=n)": {
+      "one": "{n} prenos",
+      "two": "{n} prenosa",
+      "few": "{n} prenosi",
+      "other": "{n} prenosov"
+    },
     "title": "Zgodovina",
     "openFolder": "Odpri mapo",
     "deleteHistory": "Izbriši zgodovino",
-    "empty": "Zgodovina je prazna.",
+    "empty": "Za zdaj ni prenosov",
+    "hint": "Tu bodo prikazane poslane in prejete datoteke ter sporočila.",
+    "disabledHint": "Če želite beležiti nove prenose, v nastavitvah vklopite možnost »Shrani v zgodovino«.",
     "entryActions": {
       "open": "Odpri datoteko",
       "showInFolder": "Prikaži v mapi",
@@ -205,37 +371,54 @@
     "title": "Aplikacije (APK)",
     "excludeSystemApps": "Izključi sistemske aplikacije",
     "excludeAppsWithoutLaunchIntent": "Izključi aplikacije, ki jih ni mogoče zagnati",
-    "apps": "{n} aplikacij"
-  },
-  "selectedFilesPage": {
-    "deleteAll": "Izbriši vse"
+    "filters": "Filtriraj aplikacije",
+    "noResults": "Ni ustreznih aplikacij",
+    "loadFailed": "Aplikacij ni bilo mogoče naložiti",
+    "apps": "Aplikacije: {n}"
   },
   "deviceDetailsPage": {
+    "clipboardSync": "Sinhroniziraj odložišče",
+    "clipboardSyncHint": "Če na obeh napravah omogočite sinhronizacijo, pošiljanje z možnostjo »Odložišče« zamenja vsebino odložišča v drugi napravi. Kaze hrani datoteke 24 ur.",
+    "clipboardNotSaved": "Nastavitve ni bilo mogoče shraniti. Sinhronizacija je izklopljena.",
+    "clipboardRevokePending": "Sinhronizacija je začasno izklopljena. Pred ponovnim zagonom aplikacije Kaze znova poskusite shraniti nastavitev.",
+    "clipboardUnavailable": "Potrebna je preverjena šifrirana povezava.",
     "title": "Podrobnosti naprave",
+    "nickname": "Vzdevek",
+    "nameWithNickname": "{nickname} ({name})",
+    "nicknameHint": "Viden je le v tej napravi. Če želite uporabiti ime naprave, pustite polje prazno.",
     "favorite": "Priljubljena",
-    "verify": "Preveri",
+    "verify": "Preveri identiteto naprave",
+    "verifyHint": "Preverite, ali se ikone ali prstni odtisi v obeh napravah ujemajo.",
     "info": {
       "name": "Ime",
       "version": "Različica",
       "protocol": "Protokol v{version}"
     },
     "channels": {
-      "title": "Kanali",
+      "title": "Podrobnosti povezave",
+      "copy": "Kopiraj naslov in vrata",
+      "encrypted": "Šifrirana povezava",
+      "unencrypted": "Nešifrirana povezava",
+      "mixed": "Nekateri naslovi ne uporabljajo šifriranja",
+      "unavailable": "Lokalni naslov ni na voljo",
       "you": "Vi",
-      "outgoing": "Odhodno",
-      "incoming": "Dohodno",
+      "outgoing": "Iz te naprave",
+      "incoming": "Iz druge naprave",
+      "unreachable": "Povezava ni mogoča z nobenim naslovom",
       "works": "Deluje",
       "notTested": "Ni preizkušeno",
       "failed": "Ni uspelo",
       "notSeen": "Ni zaznano"
     },
     "logs": {
-      "title": "Dnevniki",
-      "empty": "Ni razpoložljivih dnevnikov.",
+      "title": "Zgodovina povezav",
+      "empty": "Zabeležena ni še nobena povezava.",
+      "refresh": "Osveži zgodovino",
+      "copy": "Kopiraj zgodovino povezav",
       "outbound": "Dosegljivo prek {protocol} ({host})",
       "outboundFailed": "Ni dosegljivo prek {protocol} ({host}): {error}",
-      "inbound": "Povezalo se je z nami prek {protocol} ({host})",
-      "multicastInbound": "Prejeta najava ({host})"
+      "inbound": "Druga naprava se je povezala prek {protocol} ({host})",
+      "multicastInbound": "Prejeta večtočkovna najava ({host})"
     }
   },
   "verifyPage": {
@@ -245,29 +428,43 @@
     "question": "Ali je na drugi napravi videti enako?"
   },
   "receivePage": {
+    "confirmationFailed": "Prejema ni bilo mogoče potrditi. Znova zaženite prejemanje datotek in prosite pošiljatelja, naj poskusi znova.",
     "subTitle": {
-      "one": "želi poslati datoteko",
-      "other": "želi poslati {n} datotek"
+      "one": "vam želi poslati {n} datoteko",
+      "two": "vam želi poslati {n} datoteki",
+      "few": "vam želi poslati {n} datoteke",
+      "other": "vam želi poslati {n} datotek"
     },
     "subTitleMessage": "vam je poslal sporočilo:",
     "subTitleLink": "vam je poslal povezavo:",
     "canceled": "Pošiljatelj je preklical zahtevo."
   },
   "receiveOptionsPage": {
-    "title": "Možnosti",
+    "skipped": "Ne bo prejeto",
+    "selected": "Izbrano: {selected} od {total}",
+    "title": "Možnosti prejemanja",
     "destination": "@:settingsTab.receive.destination",
-    "appDirectory": "(mapa LocalSend)",
+    "appDirectory": "Mapa aplikacije",
     "saveToGallery": "@:settingsTab.receive.saveToGallery",
-    "saveToGalleryOff": "Samodejno izklopljeno, ker obstajajo mape."
+    "saveToGalleryOff": "Samodejno izklopljeno, ker prenos vključuje mape."
   },
   "sendPage": {
     "calculatingChecksum": "Izračunavanje kontrolne vsote ({curr} / {n})",
-    "waiting": "Čakanje na odgovor...",
+    "waiting": "Čakanje na prejemnika",
     "rejected": "Prejemnik je zavrnil zahtevo.",
-    "tooManyAttempts": "@:web.tooManyAttempts",
-    "busy": "Prejemnik je zaseden z drugo zahtevo."
+    "tooManyAttempts": "Preveč poskusov vnosa kode PIN",
+    "busy": "Prejemnik trenutno obravnava drugo zahtevo."
   },
   "progressPage": {
+    "received": "Datoteke prejete",
+    "sent": "Datoteke poslane",
+    "fileCount(plural, param=n)": {
+      "one": "{n} datoteka",
+      "two": "{n} datoteki",
+      "few": "{n} datoteke",
+      "other": "{n} datotek"
+    },
+    "retry": "Poskusi znova",
     "titleSending": "Pošiljanje datotek",
     "titleReceiving": "Prejemanje datotek",
     "savedToGallery": "Shranjeno v Fotografije",
@@ -284,10 +481,10 @@
     },
     "remainingTime": {
       "minutesUnit(plural, param=m)": {
-        "other": "{m}min"
+        "other": "{m} min"
       },
       "hoursUnit(plural, param=h)": {
-        "other": "{h}h"
+        "other": "{h} h"
       },
       "minutes": "{m}:{ss}",
       "hours": "@:.hoursUnit @:.minutesUnit"
@@ -295,35 +492,40 @@
   },
   "webSharePage": {
     "title": "Deli prek povezave",
-    "loading": "Zagon strežnika...",
-    "stopping": "Ustavitev strežnika...",
-    "error": "Prišlo je do napake pri zagonu strežnika.",
+    "loading": "Priprava povezave za prenos",
+    "stopping": "Ustavljanje deljenja prek povezave",
+    "error": "Povezave za prenos ni bilo mogoče pripraviti",
     "openLink": {
-      "one": "Odprite to povezavo v svojem brskalniku:",
-      "other": "Odprite eno od teh povezav v svojem brskalniku:"
+      "one": "V brskalniku odprite povezavo",
+      "two": "V brskalniku odprite eno od teh povezav",
+      "few": "V brskalniku odprite eno od teh povezav",
+      "other": "V brskalniku odprite eno od teh povezav"
     },
     "requests": "Zahteve",
     "noRequests": "Zaenkrat ni nobenih zahtev.",
     "encryption": "@:settingsTab.network.encryption",
     "autoAccept": "Samodejno sprejemaj zahteve",
-    "requirePin": "Zahtevaj PIN",
-    "pinHint": "PIN je \"{pin}\"",
-    "encryptionHint": "LocalSend uporablja samopodpisano potrdilo. Sprejeti ga morate v svojem brskalniku.",
+    "requirePin": "Zahtevaj kodo PIN",
+    "pinHint": "Koda PIN: {pin}",
+    "encryptionHint": "Kaze uporablja samopodpisano potrdilo. Brskalnik vas bo morda prosil, da ga potrdite.",
     "pendingRequests": "Čakajoče zahteve: {n}"
   },
   "webReceivePage": {
     "title": "Prejmi prek povezave"
   },
   "aboutPage": {
-    "title": "O LocalSend",
+    "title": "O aplikaciji Kaze",
     "description": [
-      "LocalSend je brezplačna, odprtokodna aplikacija, ki vam omogoča varno deljenje datotek in sporočil z napravami v bližini prek lokalnega omrežja brez potrebe po internetni povezavi.",
-      "Aplikacija je na voljo za Android, iOS, macOS, Windows in Linux. Vse možnosti prenosa lahko najdete na uradni spletni strani."
+      "Z aplikacijo Kaze lahko med napravami v istem lokalnem omrežju pošiljate datoteke, mape in besedilo. Ne potrebujete računa ali internetne povezave."
     ],
     "author": "Avtor",
     "contributors": "Sodelavci",
-    "packagers": "Paketniki",
-    "translators": "Prevajalci"
+    "packagers": "Vzdrževalci paketov",
+    "translators": "Prevajalci",
+    "licenses": "Licence odprtokodne programske opreme",
+    "diagnostics": "Diagnostika",
+    "project": "Kaze na GitHubu",
+    "credits": "Zahvale projektu LocalSend"
   },
   "donationPage": {
     "title": "Doniraj",
@@ -332,8 +534,97 @@
     "thanks": "Najlepša hvala!",
     "restore": "Obnovi nakup"
   },
+  "diagnostics": {
+    "debugMode": "Način za odpravljanje napak",
+    "portableMode": "Prenosni način",
+    "executable": "Pot do izvedljive datoteke",
+    "workingDirectory": "Delovna mapa",
+    "settingsPath": "Datoteka z nastavitvami",
+    "arguments": "Zagonski parametri",
+    "discovery": "Odkrivanje naprav",
+    "httpLogs": "Dnevniki HTTP",
+    "copyLogs": "Kopiraj vse dnevnike",
+    "clearLogs": "Počisti dnevnike",
+    "clearSettings": "Počisti nastavitve",
+    "clearWarning": "Nastavitve, priljubljene naprave, zgodovina in identiteta naprave bodo izbrisani. Nato znova zaženite Kaze.",
+    "resetIdentity": "Ponastavi identiteto naprave",
+    "resetWarning": "Kaze bo za to napravo ustvaril novo identiteto. Druge naprave jo bodo morale znova preveriti.",
+    "fingerprint": "Prstni odtis potrdila (SHA-256)",
+    "certificate": "Potrdilo",
+    "publicKey": "Javni ključ"
+  },
   "changelogPage": {
-    "title": "Dnevnik sprememb"
+    "loadFailed": "Dnevnika sprememb ni bilo mogoče naložiti.",
+    "translation": "Prevodi",
+    "mobile": "Mobilne naprave",
+    "desktop": "Računalniki",
+    "breaking": "Nezdružljiva sprememba",
+    "other": "Druge spremembe",
+    "fixes": "Odpravljene napake",
+    "performance": "Zmogljivost",
+    "security": "Varnost",
+    "features": "Nove funkcije",
+    "title": "Dnevnik sprememb",
+    "preview": "Predogledna različica Kaze",
+    "notes(map)": {
+      "preview": [
+        "V Raziskovalcu izberite mapo za naslednji paket prejetih datotek.",
+        "Delite vsebino iz aplikacije za Android ali izberite datoteke v aplikaciji Kaze in jih pošljite v več naprav.",
+        "Če to podpirata izvor in cilj, Kaze ohrani prvotni čas zadnje spremembe datoteke."
+      ],
+      "0.1.0-alpha.8": [
+        "Na telefonu se dotaknite ikone naprave na vrhu zaslona, da si ogledate podatke o omrežju ter vklopite ali izklopite prejemanje.",
+        "V vsaki napravi odprite podrobnosti druge naprave in vklopite »Sinhroniziraj odložišče«. Z možnostjo »Odložišče« pošljite besedilo ali podprte datoteke in jih prilepite v drugi napravi. S kopiranjem samim ne pošljete ničesar.",
+        "V sistemu Windows lahko v meniju za prejemanje preverite ali prekličete izbiro mape za naslednji paket. Privzeta mapa se ne spremeni.",
+        "V zgodovini odprite prenos in preverite, katere datoteke so prispele, tudi če je bil prenos preklican ali le delno končan.",
+        "Če prenos ne uspe, Kaze pojasni, kaj se je zgodilo in kaj lahko storite.",
+        "Prenesite samostojno orodje Kaze CLI za Windows, macOS ali Linux ter iz terminala pošiljajte datoteke, mape in besedilo."
+      ],
+      "0.1.0-alpha.7": [
+        "Na tablicah z enim podoknom lahko datoteke in medije izbirate nad seznamom naprav. Naprave v bližini se prikažejo pod gumbi, ko so na voljo.",
+        "V prikazu z dvema podoknoma se dotaknite vrstice, da izberete napravo. Z zvezdico urejate priljubljene naprave, z informacijskim gumbom pa odprete podrobnosti.",
+        "V prikazu z dvema podoknoma na tablici se pred izbiro naprave dotaknite »Pošlji«. Na plošči s prejemniki izberite eno ali več naprav. Če ploščo zaprete, se osnutek ohrani.",
+        "Ko obrnete tablico, se izbira datotek in prejemnikov ohrani, tudi če je odprt seznam priljubljenih naprav."
+      ],
+      "0.1.0-alpha.6": [
+        "V računalniku kliknite »Pošlji« in izberite eno ali več naprav. Če so naprave že izbrane, se prenos začne takoj. Kaze si izbiro zapomni za naslednji paket.",
+        "V računalniku napravo izberete s klikom na njeno vrstico. Z zvezdico in informacijskim gumbom lahko urejate priljubljene ali si ogledate podrobnosti, ne da bi spremenili izbiro.",
+        "Podrobnosti naprave, zgodovina in nastavitve imajo enake prehode med stranmi in upoštevajo sistemsko nastavitev za zmanjšanje gibanja.",
+        "Spremljajte napredek prenosa vsake datoteke. Ko zaprete rezultate, se izbor še neposlanih datotek ohrani.",
+        "V zgodovini odprite prenos, da si ogledate njegove datoteke. Starejši zapisi o prejemu brez številke paketa so prikazani ločeno.",
+        "V Androidu lahko prejete datoteke shranite v sistemsko mapo Prenosi. Fotografije, deljene iz galerije, ohranijo čas zadnje spremembe, če je na voljo.",
+        "Prek deljene povezave lahko prenesete izbrane datoteke ali celoten paket v arhivu ZIP.",
+        "Za manjšo posodobitev izberite datoteko APK za svojo napravo Android."
+      ],
+      "0.1.0-alpha.5": [
+        "V računalniku in telefonu poiščite novo ikono s progasto veverico.",
+        "Preizkusite novo kostanjevo paleto v svetlem ali temnem načinu. Če želite zamenjati sistemske barve ali barve po meri, v razdelku Nastavitve → Barva izberite Kaze.",
+        "V Androidu se veverica pojavi tudi med tematskimi ikonami, v hitrih nastavitvah in v obvestilih o prenosu.",
+        "V sistemu macOS ikona v vrstici Dock neha prikazovati prejšnji rezultat, ko zaprete prenos ali začnete novega."
+      ],
+      "0.1.0-alpha.4": [
+        "Ko telefon obrnete ležeče, so datoteke in naprave v bližini prikazane druga ob drugi. Gumb za pošiljanje ostane na dosegu med pomikanjem po datotekah.",
+        "Ko obrnete tablico ali spremenite velikost razdeljenega pogleda, se izbira datotek in naprav ohrani. Široka okna imajo dve podokni.",
+        "Medtem ko se v ozadju nalagajo sličice, se lahko pomikate po fotografijah, deljenih iz Androida.",
+        "Ko zaprete ploščo za deljenje, se druga naprava ali prazen zaslon aplikacije Kaze ne prikaže več niti za trenutek.",
+        "Med pregledom dohodnih datotek so tudi dolga imena prikazana v eni vrstici."
+      ],
+      "0.1.0-alpha.3": [
+        "Na zaslonu za prenose lahko spremljate napredek in iz vrstice naprave odprete ciljno mapo.",
+        "Dohodne datoteke, sporočila in povezave preglejte kar na zaslonu za prenose. Ko končate, se vrnete k prejšnji izbiri.",
+        "Ko delite vsebino iz druge aplikacije za Android, ta ostane vidna za ploščo aplikacije Kaze.",
+        "V Raziskovalcu najdete Kaze v meniju »Pošlji«."
+      ],
+      "0.1.0-alpha.2": [
+        "V računalniku lahko spremenite velikost okna, ga povečate ali obnovite. Naprave v bližini in izbrane datoteke ostanejo prikazane druga ob drugi.",
+        "V nastavitvah vklopite »Zapomni si velikost in položaj okna«. Kaze se bo znova odprl v zadnji velikosti nepovečanega okna."
+      ],
+      "0.1.0-alpha.1": [
+        "Pošljite datoteke iz računalnika ali izberite mapo za naslednji paket dohodnih datotek.",
+        "Delite vsebino iz aplikacije v telefonu, preverite izbiro in izberite eno ali več naprav.",
+        "Prvotni čas zadnje spremembe se ohrani, če to podpirata izvor in cilj."
+      ]
+    }
   },
   "whatsNewPage": {
     "title": "Novosti v {version}",
@@ -431,21 +722,21 @@
     },
     "addressInput": {
       "title": "Vnesite naslov",
-      "hashtag": "Hashtag",
-      "ip": "IP naslov",
+      "hashtag": "Koda #",
+      "ip": "Naslov IP",
       "recentlyUsed": "Nedavno uporabljeno: "
     },
     "cancelSession": {
-      "title": "Prekliči prenos datotek",
-      "content": "Ali res želite preklicati prenos datotek?"
+      "title": "Želite ustaviti prenos?",
+      "content": "Datoteke, ki se še niso v celoti prenesle, bo treba znova poslati."
     },
     "cannotOpenFile": {
       "title": "Ne morem odpreti datoteke",
-      "content": "Ni mogoče odpreti \"{file}\". Ali je bila ta datoteka premaknjena, preimenovana ali izbrisana?"
+      "content": "Preverite, ali je bila datoteka »{file}« premaknjena, preimenovana ali izbrisana."
     },
     "encryptionDisabledNotice": {
       "title": "Šifriranje onemogočeno",
-      "content": "Komunikacija zdaj poteka prek nezaščitenega HTTP protokola. Če želite uporabljati HTTPS, znova omogočite šifriranje."
+      "content": "Ko je šifriranje izklopljeno, prenosi potekajo prek nešifrirane povezave HTTP."
     },
     "errorDialog": {
       "title": "@:general.error"
@@ -456,15 +747,16 @@
       "addFavorite": "Dodaj"
     },
     "favoriteDeleteDialog": {
-      "title": "Izbriši iz priljubljenih",
-      "content": "Ali res želite izbrisati napravo \"{name}\" iz priljubljenih?"
+      "title": "Odstrani iz priljubljenih",
+      "content": "Želite napravo »{name}« odstraniti iz priljubljenih?"
     },
     "favoriteEditDialog": {
+      "alreadySaved": "Ta naprava je že med priljubljenimi. Če shranite spremembe, se bodo njeni podatki posodobili.",
       "titleAdd": "Dodaj v priljubljene",
-      "titleEdit": "Nastavitve",
+      "titleEdit": "Uredi priljubljeno napravo",
       "name": "Ime naprave",
       "auto": "(samodejno)",
-      "ip": "IP naslov",
+      "ip": "Naslov IP",
       "port": "Vrata",
       "invalidPort": "Vnesite celo število med 1 in 65535."
     },
@@ -477,7 +769,7 @@
       "time": "Čas:"
     },
     "fileNameInput": {
-      "title": "Vnesite ime datoteke",
+      "title": "Preimenuj datoteko",
       "original": "Izvirno: {original}"
     },
     "historyClearDialog": {
@@ -485,9 +777,10 @@
       "content": "Ali res želite izbrisati celotno zgodovino?"
     },
     "localNetworkUnauthorized": {
-      "title": "@:dialogs.noPermission.title",
-      "description": "LocalSend ne more najti drugih naprav brez dovoljenja za iskanje v lokalnem omrežju. Prosim, omogočite to dovoljenje v nastavitvah.",
-      "gotoSettings": "Nastavitve"
+      "openFailed": "Nastavitev ni bilo mogoče odpreti. Ročno preverite dovoljenja za Kaze.",
+      "title": "Dovoli dostop do lokalnega omrežja",
+      "description": "Za iskanje naprav v bližini in prenos datotek v sistemskih nastavitvah dovolite aplikaciji Kaze dostop do lokalnega omrežja.",
+      "gotoSettings": "Odpri nastavitve"
     },
     "messageInput": {
       "title": "Vnesite sporočilo",
@@ -495,48 +788,53 @@
     },
     "noFiles": {
       "title": "Ni izbranih datotek",
-      "content": "Prosim, izberite vsaj eno datoteko."
+      "content": "Izberite vsaj eno datoteko."
     },
     "noPermission": {
       "title": "Ni dovoljenja",
-      "content": "Niste podelili zahtevanih dovoljenj. Prosim, omogočite jih v nastavitvah."
+      "content": "Dostop je zavrnjen. V nastavitvah preverite dovoljenja za Kaze."
     },
     "notAvailableOnPlatform": {
       "title": "Ni na voljo",
       "content": "Ta funkcija je na voljo samo na:"
     },
     "qr": {
-      "title": "QR koda"
+      "title": "Koda QR"
     },
     "quickActions": {
-      "title": "Hitre akcije",
-      "counter": "Števec",
-      "prefix": "Predpona",
-      "padZero": "Dodaj ničle",
-      "sortBeforeCount": "Predhodno uredi po abecedi (A-Ž)",
+      "title": "Paketno preimenovanje",
+      "counter": "Številčenje",
+      "prefix": "Predpona imena",
+      "padZero": "Dodaj vodilne ničle",
+      "sortBeforeCount": "Najprej razvrsti po imenu",
       "random": "Naključno"
     },
     "quickSaveNotice": {
       "title": "@:general.quickSave",
-      "content": "Zahteve za datoteke so zdaj samodejno sprejete. Bodite pozorni, da vam lahko vsi v lokalnem omrežju pošiljajo datoteke."
+      "content": "Vsakdo v tem omrežju vam lahko pošlje datoteke brez vaše potrditve."
     },
     "quickSaveFromFavoritesNotice": {
       "title": "@:general.quickSaveFromFavorites",
       "content": [
-        "Zahteve za datoteke naprav s seznama priljubljenih so zdaj samodejno sprejete."
+        "Kaze bo samodejno sprejel datoteke iz priljubljenih naprav."
       ]
     },
     "pin": {
-      "title": "Vnesite PIN"
+      "webHint": "Za odpiranje povezave za prenos bo treba vnesti to kodo PIN.",
+      "receiveHint": "Za pošiljanje datotek v to napravo bo moral pošiljatelj vnesti to kodo PIN.",
+      "field": "Koda PIN",
+      "retry": "Napačna koda PIN. Poskusite znova.",
+      "setTitle": "Nastavi kodo PIN",
+      "title": "Vnesite kodo PIN"
     },
     "sendModeHelp": {
       "title": "Načini pošiljanja",
-      "single": "Pošlje datoteke enemu prejemniku. Izbira bo po končanem prenosu izbrisana.",
-      "multiple": "Pošlje datoteke več prejemnikom. Izbira po končanem prenosu ne bo izbrisana.",
-      "link": "Prejemniki, ki nimajo nameščenega LocalSend, lahko prenesejo izbrane datoteke z odpiranjem povezave v brskalniku."
+      "single": "Datoteke pošlje v eno napravo in po koncu prenosa počisti izbiro.",
+      "multiple": "Ohrani izbiro, da lahko datoteke pošljete še v druge naprave.",
+      "link": "Delite povezavo, da lahko drugi v istem omrežju prenesejo izbrane datoteke v brskalniku."
     },
     "zoom": {
-      "title": "URL"
+      "title": "Povečaj povezavo"
     }
   },
   "sanitization": {
@@ -546,13 +844,13 @@
   "tray": {
     "@info": "Smernice Appla so zelo stroge glede uporabe besede \"zapri\".",
     "open": "@:general.open",
-    "close": "Zapri LocalSend",
+    "close": "Končaj Kaze",
     "closeWindows": "Izhod"
   },
   "web": {
     "waiting": "@:sendPage.waiting",
-    "enterPin": "Vnesite PIN",
-    "invalidPin": "Neveljaven PIN",
+    "enterPin": "Vnesite kodo PIN",
+    "invalidPin": "Neveljavna koda PIN",
     "tooManyAttempts": "Preveč poskusov",
     "rejected": "Zavrnjeno",
     "files": "Datoteke",
@@ -572,8 +870,8 @@
     "emptyList": "Prazno",
     "unSupportedAssetType": "Nepodprt tip datoteke.",
     "unableToAccessAll": "Ni mogoče dostopati do vseh datotek na napravi",
-    "viewingLimitedAssetsTip": "Prikaži samo datoteke in albume, do katerih ima aplikacija dostop.",
-    "changeAccessibleLimitedAssets": "Kliknite za posodobitev dostopnih datotek",
+    "viewingLimitedAssetsTip": "Prikazane so le datoteke in albumi, do katerih ima aplikacija dostop.",
+    "changeAccessibleLimitedAssets": "Dotaknite se za spremembo izbire dostopnih datotek",
     "accessAllTip": "Aplikacija lahko dostopa le do nekaterih datotek na napravi. Pojdite v sistemske nastavitve in omogočite dostop do vseh medijev na napravi.",
     "goToSystemSettings": "Pojdi v sistemske nastavitve",
     "accessLimitedAssets": "Nadaljuj z omejenim dostopom",
@@ -588,6 +886,6 @@
     "sActionSwitchPathLabel": "spremeni pot",
     "sActionUseCameraHint": "uporabi kamero",
     "sNameDurationLabel": "trajanje",
-    "sUnitAssetCountLabel": "številka"
+    "sUnitAssetCountLabel": "število"
   }
 }

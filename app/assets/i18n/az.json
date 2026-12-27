@@ -1,5 +1,69 @@
 {
-  "appName": "LocalSend",
+  "appName": "Kaze",
+  "safety": {
+    "unverified": "Təsdiqlənməmiş cihaz",
+    "review": "Qəbul etməzdən əvvəl mənbəni yoxlayın",
+    "manual": "Fayl menecerindən açın",
+    "manualHint": "Kaze faylı yadda saxladı, lakin onu işə salmayacaq. Açmazdan əvvəl adını və mənbəyini yoxlayın."
+  },
+  "failures": {
+    "historyChange": "Tarixçə yenilənmədi. Yenidən cəhd edin.",
+    "deviceName": "Cihazın adı alınmadı. Ad daxil edin və ya yeni ad yaradın.",
+    "setting": "Ayar saxlanmadı. Yenidən cəhd edin.",
+    "pinLimit": "Yenidən göndərməzdən əvvəl alıcıdan PIN kodunu yoxlamağı və fayl qəbulunu yenidən başlatmağı xahiş edin.",
+    "clipboardRead": "Mübadilə buferi oxunmadı. Elementi yenidən kopyalayıb bir də cəhd edin.",
+    "clipboardWrite": "Mübadilə buferi yenilənmədi",
+    "clipboardWriteHint": "Məlumat Kaze-də qəbul edilib. Onu ötürmə məlumatlarından kopyalaya bilərsiniz.",
+    "clipboardRevoked": "Bu cihaz üçün bufer sinxronizasiyası söndürülüb. Adi qaydada göndərmək üçün yeni ötürmə başladın.",
+    "clipboardMissing": "Kopyalanmış fayllardan biri artıq əlçatan deyil. Yenidən kopyalayın.",
+    "unreachable": "Qəbul edən cihazla əlaqə yoxdur",
+    "unreachableHint": "Hər iki cihazı eyni şəbəkəyə qoşun. Digər cihazda Kaze-ni açıb qəbulu aktiv edin.",
+    "address": "Bu cihazla əlaqə yoxdur",
+    "addressHint": "Ünvanı və portu yoxlayın. Digər cihazın qəbula hazır olduğuna əmin olun.",
+    "localAddress": "Bu ünvan bu cihaza məxsusdur",
+    "localAddressHint": "Qoşulmaq istədiyiniz cihazın ünvanını daxil edin.",
+    "identity": "Cihaz təsdiqlənmədi",
+    "identityHint": "Cihaz məlumatlarını qarşı tərəflə tutuşdurub cihazı yenidən seçin.",
+    "timeout": "Bağlantı vaxtı bitdi",
+    "timeoutHint": "Hər iki cihazın bağlantısını yoxlayıb yenidən cəhd edin.",
+    "interrupted": "Ötürmə kəsildi",
+    "interruptedHint": "Hansı faylların çatdığını yoxlayın. Əlaqə bərpa olunanda göndərən çatışmayan faylları yenidən göndərə bilər.",
+    "busy": "Əvvəlki ötürmə yekunlaşır",
+    "busyHint": "Bir az sonra yenidən cəhd edin.",
+    "expired": "Sorğunun vaxtı bitdi",
+    "expiredHint": "Göndərəndən faylları təkrar göndərməsini xahiş edin.",
+    "checksum": "Fayl yoxlamadan keçmədi",
+    "checksumHint": "Alınan məlumatlar ilkin faylla uyğun gəlmir. Ötürməni təkrarlayın.",
+    "storage": "Kifayət qədər yer yoxdur",
+    "storageHint": "Yer boşaldın və ya başqa qovluq seçin. Göndərəndən çatışmayan faylları yenidən göndərməsini xahiş edin.",
+    "save": "Fayl saxlanmadı",
+    "saveHint": "Hədəf qovluğunu və yazma icazəsini yoxlayın. Göndərəndən yenidən cəhd etməsini xahiş edin.",
+    "unreadable": "Faylı oxumaq olmur",
+    "unreadableHint": "Faylın hələ də yerində olduğunu yoxlayıb onu yenidən seçin.",
+    "send": "Göndərmə tamamlanmadı",
+    "sendHint": "Seçilmiş faylları və qəbul edən cihazı yoxlayıb yenidən cəhd edin.",
+    "receive": "Qəbul tamamlanmadı",
+    "receiveHint": "Hədəf qovluğunu və şəbəkəni yoxlayın. Göndərəndən yenidən cəhd etməsini xahiş edin.",
+    "notSent": "Göndərilmədi",
+    "notReceived": "Qəbul edilmədi",
+    "unconfirmed": "Çatdırılma təsdiqlənmədi",
+    "unconfirmedHint": "Yenidən göndərməzdən əvvəl faylların digər cihaza çatıb-çatmadığını yoxlayın.",
+    "startup": "Kaze başlamadı",
+    "startupHint": "Kaze-ni bağlayıb yenidən açın.",
+    "receiver": "Qəbulu başlatmaq olmadı. Şəbəkə və port ayarlarını yoxlayıb yenidən cəhd edin.",
+    "folder": "Qovluq açılmadı. Yerində olub-olmadığını yoxlayın.",
+    "gallery": "Şəkillər açılmadı. Saxlanmış elementləri qalereyada görə bilərsiniz.",
+    "destination": "Bu qovluqda saxlamaq olmur. Başqa qovluq seçin.",
+    "copy": "Buferə kopyalanmadı. Yenidən cəhd edin.",
+    "openLink": "Keçid açılmadı. Ünvanı yoxlayın və ya brauzerə kopyalayın.",
+    "logs": "Bağlantı tarixçəsi yüklənmədi",
+    "refreshLogs": "Yenilənmədi. Əvvəlki qeydlər göstərilir.",
+    "shareLink": "Şəbəkəni və qəbulun aktiv olduğunu yoxlayıb yenidən cəhd edin.",
+    "share": "Elementlər paylaşılmadı. Faylları və ya cihazı yenidən seçin.",
+    "favorite": "Sevimlilər yenilənmədi. Yenidən cəhd edin.",
+    "nickname": "Ləqəb saxlanmadı. Yenidən cəhd edin.",
+    "summary": "Ötürmə yarımçıq qaldı"
+  },
   "general": {
     "accept": "Qəbul et",
     "accepted": "Qəbul edildi",
@@ -27,7 +91,7 @@
     "open": "Aç",
     "queue": "Növbə",
     "quickSave": "Cəld yadda saxla",
-    "quickSaveFromFavorites": "\"Sevimlilər\" üçün cəld yadda saxla",
+    "quickSaveFromFavorites": "Sevimlilərdən tez saxla",
     "renamed": "Adı dəyişdirildi",
     "reset": "Dəyişiklikləri geri qaytar",
     "restart": "Yenidən başlat",
@@ -48,32 +112,97 @@
       "alias": "Cihazın adı:"
     },
     "quickSave": {
-      "off": "@:general.off",
-      "favorites": "Sevimlilər",
-      "on": "@:general.on"
+      "off": "Hər dəfə soruş",
+      "favorites": "Yalnız sevimlilər",
+      "on": "Bütün cihazlar"
     },
     "link": "Keçid vasitəsilə qəbul et"
   },
   "sendTab": {
+    "storageFull": "Bu elementləri əlavə etmək üçün kifayət qədər yer yoxdur. Cihazda yer boşaldıb yenidən cəhd edin.",
+    "readFailed": "Seçilmiş elementlər oxunmadı. Hələ də əlçatan olduqlarını yoxlayın və yenidən seçin.",
+    "mediaFailed": "Foto arxivi açılmadı. Yenidən cəhd edin və ya fayl seçin.",
+    "mobile": {
+      "chooseContent": "Məzmun seç",
+      "contentHint": "Fayl, qovluq, şəkil və ya mətn",
+      "receiverOff": "Qəbul söndürülüb",
+      "stoppingReceiver": "Qəbul dayandırılır",
+      "receiverInUse": "Ötürmə və paylaşma bitəndən sonra bu ayarı dəyişə bilərsiniz.",
+      "receiverChanged": "Qəbul vəziyyəti dəyişdi. Yoxlayıb yenidən cəhd edin.",
+      "receiverStopFailed": "Qəbulun dayandığı təsdiqlənmədi.",
+      "selected": "{n} element seçildi",
+      "clear": "Təmizlə",
+      "cleared": "Seçim təmizləndi",
+      "undo": "Geri al",
+      "newDevice": "Cihaz əlavə et",
+      "to": "Alıcılar",
+      "several": "{n} cihaza göndər",
+      "link": "Keçid",
+      "browse": "Fayllara bax",
+      "browseHint": "Sistemin fayl seçicisində bir neçə fayl seçin",
+      "folder": "Qovluq seç",
+      "folderHint": "Alt qovluqlardakı faylları da əlavə et",
+      "emptyFolder": "Bu qovluqda göndəriləcək fayl yoxdur.",
+      "receive": "Fayllar qəbul edilsin?"
+    },
+    "ready": "Qəbula hazırdır",
+    "startingReceiver": "Qəbul başladılır",
+    "replaceContent": "Seçimi əvəz et",
+    "dropToReplace": "Cari seçimi əvəz etmək üçün buraxın",
+    "noDevices": "Yaxınlıqda cihaz yoxdur",
+    "chooseDevice": "Cihaz seç",
+    "connectByIp": "IP ilə qoşul",
+    "preparingShare": "Paylaşılan elementlər hazırlanır",
+    "connecting": "Cihaza qoşulur",
+    "scanning": "Yaxınlıqdakı cihazlar axtarılır…",
+    "discoveryHint": "Hər iki cihazda Kaze-ni açın və cihazları eyni şəbəkəyə qoşun.",
+    "sendTo": "Alıcı: {device}",
+    "ipSuffix": "Son oktet",
+    "dropHere": "Faylları və ya qovluqları buraya atın",
+    "selectFiles": "Faylları seç",
+    "receiveHere": "Növbəti faylları burada qəbul et",
+    "currentBatch": "Son qəbul edilənlər",
+    "nextBatch": "Növbəti faylların saxlanacağı yer",
+    "restoreFolder": "Standart qovluqdan istifadə et",
+    "invalidFolder": "Növbəti ötürmə üçün mövcud qovluq seçin.",
+    "shareFailed": "Bəzi paylaşılan fayllar açılmadı. Onları Kaze-də yenidən seçin.",
+    "pickerFailed": "Sistemin fayl seçicisi açılmadı. Faylları fayl menecerindən Kaze ilə paylaşın.",
+    "unreadableSelection": "Seçilmiş fayllardan bəziləri oxunmadı. Yenidən seçin.",
+    "cameraFailed": "Şəkil çəkmək olmadı. Yenidən cəhd edin və ya albomdan şəkil seçin.",
+    "transfers": "Ötürmələr",
+    "chooseContent": "Göndəriləcək məzmunu seçin",
+    "transfer": "Ötürmə",
+    "attribution": "Kaze LocalSend əsasında hazırlanıb və Cedarflake tərəfindən müstəqil inkişaf etdirilir.",
     "title": "Göndər",
     "selection": {
+      "pending": "Göndərməyə hazırdır",
+      "empty": "Hələ heç nə seçilməyib",
+      "pasteHint": "Fayl, şəkil və ya mətn yapışdırmaq üçün {shortcut} düymələrini basın",
+      "remove": "Seçimdən çıxar",
+      "clear": "Seçimi təmizlə",
       "title": "Seçim",
-      "files": "Fayllar: {files}",
+      "files": "{files} seçildi",
       "size": "Ölçü: {size}"
     },
     "picker": {
+      "camera": "Kamera",
+      "albums": "Albomlar",
+      "images": "Şəkillər",
+      "audio": "Audio",
+      "videos": "Videolar",
+      "otherFiles": "Digər fayllar",
       "file": "Fayl",
       "folder": "Qovluq",
       "media": "Media",
       "text": "Mətn",
       "app": "Tətbiq",
-      "clipboard": "Yapışdır"
+      "clipboard": "Bufer"
     },
     "shareIntentInfo": "Faylları daha rahat seçmək üçün mobil cihazınızın \"Paylaş\" xüsusiyyətin də istifadə edə bilərsiniz.",
     "nearbyDevices": "Yaxınlıqdakı cihazlar",
     "thisDevice": "Bu Cihaz",
     "scan": "Cihazları axtar",
-    "manualSending": "Özünüz göndərin",
+    "manualSending": "Əl ilə göndər",
     "sendMode": "Göndərmə üsulu",
     "sendModes": {
       "single": "Tək qəbul edən",
@@ -81,7 +210,7 @@
       "link": "Keçid vasitəsilə paylaş"
     },
     "sendModeHelp": "İzahat",
-    "help": "Xahiş olunur, əmin olun ki, istədiyiniz hədəf eyni Wi-Fi şəbəkəsindədir.",
+    "help": "Hər iki cihazın eyni şəbəkəyə qoşulduğunu yoxlayın.",
     "placeItems": "Paylaşmaq üçün elementləri yerləşdir."
   },
   "settingsTab": {
@@ -102,16 +231,19 @@
       },
       "language": "Dil",
       "languageOptions": {
-        "system": "Sistem"
+        "system": "Sistem",
+        "search": "Dil axtar",
+        "noResults": "Uyğun dil yoxdur"
       },
       "saveWindowPlacement": "Çıxdıqdan sonra pəncərə mövqeyini saxla",
-      "saveWindowPlacementWindows": "Çıxış sonrası pəncərə mövqeyin saxla",
+      "saveWindowPlacementWindows": "Pəncərənin ölçüsünü və mövqeyini yadda saxla",
       "alwaysOnTop": "Həmişə üstdə",
       "alwaysOnTopUnavailable": "Wayland-də dəstəklənmir",
       "minimizeToTray": "Bağlayanda Sistem Sahəsi/Menyu Cizgisinə kiçilt",
       "launchAtStartup": "Girişdən sonra birbaşa başlat",
       "launchMinimized": "Birbaşa başlat: Gizli başlat",
-      "showInContextMenu": "Məzmun menyusunda LocalSend-i göstər",
+      "showInContextMenu": "Kaze-ni Fayl Bələdçisinin menyularında göstər",
+      "contextMenuHint": "Fayllara sağ klikləyib Göndər → Kaze seçin. Faylları qovluqda qəbul etmək üçün qovluqda boş yerə sağ klikləyin.",
       "softwareRendering": "Proqram təminatı ilə renderləmə",
       "softwareRenderingDescription": "Pəncərə boş qalırsa, nasaz görünürsə və ya açılışda bağlanırsa istifadə edin. Yenidən başladıqdan sonra qüvvəyə minir.",
       "animations": "Animasiyalar"
@@ -123,7 +255,7 @@
       "requirePin": "@:webSharePage.requirePin",
       "autoFinish": "Avtomatik Bitirmə",
       "destination": "Qovluqda yadda saxla",
-      "downloads": "(Yüklənənlər)",
+      "downloads": "Endirmələr",
       "saveToGallery": "Medianı qalereyada yadda saxla",
       "saveToHistory": "Tarixçədə yadda saxla",
       "verifyChecksums": "Faylları qəbul edərkən yoxlama məbləğlərini yoxla"
@@ -135,10 +267,17 @@
     },
     "network": {
       "title": "Şəbəkə",
-      "needRestart": "Parametrləri tətbiq etmək üçün serveri yenidən başladın!",
-      "server": "Server",
+      "needRestart": "Dəyişiklikləri tətbiq etmək üçün qəbulu yenidən başladın",
+      "server": "Fayl qəbulu",
       "alias": "Cihazın adı",
       "deviceType": "Cihazın tipi",
+      "deviceTypes": {
+        "mobile": "Mobil cihaz",
+        "desktop": "Kompüter",
+        "web": "Brauzer",
+        "headless": "Əmr sətri",
+        "server": "Server"
+      },
       "deviceModel": "Cihazın modeli",
       "port": "Port",
       "network": "Şəbəkə",
@@ -146,9 +285,10 @@
         "all": "Hamısı",
         "filtered": "Filtrlənmiş"
       },
-      "discoveryTimeout": "Axtarışın zaman aşımı",
+      "discoveryTimeout": "Axtarış müddəti (ms)",
+      "invalidTimeout": "Millisaniyə ilə müsbət tam ədəd daxil edin.",
       "useSystemName": "Sistemin adından istifadə et",
-      "generateRandomAlias": "Təsadüfi ad yarat",
+      "generateRandomAlias": "Cihaz adı yarat",
       "portWarning": "Fərdi portdan istifadə etdiyiniz üçün başqa cihazlar tərəfindən aşkarlanmaya bilərsiniz. (defolt: {defaultPort})",
       "encryption": "Şifrələmə",
       "multicastGroup": "Multicast ünvanı",
@@ -165,35 +305,55 @@
   },
   "troubleshootPage": {
     "title": "Problemləri həll etmə",
-    "subTitle": "Tətbiq gözlənildiyi kimi işləmir? Burada problemlərin ümumi həll yollarını tapa bilərsiniz.",
+    "subTitle": "Hər iki cihazda bu ayarları müqayisə edin.",
     "solution": "Həll:",
-    "fixButton": "Avtomatik düzəlt",
+    "fixButton": "Gələn bağlantılara icazə ver",
     "firewall": {
-      "symptom": "Bu cihaz digər cihazlara fayl göndərə bilər, lakin qəbul edə bilməz.",
-      "solution": "Bu, çox güman ki, firewall problemidir. Siz {port} portunda daxil olan bağlantılara (UDP və TCP) icazə verməklə bunu həll edə bilərsiniz.",
-      "openFirewall": "Şəbəkə ekranını (firewall) aç"
+      "failed": "Əməliyyat tamamlanmadı. İcazələri və ya təhlükəsizlik divarının ayarlarını yoxlayın.",
+      "confirm": "Bu qaydalar bütün şəbəkə profillərində {port} portuna gələn TCP və UDP bağlantılarına icazə verir. Windows administrator icazəsi istəyəcək.",
+      "preview": "Təhlükəsizlik divarı əmrlərini nəzərdən keçir",
+      "symptom": "Göndərmək olur, amma qəbul etmək olmur",
+      "solution": "Təhlükəsizlik divarının Kaze-yə {port} portundan TCP və UDP bağlantılarını qəbul etməyə icazə verdiyini yoxlayın.",
+      "openFirewall": "Təhlükəsizlik divarı ayarlarını aç"
     },
     "noDiscovery": {
-      "symptom": "Bu cihaz digər cihazları aşkar edə bilməz.",
-      "solution": "Zəhmət olmasa, bütün cihazların eyni Wi-Fi şəbəkəsində olduğundan və eyni konfiqurasiyanı (port, multicast ünvanı, şifrələmə) paylaşdığından əmin olun. Hədəf cihazın IP ünvanını əl ilə yazmağı cəhd edə bilərsiniz. Əgər bu işə yararsa, gələcəkdə avtomatik aşkarlanması üçün bu cihazı sevimlilərə əlavə etməyi nəzərdən keçirin."
+      "symptom": "Cihaz tapılmır",
+      "solution": "Hər iki cihazı eyni lokal şəbəkəyə qoşun. Portu, çoxünvanlı yayım ünvanını və şifrələmə ayarlarını müqayisə edin. Cihaz siyahısından IP ünvanı ilə də qoşula bilərsiniz."
     },
     "noConnection": {
-      "symptom": "Hər iki cihaz bir-birini aşkarlaya bilmir və faylları paylaşa bilmir.",
-      "solution": "Problem hər iki tərəfdə də var? Əgər belədirsə, hər iki cihazın eyni Wi-Fi şəbəkəsində olduğundan və eyni konfiqurasiyanı (port, multicast ünvanı, şifrələmə) paylaşdığından əmin olmalısınız. Wi-Fi şəbəkəsi Access Point (AP) izolyasiyasına görə iştirakçılar arasında ünsiyyətə icazə verməyə bilər. Bu halda, bu seçim ruterdə söndürülməlidir."
+      "symptom": "Heç bir cihaz qoşula bilmir",
+      "solution": "Qəbulun hər iki cihazda aktiv olduğunu yoxlayın. Bəzi qonaq şəbəkələri cihazları bir-birindən təcrid edir. Cihazların əlaqə saxlaya bildiyi şəbəkəni sınayın."
     }
   },
   "networkInterfacesPage": {
     "title": "Şəbəkə interfeysləri",
-    "info": "Defolt olaraq, LocalSend bütün mövcud şəbəkə interfeyslərindən istifadə edir. Burada istənilməyən şəbəkələri istisna edə bilərsiniz. Dəyişiklikləri tətbiq etmək üçün serveri yenidən başlatmalısınız.",
+    "info": "Kaze standart olaraq bütün əlçatan şəbəkələrdən istifadə edir. İstisna ediləcək şəbəkələri seçib qəbulu yenidən başladın.",
     "preview": "Önizlə",
     "whitelist": "Ağ siyahı",
     "blacklist": "Qara siyahı"
   },
   "receiveHistoryPage": {
+    "partial": "Qismən tamamlandı",
+    "timedOut": "Vaxt bitdi",
+    "declined": "Rədd edildi",
+    "withdrawn": "Geri götürüldü",
+    "canceled": "Ləğv edildi",
+    "failed": "Uğursuz oldu",
+    "clipboardFile": "Buferdəki fayl",
+    "clipboardExpired": "Buferdəki faylın vaxtı bitib",
+    "earlier": "Əvvəlki qeydlər",
+    "itemCount(plural, param=n)": {
+      "other": "{n} element"
+    },
+    "batchCount(plural, param=n)": {
+      "other": "{n} ötürmə"
+    },
     "title": "Tarixçə",
     "openFolder": "Qovluğu aç",
     "deleteHistory": "Tarixçəni sil",
-    "empty": "Tarixçə boşdur.",
+    "empty": "Hələ ötürmə yoxdur",
+    "hint": "Göndərilən və qəbul edilən fayllar və mesajlar burada görünəcək.",
+    "disabledHint": "Yeni ötürmələri qeyd etmək üçün ayarlarda “Tarixçədə saxla” seçimini aktiv edin.",
     "entryActions": {
       "open": "Faylı aç",
       "showInFolder": "Qovluqda göstər",
@@ -205,33 +365,50 @@
     "title": "Tətbiqlər (APK)",
     "excludeSystemApps": "Sistem tətbiqlərini istisna et",
     "excludeAppsWithoutLaunchIntent": "Açıla bilməyən tətbiqləri istisna et",
+    "filters": "Tətbiqləri filtrlə",
+    "noResults": "Uyğun tətbiq yoxdur",
+    "loadFailed": "Tətbiqlər yüklənmədi",
     "apps": "{n} tətbiq"
   },
-  "selectedFilesPage": {
-    "deleteAll": "Hamısını sil"
-  },
   "deviceDetailsPage": {
+    "clipboardSync": "Buferi sinxronlaşdır",
+    "clipboardSyncHint": "Hər iki cihazda aktivdirsə, “Bufer”dən göndərilən məzmun digər cihazın buferini əvəz edir. Fayllar Kaze-də 24 saat saxlanılır.",
+    "clipboardNotSaved": "Ayar saxlanmadı. Sinxronizasiya söndürülüb.",
+    "clipboardRevokePending": "Sinxronizasiya müvəqqəti söndürülüb. Kaze-ni yenidən başlatmazdan əvvəl ayarı bir də saxlamağa çalışın.",
+    "clipboardUnavailable": "Təsdiqlənmiş şifrəli bağlantı tələb olunur.",
     "title": "Cihaz təfərrüatları",
+    "nickname": "Ləqəb",
+    "nameWithNickname": "{nickname} ({name})",
+    "nicknameHint": "Yalnız bu cihazda görünür. Cihazın adını istifadə etmək üçün boş saxlayın.",
     "favorite": "Sevimli",
-    "verify": "Doğrula",
+    "verify": "Cihazın kimliyini yoxla",
+    "verifyHint": "Hər iki cihazdakı nişanların və ya barmaq izlərinin eyni olmasını yoxlayın.",
     "info": {
       "name": "Ad",
       "version": "Versiya",
       "protocol": "Protokol v{version}"
     },
     "channels": {
-      "title": "Kanallar",
+      "title": "Bağlantı məlumatları",
+      "copy": "Ünvanı və portu kopyala",
+      "encrypted": "Şifrəli bağlantı",
+      "unencrypted": "Şifrəsiz bağlantı",
+      "mixed": "Bəzi ünvanlar şifrələnməyib",
+      "unavailable": "Yerli ünvan yoxdur",
       "you": "Siz",
-      "outgoing": "Gedən",
-      "incoming": "Gələn",
+      "outgoing": "Bu cihazdan",
+      "incoming": "Digər cihazdan",
+      "unreachable": "Heç bir ünvana qoşulmaq olmadı",
       "works": "İşləyir",
       "notTested": "Yoxlanılmayıb",
       "failed": "Uğursuz",
       "notSeen": "Görülməyib"
     },
     "logs": {
-      "title": "Jurnallar",
-      "empty": "Jurnal mövcud deyil.",
+      "title": "Bağlantı tarixçəsi",
+      "empty": "Hələ bağlantı qeydə alınmayıb.",
+      "refresh": "Tarixçəni yenilə",
+      "copy": "Bağlantı tarixçəsini kopyala",
       "outbound": "{protocol} üzərindən əlaqə quruldu ({host})",
       "outboundFailed": "{protocol} üzərindən əlaqə qurulmadı ({host}): {error}",
       "inbound": "Bizimlə {protocol} üzərindən əlaqə qurdu ({host})",
@@ -245,29 +422,38 @@
     "question": "Digər cihazda eyni görünür?"
   },
   "receivePage": {
+    "confirmationFailed": "Qəbul təsdiqlənmədi. Fayl qəbulunu yenidən başladın və göndərəndən bir də cəhd etməsini xahiş edin.",
     "subTitle": {
-      "one": "sənə fayl göndərmək istəyir",
-      "other": "sənə {n} fayl göndərmək istəyir"
+      "one": "sizə fayl göndərmək istəyir",
+      "other": "sizə {n} fayl göndərmək istəyir"
     },
     "subTitleMessage": "sənə mesaj göndərdi:",
     "subTitleLink": "sənə keçid göndərdi:",
     "canceled": "Göndərən bu sorğunu ləğv etdi."
   },
   "receiveOptionsPage": {
-    "title": "Seçimlər",
+    "skipped": "Qəbul edilməyəcək",
+    "selected": "{total} elementdən {selected} seçildi",
+    "title": "Qəbul seçimləri",
     "destination": "@:settingsTab.receive.destination",
-    "appDirectory": "(LocalSend qovluğu)",
+    "appDirectory": "Tətbiq qovluğu",
     "saveToGallery": "@:settingsTab.receive.saveToGallery",
     "saveToGalleryOff": "Qovluqlar olduğu üçün avtomatik söndürülür."
   },
   "sendPage": {
     "calculatingChecksum": "Yoxlama məbləği hesablanır ({curr} / {n})",
-    "waiting": "Qarşı tərəfdən cavab gözlənilir…",
+    "waiting": "Alıcı gözlənilir",
     "rejected": "Qəbul edən bu sorğudan imtina etdi.",
-    "tooManyAttempts": "@:web.tooManyAttempts",
+    "tooManyAttempts": "Həddən artıq PIN cəhdi",
     "busy": "Qəbul edən başqa sorğu ilə məşğuldur."
   },
   "progressPage": {
+    "received": "Qəbul edilmiş fayllar",
+    "sent": "Göndərilmiş fayllar",
+    "fileCount(plural, param=n)": {
+      "other": "{n} fayl"
+    },
+    "retry": "Yenidən cəhd et",
     "titleSending": "Fayllar göndərilir",
     "titleReceiving": "Fayllar qəbul edilir",
     "savedToGallery": "Qalereyada saxlanıldı",
@@ -295,12 +481,12 @@
   },
   "webSharePage": {
     "title": "Keçid vasitəsilə paylaş",
-    "loading": "Server aktivləşdirilir…",
-    "stopping": "Server dayandırılır…",
-    "error": "Serveri aktivləşdirərkən xəta baş verdi.",
+    "loading": "Endirmə keçidi hazırlanır",
+    "stopping": "Keçidlə paylaşma dayandırılır",
+    "error": "Endirmə keçidi hazırlanmadı",
     "openLink": {
-      "one": "Bu keçidi brauzerdə aç:",
-      "other": "Bu keçidlərdən birini brauzerdə aç:"
+      "one": "Bu keçidi brauzerdə açın",
+      "other": "Bu keçidlərdən birini brauzerdə açın"
     },
     "requests": "Sorğular",
     "noRequests": "Hələ ki, heç bir sorğu yoxdur.",
@@ -308,22 +494,25 @@
     "autoAccept": "Sorğuları avtomatik qəbul et",
     "requirePin": "PIN tələb et",
     "pinHint": "Sizin PIN: \"{pin}\"",
-    "encryptionHint": "LocalSend özü imzalanmış sertifikatdan istifadə edir. Siz onu brauzerinizdə qəbul etməlisiniz.",
+    "encryptionHint": "Kaze öz imzaladığı sertifikatdan istifadə edir. Brauzeriniz təsdiq istəyə bilər.",
     "pendingRequests": "Gözləyən sorğular: {n}"
   },
   "webReceivePage": {
     "title": "Keçid vasitəsilə qəbul et"
   },
   "aboutPage": {
-    "title": "LocalSend haqqında",
+    "title": "Kaze haqqında",
     "description": [
-      "LocalSend internet bağlantısına ehtiyac olmadan lokal şəbəkə üzərindən yaxınlıqdakı cihazlarla faylları və mesajları təhlükəsiz paylaşmağa imkan verən pulsuz, açıq mənbəli proqramdır.",
-      "Bu proqram Android, iOS, macOS, Windows və Linux sistemlərində mövcuddur. Bütün yükləmə variantlarını rəsmi saytda tapa bilərsiniz."
+      "Kaze ilə eyni lokal şəbəkədəki cihazlar arasında fayl, qovluq və mətn göndərin. Hesab və ya internet bağlantısı lazım deyil."
     ],
     "author": "Müəllif",
     "contributors": "Töhfə verənlər",
     "packagers": "Paketləyənlər",
-    "translators": "Tərcüməçilər"
+    "translators": "Tərcüməçilər",
+    "licenses": "Açıq mənbə lisenziyaları",
+    "diagnostics": "Diaqnostika",
+    "project": "GitHub-da Kaze",
+    "credits": "LocalSend-ə töhfə verənlər"
   },
   "donationPage": {
     "title": "İanə et",
@@ -332,11 +521,100 @@
     "thanks": "Çox təşəkkür edirəm!",
     "restore": "Satın almaları bərpa et"
   },
+  "diagnostics": {
+    "debugMode": "Sazlama rejimi",
+    "portableMode": "Daşınan rejim",
+    "executable": "İcra faylının yolu",
+    "workingDirectory": "İş qovluğu",
+    "settingsPath": "Ayarlar faylı",
+    "arguments": "Başlatma arqumentləri",
+    "discovery": "Cihaz axtarışı",
+    "httpLogs": "HTTP jurnalları",
+    "copyLogs": "Bütün qeydləri kopyala",
+    "clearLogs": "Qeydləri təmizlə",
+    "clearSettings": "Ayarları sil",
+    "clearWarning": "Ayarlar, sevimlilər, tarixçə və cihazın kimliyi silinəcək. Sonra Kaze-ni yenidən başladın.",
+    "resetIdentity": "Cihazın kimliyini sıfırla",
+    "resetWarning": "Kaze bu cihaz üçün yeni kimlik yaradacaq. Digər cihazlar onu yenidən təsdiqləməlidir.",
+    "fingerprint": "Sertifikatın barmaq izi (SHA-256)",
+    "certificate": "Sertifikat",
+    "publicKey": "Açıq açar"
+  },
   "changelogPage": {
-    "title": "Versiya jurnalı"
+    "loadFailed": "Dəyişiklik tarixçəsi yüklənmədi.",
+    "translation": "Tərcümə",
+    "mobile": "Mobil",
+    "desktop": "Masaüstü",
+    "breaking": "Uyğunluğu pozan dəyişiklik",
+    "other": "Digər dəyişikliklər",
+    "fixes": "Xəta düzəlişləri",
+    "performance": "Məhsuldarlıq",
+    "security": "Təhlükəsizlik",
+    "features": "Yeniliklər",
+    "title": "Versiya jurnalı",
+    "preview": "Kaze ilkin versiyası",
+    "notes(map)": {
+      "preview": [
+        "Növbəti faylların saxlanacağı qovluğu Fayl Bələdçisində seçin.",
+        "Android-in paylaşma menyusundan və ya Kaze-də məzmun seçərək bir neçə cihaza eyni anda göndərin.",
+        "Mənbə və hədəf dəstəkləyirsə, Kaze faylın ilkin dəyişiklik vaxtını saxlayır."
+      ],
+      "0.1.0-alpha.8": [
+        "Şəbəkə məlumatlarına baxmaq, qəbulu açmaq və ya bağlamaq üçün telefonda yuxarıdakı cihaz nişanına toxunun.",
+        "Hər cihazda digərinin məlumatlarını açıb bufer sinxronizasiyasını aktiv edin. “Bufer”dən mətni və ya dəstəklənən faylları göndərib digər cihazda yapışdırın. Təkcə kopyalayanda heç nə göndərilmir.",
+        "Windows-da qəbul menyusundan növbəti ötürmə üçün seçilən qovluğa baxın və ya seçimi ləğv edin. Standart qovluq dəyişmir.",
+        "Ötürmə ləğv ediləndə və ya qismən tamamlananda belə, hansı faylların çatdığını tarixçədən görə bilərsiniz.",
+        "Ötürmə alınmayanda Kaze səbəbini və nə edə biləcəyinizi göstərir.",
+        "Terminaldan fayl, qovluq və mətn göndərmək üçün Windows, macOS və Linux üçün ayrıca Kaze CLI alətini endirin."
+      ],
+      "0.1.0-alpha.7": [
+        "Birpanelli planşetdə faylları və medianı cihaz siyahısının üstündən seçin. Şəbəkəyə qoşulan cihazlar aşağıda görünür.",
+        "İkipanelli görünüşdə cihazı seçmək üçün onun sətrinə toxunun. Ulduzla sevimliləri idarə edin, məlumat düyməsi ilə təfərrüatlara baxın.",
+        "İkipanelli planşetdə cihaz seçmədən “Göndər”ə toxunun. Bir və ya bir neçə alıcı seçin, yaxud qaralamanı saxlamaq üçün paneli bağlayın.",
+        "Planşeti döndərəndə hətta sevimlilər açıq olsa belə fayl və alıcı seçimi saxlanılır."
+      ],
+      "0.1.0-alpha.6": [
+        "Kompüterdə “Göndər”ə klikləyib bir və ya bir neçə cihaz seçin. Cihaz artıq seçilibsə, ötürmə dərhal başlayır. Kaze növbəti dəfə seçiminizi xatırlayır.",
+        "Kompüterdə seçim üçün cihazın sətrinə klikləyin. Ulduz və məlumat düymələri seçimi dəyişmir.",
+        "Cihaz məlumatları, tarixçə və ayarlar eyni keçidlərdən istifadə edir və hərəkəti azaltma ayarını nəzərə alır.",
+        "Hər faylın gedişatını izləyin. Nəticələri bağlayanda göndərilməmiş seçim qalır.",
+        "Faylları görmək üçün tarixçədə ötürməni açın. Qrup nömrəsi olmayan köhnə qeydlər ayrı göstərilir.",
+        "Android-də gələn faylları Endirmələr qovluğunda saxlayın. Qalereyadan paylaşılan şəkillərin dəyişiklik vaxtı mümkün olduqda qorunur.",
+        "Paylaşım keçidindən seçilmiş faylları və ya hamısını ZIP kimi endirin.",
+        "Daha kiçik yeniləmə üçün cihazınıza uyğun Android APK faylını seçin."
+      ],
+      "0.1.0-alpha.5": [
+        "Kompüter və telefonda zolaqlı dələ nişanını axtarın.",
+        "Açıq və tünd mövzuda şabalıdı rəngləri sınayın. Ayarlar → Rəng bölməsində Kaze-ni seçin.",
+        "Android-də temalı nişanlarda, sürətli ayarlarda və ötürmə bildirişlərində zolaqlı dələ görünür.",
+        "macOS-da nəticəni bağlayanda və ya yeni ötürmə başlayanda əvvəlki nəticə Dock nişanından silinir."
+      ],
+      "0.1.0-alpha.4": [
+        "Telefon üfüqi olanda faylları və cihazları yanaşı görün. Siyahını sürüşdürəndə göndərmə düyməsi əlçatan qalır.",
+        "Planşeti çevirəndə və ya bölünmüş görünüşün ölçüsünü dəyişəndə seçim qalır. Geniş pəncərələrdə iki panel görünür.",
+        "Android-dən paylaşılan şəkilləri sürüşdürərkən kiçik önizləmələr arxa planda yüklənir.",
+        "Paylaşım paneli bağlananda başqa cihaz və ya boş Kaze ekranı bir anlıq görünmür.",
+        "Gələn faylların uzun adları bir sətirdə göstərilir."
+      ],
+      "0.1.0-alpha.3": [
+        "Gedişatı ötürmə ekranında izləyin və cihaz sətrindən hədəf qovluğunu açın.",
+        "Eyni ekranda gələn fayllara, mesajlara və keçidlərə baxıb əvvəlki seçiminizə qayıdın.",
+        "Android-də başqa tətbiqdən paylaşanda həmin tətbiq Kaze panelinin arxasında görünür.",
+        "Fayl Bələdçisində Göndər menyusundan Kaze-ni seçin."
+      ],
+      "0.1.0-alpha.2": [
+        "Kompüterdə pəncərənin ölçüsünü dəyişin, böyüdün və ya bərpa edin. Cihazlar və seçilmiş fayllar yanaşı qalır.",
+        "Kaze-ni əvvəlki ölçüdə açmaq üçün ayarlarda pəncərə ölçüsü və mövqeyini yadda saxlamağı aktiv edin."
+      ],
+      "0.1.0-alpha.1": [
+        "Kompüterdən fayl göndərin və ya növbəti ötürmə üçün qovluq seçin.",
+        "Telefonunuzda tətbiqdən paylaşın, seçimi yoxlayın və bir və ya bir neçə cihaz seçin.",
+        "Mənbə və hədəf dəstəklədikdə ilkin dəyişiklik vaxtı qorunur."
+      ]
+    }
   },
   "whatsNewPage": {
-    "title": "{version} versiyasında yeniliklər",
+    "title": "{version} versiyasındakı yeniliklər",
     "changes(interface=WhatsNewStrings)": {
       "v1_18_0": {
         "changes": [
@@ -366,16 +644,16 @@
       "recentlyUsed": "Son istifadə olunan: "
     },
     "cancelSession": {
-      "title": "Fayl transferini ləğv et",
-      "content": "Siz həqiqətən faylların transferini ləğv etmək istəyirsiniz?"
+      "title": "Ötürmə dayandırılsın?",
+      "content": "Ötürülməsi tamamlanmayan faylları yenidən göndərmək lazım olacaq."
     },
     "cannotOpenFile": {
       "title": "Faylı açmaq mümkün olmadı",
-      "content": "\"{file}\" faylını açmaq mümkün olmadı. Fayl köçürülmüş, adı dəyişdirilmiş və ya silinmiş ola bilər?"
+      "content": "“{file}” faylının köçürülüb-köçürülmədiyini, adının dəyişdirilib-dəyişdirilmədiyini və ya silinib-silinmədiyini yoxlayın."
     },
     "encryptionDisabledNotice": {
       "title": "Şifrələmə deaktiv edilib",
-      "content": "Əlaqə artıq şifrələnməmiş HTTP protokolu vasitəsilə həyata keçirilir. HTTPS protokolundan istifadə etmək üçün şifrələməni yenidən aktiv edin."
+      "content": "Şifrələmə söndürüldükdə ötürmələr şifrəsiz HTTP ilə aparılır."
     },
     "errorDialog": {
       "title": "@:general.error"
@@ -390,8 +668,9 @@
       "content": "Həqiqətən də \"{name}\" cihazını sevimlilərdən silmək istəyirsiniz?"
     },
     "favoriteEditDialog": {
+      "alreadySaved": "Cihaz artıq sevimlilərdədir. Məlumatları yeniləmək üçün saxlayın.",
       "titleAdd": "Sevimlilərə əlavə et",
-      "titleEdit": "Parametrlər",
+      "titleEdit": "Sevimli cihazı redaktə et",
       "name": "Cihazın adı",
       "auto": "(avtomatik)",
       "ip": "IP ünvan",
@@ -407,7 +686,7 @@
       "time": "Vaxt:"
     },
     "fileNameInput": {
-      "title": "Faylın adını daxil et",
+      "title": "Faylın adını dəyiş",
       "original": "Orijinal: {original}"
     },
     "historyClearDialog": {
@@ -415,9 +694,10 @@
       "content": "Bütün tarixçəni silmək istədiyinizə əminsiniz?"
     },
     "localNetworkUnauthorized": {
-      "title": "@:dialogs.noPermission.title",
-      "description": "LocalSend lokal şəbəkəni skan etmək icazəsi olmadan digər cihazları tapa bilmir. Zəhmət olmasa, parametrlərdən bu icazəni verin.",
-      "gotoSettings": "Parametrlər"
+      "openFailed": "Ayarlar açılmadı. Kaze-nin icazələrini əl ilə yoxlayın.",
+      "title": "Lokal şəbəkəyə girişə icazə ver",
+      "description": "Yaxınlıqdakı cihazları tapmaq və fayl ötürmək üçün sistem ayarlarında Kaze-yə lokal şəbəkəyə giriş icazəsi verin.",
+      "gotoSettings": "Ayarları aç"
     },
     "messageInput": {
       "title": "Mesaj yaz",
@@ -429,7 +709,7 @@
     },
     "noPermission": {
       "title": "İcazə yoxdur",
-      "content": "Siz lazımi icazələri verməmisiniz. Zəhmət olmasa, parametrlərdə icazə verin."
+      "content": "Giriş rədd edildi. Ayarlarda Kaze-nin icazələrini yoxlayın."
     },
     "notAvailableOnPlatform": {
       "title": "Mövcud deyil",
@@ -439,34 +719,39 @@
       "title": "QR-kod"
     },
     "quickActions": {
-      "title": "Sürətli hərəkətlər",
-      "counter": "Sayğac",
-      "prefix": "Prefiks",
-      "padZero": "Sıfırlar ilə doldur",
-      "sortBeforeCount": "Qabaqcadan əlifba sırası ilə sırala",
+      "title": "Toplu ad dəyişmə",
+      "counter": "Nömrələr",
+      "prefix": "Adın əvvəli",
+      "padZero": "Əvvələ sıfır əlavə et",
+      "sortBeforeCount": "Əvvəlcə ada görə sırala",
       "random": "Təsadüfi"
     },
     "quickSaveNotice": {
       "title": "@:general.quickSave",
-      "content": "Fayl sorğuları artıq avtomatik qəbul ediləcək. Nəzərə alın ki, lokal şəbəkədəki hər kəs sizə fayl göndərə bilər."
+      "content": "Bu şəbəkədə hər kəs əvvəlcədən soruşmadan sizə fayl göndərə bilər."
     },
     "quickSaveFromFavoritesNotice": {
       "title": "@:general.quickSaveFromFavorites",
       "content": [
-        "Fayl sorğuları artıq sevimlilər siyahısındakı cihazlardan avtomatik qəbul edəcək."
+        "Kaze sevimli cihazlardan gələn faylları avtomatik qəbul edəcək."
       ]
     },
     "pin": {
+      "webHint": "Endirmə keçidini açan hər kəs bu PIN kodunu daxil etməlidir.",
+      "receiveHint": "Bu cihaza fayl göndərmək üçün bu PIN kodu lazımdır.",
+      "field": "PIN",
+      "retry": "PIN yanlışdır. Yenidən cəhd edin.",
+      "setTitle": "PIN təyin et",
       "title": "PIN-i daxil et"
     },
     "sendModeHelp": {
       "title": "Göndərmə rejimləri",
-      "single": "Faylları bir cihaza göndərir. Faylların ötürülməsi başa çatdıqdan sonra seçim silinəcək.",
-      "multiple": "Faylları birdən çox cihaza göndərir. Faylların ötürülməsi tamamlandıqdan sonra seçim silinməyəcək.",
-      "link": "LocalSend-i quraşdırmamış alıcılar linki brauzerlərində açaraq seçilmiş faylları endirə bilərlər."
+      "single": "Bir cihaza göndərin. Ötürmə bitəndə seçim təmizlənir.",
+      "multiple": "Başqa cihazlara da göndərmək üçün seçimi saxlayın.",
+      "link": "Eyni şəbəkədəki şəxslərin seçilmiş faylları brauzerdən endirməsi üçün keçid paylaşın."
     },
     "zoom": {
-      "title": "URL"
+      "title": "Keçidi böyüt"
     }
   },
   "sanitization": {
@@ -476,7 +761,7 @@
   "tray": {
     "@info": "Apple təlimatları \"bağla\" ifadələri ilə bağlı çox ciddidir.",
     "open": "@:general.open",
-    "close": "LocalSend-dən çıx",
+    "close": "Kaze-dən çıx",
     "closeWindows": "Çıxış"
   },
   "web": {

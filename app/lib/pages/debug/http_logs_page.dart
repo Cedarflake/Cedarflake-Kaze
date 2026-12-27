@@ -1,4 +1,5 @@
 import 'package:intl/intl.dart';
+import 'package:localsend_app/gen/strings.g.dart';
 import 'package:localsend_app/provider/logging/http_logs_provider.dart';
 import 'package:localsend_app/util/ui/clipboard.dart';
 import 'package:localsend_app/widget/copyable_text.dart';
@@ -16,10 +17,10 @@ class HttpLogsPage extends StatelessWidget {
     final logs = context.ref.watch(httpLogsProvider);
     return Scaffold(
       appBar: AppBar(
-        title: const Text('HTTP Logs'),
+        title: Text(t.diagnostics.httpLogs),
         actions: [
           IconButton(
-            tooltip: 'Copy all logs',
+            tooltip: t.diagnostics.copyLogs,
             icon: const Icon(Icons.copy),
             onPressed: logs.isEmpty
                 ? null
@@ -30,13 +31,12 @@ class HttpLogsPage extends StatelessWidget {
       body: ResponsiveListView(
         padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 30),
         children: [
-          Row(
-            children: [
-              ElevatedButton(
-                onPressed: () => context.ref.notifier(httpLogsProvider).clear(),
-                child: const Text('Clear'),
-              ),
-            ],
+          Align(
+            alignment: AlignmentDirectional.centerStart,
+            child: ElevatedButton(
+              onPressed: () => context.ref.notifier(httpLogsProvider).clear(),
+              child: Text(t.diagnostics.clearLogs),
+            ),
           ),
           const SizedBox(height: 20),
           ...logs.map(

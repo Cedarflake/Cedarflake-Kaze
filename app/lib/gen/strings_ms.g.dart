@@ -7,6 +7,7 @@
 import 'package:flutter/widgets.dart';
 import 'package:intl/intl.dart';
 import 'package:slang/generated.dart';
+
 import 'strings.g.dart';
 
 // Path: <root>
@@ -40,7 +41,11 @@ class TranslationsMs extends Translations with BaseTranslations<AppLocale, Trans
 
   // Translations
   @override
-  String get appName => 'LocalSend';
+  String get appName => 'Kaze';
+  @override
+  late final _Translations$safety$ms safety = _Translations$safety$ms._(_root);
+  @override
+  late final _Translations$failures$ms failures = _Translations$failures$ms._(_root);
   @override
   late final _Translations$general$ms general = _Translations$general$ms._(_root);
   @override
@@ -57,8 +62,6 @@ class TranslationsMs extends Translations with BaseTranslations<AppLocale, Trans
   late final _Translations$receiveHistoryPage$ms receiveHistoryPage = _Translations$receiveHistoryPage$ms._(_root);
   @override
   late final _Translations$apkPickerPage$ms apkPickerPage = _Translations$apkPickerPage$ms._(_root);
-  @override
-  late final _Translations$selectedFilesPage$ms selectedFilesPage = _Translations$selectedFilesPage$ms._(_root);
   @override
   late final _Translations$deviceDetailsPage$ms deviceDetailsPage = _Translations$deviceDetailsPage$ms._(_root);
   @override
@@ -80,6 +83,8 @@ class TranslationsMs extends Translations with BaseTranslations<AppLocale, Trans
   @override
   late final _Translations$donationPage$ms donationPage = _Translations$donationPage$ms._(_root);
   @override
+  late final _Translations$diagnostics$ms diagnostics = _Translations$diagnostics$ms._(_root);
+  @override
   late final _Translations$changelogPage$ms changelogPage = _Translations$changelogPage$ms._(_root);
   @override
   late final _Translations$whatsNewPage$ms whatsNewPage = _Translations$whatsNewPage$ms._(_root);
@@ -95,6 +100,145 @@ class TranslationsMs extends Translations with BaseTranslations<AppLocale, Trans
   late final _Translations$web$ms web = _Translations$web$ms._(_root);
   @override
   late final _Translations$assetPicker$ms assetPicker = _Translations$assetPicker$ms._(_root);
+}
+
+// Path: safety
+class _Translations$safety$ms extends Translations$safety$en {
+  _Translations$safety$ms._(TranslationsMs root) : this._root = root, super.internal(root);
+
+  final TranslationsMs _root; // ignore: unused_field
+
+  // Translations
+  @override
+  String get unverified => 'Peranti belum disahkan';
+  @override
+  String get review => 'Semak sumber sebelum menerima';
+  @override
+  String get manual => 'Buka melalui pengurus fail';
+  @override
+  String get manualHint => 'Kaze telah menyimpan fail ini dan tidak akan membukanya secara automatik. Semak nama dan sumber fail sebelum membukanya.';
+}
+
+// Path: failures
+class _Translations$failures$ms extends Translations$failures$en {
+  _Translations$failures$ms._(TranslationsMs root) : this._root = root, super.internal(root);
+
+  final TranslationsMs _root; // ignore: unused_field
+
+  // Translations
+  @override
+  String get historyChange => 'Sejarah tidak dapat dikemas kini. Cuba lagi.';
+  @override
+  String get deviceName => 'Nama peranti tidak dapat diperoleh. Masukkan nama atau jana nama baharu.';
+  @override
+  String get setting => 'Tetapan ini tidak dapat disimpan. Cuba lagi.';
+  @override
+  String get pinLimit => 'Minta penerima menyemak PIN dan memulakan semula perkhidmatan penerimaan sebelum anda menghantar semula.';
+  @override
+  String get clipboardRead => 'Papan keratan tidak dapat dibaca. Salin item sekali lagi dan cuba semula.';
+  @override
+  String get clipboardWrite => 'Papan keratan tidak dapat dikemas kini';
+  @override
+  String get clipboardWriteHint => 'Item telah diterima dalam Kaze. Salin item daripada halaman pemindahan.';
+  @override
+  String get clipboardRevoked => 'Penyegerakan papan keratan dimatikan untuk peranti ini. Mulakan pemindahan baharu untuk menghantar seperti biasa.';
+  @override
+  String get clipboardMissing => 'Fail yang disalin tidak lagi tersedia. Salin semula fail tersebut.';
+  @override
+  String get unreachable => 'Tidak dapat menyambung ke peranti penerima';
+  @override
+  String get unreachableHint => 'Sambungkan kedua-dua peranti ke rangkaian yang sama. Buka Kaze pada peranti satu lagi dan hidupkan penerimaan.';
+  @override
+  String get address => 'Tidak dapat menyambung ke peranti ini';
+  @override
+  String get addressHint => 'Semak alamat dan port, kemudian pastikan peranti satu lagi sedia untuk menerima.';
+  @override
+  String get localAddress => 'Alamat ini milik peranti anda';
+  @override
+  String get localAddressHint => 'Masukkan alamat peranti yang ingin anda sambungkan.';
+  @override
+  String get identity => 'Identiti peranti tidak dapat disahkan';
+  @override
+  String get identityHint => 'Semak butiran peranti dengan pengguna satu lagi, kemudian pilih semula peranti tersebut.';
+  @override
+  String get timeout => 'Sambungan tamat masa';
+  @override
+  String get timeoutHint => 'Semak sambungan kedua-dua peranti dan cuba lagi.';
+  @override
+  String get interrupted => 'Pemindahan terputus';
+  @override
+  String get interruptedHint =>
+      'Semak fail yang sudah diterima. Setelah sambungan pulih, penghantar boleh menghantar semula fail yang belum diterima.';
+  @override
+  String get busy => 'Pemindahan sebelumnya masih belum selesai';
+  @override
+  String get busyHint => 'Cuba lagi sebentar nanti.';
+  @override
+  String get expired => 'Permintaan telah tamat tempoh';
+  @override
+  String get expiredHint => 'Minta penghantar menghantar semula fail.';
+  @override
+  String get checksum => 'Pengesahan fail gagal';
+  @override
+  String get checksumHint => 'Data yang diterima tidak sepadan dengan fail asal. Cuba pindahkan semula.';
+  @override
+  String get storage => 'Ruang storan tidak mencukupi';
+  @override
+  String get storageHint => 'Kosongkan ruang atau pilih folder lain, kemudian minta penghantar menghantar semula fail yang belum diterima.';
+  @override
+  String get save => 'Fail tidak dapat disimpan';
+  @override
+  String get saveHint => 'Semak folder destinasi dan kebenaran menulis, kemudian minta penghantar mencuba lagi.';
+  @override
+  String get unreadable => 'Fail tidak dapat dibaca';
+  @override
+  String get unreadableHint => 'Pastikan fail masih di lokasi asal, kemudian pilih semula.';
+  @override
+  String get send => 'Penghantaran tidak selesai';
+  @override
+  String get sendHint => 'Semak fail yang dipilih dan peranti penerima, kemudian cuba lagi.';
+  @override
+  String get receive => 'Penerimaan tidak selesai';
+  @override
+  String get receiveHint => 'Semak folder destinasi dan rangkaian, kemudian minta penghantar mencuba lagi.';
+  @override
+  String get notSent => 'Tidak dihantar';
+  @override
+  String get notReceived => 'Tidak diterima';
+  @override
+  String get unconfirmed => 'Penerimaan tidak dapat disahkan';
+  @override
+  String get unconfirmedHint => 'Semak fail pada peranti penerima sebelum menghantarnya semula.';
+  @override
+  String get startup => 'Kaze tidak dapat dimulakan';
+  @override
+  String get startupHint => 'Tutup Kaze dan buka semula.';
+  @override
+  String get receiver => 'Penerimaan tidak dapat dimulakan. Semak tetapan rangkaian dan port, kemudian cuba lagi.';
+  @override
+  String get folder => 'Folder tidak dapat dibuka. Pastikan folder masih di lokasi asal.';
+  @override
+  String get gallery => 'Galeri tidak dapat dibuka. Buka aplikasi galeri untuk melihat item yang disimpan.';
+  @override
+  String get destination => 'Tidak dapat menyimpan ke folder ini. Pilih folder lain.';
+  @override
+  String get copy => 'Tidak dapat menyalin ke papan keratan. Cuba lagi.';
+  @override
+  String get openLink => 'Pautan tidak dapat dibuka. Semak alamat atau salin pautan ke dalam pelayar.';
+  @override
+  String get logs => 'Sejarah sambungan tidak dapat dimuatkan';
+  @override
+  String get refreshLogs => 'Gagal memuat semula. Rekod terdahulu masih dipaparkan.';
+  @override
+  String get shareLink => 'Semak rangkaian dan pastikan penerimaan dihidupkan, kemudian cuba lagi.';
+  @override
+  String get share => 'Item ini tidak dapat dikongsi. Pilih semula fail atau peranti.';
+  @override
+  String get favorite => 'Kegemaran tidak dapat dikemas kini. Cuba lagi.';
+  @override
+  String get nickname => 'Nama panggilan tidak dapat disimpan. Cuba lagi.';
+  @override
+  String get summary => 'Pemindahan tidak lengkap';
 }
 
 // Path: general
@@ -123,7 +267,7 @@ class _Translations$general$ms extends Translations$general$en {
   @override
   String get copy => 'Salin';
   @override
-  String get copiedToClipboard => 'Disalin ke Papan Keratan';
+  String get copiedToClipboard => 'Disalin ke papan keratan';
   @override
   String get decline => 'Tolak';
   @override
@@ -137,17 +281,17 @@ class _Translations$general$ms extends Translations$general$en {
   @override
   String get example => 'Contoh';
   @override
-  String get files => 'Fail-fail';
+  String get files => 'Fail';
   @override
-  String get finished => 'Telah selesai';
+  String get finished => 'Selesai';
   @override
   String get hide => 'Sembunyi';
   @override
-  String get off => 'Tutup';
+  String get off => 'Mati';
   @override
   String get offline => 'Luar talian';
   @override
-  String get on => 'Buka';
+  String get on => 'Hidup';
   @override
   String get online => 'Dalam talian';
   @override
@@ -155,9 +299,9 @@ class _Translations$general$ms extends Translations$general$en {
   @override
   String get queue => 'Baris gilir';
   @override
-  String get quickSave => 'Simpan Pantas';
+  String get quickSave => 'Simpan secara automatik';
   @override
-  String get quickSaveFromFavorites => 'Simpan Pantas untuk "Kegemaran"';
+  String get quickSaveFromFavorites => 'Simpan secara automatik daripada peranti kegemaran';
   @override
   String get renamed => 'Dinamakan semula';
   @override
@@ -207,6 +351,70 @@ class _Translations$sendTab$ms extends Translations$sendTab$en {
 
   // Translations
   @override
+  String get storageFull => 'Ruang tidak mencukupi untuk menambah item ini. Kosongkan ruang pada peranti ini dan cuba lagi.';
+  @override
+  String get readFailed => 'Item yang dipilih tidak dapat dibaca. Pastikan item masih tersedia dan pilih semula.';
+  @override
+  String get mediaFailed => 'Galeri foto tidak dapat dibuka. Cuba lagi atau pilih fail.';
+  @override
+  late final _Translations$sendTab$mobile$ms mobile = _Translations$sendTab$mobile$ms._(_root);
+  @override
+  String get ready => 'Sedia untuk menerima';
+  @override
+  String get startingReceiver => 'Memulakan penerimaan';
+  @override
+  String get replaceContent => 'Ganti pilihan';
+  @override
+  String get dropToReplace => 'Lepaskan untuk menggantikan pilihan semasa';
+  @override
+  String get noDevices => 'Tiada peranti berdekatan';
+  @override
+  String get chooseDevice => 'Pilih peranti';
+  @override
+  String get connectByIp => 'Sambung melalui IP';
+  @override
+  String get preparingShare => 'Menyediakan item yang dikongsi';
+  @override
+  String get connecting => 'Menyambung ke peranti';
+  @override
+  String get scanning => 'Mencari peranti berdekatan…';
+  @override
+  String get discoveryHint => 'Buka Kaze pada kedua-dua peranti dan sambungkan ke rangkaian yang sama.';
+  @override
+  String sendTo({required Object device}) => 'Hantar kepada ${device}';
+  @override
+  String get ipSuffix => 'Oktet terakhir IP';
+  @override
+  String get dropHere => 'Lepaskan fail atau folder di sini';
+  @override
+  String get selectFiles => 'Pilih fail';
+  @override
+  String get receiveHere => 'Terima kumpulan fail seterusnya di sini';
+  @override
+  String get currentBatch => 'Terakhir diterima';
+  @override
+  String get nextBatch => 'Kumpulan fail seterusnya akan disimpan di';
+  @override
+  String get restoreFolder => 'Gunakan folder lalai';
+  @override
+  String get invalidFolder => 'Pilih satu folder sedia ada untuk pemindahan seterusnya.';
+  @override
+  String get shareFailed => 'Sesetengah fail yang dikongsi tidak dapat dibuka. Pilih semula dalam Kaze.';
+  @override
+  String get pickerFailed => 'Pemilih fail sistem tidak dapat dibuka. Cuba kongsi fail ke Kaze melalui pengurus fail.';
+  @override
+  String get unreadableSelection => 'Sesetengah fail yang dipilih tidak dapat dibaca. Pilih semula.';
+  @override
+  String get cameraFailed => 'Tidak dapat mengambil foto. Cuba lagi atau pilih foto daripada album.';
+  @override
+  String get transfers => 'Senarai pemindahan';
+  @override
+  String get chooseContent => 'Pilih perkara yang ingin dihantar';
+  @override
+  String get transfer => 'Pemindahan';
+  @override
+  String get attribution => 'Kaze dibangunkan berasaskan LocalSend dan diselenggara secara bebas oleh Cedarflake.';
+  @override
   String get title => 'Hantar';
   @override
   late final _Translations$sendTab$selection$ms selection = _Translations$sendTab$selection$ms._(_root);
@@ -217,7 +425,7 @@ class _Translations$sendTab$ms extends Translations$sendTab$en {
   @override
   String get nearbyDevices => 'Peranti berdekatan';
   @override
-  String get thisDevice => 'Peranti Ini';
+  String get thisDevice => 'Peranti ini';
   @override
   String get scan => 'Cari peranti';
   @override
@@ -229,9 +437,9 @@ class _Translations$sendTab$ms extends Translations$sendTab$en {
   @override
   String get sendModeHelp => 'Penerangan';
   @override
-  String get help => 'Sila pastikan sasaran yang diingini juga berada dalam rangkaian Wi-Fi yang sama.';
+  String get help => 'Pastikan kedua-dua peranti disambungkan ke rangkaian yang sama.';
   @override
-  String get placeItems => 'Letakkan item untuk dikongsi.';
+  String get placeItems => 'Lepaskan item untuk dikongsi.';
 }
 
 // Path: settingsTab
@@ -267,11 +475,11 @@ class _Translations$troubleshootPage$ms extends Translations$troubleshootPage$en
   @override
   String get title => 'Penyelesaian masalah';
   @override
-  String get subTitle => 'Aplikasi ini tidak berfungsi seperti yang diharapkan? Di sini anda boleh mencari penyelesaian umum.';
+  String get subTitle => 'Bandingkan tetapan ini pada kedua-dua peranti.';
   @override
   String get solution => 'Penyelesaian:';
   @override
-  String get fixButton => 'Baiki secara automatik';
+  String get fixButton => 'Benarkan sambungan masuk';
   @override
   late final _Translations$troubleshootPage$firewall$ms firewall = _Translations$troubleshootPage$firewall$ms._(_root);
   @override
@@ -291,7 +499,7 @@ class _Translations$networkInterfacesPage$ms extends Translations$networkInterfa
   String get title => 'Antara Muka Rangkaian';
   @override
   String get info =>
-      'Secara lalai, LocalSend menggunakan semua antara muka rangkaian tersedia. Anda boleh memulaukan rangkaian yang tidak diingini. Anda perlu mula semula pelayan untuk mengenakan perubahan.';
+      'Secara lalai, Kaze menggunakan semua rangkaian yang tersedia. Pilih rangkaian yang hendak dikecualikan, kemudian mulakan semula penerima untuk menggunakan perubahan.';
   @override
   String get preview => 'Pratonton';
   @override
@@ -308,13 +516,47 @@ class _Translations$receiveHistoryPage$ms extends Translations$receiveHistoryPag
 
   // Translations
   @override
+  String get partial => 'Sebahagian selesai';
+  @override
+  String get timedOut => 'Tamat masa';
+  @override
+  String get declined => 'Ditolak';
+  @override
+  String get withdrawn => 'Ditarik balik';
+  @override
+  String get canceled => 'Dibatalkan';
+  @override
+  String get failed => 'Gagal';
+  @override
+  String get clipboardFile => 'Fail papan keratan';
+  @override
+  String get clipboardExpired => 'Fail papan keratan telah tamat tempoh';
+  @override
+  String get earlier => 'Rekod terdahulu';
+  @override
+  String itemCount({required num n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('ms'))(
+    n,
+    one: '1 item',
+    other: '${n} item',
+  );
+  @override
+  String batchCount({required num n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('ms'))(
+    n,
+    one: '1 pemindahan',
+    other: '${n} pemindahan',
+  );
+  @override
   String get title => 'Sejarah';
   @override
   String get openFolder => 'Buka folder';
   @override
   String get deleteHistory => 'Padam sejarah';
   @override
-  String get empty => 'Sejarah kosong.';
+  String get empty => 'Belum ada pemindahan';
+  @override
+  String get hint => 'Fail dan mesej yang dihantar atau diterima akan dipaparkan di sini.';
+  @override
+  String get disabledHint => 'Hidupkan “Simpan ke sejarah” dalam Tetapan untuk merekodkan pemindahan baharu.';
   @override
   late final _Translations$receiveHistoryPage$entryActions$ms entryActions = _Translations$receiveHistoryPage$entryActions$ms._(_root);
 }
@@ -333,18 +575,13 @@ class _Translations$apkPickerPage$ms extends Translations$apkPickerPage$en {
   @override
   String get excludeAppsWithoutLaunchIntent => 'Kecualikan aplikasi yang tidak boleh dilancarkan';
   @override
-  String apps({required Object n}) => '${n} Aplikasi';
-}
-
-// Path: selectedFilesPage
-class _Translations$selectedFilesPage$ms extends Translations$selectedFilesPage$en {
-  _Translations$selectedFilesPage$ms._(TranslationsMs root) : this._root = root, super.internal(root);
-
-  final TranslationsMs _root; // ignore: unused_field
-
-  // Translations
+  String get filters => 'Tapis aplikasi';
   @override
-  String get deleteAll => 'Padam semua';
+  String get noResults => 'Tiada aplikasi yang sepadan';
+  @override
+  String get loadFailed => 'Senarai aplikasi tidak dapat dimuatkan';
+  @override
+  String apps({required Object n}) => '${n} aplikasi';
 }
 
 // Path: deviceDetailsPage
@@ -355,11 +592,30 @@ class _Translations$deviceDetailsPage$ms extends Translations$deviceDetailsPage$
 
   // Translations
   @override
-  String get title => 'Butiran Peranti';
+  String get clipboardSync => 'Segerakkan papan keratan';
+  @override
+  String get clipboardSyncHint =>
+      'Apabila penyegerakan dihidupkan pada kedua-dua peranti, penghantaran daripada “Papan keratan” akan menggantikan kandungan papan keratan peranti satu lagi. Fail disimpan dalam Kaze selama 24 jam.';
+  @override
+  String get clipboardNotSaved => 'Tetapan tidak dapat disimpan. Penyegerakan kekal dimatikan.';
+  @override
+  String get clipboardRevokePending => 'Penyegerakan dimatikan buat sementara waktu. Cuba simpan semula sebelum memulakan semula Kaze.';
+  @override
+  String get clipboardUnavailable => 'Memerlukan sambungan yang disulitkan dan disahkan.';
+  @override
+  String get title => 'Butiran peranti';
+  @override
+  String get nickname => 'Nama panggilan';
+  @override
+  String nameWithNickname({required Object nickname, required Object name}) => '${nickname} (${name})';
+  @override
+  String get nicknameHint => 'Hanya dipaparkan pada peranti ini. Biarkan kosong untuk menggunakan nama peranti.';
   @override
   String get favorite => 'Kegemaran';
   @override
-  String get verify => 'Sahkan';
+  String get verify => 'Sahkan identiti peranti';
+  @override
+  String get verifyHint => 'Pastikan ikon atau cap jari sepadan pada kedua-dua peranti.';
   @override
   late final _Translations$deviceDetailsPage$info$ms info = _Translations$deviceDetailsPage$info$ms._(_root);
   @override
@@ -393,6 +649,8 @@ class _Translations$receivePage$ms extends Translations$receivePage$en {
 
   // Translations
   @override
+  String get confirmationFailed => 'Penerimaan tidak dapat disahkan. Mulakan semula penerima fail dan minta penghantar mencuba lagi.';
+  @override
   String subTitle({required num n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('ms'))(
     n,
     one: 'ingin menghantar fail kepada anda',
@@ -414,11 +672,15 @@ class _Translations$receiveOptionsPage$ms extends Translations$receiveOptionsPag
 
   // Translations
   @override
-  String get title => 'Pilihan';
+  String get skipped => 'Langkau';
+  @override
+  String selected({required Object selected, required Object total}) => '${selected} daripada ${total} dipilih';
+  @override
+  String get title => 'Pilihan penerimaan';
   @override
   String get destination => _root.settingsTab.receive.destination;
   @override
-  String get appDirectory => '(folder LocalSend)';
+  String get appDirectory => 'Folder aplikasi';
   @override
   String get saveToGallery => _root.settingsTab.receive.saveToGallery;
   @override
@@ -435,11 +697,11 @@ class _Translations$sendPage$ms extends Translations$sendPage$en {
   @override
   String calculatingChecksum({required Object curr, required Object n}) => 'Mengira checksum (${curr} / ${n})';
   @override
-  String get waiting => 'Menunggu respons…';
+  String get waiting => 'Menunggu penerima';
   @override
   String get rejected => 'Penerima telah menolak permintaan.';
   @override
-  String get tooManyAttempts => _root.web.tooManyAttempts;
+  String get tooManyAttempts => 'Terlalu banyak percubaan PIN';
   @override
   String get busy => 'Penerima sibuk dengan permintaan lain.';
 }
@@ -451,6 +713,18 @@ class _Translations$progressPage$ms extends Translations$progressPage$en {
   final TranslationsMs _root; // ignore: unused_field
 
   // Translations
+  @override
+  String get received => 'Fail diterima';
+  @override
+  String get sent => 'Fail dihantar';
+  @override
+  String fileCount({required num n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('ms'))(
+    n,
+    one: '1 fail',
+    other: '${n} fail',
+  );
+  @override
+  String get retry => 'Cuba lagi';
   @override
   String get titleSending => 'Menghantar fail';
   @override
@@ -473,11 +747,11 @@ class _Translations$webSharePage$ms extends Translations$webSharePage$en {
   @override
   String get title => 'Kongsi melalui pautan';
   @override
-  String get loading => 'Memulakan pelayan…';
+  String get loading => 'Menyediakan pautan muat turun';
   @override
-  String get stopping => 'Menghentikan pelayan…';
+  String get stopping => 'Menghentikan perkongsian pautan';
   @override
-  String get error => 'Ralat telah berlaku ketika memulakan pelayan.';
+  String get error => 'Pautan muat turun tidak dapat disediakan';
   @override
   String openLink({required num n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('ms'))(
     n,
@@ -497,9 +771,9 @@ class _Translations$webSharePage$ms extends Translations$webSharePage$en {
   @override
   String pinHint({required Object pin}) => 'PIN ialah "${pin}"';
   @override
-  String get encryptionHint => 'LocalSend menggunakan sijil yang ditandatangani sendiri. Anda perlu menerimanya di pelayar anda.';
+  String get encryptionHint => 'Kaze menggunakan sijil yang ditandatangani sendiri. Pelayar mungkin meminta pengesahan anda.';
   @override
-  String pendingRequests({required Object n}) => 'Permintaan yang masih belum selesai: ${n}';
+  String pendingRequests({required Object n}) => 'Permintaan menunggu: ${n}';
 }
 
 // Path: webReceivePage
@@ -521,20 +795,27 @@ class _Translations$aboutPage$ms extends Translations$aboutPage$en {
 
   // Translations
   @override
-  String get title => 'Tentang LocalSend';
+  String get title => 'Tentang Kaze';
   @override
   List<String> get description => [
-    'LocalSend adalah aplikasi percuma dan sumber terbuka yang membolehkan anda berkongsi fail dan mesej secara selamat dan terjamin dengan peranti berdekatan yang berada dalam rangkaian tempatan anda tanpa memerlukan sebarang sambungan internet.',
-    'Aplikasi ini tersedia di Android, iOS, macOS, Windows dan Linux. Anda boleh mencari semua pilihan untuk memuat turun di laman web rasmi.',
+    'Kaze menghantar fail, folder dan teks antara peranti pada rangkaian tempatan yang sama. Anda tidak memerlukan akaun atau sambungan internet.',
   ];
   @override
   String get author => 'Pengarang';
   @override
   String get contributors => 'Penyumbang';
   @override
-  String get packagers => 'Pembungkus';
+  String get packagers => 'Penyedia pakej';
   @override
   String get translators => 'Penterjemah';
+  @override
+  String get licenses => 'Lesen sumber terbuka';
+  @override
+  String get diagnostics => 'Diagnostik';
+  @override
+  String get project => 'Kaze di GitHub';
+  @override
+  String get credits => 'Penghargaan kepada LocalSend';
 }
 
 // Path: donationPage
@@ -557,6 +838,49 @@ class _Translations$donationPage$ms extends Translations$donationPage$en {
   String get restore => 'Pulihkan pembelian';
 }
 
+// Path: diagnostics
+class _Translations$diagnostics$ms extends Translations$diagnostics$en {
+  _Translations$diagnostics$ms._(TranslationsMs root) : this._root = root, super.internal(root);
+
+  final TranslationsMs _root; // ignore: unused_field
+
+  // Translations
+  @override
+  String get debugMode => 'Mod nyahpepijat';
+  @override
+  String get portableMode => 'Mod mudah alih';
+  @override
+  String get executable => 'Laluan fail boleh laku';
+  @override
+  String get workingDirectory => 'Direktori kerja';
+  @override
+  String get settingsPath => 'Fail tetapan';
+  @override
+  String get arguments => 'Argumen permulaan';
+  @override
+  String get discovery => 'Penemuan peranti';
+  @override
+  String get httpLogs => 'Log HTTP';
+  @override
+  String get copyLogs => 'Salin semua log';
+  @override
+  String get clearLogs => 'Kosongkan log';
+  @override
+  String get clearSettings => 'Kosongkan tetapan';
+  @override
+  String get clearWarning => 'Tetapan, peranti kegemaran, sejarah dan identiti peranti anda akan dipadamkan. Mulakan semula Kaze selepas itu.';
+  @override
+  String get resetIdentity => 'Tetapkan semula identiti peranti';
+  @override
+  String get resetWarning => 'Kaze akan mencipta identiti baharu untuk peranti ini. Peranti lain perlu mengesahkannya semula.';
+  @override
+  String get fingerprint => 'Cap jari sijil (SHA-256)';
+  @override
+  String get certificate => 'Sijil';
+  @override
+  String get publicKey => 'Kunci awam';
+}
+
 // Path: changelogPage
 class _Translations$changelogPage$ms extends Translations$changelogPage$en {
   _Translations$changelogPage$ms._(TranslationsMs root) : this._root = root, super.internal(root);
@@ -565,7 +889,89 @@ class _Translations$changelogPage$ms extends Translations$changelogPage$en {
 
   // Translations
   @override
+  String get loadFailed => 'Log perubahan tidak dapat dimuatkan.';
+  @override
+  String get translation => 'Terjemahan';
+  @override
+  String get mobile => 'Mudah alih';
+  @override
+  String get desktop => 'Desktop';
+  @override
+  String get breaking => 'Perubahan yang tidak serasi dengan versi terdahulu';
+  @override
+  String get other => 'Perubahan lain';
+  @override
+  String get fixes => 'Pembetulan pepijat';
+  @override
+  String get performance => 'Prestasi';
+  @override
+  String get security => 'Keselamatan';
+  @override
+  String get features => 'Ciri baharu';
+  @override
   String get title => 'Log perubahan';
+  @override
+  String get preview => 'Pratonton Kaze';
+  @override
+  Map<String, List<String>> get notes => {
+    'preview': [
+      'Pilih folder dalam File Explorer untuk menerima kumpulan fail seterusnya.',
+      'Kongsi daripada aplikasi Android atau pilih fail dalam Kaze, kemudian hantar ke beberapa peranti.',
+      'Kaze mengekalkan masa pengubahsuaian asal jika lokasi sumber dan destinasi menyokongnya.',
+    ],
+    '0.1.0-alpha.8': [
+      'Pada telefon, ketik ikon peranti di bahagian atas untuk melihat butiran rangkaian atau menghidupkan dan mematikan penerimaan.',
+      'Pada setiap peranti, buka butiran peranti satu lagi dan hidupkan “Segerakkan papan keratan”. Hantar teks atau fail yang disokong daripada “Papan keratan”, kemudian tampalkan pada peranti satu lagi. Menyalin sahaja tidak akan menghantar apa-apa.',
+      'Pada Windows, gunakan menu penerima untuk menyemak atau membatalkan pilihan folder bagi kumpulan fail seterusnya. Folder lalai anda kekal sama.',
+      'Buka pemindahan dalam Sejarah untuk melihat fail yang telah diterima, walaupun pemindahan dibatalkan atau hanya sebahagian fail diterima.',
+      'Jika pemindahan gagal, Kaze kini menerangkan perkara yang berlaku dan tindakan yang boleh anda ambil.',
+      'Muat turun Kaze CLI kendiri untuk Windows, macOS atau Linux bagi menghantar fail, folder dan teks melalui terminal.',
+    ],
+    '0.1.0-alpha.7': [
+      'Pada tablet dengan satu anak tetingkap, pilih fail dan media di atas senarai peranti. Peranti berdekatan muncul di bawah kawalan apabila berada dalam talian.',
+      'Dalam paparan dua anak tetingkap, ketik baris peranti untuk memilihnya. Gunakan bintang untuk mengurus kegemaran dan butang maklumat untuk melihat butiran.',
+      'Pada tablet dengan dua anak tetingkap, ketik “Hantar” sebelum memilih peranti untuk membuka panel penerima. Pilih satu atau beberapa peranti, atau tutup panel untuk mengekalkan draf anda.',
+      'Pilihan fail dan penerima kekal apabila anda memutar tablet, walaupun Kegemaran dibuka.',
+    ],
+    '0.1.0-alpha.6': [
+      'Klik “Hantar” pada komputer untuk memilih satu atau beberapa peranti. Jika peranti sudah dipilih, pemindahan terus bermula. Kaze mengingati pilihan anda untuk kumpulan fail seterusnya.',
+      'Klik baris peranti pada komputer untuk memilihnya. Gunakan butang bintang dan maklumat untuk mengurus kegemaran atau melihat butiran tanpa mengubah pilihan.',
+      'Halaman butiran peranti, sejarah dan tetapan kini menggunakan peralihan yang sama dan mengikut tetapan pengurangan gerakan.',
+      'Pantau kemajuan setiap fail semasa pemindahan. Item yang belum dihantar kekal dipilih apabila anda menutup paparan hasil.',
+      'Buka pemindahan dalam Sejarah untuk melihat failnya. Rekod lama tanpa nombor kumpulan dipaparkan secara berasingan.',
+      'Pada Android, simpan fail yang diterima dalam folder Muat turun sistem. Foto yang dikongsi daripada galeri mengekalkan masa pengubahsuaian asal jika tersedia.',
+      'Gunakan pautan perkongsian untuk memuat turun fail pilihan atau semua fail dalam kumpulan sebagai satu fail ZIP.',
+      'Pilih APK Android yang sepadan dengan peranti anda untuk mengurangkan saiz muat turun kemas kini.',
+    ],
+    '0.1.0-alpha.5': [
+      'Cari ikon tupai belang pada komputer dan telefon anda.',
+      'Cuba palet warna berangan dalam mod cerah atau gelap. Pilih Kaze di Tetapan → Warna untuk beralih daripada warna sistem atau tersuai.',
+      'Pada Android, tupai belang turut muncul pada ikon bertema, Tetapan Pantas dan pemberitahuan pemindahan.',
+      'Pada macOS, ikon Dock memadamkan status terdahulu apabila anda menutup hasil pemindahan atau memulakan pemindahan baharu.',
+    ],
+    '0.1.0-alpha.4': [
+      'Dalam mod landskap pada telefon, fail dan peranti berdekatan dipaparkan bersebelahan. Butang hantar kekal kelihatan semasa anda menatal senarai fail.',
+      'Putar tablet atau ubah saiz paparan terpisah tanpa kehilangan pilihan fail dan peranti. Tetingkap lebar memaparkan dua anak tetingkap.',
+      'Tatal foto yang dikongsi daripada Android sambil pratonton kecil dimuatkan di latar belakang.',
+      'Apabila panel perkongsian ditutup, peranti lain atau skrin kosong Kaze tidak lagi muncul seketika.',
+      'Nama fail yang panjang kekal pada satu baris semasa anda menyemak fail masuk.',
+    ],
+    '0.1.0-alpha.3': [
+      'Pantau kemajuan pada halaman pemindahan dan buka folder destinasi daripada baris peranti.',
+      'Semak fail, mesej dan pautan masuk pada halaman pemindahan. Anda akan kembali kepada pilihan terdahulu apabila selesai.',
+      'Apabila berkongsi daripada aplikasi Android lain, aplikasi asal kekal kelihatan di belakang panel Kaze.',
+      'Cari Kaze dalam menu “Hantar kepada” di File Explorer.',
+    ],
+    '0.1.0-alpha.2': [
+      'Peranti berdekatan dan fail pilihan kekal bersebelahan apabila anda mengubah saiz, memaksimumkan atau memulihkan tetingkap komputer.',
+      'Hidupkan “Ingat saiz dan kedudukan tetingkap” dalam Tetapan untuk membuka semula Kaze pada saiz tetingkap biasa yang terakhir.',
+    ],
+    '0.1.0-alpha.1': [
+      'Hantar fail daripada komputer atau pilih folder untuk kumpulan fail masuk seterusnya.',
+      'Kongsi daripada aplikasi pada telefon, semak pilihan anda, kemudian pilih satu atau beberapa peranti.',
+      'Kaze mengekalkan masa pengubahsuaian asal jika lokasi sumber dan destinasi menyokongnya.',
+    ],
+  };
 }
 
 // Path: whatsNewPage
@@ -744,7 +1150,7 @@ class _Translations$tray$ms extends Translations$tray$en {
   @override
   String get open => _root.general.open;
   @override
-  String get close => 'Keluar LocalSend';
+  String get close => 'Keluar daripada Kaze';
   @override
   String get closeWindows => 'Keluar';
 }
@@ -863,11 +1269,62 @@ class _Translations$receiveTab$quickSave$ms extends Translations$receiveTab$quic
 
   // Translations
   @override
-  String get off => _root.general.off;
+  String get off => 'Tanya setiap kali';
   @override
-  String get favorites => 'Kegemaran';
+  String get favorites => 'Peranti kegemaran sahaja';
   @override
-  String get on => _root.general.on;
+  String get on => 'Semua peranti';
+}
+
+// Path: sendTab.mobile
+class _Translations$sendTab$mobile$ms extends Translations$sendTab$mobile$en {
+  _Translations$sendTab$mobile$ms._(TranslationsMs root) : this._root = root, super.internal(root);
+
+  final TranslationsMs _root; // ignore: unused_field
+
+  // Translations
+  @override
+  String get chooseContent => 'Pilih kandungan';
+  @override
+  String get contentHint => 'Fail, folder, foto atau teks';
+  @override
+  String get receiverOff => 'Penerimaan dimatikan';
+  @override
+  String get stoppingReceiver => 'Menghentikan penerimaan';
+  @override
+  String get receiverInUse => 'Anda boleh mengubah tetapan ini setelah pemindahan dan perkongsian selesai.';
+  @override
+  String get receiverChanged => 'Status penerimaan telah berubah. Semak dan cuba lagi.';
+  @override
+  String get receiverStopFailed => 'Tidak dapat memastikan sama ada penerimaan telah dihentikan.';
+  @override
+  String selected({required Object n}) => '${n} dipilih';
+  @override
+  String get clear => 'Kosongkan';
+  @override
+  String get cleared => 'Pilihan dikosongkan';
+  @override
+  String get undo => 'Buat asal';
+  @override
+  String get newDevice => 'Tambah peranti';
+  @override
+  String get to => 'Hantar kepada';
+  @override
+  String several({required Object n}) => 'Hantar kepada ${n} peranti';
+  @override
+  String get link => 'Pautan';
+  @override
+  String get browse => 'Semak imbas fail';
+  @override
+  String get browseHint => 'Pilih beberapa fail menggunakan pemilih fail sistem';
+  @override
+  String get folder => 'Pilih folder';
+  @override
+  String get folderHint => 'Sertakan fail dalam subfolder';
+  @override
+  String get emptyFolder => 'Tiada fail untuk dihantar dalam folder ini.';
+  @override
+  String get receive => 'Terima fail?';
 }
 
 // Path: sendTab.selection
@@ -878,9 +1335,19 @@ class _Translations$sendTab$selection$ms extends Translations$sendTab$selection$
 
   // Translations
   @override
+  String get pending => 'Sedia untuk dihantar';
+  @override
+  String get empty => 'Belum ada pilihan';
+  @override
+  String pasteHint({required Object shortcut}) => 'Tekan ${shortcut} untuk menampal fail, imej atau teks';
+  @override
+  String get remove => 'Keluarkan daripada pilihan';
+  @override
+  String get clear => 'Kosongkan pilihan';
+  @override
   String get title => 'Pilihan';
   @override
-  String files({required Object files}) => 'Fail: ${files}';
+  String files({required Object files}) => '${files} fail dipilih';
   @override
   String size({required Object size}) => 'Saiz: ${size}';
 }
@@ -893,6 +1360,18 @@ class _Translations$sendTab$picker$ms extends Translations$sendTab$picker$en {
 
   // Translations
   @override
+  String get camera => 'Kamera';
+  @override
+  String get albums => 'Album';
+  @override
+  String get images => 'Imej';
+  @override
+  String get audio => 'Audio';
+  @override
+  String get videos => 'Video';
+  @override
+  String get otherFiles => 'Fail lain';
+  @override
   String get file => 'Fail';
   @override
   String get folder => 'Folder';
@@ -903,7 +1382,7 @@ class _Translations$sendTab$picker$ms extends Translations$sendTab$picker$en {
   @override
   String get app => 'Aplikasi';
   @override
-  String get clipboard => 'Tampal';
+  String get clipboard => 'Papan keratan';
 }
 
 // Path: sendTab.sendModes
@@ -916,7 +1395,7 @@ class _Translations$sendTab$sendModes$ms extends Translations$sendTab$sendModes$
   @override
   String get single => 'Satu penerima';
   @override
-  String get multiple => 'Pelbagai penerima';
+  String get multiple => 'Beberapa penerima';
   @override
   String get link => 'Kongsi melalui pautan';
 }
@@ -947,19 +1426,22 @@ class _Translations$settingsTab$general$ms extends Translations$settingsTab$gene
   @override
   String get saveWindowPlacement => 'Simpan kedudukan tetingkap selepas keluar';
   @override
-  String get saveWindowPlacementWindows => 'Simpan kedudukan tetingkap selepas keluar';
+  String get saveWindowPlacementWindows => 'Ingat saiz dan kedudukan tetingkap';
   @override
   String get alwaysOnTop => 'Sentiasa di atas';
   @override
   String get alwaysOnTopUnavailable => 'Tidak disokong pada Wayland';
   @override
-  String get minimizeToTray => 'Minimumkan ke dulang sistem/menu bar apabila menutup';
+  String get minimizeToTray => 'Minimumkan ke dulang sistem atau bar menu apabila ditutup';
   @override
   String get launchAtStartup => 'Mula automatik selepas log masuk';
   @override
-  String get launchMinimized => 'Mula automatik: Mula tersembunyi';
+  String get launchMinimized => 'Sembunyikan tetingkap semasa mula automatik';
   @override
-  String get showInContextMenu => 'Tunjukkan LocalSend dalam menu konteks';
+  String get showInContextMenu => 'Paparkan Kaze dalam menu File Explorer';
+  @override
+  String get contextMenuHint =>
+      'Klik kanan pada fail dan pilih Hantar kepada → Kaze. Klik kanan pada ruang kosong dalam folder untuk menerima fail di situ.';
   @override
   String get softwareRendering => 'Pemaparan perisian';
   @override
@@ -983,13 +1465,13 @@ class _Translations$settingsTab$receive$ms extends Translations$settingsTab$rece
   @override
   String get quickSaveFromFavorites => _root.general.quickSaveFromFavorites;
   @override
-  String get requirePin => 'Memerlukan PIN';
+  String get requirePin => _root.webSharePage.requirePin;
   @override
-  String get autoFinish => 'Selesai Automatik';
+  String get autoFinish => 'Selesaikan secara automatik';
   @override
   String get destination => 'Simpan ke folder';
   @override
-  String get downloads => '(Muat turun)';
+  String get downloads => 'Muat turun';
   @override
   String get saveToGallery => 'Simpan media ke galeri';
   @override
@@ -1023,13 +1505,15 @@ class _Translations$settingsTab$network$ms extends Translations$settingsTab$netw
   @override
   String get title => 'Rangkaian';
   @override
-  String get needRestart => 'Mulakan semula pelayan untuk menggunakan tetapan!';
+  String get needRestart => 'Mulakan semula penerima untuk menggunakan perubahan';
   @override
-  String get server => 'Pelayan';
+  String get server => 'Penerima fail';
   @override
   String get alias => 'Nama peranti';
   @override
   String get deviceType => 'Jenis peranti';
+  @override
+  late final _Translations$settingsTab$network$deviceTypes$ms deviceTypes = _Translations$settingsTab$network$deviceTypes$ms._(_root);
   @override
   String get deviceModel => 'Model peranti';
   @override
@@ -1039,21 +1523,23 @@ class _Translations$settingsTab$network$ms extends Translations$settingsTab$netw
   @override
   late final _Translations$settingsTab$network$networkOptions$ms networkOptions = _Translations$settingsTab$network$networkOptions$ms._(_root);
   @override
-  String get discoveryTimeout => 'Tamat Masa Penemuan';
+  String get discoveryTimeout => 'Had masa carian (ms)';
+  @override
+  String get invalidTimeout => 'Masukkan bilangan milisaat dalam nombor bulat yang lebih besar daripada 0.';
   @override
   String get useSystemName => 'Gunakan nama sistem';
   @override
-  String get generateRandomAlias => 'Jana alias rawak';
+  String get generateRandomAlias => 'Jana nama peranti';
   @override
   String portWarning({required Object defaultPort}) =>
-      'Anda mungkin tidak dapat dikesan oleh peranti lain kerana anda menggunakan port tersuai. (lalai: ${defaultPort})';
+      'Peranti lain mungkin tidak dapat mengesan anda jika anda menggunakan port tersuai. Port lalai: ${defaultPort}';
   @override
   String get encryption => 'Penyulitan';
   @override
-  String get multicastGroup => 'Multicast';
+  String get multicastGroup => 'Alamat multisiar';
   @override
   String multicastGroupWarning({required Object defaultMulticast}) =>
-      'Anda mungkin tidak dapat dikesan oleh peranti lain kerana anda menggunakan alamat multicast tersuai. (lalai: ${defaultMulticast})';
+      'Peranti lain mungkin tidak dapat mengesan anda jika anda menggunakan alamat multisiar tersuai. Alamat lalai: ${defaultMulticast}';
 }
 
 // Path: settingsTab.other
@@ -1083,12 +1569,18 @@ class _Translations$troubleshootPage$firewall$ms extends Translations$troublesho
 
   // Translations
   @override
-  String get symptom => 'Peranti ini boleh menghantar fail ke peranti lain tetapi peranti lain tidak boleh menghantar fail ke peranti ini.';
+  String get failed => 'Tindakan ini tidak dapat diselesaikan. Semak kebenaran anda atau periksa tetapan tembok api secara manual.';
   @override
-  String solution({required Object port}) =>
-      'Ini kemungkinan besar adalah masalah firewall. Anda boleh menyelesaikannya dengan membenarkan sambungan masuk (UDP dan TCP) pada port ${port}.';
+  String confirm({required Object port}) =>
+      'Peraturan ini membenarkan sambungan TCP dan UDP masuk pada port ${port} untuk semua profil rangkaian. Windows akan meminta kebenaran pentadbir.';
   @override
-  String get openFirewall => 'Buka Firewall';
+  String get preview => 'Semak perintah tembok api';
+  @override
+  String get symptom => 'Boleh menghantar tetapi tidak boleh menerima';
+  @override
+  String solution({required Object port}) => 'Semak sama ada tembok api membenarkan Kaze menerima sambungan TCP dan UDP pada port ${port}.';
+  @override
+  String get openFirewall => 'Buka tetapan tembok api';
 }
 
 // Path: troubleshootPage.noDiscovery
@@ -1099,10 +1591,10 @@ class _Translations$troubleshootPage$noDiscovery$ms extends Translations$trouble
 
   // Translations
   @override
-  String get symptom => 'Peranti ini tidak dapat menemui peranti lain.';
+  String get symptom => 'Peranti tidak ditemui';
   @override
   String get solution =>
-      'Sila pastikan semua peranti berada dalam rangkaian Wi-Fi yang sama dan berkongsi konfigurasi yang sama (port, alamat multicast, penyulitan). Anda boleh cuba menaip alamat IP peranti sasaran secara manual. Jika ini berhasil, pertimbangkan untuk menambahkan peranti ini ke kegemaran agar ia dapat ditemui secara automatik pada masa hadapan.';
+      'Sambungkan kedua-dua peranti ke rangkaian tempatan yang sama. Bandingkan port, alamat multisiar dan tetapan penyulitan. Anda juga boleh menyambung melalui alamat IP daripada senarai peranti.';
 }
 
 // Path: troubleshootPage.noConnection
@@ -1113,10 +1605,10 @@ class _Translations$troubleshootPage$noConnection$ms extends Translations$troubl
 
   // Translations
   @override
-  String get symptom => 'Kedua-dua peranti tidak dapat menemui satu sama lain atau tidak dapat berkongsi fail.';
+  String get symptom => 'Kedua-dua peranti tidak dapat bersambung';
   @override
   String get solution =>
-      'Adakah masalah wujud di kedua-dua belah pihak? Jika ya, anda perlu memastikan bahawa kedua-dua peranti berada dalam rangkaian Wi-Fi yang sama dan berkongsi konfigurasi yang sama (port, alamat multicast, penyulitan). Rangkaian Wi-Fi mungkin tidak membenarkan komunikasi antara peserta (pengasingan AP). Dalam kes ini, pilihan ini mesti diaktifkan pada penghala.';
+      'Pastikan penerimaan dihidupkan pada kedua-dua peranti. Sesetengah rangkaian tetamu mengasingkan peranti. Cuba rangkaian yang membenarkan peranti berkomunikasi antara satu sama lain.';
 }
 
 // Path: receiveHistoryPage.entryActions
@@ -1159,13 +1651,25 @@ class _Translations$deviceDetailsPage$channels$ms extends Translations$deviceDet
 
   // Translations
   @override
-  String get title => 'Saluran';
+  String get title => 'Butiran sambungan';
+  @override
+  String get copy => 'Salin alamat dan port';
+  @override
+  String get encrypted => 'Sambungan disulitkan';
+  @override
+  String get unencrypted => 'Sambungan tidak disulitkan';
+  @override
+  String get mixed => 'Sesetengah alamat tidak menggunakan penyulitan';
+  @override
+  String get unavailable => 'Tiada alamat tempatan tersedia';
   @override
   String get you => 'Anda';
   @override
-  String get outgoing => 'Keluar';
+  String get outgoing => 'Daripada peranti ini';
   @override
-  String get incoming => 'Masuk';
+  String get incoming => 'Daripada peranti satu lagi';
+  @override
+  String get unreachable => 'Tidak dapat menyambung ke mana-mana alamat';
   @override
   String get works => 'Berfungsi';
   @override
@@ -1184,18 +1688,22 @@ class _Translations$deviceDetailsPage$logs$ms extends Translations$deviceDetails
 
   // Translations
   @override
-  String get title => 'Log';
+  String get title => 'Sejarah sambungan';
   @override
-  String get empty => 'Tiada log tersedia.';
+  String get empty => 'Belum ada sambungan direkodkan.';
   @override
-  String outbound({required Object protocol, required Object host}) => 'Dihubungi melalui ${protocol} (${host})';
+  String get refresh => 'Muat semula sejarah';
+  @override
+  String get copy => 'Salin sejarah sambungan';
+  @override
+  String outbound({required Object protocol, required Object host}) => 'Disambungkan melalui ${protocol} (${host})';
   @override
   String outboundFailed({required Object protocol, required Object host, required Object error}) =>
-      'Tidak dapat dihubungi melalui ${protocol} (${host}): ${error}';
+      'Tidak dapat menyambung melalui ${protocol} (${host}): ${error}';
   @override
-  String inbound({required Object protocol, required Object host}) => 'Menghubungi kami melalui ${protocol} (${host})';
+  String inbound({required Object protocol, required Object host}) => 'Disambungkan ke peranti ini melalui ${protocol} (${host})';
   @override
-  String multicastInbound({required Object host}) => 'Pengumuman diterima (${host})';
+  String multicastInbound({required Object host}) => 'Pengumuman multisiar diterima (${host})';
 }
 
 // Path: progressPage.total
@@ -1225,12 +1733,12 @@ class _Translations$progressPage$remainingTime$ms extends Translations$progressP
   @override
   String minutesUnit({required num m}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('ms'))(
     m,
-    other: '${m}m',
+    other: '${m} min',
   );
   @override
   String hoursUnit({required num h}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('ms'))(
     h,
-    other: '${h}j',
+    other: '${h} jam',
   );
   @override
   String minutes({required Object m, required Object ss}) => '${m}:${ss}';
@@ -1273,7 +1781,7 @@ class _Translations$dialogs$openFile$ms extends Translations$dialogs$openFile$en
   @override
   String get title => 'Buka fail';
   @override
-  String get content => 'Adakah anda mahu untuk membuka fail yang diterima?';
+  String get content => 'Buka fail yang diterima?';
 }
 
 // Path: dialogs.addressInput
@@ -1301,9 +1809,9 @@ class _Translations$dialogs$cancelSession$ms extends Translations$dialogs$cancel
 
   // Translations
   @override
-  String get title => 'Batalkan pemindahan fail';
+  String get title => 'Hentikan pemindahan ini?';
   @override
-  String get content => 'Adakah anda benar-benar mahu membatalkan pemindahan fail?';
+  String get content => 'Fail yang belum selesai dipindahkan perlu dihantar semula.';
 }
 
 // Path: dialogs.cannotOpenFile
@@ -1316,7 +1824,7 @@ class _Translations$dialogs$cannotOpenFile$ms extends Translations$dialogs$canno
   @override
   String get title => 'Tidak dapat membuka fail';
   @override
-  String content({required Object file}) => 'Tidak dapat membuka "${file}". Adakah fail ini telah dipindahkan, dinamakan semula atau dipadamkan?';
+  String content({required Object file}) => 'Semak sama ada “${file}” telah dialihkan, dinamakan semula atau dipadamkan.';
 }
 
 // Path: dialogs.encryptionDisabledNotice
@@ -1329,8 +1837,7 @@ class _Translations$dialogs$encryptionDisabledNotice$ms extends Translations$dia
   @override
   String get title => 'Penyulitan dimatikan';
   @override
-  String get content =>
-      'Komunikasi kini berlaku melalui protokol HTTP yang tidak disulitkan. Untuk menggunakan protokol HTTPS, aktifkan penyulitan semula.';
+  String get content => 'Apabila penyulitan dimatikan, pemindahan menggunakan HTTP tanpa penyulitan.';
 }
 
 // Path: dialogs.errorDialog
@@ -1369,7 +1876,7 @@ class _Translations$dialogs$favoriteDeleteDialog$ms extends Translations$dialogs
   @override
   String get title => 'Padam dari kegemaran';
   @override
-  String content({required Object name}) => 'Adakah anda benar-benar mahu memadam "${name}" dari kegemaran?';
+  String content({required Object name}) => 'Alih keluar “${name}” daripada kegemaran?';
 }
 
 // Path: dialogs.favoriteEditDialog
@@ -1380,9 +1887,11 @@ class _Translations$dialogs$favoriteEditDialog$ms extends Translations$dialogs$f
 
   // Translations
   @override
+  String get alreadySaved => 'Peranti ini sudah ada dalam kegemaran. Simpan untuk mengemas kini butirannya.';
+  @override
   String get titleAdd => 'Tambah ke kegemaran';
   @override
-  String get titleEdit => 'Tetapan';
+  String get titleEdit => 'Sunting kegemaran';
   @override
   String get name => 'Nama peranti';
   @override
@@ -1392,7 +1901,7 @@ class _Translations$dialogs$favoriteEditDialog$ms extends Translations$dialogs$f
   @override
   String get port => 'Port';
   @override
-  String get invalidPort => 'Masukkan nombor bulat antara 1 hingga 65535.';
+  String get invalidPort => 'Masukkan nombor bulat daripada 1 hingga 65535.';
 }
 
 // Path: dialogs.fileInfo
@@ -1424,7 +1933,7 @@ class _Translations$dialogs$fileNameInput$ms extends Translations$dialogs$fileNa
 
   // Translations
   @override
-  String get title => 'Masukkan nama fail';
+  String get title => 'Namakan semula fail';
   @override
   String original({required Object original}) => 'Asal: ${original}';
 }
@@ -1450,12 +1959,13 @@ class _Translations$dialogs$localNetworkUnauthorized$ms extends Translations$dia
 
   // Translations
   @override
-  String get title => _root.dialogs.noPermission.title;
+  String get openFailed => 'Tetapan tidak dapat dibuka. Semak kebenaran Kaze secara manual.';
   @override
-  String get description =>
-      'LocalSend tidak dapat mencari peranti lain tanpa mempunyai kebenaran untuk mengimbas rangkaian tempatan. Sila berikan kebenaran ini dalam tetapan.';
+  String get title => 'Benarkan akses rangkaian tempatan';
   @override
-  String get gotoSettings => 'Tetapan';
+  String get description => 'Benarkan Kaze mengakses rangkaian tempatan dalam tetapan sistem untuk mencari peranti berdekatan dan memindahkan fail.';
+  @override
+  String get gotoSettings => 'Buka tetapan';
 }
 
 // Path: dialogs.messageInput
@@ -1494,7 +2004,7 @@ class _Translations$dialogs$noPermission$ms extends Translations$dialogs$noPermi
   @override
   String get title => 'Tiada kebenaran';
   @override
-  String get content => 'Anda belum memberikan kebenaran yang diperlukan. Sila berikan kebenaran dalam tetapan.';
+  String get content => 'Akses ditolak. Semak kebenaran Kaze dalam Tetapan.';
 }
 
 // Path: dialogs.notAvailableOnPlatform
@@ -1529,15 +2039,15 @@ class _Translations$dialogs$quickActions$ms extends Translations$dialogs$quickAc
 
   // Translations
   @override
-  String get title => 'Tindakan Pantas';
+  String get title => 'Namakan semula secara berkumpulan';
   @override
-  String get counter => 'Kaunter';
+  String get counter => 'Nombor';
   @override
-  String get prefix => 'Awalan';
+  String get prefix => 'Awalan nama';
   @override
-  String get padZero => 'Isi dengan sifar';
+  String get padZero => 'Tambah sifar di hadapan';
   @override
-  String get sortBeforeCount => 'Susun mengikut abjad terlebih dahulu';
+  String get sortBeforeCount => 'Isih mengikut nama dahulu';
   @override
   String get random => 'Rawak';
 }
@@ -1552,8 +2062,7 @@ class _Translations$dialogs$quickSaveNotice$ms extends Translations$dialogs$quic
   @override
   String get title => _root.general.quickSave;
   @override
-  String get content =>
-      'Permintaan fail kini diterima secara automatik. Sila ambil perhatian bahawa semua orang dalam rangkaian tempatan boleh menghantar fail kepada anda.';
+  String get content => 'Sesiapa sahaja dalam rangkaian ini boleh menghantar fail kepada anda tanpa meminta izin terlebih dahulu.';
 }
 
 // Path: dialogs.quickSaveFromFavoritesNotice
@@ -1567,7 +2076,7 @@ class _Translations$dialogs$quickSaveFromFavoritesNotice$ms extends Translations
   String get title => _root.general.quickSaveFromFavorites;
   @override
   List<String> get content => [
-    'Permintaan fail kini diterima secara automatik daripada peranti-peranti yang dalam senarai kegemaran anda.',
+    'Kaze akan menerima fail daripada peranti kegemaran anda secara automatik.',
   ];
 }
 
@@ -1578,6 +2087,16 @@ class _Translations$dialogs$pin$ms extends Translations$dialogs$pin$en {
   final TranslationsMs _root; // ignore: unused_field
 
   // Translations
+  @override
+  String get webHint => 'Sesiapa yang membuka pautan muat turun perlu memasukkan PIN ini.';
+  @override
+  String get receiveHint => 'Penghantar memerlukan PIN ini untuk menghantar fail ke peranti ini.';
+  @override
+  String get field => 'PIN';
+  @override
+  String get retry => 'PIN salah. Cuba lagi.';
+  @override
+  String get setTitle => 'Tetapkan PIN';
   @override
   String get title => 'Masukkan PIN';
 }
@@ -1592,12 +2111,11 @@ class _Translations$dialogs$sendModeHelp$ms extends Translations$dialogs$sendMod
   @override
   String get title => 'Mod penghantaran';
   @override
-  String get single => 'Menghantar fail kepada satu penerima. Pilihan akan dibersihkan selepas pemindahan fail selesai.';
+  String get single => 'Hantar ke satu peranti dan kosongkan pilihan setelah pemindahan selesai.';
   @override
-  String get multiple => 'Menghantar fail kepada beberapa penerima. Pilihan tidak akan dibersihkan.';
+  String get multiple => 'Kekalkan pilihan untuk dihantar ke peranti lain.';
   @override
-  String get link =>
-      'Penerima yang tidak mempunyai LocalSend dipasang boleh memuat turun fail yang dipilih dengan membuka pautan dalam pelayar mereka.';
+  String get link => 'Kongsi pautan supaya pengguna pada rangkaian yang sama boleh memuat turun fail pilihan melalui pelayar.';
 }
 
 // Path: dialogs.zoom
@@ -1608,7 +2126,7 @@ class _Translations$dialogs$zoom$ms extends Translations$dialogs$zoom$en {
 
   // Translations
   @override
-  String get title => 'URL';
+  String get title => 'Besarkan pautan';
 }
 
 // Path: settingsTab.general.brightnessOptions
@@ -1650,6 +2168,29 @@ class _Translations$settingsTab$general$languageOptions$ms extends Translations$
   // Translations
   @override
   String get system => 'Sistem';
+  @override
+  String get search => 'Cari bahasa';
+  @override
+  String get noResults => 'Tiada bahasa yang sepadan';
+}
+
+// Path: settingsTab.network.deviceTypes
+class _Translations$settingsTab$network$deviceTypes$ms extends Translations$settingsTab$network$deviceTypes$en {
+  _Translations$settingsTab$network$deviceTypes$ms._(TranslationsMs root) : this._root = root, super.internal(root);
+
+  final TranslationsMs _root; // ignore: unused_field
+
+  // Translations
+  @override
+  String get mobile => 'Peranti mudah alih';
+  @override
+  String get desktop => 'Komputer';
+  @override
+  String get web => 'Pelayar';
+  @override
+  String get headless => 'Baris perintah';
+  @override
+  String get server => 'Pelayan';
 }
 
 // Path: settingsTab.network.networkOptions

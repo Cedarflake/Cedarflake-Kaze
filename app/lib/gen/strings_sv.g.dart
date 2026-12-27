@@ -7,6 +7,7 @@
 import 'package:flutter/widgets.dart';
 import 'package:intl/intl.dart';
 import 'package:slang/generated.dart';
+
 import 'strings.g.dart';
 
 // Path: <root>
@@ -40,7 +41,11 @@ class TranslationsSv extends Translations with BaseTranslations<AppLocale, Trans
 
   // Translations
   @override
-  String get appName => 'LocalSend';
+  String get appName => 'Kaze';
+  @override
+  late final _Translations$safety$sv safety = _Translations$safety$sv._(_root);
+  @override
+  late final _Translations$failures$sv failures = _Translations$failures$sv._(_root);
   @override
   late final _Translations$general$sv general = _Translations$general$sv._(_root);
   @override
@@ -57,8 +62,6 @@ class TranslationsSv extends Translations with BaseTranslations<AppLocale, Trans
   late final _Translations$receiveHistoryPage$sv receiveHistoryPage = _Translations$receiveHistoryPage$sv._(_root);
   @override
   late final _Translations$apkPickerPage$sv apkPickerPage = _Translations$apkPickerPage$sv._(_root);
-  @override
-  late final _Translations$selectedFilesPage$sv selectedFilesPage = _Translations$selectedFilesPage$sv._(_root);
   @override
   late final _Translations$deviceDetailsPage$sv deviceDetailsPage = _Translations$deviceDetailsPage$sv._(_root);
   @override
@@ -80,6 +83,8 @@ class TranslationsSv extends Translations with BaseTranslations<AppLocale, Trans
   @override
   late final _Translations$donationPage$sv donationPage = _Translations$donationPage$sv._(_root);
   @override
+  late final _Translations$diagnostics$sv diagnostics = _Translations$diagnostics$sv._(_root);
+  @override
   late final _Translations$changelogPage$sv changelogPage = _Translations$changelogPage$sv._(_root);
   @override
   late final _Translations$whatsNewPage$sv whatsNewPage = _Translations$whatsNewPage$sv._(_root);
@@ -97,6 +102,144 @@ class TranslationsSv extends Translations with BaseTranslations<AppLocale, Trans
   late final _Translations$assetPicker$sv assetPicker = _Translations$assetPicker$sv._(_root);
 }
 
+// Path: safety
+class _Translations$safety$sv extends Translations$safety$en {
+  _Translations$safety$sv._(TranslationsSv root) : this._root = root, super.internal(root);
+
+  final TranslationsSv _root; // ignore: unused_field
+
+  // Translations
+  @override
+  String get unverified => 'Overifierad enhet';
+  @override
+  String get review => 'Kontrollera avsändaren innan du godkänner';
+  @override
+  String get manual => 'Öppna i filhanteraren';
+  @override
+  String get manualHint => 'Kaze har sparat filen men öppnar den inte. Kontrollera filnamnet och varifrån filen kommer innan du öppnar den.';
+}
+
+// Path: failures
+class _Translations$failures$sv extends Translations$failures$en {
+  _Translations$failures$sv._(TranslationsSv root) : this._root = root, super.internal(root);
+
+  final TranslationsSv _root; // ignore: unused_field
+
+  // Translations
+  @override
+  String get historyChange => 'Det gick inte att uppdatera historiken. Försök igen.';
+  @override
+  String get deviceName => 'Det gick inte att hämta enhetsnamnet. Ange ett namn eller låt Kaze skapa ett.';
+  @override
+  String get setting => 'Det gick inte att spara inställningen. Försök igen.';
+  @override
+  String get pinLimit => 'Be mottagaren kontrollera PIN-koden och starta om mottagningen innan du skickar igen.';
+  @override
+  String get clipboardRead => 'Det gick inte att läsa urklippet. Kopiera innehållet igen och försök på nytt.';
+  @override
+  String get clipboardWrite => 'Det gick inte att uppdatera urklippet';
+  @override
+  String get clipboardWriteHint => 'Innehållet har tagits emot i Kaze. Kopiera det från överföringen.';
+  @override
+  String get clipboardRevoked => 'Urklipp synkroniseras inte med den här enheten. Starta en ny överföring för att skicka som vanligt.';
+  @override
+  String get clipboardMissing => 'En kopierad fil är inte längre tillgänglig. Kopiera den igen.';
+  @override
+  String get unreachable => 'Det går inte att nå mottagaren';
+  @override
+  String get unreachableHint => 'Anslut båda enheterna till samma nätverk. Öppna Kaze på den andra enheten och slå på mottagningen.';
+  @override
+  String get address => 'Det går inte att nå enheten';
+  @override
+  String get addressHint => 'Kontrollera adressen och porten och se till att den andra enheten är redo att ta emot filer.';
+  @override
+  String get localAddress => 'Adressen tillhör den här enheten';
+  @override
+  String get localAddressHint => 'Ange adressen till den enhet du vill ansluta till.';
+  @override
+  String get identity => 'Enheten kunde inte verifieras';
+  @override
+  String get identityHint => 'Jämför enhetsuppgifterna med den andra personen och välj sedan enheten igen.';
+  @override
+  String get timeout => 'Tidsgränsen för anslutningen överskreds';
+  @override
+  String get timeoutHint => 'Kontrollera anslutningen på båda enheterna och försök igen.';
+  @override
+  String get interrupted => 'Överföringen avbröts';
+  @override
+  String get interruptedHint => 'Kontrollera vilka filer som kom fram. När anslutningen är tillbaka kan avsändaren skicka de filer som saknas igen.';
+  @override
+  String get busy => 'Den förra överföringen håller på att avslutas';
+  @override
+  String get busyHint => 'Försök igen om en liten stund.';
+  @override
+  String get expired => 'Förfrågan har gått ut';
+  @override
+  String get expiredHint => 'Be avsändaren skicka filerna igen.';
+  @override
+  String get checksum => 'Filkontrollen misslyckades';
+  @override
+  String get checksumHint => 'Mottagna data stämmer inte överens med originalfilen. Försök överföra filen igen.';
+  @override
+  String get storage => 'Otillräckligt lagringsutrymme';
+  @override
+  String get storageHint => 'Frigör utrymme eller välj en annan mapp. Be sedan avsändaren skicka de filer som saknas igen.';
+  @override
+  String get save => 'Det gick inte att spara filen';
+  @override
+  String get saveHint => 'Kontrollera målmappen och att du har skrivbehörighet. Be sedan avsändaren försöka igen.';
+  @override
+  String get unreadable => 'Det går inte att läsa filen';
+  @override
+  String get unreadableHint => 'Kontrollera att filen finns kvar och välj den igen.';
+  @override
+  String get send => 'Det gick inte att slutföra sändningen';
+  @override
+  String get sendHint => 'Kontrollera de valda filerna och den mottagande enheten och försök igen.';
+  @override
+  String get receive => 'Det gick inte att slutföra mottagningen';
+  @override
+  String get receiveHint => 'Kontrollera målmappen och nätverket. Be sedan avsändaren försöka igen.';
+  @override
+  String get notSent => 'Inte skickat';
+  @override
+  String get notReceived => 'Inte mottaget';
+  @override
+  String get unconfirmed => 'Leveransen kunde inte bekräftas';
+  @override
+  String get unconfirmedHint => 'Kontrollera om filerna redan finns på den mottagande enheten innan du skickar dem igen.';
+  @override
+  String get startup => 'Kaze kunde inte starta';
+  @override
+  String get startupHint => 'Stäng Kaze och öppna appen igen.';
+  @override
+  String get receiver => 'Det gick inte att starta mottagningen. Kontrollera nätverks- och portinställningarna och försök igen.';
+  @override
+  String get folder => 'Det gick inte att öppna mappen. Kontrollera att den finns kvar.';
+  @override
+  String get gallery => 'Det gick inte att öppna bilderna. Öppna galleriappen för att se vad som sparats.';
+  @override
+  String get destination => 'Det går inte att spara i den här mappen. Välj en annan.';
+  @override
+  String get copy => 'Det gick inte att kopiera till urklipp. Försök igen.';
+  @override
+  String get openLink => 'Det gick inte att öppna länken. Kontrollera adressen eller kopiera den till webbläsaren.';
+  @override
+  String get logs => 'Anslutningshistoriken kunde inte läsas in';
+  @override
+  String get refreshLogs => 'Uppdateringen misslyckades. De tidigare posterna visas fortfarande.';
+  @override
+  String get shareLink => 'Kontrollera nätverket och se till att mottagningen är på. Försök sedan igen.';
+  @override
+  String get share => 'Det gick inte att dela innehållet. Välj filerna eller enheten igen.';
+  @override
+  String get favorite => 'Det gick inte att uppdatera favoriterna. Försök igen.';
+  @override
+  String get nickname => 'Det gick inte att spara smeknamnet. Försök igen.';
+  @override
+  String get summary => 'Ofullständig överföring';
+}
+
 // Path: general
 class _Translations$general$sv extends Translations$general$en {
   _Translations$general$sv._(TranslationsSv root) : this._root = root, super.internal(root);
@@ -105,9 +248,9 @@ class _Translations$general$sv extends Translations$general$en {
 
   // Translations
   @override
-  String get accept => 'Acceptera';
+  String get accept => 'Godkänn';
   @override
-  String get accepted => 'Accepterad';
+  String get accepted => 'Godkänd';
   @override
   String get add => 'Lägg till';
   @override
@@ -155,11 +298,11 @@ class _Translations$general$sv extends Translations$general$en {
   @override
   String get queue => 'Kö';
   @override
-  String get quickSave => 'Snabbspara';
+  String get quickSave => 'Spara automatiskt';
   @override
-  String get quickSaveFromFavorites => 'Snabbspara från favoriter';
+  String get quickSaveFromFavorites => 'Spara automatiskt från favoriter';
   @override
-  String get renamed => 'Namnändrad';
+  String get renamed => 'Namn ändrat';
   @override
   String get reset => 'Ångra ändringar';
   @override
@@ -179,7 +322,7 @@ class _Translations$general$sv extends Translations$general$en {
   @override
   String get unknown => 'Okänd';
   @override
-  String get noItemInClipboard => 'Det finns inga objekt i urklipp.';
+  String get noItemInClipboard => 'Urklipp är tomt.';
 }
 
 // Path: receiveTab
@@ -207,6 +350,70 @@ class _Translations$sendTab$sv extends Translations$sendTab$en {
 
   // Translations
   @override
+  String get storageFull => 'Det finns inte plats för de valda objekten. Frigör utrymme på enheten och försök igen.';
+  @override
+  String get readFailed => 'Det gick inte att läsa de valda objekten. Kontrollera att de finns kvar och välj dem igen.';
+  @override
+  String get mediaFailed => 'Det gick inte att öppna bildbiblioteket. Försök igen eller välj en fil.';
+  @override
+  late final _Translations$sendTab$mobile$sv mobile = _Translations$sendTab$mobile$sv._(_root);
+  @override
+  String get ready => 'Redo att ta emot';
+  @override
+  String get startingReceiver => 'Startar mottagningen';
+  @override
+  String get replaceContent => 'Ersätt val';
+  @override
+  String get dropToReplace => 'Släpp för att ersätta det aktuella valet';
+  @override
+  String get noDevices => 'Inga enheter i närheten';
+  @override
+  String get chooseDevice => 'Välj enhet';
+  @override
+  String get connectByIp => 'Anslut via IP';
+  @override
+  String get preparingShare => 'Förbereder delat innehåll';
+  @override
+  String get connecting => 'Ansluter till enheten';
+  @override
+  String get scanning => 'Söker efter enheter i närheten…';
+  @override
+  String get discoveryHint => 'Öppna Kaze på båda enheterna och anslut dem till samma nätverk.';
+  @override
+  String sendTo({required Object device}) => 'Skicka till ${device}';
+  @override
+  String get ipSuffix => 'Sista oktetten';
+  @override
+  String get dropHere => 'Släpp filer eller mappar här';
+  @override
+  String get selectFiles => 'Välj filer';
+  @override
+  String get receiveHere => 'Ta emot nästa överföring här';
+  @override
+  String get currentBatch => 'Senast mottaget';
+  @override
+  String get nextBatch => 'Nästa överföring sparas i';
+  @override
+  String get restoreFolder => 'Använd standardmapp';
+  @override
+  String get invalidFolder => 'Välj en enda befintlig mapp för nästa överföring.';
+  @override
+  String get shareFailed => 'Vissa delade filer kunde inte öppnas. Välj dem igen i Kaze.';
+  @override
+  String get pickerFailed => 'Filväljaren kunde inte öppnas. Försök dela filerna med Kaze från filhanteraren.';
+  @override
+  String get unreadableSelection => 'Det gick inte att läsa vissa valda filer. Välj dem igen.';
+  @override
+  String get cameraFailed => 'Det gick inte att ta ett foto. Försök igen eller välj ett foto från Album.';
+  @override
+  String get transfers => 'Överföringar';
+  @override
+  String get chooseContent => 'Välj vad du vill skicka';
+  @override
+  String get transfer => 'Överföring';
+  @override
+  String get attribution => 'Cedarflake underhåller Kaze som ett fristående projekt baserat på LocalSend.';
+  @override
   String get title => 'Skicka';
   @override
   late final _Translations$sendTab$selection$sv selection = _Translations$sendTab$selection$sv._(_root);
@@ -215,7 +422,7 @@ class _Translations$sendTab$sv extends Translations$sendTab$en {
   @override
   String get shareIntentInfo => 'Du kan också använda funktionen ”Dela” på mobilen för att enklare välja filer.';
   @override
-  String get nearbyDevices => 'Närbelägna enheter';
+  String get nearbyDevices => 'Enheter i närheten';
   @override
   String get thisDevice => 'Den här enheten';
   @override
@@ -229,9 +436,9 @@ class _Translations$sendTab$sv extends Translations$sendTab$en {
   @override
   String get sendModeHelp => 'Förklaring';
   @override
-  String get help => 'Kontrollera att målenheten är ansluten till samma Wi-Fi-nätverk.';
+  String get help => 'Kontrollera att båda enheterna är anslutna till samma nätverk.';
   @override
-  String get placeItems => 'Lägg till objekt att dela.';
+  String get placeItems => 'Släpp objekten för att dela dem.';
 }
 
 // Path: settingsTab
@@ -267,11 +474,11 @@ class _Translations$troubleshootPage$sv extends Translations$troubleshootPage$en
   @override
   String get title => 'Felsökning';
   @override
-  String get subTitle => 'Fungerar inte appen som förväntat? Här finns vanliga lösningar på problem.';
+  String get subTitle => 'Jämför de här inställningarna på båda enheterna.';
   @override
   String get solution => 'Lösning:';
   @override
-  String get fixButton => 'Åtgärda automatiskt';
+  String get fixButton => 'Tillåt inkommande anslutningar';
   @override
   late final _Translations$troubleshootPage$firewall$sv firewall = _Translations$troubleshootPage$firewall$sv._(_root);
   @override
@@ -291,13 +498,13 @@ class _Translations$networkInterfacesPage$sv extends Translations$networkInterfa
   String get title => 'Nätverksgränssnitt';
   @override
   String get info =>
-      'Som standard använder LocalSend alla tillgängliga nätverksgränssnitt. Du kan utesluta oönskade nätverk här. Starta om servern för att tillämpa ändringarna.';
+      'Kaze använder alla tillgängliga nätverk som standard. Välj vilka som ska undantas och starta sedan om mottagningen för att använda ändringarna.';
   @override
   String get preview => 'Förhandsvisning';
   @override
-  String get whitelist => 'Tillåtelselista';
+  String get whitelist => 'Tillåtna nätverk';
   @override
-  String get blacklist => 'Blockeringslista';
+  String get blacklist => 'Blockerade nätverk';
 }
 
 // Path: receiveHistoryPage
@@ -308,13 +515,47 @@ class _Translations$receiveHistoryPage$sv extends Translations$receiveHistoryPag
 
   // Translations
   @override
+  String get partial => 'Delvis slutförd';
+  @override
+  String get timedOut => 'Tidsgränsen överskreds';
+  @override
+  String get declined => 'Avböjd';
+  @override
+  String get withdrawn => 'Återkallad';
+  @override
+  String get canceled => 'Avbruten';
+  @override
+  String get failed => 'Misslyckades';
+  @override
+  String get clipboardFile => 'Fil från urklipp';
+  @override
+  String get clipboardExpired => 'Filen från urklipp har gått ut';
+  @override
+  String get earlier => 'Äldre poster';
+  @override
+  String itemCount({required num n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('sv'))(
+    n,
+    one: '1 objekt',
+    other: '${n} objekt',
+  );
+  @override
+  String batchCount({required num n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('sv'))(
+    n,
+    one: '1 överföring',
+    other: '${n} överföringar',
+  );
+  @override
   String get title => 'Historik';
   @override
   String get openFolder => 'Öppna mapp';
   @override
-  String get deleteHistory => 'Ta bort historiken';
+  String get deleteHistory => 'Rensa historiken';
   @override
-  String get empty => 'Historiken är tom.';
+  String get empty => 'Inga överföringar ännu';
+  @override
+  String get hint => 'Här visas filer och meddelanden som du skickar och tar emot.';
+  @override
+  String get disabledHint => 'Aktivera ”Spara i historiken” i inställningarna för att spara uppgifter om nya överföringar.';
   @override
   late final _Translations$receiveHistoryPage$entryActions$sv entryActions = _Translations$receiveHistoryPage$entryActions$sv._(_root);
 }
@@ -333,18 +574,13 @@ class _Translations$apkPickerPage$sv extends Translations$apkPickerPage$en {
   @override
   String get excludeAppsWithoutLaunchIntent => 'Uteslut appar som inte kan startas';
   @override
-  String apps({required Object n}) => '${n} appar';
-}
-
-// Path: selectedFilesPage
-class _Translations$selectedFilesPage$sv extends Translations$selectedFilesPage$en {
-  _Translations$selectedFilesPage$sv._(TranslationsSv root) : this._root = root, super.internal(root);
-
-  final TranslationsSv _root; // ignore: unused_field
-
-  // Translations
+  String get filters => 'Filtrera appar';
   @override
-  String get deleteAll => 'Ta bort alla';
+  String get noResults => 'Inga matchande appar';
+  @override
+  String get loadFailed => 'Det gick inte att läsa in apparna';
+  @override
+  String apps({required Object n}) => '${n} appar';
 }
 
 // Path: deviceDetailsPage
@@ -355,11 +591,30 @@ class _Translations$deviceDetailsPage$sv extends Translations$deviceDetailsPage$
 
   // Translations
   @override
+  String get clipboardSync => 'Synkronisera urklipp';
+  @override
+  String get clipboardSyncHint =>
+      'När synkronisering är aktiverad på båda enheterna ersätter det du skickar via ”Urklipp” innehållet i den andra enhetens urklipp. Kaze sparar filerna i 24 timmar.';
+  @override
+  String get clipboardNotSaved => 'Inställningen kunde inte sparas. Synkroniseringen är avstängd.';
+  @override
+  String get clipboardRevokePending => 'Synkroniseringen är tillfälligt avstängd. Försök spara igen innan du startar om Kaze.';
+  @override
+  String get clipboardUnavailable => 'Kräver en verifierad, krypterad anslutning.';
+  @override
   String get title => 'Enhetsdetaljer';
+  @override
+  String get nickname => 'Smeknamn';
+  @override
+  String nameWithNickname({required Object nickname, required Object name}) => '${nickname} (${name})';
+  @override
+  String get nicknameHint => 'Visas bara på den här enheten. Lämna fältet tomt för att använda enhetsnamnet.';
   @override
   String get favorite => 'Favorit';
   @override
-  String get verify => 'Verifiera';
+  String get verify => 'Verifiera enheten';
+  @override
+  String get verifyHint => 'Kontrollera att ikonerna eller fingeravtrycken är likadana på båda enheterna.';
   @override
   late final _Translations$deviceDetailsPage$info$sv info = _Translations$deviceDetailsPage$info$sv._(_root);
   @override
@@ -393,6 +648,8 @@ class _Translations$receivePage$sv extends Translations$receivePage$en {
 
   // Translations
   @override
+  String get confirmationFailed => 'Mottagningen kunde inte bekräftas. Starta om filmottagningen och be avsändaren försöka igen.';
+  @override
   String subTitle({required num n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('sv'))(
     n,
     one: 'vill skicka en fil till dig',
@@ -403,7 +660,7 @@ class _Translations$receivePage$sv extends Translations$receivePage$en {
   @override
   String get subTitleLink => 'skickade en länk till dig:';
   @override
-  String get canceled => 'Sändaren avbröt begäran.';
+  String get canceled => 'Avsändaren har återkallat förfrågan.';
 }
 
 // Path: receiveOptionsPage
@@ -414,11 +671,15 @@ class _Translations$receiveOptionsPage$sv extends Translations$receiveOptionsPag
 
   // Translations
   @override
-  String get title => 'Alternativ';
+  String get skipped => 'Tas inte emot';
+  @override
+  String selected({required Object selected, required Object total}) => 'Valda: ${selected} av ${total}';
+  @override
+  String get title => 'Mottagningsalternativ';
   @override
   String get destination => _root.settingsTab.receive.destination;
   @override
-  String get appDirectory => '(LocalSend-mappen)';
+  String get appDirectory => 'Appmapp';
   @override
   String get saveToGallery => _root.settingsTab.receive.saveToGallery;
   @override
@@ -435,11 +696,11 @@ class _Translations$sendPage$sv extends Translations$sendPage$en {
   @override
   String calculatingChecksum({required Object curr, required Object n}) => 'Beräknar kontrollsumma (${curr} / ${n})';
   @override
-  String get waiting => 'Väntar på svar…';
+  String get waiting => 'Väntar på mottagaren';
   @override
-  String get rejected => 'Mottagaren har avvisat begäran.';
+  String get rejected => 'Mottagaren avböjde förfrågan.';
   @override
-  String get tooManyAttempts => _root.web.tooManyAttempts;
+  String get tooManyAttempts => 'För många PIN-försök';
   @override
   String get busy => 'Mottagaren är upptagen med en annan förfrågan.';
 }
@@ -451,6 +712,18 @@ class _Translations$progressPage$sv extends Translations$progressPage$en {
   final TranslationsSv _root; // ignore: unused_field
 
   // Translations
+  @override
+  String get received => 'Filer mottagna';
+  @override
+  String get sent => 'Filer skickade';
+  @override
+  String fileCount({required num n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('sv'))(
+    n,
+    one: '1 fil',
+    other: '${n} filer',
+  );
+  @override
+  String get retry => 'Försök igen';
   @override
   String get titleSending => 'Skickar filer';
   @override
@@ -473,16 +746,16 @@ class _Translations$webSharePage$sv extends Translations$webSharePage$en {
   @override
   String get title => 'Dela via länk';
   @override
-  String get loading => 'Startar servern…';
+  String get loading => 'Förbereder hämtningslänken';
   @override
-  String get stopping => 'Stoppar servern…';
+  String get stopping => 'Avslutar länkdelningen';
   @override
-  String get error => 'Ett fel uppstod när servern skulle startas.';
+  String get error => 'Det gick inte att skapa hämtningslänken';
   @override
   String openLink({required num n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('sv'))(
     n,
-    one: 'Öppna denna länk i webbläsaren:',
-    other: 'Öppna en av dessa länkar i webbläsaren:',
+    one: 'Öppna länken i webbläsaren',
+    other: 'Öppna en av länkarna i webbläsaren',
   );
   @override
   String get requests => 'Förfrågningar';
@@ -491,13 +764,13 @@ class _Translations$webSharePage$sv extends Translations$webSharePage$en {
   @override
   String get encryption => _root.settingsTab.network.encryption;
   @override
-  String get autoAccept => 'Acceptera förfrågningar automatiskt';
+  String get autoAccept => 'Godkänn förfrågningar automatiskt';
   @override
   String get requirePin => 'Kräv PIN-kod';
   @override
-  String pinHint({required Object pin}) => 'PIN-koden är "${pin}"';
+  String pinHint({required Object pin}) => 'PIN-koden är ”${pin}”';
   @override
-  String get encryptionHint => 'LocalSend använder ett självsignerat certifikat. Du måste godkänna det i webbläsaren.';
+  String get encryptionHint => 'Kaze använder ett självsignerat certifikat. Webbläsaren kan be dig bekräfta det.';
   @override
   String pendingRequests({required Object n}) => 'Väntande förfrågningar: ${n}';
 }
@@ -521,11 +794,10 @@ class _Translations$aboutPage$sv extends Translations$aboutPage$en {
 
   // Translations
   @override
-  String get title => 'Om LocalSend';
+  String get title => 'Om Kaze';
   @override
   List<String> get description => [
-    'LocalSend är en fri app med öppen källkod som gör det möjligt att säkert dela filer och meddelanden med enheter i närheten via det lokala nätverket, utan internetanslutning.',
-    'Appen finns för Android, iOS, macOS, Windows och Linux. Alla nedladdningsalternativ finns på den officiella webbplatsen.',
+    'Med Kaze kan du skicka filer, mappar och text mellan enheter i samma lokala nätverk. Du behöver varken ett konto eller en internetanslutning.',
   ];
   @override
   String get author => 'Upphovsperson';
@@ -535,6 +807,14 @@ class _Translations$aboutPage$sv extends Translations$aboutPage$en {
   String get packagers => 'Paketerare';
   @override
   String get translators => 'Översättare';
+  @override
+  String get licenses => 'Licenser för öppen källkod';
+  @override
+  String get diagnostics => 'Diagnostik';
+  @override
+  String get project => 'Kaze på GitHub';
+  @override
+  String get credits => 'Tack till LocalSend';
 }
 
 // Path: donationPage
@@ -556,6 +836,49 @@ class _Translations$donationPage$sv extends Translations$donationPage$en {
   String get restore => 'Återställ köp';
 }
 
+// Path: diagnostics
+class _Translations$diagnostics$sv extends Translations$diagnostics$en {
+  _Translations$diagnostics$sv._(TranslationsSv root) : this._root = root, super.internal(root);
+
+  final TranslationsSv _root; // ignore: unused_field
+
+  // Translations
+  @override
+  String get debugMode => 'Felsökningsläge';
+  @override
+  String get portableMode => 'Portabelt läge';
+  @override
+  String get executable => 'Sökväg till programfilen';
+  @override
+  String get workingDirectory => 'Arbetsmapp';
+  @override
+  String get settingsPath => 'Inställningsfil';
+  @override
+  String get arguments => 'Startparametrar';
+  @override
+  String get discovery => 'Enhetssökning';
+  @override
+  String get httpLogs => 'HTTP-loggar';
+  @override
+  String get copyLogs => 'Kopiera alla loggar';
+  @override
+  String get clearLogs => 'Rensa loggar';
+  @override
+  String get clearSettings => 'Rensa inställningar';
+  @override
+  String get clearWarning => 'Dina inställningar, favoriter, din historik och enhetens identitet tas bort. Starta sedan om Kaze.';
+  @override
+  String get resetIdentity => 'Återställ enhetens identitet';
+  @override
+  String get resetWarning => 'Kaze skapar en ny identitet för den här enheten. Andra enheter behöver verifiera den igen.';
+  @override
+  String get fingerprint => 'Certifikatets fingeravtryck (SHA-256)';
+  @override
+  String get certificate => 'Certifikat';
+  @override
+  String get publicKey => 'Offentlig nyckel';
+}
+
 // Path: changelogPage
 class _Translations$changelogPage$sv extends Translations$changelogPage$en {
   _Translations$changelogPage$sv._(TranslationsSv root) : this._root = root, super.internal(root);
@@ -564,7 +887,89 @@ class _Translations$changelogPage$sv extends Translations$changelogPage$en {
 
   // Translations
   @override
+  String get loadFailed => 'Det gick inte att läsa in ändringsloggen.';
+  @override
+  String get translation => 'Översättning';
+  @override
+  String get mobile => 'Mobil';
+  @override
+  String get desktop => 'Dator';
+  @override
+  String get breaking => 'Inkompatibel ändring';
+  @override
+  String get other => 'Övriga ändringar';
+  @override
+  String get fixes => 'Felkorrigeringar';
+  @override
+  String get performance => 'Prestanda';
+  @override
+  String get security => 'Säkerhet';
+  @override
+  String get features => 'Nya funktioner';
+  @override
   String get title => 'Ändringslogg';
+  @override
+  String get preview => 'Förhandsversion av Kaze';
+  @override
+  Map<String, List<String>> get notes => {
+    'preview': [
+      'Välj en mapp i Utforskaren för nästa omgång filer du tar emot.',
+      'Dela från en Android-app eller välj filer i Kaze och skicka dem till flera enheter.',
+      'Kaze bevarar den ursprungliga ändringstiden när både källan och målet har stöd för det.',
+    ],
+    '0.1.0-alpha.8': [
+      'Tryck på enhetsikonen högst upp på mobilen för att se nätverksuppgifter eller slå på och av mottagningen.',
+      'Öppna uppgifterna om den andra enheten på båda enheterna och slå på ”Synkronisera urklipp”. Skicka text eller filer som stöds via ”Urklipp” och klistra sedan in innehållet på den andra enheten. Inget skickas när du bara kopierar.',
+      'I Windows kan du öppna mottagningsmenyn för att se vilken mapp du valt för nästa överföring eller ångra valet. Standardmappen ändras inte.',
+      'Öppna en överföring i historiken för att se vilka filer som kom fram, även om överföringen avbröts eller bara vissa filer togs emot.',
+      'Om en överföring misslyckas förklarar Kaze nu vad som hände och vad du kan göra.',
+      'Hämta det fristående kommandoradsverktyget Kaze CLI för Windows, macOS eller Linux för att skicka filer, mappar och text från en terminal.',
+    ],
+    '0.1.0-alpha.7': [
+      'På surfplattor med en kolumn väljer du filer och medier ovanför enhetslistan. Enheter i närheten visas nedanför så snart de blir tillgängliga.',
+      'Tryck på en enhetsrad i tvåkolumnsvyn för att välja enheten. Använd stjärnan för att hantera favoriter och informationsknappen för att visa detaljer.',
+      'På surfplattor med två kolumner kan du trycka på ”Skicka” innan du väljer enhet. Välj en eller flera mottagare eller stäng panelen för att behålla utkastet.',
+      'Valda filer och mottagare finns kvar när du vrider surfplattan, även om du har Favoriter öppet.',
+    ],
+    '0.1.0-alpha.6': [
+      'Klicka på ”Skicka” på datorn för att välja en eller flera enheter. Om enheter redan har valts startar överföringen direkt. Kaze kommer ihåg valet till nästa gång.',
+      'Klicka på en enhetsrad på datorn för att välja enheten. Med stjärnan och informationsknappen kan du hantera favoriter och visa detaljer utan att ändra urvalet.',
+      'Enhetsdetaljer, historik och inställningar använder nu samma sidövergångar och följer systemets inställning för minskad rörelse.',
+      'Följ överföringen av varje fil. Det du har valt men inte skickat finns kvar när du stänger resultatet.',
+      'Öppna en överföring i historiken för att se filerna. Äldre poster som saknar gemensamt överföringsnummer visas separat.',
+      'På Android kan du spara mottagna filer i systemmappen Hämtade filer. Foton som delas från galleriet behåller om möjligt sin ursprungliga ändringstid.',
+      'Hämta valda filer eller hela överföringen som en ZIP-fil via en delad länk.',
+      'Välj den APK-fil för Android som passar din enhet för att hämta en mindre uppdatering.',
+    ],
+    '0.1.0-alpha.5': [
+      'Leta efter den nya ikonen med en jordekorre på datorn och mobilen.',
+      'Prova de nya kastanjebruna färgerna i ljust eller mörkt tema. Välj ”Kaze” under ”Inställningar → Färg” för att byta från systemets eller dina egna färger.',
+      'På Android syns jordekorren även i temaikoner, snabbinställningar och aviseringar om överföringar.',
+      'På macOS försvinner det senaste resultatet från Dock-symbolen när du stänger resultatet eller startar en ny överföring.',
+    ],
+    '0.1.0-alpha.4': [
+      'Vrid mobilen till liggande läge för att se filer och enheter i närheten sida vid sida. Skicka-knappen är synlig när du bläddrar bland filerna.',
+      'Vrid surfplattan eller ändra storlek på den delade vyn utan att förlora urvalet av filer och enheter. Breda fönster visar två kolumner.',
+      'Bläddra bland foton som delas från Android medan miniatyrerna läses in i bakgrunden.',
+      'När du stänger delningspanelen visas inte längre en annan enhet eller en tom Kaze-vy ett kort ögonblick.',
+      'Långa filnamn visas på en rad när du granskar inkommande filer.',
+    ],
+    '0.1.0-alpha.3': [
+      'Följ förloppet i överföringsvyn och öppna målmappen från enhetsraden.',
+      'Granska inkommande filer, meddelanden och länkar direkt i överföringsvyn. När du är klar kommer du tillbaka till det tidigare urvalet.',
+      'När du delar från en annan Android-app syns den fortfarande bakom Kaze-panelen.',
+      'Du hittar Kaze under ”Skicka till” i Utforskaren.',
+    ],
+    '0.1.0-alpha.2': [
+      'Ändra storlek på datorfönstret, maximera det eller återställ det. Enheter i närheten och valda filer visas fortfarande sida vid sida.',
+      'Aktivera ”Kom ihåg fönstrets storlek och position” i inställningarna för att öppna Kaze i fönstrets senaste normala storlek.',
+    ],
+    '0.1.0-alpha.1': [
+      'Skicka filer från datorn eller välj en mapp för nästa inkommande överföring.',
+      'Dela från en app på mobilen, granska urvalet och välj en eller flera enheter.',
+      'Den ursprungliga ändringstiden bevaras när både källan och målet har stöd för det.',
+    ],
+  };
 }
 
 // Path: whatsNewPage
@@ -746,7 +1151,7 @@ class _Translations$tray$sv extends Translations$tray$en {
   @override
   String get open => _root.general.open;
   @override
-  String get close => 'Avsluta LocalSend';
+  String get close => 'Avsluta Kaze';
   @override
   String get closeWindows => 'Avsluta';
 }
@@ -808,7 +1213,7 @@ class _Translations$assetPicker$sv extends Translations$assetPicker$en {
   @override
   String get viewingLimitedAssetsTip => 'Visa endast filer och album som appen har åtkomst till.';
   @override
-  String get changeAccessibleLimitedAssets => 'Tryck för att uppdatera åtkomliga filer';
+  String get changeAccessibleLimitedAssets => 'Tryck för att ändra vilka filer appen har åtkomst till';
   @override
   String get accessAllTip =>
       'Appen har endast åtkomst till vissa filer på enheten. Gå till systeminställningarna och ge appen åtkomst till alla mediefiler på enheten.';
@@ -833,7 +1238,7 @@ class _Translations$assetPicker$sv extends Translations$assetPicker$en {
   @override
   String get sActionSelectHint => 'välj';
   @override
-  String get sActionSwitchPathLabel => 'byt sökväg';
+  String get sActionSwitchPathLabel => 'byt mapp';
   @override
   String get sActionUseCameraHint => 'använd kameran';
   @override
@@ -865,11 +1270,62 @@ class _Translations$receiveTab$quickSave$sv extends Translations$receiveTab$quic
 
   // Translations
   @override
-  String get off => _root.general.off;
+  String get off => 'Fråga varje gång';
   @override
-  String get favorites => 'Favoriter';
+  String get favorites => 'Endast favoriter';
   @override
-  String get on => _root.general.on;
+  String get on => 'Alla enheter';
+}
+
+// Path: sendTab.mobile
+class _Translations$sendTab$mobile$sv extends Translations$sendTab$mobile$en {
+  _Translations$sendTab$mobile$sv._(TranslationsSv root) : this._root = root, super.internal(root);
+
+  final TranslationsSv _root; // ignore: unused_field
+
+  // Translations
+  @override
+  String get chooseContent => 'Välj innehåll';
+  @override
+  String get contentHint => 'Filer, mappar, foton eller text';
+  @override
+  String get receiverOff => 'Mottagningen är avstängd';
+  @override
+  String get stoppingReceiver => 'Stänger av mottagningen';
+  @override
+  String get receiverInUse => 'Du kan ändra detta när överföringar och delning har avslutats.';
+  @override
+  String get receiverChanged => 'Mottagningsstatusen har ändrats. Kontrollera den och försök igen.';
+  @override
+  String get receiverStopFailed => 'Det gick inte att bekräfta att mottagningen stängts av.';
+  @override
+  String selected({required Object n}) => 'Valda: ${n}';
+  @override
+  String get clear => 'Rensa';
+  @override
+  String get cleared => 'Valet har rensats';
+  @override
+  String get undo => 'Ångra';
+  @override
+  String get newDevice => 'Lägg till enhet';
+  @override
+  String get to => 'Skicka till';
+  @override
+  String several({required Object n}) => 'Skicka till ${n} enheter';
+  @override
+  String get link => 'Länk';
+  @override
+  String get browse => 'Bläddra bland filer';
+  @override
+  String get browseHint => 'Välj flera filer i systemets filväljare';
+  @override
+  String get folder => 'Välj mapp';
+  @override
+  String get folderHint => 'Ta med filer i undermappar';
+  @override
+  String get emptyFolder => 'Mappen innehåller inga filer att skicka.';
+  @override
+  String get receive => 'Ta emot filer?';
 }
 
 // Path: sendTab.selection
@@ -880,9 +1336,19 @@ class _Translations$sendTab$selection$sv extends Translations$sendTab$selection$
 
   // Translations
   @override
-  String get title => 'Val';
+  String get pending => 'Redo att skicka';
   @override
-  String files({required Object files}) => 'Filer: ${files}';
+  String get empty => 'Inget valt än';
+  @override
+  String pasteHint({required Object shortcut}) => 'Tryck på ${shortcut} för att klistra in filer, bilder eller text';
+  @override
+  String get remove => 'Ta bort från urvalet';
+  @override
+  String get clear => 'Rensa urvalet';
+  @override
+  String get title => 'Urval';
+  @override
+  String files({required Object files}) => 'Valda: ${files}';
   @override
   String size({required Object size}) => 'Storlek: ${size}';
 }
@@ -895,6 +1361,18 @@ class _Translations$sendTab$picker$sv extends Translations$sendTab$picker$en {
 
   // Translations
   @override
+  String get camera => 'Kamera';
+  @override
+  String get albums => 'Album';
+  @override
+  String get images => 'Bilder';
+  @override
+  String get audio => 'Ljud';
+  @override
+  String get videos => 'Videor';
+  @override
+  String get otherFiles => 'Övriga filer';
+  @override
   String get file => 'Fil';
   @override
   String get folder => 'Mapp';
@@ -905,7 +1383,7 @@ class _Translations$sendTab$picker$sv extends Translations$sendTab$picker$en {
   @override
   String get app => 'App';
   @override
-  String get clipboard => 'Klistra in';
+  String get clipboard => 'Urklipp';
 }
 
 // Path: sendTab.sendModes
@@ -947,9 +1425,9 @@ class _Translations$settingsTab$general$sv extends Translations$settingsTab$gene
   @override
   late final _Translations$settingsTab$general$languageOptions$sv languageOptions = _Translations$settingsTab$general$languageOptions$sv._(_root);
   @override
-  String get saveWindowPlacement => 'Spara fönsterposition vid avslut';
+  String get saveWindowPlacement => 'Spara fönstrets position vid avslut';
   @override
-  String get saveWindowPlacementWindows => 'Spara fönsterposition vid avslut';
+  String get saveWindowPlacementWindows => 'Kom ihåg fönstrets storlek och position';
   @override
   String get alwaysOnTop => 'Alltid överst';
   @override
@@ -959,9 +1437,11 @@ class _Translations$settingsTab$general$sv extends Translations$settingsTab$gene
   @override
   String get launchAtStartup => 'Starta automatiskt efter inloggning';
   @override
-  String get launchMinimized => 'Automatisk start: starta dolt';
+  String get launchMinimized => 'Dölj fönstret vid automatisk start';
   @override
-  String get showInContextMenu => 'Visa LocalSend i snabbmenyn';
+  String get showInContextMenu => 'Visa Kaze i Utforskarens snabbmenyer';
+  @override
+  String get contextMenuHint => 'Högerklicka på filer och välj ”Skicka till → Kaze”. Högerklicka på en tom yta i en mapp för att ta emot filer där.';
   @override
   String get softwareRendering => 'Programvarurendering';
   @override
@@ -991,7 +1471,7 @@ class _Translations$settingsTab$receive$sv extends Translations$settingsTab$rece
   @override
   String get destination => 'Spara i mapp';
   @override
-  String get downloads => '(Nedladdningar)';
+  String get downloads => 'Hämtade filer';
   @override
   String get saveToGallery => 'Spara medier i galleriet';
   @override
@@ -1010,7 +1490,7 @@ class _Translations$settingsTab$send$sv extends Translations$settingsTab$send$en
   @override
   String get title => 'Skicka';
   @override
-  String get shareViaLinkAutoAccept => 'Acceptera förfrågningar automatiskt i läget ”Dela via länk”';
+  String get shareViaLinkAutoAccept => 'Godkänn förfrågningar automatiskt vid delning via länk';
   @override
   String get createChecksums => 'Skapa kontrollsummor när filer skickas';
 }
@@ -1025,13 +1505,15 @@ class _Translations$settingsTab$network$sv extends Translations$settingsTab$netw
   @override
   String get title => 'Nätverk';
   @override
-  String get needRestart => 'Starta om servern för att tillämpa inställningarna!';
+  String get needRestart => 'Starta om mottagningen för att använda ändringarna';
   @override
-  String get server => 'Server';
+  String get server => 'Filmottagning';
   @override
   String get alias => 'Enhetsnamn';
   @override
   String get deviceType => 'Enhetstyp';
+  @override
+  late final _Translations$settingsTab$network$deviceTypes$sv deviceTypes = _Translations$settingsTab$network$deviceTypes$sv._(_root);
   @override
   String get deviceModel => 'Enhetsmodell';
   @override
@@ -1041,21 +1523,23 @@ class _Translations$settingsTab$network$sv extends Translations$settingsTab$netw
   @override
   late final _Translations$settingsTab$network$networkOptions$sv networkOptions = _Translations$settingsTab$network$networkOptions$sv._(_root);
   @override
-  String get discoveryTimeout => 'Tidsgräns för enhetssökning';
+  String get discoveryTimeout => 'Tidsgräns för enhetssökning (ms)';
+  @override
+  String get invalidTimeout => 'Ange ett positivt heltal i millisekunder.';
   @override
   String get useSystemName => 'Använd systemnamn';
   @override
-  String get generateRandomAlias => 'Skapa slumpmässigt enhetsnamn';
+  String get generateRandomAlias => 'Skapa ett enhetsnamn';
   @override
   String portWarning({required Object defaultPort}) =>
-      'Andra enheter kanske inte hittar dig eftersom du använder en anpassad port. (Standard: ${defaultPort})';
+      'Andra enheter kanske inte hittar den här enheten om du använder en annan port. Standardport: ${defaultPort}';
   @override
   String get encryption => 'Kryptering';
   @override
   String get multicastGroup => 'Multicast-adress';
   @override
   String multicastGroupWarning({required Object defaultMulticast}) =>
-      'Andra enheter kanske inte hittar dig eftersom du använder en anpassad multicast-adress. (Standard: ${defaultMulticast})';
+      'Andra enheter kanske inte hittar den här enheten om du använder en annan multicast-adress. Standardadress: ${defaultMulticast}';
 }
 
 // Path: settingsTab.other
@@ -1085,9 +1569,16 @@ class _Translations$troubleshootPage$firewall$sv extends Translations$troublesho
 
   // Translations
   @override
-  String get symptom => 'Den här enheten kan skicka filer till andra enheter, men andra enheter kan inte skicka filer till den.';
+  String get failed => 'Det gick inte att slutföra åtgärden. Kontrollera dina behörigheter eller granska brandväggsinställningarna manuellt.';
   @override
-  String solution({required Object port}) => 'Detta beror troligen på brandväggen. Tillåt inkommande anslutningar via UDP och TCP på port ${port}.';
+  String confirm({required Object port}) =>
+      'Reglerna tillåter inkommande TCP- och UDP-anslutningar på port ${port} för alla nätverksprofiler. Windows kommer att be om administratörsbehörighet.';
+  @override
+  String get preview => 'Granska brandväggskommandon';
+  @override
+  String get symptom => 'Det går att skicka men inte att ta emot';
+  @override
+  String solution({required Object port}) => 'Kontrollera om brandväggen tillåter inkommande TCP- och UDP-anslutningar till Kaze på port ${port}.';
   @override
   String get openFirewall => 'Öppna brandväggsinställningarna';
 }
@@ -1100,10 +1591,10 @@ class _Translations$troubleshootPage$noDiscovery$sv extends Translations$trouble
 
   // Translations
   @override
-  String get symptom => 'Denna enhet kan inte upptäcka andra enheter.';
+  String get symptom => 'Det går inte att hitta en enhet';
   @override
   String get solution =>
-      'Kontrollera att alla enheter är anslutna till samma Wi-Fi-nätverk och använder samma konfiguration för port, multicast-adress och kryptering. Försök att ange målenhetens IP-adress manuellt. Om det fungerar kan du lägga till målenheten i favoriterna så att den hittas automatiskt i framtiden.';
+      'Anslut båda enheterna till samma lokala nätverk. Jämför port, multicast-adress och kryptering. Du kan också ansluta via IP-adressen i enhetslistan.';
 }
 
 // Path: troubleshootPage.noConnection
@@ -1114,10 +1605,10 @@ class _Translations$troubleshootPage$noConnection$sv extends Translations$troubl
 
   // Translations
   @override
-  String get symptom => 'Enheterna kan varken hitta varandra eller dela filer.';
+  String get symptom => 'Ingen av enheterna kan ansluta';
   @override
   String get solution =>
-      'Om problemet finns på båda enheterna ska du kontrollera att de är anslutna till samma Wi-Fi-nätverk och använder samma konfiguration för port, multicast-adress och kryptering. Nätverket kan blockera kommunikation mellan enheter på grund av AP-isolering. I så fall måste AP-isolering inaktiveras i routern.';
+      'Se till att mottagningen är påslagen på båda enheterna. Vissa gästnätverk isolerar enheterna. Prova ett nätverk som låter dem kommunicera.';
 }
 
 // Path: receiveHistoryPage.entryActions
@@ -1160,13 +1651,25 @@ class _Translations$deviceDetailsPage$channels$sv extends Translations$deviceDet
 
   // Translations
   @override
-  String get title => 'Kanaler';
+  String get title => 'Anslutningsuppgifter';
+  @override
+  String get copy => 'Kopiera adress och port';
+  @override
+  String get encrypted => 'Krypterad anslutning';
+  @override
+  String get unencrypted => 'Okrypterad anslutning';
+  @override
+  String get mixed => 'Vissa adresser är okrypterade';
+  @override
+  String get unavailable => 'Ingen lokal adress tillgänglig';
   @override
   String get you => 'Du';
   @override
-  String get outgoing => 'Utgående';
+  String get outgoing => 'Från den här enheten';
   @override
-  String get incoming => 'Inkommande';
+  String get incoming => 'Från den andra enheten';
+  @override
+  String get unreachable => 'Det gick inte att ansluta till någon av adresserna';
   @override
   String get works => 'Fungerar';
   @override
@@ -1174,7 +1677,7 @@ class _Translations$deviceDetailsPage$channels$sv extends Translations$deviceDet
   @override
   String get failed => 'Misslyckades';
   @override
-  String get notSeen => 'Inte sedd';
+  String get notSeen => 'Inte mottagen';
 }
 
 // Path: deviceDetailsPage.logs
@@ -1185,18 +1688,22 @@ class _Translations$deviceDetailsPage$logs$sv extends Translations$deviceDetails
 
   // Translations
   @override
-  String get title => 'Loggar';
+  String get title => 'Anslutningshistorik';
   @override
-  String get empty => 'Inga loggar tillgängliga.';
+  String get empty => 'Inga anslutningar har registrerats ännu.';
   @override
-  String outbound({required Object protocol, required Object host}) => 'Nådd via ${protocol} (${host})';
+  String get refresh => 'Uppdatera historiken';
+  @override
+  String get copy => 'Kopiera anslutningshistoriken';
+  @override
+  String outbound({required Object protocol, required Object host}) => 'Ansluten via ${protocol} (${host})';
   @override
   String outboundFailed({required Object protocol, required Object host, required Object error}) =>
-      'Kunde inte nås via ${protocol} (${host}): ${error}';
+      'Anslutningen via ${protocol} (${host}) misslyckades: ${error}';
   @override
-  String inbound({required Object protocol, required Object host}) => 'Nådde oss via ${protocol} (${host})';
+  String inbound({required Object protocol, required Object host}) => 'Inkommande anslutning via ${protocol} (${host})';
   @override
-  String multicastInbound({required Object host}) => 'Annonsering mottagen (${host})';
+  String multicastInbound({required Object host}) => 'Multicast-meddelande mottaget (${host})';
 }
 
 // Path: progressPage.total
@@ -1226,12 +1733,12 @@ class _Translations$progressPage$remainingTime$sv extends Translations$progressP
   @override
   String minutesUnit({required num m}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('sv'))(
     m,
-    other: '${m}min',
+    other: '${m} min',
   );
   @override
   String hoursUnit({required num h}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('sv'))(
     h,
-    other: '${h}h',
+    other: '${h} tim',
   );
   @override
   String minutes({required Object m, required Object ss}) => '${m}:${ss}';
@@ -1259,7 +1766,7 @@ class _Translations$dialogs$addFile$sv extends Translations$dialogs$addFile$en {
 
   // Translations
   @override
-  String get title => 'Lägg till i val';
+  String get title => 'Lägg till i urvalet';
   @override
   String get content => 'Vad vill du lägga till?';
 }
@@ -1302,9 +1809,9 @@ class _Translations$dialogs$cancelSession$sv extends Translations$dialogs$cancel
 
   // Translations
   @override
-  String get title => 'Avbryt filöverföring';
+  String get title => 'Avbryta överföringen?';
   @override
-  String get content => 'Vill du verkligen avbryta filöverföringen?';
+  String get content => 'Filer som inte har överförts helt behöver skickas igen.';
 }
 
 // Path: dialogs.cannotOpenFile
@@ -1317,7 +1824,7 @@ class _Translations$dialogs$cannotOpenFile$sv extends Translations$dialogs$canno
   @override
   String get title => 'Kan inte öppna fil';
   @override
-  String content({required Object file}) => 'Det gick inte att öppna ”${file}”. Har filen flyttats, bytt namn eller tagits bort?';
+  String content({required Object file}) => 'Kontrollera om ”${file}” har flyttats, bytt namn eller tagits bort.';
 }
 
 // Path: dialogs.encryptionDisabledNotice
@@ -1330,7 +1837,7 @@ class _Translations$dialogs$encryptionDisabledNotice$sv extends Translations$dia
   @override
   String get title => 'Kryptering inaktiverad';
   @override
-  String get content => 'Kommunikationen sker nu via det okrypterade HTTP-protokollet. Aktivera kryptering igen för att använda HTTPS-protokollet.';
+  String get content => 'När krypteringen är avstängd överförs data via okrypterad HTTP.';
 }
 
 // Path: dialogs.errorDialog
@@ -1369,7 +1876,7 @@ class _Translations$dialogs$favoriteDeleteDialog$sv extends Translations$dialogs
   @override
   String get title => 'Ta bort från favoriter';
   @override
-  String content({required Object name}) => 'Vill du verkligen ta bort ”${name}” från favoriterna?';
+  String content({required Object name}) => 'Vill du ta bort ”${name}” från favoriterna?';
 }
 
 // Path: dialogs.favoriteEditDialog
@@ -1380,9 +1887,11 @@ class _Translations$dialogs$favoriteEditDialog$sv extends Translations$dialogs$f
 
   // Translations
   @override
+  String get alreadySaved => 'Enheten finns redan bland favoriterna. Välj ”Spara” för att uppdatera uppgifterna.';
+  @override
   String get titleAdd => 'Lägg till i favoriter';
   @override
-  String get titleEdit => 'Inställningar';
+  String get titleEdit => 'Redigera favorit';
   @override
   String get name => 'Enhetens namn';
   @override
@@ -1424,7 +1933,7 @@ class _Translations$dialogs$fileNameInput$sv extends Translations$dialogs$fileNa
 
   // Translations
   @override
-  String get title => 'Ange filnamn';
+  String get title => 'Byt namn på filen';
   @override
   String original({required Object original}) => 'Original: ${original}';
 }
@@ -1450,12 +1959,13 @@ class _Translations$dialogs$localNetworkUnauthorized$sv extends Translations$dia
 
   // Translations
   @override
-  String get title => _root.dialogs.noPermission.title;
+  String get openFailed => 'Det gick inte att öppna inställningarna. Kontrollera behörigheterna för Kaze manuellt.';
   @override
-  String get description =>
-      'LocalSend kan inte hitta andra enheter utan behörighet att söka i det lokala nätverket. Bevilja behörigheten i inställningarna.';
+  String get title => 'Tillåt åtkomst till det lokala nätverket';
   @override
-  String get gotoSettings => 'Inställningar';
+  String get description => 'Ge Kaze åtkomst till det lokala nätverket i systeminställningarna för att hitta enheter i närheten och överföra filer.';
+  @override
+  String get gotoSettings => 'Öppna inställningarna';
 }
 
 // Path: dialogs.messageInput
@@ -1494,7 +2004,7 @@ class _Translations$dialogs$noPermission$sv extends Translations$dialogs$noPermi
   @override
   String get title => 'Behörighet saknas';
   @override
-  String get content => 'Nödvändiga behörigheter har inte beviljats. Bevilja dem i inställningarna.';
+  String get content => 'Åtkomst nekad. Kontrollera behörigheterna för Kaze i inställningarna.';
 }
 
 // Path: dialogs.notAvailableOnPlatform
@@ -1529,15 +2039,15 @@ class _Translations$dialogs$quickActions$sv extends Translations$dialogs$quickAc
 
   // Translations
   @override
-  String get title => 'Snabbåtgärder';
+  String get title => 'Byt namn på flera filer';
   @override
-  String get counter => 'Räknare';
+  String get counter => 'Numrering';
   @override
-  String get prefix => 'Prefix';
+  String get prefix => 'Namnprefix';
   @override
-  String get padZero => 'Fyll ut med nollor';
+  String get padZero => 'Lägg till inledande nollor';
   @override
-  String get sortBeforeCount => 'Sortera alfabetiskt i förväg (A–Ö)';
+  String get sortBeforeCount => 'Sortera först efter namn';
   @override
   String get random => 'Slumpmässig';
 }
@@ -1552,7 +2062,7 @@ class _Translations$dialogs$quickSaveNotice$sv extends Translations$dialogs$quic
   @override
   String get title => _root.general.quickSave;
   @override
-  String get content => 'Filförfrågningar accepteras automatiskt. Observera att alla på det lokala nätverket kan skicka filer till dig.';
+  String get content => 'Alla i det här nätverket kan skicka filer till dig utan att fråga först.';
 }
 
 // Path: dialogs.quickSaveFromFavoritesNotice
@@ -1566,7 +2076,7 @@ class _Translations$dialogs$quickSaveFromFavoritesNotice$sv extends Translations
   String get title => _root.general.quickSaveFromFavorites;
   @override
   List<String> get content => [
-    'Filförfrågningar accepteras nu automatiskt från enheter i din favoritlista.',
+    'Kaze tar automatiskt emot filer från enheter i dina favoriter.',
   ];
 }
 
@@ -1577,6 +2087,16 @@ class _Translations$dialogs$pin$sv extends Translations$dialogs$pin$en {
   final TranslationsSv _root; // ignore: unused_field
 
   // Translations
+  @override
+  String get webHint => 'Alla som öppnar hämtningslänken behöver den här PIN-koden.';
+  @override
+  String get receiveHint => 'Avsändare behöver den här PIN-koden för att skicka filer till enheten.';
+  @override
+  String get field => 'PIN-kod';
+  @override
+  String get retry => 'Fel PIN-kod. Försök igen.';
+  @override
+  String get setTitle => 'Ange ny PIN-kod';
   @override
   String get title => 'Ange PIN-kod';
 }
@@ -1591,11 +2111,11 @@ class _Translations$dialogs$sendModeHelp$sv extends Translations$dialogs$sendMod
   @override
   String get title => 'Sändningslägen';
   @override
-  String get single => 'Skickar filer till en mottagare. Valet rensas när filöverföringen är klar.';
+  String get single => 'Skicka till en enhet och rensa urvalet när överföringen är klar.';
   @override
-  String get multiple => 'Skickar filer till flera mottagare. Valet rensas inte när filöverföringen är klar.';
+  String get multiple => 'Behåll urvalet så att du kan skicka det till fler enheter.';
   @override
-  String get link => 'Mottagare som inte har LocalSend installerat kan ladda ner de valda filerna genom att öppna länken i sin webbläsare.';
+  String get link => 'Dela en länk så att andra i samma nätverk kan hämta de valda filerna i en webbläsare.';
 }
 
 // Path: dialogs.zoom
@@ -1606,7 +2126,7 @@ class _Translations$dialogs$zoom$sv extends Translations$dialogs$zoom$en {
 
   // Translations
   @override
-  String get title => 'URL';
+  String get title => 'Förstora länken';
 }
 
 // Path: settingsTab.general.brightnessOptions
@@ -1648,6 +2168,29 @@ class _Translations$settingsTab$general$languageOptions$sv extends Translations$
   // Translations
   @override
   String get system => 'System';
+  @override
+  String get search => 'Sök språk';
+  @override
+  String get noResults => 'Inga matchande språk';
+}
+
+// Path: settingsTab.network.deviceTypes
+class _Translations$settingsTab$network$deviceTypes$sv extends Translations$settingsTab$network$deviceTypes$en {
+  _Translations$settingsTab$network$deviceTypes$sv._(TranslationsSv root) : this._root = root, super.internal(root);
+
+  final TranslationsSv _root; // ignore: unused_field
+
+  // Translations
+  @override
+  String get mobile => 'Mobil enhet';
+  @override
+  String get desktop => 'Dator';
+  @override
+  String get web => 'Webbläsare';
+  @override
+  String get headless => 'Kommandorad';
+  @override
+  String get server => 'Server';
 }
 
 // Path: settingsTab.network.networkOptions
@@ -1675,7 +2218,7 @@ class _Translations$progressPage$total$title$sv extends Translations$progressPag
   @override
   String get finishedError => 'Slutförd med fel';
   @override
-  String get canceledSender => 'Avbruten av sändaren';
+  String get canceledSender => 'Avbruten av avsändaren';
   @override
   String get canceledReceiver => 'Avbruten av mottagaren';
 }

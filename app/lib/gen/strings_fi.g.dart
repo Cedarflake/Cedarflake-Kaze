@@ -7,6 +7,7 @@
 import 'package:flutter/widgets.dart';
 import 'package:intl/intl.dart';
 import 'package:slang/generated.dart';
+
 import 'strings.g.dart';
 
 // Path: <root>
@@ -40,7 +41,11 @@ class TranslationsFi extends Translations with BaseTranslations<AppLocale, Trans
 
   // Translations
   @override
-  String get appName => 'LocalSend';
+  String get appName => 'Kaze';
+  @override
+  late final _Translations$safety$fi safety = _Translations$safety$fi._(_root);
+  @override
+  late final _Translations$failures$fi failures = _Translations$failures$fi._(_root);
   @override
   late final _Translations$general$fi general = _Translations$general$fi._(_root);
   @override
@@ -57,8 +62,6 @@ class TranslationsFi extends Translations with BaseTranslations<AppLocale, Trans
   late final _Translations$receiveHistoryPage$fi receiveHistoryPage = _Translations$receiveHistoryPage$fi._(_root);
   @override
   late final _Translations$apkPickerPage$fi apkPickerPage = _Translations$apkPickerPage$fi._(_root);
-  @override
-  late final _Translations$selectedFilesPage$fi selectedFilesPage = _Translations$selectedFilesPage$fi._(_root);
   @override
   late final _Translations$deviceDetailsPage$fi deviceDetailsPage = _Translations$deviceDetailsPage$fi._(_root);
   @override
@@ -80,6 +83,8 @@ class TranslationsFi extends Translations with BaseTranslations<AppLocale, Trans
   @override
   late final _Translations$donationPage$fi donationPage = _Translations$donationPage$fi._(_root);
   @override
+  late final _Translations$diagnostics$fi diagnostics = _Translations$diagnostics$fi._(_root);
+  @override
   late final _Translations$changelogPage$fi changelogPage = _Translations$changelogPage$fi._(_root);
   @override
   late final _Translations$whatsNewPage$fi whatsNewPage = _Translations$whatsNewPage$fi._(_root);
@@ -97,6 +102,145 @@ class TranslationsFi extends Translations with BaseTranslations<AppLocale, Trans
   late final _Translations$assetPicker$fi assetPicker = _Translations$assetPicker$fi._(_root);
 }
 
+// Path: safety
+class _Translations$safety$fi extends Translations$safety$en {
+  _Translations$safety$fi._(TranslationsFi root) : this._root = root, super.internal(root);
+
+  final TranslationsFi _root; // ignore: unused_field
+
+  // Translations
+  @override
+  String get unverified => 'Vahvistamaton laite';
+  @override
+  String get review => 'Tarkista lähettäjä ennen hyväksymistä';
+  @override
+  String get manual => 'Avaa tiedostonhallinnassa';
+  @override
+  String get manualHint => 'Kaze tallensi tiedoston, mutta ei avaa sitä. Tarkista tiedoston nimi ja alkuperä ennen avaamista.';
+}
+
+// Path: failures
+class _Translations$failures$fi extends Translations$failures$en {
+  _Translations$failures$fi._(TranslationsFi root) : this._root = root, super.internal(root);
+
+  final TranslationsFi _root; // ignore: unused_field
+
+  // Translations
+  @override
+  String get historyChange => 'Historian päivittäminen epäonnistui. Yritä uudelleen.';
+  @override
+  String get deviceName => 'Laitteen nimeä ei saatu selville. Anna nimi tai luo se automaattisesti.';
+  @override
+  String get setting => 'Asetusta ei voitu tallentaa. Yritä uudelleen.';
+  @override
+  String get pinLimit => 'Pyydä vastaanottajaa tarkistamaan PIN-koodi ja käynnistämään vastaanotto uudelleen ennen kuin lähetät tiedostot uudestaan.';
+  @override
+  String get clipboardRead => 'Leikepöytää ei voitu lukea. Kopioi sisältö uudelleen ja yritä sitten uudestaan.';
+  @override
+  String get clipboardWrite => 'Leikepöydän päivitys epäonnistui';
+  @override
+  String get clipboardWriteHint => 'Sisältö saapui Kazeen. Kopioi se suoraan siirrosta.';
+  @override
+  String get clipboardRevoked => 'Leikepöytää ei synkronoida tämän laitteen kanssa. Lähetä sisältö tavalliseen tapaan aloittamalla uusi siirto.';
+  @override
+  String get clipboardMissing => 'Kopioitu tiedosto ei ole enää saatavilla. Kopioi se uudelleen.';
+  @override
+  String get unreachable => 'Vastaanottavaan laitteeseen ei saada yhteyttä';
+  @override
+  String get unreachableHint => 'Yhdistä molemmat laitteet samaan verkkoon. Avaa Kaze toisessa laitteessa ja ota vastaanotto käyttöön.';
+  @override
+  String get address => 'Laitteeseen ei saada yhteyttä';
+  @override
+  String get addressHint => 'Tarkista osoite ja portti. Varmista, että toinen laite on valmis vastaanottamaan tiedostoja.';
+  @override
+  String get localAddress => 'Osoite kuuluu tälle laitteelle';
+  @override
+  String get localAddressHint => 'Anna sen laitteen osoite, johon haluat muodostaa yhteyden.';
+  @override
+  String get identity => 'Laitetta ei voitu vahvistaa';
+  @override
+  String get identityHint => 'Vertaa laitetietoja toisen osapuolen kanssa ja valitse laite uudelleen.';
+  @override
+  String get timeout => 'Yhteys aikakatkaistiin';
+  @override
+  String get timeoutHint => 'Tarkista molempien laitteiden yhteys ja yritä uudelleen.';
+  @override
+  String get interrupted => 'Siirto keskeytyi';
+  @override
+  String get interruptedHint =>
+      'Tarkista, mitkä tiedostot saapuivat. Kun yhteys on palautunut, lähettäjä voi lähettää puuttuvat tiedostot uudelleen.';
+  @override
+  String get busy => 'Edellistä siirtoa viimeistellään';
+  @override
+  String get busyHint => 'Yritä hetken kuluttua uudelleen.';
+  @override
+  String get expired => 'Pyyntö on vanhentunut';
+  @override
+  String get expiredHint => 'Pyydä lähettäjää lähettämään tiedostot uudelleen.';
+  @override
+  String get checksum => 'Tiedoston tarkistus epäonnistui';
+  @override
+  String get checksumHint => 'Vastaanotetut tiedot eivät vastaa alkuperäistä tiedostoa. Yritä siirtää tiedosto uudelleen.';
+  @override
+  String get storage => 'Tallennustila ei riitä';
+  @override
+  String get storageHint => 'Vapauta tilaa tai valitse toinen kansio. Pyydä sitten lähettäjää lähettämään puuttuvat tiedostot uudelleen.';
+  @override
+  String get save => 'Tiedostoa ei voitu tallentaa';
+  @override
+  String get saveHint => 'Tarkista kohdekansio ja sen kirjoitusoikeudet. Pyydä sitten lähettäjää yrittämään uudelleen.';
+  @override
+  String get unreadable => 'Tiedostoa ei voi lukea';
+  @override
+  String get unreadableHint => 'Tarkista, että tiedosto on yhä saatavilla, ja valitse se uudelleen.';
+  @override
+  String get send => 'Lähetys jäi kesken';
+  @override
+  String get sendHint => 'Tarkista valitut tiedostot ja vastaanottava laite ja yritä uudelleen.';
+  @override
+  String get receive => 'Vastaanotto jäi kesken';
+  @override
+  String get receiveHint => 'Tarkista kohdekansio ja verkko. Pyydä sitten lähettäjää yrittämään uudelleen.';
+  @override
+  String get notSent => 'Ei lähetetty';
+  @override
+  String get notReceived => 'Ei vastaanotettu';
+  @override
+  String get unconfirmed => 'Toimitusta ei voitu vahvistaa';
+  @override
+  String get unconfirmedHint => 'Tarkista ennen uutta lähetystä, ovatko tiedostot jo vastaanottavassa laitteessa.';
+  @override
+  String get startup => 'Kaze ei käynnistynyt';
+  @override
+  String get startupHint => 'Sulje Kaze ja avaa se uudelleen.';
+  @override
+  String get receiver => 'Vastaanottoa ei voitu käynnistää. Tarkista verkko- ja porttiasetukset ja yritä uudelleen.';
+  @override
+  String get folder => 'Kansiota ei voitu avata. Tarkista, että se on yhä olemassa.';
+  @override
+  String get gallery => 'Kuvia ei voitu avata. Näet tallennetut kohteet galleriasovelluksessa.';
+  @override
+  String get destination => 'Tähän kansioon ei voi tallentaa. Valitse toinen kansio.';
+  @override
+  String get copy => 'Kopiointi leikepöydälle epäonnistui. Yritä uudelleen.';
+  @override
+  String get openLink => 'Linkkiä ei voitu avata. Tarkista osoite tai kopioi se selaimeen.';
+  @override
+  String get logs => 'Yhteyshistoriaa ei voitu ladata';
+  @override
+  String get refreshLogs => 'Päivitys epäonnistui. Näet aiemmat tiedot.';
+  @override
+  String get shareLink => 'Tarkista verkko ja varmista, että vastaanotto on käytössä. Yritä sitten uudelleen.';
+  @override
+  String get share => 'Jakaminen epäonnistui. Valitse tiedostot tai laite uudelleen.';
+  @override
+  String get favorite => 'Suosikkeja ei voitu päivittää. Yritä uudelleen.';
+  @override
+  String get nickname => 'Lempinimeä ei voitu tallentaa. Yritä uudelleen.';
+  @override
+  String get summary => 'Siirto jäi kesken';
+}
+
 // Path: general
 class _Translations$general$fi extends Translations$general$en {
   _Translations$general$fi._(TranslationsFi root) : this._root = root, super.internal(root);
@@ -111,7 +255,7 @@ class _Translations$general$fi extends Translations$general$en {
   @override
   String get add => 'Lisää';
   @override
-  String get advanced => 'Edistynyt';
+  String get advanced => 'Lisäasetukset';
   @override
   String get cancel => 'Peruuta';
   @override
@@ -143,25 +287,25 @@ class _Translations$general$fi extends Translations$general$en {
   @override
   String get hide => 'Piilota';
   @override
-  String get off => 'Pois';
+  String get off => 'Pois käytöstä';
   @override
-  String get offline => 'Offline';
+  String get offline => 'Ei yhteyttä';
   @override
-  String get on => 'Päällä';
+  String get on => 'Käytössä';
   @override
-  String get online => 'Online';
+  String get online => 'Yhdistetty';
   @override
   String get open => 'Avaa';
   @override
   String get queue => 'Jono';
   @override
-  String get quickSave => 'Pikatallennus';
+  String get quickSave => 'Automaattinen tallennus';
   @override
-  String get quickSaveFromFavorites => 'Pikatallennus suosikeiksi';
+  String get quickSaveFromFavorites => 'Tallenna suosikeilta automaattisesti';
   @override
   String get renamed => 'Nimetty uudelleen';
   @override
-  String get reset => 'Nollaa';
+  String get reset => 'Kumoa muutokset';
   @override
   String get restart => 'Käynnistä uudelleen';
   @override
@@ -175,11 +319,11 @@ class _Translations$general$fi extends Translations$general$en {
   @override
   String get save => 'Tallenna';
   @override
-  String get unchanged => 'Muuttumaton';
+  String get unchanged => 'Ennallaan';
   @override
   String get unknown => 'Tuntematon';
   @override
-  String get noItemInClipboard => 'Leikepöydällä ei ole mitään.';
+  String get noItemInClipboard => 'Leikepöytä on tyhjä.';
 }
 
 // Path: receiveTab
@@ -190,7 +334,7 @@ class _Translations$receiveTab$fi extends Translations$receiveTab$en {
 
   // Translations
   @override
-  String get title => 'Ota vastaan';
+  String get title => 'Vastaanota';
   @override
   late final _Translations$receiveTab$infoBox$fi infoBox = _Translations$receiveTab$infoBox$fi._(_root);
   @override
@@ -207,13 +351,77 @@ class _Translations$sendTab$fi extends Translations$sendTab$en {
 
   // Translations
   @override
+  String get storageFull => 'Tila ei riitä näiden kohteiden lisäämiseen. Vapauta laitteesta tilaa ja yritä uudelleen.';
+  @override
+  String get readFailed => 'Valittuja kohteita ei voitu lukea. Tarkista, että ne ovat yhä saatavilla, ja valitse ne uudelleen.';
+  @override
+  String get mediaFailed => 'Kuvakirjastoa ei voitu avata. Yritä uudelleen tai valitse tiedosto.';
+  @override
+  late final _Translations$sendTab$mobile$fi mobile = _Translations$sendTab$mobile$fi._(_root);
+  @override
+  String get ready => 'Valmis vastaanottamaan';
+  @override
+  String get startingReceiver => 'Käynnistetään vastaanottoa';
+  @override
+  String get replaceContent => 'Korvaa valinta';
+  @override
+  String get dropToReplace => 'Korvaa nykyinen valinta pudottamalla tähän';
+  @override
+  String get noDevices => 'Ei laitteita lähellä';
+  @override
+  String get chooseDevice => 'Valitse laite';
+  @override
+  String get connectByIp => 'Yhdistä IP-osoitteella';
+  @override
+  String get preparingShare => 'Valmistellaan jaettavaa sisältöä';
+  @override
+  String get connecting => 'Muodostetaan yhteyttä laitteeseen';
+  @override
+  String get scanning => 'Etsitään lähellä olevia laitteita…';
+  @override
+  String get discoveryHint => 'Avaa Kaze molemmissa laitteissa ja yhdistä ne samaan verkkoon.';
+  @override
+  String sendTo({required Object device}) => 'Lähetä laitteeseen ${device}';
+  @override
+  String get ipSuffix => 'Viimeinen oktetti';
+  @override
+  String get dropHere => 'Pudota tiedostot tai kansiot tähän';
+  @override
+  String get selectFiles => 'Valitse tiedostot';
+  @override
+  String get receiveHere => 'Vastaanota seuraava erä tähän';
+  @override
+  String get currentBatch => 'Viimeksi vastaanotetut';
+  @override
+  String get nextBatch => 'Seuraavan erän tallennuskansio';
+  @override
+  String get restoreFolder => 'Käytä oletuskansiota';
+  @override
+  String get invalidFolder => 'Valitse seuraavaa siirtoa varten yksi olemassa oleva kansio.';
+  @override
+  String get shareFailed => 'Kaikkia jaettuja tiedostoja ei voitu avata. Valitse ne uudelleen Kazessa.';
+  @override
+  String get pickerFailed => 'Järjestelmän tiedostovalitsinta ei voitu avata. Kokeile jakaa tiedostot Kazeen tiedostonhallinnasta.';
+  @override
+  String get unreadableSelection => 'Kaikkia valittuja tiedostoja ei voitu lukea. Valitse ne uudelleen.';
+  @override
+  String get cameraFailed => 'Kuvan ottaminen epäonnistui. Yritä uudelleen tai valitse kuva albumeista.';
+  @override
+  String get transfers => 'Siirrot';
+  @override
+  String get chooseContent => 'Valitse lähetettävä sisältö';
+  @override
+  String get transfer => 'Siirto';
+  @override
+  String get attribution => 'Cedarflake ylläpitää Kazea itsenäisenä projektina, joka perustuu LocalSendiin.';
+  @override
   String get title => 'Lähetä';
   @override
   late final _Translations$sendTab$selection$fi selection = _Translations$sendTab$selection$fi._(_root);
   @override
   late final _Translations$sendTab$picker$fi picker = _Translations$sendTab$picker$fi._(_root);
   @override
-  String get shareIntentInfo => 'Sinä voit myös käyttää laitteesi "Jaa"-toimintoa valitaksesi tiedostoja helpommin.';
+  String get shareIntentInfo => 'Voit valita tiedostoja myös puhelimesi Jaa-toiminnolla.';
   @override
   String get nearbyDevices => 'Lähellä olevat laitteet';
   @override
@@ -221,7 +429,7 @@ class _Translations$sendTab$fi extends Translations$sendTab$en {
   @override
   String get scan => 'Etsi laitteita';
   @override
-  String get manualSending => 'Manuaalinen lähetys';
+  String get manualSending => 'Lähetä manuaalisesti';
   @override
   String get sendMode => 'Lähetystapa';
   @override
@@ -229,9 +437,9 @@ class _Translations$sendTab$fi extends Translations$sendTab$en {
   @override
   String get sendModeHelp => 'Selitys';
   @override
-  String get help => 'Varmista, että haluttu kohde on myös samassa Wi-Fi-verkossa.';
+  String get help => 'Tarkista, että molemmat laitteet ovat samassa verkossa.';
   @override
-  String get placeItems => 'Lisää tiedostot tähän, jotta voit lähettää ne.';
+  String get placeItems => 'Jaa pudottamalla tähän.';
 }
 
 // Path: settingsTab
@@ -254,7 +462,7 @@ class _Translations$settingsTab$fi extends Translations$settingsTab$en {
   @override
   late final _Translations$settingsTab$other$fi other = _Translations$settingsTab$other$fi._(_root);
   @override
-  String get advancedSettings => 'Edistyneet asetukset';
+  String get advancedSettings => 'Lisäasetukset';
 }
 
 // Path: troubleshootPage
@@ -267,11 +475,11 @@ class _Translations$troubleshootPage$fi extends Translations$troubleshootPage$en
   @override
   String get title => 'Ongelmanratkaisu';
   @override
-  String get subTitle => 'Eikö sovellus toimi odotetusti? Täältä löydät joitain yleisiä ratkaisuja.';
+  String get subTitle => 'Vertaa näitä asetuksia molemmissa laitteissa.';
   @override
   String get solution => 'Ratkaisu:';
   @override
-  String get fixButton => 'Automaattinen korjaus';
+  String get fixButton => 'Salli saapuvat yhteydet';
   @override
   late final _Translations$troubleshootPage$firewall$fi firewall = _Translations$troubleshootPage$firewall$fi._(_root);
   @override
@@ -288,16 +496,16 @@ class _Translations$networkInterfacesPage$fi extends Translations$networkInterfa
 
   // Translations
   @override
-  String get title => 'Verkkokäyttöliittymät';
+  String get title => 'Verkkoliitännät';
   @override
   String get info =>
-      'Oletuksena LocalSend käyttää kaikkia saatavilla olevia verkkoliitäntöjä. Voit sulkea pois verkkoliitännät, joita et halua. Sinun tulee uudelleenkäynnistää LocalSend ottaaksesi muutokset käyttöön.';
+      'Kaze käyttää oletuksena kaikkia saatavilla olevia verkkoja. Valitse pois jätettävät verkot ja ota muutokset käyttöön käynnistämällä vastaanotto uudelleen.';
   @override
   String get preview => 'Esikatselu';
   @override
-  String get whitelist => 'Sallittujen lista';
+  String get whitelist => 'Sallitut verkot';
   @override
-  String get blacklist => 'Estettyjen lista';
+  String get blacklist => 'Estetyt verkot';
 }
 
 // Path: receiveHistoryPage
@@ -308,13 +516,47 @@ class _Translations$receiveHistoryPage$fi extends Translations$receiveHistoryPag
 
   // Translations
   @override
+  String get partial => 'Osittain valmis';
+  @override
+  String get timedOut => 'Aikakatkaisu';
+  @override
+  String get declined => 'Hylätty';
+  @override
+  String get withdrawn => 'Vedetty takaisin';
+  @override
+  String get canceled => 'Peruutettu';
+  @override
+  String get failed => 'Epäonnistui';
+  @override
+  String get clipboardFile => 'Tiedosto leikepöydältä';
+  @override
+  String get clipboardExpired => 'Leikepöydän tiedosto on vanhentunut';
+  @override
+  String get earlier => 'Aiemmat tiedot';
+  @override
+  String itemCount({required num n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('fi'))(
+    n,
+    one: '1 kohde',
+    other: '${n} kohdetta',
+  );
+  @override
+  String batchCount({required num n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('fi'))(
+    n,
+    one: '1 siirto',
+    other: '${n} siirtoa',
+  );
+  @override
   String get title => 'Historia';
   @override
   String get openFolder => 'Avaa kansio';
   @override
   String get deleteHistory => 'Tyhjennä historia';
   @override
-  String get empty => 'Historia on tyhjä.';
+  String get empty => 'Ei vielä siirtoja';
+  @override
+  String get hint => 'Lähetetyt ja vastaanotetut tiedostot ja viestit näkyvät tässä.';
+  @override
+  String get disabledHint => 'Ota asetuksista käyttöön Tallenna historiaan, niin uudet siirrot tallentuvat historiaan.';
   @override
   late final _Translations$receiveHistoryPage$entryActions$fi entryActions = _Translations$receiveHistoryPage$entryActions$fi._(_root);
 }
@@ -329,22 +571,17 @@ class _Translations$apkPickerPage$fi extends Translations$apkPickerPage$en {
   @override
   String get title => 'Sovellukset (APK)';
   @override
-  String get excludeSystemApps => 'lukuun ottamatta järjestelmäsovelluksia';
+  String get excludeSystemApps => 'Jätä järjestelmäsovellukset pois';
   @override
-  String get excludeAppsWithoutLaunchIntent => 'lukuun ottamatta sovelluksia, joilla ei ole käynnistysintentiota';
+  String get excludeAppsWithoutLaunchIntent => 'Jätä pois sovellukset, joita ei voi käynnistää';
   @override
-  String apps({required Object n}) => '${n} sovellusta';
-}
-
-// Path: selectedFilesPage
-class _Translations$selectedFilesPage$fi extends Translations$selectedFilesPage$en {
-  _Translations$selectedFilesPage$fi._(TranslationsFi root) : this._root = root, super.internal(root);
-
-  final TranslationsFi _root; // ignore: unused_field
-
-  // Translations
+  String get filters => 'Suodata sovelluksia';
   @override
-  String get deleteAll => 'Poista kaikki';
+  String get noResults => 'Vastaavia sovelluksia ei löytynyt';
+  @override
+  String get loadFailed => 'Sovelluksia ei voitu ladata';
+  @override
+  String apps({required Object n}) => 'Sovelluksia: ${n}';
 }
 
 // Path: deviceDetailsPage
@@ -355,11 +592,31 @@ class _Translations$deviceDetailsPage$fi extends Translations$deviceDetailsPage$
 
   // Translations
   @override
+  String get clipboardSync => 'Synkronoi leikepöytä';
+  @override
+  String get clipboardSyncHint =>
+      'Kun synkronointi on käytössä molemmissa laitteissa, Leikepöytä-toiminnolla lähettämäsi sisältö korvaa toisen laitteen leikepöydän sisällön. Kaze säilyttää tiedostoja 24 tuntia.';
+  @override
+  String get clipboardNotSaved => 'Asetusta ei voitu tallentaa. Synkronointi ei ole käytössä.';
+  @override
+  String get clipboardRevokePending =>
+      'Synkronointi on toistaiseksi pois käytöstä. Yritä tallentaa asetus uudelleen ennen Kazen seuraavaa käynnistystä.';
+  @override
+  String get clipboardUnavailable => 'Edellyttää vahvistettua ja salattua yhteyttä.';
+  @override
   String get title => 'Laitteen tiedot';
+  @override
+  String get nickname => 'Lempinimi';
+  @override
+  String nameWithNickname({required Object nickname, required Object name}) => '${nickname} (${name})';
+  @override
+  String get nicknameHint => 'Näkyy vain tässä laitteessa. Jos jätät kentän tyhjäksi, käytetään laitteen nimeä.';
   @override
   String get favorite => 'Suosikki';
   @override
-  String get verify => 'Vahvista';
+  String get verify => 'Varmista laitteen aitous';
+  @override
+  String get verifyHint => 'Tarkista, että kuvakkeet tai sormenjäljet täsmäävät molemmissa laitteissa.';
   @override
   late final _Translations$deviceDetailsPage$info$fi info = _Translations$deviceDetailsPage$info$fi._(_root);
   @override
@@ -382,7 +639,7 @@ class _Translations$verifyPage$fi extends Translations$verifyPage$en {
   @override
   String get text => 'Teksti';
   @override
-  String get question => 'Näyttääkö se samalta toisella laitteella?';
+  String get question => 'Näyttääkö se samalta toisessa laitteessa?';
 }
 
 // Path: receivePage
@@ -393,10 +650,12 @@ class _Translations$receivePage$fi extends Translations$receivePage$en {
 
   // Translations
   @override
+  String get confirmationFailed => 'Vastaanottoa ei voitu vahvistaa. Käynnistä vastaanotto uudelleen ja pyydä lähettäjää yrittämään uudestaan.';
+  @override
   String subTitle({required num n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('fi'))(
     n,
-    one: 'on lähettämässä sinulle tiedostoa',
-    other: 'on lähettämässä sinulle ${n} tiedostoa',
+    one: 'haluaa lähettää sinulle tiedoston',
+    other: 'haluaa lähettää sinulle ${n} tiedostoa',
   );
   @override
   String get subTitleMessage => 'lähetti sinulle viestin:';
@@ -414,15 +673,19 @@ class _Translations$receiveOptionsPage$fi extends Translations$receiveOptionsPag
 
   // Translations
   @override
-  String get title => 'Asetukset';
+  String get skipped => 'Ei vastaanoteta';
   @override
-  String get destination => 'Vastaanottoasetukset';
+  String selected({required Object selected, required Object total}) => 'Valittu ${selected}/${total}';
   @override
-  String get appDirectory => '(LocalSend-kansio)';
+  String get title => 'Vastaanottoasetukset';
   @override
-  String get saveToGallery => 'Tallenna galleriaan';
+  String get destination => _root.settingsTab.receive.destination;
   @override
-  String get saveToGalleryOff => 'Poistettu käytöstä automaattisesti, koska lähetetyissä tiedostoissa on kansioita.';
+  String get appDirectory => 'Sovelluksen kansio';
+  @override
+  String get saveToGallery => _root.settingsTab.receive.saveToGallery;
+  @override
+  String get saveToGalleryOff => 'Poistettu automaattisesti käytöstä, koska siirrossa on kansioita.';
 }
 
 // Path: sendPage
@@ -435,13 +698,13 @@ class _Translations$sendPage$fi extends Translations$sendPage$en {
   @override
   String calculatingChecksum({required Object curr, required Object n}) => 'Lasketaan tarkistussummaa (${curr} / ${n})';
   @override
-  String get waiting => 'Odotetaan vastausta...';
+  String get waiting => 'Odotetaan vastaanottajaa';
   @override
-  String get rejected => 'Vastaanottaja on peruuttanut pyynnön.';
+  String get rejected => 'Vastaanottaja hylkäsi pyynnön.';
   @override
-  String get tooManyAttempts => 'Liian monta yritystä';
+  String get tooManyAttempts => 'Liian monta PIN-yritystä';
   @override
-  String get busy => 'Vastaanottaja vastaanottaa toista pyyntöä.';
+  String get busy => 'Vastaanottaja käsittelee toista pyyntöä.';
 }
 
 // Path: progressPage
@@ -452,11 +715,23 @@ class _Translations$progressPage$fi extends Translations$progressPage$en {
 
   // Translations
   @override
-  String get titleSending => 'Tiedostojen lähetys';
+  String get received => 'Tiedostot vastaanotettu';
   @override
-  String get titleReceiving => 'Tiedostojen vastaanotto';
+  String get sent => 'Tiedostot lähetetty';
   @override
-  String get savedToGallery => 'Tallennettu Kuvat-kansioon';
+  String fileCount({required num n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('fi'))(
+    n,
+    one: '1 tiedosto',
+    other: '${n} tiedostoa',
+  );
+  @override
+  String get retry => 'Yritä uudelleen';
+  @override
+  String get titleSending => 'Lähetetään tiedostoja';
+  @override
+  String get titleReceiving => 'Vastaanotetaan tiedostoja';
+  @override
+  String get savedToGallery => 'Tallennettu Kuviin';
   @override
   late final _Translations$progressPage$total$fi total = _Translations$progressPage$total$fi._(_root);
   @override
@@ -471,33 +746,33 @@ class _Translations$webSharePage$fi extends Translations$webSharePage$en {
 
   // Translations
   @override
-  String get title => 'Jaa linkin kautta';
+  String get title => 'Jaa linkillä';
   @override
-  String get loading => 'Käynnistetään palvelinta…';
+  String get loading => 'Valmistellaan latauslinkkiä';
   @override
-  String get stopping => 'Pysäytetään palvelinta…';
+  String get stopping => 'Lopetetaan linkillä jakamista';
   @override
-  String get error => 'Palvelimen käynnistyksessä tapahtui virhe.';
+  String get error => 'Latauslinkkiä ei voitu luoda';
   @override
   String openLink({required num n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('fi'))(
     n,
-    one: 'Avaa tämä linkki selaimessasi:',
-    other: 'Avaa jokin näistä linkeistä selaimessasi:',
+    one: 'Avaa tämä linkki selaimessa',
+    other: 'Avaa jokin näistä linkeistä selaimessa',
   );
   @override
   String get requests => 'Pyynnöt';
   @override
-  String get noRequests => 'Ei pyyntöjä vielä.';
+  String get noRequests => 'Ei vielä pyyntöjä.';
   @override
-  String get encryption => 'Verkon salaus';
+  String get encryption => _root.settingsTab.network.encryption;
   @override
   String get autoAccept => 'Hyväksy pyynnöt automaattisesti';
   @override
   String get requirePin => 'Vaadi PIN-koodi';
   @override
-  String pinHint({required Object pin}) => 'PIN-koodi on "${pin}"';
+  String pinHint({required Object pin}) => 'PIN-koodi on ”${pin}”';
   @override
-  String get encryptionHint => 'LocalSend käyttää itse allekirjoitettua sertifikaattia. Sinun on hyväksyttävä se selaimessasi.';
+  String get encryptionHint => 'Kaze käyttää itse allekirjoitettua varmennetta. Selain saattaa pyytää sinua vahvistamaan sen.';
   @override
   String pendingRequests({required Object n}) => 'Odottavat pyynnöt: ${n}';
 }
@@ -521,11 +796,10 @@ class _Translations$aboutPage$fi extends Translations$aboutPage$en {
 
   // Translations
   @override
-  String get title => 'Tietoja LocalSendista';
+  String get title => 'Tietoja Kazesta';
   @override
   List<String> get description => [
-    'LocalSend on ilmainen, avoimen lähdekoodin sovellus, jonka avulla voit turvallisesti jakaa tiedostoja ja lähettää viestejä läheisten laitteiden kanssa paikallisessa verkossasi ilman internet-yhteyttä.',
-    'LocalSend on saatavilla Androidille, iOS:lle, Linuxille, macOS:lle ja Windowsille. Kaikki latausvaihtoehdot löytyvät virallisilta kotisivuilta.',
+    'Kazella voit lähettää tiedostoja, kansioita ja tekstiä saman lähiverkon laitteiden välillä. Et tarvitse käyttäjätiliä tai internetyhteyttä.',
   ];
   @override
   String get author => 'Tekijä';
@@ -535,6 +809,14 @@ class _Translations$aboutPage$fi extends Translations$aboutPage$en {
   String get packagers => 'Pakkaajat';
   @override
   String get translators => 'Kääntäjät';
+  @override
+  String get licenses => 'Avoimen lähdekoodin lisenssit';
+  @override
+  String get diagnostics => 'Diagnostiikka';
+  @override
+  String get project => 'Kaze GitHubissa';
+  @override
+  String get credits => 'Kiitokset LocalSendin tekijöille';
 }
 
 // Path: donationPage
@@ -557,6 +839,49 @@ class _Translations$donationPage$fi extends Translations$donationPage$en {
   String get restore => 'Palauta ostos';
 }
 
+// Path: diagnostics
+class _Translations$diagnostics$fi extends Translations$diagnostics$en {
+  _Translations$diagnostics$fi._(TranslationsFi root) : this._root = root, super.internal(root);
+
+  final TranslationsFi _root; // ignore: unused_field
+
+  // Translations
+  @override
+  String get debugMode => 'Virheenkorjaustila';
+  @override
+  String get portableMode => 'Siirrettävä tila';
+  @override
+  String get executable => 'Ohjelmatiedoston polku';
+  @override
+  String get workingDirectory => 'Työhakemisto';
+  @override
+  String get settingsPath => 'Asetustiedosto';
+  @override
+  String get arguments => 'Käynnistysparametrit';
+  @override
+  String get discovery => 'Laitteiden etsintä';
+  @override
+  String get httpLogs => 'HTTP-lokit';
+  @override
+  String get copyLogs => 'Kopioi kaikki lokit';
+  @override
+  String get clearLogs => 'Tyhjennä lokit';
+  @override
+  String get clearSettings => 'Tyhjennä asetukset';
+  @override
+  String get clearWarning => 'Asetukset, suosikit, historia ja laitteen tunnistetiedot poistetaan. Käynnistä Kaze sen jälkeen uudelleen.';
+  @override
+  String get resetIdentity => 'Nollaa laitteen tunnistetiedot';
+  @override
+  String get resetWarning => 'Kaze luo laitteelle uudet tunnistetiedot. Ne on vahvistettava uudelleen muissa laitteissa.';
+  @override
+  String get fingerprint => 'Varmenteen sormenjälki (SHA-256)';
+  @override
+  String get certificate => 'Varmenne';
+  @override
+  String get publicKey => 'Julkinen avain';
+}
+
 // Path: changelogPage
 class _Translations$changelogPage$fi extends Translations$changelogPage$en {
   _Translations$changelogPage$fi._(TranslationsFi root) : this._root = root, super.internal(root);
@@ -565,7 +890,89 @@ class _Translations$changelogPage$fi extends Translations$changelogPage$en {
 
   // Translations
   @override
+  String get loadFailed => 'Muutoslokia ei voitu ladata.';
+  @override
+  String get translation => 'Käännökset';
+  @override
+  String get mobile => 'Mobiililaitteet';
+  @override
+  String get desktop => 'Tietokoneet';
+  @override
+  String get breaking => 'Yhteensopimaton muutos';
+  @override
+  String get other => 'Muut muutokset';
+  @override
+  String get fixes => 'Virheenkorjaukset';
+  @override
+  String get performance => 'Suorituskyky';
+  @override
+  String get security => 'Tietoturva';
+  @override
+  String get features => 'Uudet ominaisuudet';
+  @override
   String get title => 'Muutosloki';
+  @override
+  String get preview => 'Kazen esiversio';
+  @override
+  Map<String, List<String>> get notes => {
+    'preview': [
+      'Valitse Resurssienhallinnassa kansio seuraaville vastaanotettaville tiedostoille.',
+      'Jaa tiedostoja Android-sovelluksesta tai valitse ne Kazessa ja lähetä useaan laitteeseen.',
+      'Kaze säilyttää alkuperäisen muokkausajan, kun sekä lähde että kohde tukevat sitä.',
+    ],
+    '0.1.0-alpha.8': [
+      'Napauta puhelimen yläreunan laitekuvaketta, kun haluat tarkistaa verkkotiedot tai ottaa vastaanoton käyttöön tai poistaa sen käytöstä.',
+      'Avaa kummassakin laitteessa toisen laitteen tiedot ja ota Synkronoi leikepöytä käyttöön. Lähetä tekstiä tai tuettuja tiedostoja Leikepöytä-toiminnolla ja liitä sisältö toisessa laitteessa. Pelkkä kopiointi ei lähetä mitään.',
+      'Windowsin vastaanottovalikosta voit tarkistaa seuraavalle erälle valitun kansion tai perua valinnan. Oletuskansio ei muutu.',
+      'Avaa siirto historiasta, niin näet, mitkä tiedostot saapuivat. Näet tiedot myös silloin, kun siirto peruttiin tai vain osa tiedostoista saapui.',
+      'Jos siirto epäonnistuu, Kaze kertoo nyt, mitä tapahtui ja mitä voit tehdä seuraavaksi.',
+      'Lataa erillinen Kaze CLI -komentorivityökalu Windowsille, macOS:lle tai Linuxille, jos haluat lähettää tiedostoja, kansioita ja tekstiä päätteestä.',
+    ],
+    '0.1.0-alpha.7': [
+      'Tabletin yksipalstaisessa näkymässä tiedostot ja media valitaan laiteluettelon yläpuolelta. Lähellä olevat laitteet tulevat näkyviin valintojen alle, kun ne löytyvät.',
+      'Valitse laite napauttamalla sen riviä kaksipalstaisessa näkymässä. Tähdellä voit hallita suosikkeja ja tietopainikkeella avata laitteen tiedot.',
+      'Jos et ole vielä valinnut laitetta tabletin kaksipalstaisessa näkymässä, avaa vastaanottajavalikko napauttamalla Lähetä. Valitse yksi tai useampi laite tai sulje valikko säilyttääksesi luonnoksen.',
+      'Valitut tiedostot ja vastaanottajat säilyvät, kun käännät tablettia, vaikka Suosikit olisi auki.',
+    ],
+    '0.1.0-alpha.6': [
+      'Valitse tietokoneella yksi tai useampi laite napsauttamalla Lähetä. Jos olet jo valinnut laitteita, siirto alkaa heti. Kaze muistaa valintasi seuraavaa erää varten.',
+      'Valitse laite napsauttamalla sen riviä tietokoneella. Tähti- ja tietopainikkeilla voit hallita suosikkeja ja tarkastella tietoja muuttamatta valintaa.',
+      'Laitteen tiedoissa, historiassa ja asetuksissa on nyt samat sivusiirtymät. Ne noudattavat järjestelmän liikkeen vähentämisen asetusta.',
+      'Seuraa jokaisen tiedoston siirtoa erikseen. Lähettämättä jääneet valinnat säilyvät, kun suljet tulokset.',
+      'Katso siirron tiedostot avaamalla siirto historiasta. Vanhat merkinnät, joilta puuttuu erätunnus, näytetään erikseen.',
+      'Androidissa voit tallentaa vastaanotetut tiedostot järjestelmän Lataukset-kansioon. Galleriasta jaettujen kuvien alkuperäinen muokkausaika säilytetään, jos mahdollista.',
+      'Lataa jaetusta linkistä valitut tiedostot tai koko erä ZIP-tiedostona.',
+      'Pienennä ladattavan päivityksen kokoa valitsemalla laitteellesi sopiva Androidin APK-paketti.',
+    ],
+    '0.1.0-alpha.5': [
+      'Tunnistat Kazen tietokoneella ja puhelimella uudesta maaoravakuvakkeesta.',
+      'Kokeile kastanjanruskeita sävyjä vaaleassa tai tummassa teemassa. Vaihda järjestelmän väreistä tai omista väreistä uuteen teemaan valitsemalla Asetukset → Väri → Kaze.',
+      'Androidissa maaorava näkyy myös teemakuvakkeissa, pika-asetuksissa ja siirtoilmoituksissa.',
+      'macOS:ssä edellinen tulos poistuu Dockin kuvakkeesta, kun suljet tuloksen tai aloitat uuden siirron.',
+    ],
+    '0.1.0-alpha.4': [
+      'Puhelimen vaakanäkymässä tiedostot ja lähellä olevat laitteet näkyvät rinnakkain. Lähetä-painike pysyy näkyvissä tiedostoja selatessa.',
+      'Käännä tablettia tai muuta jaetun näkymän kokoa menettämättä tiedosto- ja laitevalintoja. Leveissä ikkunoissa on kaksi palstaa.',
+      'Voit selata Androidista jaettuja kuvia samalla, kun pienoiskuvat latautuvat taustalla.',
+      'Kun suljet jakopaneelin, ruudulla ei enää välähdä toista laitetta tai tyhjää Kaze-näkymää.',
+      'Pitkät tiedostonimet pysyvät yhdellä rivillä, kun tarkistat saapuvia tiedostoja.',
+    ],
+    '0.1.0-alpha.3': [
+      'Seuraa siirron etenemistä siirtonäkymässä ja avaa kohdekansio laiteriviltä.',
+      'Tarkista saapuvat tiedostot, viestit ja linkit suoraan siirtonäkymässä. Kun olet valmis, palaat aiempaan valintaasi.',
+      'Kun jaat sisältöä toisesta Android-sovelluksesta, se pysyy näkyvissä Kazen jakopaneelin takana.',
+      'Kaze löytyy Resurssienhallinnan Lähetä-valikosta.',
+    ],
+    '0.1.0-alpha.2': [
+      'Lähellä olevat laitteet ja valitut tiedostot näkyvät rinnakkain myös silloin, kun muutat ikkunan kokoa, suurennat sen tai palautat sen aiempaan kokoon.',
+      'Ota asetuksissa käyttöön ”Muista ikkunan koko ja sijainti”, jotta Kaze avautuu viimeksi käytetyssä normaalikoossa.',
+    ],
+    '0.1.0-alpha.1': [
+      'Lähetä tiedostoja tietokoneelta tai valitse kohdekansio seuraaville saapuville tiedostoille.',
+      'Jaa sisältöä puhelimen sovelluksesta, tarkista valinta ja valitse yksi tai useampi laite.',
+      'Alkuperäinen muokkausaika säilytetään, kun sekä lähde että kohde tukevat sitä.',
+    ],
+  };
 }
 
 // Path: whatsNewPage
@@ -752,11 +1159,11 @@ class _Translations$tray$fi extends Translations$tray$en {
 
   // Translations
   @override
-  String get open => 'Avaa';
+  String get open => _root.general.open;
   @override
-  String get close => 'Lopeta LocalSend';
+  String get close => 'Lopeta Kaze';
   @override
-  String get closeWindows => 'Poistu';
+  String get closeWindows => 'Lopeta';
 }
 
 // Path: web
@@ -767,9 +1174,9 @@ class _Translations$web$fi extends Translations$web$en {
 
   // Translations
   @override
-  String get waiting => 'Odotetaan vastausta...';
+  String get waiting => _root.sendPage.waiting;
   @override
-  String get enterPin => 'Syötä PIN-koodi';
+  String get enterPin => 'Anna PIN-koodi';
   @override
   String get invalidPin => 'Virheellinen PIN-koodi';
   @override
@@ -808,22 +1215,21 @@ class _Translations$assetPicker$fi extends Translations$assetPicker$en {
   @override
   String get select => 'Valitse';
   @override
-  String get emptyList => 'Tyhjä lista';
+  String get emptyList => 'Tyhjä luettelo';
   @override
   String get unSupportedAssetType => 'Tiedostotyyppiä ei tueta.';
   @override
-  String get unableToAccessAll => 'Kaikkien tiedostojen käyttö laitteella ei onnistu';
+  String get unableToAccessAll => 'Kaikkiin laitteen tiedostoihin ei ole käyttöoikeutta';
   @override
-  String get viewingLimitedAssetsTip => 'Näytä vain sovelluksen käyttöön saatavilla olevat tiedostot ja albumit.';
+  String get viewingLimitedAssetsTip => 'Näytä vain tiedostot ja albumit, joihin sovelluksella on pääsy.';
   @override
-  String get changeAccessibleLimitedAssets => 'Päivitä käytettävissä olevat tiedostot napsauttamalla';
+  String get changeAccessibleLimitedAssets => 'Muuta käytettävissä olevia tiedostoja napauttamalla';
   @override
-  String get accessAllTip =>
-      'Sovellus pääsee käsiksi vain osaan laitteen tiedostoista. Siirry järjestelmäasetuksiin ja salli sovelluksen pääsy kaikkiin laitteen mediaan.';
+  String get accessAllTip => 'Sovellus voi käyttää vain osaa laitteen tiedostoista. Salli kaikkien mediatiedostojen käyttö järjestelmäasetuksissa.';
   @override
   String get goToSystemSettings => 'Siirry järjestelmäasetuksiin';
   @override
-  String get accessLimitedAssets => 'Jatka rajoitetulla pääsyllä';
+  String get accessLimitedAssets => 'Jatka rajoitetuin oikeuksin';
   @override
   String get accessiblePathName => 'Käytettävissä olevat tiedostot';
   @override
@@ -833,7 +1239,7 @@ class _Translations$assetPicker$fi extends Translations$assetPicker$en {
   @override
   String get sTypeVideoLabel => 'Video';
   @override
-  String get sTypeOtherLabel => 'Muut mediat';
+  String get sTypeOtherLabel => 'Muut mediatiedostot';
   @override
   String get sActionPlayHint => 'toista';
   @override
@@ -841,7 +1247,7 @@ class _Translations$assetPicker$fi extends Translations$assetPicker$en {
   @override
   String get sActionSelectHint => 'valitse';
   @override
-  String get sActionSwitchPathLabel => 'vaihda polkua';
+  String get sActionSwitchPathLabel => 'vaihda kansiota';
   @override
   String get sActionUseCameraHint => 'käytä kameraa';
   @override
@@ -873,11 +1279,62 @@ class _Translations$receiveTab$quickSave$fi extends Translations$receiveTab$quic
 
   // Translations
   @override
-  String get off => _root.general.off;
+  String get off => 'Kysy aina';
   @override
-  String get favorites => 'Suosikit';
+  String get favorites => 'Vain suosikit';
   @override
-  String get on => _root.general.on;
+  String get on => 'Kaikki laitteet';
+}
+
+// Path: sendTab.mobile
+class _Translations$sendTab$mobile$fi extends Translations$sendTab$mobile$en {
+  _Translations$sendTab$mobile$fi._(TranslationsFi root) : this._root = root, super.internal(root);
+
+  final TranslationsFi _root; // ignore: unused_field
+
+  // Translations
+  @override
+  String get chooseContent => 'Valitse sisältö';
+  @override
+  String get contentHint => 'Tiedostoja, kansioita, kuvia tai tekstiä';
+  @override
+  String get receiverOff => 'Vastaanotto ei ole käytössä';
+  @override
+  String get stoppingReceiver => 'Pysäytetään vastaanottoa';
+  @override
+  String get receiverInUse => 'Voit muuttaa asetusta, kun siirrot ja jakaminen ovat päättyneet.';
+  @override
+  String get receiverChanged => 'Vastaanoton tila muuttui. Tarkista tila ja yritä uudelleen.';
+  @override
+  String get receiverStopFailed => 'Vastaanoton päättymistä ei voitu vahvistaa.';
+  @override
+  String selected({required Object n}) => 'Valittu: ${n}';
+  @override
+  String get clear => 'Tyhjennä';
+  @override
+  String get cleared => 'Valinta tyhjennetty';
+  @override
+  String get undo => 'Kumoa';
+  @override
+  String get newDevice => 'Lisää laite';
+  @override
+  String get to => 'Lähetä';
+  @override
+  String several({required Object n}) => 'Lähetä ${n} laitteeseen';
+  @override
+  String get link => 'Linkki';
+  @override
+  String get browse => 'Selaa tiedostoja';
+  @override
+  String get browseHint => 'Valitse useita tiedostoja järjestelmän tiedostovalitsimella';
+  @override
+  String get folder => 'Valitse kansio';
+  @override
+  String get folderHint => 'Sisällytä alikansioiden tiedostot';
+  @override
+  String get emptyFolder => 'Kansiossa ei ole lähetettäviä tiedostoja.';
+  @override
+  String get receive => 'Vastaanotetaanko tiedostot?';
 }
 
 // Path: sendTab.selection
@@ -888,9 +1345,19 @@ class _Translations$sendTab$selection$fi extends Translations$sendTab$selection$
 
   // Translations
   @override
+  String get pending => 'Lähetysvalmis';
+  @override
+  String get empty => 'Mitään ei ole vielä valittu';
+  @override
+  String pasteHint({required Object shortcut}) => 'Liitä tiedostoja, kuvia tai tekstiä painamalla ${shortcut}';
+  @override
+  String get remove => 'Poista valinnasta';
+  @override
+  String get clear => 'Tyhjennä valinta';
+  @override
   String get title => 'Valinta';
   @override
-  String files({required Object files}) => 'Tiedostot: ${files}';
+  String files({required Object files}) => 'Valittu: ${files}';
   @override
   String size({required Object size}) => 'Koko: ${size}';
 }
@@ -903,6 +1370,18 @@ class _Translations$sendTab$picker$fi extends Translations$sendTab$picker$en {
 
   // Translations
   @override
+  String get camera => 'Kamera';
+  @override
+  String get albums => 'Albumit';
+  @override
+  String get images => 'Kuvat';
+  @override
+  String get audio => 'Ääni';
+  @override
+  String get videos => 'Videot';
+  @override
+  String get otherFiles => 'Muut tiedostot';
+  @override
   String get file => 'Tiedosto';
   @override
   String get folder => 'Kansio';
@@ -913,7 +1392,7 @@ class _Translations$sendTab$picker$fi extends Translations$sendTab$picker$en {
   @override
   String get app => 'Sovellus';
   @override
-  String get clipboard => 'Liitä';
+  String get clipboard => 'Leikepöytä';
 }
 
 // Path: sendTab.sendModes
@@ -926,7 +1405,7 @@ class _Translations$sendTab$sendModes$fi extends Translations$sendTab$sendModes$
   @override
   String get single => 'Yksi vastaanottaja';
   @override
-  String get multiple => 'Monta vastaanottajaa';
+  String get multiple => 'Useita vastaanottajia';
   @override
   String get link => 'Jaa linkillä';
 }
@@ -939,7 +1418,7 @@ class _Translations$settingsTab$general$fi extends Translations$settingsTab$gene
 
   // Translations
   @override
-  String get title => 'Yleinen';
+  String get title => 'Yleiset';
   @override
   String get brightness => 'Teema';
   @override
@@ -955,21 +1434,24 @@ class _Translations$settingsTab$general$fi extends Translations$settingsTab$gene
   @override
   late final _Translations$settingsTab$general$languageOptions$fi languageOptions = _Translations$settingsTab$general$languageOptions$fi._(_root);
   @override
-  String get saveWindowPlacement => 'Poistu: Tallenna ikkunan sijainti';
+  String get saveWindowPlacement => 'Tallenna ikkunan sijainti suljettaessa';
   @override
-  String get saveWindowPlacementWindows => 'Tallenna ikkunan sijainti poistumisen jälkeen';
+  String get saveWindowPlacementWindows => 'Muista ikkunan koko ja sijainti';
   @override
   String get alwaysOnTop => 'Aina päällimmäisenä';
   @override
   String get alwaysOnTopUnavailable => 'Ei tuettu Waylandissa';
   @override
-  String get minimizeToTray => 'Poistu: Minimoi ilmoitusalueelle';
+  String get minimizeToTray => 'Pienennä suljettaessa ilmoitusalueelle tai valikkoriville';
   @override
-  String get launchAtStartup => 'Automaattinen käynnistys';
+  String get launchAtStartup => 'Käynnistä automaattisesti kirjautuessa';
   @override
-  String get launchMinimized => 'Automaattinen käynnistys: Käynnistä piiilotettuna';
+  String get launchMinimized => 'Piilota ikkuna automaattikäynnistyksessä';
   @override
-  String get showInContextMenu => 'Näytä LocalSend kontekstivalikossa';
+  String get showInContextMenu => 'Näytä Kaze Resurssienhallinnan valikoissa';
+  @override
+  String get contextMenuHint =>
+      'Napsauta tiedostoja hiiren kakkospainikkeella ja valitse Lähetä → Kaze. Voit vastaanottaa tiedostoja kansioon napsauttamalla sen tyhjää kohtaa hiiren kakkospainikkeella.';
   @override
   String get softwareRendering => 'Ohjelmistorenderöinti';
   @override
@@ -989,23 +1471,23 @@ class _Translations$settingsTab$receive$fi extends Translations$settingsTab$rece
   @override
   String get title => 'Vastaanotto';
   @override
-  String get quickSave => 'Automaattinen tallennus';
+  String get quickSave => _root.general.quickSave;
   @override
-  String get quickSaveFromFavorites => 'Automaattinen tallennus suosikeista';
+  String get quickSaveFromFavorites => _root.general.quickSaveFromFavorites;
   @override
-  String get requirePin => 'Kiinnitä';
+  String get requirePin => _root.webSharePage.requirePin;
   @override
-  String get autoFinish => 'Automaattinen lopetus';
+  String get autoFinish => 'Viimeistele siirto automaattisesti';
   @override
-  String get destination => 'Kohde';
+  String get destination => 'Tallennuskansio';
   @override
-  String get downloads => '(Lataukset)';
+  String get downloads => 'Lataukset';
   @override
-  String get saveToGallery => 'Tallenna media galleriaan';
+  String get saveToGallery => 'Tallenna mediatiedostot galleriaan';
   @override
   String get saveToHistory => 'Tallenna historiaan';
   @override
-  String get verifyChecksums => 'Vahvista tarkistussummat tiedostoja vastaanotettaessa';
+  String get verifyChecksums => 'Tarkista tarkistussummat vastaanotettaessa';
 }
 
 // Path: settingsTab.send
@@ -1018,7 +1500,7 @@ class _Translations$settingsTab$send$fi extends Translations$settingsTab$send$en
   @override
   String get title => 'Lähetys';
   @override
-  String get shareViaLinkAutoAccept => 'Jaa linkki: Hyväksy automaattisesti';
+  String get shareViaLinkAutoAccept => 'Hyväksy pyynnöt automaattisesti linkillä jaettaessa';
   @override
   String get createChecksums => 'Luo tarkistussummat tiedostoja lähetettäessä';
 }
@@ -1033,13 +1515,15 @@ class _Translations$settingsTab$network$fi extends Translations$settingsTab$netw
   @override
   String get title => 'Verkko';
   @override
-  String get needRestart => 'Käynnistä LocalSend uudelleen saadaksesi muutokset käyttöön!';
+  String get needRestart => 'Ota muutokset käyttöön käynnistämällä vastaanotto uudelleen';
   @override
-  String get server => 'Palvelin';
+  String get server => 'Tiedostojen vastaanotto';
   @override
   String get alias => 'Laitteen nimi';
   @override
   String get deviceType => 'Laitteen tyyppi';
+  @override
+  late final _Translations$settingsTab$network$deviceTypes$fi deviceTypes = _Translations$settingsTab$network$deviceTypes$fi._(_root);
   @override
   String get deviceModel => 'Laitteen malli';
   @override
@@ -1049,21 +1533,23 @@ class _Translations$settingsTab$network$fi extends Translations$settingsTab$netw
   @override
   late final _Translations$settingsTab$network$networkOptions$fi networkOptions = _Translations$settingsTab$network$networkOptions$fi._(_root);
   @override
-  String get discoveryTimeout => 'Laitteiden etsintäaika';
+  String get discoveryTimeout => 'Laitehaun aikaraja (ms)';
+  @override
+  String get invalidTimeout => 'Anna aika millisekunteina positiivisena kokonaislukuna.';
   @override
   String get useSystemName => 'Käytä järjestelmän nimeä';
   @override
-  String get generateRandomAlias => 'Luo satunnainen alias';
+  String get generateRandomAlias => 'Luo laitteen nimi';
   @override
   String portWarning({required Object defaultPort}) =>
-      'Sinua ei ehkä havaita muiden laitteiden toimesta, koska käytät mukautettua porttia. (oletus: ${defaultPort})';
+      'Muut laitteet eivät välttämättä löydä tätä laitetta, jos vaihdat porttia. Oletusportti: ${defaultPort}';
   @override
   String get encryption => 'Salaus';
   @override
-  String get multicastGroup => 'Multicast';
+  String get multicastGroup => 'Monilähetysosoite';
   @override
   String multicastGroupWarning({required Object defaultMulticast}) =>
-      'Sinua ei ehkä havaita muiden laitteiden toimesta, koska käytät mukautettua multicast-osoitetta. (oletus: ${defaultMulticast})';
+      'Muut laitteet eivät välttämättä löydä tätä laitetta, jos vaihdat monilähetysosoitetta. Oletusosoite: ${defaultMulticast}';
 }
 
 // Path: settingsTab.other
@@ -1093,13 +1579,18 @@ class _Translations$troubleshootPage$firewall$fi extends Translations$troublesho
 
   // Translations
   @override
-  String get symptom =>
-      'Tämä sovellus voi lähettää tiedostoja muihin laitteisiin, mutta muut laitteet eivät voi lähettää tiedostoja tähän laitteeseen.';
+  String get failed => 'Toimintoa ei voitu suorittaa. Tarkista käyttöoikeutesi tai käy palomuurin asetukset läpi itse.';
   @override
-  String solution({required Object port}) =>
-      'Tämä on todennäköisesti palomuuriongelma. Voit ratkaista tämän sallimalla saapuvat yhteydet (UDP ja TCP) porttiin ${port}.';
+  String confirm({required Object port}) =>
+      'Säännöt sallivat saapuvat TCP- ja UDP-yhteydet porttiin ${port} kaikissa verkkoprofiileissa. Windows pyytää järjestelmänvalvojan oikeuksia.';
   @override
-  String get openFirewall => 'Avaa palomuuri';
+  String get preview => 'Tarkista palomuurikomennot';
+  @override
+  String get symptom => 'Lähetys onnistuu, vastaanotto ei';
+  @override
+  String solution({required Object port}) => 'Tarkista, salliiko palomuuri Kazen vastaanottaa TCP- ja UDP-yhteyksiä portissa ${port}.';
+  @override
+  String get openFirewall => 'Avaa palomuurin asetukset';
 }
 
 // Path: troubleshootPage.noDiscovery
@@ -1110,10 +1601,10 @@ class _Translations$troubleshootPage$noDiscovery$fi extends Translations$trouble
 
   // Translations
   @override
-  String get symptom => 'Tämä laite ei pysty löytämään muita laitteita.';
+  String get symptom => 'Laitetta ei löydy';
   @override
   String get solution =>
-      'Varmista, että kaikki laitteet ovat samassa Wi-Fi-verkossa ja jakavat saman kokoonpanon (portti, monilähetysosoite, salaus). Voit yrittää kirjoittaa kohdelaitteen IP-osoitteen manuaalisesti. Jos tämä toimii, harkitse tämän laitteen lisäämistä suosikkeihin, jotta se voidaan löytää automaattisesti tulevaisuudessa.';
+      'Yhdistä molemmat laitteet samaan lähiverkkoon. Vertaa porttia, monilähetysosoitetta ja salausasetuksia. Voit myös yhdistää laiteluettelosta IP-osoitteella.';
 }
 
 // Path: troubleshootPage.noConnection
@@ -1124,10 +1615,10 @@ class _Translations$troubleshootPage$noConnection$fi extends Translations$troubl
 
   // Translations
   @override
-  String get symptom => 'Molemmat laitteet eivät voi löytää toisiaan eivätkä jakaa tiedostoja.';
+  String get symptom => 'Kumpikaan laite ei saa yhteyttä';
   @override
   String get solution =>
-      'Onko ongelma olemassa molemmin puolin? Jos on, sinun on varmistettava, että molemmat laitteet ovat samassa Wi-Fi-verkossa ja jakavat saman kokoonpanon (portti, multicast-osoite, salaus). Verkko ei ehkä salli viestintää osallistujien välillä. Tässä tapauksessa tämä vaihtoehto on otettava käyttöön reitittimessä.';
+      'Varmista, että vastaanotto on käytössä molemmissa laitteissa. Jotkin vierasverkot eristävät laitteet toisistaan. Kokeile verkkoa, jossa laitteet voivat viestiä keskenään.';
 }
 
 // Path: receiveHistoryPage.entryActions
@@ -1170,13 +1661,25 @@ class _Translations$deviceDetailsPage$channels$fi extends Translations$deviceDet
 
   // Translations
   @override
-  String get title => 'Kanavat';
+  String get title => 'Yhteyden tiedot';
+  @override
+  String get copy => 'Kopioi osoite ja portti';
+  @override
+  String get encrypted => 'Salattu yhteys';
+  @override
+  String get unencrypted => 'Salaamaton yhteys';
+  @override
+  String get mixed => 'Osa osoitteista on salaamattomia';
+  @override
+  String get unavailable => 'Ei paikallista osoitetta saatavilla';
   @override
   String get you => 'Sinä';
   @override
-  String get outgoing => 'Lähtevä';
+  String get outgoing => 'Tästä laitteesta';
   @override
-  String get incoming => 'Saapuva';
+  String get incoming => 'Toisesta laitteesta';
+  @override
+  String get unreachable => 'Yhteyttä ei saatu mihinkään osoitteeseen';
   @override
   String get works => 'Toimii';
   @override
@@ -1184,7 +1687,7 @@ class _Translations$deviceDetailsPage$channels$fi extends Translations$deviceDet
   @override
   String get failed => 'Epäonnistui';
   @override
-  String get notSeen => 'Ei nähty';
+  String get notSeen => 'Ei vastaanotettu';
 }
 
 // Path: deviceDetailsPage.logs
@@ -1195,18 +1698,22 @@ class _Translations$deviceDetailsPage$logs$fi extends Translations$deviceDetails
 
   // Translations
   @override
-  String get title => 'Lokit';
+  String get title => 'Yhteyshistoria';
   @override
-  String get empty => 'Lokeja ei ole saatavilla.';
+  String get empty => 'Ei vielä tallennettuja yhteyksiä.';
   @override
-  String outbound({required Object protocol, required Object host}) => 'Tavoitettu protokollalla ${protocol} (${host})';
+  String get refresh => 'Päivitä historia';
+  @override
+  String get copy => 'Kopioi yhteyshistoria';
+  @override
+  String outbound({required Object protocol, required Object host}) => 'Yhteys muodostettu: ${protocol} (${host})';
   @override
   String outboundFailed({required Object protocol, required Object host, required Object error}) =>
-      'Ei tavoitettu protokollalla ${protocol} (${host}): ${error}';
+      'Yhteys epäonnistui: ${protocol} (${host}) – ${error}';
   @override
-  String inbound({required Object protocol, required Object host}) => 'Tavoitti meidät protokollalla ${protocol} (${host})';
+  String inbound({required Object protocol, required Object host}) => 'Saapuva yhteys: ${protocol} (${host})';
   @override
-  String multicastInbound({required Object host}) => 'Ilmoitus vastaanotettu (${host})';
+  String multicastInbound({required Object host}) => 'Monilähetysilmoitus vastaanotettu (${host})';
 }
 
 // Path: progressPage.total
@@ -1236,12 +1743,12 @@ class _Translations$progressPage$remainingTime$fi extends Translations$progressP
   @override
   String minutesUnit({required num m}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('fi'))(
     m,
-    other: '${m}min',
+    other: '${m} min',
   );
   @override
   String hoursUnit({required num h}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('fi'))(
     h,
-    other: '${h}t',
+    other: '${h} t',
   );
   @override
   String minutes({required Object m, required Object ss}) => '${m}:${ss}';
@@ -1297,7 +1804,7 @@ class _Translations$dialogs$addressInput$fi extends Translations$dialogs$address
   @override
   String get title => 'Anna osoite';
   @override
-  String get hashtag => 'Hashtag';
+  String get hashtag => 'Aihetunniste';
   @override
   String get ip => 'IP-osoite';
   @override
@@ -1312,9 +1819,9 @@ class _Translations$dialogs$cancelSession$fi extends Translations$dialogs$cancel
 
   // Translations
   @override
-  String get title => 'Peruuta tiedostonsiirto';
+  String get title => 'Keskeytetäänkö siirto?';
   @override
-  String get content => 'Haluatko varmasti peruuttaa tiedostonsiirron?';
+  String get content => 'Keskeneräiset tiedostot on lähetettävä uudelleen.';
 }
 
 // Path: dialogs.cannotOpenFile
@@ -1327,7 +1834,7 @@ class _Translations$dialogs$cannotOpenFile$fi extends Translations$dialogs$canno
   @override
   String get title => 'Tiedostoa ei voi avata';
   @override
-  String content({required Object file}) => 'Tiedostoa "${file}" ei voitu avata. Onko tämä tiedosto siirretty, nimetty uudelleen tai poistettu?';
+  String content({required Object file}) => 'Tarkista, onko tiedosto ”${file}” siirretty, nimetty uudelleen tai poistettu.';
 }
 
 // Path: dialogs.encryptionDisabledNotice
@@ -1340,7 +1847,7 @@ class _Translations$dialogs$encryptionDisabledNotice$fi extends Translations$dia
   @override
   String get title => 'Salaus poistettu käytöstä';
   @override
-  String get content => 'Viestintä tapahtuu nyt salaamattoman HTTP-protokollan kautta. Jos haluat käyttää HTTPS:ää, ota salaus uudelleen käyttöön.';
+  String get content => 'Kun salaus ei ole käytössä, siirrot käyttävät salaamatonta HTTP-yhteyttä.';
 }
 
 // Path: dialogs.errorDialog
@@ -1364,7 +1871,7 @@ class _Translations$dialogs$favoriteDialog$fi extends Translations$dialogs$favor
   @override
   String get title => 'Suosikit';
   @override
-  String get noFavorites => 'Ei suosikkilaitteita vielä.';
+  String get noFavorites => 'Ei vielä suosikkilaitteita.';
   @override
   String get addFavorite => 'Lisää';
 }
@@ -1379,7 +1886,7 @@ class _Translations$dialogs$favoriteDeleteDialog$fi extends Translations$dialogs
   @override
   String get title => 'Poista suosikeista';
   @override
-  String content({required Object name}) => 'Haluatko varmasti poistaa suosikeista "${name}"?';
+  String content({required Object name}) => 'Poistetaanko ”${name}” suosikeista?';
 }
 
 // Path: dialogs.favoriteEditDialog
@@ -1390,9 +1897,11 @@ class _Translations$dialogs$favoriteEditDialog$fi extends Translations$dialogs$f
 
   // Translations
   @override
+  String get alreadySaved => 'Laite on jo suosikeissa. Päivitä sen tiedot valitsemalla Tallenna.';
+  @override
   String get titleAdd => 'Lisää suosikkeihin';
   @override
-  String get titleEdit => 'Asetukset';
+  String get titleEdit => 'Muokkaa suosikkia';
   @override
   String get name => 'Laitteen nimi';
   @override
@@ -1434,7 +1943,7 @@ class _Translations$dialogs$fileNameInput$fi extends Translations$dialogs$fileNa
 
   // Translations
   @override
-  String get title => 'Anna tiedoston nimi';
+  String get title => 'Nimeä tiedosto uudelleen';
   @override
   String original({required Object original}) => 'Alkuperäinen: ${original}';
 }
@@ -1460,11 +1969,14 @@ class _Translations$dialogs$localNetworkUnauthorized$fi extends Translations$dia
 
   // Translations
   @override
-  String get title => _root.dialogs.noPermission.title;
+  String get openFailed => 'Asetuksia ei voitu avata. Tarkista Kazen käyttöoikeudet itse.';
   @override
-  String get description => 'LocalSend ei löydä muita laitteita ilman lupaa skannata paikallisverkkoa. Anna tämä lupa asetuksissa.';
+  String get title => 'Salli lähiverkon käyttö';
   @override
-  String get gotoSettings => 'Asetukset';
+  String get description =>
+      'Anna Kazelle järjestelmäasetuksissa lupa käyttää lähiverkkoa, jotta voit löytää lähellä olevia laitteita ja siirtää tiedostoja.';
+  @override
+  String get gotoSettings => 'Avaa asetukset';
 }
 
 // Path: dialogs.messageInput
@@ -1488,7 +2000,7 @@ class _Translations$dialogs$noFiles$fi extends Translations$dialogs$noFiles$en {
 
   // Translations
   @override
-  String get title => 'Ei tiedostoa valittuna';
+  String get title => 'Ei valittuja tiedostoja';
   @override
   String get content => 'Valitse vähintään yksi tiedosto.';
 }
@@ -1501,9 +2013,9 @@ class _Translations$dialogs$noPermission$fi extends Translations$dialogs$noPermi
 
   // Translations
   @override
-  String get title => 'Ei oikeuksia';
+  String get title => 'Käyttöoikeus puuttuu';
   @override
-  String get content => 'Et ole myöntänyt tarvittavia oikeuksia. Myönnä ne asetuksissa.';
+  String get content => 'Käyttö estetty. Tarkista Kazen käyttöoikeudet asetuksista.';
 }
 
 // Path: dialogs.notAvailableOnPlatform
@@ -1516,7 +2028,7 @@ class _Translations$dialogs$notAvailableOnPlatform$fi extends Translations$dialo
   @override
   String get title => 'Ei saatavilla';
   @override
-  String get content => 'Tämä ominaisuus on saatavilla vain:';
+  String get content => 'Tämä toiminto on käytettävissä vain seuraavilla alustoilla:';
 }
 
 // Path: dialogs.qr
@@ -1538,15 +2050,15 @@ class _Translations$dialogs$quickActions$fi extends Translations$dialogs$quickAc
 
   // Translations
   @override
-  String get title => 'Pikatoiminnot';
+  String get title => 'Nimeä tiedostoja uudelleen';
   @override
-  String get counter => 'Laskuri';
+  String get counter => 'Numerointi';
   @override
-  String get prefix => 'Etuliite';
+  String get prefix => 'Nimen etuliite';
   @override
-  String get padZero => 'Täytä nollilla';
+  String get padZero => 'Lisää etunollat';
   @override
-  String get sortBeforeCount => 'Lajittele aakkosjärjestykseen ennen laskentaa';
+  String get sortBeforeCount => 'Lajittele ensin nimen mukaan';
   @override
   String get random => 'Satunnainen';
 }
@@ -1559,9 +2071,9 @@ class _Translations$dialogs$quickSaveNotice$fi extends Translations$dialogs$quic
 
   // Translations
   @override
-  String get title => 'Pikatallennus';
+  String get title => _root.general.quickSave;
   @override
-  String get content => 'Tiedostopyynnöt hyväksytään automaattisesti. Huomaa, että kuka tahansa paikallisverkossa voi lähettää sinulle tiedostoja.';
+  String get content => 'Kuka tahansa tässä verkossa voi lähettää sinulle tiedostoja kysymättä ensin lupaa.';
 }
 
 // Path: dialogs.quickSaveFromFavoritesNotice
@@ -1575,7 +2087,7 @@ class _Translations$dialogs$quickSaveFromFavoritesNotice$fi extends Translations
   String get title => _root.general.quickSaveFromFavorites;
   @override
   List<String> get content => [
-    'Tiedostopyynnöt hyväksytään nyt automaattisesti suosikkiluettelossasi olevilta laitteilta.',
+    'Kaze hyväksyy suosikkeihin lisätyiltä laitteilta tulevat tiedostot automaattisesti.',
   ];
 }
 
@@ -1587,7 +2099,17 @@ class _Translations$dialogs$pin$fi extends Translations$dialogs$pin$en {
 
   // Translations
   @override
-  String get title => 'Syötä PIN-koodi';
+  String get webHint => 'Kaikki latauslinkin avaavat tarvitsevat tämän PIN-koodin.';
+  @override
+  String get receiveHint => 'Lähettäjä tarvitsee tämän PIN-koodin lähettääkseen tiedostoja tähän laitteeseen.';
+  @override
+  String get field => 'PIN-koodi';
+  @override
+  String get retry => 'Väärä PIN-koodi. Yritä uudelleen.';
+  @override
+  String get setTitle => 'Aseta PIN-koodi';
+  @override
+  String get title => 'Anna PIN-koodi';
 }
 
 // Path: dialogs.sendModeHelp
@@ -1598,13 +2120,13 @@ class _Translations$dialogs$sendModeHelp$fi extends Translations$dialogs$sendMod
 
   // Translations
   @override
-  String get title => 'Lähetystilat';
+  String get title => 'Lähetystavat';
   @override
-  String get single => 'Lähettää tiedostoja yhdelle vastaanottajalle. Valinta tyhjennetään tiedostonsiirron päätyttyä.';
+  String get single => 'Lähetä yhdelle laitteelle ja tyhjennä valinta siirron päätyttyä.';
   @override
-  String get multiple => 'Lähettää tiedostoja useille vastaanottajille. Valinta ei tyhjene.';
+  String get multiple => 'Säilytä valinta, jotta voit lähettää sen muillekin laitteille.';
   @override
-  String get link => 'Vastaanottajat, joilla ei ole LocalSendia asennettuna, voivat ladata valitut tiedostot avaamalla linkin selaimessaan.';
+  String get link => 'Jaa linkki, jotta muut samassa verkossa olevat voivat ladata valitut tiedostot selaimessa.';
 }
 
 // Path: dialogs.zoom
@@ -1615,7 +2137,7 @@ class _Translations$dialogs$zoom$fi extends Translations$dialogs$zoom$en {
 
   // Translations
   @override
-  String get title => 'URL';
+  String get title => 'Suurenna linkkiä';
 }
 
 // Path: settingsTab.general.brightnessOptions
@@ -1657,6 +2179,29 @@ class _Translations$settingsTab$general$languageOptions$fi extends Translations$
   // Translations
   @override
   String get system => 'Järjestelmä';
+  @override
+  String get search => 'Hae kieliä';
+  @override
+  String get noResults => 'Vastaavia kieliä ei löytynyt';
+}
+
+// Path: settingsTab.network.deviceTypes
+class _Translations$settingsTab$network$deviceTypes$fi extends Translations$settingsTab$network$deviceTypes$en {
+  _Translations$settingsTab$network$deviceTypes$fi._(TranslationsFi root) : this._root = root, super.internal(root);
+
+  final TranslationsFi _root; // ignore: unused_field
+
+  // Translations
+  @override
+  String get mobile => 'Mobiililaite';
+  @override
+  String get desktop => 'Tietokone';
+  @override
+  String get web => 'Selain';
+  @override
+  String get headless => 'Komentorivi';
+  @override
+  String get server => 'Palvelin';
 }
 
 // Path: settingsTab.network.networkOptions
@@ -1680,9 +2225,9 @@ class _Translations$progressPage$total$title$fi extends Translations$progressPag
 
   // Translations
   @override
-  String sending({required Object time}) => 'Lähetysprosessi (${time})';
+  String sending({required Object time}) => 'Kokonaisedistyminen (${time})';
   @override
-  String get finishedError => 'Päättynyt virheellä';
+  String get finishedError => 'Valmis, siirrossa ilmeni virhe';
   @override
   String get canceledSender => 'Lähettäjä peruutti';
   @override

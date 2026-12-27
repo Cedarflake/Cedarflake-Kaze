@@ -1,5 +1,69 @@
 {
-  "appName": "LocalSend",
+  "appName": "Kaze",
+  "safety": {
+    "unverified": "Unverified device",
+    "review": "Check the source before accepting",
+    "manual": "Open from your file manager",
+    "manualHint": "Kaze saved this file but won’t launch it. Check its name and source before opening it."
+  },
+  "failures": {
+    "historyChange": "Couldn’t update the history. Try again.",
+    "deviceName": "Couldn’t get the device name. Enter a name or generate one.",
+    "setting": "Couldn’t save this setting. Try again.",
+    "pinLimit": "Ask the recipient to check the PIN and restart receiving before sending again.",
+    "clipboardRead": "Couldn’t read the clipboard. Copy the item again and retry.",
+    "clipboardWrite": "Couldn't update the clipboard",
+    "clipboardWriteHint": "Received in Kaze. Copy it from the transfer instead.",
+    "clipboardRevoked": "Clipboard sync is off for this device. Start a new transfer to send normally.",
+    "clipboardMissing": "A copied file is no longer available. Copy it again.",
+    "unreachable": "Can’t reach the receiving device",
+    "unreachableHint": "Connect both devices to the same network. Open Kaze on the other device and turn on receiving.",
+    "address": "Can’t reach this device",
+    "addressHint": "Check the address and port, and make sure the other device is ready to receive.",
+    "localAddress": "This address belongs to this device",
+    "localAddressHint": "Enter the address of the device you want to connect to.",
+    "identity": "Couldn’t verify this device",
+    "identityHint": "Check the device details with the other person, then select the device again.",
+    "timeout": "Connection timed out",
+    "timeoutHint": "Check the connection on both devices and try again.",
+    "interrupted": "Transfer interrupted",
+    "interruptedHint": "Check which files arrived. After reconnecting, the sender can resend the missing files.",
+    "busy": "The last transfer is still ending",
+    "busyHint": "Try again in a moment.",
+    "expired": "Request expired",
+    "expiredHint": "Ask the sender to send the files again.",
+    "checksum": "File verification failed",
+    "checksumHint": "The received data didn’t match the original file. Try the transfer again.",
+    "storage": "Not enough storage",
+    "storageHint": "Free up space or choose another folder, then ask the sender to resend the missing files.",
+    "save": "Couldn’t save the file",
+    "saveHint": "Check the destination folder and write access, then ask the sender to try again.",
+    "unreadable": "Can’t read the file",
+    "unreadableHint": "Check that the file is still there and select it again.",
+    "send": "Couldn’t finish sending",
+    "sendHint": "Check the selected files and the receiving device, then try again.",
+    "receive": "Couldn’t finish receiving",
+    "receiveHint": "Check the destination folder and the network, then ask the sender to try again.",
+    "notSent": "Not sent",
+    "notReceived": "Not received",
+    "unconfirmed": "Couldn’t confirm delivery",
+    "unconfirmedHint": "Check the receiving device for the files before sending them again.",
+    "startup": "Kaze couldn’t start",
+    "startupHint": "Close Kaze and open it again.",
+    "receiver": "Couldn’t start receiving. Check your network and port settings and try again.",
+    "folder": "Couldn’t open the folder. Check that it’s still there.",
+    "gallery": "Couldn’t open your photos. Open your gallery app to see the saved items.",
+    "destination": "Can’t save to this folder. Choose another one.",
+    "copy": "Couldn’t copy to the clipboard. Try again.",
+    "openLink": "Couldn’t open the link. Check the address or copy it into your browser.",
+    "logs": "Couldn’t load connection history",
+    "refreshLogs": "Couldn’t refresh. Showing the previous records.",
+    "shareLink": "Check your network and make sure receiving is on, then try again.",
+    "share": "Couldn’t share these items. Select the files or device again.",
+    "favorite": "Couldn’t update favourites. Try again.",
+    "nickname": "Couldn’t save the nickname. Try again.",
+    "summary": "Transfer incomplete"
+  },
   "general": {
     "accept": "Accept",
     "accepted": "Accepted",
@@ -27,9 +91,9 @@
     "open": "Open",
     "queue": "Queue",
     "quickSave": "Quick Save",
-    "quickSaveFromFavorites": "Quick Save for \"Favourites\"",
+    "quickSaveFromFavorites": "Quick Save from favourites",
     "renamed": "Renamed",
-    "reset": "Reset",
+    "reset": "Undo changes",
     "restart": "Restart",
     "settings": "Settings",
     "skipped": "Skipped",
@@ -48,31 +112,97 @@
       "alias": "Device name:"
     },
     "quickSave": {
-      "off": "@:general.off",
-      "favorites": "Favourites",
-      "on": "@:general.on"
-    }
+      "off": "Ask every time",
+      "favorites": "Favourites only",
+      "on": "All devices"
+    },
+    "link": "Receive via link"
   },
   "sendTab": {
+    "storageFull": "Not enough space to add these items. Free up space on this device and try again.",
+    "readFailed": "Couldn’t read the selected items. Check that they’re still available and select them again.",
+    "mediaFailed": "Couldn’t open the photo library. Try again or choose a file.",
+    "mobile": {
+      "chooseContent": "Choose content",
+      "contentHint": "Files, folders, photos, or text",
+      "receiverOff": "Receiving is off",
+      "stoppingReceiver": "Stopping the receiver",
+      "receiverInUse": "You can change this once transfers and sharing have finished.",
+      "receiverChanged": "Receiving status changed. Check it and try again.",
+      "receiverStopFailed": "Couldn’t confirm that receiving stopped.",
+      "selected": "{n} selected",
+      "clear": "Clear",
+      "cleared": "Selection cleared",
+      "undo": "Undo",
+      "newDevice": "Add a device",
+      "to": "Send to",
+      "several": "Send to {n} devices",
+      "link": "Link",
+      "browse": "Browse files",
+      "browseHint": "Select multiple files in the system file picker",
+      "folder": "Choose a folder",
+      "folderHint": "Include files in subfolders",
+      "emptyFolder": "This folder has no files to send.",
+      "receive": "Receive files?"
+    },
+    "ready": "Ready to receive",
+    "startingReceiver": "Starting receiver",
+    "replaceContent": "Replace selection",
+    "dropToReplace": "Drop to replace the current selection",
+    "noDevices": "No nearby devices",
+    "chooseDevice": "Choose a device",
+    "connectByIp": "Connect by IP",
+    "preparingShare": "Preparing shared items",
+    "connecting": "Connecting to device",
+    "scanning": "Looking for nearby devices…",
+    "discoveryHint": "Open Kaze on both devices and connect them to the same network.",
+    "sendTo": "Send to {device}",
+    "ipSuffix": "Last octet",
+    "dropHere": "Drop files or folders here",
+    "selectFiles": "Select files",
+    "receiveHere": "Receive next batch here",
+    "currentBatch": "Last received",
+    "nextBatch": "The next batch will be saved to",
+    "restoreFolder": "Use default folder",
+    "invalidFolder": "Choose one existing folder for the next transfer.",
+    "shareFailed": "Some shared files could not be opened. Select them again in Kaze.",
+    "pickerFailed": "Couldn't open the system picker. Try sharing the files to Kaze from your file manager.",
+    "unreadableSelection": "Some selected files couldn't be read. Select them again.",
+    "cameraFailed": "Could not take a photo. Try again or choose one from Albums.",
+    "transfers": "Transfers",
+    "chooseContent": "Choose what to send",
+    "transfer": "Transfer",
+    "attribution": "Cedarflake maintains Kaze independently. It is based on LocalSend.",
     "title": "Send",
     "selection": {
+      "pending": "Ready to send",
+      "empty": "Nothing selected yet",
+      "pasteHint": "Press {shortcut} to paste files, images or text",
+      "remove": "Remove from selection",
+      "clear": "Clear selection",
       "title": "Selection",
-      "files": "Files: {files}",
+      "files": "{files} selected",
       "size": "Size: {size}"
     },
     "picker": {
+      "camera": "Camera",
+      "albums": "Albums",
+      "images": "Images",
+      "audio": "Audio",
+      "videos": "Videos",
+      "otherFiles": "Other files",
       "file": "File",
       "folder": "Folder",
       "media": "Media",
       "text": "Text",
       "app": "App",
-      "clipboard": "Paste"
+      "clipboard": "Clipboard"
     },
     "shareIntentInfo": "You can also use the \"Share\" feature of your mobile device to select files more easily.",
     "nearbyDevices": "Nearby devices",
     "thisDevice": "This Device",
-    "scan": "Look for devices",
-    "manualSending": "Manual Sending",
+    "scan": "Search devices",
+    "manualSending": "Send manually",
     "sendMode": "Send mode",
     "sendModes": {
       "single": "Single recipient",
@@ -80,7 +210,7 @@
       "link": "Share via link"
     },
     "sendModeHelp": "Explanation",
-    "help": "Please ensure that the desired target is also on the same Wi-Fi network.",
+    "help": "Check that both devices are on the same network.",
     "placeItems": "Place items to share."
   },
   "settingsTab": {
@@ -93,21 +223,29 @@
         "dark": "Dark",
         "light": "Light"
       },
-      "color": "Color",
+      "color": "Colour",
       "colorOptions": {
         "system": "System",
-        "oled": "OLED"
+        "oled": "OLED",
+        "custom": "Custom"
       },
       "language": "Language",
       "languageOptions": {
-        "system": "System"
+        "system": "System",
+        "search": "Search languages",
+        "noResults": "No matching languages"
       },
-      "saveWindowPlacement": "Quit: Save window placement",
-      "saveWindowPlacementWindows": "Save window position after exit",
-      "minimizeToTray": "Quit: Minimize to Tray/Menu Bar",
+      "saveWindowPlacement": "Save window position after quit",
+      "saveWindowPlacementWindows": "Remember window size and position",
+      "alwaysOnTop": "Always on top",
+      "alwaysOnTopUnavailable": "Not supported on Wayland",
+      "minimizeToTray": "Minimise to the System Tray/Menu Bar when closing",
       "launchAtStartup": "Autostart after login",
       "launchMinimized": "Autostart: Start hidden",
-      "showInContextMenu": "Show LocalSend in context menu",
+      "showInContextMenu": "Show Kaze in File Explorer menus",
+      "contextMenuHint": "Right-click files and choose Send to → Kaze. Right-click empty space in a folder to receive there.",
+      "softwareRendering": "Software rendering",
+      "softwareRenderingDescription": "Use if the window stays blank, glitches or closes on start. Takes effect after a restart.",
       "animations": "Animations"
     },
     "receive": {
@@ -116,21 +254,30 @@
       "quickSaveFromFavorites": "@:general.quickSaveFromFavorites",
       "requirePin": "@:webSharePage.requirePin",
       "autoFinish": "Auto Finish",
-      "destination": "Destination",
-      "downloads": "(Downloads)",
+      "destination": "Save to folder",
+      "downloads": "Downloads",
       "saveToGallery": "Save media to gallery",
-      "saveToHistory": "Save to history"
+      "saveToHistory": "Save to history",
+      "verifyChecksums": "Verify checksums when receiving files"
     },
     "send": {
       "title": "Send",
-      "shareViaLinkAutoAccept": "Share via link: Auto accept"
+      "shareViaLinkAutoAccept": "Automatically accept requests in \"Share via link\" mode",
+      "createChecksums": "Create checksums when sending files"
     },
     "network": {
       "title": "Network",
-      "needRestart": "Restart the server to apply the settings!",
-      "server": "Server",
+      "needRestart": "Restart the receiver to apply changes",
+      "server": "File receiver",
       "alias": "Device name",
       "deviceType": "Device type",
+      "deviceTypes": {
+        "mobile": "Mobile",
+        "desktop": "Computer",
+        "web": "Browser",
+        "headless": "Command line",
+        "server": "Server"
+      },
       "deviceModel": "Device model",
       "port": "Port",
       "network": "Network",
@@ -138,12 +285,13 @@
         "all": "All",
         "filtered": "Filtered"
       },
-      "discoveryTimeout": "Discovery Timeout",
+      "discoveryTimeout": "Discovery timeout (ms)",
+      "invalidTimeout": "Enter a positive whole number of milliseconds.",
       "useSystemName": "Use system name",
-      "generateRandomAlias": "Generate random alias",
+      "generateRandomAlias": "Generate a device name",
       "portWarning": "You might not be detected by other devices because you are using a custom port. (default: {defaultPort})",
       "encryption": "Encryption",
-      "multicastGroup": "Multicast",
+      "multicastGroup": "Multicast address",
       "multicastGroupWarning": "You might not be detected by other devices because you are using a custom multicast address. (default: {defaultMulticast})"
     },
     "other": {
@@ -157,35 +305,57 @@
   },
   "troubleshootPage": {
     "title": "Troubleshoot",
-    "subTitle": "Does the app not work as expected? Here you can find some common solutions.",
+    "subTitle": "Compare these settings on both devices.",
     "solution": "Solution:",
-    "fixButton": "Fix automatically",
+    "fixButton": "Allow incoming connections",
     "firewall": {
-      "symptom": "This app can send files to other devices; but other devices cannot send files to this device.",
-      "solution": "This is most likely a firewall issue. You can solve this by allowing incoming connections (UDP and TCP) on port {port}.",
-      "openFirewall": "Open Firewall"
+      "failed": "Couldn’t complete this action. Check your permissions or review the firewall settings manually.",
+      "confirm": "These rules allow incoming TCP and UDP connections on port {port} across network profiles. Windows will request administrator permission.",
+      "preview": "Review firewall commands",
+      "symptom": "Can send but can’t receive",
+      "solution": "Check whether the firewall allows Kaze to receive TCP and UDP connections on port {port}.",
+      "openFirewall": "Open firewall settings"
     },
     "noDiscovery": {
-      "symptom": "This device cannot discover other devices.",
-      "solution": "Please make sure that all devices are on the same Wi-Fi network and share the same configuration (port, multicast address, encryption). You can try to type the IP address of the target device manually. If this works, consider adding this device to the favourites so it can be automatically discovered in the future."
+      "symptom": "Can’t find a device",
+      "solution": "Connect both devices to the same local network. Compare the port, multicast address and encryption settings. You can also connect by IP address from the device list."
     },
     "noConnection": {
-      "symptom": "Both devices cannot discover each other nor can they share files.",
-      "solution": "Does the problem exist on both sides? If so, you need to make sure that both devices are on the same Wi-Fi network and share the same configuration (port, multicast address, encryption). The network may not allow communication between participants. In this case, this option must be enabled on the router."
+      "symptom": "Neither device can connect",
+      "solution": "Make sure receiving is on for both devices. Some guest networks isolate devices. Try a network that allows them to communicate."
     }
   },
   "networkInterfacesPage": {
     "title": "Network Interfaces",
-    "info": "By default, LocalSend uses all available network interfaces. You can exclude unwanted networks here. You need to restart the server to apply the changes.",
+    "info": "Kaze uses all available networks by default. Choose which ones to exclude, then restart the receiver to apply your changes.",
     "preview": "Preview",
     "whitelist": "Whitelist",
     "blacklist": "Blacklist"
   },
   "receiveHistoryPage": {
+    "partial": "Partially completed",
+    "timedOut": "Timed out",
+    "declined": "Declined",
+    "withdrawn": "Withdrawn",
+    "canceled": "Cancelled",
+    "failed": "Failed",
+    "clipboardFile": "Clipboard file",
+    "clipboardExpired": "Clipboard file expired",
+    "earlier": "Earlier records",
+    "itemCount(plural, param=n)": {
+      "one": "1 item",
+      "other": "{n} items"
+    },
+    "batchCount(plural, param=n)": {
+      "one": "1 transfer",
+      "other": "{n} transfers"
+    },
     "title": "History",
     "openFolder": "Open folder",
     "deleteHistory": "Delete history",
-    "empty": "The history is empty.",
+    "empty": "No transfers yet",
+    "hint": "Sent and received files and messages will appear here.",
+    "disabledHint": "Turn on “Save to history” in Settings to keep a record of new transfers.",
     "entryActions": {
       "open": "Open file",
       "showInFolder": "Show in folder",
@@ -197,12 +367,64 @@
     "title": "Apps (APK)",
     "excludeSystemApps": "Exclude system apps",
     "excludeAppsWithoutLaunchIntent": "Exclude non-launchable apps",
+    "filters": "Filter apps",
+    "noResults": "No matching apps",
+    "loadFailed": "Couldn't load apps",
     "apps": "{n} Apps"
   },
-  "selectedFilesPage": {
-    "deleteAll": "Delete all"
+  "deviceDetailsPage": {
+    "clipboardSync": "Sync clipboard",
+    "clipboardSyncHint": "When sync is on for both devices, sending from Clipboard replaces the other device’s clipboard contents. Kaze keeps the files for 24 hours.",
+    "clipboardNotSaved": "Couldn’t save this setting. Sync is off.",
+    "clipboardRevokePending": "Sync is off for now. Retry saving before restarting Kaze.",
+    "clipboardUnavailable": "Requires a verified encrypted connection.",
+    "title": "Device Details",
+    "nickname": "Nickname",
+    "nameWithNickname": "{nickname} ({name})",
+    "nicknameHint": "Only visible on this device. Leave blank to use the device name.",
+    "favorite": "Favourite",
+    "verify": "Verify device identity",
+    "verifyHint": "Check that the icons or fingerprints match on both devices.",
+    "info": {
+      "name": "Name",
+      "version": "Version",
+      "protocol": "Protocol v{version}"
+    },
+    "channels": {
+      "title": "Connection details",
+      "copy": "Copy address and port",
+      "encrypted": "Encrypted connection",
+      "unencrypted": "Unencrypted connection",
+      "mixed": "Some addresses are unencrypted",
+      "unavailable": "No local address available",
+      "you": "You",
+      "outgoing": "From this device",
+      "incoming": "From the other device",
+      "unreachable": "Couldn’t connect to any address",
+      "works": "Works",
+      "notTested": "Not tested",
+      "failed": "Failed",
+      "notSeen": "Not seen"
+    },
+    "logs": {
+      "title": "Connection history",
+      "empty": "No connections recorded yet.",
+      "refresh": "Refresh history",
+      "copy": "Copy connection history",
+      "outbound": "Reached via {protocol} ({host})",
+      "outboundFailed": "Could not reach via {protocol} ({host}): {error}",
+      "inbound": "Reached us via {protocol} ({host})",
+      "multicastInbound": "Announcement heard ({host})"
+    }
+  },
+  "verifyPage": {
+    "title": "Verify",
+    "icons": "Icons",
+    "text": "Text",
+    "question": "Does it look the same on the other device?"
   },
   "receivePage": {
+    "confirmationFailed": "Couldn’t confirm receipt. Restart the file receiver and ask the sender to try again.",
     "subTitle": {
       "one": "wants to send you a file",
       "other": "wants to send you {n} files"
@@ -212,19 +434,29 @@
     "canceled": "The sender has cancelled the request."
   },
   "receiveOptionsPage": {
-    "title": "Options",
+    "skipped": "Won’t receive",
+    "selected": "{selected} of {total} selected",
+    "title": "Receive options",
     "destination": "@:settingsTab.receive.destination",
-    "appDirectory": "(LocalSend folder)",
+    "appDirectory": "App folder",
     "saveToGallery": "@:settingsTab.receive.saveToGallery",
-    "saveToGalleryOff": "Turned off automatically because there are directories."
+    "saveToGalleryOff": "Turned off automatically because there are folders."
   },
   "sendPage": {
-    "waiting": "Waiting for response…",
+    "calculatingChecksum": "Calculating checksum ({curr} / {n})",
+    "waiting": "Waiting for the recipient",
     "rejected": "The recipient has rejected the request.",
-    "tooManyAttempts": "@:web.tooManyAttempts",
+    "tooManyAttempts": "Too many PIN attempts",
     "busy": "The recipient is busy with another request."
   },
   "progressPage": {
+    "received": "Files received",
+    "sent": "Files sent",
+    "fileCount(plural, param=n)": {
+      "one": "1 file",
+      "other": "{n} files"
+    },
+    "retry": "Retry",
     "titleSending": "Sending files",
     "titleReceiving": "Receiving files",
     "savedToGallery": "Saved in Photos",
@@ -238,16 +470,26 @@
       "count": "Files: {curr} / {n}",
       "size": "Size: {curr} / {n}",
       "speed": "Speed: {speed}/s"
+    },
+    "remainingTime": {
+      "minutesUnit(plural, param=m)": {
+        "other": "{m}m"
+      },
+      "hoursUnit(plural, param=h)": {
+        "other": "{h}h"
+      },
+      "minutes": "{m}:{ss}",
+      "hours": "@:.hoursUnit @:.minutesUnit"
     }
   },
   "webSharePage": {
     "title": "Share via link",
-    "loading": "Starting server…",
-    "stopping": "Stopping server…",
-    "error": "An error occurred while starting the server.",
+    "loading": "Preparing the download link",
+    "stopping": "Stopping link sharing",
+    "error": "Couldn’t prepare the download link",
     "openLink": {
-      "one": "Open this link in your browser:",
-      "other": "Open one of these links in your browser:"
+      "one": "Open this link in your browser",
+      "other": "Open one of these links in your browser"
     },
     "requests": "Requests",
     "noRequests": "No requests yet.",
@@ -255,19 +497,25 @@
     "autoAccept": "Automatically accept requests",
     "requirePin": "Require PIN",
     "pinHint": "The PIN is \"{pin}\"",
-    "encryptionHint": "LocalSend uses a self-signed certificate. You need to accept it in your browser.",
+    "encryptionHint": "Kaze uses a self-signed certificate. Your browser may ask you to confirm it.",
     "pendingRequests": "Pending requests: {n}"
   },
+  "webReceivePage": {
+    "title": "Receive via link"
+  },
   "aboutPage": {
-    "title": "About LocalSend",
+    "title": "About Kaze",
     "description": [
-      "LocalSend is a free, open-source app that allows you to securely share files and messages with nearby devices over your local network without needing an internet connection.",
-      "This app is available on Android, iOS, macOS, Windows and Linux. You can find all download options on the official homepage."
+      "Kaze sends files, folders and text between devices on the same local network. You don’t need an account or an internet connection."
     ],
     "author": "Author",
     "contributors": "Contributors",
     "packagers": "Packagers",
-    "translators": "Translators"
+    "translators": "Translators",
+    "licenses": "Open source licences",
+    "diagnostics": "Diagnostics",
+    "project": "Kaze on GitHub",
+    "credits": "LocalSend credits"
   },
   "donationPage": {
     "title": "Donate",
@@ -276,8 +524,109 @@
     "thanks": "Thank you very much!",
     "restore": "Restore purchase"
   },
+  "diagnostics": {
+    "debugMode": "Debug mode",
+    "portableMode": "Portable mode",
+    "executable": "Executable path",
+    "workingDirectory": "Working directory",
+    "settingsPath": "Settings file",
+    "arguments": "Launch arguments",
+    "discovery": "Device discovery",
+    "httpLogs": "HTTP logs",
+    "copyLogs": "Copy all logs",
+    "clearLogs": "Clear logs",
+    "clearSettings": "Clear settings",
+    "clearWarning": "This removes your preferences, favourites, history and device identity. Restart Kaze afterwards.",
+    "resetIdentity": "Reset device identity",
+    "resetWarning": "Kaze will create a new identity for this device. Other devices will need to verify it again.",
+    "fingerprint": "Certificate fingerprint (SHA-256)",
+    "certificate": "Certificate",
+    "publicKey": "Public key"
+  },
   "changelogPage": {
-    "title": "Changelog"
+    "loadFailed": "Couldn’t load the changelog.",
+    "translation": "Translation",
+    "mobile": "Mobile",
+    "desktop": "Desktop",
+    "breaking": "Breaking change",
+    "other": "Other changes",
+    "fixes": "Bug fixes",
+    "performance": "Performance",
+    "security": "Security",
+    "features": "New features",
+    "title": "Changelog",
+    "preview": "Kaze preview",
+    "notes(map)": {
+      "preview": [
+        "Choose a folder in File Explorer to receive the next batch of files.",
+        "Share from an Android app or select files in Kaze and send them to several devices.",
+        "Kaze preserves the original modification time when the source and destination support it."
+      ],
+      "0.1.0-alpha.8": [
+        "On your phone, tap the device icon at the top to see your network details or turn receiving on or off.",
+        "On each device, open the other device’s details and turn on Sync clipboard. Send text or supported files from Clipboard, then paste on the other device. Copying alone never sends anything.",
+        "On Windows, check or cancel the folder chosen for the next batch from the receiver menu. Your default folder stays the same.",
+        "Open a transfer in History to see which files arrived, even if the transfer was cancelled or only part of the batch arrived.",
+        "If a transfer fails, Kaze now explains what happened and what you can do next.",
+        "Download the standalone Kaze CLI for Windows, macOS or Linux to send files, folders and text from a terminal."
+      ],
+      "0.1.0-alpha.7": [
+        "On single-pane tablets, choose files and media above the device list. Nearby devices appear below the controls as they come online.",
+        "In two-pane layouts, tap a device row to select it. Use the star to manage favourites and the info button to view details.",
+        "On a tablet with two panes, tap Send before selecting a device to open the recipient sheet. Pick one or more devices, or dismiss the sheet to keep your draft.",
+        "Keep your files and recipients when you rotate the tablet, even with Favourites open."
+      ],
+      "0.1.0-alpha.6": [
+        "Click Send on your computer to choose one or more devices. If devices are already selected, the transfer starts right away. Kaze remembers your choice for the next batch.",
+        "Click a device row on your computer to select it. The star and info buttons let you manage favourites or view details without changing your selection.",
+        "Device details, history and settings now use the same page transitions and respect reduced motion.",
+        "Follow each file as it transfers. When you close the results, any unsent selection is still there.",
+        "Open a transfer in History to see its files. Older receipts without a batch number appear separately.",
+        "Save incoming files to the system Downloads folder on Android. Photos shared from the gallery keep their modification times when available.",
+        "Download selected files or the entire batch as a ZIP from a shared link.",
+        "Choose the Android APK for your device to download a smaller update."
+      ],
+      "0.1.0-alpha.5": [
+        "Look for the chipmunk icon on your computer and phone.",
+        "Try the new chestnut palette in light or dark mode. Choose Kaze under Settings → Colour to switch from system or custom colours.",
+        "See the chipmunk in Android themed icons, Quick Settings and transfer notifications.",
+        "On macOS, the Dock icon clears the previous result when you dismiss a transfer or start a new one."
+      ],
+      "0.1.0-alpha.4": [
+        "See files and nearby devices side by side on a phone in landscape. Scroll through the files while the send button stays in reach.",
+        "Rotate a tablet or resize a split view without losing your files or selected devices. Wide windows show two panes.",
+        "Scroll through photos shared from Android while smaller previews load in the background.",
+        "Dismiss a share sheet without briefly showing a different device or an empty Kaze screen.",
+        "Keep long filenames on one line when reviewing incoming files."
+      ],
+      "0.1.0-alpha.3": [
+        "Follow progress in the transfer workspace and open the destination folder from the device row.",
+        "Review incoming files, messages and links without leaving the workspace. Return to your previous selection when finished.",
+        "Share from another Android app with the original app visible behind the Kaze sheet.",
+        "Find Kaze in File Explorer under Send to."
+      ],
+      "0.1.0-alpha.2": [
+        "Resize, maximize and restore the desktop window while keeping nearby devices and selected files side by side.",
+        "Turn on Remember window size and position in Settings to reopen Kaze at its last normal size."
+      ],
+      "0.1.0-alpha.1": [
+        "Send files from your computer or choose a folder for the next incoming batch.",
+        "Share from an app on your phone, review the selection and choose one or more devices.",
+        "Keep original modification times when both the source and destination support them."
+      ]
+    }
+  },
+  "whatsNewPage": {
+    "title": "What’s new in {version}",
+    "changes(interface=WhatsNewStrings)": {
+      "v1_18_0": {
+        "changes": [
+          "Encryption no longer slows down transfers. It has been re-enabled on this device if you turned it off before.",
+          "Requests from favourites are now accepted automatically. This is turned on by default and can be disabled in the settings.",
+          "On Android, transfers continue while the app is in the background or the screen is off. On iOS, the app must still stay in the foreground."
+        ]
+      }
+    }
   },
   "aliasGenerator(ignoreMissing, ignoreGpt)": {
     "@info": "Different locales may have different words, it may not match 1:1",
@@ -368,22 +717,22 @@
       "recentlyUsed": "Recently used: "
     },
     "cancelSession": {
-      "title": "Cancel file transfer",
-      "content": "Do you really want to cancel the file transfer?"
+      "title": "Stop this transfer?",
+      "content": "Files that haven’t finished transferring will need to be sent again."
     },
     "cannotOpenFile": {
       "title": "Cannot open file",
-      "content": "Could not open \"{file}\". Has this file been moved, renamed or deleted?"
+      "content": "Check whether “{file}” was moved, renamed, or deleted."
     },
     "encryptionDisabledNotice": {
       "title": "Encryption disabled",
-      "content": "Communication now takes place via the unencrypted HTTP protocol. To use HTTPS, enable encryption again."
+      "content": "With encryption off, transfers use unencrypted HTTP."
     },
     "errorDialog": {
       "title": "@:general.error"
     },
     "favoriteDialog": {
-      "title": "Favorites",
+      "title": "Favourites",
       "noFavorites": "No favourite devices yet.",
       "addFavorite": "Add"
     },
@@ -392,12 +741,14 @@
       "content": "Do you really want to delete from favourites \"{name}\"?"
     },
     "favoriteEditDialog": {
+      "alreadySaved": "This device is already in favourites. Save to update its details.",
       "titleAdd": "Add to favourites",
-      "titleEdit": "Settings",
+      "titleEdit": "Edit favourite",
       "name": "Device name",
       "auto": "(auto)",
       "ip": "IP Address",
-      "port": "Port"
+      "port": "Port",
+      "invalidPort": "Enter a whole number between 1 and 65535."
     },
     "fileInfo": {
       "title": "File information",
@@ -408,7 +759,7 @@
       "time": "Time:"
     },
     "fileNameInput": {
-      "title": "Enter file name",
+      "title": "Rename file",
       "original": "Original: {original}"
     },
     "historyClearDialog": {
@@ -416,21 +767,22 @@
       "content": "Do you really want to delete the entire history?"
     },
     "localNetworkUnauthorized": {
-      "title": "@:dialogs.noPermission.title",
-      "description": "LocalSend can't find other devices without having the permission to scan the local network. Please grant this permission in the settings.",
-      "gotoSettings": "Settings"
+      "openFailed": "Couldn’t open settings. Check Kaze’s permissions manually.",
+      "title": "Allow local network access",
+      "description": "To find nearby devices and transfer files, allow Kaze to access your local network in system settings.",
+      "gotoSettings": "Open settings"
     },
     "messageInput": {
       "title": "Type message",
       "multiline": "Multiline"
     },
     "noFiles": {
-      "title": "No file selected",
+      "title": "No files selected",
       "content": "Please select at least one file."
     },
     "noPermission": {
       "title": "No permission",
-      "content": "You have not granted the necessary permissions. Please grant them in the settings."
+      "content": "Access denied. Check Kaze’s permissions in Settings."
     },
     "notAvailableOnPlatform": {
       "title": "Not available",
@@ -440,34 +792,39 @@
       "title": "QR Code"
     },
     "quickActions": {
-      "title": "Quick Actions",
-      "counter": "Counter",
-      "prefix": "Prefix",
-      "padZero": "Pad with zeros",
-      "sortBeforeCount": "Sort alphabetically beforehand",
+      "title": "Batch rename",
+      "counter": "Numbers",
+      "prefix": "Name prefix",
+      "padZero": "Add leading zeros",
+      "sortBeforeCount": "Sort by name first",
       "random": "Random"
     },
     "quickSaveNotice": {
       "title": "@:general.quickSave",
-      "content": "File requests are automatically accepted. Be aware that everyone on the local network can send you files."
+      "content": "Anyone on this network can send you files without asking first."
     },
     "quickSaveFromFavoritesNotice": {
       "title": "@:general.quickSaveFromFavorites",
       "content": [
-        "File requests are now accepted automatically from devices in your favourites list."
+        "Kaze will automatically accept files from devices in your favourites."
       ]
     },
     "pin": {
+      "webHint": "Anyone opening the download link will need this PIN.",
+      "receiveHint": "Senders will need this PIN to send files to this device.",
+      "field": "PIN",
+      "retry": "Incorrect PIN. Try again.",
+      "setTitle": "Set PIN",
       "title": "Enter PIN"
     },
     "sendModeHelp": {
       "title": "Send modes",
-      "single": "Sends files to one recipient. Selection will be cleared after finished file transfer.",
-      "multiple": "Sends files to multiple recipients. Selection will not be cleared.",
-      "link": "Recipients who do not have LocalSend installed can download the selected files by opening the link in their browser."
+      "single": "Send to one device and clear the selection when the transfer finishes.",
+      "multiple": "Keep the selection so you can send it to more devices.",
+      "link": "Share a link so someone on the same network can download the selected files in a browser."
     },
     "zoom": {
-      "title": "URL"
+      "title": "Enlarge link"
     }
   },
   "sanitization": {
@@ -477,7 +834,7 @@
   "tray": {
     "@info": "Apple Guidelines are very strict about the 'close' wording.",
     "open": "@:general.open",
-    "close": "Quit LocalSend",
+    "close": "Quit Kaze",
     "closeWindows": "Exit"
   },
   "web": {

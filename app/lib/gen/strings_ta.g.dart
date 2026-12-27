@@ -7,6 +7,7 @@
 import 'package:flutter/widgets.dart';
 import 'package:intl/intl.dart';
 import 'package:slang/generated.dart';
+
 import 'strings.g.dart';
 
 // Path: <root>
@@ -40,7 +41,11 @@ class TranslationsTa extends Translations with BaseTranslations<AppLocale, Trans
 
   // Translations
   @override
-  String get appName => 'உள்ளக';
+  String get appName => 'Kaze';
+  @override
+  late final _Translations$safety$ta safety = _Translations$safety$ta._(_root);
+  @override
+  late final _Translations$failures$ta failures = _Translations$failures$ta._(_root);
   @override
   late final _Translations$general$ta general = _Translations$general$ta._(_root);
   @override
@@ -57,8 +62,6 @@ class TranslationsTa extends Translations with BaseTranslations<AppLocale, Trans
   late final _Translations$receiveHistoryPage$ta receiveHistoryPage = _Translations$receiveHistoryPage$ta._(_root);
   @override
   late final _Translations$apkPickerPage$ta apkPickerPage = _Translations$apkPickerPage$ta._(_root);
-  @override
-  late final _Translations$selectedFilesPage$ta selectedFilesPage = _Translations$selectedFilesPage$ta._(_root);
   @override
   late final _Translations$deviceDetailsPage$ta deviceDetailsPage = _Translations$deviceDetailsPage$ta._(_root);
   @override
@@ -80,6 +83,8 @@ class TranslationsTa extends Translations with BaseTranslations<AppLocale, Trans
   @override
   late final _Translations$donationPage$ta donationPage = _Translations$donationPage$ta._(_root);
   @override
+  late final _Translations$diagnostics$ta diagnostics = _Translations$diagnostics$ta._(_root);
+  @override
   late final _Translations$changelogPage$ta changelogPage = _Translations$changelogPage$ta._(_root);
   @override
   late final _Translations$whatsNewPage$ta whatsNewPage = _Translations$whatsNewPage$ta._(_root);
@@ -97,6 +102,147 @@ class TranslationsTa extends Translations with BaseTranslations<AppLocale, Trans
   late final _Translations$assetPicker$ta assetPicker = _Translations$assetPicker$ta._(_root);
 }
 
+// Path: safety
+class _Translations$safety$ta extends Translations$safety$en {
+  _Translations$safety$ta._(TranslationsTa root) : this._root = root, super.internal(root);
+
+  final TranslationsTa _root; // ignore: unused_field
+
+  // Translations
+  @override
+  String get unverified => 'அடையாளம் சரிபார்க்கப்படாத சாதனம்';
+  @override
+  String get review => 'ஏற்கும் முன் எங்கிருந்து வந்தது எனச் சரிபார்க்கவும்';
+  @override
+  String get manual => 'கோப்பு மேலாளரிலிருந்து திறக்கவும்';
+  @override
+  String get manualHint =>
+      'Kaze இந்தக் கோப்பைச் சேமித்துள்ளது, ஆனால் அதைத் திறக்காது. திறக்கும் முன் கோப்பின் பெயரையும் அது எங்கிருந்து வந்தது என்பதையும் சரிபார்க்கவும்.';
+}
+
+// Path: failures
+class _Translations$failures$ta extends Translations$failures$en {
+  _Translations$failures$ta._(TranslationsTa root) : this._root = root, super.internal(root);
+
+  final TranslationsTa _root; // ignore: unused_field
+
+  // Translations
+  @override
+  String get historyChange => 'வரலாற்றைப் புதுப்பிக்க முடியவில்லை. மீண்டும் முயலவும்.';
+  @override
+  String get deviceName => 'சாதனத்தின் பெயரைப் பெற முடியவில்லை. பெயரை உள்ளிடவும் அல்லது புதிதாக உருவாக்கவும்.';
+  @override
+  String get setting => 'இந்த அமைப்பைச் சேமிக்க முடியவில்லை. மீண்டும் முயலவும்.';
+  @override
+  String get pinLimit => 'மீண்டும் அனுப்பும் முன் PIN எண்ணைச் சரிபார்த்துக் கோப்புப் பெறும் சேவையை மீண்டும் தொடங்குமாறு பெறுநரிடம் கூறவும்.';
+  @override
+  String get clipboardRead => 'கிளிப்போர்டைப் படிக்க முடியவில்லை. உருப்படியை மீண்டும் நகலெடுத்து முயலவும்.';
+  @override
+  String get clipboardWrite => 'கிளிப்போர்டைப் புதுப்பிக்க முடியவில்லை';
+  @override
+  String get clipboardWriteHint => 'Kaze-இல் உள்ளடக்கம் கிடைத்துள்ளது. பரிமாற்ற விவரங்களிலிருந்து நகலெடுக்கவும்.';
+  @override
+  String get clipboardRevoked =>
+      'இந்தச் சாதனத்துடன் கிளிப்போர்டு ஒத்திசைவு முடக்கப்பட்டுள்ளது. வழக்கமான முறையில் அனுப்பப் புதிய பரிமாற்றத்தைத் தொடங்கவும்.';
+  @override
+  String get clipboardMissing => 'நகலெடுத்த கோப்பு ஒன்று இப்போது கிடைக்கவில்லை. அதை மீண்டும் நகலெடுக்கவும்.';
+  @override
+  String get unreachable => 'பெறுநரின் சாதனத்துடன் இணைய முடியவில்லை';
+  @override
+  String get unreachableHint => 'இரு சாதனங்களையும் ஒரே நெட்வொர்க்கில் இணைக்கவும். மற்ற சாதனத்தில் Kaze-ஐத் திறந்து கோப்புப் பெறும் வசதியை இயக்கவும்.';
+  @override
+  String get address => 'இந்தச் சாதனத்துடன் இணைய முடியவில்லை';
+  @override
+  String get addressHint => 'முகவரியையும் போர்ட்டையும் சரிபார்க்கவும். மற்ற சாதனம் கோப்புகளைப் பெறத் தயாராக உள்ளதா எனப் பார்க்கவும்.';
+  @override
+  String get localAddress => 'இது இந்தச் சாதனத்தின் முகவரி';
+  @override
+  String get localAddressHint => 'எந்தச் சாதனத்துடன் இணைய விரும்புகிறீர்களோ அதன் முகவரியை உள்ளிடவும்.';
+  @override
+  String get identity => 'சாதனத்தின் அடையாளத்தைச் சரிபார்க்க முடியவில்லை';
+  @override
+  String get identityHint => 'மற்றவருடன் சாதன விவரங்களை ஒப்பிட்டு மீண்டும் சாதனத்தைத் தேர்ந்தெடுக்கவும்.';
+  @override
+  String get timeout => 'இணைப்புக்கான நேரம் முடிந்தது';
+  @override
+  String get timeoutHint => 'இரு சாதனங்களிலும் இணைப்பைச் சரிபார்த்து மீண்டும் முயலவும்.';
+  @override
+  String get interrupted => 'பரிமாற்றம் இடையில் நின்றது';
+  @override
+  String get interruptedHint => 'எந்தக் கோப்புகள் வந்துள்ளன எனப் பார்க்கவும். மீண்டும் இணைந்ததும் அனுப்புநர் மீதிக் கோப்புகளை அனுப்பலாம்.';
+  @override
+  String get busy => 'முந்தைய பரிமாற்றம் இன்னும் முடியவில்லை';
+  @override
+  String get busyHint => 'சிறிது நேரம் கழித்து மீண்டும் முயலவும்.';
+  @override
+  String get expired => 'கோரிக்கை காலாவதியானது';
+  @override
+  String get expiredHint => 'கோப்புகளை மீண்டும் அனுப்புமாறு அனுப்புநரிடம் கூறவும்.';
+  @override
+  String get checksum => 'கோப்புச் சரிபார்ப்பு தோல்வியடைந்தது';
+  @override
+  String get checksumHint => 'பெறப்பட்ட தரவு அசல் கோப்புடன் பொருந்தவில்லை. பரிமாற்றத்தை மீண்டும் முயலவும்.';
+  @override
+  String get storage => 'போதிய சேமிப்பிடம் இல்லை';
+  @override
+  String get storageHint =>
+      'இடத்தைக் காலி செய்யவும் அல்லது வேறு கோப்புறையைத் தேர்ந்தெடுக்கவும். பிறகு மீதிக் கோப்புகளை மீண்டும் அனுப்புமாறு அனுப்புநரிடம் கூறவும்.';
+  @override
+  String get save => 'கோப்பைச் சேமிக்க முடியவில்லை';
+  @override
+  String get saveHint => 'சேமிக்கும் கோப்புறையையும் அதில் எழுதும் அனுமதியையும் சரிபார்த்து மீண்டும் முயலுமாறு அனுப்புநரிடம் கூறவும்.';
+  @override
+  String get unreadable => 'கோப்பைப் படிக்க முடியவில்லை';
+  @override
+  String get unreadableHint => 'கோப்பு இன்னும் அதே இடத்தில் உள்ளதா எனப் பார்த்து மீண்டும் தேர்ந்தெடுக்கவும்.';
+  @override
+  String get send => 'அனுப்பி முடிக்க முடியவில்லை';
+  @override
+  String get sendHint => 'தேர்ந்தெடுத்த கோப்புகளையும் பெறுநரின் சாதனத்தையும் சரிபார்த்து மீண்டும் முயலவும்.';
+  @override
+  String get receive => 'முழுமையாகப் பெற முடியவில்லை';
+  @override
+  String get receiveHint => 'சேமிக்கும் கோப்புறையையும் நெட்வொர்க்கையும் சரிபார்த்து மீண்டும் முயலுமாறு அனுப்புநரிடம் கூறவும்.';
+  @override
+  String get notSent => 'அனுப்பப்படவில்லை';
+  @override
+  String get notReceived => 'பெறப்படவில்லை';
+  @override
+  String get unconfirmed => 'வந்து சேர்ந்ததை உறுதிப்படுத்த முடியவில்லை';
+  @override
+  String get unconfirmedHint => 'மீண்டும் அனுப்பும் முன் பெறுநரின் சாதனத்தில் கோப்புகள் வந்துள்ளனவா எனப் பார்க்கவும்.';
+  @override
+  String get startup => 'Kaze-ஐத் தொடங்க முடியவில்லை';
+  @override
+  String get startupHint => 'Kaze-ஐ மூடி மீண்டும் திறக்கவும்.';
+  @override
+  String get receiver => 'கோப்புப் பெறும் சேவையைத் தொடங்க முடியவில்லை. நெட்வொர்க் மற்றும் போர்ட் அமைப்புகளைச் சரிபார்த்து மீண்டும் முயலவும்.';
+  @override
+  String get folder => 'கோப்புறையைத் திறக்க முடியவில்லை. அது இன்னும் அதே இடத்தில் உள்ளதா எனப் பார்க்கவும்.';
+  @override
+  String get gallery => 'புகைப்படங்களைத் திறக்க முடியவில்லை. சேமித்தவற்றைக் காண கேலரி செயலியைத் திறக்கவும்.';
+  @override
+  String get destination => 'இந்தக் கோப்புறையில் சேமிக்க முடியாது. வேறொன்றைத் தேர்ந்தெடுக்கவும்.';
+  @override
+  String get copy => 'கிளிப்போர்டுக்கு நகலெடுக்க முடியவில்லை. மீண்டும் முயலவும்.';
+  @override
+  String get openLink => 'இணைப்பைத் திறக்க முடியவில்லை. முகவரியைச் சரிபார்க்கவும் அல்லது நகலெடுத்து உலாவியில் திறக்கவும்.';
+  @override
+  String get logs => 'இணைப்பு வரலாற்றை ஏற்ற முடியவில்லை';
+  @override
+  String get refreshLogs => 'புதுப்பிக்க முடியவில்லை. முந்தைய பதிவுகள் காட்டப்படுகின்றன.';
+  @override
+  String get shareLink => 'நெட்வொர்க்கைச் சரிபார்த்து கோப்புப் பெறும் வசதி இயக்கப்பட்டுள்ளதா எனப் பார்த்து மீண்டும் முயலவும்.';
+  @override
+  String get share => 'இந்த உருப்படிகளைப் பகிர முடியவில்லை. கோப்புகளை அல்லது சாதனத்தை மீண்டும் தேர்ந்தெடுக்கவும்.';
+  @override
+  String get favorite => 'பிடித்தவை பட்டியலைப் புதுப்பிக்க முடியவில்லை. மீண்டும் முயலவும்.';
+  @override
+  String get nickname => 'புனைப்பெயரைச் சேமிக்க முடியவில்லை. மீண்டும் முயலவும்.';
+  @override
+  String get summary => 'பரிமாற்றம் முடியவில்லை';
+}
+
 // Path: general
 class _Translations$general$ta extends Translations$general$en {
   _Translations$general$ta._(TranslationsTa root) : this._root = root, super.internal(root);
@@ -109,7 +255,7 @@ class _Translations$general$ta extends Translations$general$en {
   @override
   String get accepted => 'ஏற்றுக்கொள்ளப்பட்டது';
   @override
-  String get add => 'சேர்க்க';
+  String get add => 'சேர்';
   @override
   String get advanced => 'மேம்பட்ட';
   @override
@@ -117,23 +263,23 @@ class _Translations$general$ta extends Translations$general$en {
   @override
   String get close => 'மூடு';
   @override
-  String get confirm => 'உறுதி';
+  String get confirm => 'உறுதிசெய்';
   @override
-  String get continueStr => 'தொடரவும்';
+  String get continueStr => 'தொடர்';
   @override
-  String get copy => 'நகல் எடு';
+  String get copy => 'நகலெடு';
   @override
   String get copiedToClipboard => 'கிளிப்போர்டுக்கு நகலெடுக்கப்பட்டது';
   @override
-  String get decline => 'மறு';
+  String get decline => 'நிராகரி';
   @override
   String get done => 'முடிந்தது';
   @override
   String get delete => 'நீக்கு';
   @override
-  String get edit => 'தொகுத்து அமை (திருத்து)';
+  String get edit => 'திருத்து';
   @override
-  String get error => 'பிழை / தவறு';
+  String get error => 'பிழை';
   @override
   String get example => 'உதாரணம்';
   @override
@@ -143,27 +289,27 @@ class _Translations$general$ta extends Translations$general$en {
   @override
   String get hide => 'மறை';
   @override
-  String get off => 'ஆஃப் (Off)';
+  String get off => 'முடக்கம்';
   @override
-  String get offline => 'ஆஃப்லைன் (Offline)';
+  String get offline => 'ஆஃப்லைன்';
   @override
-  String get on => 'ஆன் (On)';
+  String get on => 'இயக்கம்';
   @override
-  String get online => 'ஆன்லைன் (Online)';
+  String get online => 'ஆன்லைன்';
   @override
-  String get open => 'திறக்கவும்';
+  String get open => 'திற';
   @override
   String get queue => 'வரிசை';
   @override
-  String get quickSave => 'விரைவில் சேமி';
+  String get quickSave => 'தானாகச் சேமி';
   @override
-  String get quickSaveFromFavorites => 'விருப்பங்களுக்கு விரைவாகச் சேமி';
+  String get quickSaveFromFavorites => 'பிடித்த சாதனங்களின் கோப்புகளைத் தானாகச் சேமி';
   @override
   String get renamed => 'மறுபெயரிடப்பட்டது';
   @override
   String get reset => 'மாற்றங்களைச் செயல்தவிர்';
   @override
-  String get restart => 'மறுதொடக்கம்';
+  String get restart => 'மீண்டும் தொடங்கு';
   @override
   String get settings => 'அமைப்புகள்';
   @override
@@ -175,7 +321,7 @@ class _Translations$general$ta extends Translations$general$en {
   @override
   String get save => 'சேமி';
   @override
-  String get unchanged => 'மாறாது';
+  String get unchanged => 'மாற்றமில்லை';
   @override
   String get unknown => 'தெரியவில்லை';
   @override
@@ -196,7 +342,7 @@ class _Translations$receiveTab$ta extends Translations$receiveTab$en {
   @override
   late final _Translations$receiveTab$quickSave$ta quickSave = _Translations$receiveTab$quickSave$ta._(_root);
   @override
-  String get link => 'இணைப்பு வழியாகப் பெறுக';
+  String get link => 'இணைப்பு வழியாகப் பெறு';
 }
 
 // Path: sendTab
@@ -207,13 +353,78 @@ class _Translations$sendTab$ta extends Translations$sendTab$en {
 
   // Translations
   @override
+  String get storageFull => 'இவற்றைச் சேர்க்கப் போதிய இடமில்லை. சாதனத்தில் இடத்தைக் காலி செய்து மீண்டும் முயலவும்.';
+  @override
+  String get readFailed => 'தேர்ந்தெடுத்தவற்றைப் படிக்க முடியவில்லை. அவை இன்னும் உள்ளனவா எனப் பார்த்து மீண்டும் தேர்ந்தெடுக்கவும்.';
+  @override
+  String get mediaFailed => 'புகைப்படத் தொகுப்பைத் திறக்க முடியவில்லை. மீண்டும் முயலவும் அல்லது கோப்பைத் தேர்ந்தெடுக்கவும்.';
+  @override
+  late final _Translations$sendTab$mobile$ta mobile = _Translations$sendTab$mobile$ta._(_root);
+  @override
+  String get ready => 'பெறத் தயார்';
+  @override
+  String get startingReceiver => 'பெறுதல் தொடங்குகிறது';
+  @override
+  String get replaceContent => 'தேர்வை மாற்று';
+  @override
+  String get dropToReplace => 'தற்போதைய தேர்வை மாற்ற இங்கே விடவும்';
+  @override
+  String get noDevices => 'அருகில் சாதனங்கள் இல்லை';
+  @override
+  String get chooseDevice => 'சாதனத்தைத் தேர்ந்தெடு';
+  @override
+  String get connectByIp => 'IP முகவரி மூலம் இணை';
+  @override
+  String get preparingShare => 'பகிர்ந்தவை தயாராகின்றன';
+  @override
+  String get connecting => 'சாதனத்துடன் இணைகிறது';
+  @override
+  String get scanning => 'அருகிலுள்ள சாதனங்களைத் தேடுகிறது…';
+  @override
+  String get discoveryHint => 'இரு சாதனங்களிலும் Kaze-ஐத் திறந்து ஒரே நெட்வொர்க்கில் இணைக்கவும்.';
+  @override
+  String sendTo({required Object device}) => '${device} சாதனத்துக்கு அனுப்பு';
+  @override
+  String get ipSuffix => 'IP முகவரியின் கடைசிப் பகுதி';
+  @override
+  String get dropHere => 'கோப்புகள் அல்லது கோப்புறைகளை இங்கே விடவும்';
+  @override
+  String get selectFiles => 'கோப்புகளைத் தேர்ந்தெடு';
+  @override
+  String get receiveHere => 'அடுத்த தொகுப்பை இங்கே பெறு';
+  @override
+  String get currentBatch => 'கடைசியாகப் பெற்றவை';
+  @override
+  String get nextBatch => 'அடுத்த தொகுப்பு சேமிக்கப்படும் இடம்';
+  @override
+  String get restoreFolder => 'இயல்புநிலைக் கோப்புறையைப் பயன்படுத்து';
+  @override
+  String get invalidFolder => 'அடுத்த பரிமாற்றத்திற்கு ஏற்கெனவே உள்ள ஒரு கோப்புறையைத் தேர்ந்தெடுக்கவும்.';
+  @override
+  String get shareFailed => 'பகிர்ந்த சில கோப்புகளைத் திறக்க முடியவில்லை. Kaze-இல் மீண்டும் தேர்ந்தெடுக்கவும்.';
+  @override
+  String get pickerFailed =>
+      'சாதனத்தின் கோப்புத் தேர்வியைத் திறக்க முடியவில்லை. கோப்பு மேலாளரிலிருந்து Kaze-க்குக் கோப்புகளைப் பகிர்ந்து பார்க்கவும்.';
+  @override
+  String get unreadableSelection => 'தேர்ந்தெடுத்த சில கோப்புகளைப் படிக்க முடியவில்லை. மீண்டும் தேர்ந்தெடுக்கவும்.';
+  @override
+  String get cameraFailed => 'புகைப்படம் எடுக்க முடியவில்லை. மீண்டும் முயலவும் அல்லது ஆல்பத்திலிருந்து தேர்ந்தெடுக்கவும்.';
+  @override
+  String get transfers => 'பரிமாற்றங்கள்';
+  @override
+  String get chooseContent => 'அனுப்ப வேண்டியதைத் தேர்ந்தெடு';
+  @override
+  String get transfer => 'பரிமாற்றம்';
+  @override
+  String get attribution => 'LocalSend அடிப்படையில் உருவாக்கப்பட்ட Kaze-ஐ Cedarflake தனியாகப் பராமரிக்கிறது.';
+  @override
   String get title => 'அனுப்பு';
   @override
   late final _Translations$sendTab$selection$ta selection = _Translations$sendTab$selection$ta._(_root);
   @override
   late final _Translations$sendTab$picker$ta picker = _Translations$sendTab$picker$ta._(_root);
   @override
-  String get shareIntentInfo => 'கோப்புகளை மிக எளிதாக தேர்ந்தெடுக்க உங்கள் மொபைல் சாதனத்தின் பகிர் அம்சத்தையும் பயன்படுத்தலாம்.';
+  String get shareIntentInfo => 'எளிதாகக் கோப்புகளைத் தேர்ந்தெடுக்க உங்கள் மொபைலின் “பகிர்” வசதியையும் பயன்படுத்தலாம்.';
   @override
   String get nearbyDevices => 'அருகிலுள்ள சாதனங்கள்';
   @override
@@ -221,7 +432,7 @@ class _Translations$sendTab$ta extends Translations$sendTab$en {
   @override
   String get scan => 'சாதனங்களைத் தேடு';
   @override
-  String get manualSending => 'கைமுறையாக அனுப்புதல்';
+  String get manualSending => 'கைமுறையாக அனுப்பு';
   @override
   String get sendMode => 'அனுப்பும் முறை';
   @override
@@ -229,9 +440,9 @@ class _Translations$sendTab$ta extends Translations$sendTab$en {
   @override
   String get sendModeHelp => 'விளக்கம்';
   @override
-  String get help => 'விரும்பிய இலக்கும் அதே வைஃபை நெட்வொர்க்கில் இருப்பதை உறுதிசெய்யவும்.';
+  String get help => 'இரு சாதனங்களும் ஒரே நெட்வொர்க்கில் உள்ளனவா எனப் பார்க்கவும்.';
   @override
-  String get placeItems => 'பகிர்ந்து கொள்ள பொருட்களை வைக்கவும்.';
+  String get placeItems => 'பகிர வேண்டியவற்றை இங்கே விடவும்.';
 }
 
 // Path: settingsTab
@@ -265,13 +476,13 @@ class _Translations$troubleshootPage$ta extends Translations$troubleshootPage$en
 
   // Translations
   @override
-  String get title => 'பிரச்சனைகளை தீர்க்கவும்';
+  String get title => 'சிக்கலைத் தீர்க்க';
   @override
-  String get subTitle => 'ஆப் எதிர்பார்த்தது போல வேலை செய்யவில்லையா? இங்கே சில பொதுவான தீர்வுகளை நீங்கள் காணலாம்.';
+  String get subTitle => 'இரு சாதனங்களிலும் இந்த அமைப்புகளை ஒப்பிடவும்.';
   @override
   String get solution => 'தீர்வு:';
   @override
-  String get fixButton => 'தானாக சரி செய்யவும்';
+  String get fixButton => 'உள்வரும் இணைப்புகளை அனுமதி';
   @override
   late final _Translations$troubleshootPage$firewall$ta firewall = _Translations$troubleshootPage$firewall$ta._(_root);
   @override
@@ -288,14 +499,14 @@ class _Translations$networkInterfacesPage$ta extends Translations$networkInterfa
 
   // Translations
   @override
-  String get title => 'பிணைய இடைமுகங்கள்';
+  String get title => 'நெட்வொர்க் இடைமுகங்கள்';
   @override
   String get info =>
-      'இயல்பாக, லோக்கல்சென்ட் கிடைக்கக்கூடிய அனைத்து பிணைய இடைமுகங்களையும் பயன்படுத்துகிறது. தேவையற்ற நெட்வொர்க்குகளை இங்கே விலக்கலாம். மாற்றங்களைப் பயன்படுத்த நீங்கள் சேவையகத்தை மறுதொடக்கம் செய்ய வேண்டும்.';
+      'இயல்பாக Kaze கிடைக்கும் அனைத்து நெட்வொர்க்குகளையும் பயன்படுத்தும். தவிர்க்க வேண்டியவற்றைத் தேர்ந்தெடுத்து மாற்றங்களைப் பயன்படுத்தக் கோப்புப் பெறும் சேவையை மீண்டும் தொடங்கவும்.';
   @override
   String get preview => 'முன்னோட்டம்';
   @override
-  String get whitelist => 'அனுமதிப்பட்டியலாளர்';
+  String get whitelist => 'அனுமதிப் பட்டியல்';
   @override
   String get blacklist => 'தடுப்புப்பட்டியல்';
 }
@@ -308,13 +519,47 @@ class _Translations$receiveHistoryPage$ta extends Translations$receiveHistoryPag
 
   // Translations
   @override
+  String get partial => 'ஓரளவு முடிந்தது';
+  @override
+  String get timedOut => 'நேரம் முடிந்தது';
+  @override
+  String get declined => 'நிராகரிக்கப்பட்டது';
+  @override
+  String get withdrawn => 'திரும்பப் பெறப்பட்டது';
+  @override
+  String get canceled => 'ரத்து செய்யப்பட்டது';
+  @override
+  String get failed => 'தோல்வியடைந்தது';
+  @override
+  String get clipboardFile => 'கிளிப்போர்டு கோப்பு';
+  @override
+  String get clipboardExpired => 'கிளிப்போர்டு கோப்பு காலாவதியானது';
+  @override
+  String get earlier => 'பழைய பதிவுகள்';
+  @override
+  String itemCount({required num n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('ta'))(
+    n,
+    one: '${n} உருப்படி',
+    other: '${n} உருப்படிகள்',
+  );
+  @override
+  String batchCount({required num n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('ta'))(
+    n,
+    one: '${n} பரிமாற்றம்',
+    other: '${n} பரிமாற்றங்கள்',
+  );
+  @override
   String get title => 'வரலாறு';
   @override
-  String get openFolder => 'கோப்புறையை திறக்கவும்';
+  String get openFolder => 'கோப்புறையைத் திற';
   @override
-  String get deleteHistory => 'வரலாற்றை நீக்கவும்';
+  String get deleteHistory => 'வரலாற்றை நீக்கு';
   @override
-  String get empty => 'வரலாறு காலியாக உள்ளது.';
+  String get empty => 'இன்னும் பரிமாற்றங்கள் இல்லை';
+  @override
+  String get hint => 'அனுப்பிய மற்றும் பெற்ற கோப்புகளும் செய்திகளும் இங்கே தோன்றும்.';
+  @override
+  String get disabledHint => 'புதிய பரிமாற்றங்களைப் பதிவு செய்ய அமைப்புகளில் “வரலாற்றில் சேமி” என்பதை இயக்கவும்.';
   @override
   late final _Translations$receiveHistoryPage$entryActions$ta entryActions = _Translations$receiveHistoryPage$entryActions$ta._(_root);
 }
@@ -329,22 +574,17 @@ class _Translations$apkPickerPage$ta extends Translations$apkPickerPage$en {
   @override
   String get title => 'செயலிகள் (APK)';
   @override
-  String get excludeSystemApps => 'கணினி செயலிகளைக் கணக்கில் எடுத்துக்கொள்ளாமல் விடவும்';
+  String get excludeSystemApps => 'கணினிச் செயலிகளைத் தவிர்';
   @override
-  String get excludeAppsWithoutLaunchIntent => 'திறக்க முடியாத செயலிகளை தவிர்க்கவும்';
+  String get excludeAppsWithoutLaunchIntent => 'தொடங்க முடியாத செயலிகளைத் தவிர்';
+  @override
+  String get filters => 'செயலிகளை வடிகட்டு';
+  @override
+  String get noResults => 'பொருந்தும் செயலிகள் இல்லை';
+  @override
+  String get loadFailed => 'செயலிகளை ஏற்ற முடியவில்லை';
   @override
   String apps({required Object n}) => '${n} செயலிகள்';
-}
-
-// Path: selectedFilesPage
-class _Translations$selectedFilesPage$ta extends Translations$selectedFilesPage$en {
-  _Translations$selectedFilesPage$ta._(TranslationsTa root) : this._root = root, super.internal(root);
-
-  final TranslationsTa _root; // ignore: unused_field
-
-  // Translations
-  @override
-  String get deleteAll => 'அனைத்தையும் நீக்கவும்';
 }
 
 // Path: deviceDetailsPage
@@ -355,11 +595,30 @@ class _Translations$deviceDetailsPage$ta extends Translations$deviceDetailsPage$
 
   // Translations
   @override
+  String get clipboardSync => 'கிளிப்போர்டை ஒத்திசை';
+  @override
+  String get clipboardSyncHint =>
+      'இரு சாதனங்களிலும் ஒத்திசைவு இயக்கப்பட்டிருந்தால் கிளிப்போர்டிலிருந்து அனுப்பும் உள்ளடக்கம் மற்ற சாதனத்தின் கிளிப்போர்டில் உள்ளதை மாற்றும். கோப்புகள் Kaze-இல் 24 மணிநேரம் இருக்கும்.';
+  @override
+  String get clipboardNotSaved => 'இந்த அமைப்பைச் சேமிக்க முடியவில்லை. ஒத்திசைவு முடக்கப்பட்டுள்ளது.';
+  @override
+  String get clipboardRevokePending => 'தற்போது ஒத்திசைவு முடக்கப்பட்டுள்ளது. Kaze-ஐ மீண்டும் தொடங்கும் முன் அமைப்பை மீண்டும் சேமிக்க முயலவும்.';
+  @override
+  String get clipboardUnavailable => 'சரிபார்க்கப்பட்ட, குறியாக்கம் செய்யப்பட்ட இணைப்பு தேவை.';
+  @override
   String get title => 'சாதன விவரங்கள்';
+  @override
+  String get nickname => 'புனைப்பெயர்';
+  @override
+  String nameWithNickname({required Object nickname, required Object name}) => '${nickname} (${name})';
+  @override
+  String get nicknameHint => 'இந்தச் சாதனத்தில் மட்டுமே தெரியும். சாதனப் பெயரைப் பயன்படுத்தக் காலியாக விடவும்.';
   @override
   String get favorite => 'பிடித்தவை';
   @override
-  String get verify => 'சரிபார்';
+  String get verify => 'சாதனத்தின் அடையாளத்தைச் சரிபார்';
+  @override
+  String get verifyHint => 'இரு சாதனங்களிலும் ஐகான்கள் அல்லது கைரேகைகள் பொருந்துகின்றனவா எனப் பார்க்கவும்.';
   @override
   late final _Translations$deviceDetailsPage$info$ta info = _Translations$deviceDetailsPage$info$ta._(_root);
   @override
@@ -393,9 +652,12 @@ class _Translations$receivePage$ta extends Translations$receivePage$en {
 
   // Translations
   @override
+  String get confirmationFailed =>
+      'பெற்றதை உறுதிப்படுத்த முடியவில்லை. கோப்புப் பெறும் சேவையை மீண்டும் தொடங்கி, மறுபடியும் முயலுமாறு அனுப்புநரிடம் கூறவும்.';
+  @override
   String subTitle({required num n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('ta'))(
     n,
-    one: 'உங்களுக்கு ஒரு கோப்பை அனுப்ப விரும்புகிறார்',
+    one: 'உங்களுக்கு ${n} கோப்பை அனுப்ப விரும்புகிறார்',
     other: 'உங்களுக்கு ${n} கோப்புகளை அனுப்ப விரும்புகிறார்',
   );
   @override
@@ -414,13 +676,17 @@ class _Translations$receiveOptionsPage$ta extends Translations$receiveOptionsPag
 
   // Translations
   @override
-  String get title => 'விருப்பங்கள்';
+  String get skipped => 'பெற வேண்டாம்';
   @override
-  String get destination => '@: setsionStab.receive.destination';
+  String selected({required Object total, required Object selected}) => '${total} இல் ${selected} தேர்ந்தெடுக்கப்பட்டன';
   @override
-  String get appDirectory => '(LocalSend கோப்புறை)';
+  String get title => 'பெறுவதற்கான விருப்பங்கள்';
   @override
-  String get saveToGallery => '@: settionstab.receive.savetogallery';
+  String get destination => _root.settingsTab.receive.destination;
+  @override
+  String get appDirectory => 'செயலியின் கோப்புறை';
+  @override
+  String get saveToGallery => _root.settingsTab.receive.saveToGallery;
   @override
   String get saveToGalleryOff => 'கோப்புறைகள் இருப்பதால் தானாகவே முடக்கப்பட்டது.';
 }
@@ -433,15 +699,15 @@ class _Translations$sendPage$ta extends Translations$sendPage$en {
 
   // Translations
   @override
-  String calculatingChecksum({required Object curr, required Object n}) => 'checksum கணக்கிடப்படுகிறது (${curr} / ${n})';
+  String calculatingChecksum({required Object curr, required Object n}) => 'சரிபார்ப்புத் தொகை கணக்கிடப்படுகிறது (${curr} / ${n})';
   @override
-  String get waiting => 'பதில் வரும் வரை காத்திருக்கிறது…';
+  String get waiting => 'பெறுநரின் பதிலுக்காகக் காத்திருக்கிறது';
   @override
   String get rejected => 'பெறுநர் கோரிக்கையை நிராகரித்துள்ளார்.';
   @override
-  String get tooManyAttempts => '@: web.doomanyattempts';
+  String get tooManyAttempts => 'PIN உள்ளிடும் முயற்சிகள் அதிகமாகிவிட்டன';
   @override
-  String get busy => 'பெறுநர் மற்றொரு கோரிக்கையுடன் ব্যস্তமாக உள்ளார்.';
+  String get busy => 'பெறுநர் மற்றொரு கோரிக்கையைக் கையாள்கிறார்.';
 }
 
 // Path: progressPage
@@ -452,9 +718,21 @@ class _Translations$progressPage$ta extends Translations$progressPage$en {
 
   // Translations
   @override
-  String get titleSending => 'கோப்புகளை அனுப்புகிறது';
+  String get received => 'கோப்புகள் கிடைத்தன';
   @override
-  String get titleReceiving => 'கோப்புகளை பெறுகிறது';
+  String get sent => 'கோப்புகள் அனுப்பப்பட்டன';
+  @override
+  String fileCount({required num n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('ta'))(
+    n,
+    one: '${n} கோப்பு',
+    other: '${n} கோப்புகள்',
+  );
+  @override
+  String get retry => 'மீண்டும் முயல்';
+  @override
+  String get titleSending => 'கோப்புகள் அனுப்பப்படுகின்றன';
+  @override
+  String get titleReceiving => 'கோப்புகள் பெறப்படுகின்றன';
   @override
   String get savedToGallery => 'புகைப்படங்களில் சேமிக்கப்பட்டது';
   @override
@@ -471,35 +749,35 @@ class _Translations$webSharePage$ta extends Translations$webSharePage$en {
 
   // Translations
   @override
-  String get title => 'இணைப்பின் மூலம் பகிரவும்';
+  String get title => 'இணைப்பு வழியாகப் பகிர்';
   @override
-  String get loading => 'சேவையை தொடங்குகிறது…';
+  String get loading => 'பதிவிறக்க இணைப்பு தயாராகிறது';
   @override
-  String get stopping => 'சேவையை நிறுத்துகிறது…';
+  String get stopping => 'இணைப்பு வழிப் பகிர்வு நிறுத்தப்படுகிறது';
   @override
-  String get error => 'சேவையை தொடங்கும்போது பிழை ஏற்பட்டது.';
+  String get error => 'பதிவிறக்க இணைப்பைத் தயாரிக்க முடியவில்லை';
   @override
   String openLink({required num n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('ta'))(
     n,
-    one: 'உங்கள் உலாவியில் இந்த இணைப்பை திறக்கவும்:',
-    other: 'உங்கள் உலாவியில் இந்த இணைப்புகளில் ஒன்றை திறக்கவும்:',
+    one: 'இந்த இணைப்பை உலாவியில் திறக்கவும்',
+    other: 'இந்த இணைப்புகளில் ஒன்றை உலாவியில் திறக்கவும்',
   );
   @override
   String get requests => 'கோரிக்கைகள்';
   @override
   String get noRequests => 'இன்னும் கோரிக்கைகள் இல்லை.';
   @override
-  String get encryption => '@: settionstab.network.encryption';
+  String get encryption => _root.settingsTab.network.encryption;
   @override
-  String get autoAccept => 'கோரிக்கைகளை தானாகவே ஏற்கவும்';
+  String get autoAccept => 'கோரிக்கைகளைத் தானாக ஏற்றுக்கொள்';
   @override
   String get requirePin => 'PIN தேவை';
   @override
   String pinHint({required Object pin}) => 'PIN "${pin}" ஆகும்';
   @override
-  String get encryptionHint => 'LocalSend ஒரு சுய கையொப்பம் செய்யப்பட்ட சான்றிதழைப் பயன்படுத்துகிறது. உங்களின் உலாவியில் அதை ஏற்க வேண்டும்.';
+  String get encryptionHint => 'Kaze தானே கையொப்பமிட்ட சான்றிதழைப் பயன்படுத்துகிறது. இதை உறுதிசெய்யுமாறு உலாவி கேட்கலாம்.';
   @override
-  String pendingRequests({required Object n}) => 'நிலுவை கோரிக்கைகள்: ${n}';
+  String pendingRequests({required Object n}) => 'நிலுவைக் கோரிக்கைகள்: ${n}';
 }
 
 // Path: webReceivePage
@@ -510,7 +788,7 @@ class _Translations$webReceivePage$ta extends Translations$webReceivePage$en {
 
   // Translations
   @override
-  String get title => 'இணைப்பு வழியாகப் பெறுக';
+  String get title => 'இணைப்பு வழியாகப் பெறு';
 }
 
 // Path: aboutPage
@@ -521,20 +799,27 @@ class _Translations$aboutPage$ta extends Translations$aboutPage$en {
 
   // Translations
   @override
-  String get title => 'LocalSend பற்றி';
+  String get title => 'Kaze பற்றி';
   @override
   List<String> get description => [
-    'LocalSend என்பது ஒரு இலவச, திறந்த மூல செயலி ஆகும், இது உங்களுக்கு உங்களின் உள்ளூர் நெட்வொர்க்கின் மூலம் அருகிலுள்ள சாதனங்களுடன் இணையம் தேவையின்றி பாதுகாப்பாக கோப்புகள் மற்றும் செய்திகளை பகிர அனுமதிக்கிறது.',
-    'இந்த செயலி Android, iOS, macOS, Windows மற்றும் Linux-ல் கிடைக்கிறது. அனைத்து பதிவிறக்கம் விருப்பங்களையும் உத்தியோகபூர்வ இணையதளத்தில் காணலாம்.',
+    'ஒரே உள்ளூர் நெட்வொர்க்கில் உள்ள சாதனங்களுக்கு இடையே கோப்புகள், கோப்புறைகள் மற்றும் உரையை Kaze மூலம் அனுப்பலாம். கணக்கோ இணைய இணைப்போ தேவையில்லை.',
   ];
   @override
   String get author => 'ஆசிரியர்';
   @override
   String get contributors => 'பங்களிப்பாளர்கள்';
   @override
-  String get packagers => 'பேக்கேஜர்கள்';
+  String get packagers => 'தொகுப்பை உருவாக்கியவர்கள்';
   @override
   String get translators => 'மொழிபெயர்ப்பாளர்கள்';
+  @override
+  String get licenses => 'திறந்த மூல உரிமங்கள்';
+  @override
+  String get diagnostics => 'பிழை கண்டறிதல்';
+  @override
+  String get project => 'GitHub-இல் Kaze';
+  @override
+  String get credits => 'LocalSend-க்கு நன்றி';
 }
 
 // Path: donationPage
@@ -545,16 +830,59 @@ class _Translations$donationPage$ta extends Translations$donationPage$en {
 
   // Translations
   @override
-  String get title => 'தானம்';
+  String get title => 'நன்கொடை வழங்கு';
   @override
   String get info =>
-      'LocalSend இலவசம், திறந்த மூலமாக உள்ளது மற்றும் விளம்பரங்களின்றி உள்ளது. செயலியை நீங்கள் விரும்பினால், ஒரு தானம் மூலம் வளர்ச்சியை ஆதரிக்கலாம்.';
+      'LocalSend இலவசமாகக் கிடைக்கும், விளம்பரங்கள் இல்லாத திறந்த மூலச் செயலி. செயலி பிடித்திருந்தால் அதன் மேம்பாட்டுக்கு நன்கொடை வழங்கலாம்.';
   @override
-  String donate({required Object amount}) => '${amount} தானம் செய்யவும்';
+  String donate({required Object amount}) => '${amount} நன்கொடை வழங்கு';
   @override
   String get thanks => 'மிகவும் நன்றி!';
   @override
-  String get restore => 'கொள்முதல் மீட்டமை';
+  String get restore => 'வாங்கியதை மீட்டமை';
+}
+
+// Path: diagnostics
+class _Translations$diagnostics$ta extends Translations$diagnostics$en {
+  _Translations$diagnostics$ta._(TranslationsTa root) : this._root = root, super.internal(root);
+
+  final TranslationsTa _root; // ignore: unused_field
+
+  // Translations
+  @override
+  String get debugMode => 'பிழைத்திருத்தப் பயன்முறை';
+  @override
+  String get portableMode => 'கையடக்கப் பயன்முறை';
+  @override
+  String get executable => 'நிரல் கோப்பின் பாதை';
+  @override
+  String get workingDirectory => 'பணிக் கோப்புறை';
+  @override
+  String get settingsPath => 'அமைப்புகள் கோப்பு';
+  @override
+  String get arguments => 'தொடக்க அளவுருக்கள்';
+  @override
+  String get discovery => 'சாதனங்களைக் கண்டறிதல்';
+  @override
+  String get httpLogs => 'HTTP பதிவுகள்';
+  @override
+  String get copyLogs => 'எல்லாப் பதிவுகளையும் நகலெடு';
+  @override
+  String get clearLogs => 'பதிவுகளை அழி';
+  @override
+  String get clearSettings => 'அமைப்புகளை அழி';
+  @override
+  String get clearWarning => 'உங்கள் அமைப்புகள், பிடித்த சாதனங்கள், வரலாறு மற்றும் சாதன அடையாளம் நீக்கப்படும். பிறகு Kaze-ஐ மீண்டும் தொடங்கவும்.';
+  @override
+  String get resetIdentity => 'சாதன அடையாளத்தை மீட்டமை';
+  @override
+  String get resetWarning => 'இந்தச் சாதனத்திற்குப் புதிய அடையாளத்தை Kaze உருவாக்கும். மற்ற சாதனங்களில் அதை மீண்டும் சரிபார்க்க வேண்டும்.';
+  @override
+  String get fingerprint => 'சான்றிதழ் கைரேகை (SHA-256)';
+  @override
+  String get certificate => 'சான்றிதழ்';
+  @override
+  String get publicKey => 'பொது விசை';
 }
 
 // Path: changelogPage
@@ -565,7 +893,89 @@ class _Translations$changelogPage$ta extends Translations$changelogPage$en {
 
   // Translations
   @override
-  String get title => 'மாற்றம் பதிவு';
+  String get loadFailed => 'மாற்றப் பதிவை ஏற்ற முடியவில்லை.';
+  @override
+  String get translation => 'மொழிபெயர்ப்பு';
+  @override
+  String get mobile => 'மொபைல்';
+  @override
+  String get desktop => 'டெஸ்க்டாப்';
+  @override
+  String get breaking => 'முந்தைய பதிப்புடன் பொருந்தாத மாற்றம்';
+  @override
+  String get other => 'பிற மாற்றங்கள்';
+  @override
+  String get fixes => 'பிழைத் திருத்தங்கள்';
+  @override
+  String get performance => 'செயல்திறன்';
+  @override
+  String get security => 'பாதுகாப்பு';
+  @override
+  String get features => 'புதிய அம்சங்கள்';
+  @override
+  String get title => 'மாற்றப் பதிவு';
+  @override
+  String get preview => 'Kaze முன்னோட்டம்';
+  @override
+  Map<String, List<String>> get notes => {
+    'preview': [
+      'அடுத்த தொகுப்புக் கோப்புகளைப் பெற கோப்பு எக்ஸ்ப்ளோரரில் ஒரு கோப்புறையைத் தேர்ந்தெடுக்கவும்.',
+      'Android செயலியிலிருந்து பகிரவும் அல்லது Kaze-இல் கோப்புகளைத் தேர்ந்தெடுத்துப் பல சாதனங்களுக்கு அனுப்பவும்.',
+      'அனுப்பும் இடமும் சேமிக்கும் இடமும் ஆதரித்தால், கோப்பு கடைசியாக மாற்றப்பட்ட அசல் நேரத்தை Kaze அப்படியே வைத்திருக்கும்.',
+    ],
+    '0.1.0-alpha.8': [
+      'மொபைலில் நெட்வொர்க் விவரங்களைப் பார்க்க அல்லது பெறுதலை இயக்கவோ முடக்கவோ மேலே உள்ள சாதன ஐகானைத் தட்டவும்.',
+      'ஒவ்வொரு சாதனத்திலும் மற்ற சாதனத்தின் விவரங்களைத் திறந்து “கிளிப்போர்டை ஒத்திசை” என்பதை இயக்கவும். கிளிப்போர்டிலிருந்து உரையையோ ஆதரிக்கப்படும் கோப்புகளையோ அனுப்பி மற்ற சாதனத்தில் ஒட்டவும். நகலெடுப்பதால் மட்டும் எதுவும் அனுப்பப்படாது.',
+      'Windows-இல் பெறுதல் மெனுவிலிருந்து அடுத்த தொகுப்புக்குத் தேர்ந்தெடுத்த கோப்புறையைப் பார்க்கலாம் அல்லது அதன் தேர்வை ரத்து செய்யலாம். இயல்புநிலைக் கோப்புறை மாறாது.',
+      'எந்தக் கோப்புகள் வந்து சேர்ந்தன எனப் பார்க்க வரலாற்றில் பரிமாற்றத்தைத் திறக்கவும். பரிமாற்றம் ரத்தானாலும் சில கோப்புகள் மட்டுமே வந்தாலும் விவரங்கள் தெரியும்.',
+      'பரிமாற்றம் தோல்வியடைந்தால் என்ன நடந்தது, அடுத்து என்ன செய்யலாம் என்று Kaze இப்போது விளக்குகிறது.',
+      'முனையத்திலிருந்து கோப்புகள், கோப்புறைகள் மற்றும் உரையை அனுப்ப Windows, macOS அல்லது Linux-க்கான தனி Kaze CLI கருவியைப் பதிவிறக்கவும்.',
+    ],
+    '0.1.0-alpha.7': [
+      'ஒற்றைப் பலகை கொண்ட டேப்லெட்டில் சாதனப் பட்டியலுக்கு மேலே கோப்புகளையும் மீடியாவையும் தேர்ந்தெடுக்கவும். அருகிலுள்ள சாதனங்கள் இணையும்போது கீழே தோன்றும்.',
+      'இரு பலகை அமைப்பில் சாதனத்தைத் தேர்ந்தெடுக்க அதன் வரியைத் தட்டவும். பிடித்தவைகளை நிர்வகிக்க நட்சத்திரத்தையும் விவரங்களைப் பார்க்கத் தகவல் பொத்தானையும் பயன்படுத்தவும்.',
+      'இரு பலகைகள் கொண்ட டேப்லெட்டில் சாதனத்தைத் தேர்ந்தெடுக்கும் முன் “அனுப்பு” என்பதைத் தட்டினால் பெறுநர் பட்டியல் திறக்கும். ஒன்று அல்லது பல சாதனங்களைத் தேர்ந்தெடுக்கலாம். பட்டியலை மூடினாலும் வரைவு இருக்கும்.',
+      'பிடித்தவை பட்டியல் திறந்திருந்தாலும் டேப்லெட்டைச் சுழற்றும்போது தேர்ந்தெடுத்த கோப்புகளும் பெறுநர்களும் மாறாது.',
+    ],
+    '0.1.0-alpha.6': [
+      'கணினியில் ஒன்று அல்லது பல சாதனங்களைத் தேர்ந்தெடுக்க “அனுப்பு” என்பதைக் கிளிக் செய்யவும். ஏற்கெனவே சாதனங்களைத் தேர்ந்தெடுத்திருந்தால் பரிமாற்றம் உடனே தொடங்கும். அடுத்த தொகுப்புக்கும் உங்கள் தேர்வை Kaze நினைவில் வைத்திருக்கும்.',
+      'கணினியில் சாதனத்தைத் தேர்ந்தெடுக்க அதன் வரியைக் கிளிக் செய்யவும். நட்சத்திரம் மற்றும் தகவல் பொத்தான்கள் மூலம் தேர்வை மாற்றாமல் பிடித்தவைகளை நிர்வகிக்கலாம் அல்லது விவரங்களைப் பார்க்கலாம்.',
+      'சாதன விவரங்கள், வரலாறு மற்றும் அமைப்புகள் பக்கங்களில் இப்போது ஒரே மாதிரியான மாற்ற அசைவுகள் உள்ளன. அசைவைக் குறைக்கும் அமைப்பும் பின்பற்றப்படுகிறது.',
+      'பரிமாற்றத்தின்போது ஒவ்வொரு கோப்பின் முன்னேற்றத்தையும் பார்க்கலாம். முடிவுகளை மூடினாலும் அனுப்பாதவை தேர்வில் இருக்கும்.',
+      'கோப்புகளைப் பார்க்க வரலாற்றில் பரிமாற்றத்தைத் திறக்கவும். தொகுப்பு எண் இல்லாத பழைய பதிவுகள் தனியாகத் தெரியும்.',
+      'Android-இல் பெற்ற கோப்புகளைச் சாதனத்தின் பதிவிறக்கங்கள் கோப்புறையில் சேமிக்கலாம். கேலரியிலிருந்து பகிர்ந்த புகைப்படங்கள் கடைசியாக மாற்றப்பட்ட நேரம் கிடைத்தால் அது மாறாது.',
+      'பகிரப்பட்ட இணைப்பிலிருந்து தேர்ந்தெடுத்த கோப்புகளை அல்லது முழுத் தொகுப்பையும் ZIP கோப்பாகப் பதிவிறக்கலாம்.',
+      'சிறிய புதுப்பிப்பைப் பதிவிறக்க உங்கள் சாதனத்துக்குப் பொருந்தும் Android APK-ஐத் தேர்ந்தெடுக்கவும்.',
+    ],
+    '0.1.0-alpha.5': [
+      'கணினியிலும் மொபைலிலும் வரி அணில் ஐகானைப் பாருங்கள்.',
+      'வெளிர் அல்லது இருண்ட தீமில் புதிய செஸ்ட்நட் நிறங்களை முயன்று பாருங்கள். சாதனத்தின் நிறங்கள் அல்லது தனிப்பயன் நிறங்களிலிருந்து மாற அமைப்புகள் → நிறம் என்பதில் Kaze-ஐத் தேர்ந்தெடுக்கவும்.',
+      'Android-இன் தீம் ஐகான்கள், விரைவு அமைப்புகள் மற்றும் பரிமாற்ற அறிவிப்புகளிலும் வரி அணில் தெரியும்.',
+      'macOS-இல் பரிமாற்றத்தை மூடும்போது அல்லது புதியதைத் தொடங்கும்போது Dock ஐகானிலிருந்து முந்தைய முடிவு மறையும்.',
+    ],
+    '0.1.0-alpha.4': [
+      'மொபைலைக் கிடைமட்டமாக வைத்தால் கோப்புகளும் அருகிலுள்ள சாதனங்களும் பக்கத்தில் தெரியும். கோப்புகளை உருட்டிப் பார்க்கும்போதும் அனுப்பும் பொத்தான் தெரியும்.',
+      'டேப்லெட்டைச் சுழற்றினாலும் பிரிக்கப்பட்ட திரையின் அளவை மாற்றினாலும் தேர்ந்தெடுத்த கோப்புகளும் சாதனங்களும் மாறாது. அகலமான சாளரங்களில் இரண்டு பலகைகள் தெரியும்.',
+      'Android-இலிருந்து பகிர்ந்த புகைப்படங்களை உருட்டிப் பாருங்கள். சிறிய முன்னோட்டங்கள் பின்னணியில் ஏற்றப்படும்.',
+      'பகிர்வுப் பலகையை மூடும்போது வேறு சாதனமோ காலியான Kaze திரையோ இனி ஒரு கணம்கூடத் தோன்றாது.',
+      'வரும் கோப்புகளைப் பார்க்கும்போது நீண்ட பெயர்களும் ஒரே வரியில் தெரியும்.',
+    ],
+    '0.1.0-alpha.3': [
+      'பரிமாற்றப் பக்கத்தில் முன்னேற்றத்தைப் பார்க்கலாம். சாதன வரியிலிருந்து சேமிக்கும் கோப்புறையைத் திறக்கலாம்.',
+      'அதே பக்கத்தில் வரும் கோப்புகள், செய்திகள் மற்றும் இணைப்புகளைப் பார்க்கலாம். முடிந்ததும் முந்தைய தேர்வுக்குத் திரும்பலாம்.',
+      'மற்றொரு Android செயலியிலிருந்து பகிரும்போது அந்தச் செயலி Kaze பலகைக்குப் பின்னால் தெரியும்.',
+      'கோப்பு எக்ஸ்ப்ளோரரின் **அனுப்பு** மெனுவில் Kaze-ஐக் காணலாம்.',
+    ],
+    '0.1.0-alpha.2': [
+      'கணினிச் சாளரத்தின் அளவை மாற்றும்போதும் பெரிதாக்கும்போதும் பழைய அளவுக்குத் திருப்பும்போதும் அருகிலுள்ள சாதனங்களும் தேர்ந்தெடுத்த கோப்புகளும் அருகருகே இருக்கும்.',
+      'அமைப்புகளில் **சாளரத்தின் அளவையும் இருப்பிடத்தையும் நினைவில் வை** என்பதை இயக்கவும். மறுபடி திறக்கும்போது Kaze சாளரம் கடைசியாக இருந்த இயல்பான அளவில் திறக்கும்.',
+    ],
+    '0.1.0-alpha.1': [
+      'கணினியிலிருந்து கோப்புகளை அனுப்பவும் அல்லது அடுத்த தொகுப்பைப் பெற ஒரு கோப்புறையைத் தேர்ந்தெடுக்கவும்.',
+      'மொபைல் செயலியிலிருந்து பகிரவும். தேர்வைச் சரிபார்த்து ஒன்று அல்லது பல சாதனங்களைத் தேர்ந்தெடுக்கவும்.',
+      'அனுப்பும் இடமும் சேமிக்கும் இடமும் ஆதரித்தால், கோப்பு கடைசியாக மாற்றப்பட்ட அசல் நேரம் அப்படியே இருக்கும்.',
+    ],
+  };
 }
 
 // Path: whatsNewPage
@@ -576,7 +986,7 @@ class _Translations$whatsNewPage$ta extends Translations$whatsNewPage$en {
 
   // Translations
   @override
-  String title({required Object version}) => '${version} இல் புதியது என்ன';
+  String title({required Object version}) => '${version} பதிப்பில் புதிதாக என்ன?';
   @override
   late final _Translations$whatsNewPage$changes$ta changes = _Translations$whatsNewPage$changes$ta._(_root);
 }
@@ -745,9 +1155,9 @@ class _Translations$tray$ta extends Translations$tray$en {
 
   // Translations
   @override
-  String get open => '@: general.open';
+  String get open => _root.general.open;
   @override
-  String get close => 'LocalSend-ஐ நிறுத்து';
+  String get close => 'Kaze-இலிருந்து வெளியேறு';
   @override
   String get closeWindows => 'வெளியேறு';
 }
@@ -760,9 +1170,9 @@ class _Translations$web$ta extends Translations$web$en {
 
   // Translations
   @override
-  String get waiting => '@: sendPage.wainging';
+  String get waiting => _root.sendPage.waiting;
   @override
-  String get enterPin => 'PIN-ஐ உள்ளிடவும்';
+  String get enterPin => 'PIN எண்ணை உள்ளிடு';
   @override
   String get invalidPin => 'தவறான PIN';
   @override
@@ -791,11 +1201,11 @@ class _Translations$assetPicker$ta extends Translations$assetPicker$en {
   @override
   String get edit => 'தொகு';
   @override
-  String get gifIndicator => 'Gif';
+  String get gifIndicator => 'GIF';
   @override
   String get loadFailed => 'ஏற்றுதல் தோல்வியடைந்தது';
   @override
-  String get original => 'மூல';
+  String get original => 'அசல்';
   @override
   String get preview => 'முன்னோட்டம்';
   @override
@@ -805,16 +1215,16 @@ class _Translations$assetPicker$ta extends Translations$assetPicker$en {
   @override
   String get unSupportedAssetType => 'ஆதரிக்கப்படாத கோப்பு வகை.';
   @override
-  String get unableToAccessAll => 'சாதனத்தின் அனைத்து கோப்புகளுக்கும் அணுக முடியவில்லை';
+  String get unableToAccessAll => 'சாதனத்தின் எல்லாக் கோப்புகளையும் அணுக முடியவில்லை';
   @override
-  String get viewingLimitedAssetsTip => 'பயன்பாட்டால் அணுகக்கூடிய கோப்புகள் மற்றும் ஆல்பங்களை மட்டுமே பார்க்கவும்.';
+  String get viewingLimitedAssetsTip => 'செயலி அணுகக்கூடிய கோப்புகளையும் ஆல்பங்களையும் மட்டுமே பார்க்கலாம்.';
   @override
-  String get changeAccessibleLimitedAssets => 'அணுகக்கூடிய கோப்புகளை புதுப்பிக்க கிளிக் செய்யவும்';
+  String get changeAccessibleLimitedAssets => 'அணுகக்கூடிய கோப்புகளை மாற்றத் தட்டவும்';
   @override
   String get accessAllTip =>
-      'பயன்பாடு சாதனத்தின் சில கோப்புகளுக்கே அணுக முடியும். முறைமை அமைப்புகள் செல்லவும் மற்றும் பயன்பாட்டுக்கு அனைத்து ஊடகத்திற்கும் அணுகலை அனுமதிக்கவும்.';
+      'செயலியால் சில கோப்புகளை மட்டுமே அணுக முடியும். சாதன அமைப்புகளுக்குச் சென்று அனைத்து மீடியாவையும் அணுகச் செயலிக்கு அனுமதி அளிக்கவும்.';
   @override
-  String get goToSystemSettings => 'முறைமை அமைப்புகள் செல்லவும்';
+  String get goToSystemSettings => 'சாதன அமைப்புகளுக்குச் செல்';
   @override
   String get accessLimitedAssets => 'வரையறுக்கப்பட்ட அணுகலுடன் தொடரவும்';
   @override
@@ -828,15 +1238,15 @@ class _Translations$assetPicker$ta extends Translations$assetPicker$en {
   @override
   String get sTypeOtherLabel => 'மற்ற ஊடகம்';
   @override
-  String get sActionPlayHint => 'விளையாட';
+  String get sActionPlayHint => 'இயக்கு';
   @override
   String get sActionPreviewHint => 'முன்னோட்டம்';
   @override
   String get sActionSelectHint => 'தேர்வு செய்';
   @override
-  String get sActionSwitchPathLabel => 'பாதையை மாற்றவும்';
+  String get sActionSwitchPathLabel => 'பாதையை மாற்று';
   @override
-  String get sActionUseCameraHint => 'கேமராவை பயன்படுத்தவும்';
+  String get sActionUseCameraHint => 'கேமராவைப் பயன்படுத்து';
   @override
   String get sNameDurationLabel => 'நேர அளவு';
   @override
@@ -851,7 +1261,7 @@ class _Translations$receiveTab$infoBox$ta extends Translations$receiveTab$infoBo
 
   // Translations
   @override
-  String get ip => 'இணைய முகவரி:';
+  String get ip => 'IP முகவரி:';
   @override
   String get port => 'போர்ட்:';
   @override
@@ -866,11 +1276,62 @@ class _Translations$receiveTab$quickSave$ta extends Translations$receiveTab$quic
 
   // Translations
   @override
-  String get off => '@: செனரல்';
+  String get off => 'ஒவ்வொரு முறையும் கேள்';
   @override
-  String get favorites => 'பிடித்தவை';
+  String get favorites => 'பிடித்த சாதனங்கள் மட்டும்';
   @override
-  String get on => '@: செனரல்';
+  String get on => 'எல்லா சாதனங்களும்';
+}
+
+// Path: sendTab.mobile
+class _Translations$sendTab$mobile$ta extends Translations$sendTab$mobile$en {
+  _Translations$sendTab$mobile$ta._(TranslationsTa root) : this._root = root, super.internal(root);
+
+  final TranslationsTa _root; // ignore: unused_field
+
+  // Translations
+  @override
+  String get chooseContent => 'உள்ளடக்கத்தைத் தேர்ந்தெடு';
+  @override
+  String get contentHint => 'கோப்புகள், கோப்புறைகள், புகைப்படங்கள் அல்லது உரை';
+  @override
+  String get receiverOff => 'பெறுதல் முடக்கப்பட்டுள்ளது';
+  @override
+  String get stoppingReceiver => 'பெறுதல் நிறுத்தப்படுகிறது';
+  @override
+  String get receiverInUse => 'பரிமாற்றமும் பகிர்வும் முடிந்ததும் இதை மாற்றலாம்.';
+  @override
+  String get receiverChanged => 'பெறுதல் நிலை மாறிவிட்டது. சரிபார்த்து மீண்டும் முயலவும்.';
+  @override
+  String get receiverStopFailed => 'பெறுதல் நிறுத்தப்பட்டதை உறுதிப்படுத்த முடியவில்லை.';
+  @override
+  String selected({required Object n}) => 'தேர்ந்தவை: ${n}';
+  @override
+  String get clear => 'அழி';
+  @override
+  String get cleared => 'தேர்வு நீக்கப்பட்டது';
+  @override
+  String get undo => 'செயல்தவிர்';
+  @override
+  String get newDevice => 'சாதனத்தைச் சேர்';
+  @override
+  String get to => 'பெறுநர்';
+  @override
+  String several({required Object n}) => '${n} சாதனங்களுக்கு அனுப்பு';
+  @override
+  String get link => 'இணைப்பு';
+  @override
+  String get browse => 'கோப்புகளை உலாவு';
+  @override
+  String get browseHint => 'சாதனத்தின் கோப்புத் தேர்வியில் பல கோப்புகளைத் தேர்ந்தெடுக்கலாம்';
+  @override
+  String get folder => 'கோப்புறையைத் தேர்ந்தெடு';
+  @override
+  String get folderHint => 'துணைக் கோப்புறைகளின் கோப்புகளையும் சேர்';
+  @override
+  String get emptyFolder => 'இந்தக் கோப்புறையில் அனுப்பக் கோப்புகள் இல்லை.';
+  @override
+  String get receive => 'கோப்புகளைப் பெறவா?';
 }
 
 // Path: sendTab.selection
@@ -881,9 +1342,19 @@ class _Translations$sendTab$selection$ta extends Translations$sendTab$selection$
 
   // Translations
   @override
+  String get pending => 'அனுப்பத் தயார்';
+  @override
+  String get empty => 'இன்னும் எதையும் தேர்ந்தெடுக்கவில்லை';
+  @override
+  String pasteHint({required Object shortcut}) => 'கோப்புகள், படங்கள் அல்லது உரையை ஒட்ட ${shortcut} அழுத்தவும்';
+  @override
+  String get remove => 'தேர்விலிருந்து அகற்று';
+  @override
+  String get clear => 'தேர்வை நீக்கு';
+  @override
   String get title => 'தேர்வு';
   @override
-  String files({required Object files}) => 'கோப்புகள்: ${files}';
+  String files({required Object files}) => 'தேர்ந்தெடுத்த கோப்புகள்: ${files}';
   @override
   String size({required Object size}) => 'அளவு: ${size}';
 }
@@ -896,17 +1367,29 @@ class _Translations$sendTab$picker$ta extends Translations$sendTab$picker$en {
 
   // Translations
   @override
+  String get camera => 'கேமரா';
+  @override
+  String get albums => 'ஆல்பங்கள்';
+  @override
+  String get images => 'படங்கள்';
+  @override
+  String get audio => 'ஆடியோ';
+  @override
+  String get videos => 'வீடியோக்கள்';
+  @override
+  String get otherFiles => 'பிற கோப்புகள்';
+  @override
   String get file => 'கோப்பு';
   @override
   String get folder => 'கோப்புறை';
   @override
   String get media => 'மீடியா';
   @override
-  String get text => 'தட்டச்சு';
+  String get text => 'உரை';
   @override
   String get app => 'செயலி';
   @override
-  String get clipboard => 'ஒட்டவும்';
+  String get clipboard => 'கிளிப்போர்டு';
 }
 
 // Path: sendTab.sendModes
@@ -917,11 +1400,11 @@ class _Translations$sendTab$sendModes$ta extends Translations$sendTab$sendModes$
 
   // Translations
   @override
-  String get single => 'ஒற்றை பெறுநர்';
+  String get single => 'ஒரு பெறுநர்';
   @override
   String get multiple => 'பல பெறுநர்கள்';
   @override
-  String get link => 'இணைப்பு மூலம் பகிரவும்';
+  String get link => 'இணைப்பு வழியாகப் பகிர்';
 }
 
 // Path: settingsTab.general
@@ -948,21 +1431,24 @@ class _Translations$settingsTab$general$ta extends Translations$settingsTab$gene
   @override
   late final _Translations$settingsTab$general$languageOptions$ta languageOptions = _Translations$settingsTab$general$languageOptions$ta._(_root);
   @override
-  String get saveWindowPlacement => 'வெளியேறிய பிறகு சாளர நிலையை சேமிக்கவும்';
+  String get saveWindowPlacement => 'வெளியேறும்போது சாளரத்தின் இருப்பிடத்தைச் சேமி';
   @override
-  String get saveWindowPlacementWindows => 'வெளியேறிய பிறகு சாளர நிலையை சேமிக்கவும்';
+  String get saveWindowPlacementWindows => 'சாளரத்தின் அளவையும் இருப்பிடத்தையும் நினைவில் வை';
   @override
   String get alwaysOnTop => 'எப்போதும் மேலே';
   @override
   String get alwaysOnTopUnavailable => 'Wayland-இல் ஆதரிக்கப்படவில்லை';
   @override
-  String get minimizeToTray => 'மூடும் போது சிஸ்டம் ட்ரே/மெனு பட்டியில் குறைக்கவும்';
+  String get minimizeToTray => 'மூடும்போது சிஸ்டம் ட்ரே அல்லது மெனு பட்டிக்குச் சுருக்கு';
   @override
-  String get launchAtStartup => 'உள்நுழைந்த பிறகு தானாக துவக்கவும்';
+  String get launchAtStartup => 'உள்நுழைந்த பிறகு தானாகத் தொடங்கு';
   @override
-  String get launchMinimized => 'ஆட்டோஸ்டார்ட்: மறைக்கப்பட்ட தொடக்கம்';
+  String get launchMinimized => 'தானாகத் தொடங்கும்போது சாளரத்தை மறை';
   @override
-  String get showInContextMenu => 'சூழல் மெனுவில் LocalSend ஐக் காட்டு';
+  String get showInContextMenu => 'கோப்பு எக்ஸ்ப்ளோரர் மெனுக்களில் Kaze-ஐக் காட்டு';
+  @override
+  String get contextMenuHint =>
+      'கோப்புகளில் வலது கிளிக் செய்து அனுப்பு → Kaze என்பதைத் தேர்ந்தெடுக்கவும். கோப்புறையிலேயே பெற, அதில் காலியாக உள்ள இடத்தில் வலது கிளிக் செய்யவும்.';
   @override
   String get softwareRendering => 'மென்பொருள் ரெண்டரிங்';
   @override
@@ -982,23 +1468,23 @@ class _Translations$settingsTab$receive$ta extends Translations$settingsTab$rece
   @override
   String get title => 'பெறு';
   @override
-  String get quickSave => '@: general.quicksave';
+  String get quickSave => _root.general.quickSave;
   @override
-  String get quickSaveFromFavorites => '@: general.quick பிடித்தவைகளிலிருந்து சேமிக்கவும்';
+  String get quickSaveFromFavorites => _root.general.quickSaveFromFavorites;
   @override
-  String get requirePin => '@: websharepage.requirepin';
+  String get requirePin => _root.webSharePage.requirePin;
   @override
-  String get autoFinish => 'ஆட்டோ பினிஷ்';
+  String get autoFinish => 'தானாக முடி';
   @override
-  String get destination => 'கோப்புறையில் சேமிக்கவும்';
+  String get destination => 'சேமிக்கும் கோப்புறை';
   @override
-  String get downloads => '(பதிவிறக்கங்கள்)';
+  String get downloads => 'பதிவிறக்கங்கள்';
   @override
-  String get saveToGallery => 'மீடியாவை கேலரியில் சேமிக்கவும்';
+  String get saveToGallery => 'மீடியாவை கேலரியில் சேமி';
   @override
-  String get saveToHistory => 'வரலாற்றில் சேமிக்கவும்';
+  String get saveToHistory => 'வரலாற்றில் சேமி';
   @override
-  String get verifyChecksums => 'கோப்புகளைப் பெறும்போது checksum சரிபார்க்கவும்';
+  String get verifyChecksums => 'கோப்புகளைப் பெறும்போது சரிபார்ப்புத் தொகையைச் சரிபார்';
 }
 
 // Path: settingsTab.send
@@ -1011,9 +1497,9 @@ class _Translations$settingsTab$send$ta extends Translations$settingsTab$send$en
   @override
   String get title => 'அனுப்பு';
   @override
-  String get shareViaLinkAutoAccept => '"இணைப்பு வழியாக பகிர்" பயன்முறையில் கோரிக்கைகளை தானாக ஏற்கவும்';
+  String get shareViaLinkAutoAccept => '“இணைப்பு வழியாகப் பகிர்” முறையில் கோரிக்கைகளைத் தானாக ஏற்றுக்கொள்';
   @override
-  String get createChecksums => 'கோப்புகளை அனுப்பும்போது checksum உருவாக்கவும்';
+  String get createChecksums => 'கோப்புகளை அனுப்பும்போது சரிபார்ப்புத் தொகையை உருவாக்கு';
 }
 
 // Path: settingsTab.network
@@ -1026,32 +1512,36 @@ class _Translations$settingsTab$network$ta extends Translations$settingsTab$netw
   @override
   String get title => 'நெட்வொர்க்';
   @override
-  String get needRestart => 'அமைப்புகளைப் பயன்படுத்த, சேவையகத்தை மறுதொடக்கம் செய்யுங்கள்!';
+  String get needRestart => 'மாற்றங்களைப் பயன்படுத்தக் கோப்புப் பெறும் சேவையை மீண்டும் தொடங்கவும்';
   @override
-  String get server => 'சர்வர்';
+  String get server => 'கோப்புப் பெறும் சேவை';
   @override
   String get alias => 'சாதனத்தின் பெயர்';
   @override
   String get deviceType => 'சாதன வகை';
   @override
+  late final _Translations$settingsTab$network$deviceTypes$ta deviceTypes = _Translations$settingsTab$network$deviceTypes$ta._(_root);
+  @override
   String get deviceModel => 'சாதன மாதிரி';
   @override
   String get port => 'போர்ட்';
   @override
-  String get network => 'பிணையம்';
+  String get network => 'நெட்வொர்க்';
   @override
   late final _Translations$settingsTab$network$networkOptions$ta networkOptions = _Translations$settingsTab$network$networkOptions$ta._(_root);
   @override
-  String get discoveryTimeout => 'கண்டுபிடிப்பு நேரம் முடிந்தது';
+  String get discoveryTimeout => 'தேடலுக்கான நேர வரம்பு (மில்லிவிநாடிகள்)';
   @override
-  String get useSystemName => 'அமைப்பின் பெயரைப் பயன்படுத்தவும்';
+  String get invalidTimeout => 'பூஜ்ஜியத்தை விடப் பெரிய முழு எண்ணை மில்லிவிநாடிகளில் உள்ளிடவும்.';
   @override
-  String get generateRandomAlias => 'சீரற்ற மாற்றுப்பெயரை உருவாக்கவும்';
+  String get useSystemName => 'சாதனத்தின் இயல்புப் பெயரைப் பயன்படுத்து';
+  @override
+  String get generateRandomAlias => 'சாதனப் பெயரை உருவாக்கு';
   @override
   String portWarning({required Object defaultPort}) =>
       'நீங்கள் தனிப்பயன் போர்ட்டைப் பயன்படுத்துவதால், பிற சாதனங்களால் உங்களைக் கண்டறிய முடியாமல் போகலாம். (இயல்புநிலை: ${defaultPort})';
   @override
-  String get encryption => 'மறையாக்கம்';
+  String get encryption => 'குறியாக்கம்';
   @override
   String get multicastGroup => 'மல்டிகாஸ்ட் முகவரி';
   @override
@@ -1069,9 +1559,9 @@ class _Translations$settingsTab$other$ta extends Translations$settingsTab$other$
   @override
   String get title => 'மற்றவை';
   @override
-  String get support => 'LocalSend ஐ ஆதரிக்க';
+  String get support => 'LocalSend-ஐ ஆதரி';
   @override
-  String get donate => 'நன்கொடை';
+  String get donate => 'நன்கொடை வழங்கு';
   @override
   String get privacyPolicy => 'தனியுரிமைக் கொள்கை';
   @override
@@ -1086,12 +1576,19 @@ class _Translations$troubleshootPage$firewall$ta extends Translations$troublesho
 
   // Translations
   @override
-  String get symptom => 'இந்த சாதனம் மற்ற சாதனங்களுக்கு கோப்புகளை அனுப்ப முடிகிறது ஆனால் மற்ற சாதனங்கள் இந்த சாதனத்திற்கு கோப்புகளை அனுப்ப முடியாது.';
+  String get failed => 'இந்தச் செயலை முடிக்க முடியவில்லை. உங்கள் அனுமதிகள் அல்லது ஃபயர்வால் அமைப்புகளைச் சரிபார்க்கவும்.';
+  @override
+  String confirm({required Object port}) =>
+      'இந்த விதிகள் எல்லா நெட்வொர்க் சுயவிவரங்களிலும் ${port} போர்ட்டுக்கு வரும் TCP மற்றும் UDP இணைப்புகளை அனுமதிக்கும். Windows நிர்வாகி அனுமதி கேட்கும்.';
+  @override
+  String get preview => 'ஃபயர்வால் கட்டளைகளைப் பார்';
+  @override
+  String get symptom => 'அனுப்ப முடிகிறது, பெற முடியவில்லை';
   @override
   String solution({required Object port}) =>
-      'இது பொதுவாக ஒரு ஃபயர்வால் பிரச்சனை ஆகும். ${port} போர்ட் மீது உள்வரும் இணைப்புகளை (UDP மற்றும் TCP) அனுமதிப்பதன் மூலம் இதை சரி செய்யலாம்.';
+      '${port} போர்ட்டுக்கு வரும் TCP மற்றும் UDP இணைப்புகளை Kaze ஏற்க ஃபயர்வால் அனுமதிக்கிறதா எனப் பார்க்கவும்.';
   @override
-  String get openFirewall => 'ஃபயர்வால் திறக்கவும்';
+  String get openFirewall => 'ஃபயர்வால் அமைப்புகளைத் திற';
 }
 
 // Path: troubleshootPage.noDiscovery
@@ -1102,10 +1599,10 @@ class _Translations$troubleshootPage$noDiscovery$ta extends Translations$trouble
 
   // Translations
   @override
-  String get symptom => 'இந்த சாதனம் மற்ற சாதனங்களை கண்டறிய முடியவில்லை.';
+  String get symptom => 'சாதனத்தைக் கண்டறிய முடியவில்லை';
   @override
   String get solution =>
-      'அனைத்து சாதனங்களும் ஒரே Wi-Fi நெட்வொர்க்கில் உள்ளன மற்றும் ஒரே அமைப்பைப் பகிர்ந்து கொள்கின்றன என்பதை உறுதிசெய்யவும் (போர்ட், மல்டிகாஸ்ட் முகவரி, குறியாக்கம்). இலக்கு சாதனத்தின் IP முகவரியை கையால் টাইப் செய்ய முயற்சிக்கவும். இது வேலை செய்தால், இந்த சாதனத்தை விருப்பங்களில் சேர்க்க பரிந்துரை செய்யப்படுகிறது, எனவே எதிர்காலத்தில் இது தானாகவே கண்டறியப்படும்.';
+      'இரு சாதனங்களையும் ஒரே உள்ளூர் நெட்வொர்க்கில் இணைக்கவும். போர்ட், மல்டிகாஸ்ட் முகவரி மற்றும் குறியாக்க அமைப்புகளை ஒப்பிடவும். சாதனப் பட்டியலிலிருந்து IP முகவரி மூலமும் இணையலாம்.';
 }
 
 // Path: troubleshootPage.noConnection
@@ -1116,10 +1613,10 @@ class _Translations$troubleshootPage$noConnection$ta extends Translations$troubl
 
   // Translations
   @override
-  String get symptom => 'இரண்டு சாதனங்களும் ஒருவருக்கொருவர் கண்டறிய முடியவில்லை அல்லது கோப்புகளை பகிர முடியவில்லை.';
+  String get symptom => 'இரு சாதனங்களாலும் இணைய முடியவில்லை';
   @override
   String get solution =>
-      'பிரச்சனை இரு பக்கங்களிலும் உள்ளதா? அவ்வாறெனில், இரு சாதனங்களும் ஒரே Wi-Fi நெட்வொர்க்கில் உள்ளன மற்றும் ஒரே அமைப்பைப் பகிர்ந்து கொள்கின்றன என்பதை உறுதிசெய்ய வேண்டும் (போர்ட், மல்டிகாஸ்ட் முகவரி, குறியாக்கம்). Access Point (AP) Isolation காரணமாக Wi-Fi நெட்வொர்க்கில் பங்கேற்பாளர்கள் ஒருவருடன் ஒருவர் தொடர்பு கொள்ள முடியாமல் இருக்கலாம். இந்த விருப்பத்தை ரௌட்டரில் முடக்க வேண்டும்.';
+      'இரு சாதனங்களிலும் பெறுதல் இயக்கப்பட்டுள்ளதா எனச் சரிபார்க்கவும். சில விருந்தினர் நெட்வொர்க்குகள் சாதனங்களைத் தனிமைப்படுத்தும். அவை ஒன்றுடன் ஒன்று தொடர்புகொள்ள அனுமதிக்கும் நெட்வொர்க்கை முயன்று பார்க்கவும்.';
 }
 
 // Path: receiveHistoryPage.entryActions
@@ -1130,13 +1627,13 @@ class _Translations$receiveHistoryPage$entryActions$ta extends Translations$rece
 
   // Translations
   @override
-  String get open => 'கோப்பை திறக்கவும்';
+  String get open => 'கோப்பைத் திற';
   @override
-  String get showInFolder => 'கோப்புறையில் காண்பிக்கவும்';
+  String get showInFolder => 'கோப்புறையில் காட்டு';
   @override
   String get info => 'தகவல்';
   @override
-  String get deleteFromHistory => 'வரலாற்றில் இருந்து நீக்கவும்';
+  String get deleteFromHistory => 'வரலாற்றிலிருந்து நீக்கு';
 }
 
 // Path: deviceDetailsPage.info
@@ -1162,13 +1659,25 @@ class _Translations$deviceDetailsPage$channels$ta extends Translations$deviceDet
 
   // Translations
   @override
-  String get title => 'சேனல்கள்';
+  String get title => 'இணைப்பு விவரங்கள்';
+  @override
+  String get copy => 'முகவரியையும் போர்ட்டையும் நகலெடு';
+  @override
+  String get encrypted => 'குறியாக்கம் செய்யப்பட்ட இணைப்பு';
+  @override
+  String get unencrypted => 'குறியாக்கம் செய்யாத இணைப்பு';
+  @override
+  String get mixed => 'சில முகவரிகளில் குறியாக்கம் இல்லை';
+  @override
+  String get unavailable => 'உள்ளூர் முகவரி கிடைக்கவில்லை';
   @override
   String get you => 'நீங்கள்';
   @override
-  String get outgoing => 'வெளிச்செல்லும்';
+  String get outgoing => 'இந்தச் சாதனத்திலிருந்து';
   @override
-  String get incoming => 'உள்வரும்';
+  String get incoming => 'மற்ற சாதனத்திலிருந்து';
+  @override
+  String get unreachable => 'எந்த முகவரியிலும் இணைய முடியவில்லை';
   @override
   String get works => 'இயங்குகிறது';
   @override
@@ -1187,18 +1696,22 @@ class _Translations$deviceDetailsPage$logs$ta extends Translations$deviceDetails
 
   // Translations
   @override
-  String get title => 'பதிவுகள்';
+  String get title => 'இணைப்பு வரலாறு';
   @override
-  String get empty => 'பதிவுகள் எதுவும் இல்லை.';
+  String get empty => 'இன்னும் இணைப்புகள் பதிவாகவில்லை.';
   @override
-  String outbound({required Object protocol, required Object host}) => '${protocol} (${host}) வழியாக அணுகப்பட்டது';
+  String get refresh => 'வரலாற்றைப் புதுப்பி';
+  @override
+  String get copy => 'இணைப்பு வரலாற்றை நகலெடு';
+  @override
+  String outbound({required Object protocol, required Object host}) => '${protocol} (${host}) மூலம் இணைந்தது';
   @override
   String outboundFailed({required Object protocol, required Object host, required Object error}) =>
-      '${protocol} (${host}) வழியாக அணுக முடியவில்லை: ${error}';
+      '${protocol} (${host}) மூலம் இணைய முடியவில்லை. ${error}';
   @override
-  String inbound({required Object protocol, required Object host}) => '${protocol} (${host}) வழியாக நம்மை அணுகியது';
+  String inbound({required Object protocol, required Object host}) => 'மற்ற சாதனம் ${protocol} (${host}) மூலம் இணைந்தது';
   @override
-  String multicastInbound({required Object host}) => 'அறிவிப்பு கிடைத்தது (${host})';
+  String multicastInbound({required Object host}) => 'மல்டிகாஸ்ட் அறிவிப்பு வந்தது (${host})';
 }
 
 // Path: progressPage.total
@@ -1228,12 +1741,12 @@ class _Translations$progressPage$remainingTime$ta extends Translations$progressP
   @override
   String minutesUnit({required num m}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('ta'))(
     m,
-    other: '${m}நி',
+    other: '${m} நிமி',
   );
   @override
   String hoursUnit({required num h}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('ta'))(
     h,
-    other: '${h}மணி',
+    other: '${h} மணி',
   );
   @override
   String minutes({required Object m, required Object ss}) => '${m}:${ss}';
@@ -1261,7 +1774,7 @@ class _Translations$dialogs$addFile$ta extends Translations$dialogs$addFile$en {
 
   // Translations
   @override
-  String get title => 'தேர்வுக்கு சேர்';
+  String get title => 'தேர்வில் சேர்';
   @override
   String get content => 'நீங்கள் என்ன சேர்க்க விரும்புகிறீர்கள்?';
 }
@@ -1274,9 +1787,9 @@ class _Translations$dialogs$openFile$ta extends Translations$dialogs$openFile$en
 
   // Translations
   @override
-  String get title => 'கோப்பை திறக்கவும்';
+  String get title => 'கோப்பைத் திற';
   @override
-  String get content => 'பெறப்பட்ட கோப்பை திறக்க விரும்புகிறீர்களா?';
+  String get content => 'பெற்ற கோப்பைத் திறக்கவா?';
 }
 
 // Path: dialogs.addressInput
@@ -1287,7 +1800,7 @@ class _Translations$dialogs$addressInput$ta extends Translations$dialogs$address
 
   // Translations
   @override
-  String get title => 'முகவரியை உள்ளிடவும்';
+  String get title => 'முகவரியை உள்ளிடு';
   @override
   String get hashtag => 'ஹாஷ்டேக்';
   @override
@@ -1304,9 +1817,9 @@ class _Translations$dialogs$cancelSession$ta extends Translations$dialogs$cancel
 
   // Translations
   @override
-  String get title => 'கோப்புகள் பரிமாற்றத்தை ரத்து செய்யவும்';
+  String get title => 'இந்தப் பரிமாற்றத்தை நிறுத்தவா?';
   @override
-  String get content => 'நீங்கள் உண்மையிலேயே கோப்புகள் பரிமாற்றத்தை ரத்து செய்ய விரும்புகிறீர்களா?';
+  String get content => 'பரிமாற்றம் முடியாத கோப்புகளை மீண்டும் அனுப்ப வேண்டும்.';
 }
 
 // Path: dialogs.cannotOpenFile
@@ -1317,9 +1830,9 @@ class _Translations$dialogs$cannotOpenFile$ta extends Translations$dialogs$canno
 
   // Translations
   @override
-  String get title => 'கோப்பை திறக்க முடியவில்லை';
+  String get title => 'கோப்பைத் திறக்க முடியவில்லை';
   @override
-  String content({required Object file}) => '"${file}"-ஐ திறக்க முடியவில்லை. இந்த கோப்பு நகர்த்தப்பட்டதா, மறுபெயரிடப்பட்டதா அல்லது நீக்கப்பட்டதா?';
+  String content({required Object file}) => '“${file}” நகர்த்தப்பட்டதா, பெயர் மாற்றப்பட்டதா அல்லது நீக்கப்பட்டதா எனப் பார்க்கவும்.';
 }
 
 // Path: dialogs.encryptionDisabledNotice
@@ -1330,10 +1843,9 @@ class _Translations$dialogs$encryptionDisabledNotice$ta extends Translations$dia
 
   // Translations
   @override
-  String get title => 'குறியாக்கம் முடக்கப்பட்டது';
+  String get title => 'குறியாக்கம் முடக்கப்பட்டுள்ளது';
   @override
-  String get content =>
-      'இப்போது தகவல்தொடர்பு குறியாக்கமில்லாத HTTP நெறிமுறையின் மூலம் நடக்கிறது. HTTPS நெறிமுறையை பயன்படுத்த, குறியாக்கத்தை மீண்டும் இயக்கவும்.';
+  String get content => 'குறியாக்கம் முடக்கப்பட்டால் பரிமாற்றங்கள் குறியாக்கமில்லாத HTTP வழியாக நடைபெறும்.';
 }
 
 // Path: dialogs.errorDialog
@@ -1344,7 +1856,7 @@ class _Translations$dialogs$errorDialog$ta extends Translations$dialogs$errorDia
 
   // Translations
   @override
-  String get title => '@: general.error';
+  String get title => _root.general.error;
 }
 
 // Path: dialogs.favoriteDialog
@@ -1370,9 +1882,9 @@ class _Translations$dialogs$favoriteDeleteDialog$ta extends Translations$dialogs
 
   // Translations
   @override
-  String get title => 'பிடித்தவையிலிருந்து நீக்கவும்';
+  String get title => 'பிடித்தவையிலிருந்து அகற்று';
   @override
-  String content({required Object name}) => '"${name}"-ஐ பிடித்தவையிலிருந்து உண்மையிலேயே நீக்க விரும்புகிறீர்களா?';
+  String content({required Object name}) => '“${name}” சாதனத்தைப் பிடித்தவையிலிருந்து அகற்றவா?';
 }
 
 // Path: dialogs.favoriteEditDialog
@@ -1383,9 +1895,11 @@ class _Translations$dialogs$favoriteEditDialog$ta extends Translations$dialogs$f
 
   // Translations
   @override
-  String get titleAdd => 'பிடித்தவைகளில் சேர்க்கவும்';
+  String get alreadySaved => 'இந்தச் சாதனம் ஏற்கெனவே பிடித்தவை பட்டியலில் உள்ளது. விவரங்களைப் புதுப்பிக்கச் சேமிக்கவும்.';
   @override
-  String get titleEdit => 'அமைப்புகள்';
+  String get titleAdd => 'பிடித்தவையில் சேர்';
+  @override
+  String get titleEdit => 'பிடித்த சாதனத்தைத் திருத்து';
   @override
   String get name => 'சாதனத்தின் பெயர்';
   @override
@@ -1427,9 +1941,9 @@ class _Translations$dialogs$fileNameInput$ta extends Translations$dialogs$fileNa
 
   // Translations
   @override
-  String get title => 'கோப்பின் பெயரை உள்ளிடவும்';
+  String get title => 'கோப்பின் பெயரை மாற்று';
   @override
-  String original({required Object original}) => 'மூல: ${original}';
+  String original({required Object original}) => 'அசல் பெயர்: ${original}';
 }
 
 // Path: dialogs.historyClearDialog
@@ -1440,9 +1954,9 @@ class _Translations$dialogs$historyClearDialog$ta extends Translations$dialogs$h
 
   // Translations
   @override
-  String get title => 'வரலாற்றை அழிக்கவும்';
+  String get title => 'வரலாற்றை அழி';
   @override
-  String get content => 'மொத்த வரலாற்றையும் உண்மையிலேயே நீக்க விரும்புகிறீர்களா?';
+  String get content => 'வரலாற்றை முழுவதுமாக நீக்கவா?';
 }
 
 // Path: dialogs.localNetworkUnauthorized
@@ -1453,12 +1967,14 @@ class _Translations$dialogs$localNetworkUnauthorized$ta extends Translations$dia
 
   // Translations
   @override
-  String get title => '@: உரையாடல்.நோபர்மிசன்.டிடில்';
+  String get openFailed => 'அமைப்புகளைத் திறக்க முடியவில்லை. Kaze-க்கான அனுமதிகளை நேரடியாகச் சரிபார்க்கவும்.';
+  @override
+  String get title => 'உள்ளூர் நெட்வொர்க் அணுகலை அனுமதி';
   @override
   String get description =>
-      'LocalSend உள்நாட்டு நெட்வொர்க்கை ஸ்கேன் செய்ய அனுமதியின்றி சாதனங்களை கண்டறிய முடியாது. தயவுசெய்து அமைப்புகளில் இந்த அனுமதியை வழங்கவும்.';
+      'அருகிலுள்ள சாதனங்களைக் கண்டறிந்து கோப்புகளைப் பரிமாற, சாதன அமைப்புகளில் Kaze-க்கு உள்ளூர் நெட்வொர்க்கை அணுக அனுமதி அளிக்கவும்.';
   @override
-  String get gotoSettings => 'அமைப்புகள்';
+  String get gotoSettings => 'அமைப்புகளைத் திற';
 }
 
 // Path: dialogs.messageInput
@@ -1469,7 +1985,7 @@ class _Translations$dialogs$messageInput$ta extends Translations$dialogs$message
 
   // Translations
   @override
-  String get title => 'செய்தியை தட்டச்சு செய்யவும்';
+  String get title => 'செய்தியைத் தட்டச்சு செய்';
   @override
   String get multiline => 'பல வரிகள்';
 }
@@ -1497,7 +2013,7 @@ class _Translations$dialogs$noPermission$ta extends Translations$dialogs$noPermi
   @override
   String get title => 'அனுமதி இல்லை';
   @override
-  String get content => 'தேவையான அனுமதிகளை நீங்கள் வழங்கவில்லை. தயவுசெய்து அமைப்புகளில் அவற்றை வழங்கவும்.';
+  String get content => 'அணுகல் மறுக்கப்பட்டது. அமைப்புகளில் Kaze-க்கான அனுமதிகளைச் சரிபார்க்கவும்.';
 }
 
 // Path: dialogs.notAvailableOnPlatform
@@ -1510,7 +2026,7 @@ class _Translations$dialogs$notAvailableOnPlatform$ta extends Translations$dialo
   @override
   String get title => 'கிடைக்கவில்லை';
   @override
-  String get content => 'இந்த அம்சம் மட்டுமே கிடைக்கிறது:';
+  String get content => 'இந்த அம்சம் பின்வருவனவற்றில் மட்டுமே கிடைக்கும்:';
 }
 
 // Path: dialogs.qr
@@ -1532,15 +2048,15 @@ class _Translations$dialogs$quickActions$ta extends Translations$dialogs$quickAc
 
   // Translations
   @override
-  String get title => 'விரைவு செயல்கள்';
+  String get title => 'ஒரே நேரத்தில் பல பெயர்களை மாற்று';
   @override
-  String get counter => 'கணக்கிடுபவர்';
+  String get counter => 'வரிசை எண்கள்';
   @override
-  String get prefix => 'முன்னொட்டு';
+  String get prefix => 'பெயரின் முன்னொட்டு';
   @override
-  String get padZero => 'பூஜ்யங்களால் நிரப்பவும்';
+  String get padZero => 'தொடக்கத்தில் பூஜ்ஜியங்களைச் சேர்';
   @override
-  String get sortBeforeCount => 'முன்னதாக வரிசைப்படுத்தவும் (A-Z)';
+  String get sortBeforeCount => 'முதலில் பெயரின்படி வரிசைப்படுத்து';
   @override
   String get random => 'சீரற்ற';
 }
@@ -1553,10 +2069,9 @@ class _Translations$dialogs$quickSaveNotice$ta extends Translations$dialogs$quic
 
   // Translations
   @override
-  String get title => '@: general.quicksave';
+  String get title => _root.general.quickSave;
   @override
-  String get content =>
-      'கோப்பு கோரிக்கைகள் இப்போது தானாகவே ஏற்கப்படும். உள்ளூர் நெட்வொர்க்கில் உள்ள அனைவரும் உங்களுக்கு கோப்புகளை அனுப்ப முடியும் என்பதை கவனிக்கவும்.';
+  String get content => 'இந்த நெட்வொர்க்கில் உள்ள எவரும் உங்களிடம் கேட்காமலேயே கோப்புகளை அனுப்பலாம்.';
 }
 
 // Path: dialogs.quickSaveFromFavoritesNotice
@@ -1567,10 +2082,10 @@ class _Translations$dialogs$quickSaveFromFavoritesNotice$ta extends Translations
 
   // Translations
   @override
-  String get title => '@: general.quick பிடித்தவைகளிலிருந்து சேமிக்கவும்';
+  String get title => _root.general.quickSaveFromFavorites;
   @override
   List<String> get content => [
-    'உங்கள் பிடிக்க பட்டியலில் உள்ள சாதனங்களில் இருந்து கோப்பு கோரிக்கைகள் இப்போது தானாகவே ஏற்கப்படும்.',
+    'பிடித்தவை பட்டியலில் உள்ள சாதனங்களிலிருந்து வரும் கோப்புகளை Kaze தானாக ஏற்றுக்கொள்ளும்.',
   ];
 }
 
@@ -1582,7 +2097,17 @@ class _Translations$dialogs$pin$ta extends Translations$dialogs$pin$en {
 
   // Translations
   @override
-  String get title => 'PIN-ஐ உள்ளிடவும்';
+  String get webHint => 'பதிவிறக்க இணைப்பைத் திறக்க இந்த PIN தேவைப்படும்.';
+  @override
+  String get receiveHint => 'இந்தச் சாதனத்துக்குக் கோப்புகளை அனுப்ப அனுப்புநருக்கு இந்த PIN தேவைப்படும்.';
+  @override
+  String get field => 'PIN';
+  @override
+  String get retry => 'தவறான PIN. மீண்டும் முயலவும்.';
+  @override
+  String get setTitle => 'PIN அமை';
+  @override
+  String get title => 'PIN எண்ணை உள்ளிடு';
 }
 
 // Path: dialogs.sendModeHelp
@@ -1595,12 +2120,11 @@ class _Translations$dialogs$sendModeHelp$ta extends Translations$dialogs$sendMod
   @override
   String get title => 'அனுப்பும் முறைகள்';
   @override
-  String get single => 'கோப்புகளை ஒரு பெறுநருக்கு அனுப்புகிறது. கோப்புகள் பரிமாற்றம் முடிந்த பிறகு தேர்வு அழிக்கப்படும்.';
+  String get single => 'ஒரு சாதனத்துக்கு அனுப்பவும். பரிமாற்றம் முடிந்ததும் தேர்வு நீக்கப்படும்.';
   @override
-  String get multiple => 'கோப்புகளை பல பெறுநர்களுக்கு அனுப்புகிறது. கோப்புகள் பரிமாற்றம் முடிந்த பிறகு தேர்வு அழிக்கப்படாது.';
+  String get multiple => 'மேலும் சில சாதனங்களுக்கு அனுப்பத் தேர்வை அப்படியே வைத்திருக்கவும்.';
   @override
-  String get link =>
-      'LocalSend நிறுவப்படாத பெறுநர்கள் தங்கள் உலாவியில் இணைப்பைத் திறக்க மூலம் தேர்ந்தெடுக்கப்பட்ட கோப்புகளை பதிவிறக்கம் செய்ய முடியும்.';
+  String get link => 'இணைப்பைப் பகிர்ந்தால் ஒரே நெட்வொர்க்கில் உள்ளவர்கள் தேர்ந்தெடுத்த கோப்புகளை உலாவியில் பதிவிறக்கலாம்.';
 }
 
 // Path: dialogs.zoom
@@ -1611,7 +2135,7 @@ class _Translations$dialogs$zoom$ta extends Translations$dialogs$zoom$en {
 
   // Translations
   @override
-  String get title => 'முகவரி';
+  String get title => 'இணைப்பைப் பெரிதாக்கு';
 }
 
 // Path: settingsTab.general.brightnessOptions
@@ -1622,11 +2146,11 @@ class _Translations$settingsTab$general$brightnessOptions$ta extends Translation
 
   // Translations
   @override
-  String get system => 'கணினி தீம்';
+  String get system => 'சாதனத்தின் தீம்';
   @override
-  String get dark => 'இருண்ட தீம்';
+  String get dark => 'இருண்டது';
   @override
-  String get light => 'ஒளி தீம்';
+  String get light => 'வெளிர்ந்தது';
 }
 
 // Path: settingsTab.general.colorOptions
@@ -1637,9 +2161,9 @@ class _Translations$settingsTab$general$colorOptions$ta extends Translations$set
 
   // Translations
   @override
-  String get system => 'கணினி நிறம்';
+  String get system => 'சாதனத்தின் நிறம்';
   @override
-  String get oled => 'ஓஎல்இடி';
+  String get oled => 'OLED';
   @override
   String get custom => 'தனிப்பயன்';
 }
@@ -1652,7 +2176,30 @@ class _Translations$settingsTab$general$languageOptions$ta extends Translations$
 
   // Translations
   @override
-  String get system => 'கணினி மொழி';
+  String get system => 'சாதனத்தின் மொழி';
+  @override
+  String get search => 'மொழிகளைத் தேடு';
+  @override
+  String get noResults => 'பொருந்தும் மொழிகள் இல்லை';
+}
+
+// Path: settingsTab.network.deviceTypes
+class _Translations$settingsTab$network$deviceTypes$ta extends Translations$settingsTab$network$deviceTypes$en {
+  _Translations$settingsTab$network$deviceTypes$ta._(TranslationsTa root) : this._root = root, super.internal(root);
+
+  final TranslationsTa _root; // ignore: unused_field
+
+  // Translations
+  @override
+  String get mobile => 'மொபைல்';
+  @override
+  String get desktop => 'கணினி';
+  @override
+  String get web => 'உலாவி';
+  @override
+  String get headless => 'கட்டளை வரி';
+  @override
+  String get server => 'சேவையகம்';
 }
 
 // Path: settingsTab.network.networkOptions

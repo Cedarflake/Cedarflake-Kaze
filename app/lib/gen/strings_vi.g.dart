@@ -7,6 +7,7 @@
 import 'package:flutter/widgets.dart';
 import 'package:intl/intl.dart';
 import 'package:slang/generated.dart';
+
 import 'strings.g.dart';
 
 // Path: <root>
@@ -40,7 +41,11 @@ class TranslationsVi extends Translations with BaseTranslations<AppLocale, Trans
 
   // Translations
   @override
-  String get appName => 'LocalSend';
+  String get appName => 'Kaze';
+  @override
+  late final _Translations$safety$vi safety = _Translations$safety$vi._(_root);
+  @override
+  late final _Translations$failures$vi failures = _Translations$failures$vi._(_root);
   @override
   late final _Translations$general$vi general = _Translations$general$vi._(_root);
   @override
@@ -57,8 +62,6 @@ class TranslationsVi extends Translations with BaseTranslations<AppLocale, Trans
   late final _Translations$receiveHistoryPage$vi receiveHistoryPage = _Translations$receiveHistoryPage$vi._(_root);
   @override
   late final _Translations$apkPickerPage$vi apkPickerPage = _Translations$apkPickerPage$vi._(_root);
-  @override
-  late final _Translations$selectedFilesPage$vi selectedFilesPage = _Translations$selectedFilesPage$vi._(_root);
   @override
   late final _Translations$deviceDetailsPage$vi deviceDetailsPage = _Translations$deviceDetailsPage$vi._(_root);
   @override
@@ -80,6 +83,8 @@ class TranslationsVi extends Translations with BaseTranslations<AppLocale, Trans
   @override
   late final _Translations$donationPage$vi donationPage = _Translations$donationPage$vi._(_root);
   @override
+  late final _Translations$diagnostics$vi diagnostics = _Translations$diagnostics$vi._(_root);
+  @override
   late final _Translations$changelogPage$vi changelogPage = _Translations$changelogPage$vi._(_root);
   @override
   late final _Translations$whatsNewPage$vi whatsNewPage = _Translations$whatsNewPage$vi._(_root);
@@ -93,6 +98,144 @@ class TranslationsVi extends Translations with BaseTranslations<AppLocale, Trans
   late final _Translations$web$vi web = _Translations$web$vi._(_root);
   @override
   late final _Translations$assetPicker$vi assetPicker = _Translations$assetPicker$vi._(_root);
+}
+
+// Path: safety
+class _Translations$safety$vi extends Translations$safety$en {
+  _Translations$safety$vi._(TranslationsVi root) : this._root = root, super.internal(root);
+
+  final TranslationsVi _root; // ignore: unused_field
+
+  // Translations
+  @override
+  String get unverified => 'Thiết bị chưa được xác minh';
+  @override
+  String get review => 'Kiểm tra nguồn gửi trước khi nhận';
+  @override
+  String get manual => 'Mở bằng trình quản lý tập tin';
+  @override
+  String get manualHint => 'Kaze đã lưu tập tin này nhưng sẽ không tự mở. Hãy kiểm tra tên và nguồn gửi trước khi mở.';
+}
+
+// Path: failures
+class _Translations$failures$vi extends Translations$failures$en {
+  _Translations$failures$vi._(TranslationsVi root) : this._root = root, super.internal(root);
+
+  final TranslationsVi _root; // ignore: unused_field
+
+  // Translations
+  @override
+  String get historyChange => 'Không cập nhật được lịch sử. Hãy thử lại.';
+  @override
+  String get deviceName => 'Không lấy được tên thiết bị. Hãy nhập tên hoặc tạo tên ngẫu nhiên.';
+  @override
+  String get setting => 'Không lưu được cài đặt này. Hãy thử lại.';
+  @override
+  String get pinLimit => 'Nhờ người nhận kiểm tra mã PIN và khởi động lại dịch vụ nhận tập tin trước khi bạn gửi lại.';
+  @override
+  String get clipboardRead => 'Không đọc được bộ nhớ tạm. Hãy sao chép lại rồi thử lại.';
+  @override
+  String get clipboardWrite => 'Không cập nhật được bộ nhớ tạm';
+  @override
+  String get clipboardWriteHint => 'Kaze đã nhận nội dung. Bạn có thể sao chép ngay trong lượt truyền.';
+  @override
+  String get clipboardRevoked => 'Đã tắt đồng bộ bộ nhớ tạm với thiết bị này. Hãy bắt đầu lượt truyền mới để gửi như bình thường.';
+  @override
+  String get clipboardMissing => 'Tập tin đã sao chép không còn khả dụng. Hãy sao chép lại.';
+  @override
+  String get unreachable => 'Không kết nối được với thiết bị nhận';
+  @override
+  String get unreachableHint => 'Kết nối cả hai thiết bị vào cùng một mạng. Mở Kaze trên thiết bị kia và bật chế độ nhận.';
+  @override
+  String get address => 'Không kết nối được với thiết bị này';
+  @override
+  String get addressHint => 'Kiểm tra địa chỉ và cổng, đồng thời đảm bảo thiết bị kia đã sẵn sàng nhận.';
+  @override
+  String get localAddress => 'Địa chỉ này thuộc về thiết bị bạn đang dùng';
+  @override
+  String get localAddressHint => 'Hãy nhập địa chỉ của thiết bị bạn muốn kết nối.';
+  @override
+  String get identity => 'Không xác minh được thiết bị';
+  @override
+  String get identityHint => 'Đối chiếu thông tin thiết bị với người bên kia rồi chọn lại thiết bị.';
+  @override
+  String get timeout => 'Đã hết thời gian chờ kết nối';
+  @override
+  String get timeoutHint => 'Kiểm tra kết nối mạng trên cả hai thiết bị rồi thử lại.';
+  @override
+  String get interrupted => 'Quá trình truyền bị gián đoạn';
+  @override
+  String get interruptedHint => 'Kiểm tra những tập tin đã nhận. Sau khi kết nối lại, người gửi có thể gửi lại những tập tin còn thiếu.';
+  @override
+  String get busy => 'Lượt truyền trước chưa kết thúc';
+  @override
+  String get busyHint => 'Vui lòng thử lại sau giây lát.';
+  @override
+  String get expired => 'Yêu cầu đã hết hạn';
+  @override
+  String get expiredHint => 'Hãy đề nghị bên gửi chuyển lại tập tin.';
+  @override
+  String get checksum => 'Xác minh tập tin thất bại';
+  @override
+  String get checksumHint => 'Dữ liệu nhận được không khớp với tập tin gốc. Hãy truyền lại.';
+  @override
+  String get storage => 'Không đủ dung lượng lưu trữ';
+  @override
+  String get storageHint => 'Giải phóng dung lượng hoặc chọn thư mục khác, sau đó đề nghị bên gửi chuyển lại những tập tin còn thiếu.';
+  @override
+  String get save => 'Không lưu được tập tin';
+  @override
+  String get saveHint => 'Kiểm tra thư mục đích và quyền ghi rồi nhờ người gửi thử lại.';
+  @override
+  String get unreadable => 'Không đọc được tập tin';
+  @override
+  String get unreadableHint => 'Kiểm tra xem tập tin có còn ở vị trí cũ không rồi chọn lại.';
+  @override
+  String get send => 'Gửi chưa xong';
+  @override
+  String get sendHint => 'Kiểm tra các tập tin đã chọn và thiết bị nhận rồi thử lại.';
+  @override
+  String get receive => 'Nhận chưa xong';
+  @override
+  String get receiveHint => 'Kiểm tra thư mục đích và mạng rồi nhờ người gửi thử lại.';
+  @override
+  String get notSent => 'Chưa gửi';
+  @override
+  String get notReceived => 'Chưa nhận';
+  @override
+  String get unconfirmed => 'Không xác nhận được kết quả nhận';
+  @override
+  String get unconfirmedHint => 'Kiểm tra tập tin trên thiết bị nhận trước khi gửi lại.';
+  @override
+  String get startup => 'Không khởi động được Kaze';
+  @override
+  String get startupHint => 'Đóng Kaze rồi mở lại.';
+  @override
+  String get receiver => 'Không bật được chế độ nhận. Kiểm tra cài đặt mạng và cổng rồi thử lại.';
+  @override
+  String get folder => 'Không mở được thư mục. Kiểm tra xem thư mục có còn ở vị trí cũ không.';
+  @override
+  String get gallery => 'Không mở được thư viện ảnh. Hãy mở ứng dụng thư viện ảnh của thiết bị để xem nội dung đã lưu.';
+  @override
+  String get destination => 'Không lưu được vào thư mục này. Hãy chọn thư mục khác.';
+  @override
+  String get copy => 'Không sao chép được vào bộ nhớ tạm. Hãy thử lại.';
+  @override
+  String get openLink => 'Không mở được liên kết. Kiểm tra địa chỉ hoặc sao chép liên kết vào trình duyệt.';
+  @override
+  String get logs => 'Không tải được lịch sử kết nối';
+  @override
+  String get refreshLogs => 'Không làm mới được. Vẫn đang hiển thị các bản ghi trước đó.';
+  @override
+  String get shareLink => 'Kiểm tra mạng và đảm bảo đã bật chế độ nhận rồi thử lại.';
+  @override
+  String get share => 'Không chia sẻ được các mục này. Hãy chọn lại tập tin hoặc thiết bị.';
+  @override
+  String get favorite => 'Không cập nhật được mục yêu thích. Hãy thử lại.';
+  @override
+  String get nickname => 'Không lưu được biệt danh. Hãy thử lại.';
+  @override
+  String get summary => 'Quá trình truyền chưa hoàn tất';
 }
 
 // Path: general
@@ -111,7 +254,7 @@ class _Translations$general$vi extends Translations$general$en {
   @override
   String get advanced => 'Nâng cao';
   @override
-  String get cancel => 'Thoát';
+  String get cancel => 'Hủy';
   @override
   String get close => 'Đóng';
   @override
@@ -153,13 +296,13 @@ class _Translations$general$vi extends Translations$general$en {
   @override
   String get queue => 'Hàng chờ';
   @override
-  String get quickSave => 'Lưu nhanh';
+  String get quickSave => 'Tự động lưu';
   @override
-  String get quickSaveFromFavorites => 'Lưu nhanh cho "Yêu thích"';
+  String get quickSaveFromFavorites => 'Tự động lưu từ thiết bị yêu thích';
   @override
   String get renamed => 'Đã đổi tên';
   @override
-  String get reset => 'Thiết lập lại';
+  String get reset => 'Hoàn tác thay đổi';
   @override
   String get restart => 'Khởi động lại';
   @override
@@ -205,17 +348,81 @@ class _Translations$sendTab$vi extends Translations$sendTab$en {
 
   // Translations
   @override
+  String get storageFull => 'Không đủ dung lượng để thêm các mục này. Hãy giải phóng dung lượng trên thiết bị rồi thử lại.';
+  @override
+  String get readFailed => 'Không đọc được các mục đã chọn. Kiểm tra xem chúng còn khả dụng không rồi chọn lại.';
+  @override
+  String get mediaFailed => 'Không mở được thư viện ảnh. Hãy thử lại hoặc chọn tập tin.';
+  @override
+  late final _Translations$sendTab$mobile$vi mobile = _Translations$sendTab$mobile$vi._(_root);
+  @override
+  String get ready => 'Sẵn sàng nhận';
+  @override
+  String get startingReceiver => 'Đang chuẩn bị nhận';
+  @override
+  String get replaceContent => 'Chọn nội dung khác';
+  @override
+  String get dropToReplace => 'Thả để thay thế nội dung đã chọn';
+  @override
+  String get noDevices => 'Không có thiết bị lân cận';
+  @override
+  String get chooseDevice => 'Chọn thiết bị';
+  @override
+  String get connectByIp => 'Kết nối qua IP';
+  @override
+  String get preparingShare => 'Đang chuẩn bị nội dung chia sẻ';
+  @override
+  String get connecting => 'Đang kết nối với thiết bị';
+  @override
+  String get scanning => 'Đang tìm thiết bị lân cận…';
+  @override
+  String get discoveryHint => 'Mở Kaze trên cả hai thiết bị và kết nối vào cùng một mạng.';
+  @override
+  String sendTo({required Object device}) => 'Gửi đến ${device}';
+  @override
+  String get ipSuffix => 'Nhóm số cuối của IP';
+  @override
+  String get dropHere => 'Thả tập tin hoặc thư mục vào đây';
+  @override
+  String get selectFiles => 'Chọn tập tin';
+  @override
+  String get receiveHere => 'Nhận đợt tiếp theo tại đây';
+  @override
+  String get currentBatch => 'Vừa nhận';
+  @override
+  String get nextBatch => 'Đợt tiếp theo sẽ được lưu vào';
+  @override
+  String get restoreFolder => 'Dùng thư mục mặc định';
+  @override
+  String get invalidFolder => 'Chọn một thư mục có sẵn cho lượt truyền tiếp theo.';
+  @override
+  String get shareFailed => 'Không mở được một số tập tin được chia sẻ. Hãy chọn lại trong Kaze.';
+  @override
+  String get pickerFailed => 'Không mở được trình chọn tập tin của hệ thống. Hãy thử chia sẻ tập tin đến Kaze từ trình quản lý tập tin.';
+  @override
+  String get unreadableSelection => 'Không đọc được một số tập tin đã chọn. Hãy chọn lại.';
+  @override
+  String get cameraFailed => 'Không chụp được ảnh. Hãy thử lại hoặc chọn ảnh từ album.';
+  @override
+  String get transfers => 'Các lượt truyền';
+  @override
+  String get chooseContent => 'Chọn nội dung để gửi';
+  @override
+  String get transfer => 'Truyền';
+  @override
+  String get attribution => 'Kaze được phát triển dựa trên LocalSend và do Cedarflake bảo trì độc lập.';
+  @override
   String get title => 'Gửi';
   @override
   late final _Translations$sendTab$selection$vi selection = _Translations$sendTab$selection$vi._(_root);
   @override
   late final _Translations$sendTab$picker$vi picker = _Translations$sendTab$picker$vi._(_root);
   @override
-  String get shareIntentInfo => 'Bạn có thể dùng tính năng "Chia sẻ" trong điện thoại của bạn để lựa chọn các tập tin dễ dàng hơn.';
+  String get shareIntentInfo => 'Bạn cũng có thể dùng tính năng “Chia sẻ” trên điện thoại để chọn tập tin dễ hơn.';
   @override
   String get nearbyDevices => 'Thiết bị lân cận';
   @override
-  String get thisDevice => 'Thiết bị hiện tại';
+  String get thisDevice => 'Thiết bị này';
   @override
   String get scan => 'Tìm kiếm thiết bị';
   @override
@@ -227,9 +434,9 @@ class _Translations$sendTab$vi extends Translations$sendTab$en {
   @override
   String get sendModeHelp => 'Giải thích';
   @override
-  String get help => 'Vui lòng đảm bảo thiết bị gửi và nhận dùng chung mạng wifi.';
+  String get help => 'Đảm bảo cả hai thiết bị kết nối với cùng một mạng.';
   @override
-  String get placeItems => 'Đặt các mục để chia sẻ.';
+  String get placeItems => 'Thả các mục để chia sẻ.';
 }
 
 // Path: settingsTab
@@ -263,13 +470,13 @@ class _Translations$troubleshootPage$vi extends Translations$troubleshootPage$en
 
   // Translations
   @override
-  String get title => 'Gỡ lỗi';
+  String get title => 'Khắc phục sự cố';
   @override
-  String get subTitle => 'Ứng dụng không hoạt động như dự kiến? Bạn có thể tìm giải pháp cho những vấn đề thường gặp tại đây.';
+  String get subTitle => 'Đối chiếu các cài đặt này trên cả hai thiết bị.';
   @override
   String get solution => 'Giải pháp:';
   @override
-  String get fixButton => 'Sửa lỗi tự động';
+  String get fixButton => 'Cho phép kết nối đến';
   @override
   late final _Translations$troubleshootPage$firewall$vi firewall = _Translations$troubleshootPage$firewall$vi._(_root);
   @override
@@ -286,10 +493,9 @@ class _Translations$networkInterfacesPage$vi extends Translations$networkInterfa
 
   // Translations
   @override
-  String get title => 'Card mạng';
+  String get title => 'Giao diện mạng';
   @override
-  String get info =>
-      'LocalSend mặc định sử dụng tất cả các giao diện mạng có sẵn. Bạn có thể loại trừ các mạng không mong muốn tại đây. Bạn cần khởi động lại server để áp dụng các thay đổi.';
+  String get info => 'Theo mặc định, Kaze sử dụng tất cả các mạng có sẵn. Chọn mạng cần loại trừ rồi khởi động lại dịch vụ nhận để áp dụng thay đổi.';
   @override
   String get preview => 'Xem trước';
   @override
@@ -306,13 +512,47 @@ class _Translations$receiveHistoryPage$vi extends Translations$receiveHistoryPag
 
   // Translations
   @override
+  String get partial => 'Hoàn tất một phần';
+  @override
+  String get timedOut => 'Đã hết thời gian chờ';
+  @override
+  String get declined => 'Đã từ chối';
+  @override
+  String get withdrawn => 'Đã thu hồi';
+  @override
+  String get canceled => 'Đã hủy';
+  @override
+  String get failed => 'Thất bại';
+  @override
+  String get clipboardFile => 'Tập tin trong bộ nhớ tạm';
+  @override
+  String get clipboardExpired => 'Tập tin trong bộ nhớ tạm đã hết hạn';
+  @override
+  String get earlier => 'Bản ghi cũ';
+  @override
+  String itemCount({required num n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('vi'))(
+    n,
+    one: '1 mục',
+    other: '${n} mục',
+  );
+  @override
+  String batchCount({required num n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('vi'))(
+    n,
+    one: '1 lượt truyền',
+    other: '${n} lượt truyền',
+  );
+  @override
   String get title => 'Lịch sử';
   @override
   String get openFolder => 'Mở thư mục';
   @override
   String get deleteHistory => 'Xoá lịch sử';
   @override
-  String get empty => 'Lịch sử rỗng.';
+  String get empty => 'Chưa có lượt truyền nào';
+  @override
+  String get hint => 'Tập tin và tin nhắn đã gửi hoặc nhận sẽ xuất hiện ở đây.';
+  @override
+  String get disabledHint => 'Bật “Lưu vào lịch sử” trong Cài đặt để ghi lại các lượt truyền mới.';
   @override
   late final _Translations$receiveHistoryPage$entryActions$vi entryActions = _Translations$receiveHistoryPage$entryActions$vi._(_root);
 }
@@ -327,22 +567,17 @@ class _Translations$apkPickerPage$vi extends Translations$apkPickerPage$en {
   @override
   String get title => 'Ứng dụng (APK)';
   @override
-  String get excludeSystemApps => 'Mở ứng dụng hệ thống';
+  String get excludeSystemApps => 'Loại trừ ứng dụng hệ thống';
   @override
   String get excludeAppsWithoutLaunchIntent => 'Loại trừ các ứng dụng không thể khởi chạy';
   @override
-  String apps({required Object n}) => '${n} Ứng dụng';
-}
-
-// Path: selectedFilesPage
-class _Translations$selectedFilesPage$vi extends Translations$selectedFilesPage$en {
-  _Translations$selectedFilesPage$vi._(TranslationsVi root) : this._root = root, super.internal(root);
-
-  final TranslationsVi _root; // ignore: unused_field
-
-  // Translations
+  String get filters => 'Lọc ứng dụng';
   @override
-  String get deleteAll => 'Xoá toàn bộ';
+  String get noResults => 'Không có ứng dụng phù hợp';
+  @override
+  String get loadFailed => 'Không tải được danh sách ứng dụng';
+  @override
+  String apps({required Object n}) => '${n} ứng dụng';
 }
 
 // Path: deviceDetailsPage
@@ -353,11 +588,30 @@ class _Translations$deviceDetailsPage$vi extends Translations$deviceDetailsPage$
 
   // Translations
   @override
+  String get clipboardSync => 'Đồng bộ bộ nhớ tạm';
+  @override
+  String get clipboardSyncHint =>
+      'Khi cả hai thiết bị đều bật đồng bộ, nội dung gửi từ “Bộ nhớ tạm” sẽ thay thế nội dung trong bộ nhớ tạm của thiết bị kia. Kaze giữ tập tin trong 24 giờ.';
+  @override
+  String get clipboardNotSaved => 'Không lưu được cài đặt này. Tính năng đồng bộ vẫn tắt.';
+  @override
+  String get clipboardRevokePending => 'Đã tạm dừng đồng bộ. Hãy thử lưu lại trước khi khởi động lại Kaze.';
+  @override
+  String get clipboardUnavailable => 'Cần kết nối đã mã hóa và xác minh.';
+  @override
   String get title => 'Chi tiết thiết bị';
+  @override
+  String get nickname => 'Biệt danh';
+  @override
+  String nameWithNickname({required Object nickname, required Object name}) => '${nickname} (${name})';
+  @override
+  String get nicknameHint => 'Chỉ hiển thị trên thiết bị này. Để trống để dùng tên thiết bị.';
   @override
   String get favorite => 'Yêu thích';
   @override
-  String get verify => 'Xác minh';
+  String get verify => 'Xác minh danh tính thiết bị';
+  @override
+  String get verifyHint => 'Kiểm tra xem biểu tượng hoặc dấu vân tay trên hai thiết bị có khớp với nhau không.';
   @override
   late final _Translations$deviceDetailsPage$info$vi info = _Translations$deviceDetailsPage$info$vi._(_root);
   @override
@@ -380,7 +634,7 @@ class _Translations$verifyPage$vi extends Translations$verifyPage$en {
   @override
   String get text => 'Văn bản';
   @override
-  String get question => 'Nó có giống nhau trên thiết bị kia không?';
+  String get question => 'Nội dung trên thiết bị kia có giống như vậy không?';
 }
 
 // Path: receivePage
@@ -390,6 +644,8 @@ class _Translations$receivePage$vi extends Translations$receivePage$en {
   final TranslationsVi _root; // ignore: unused_field
 
   // Translations
+  @override
+  String get confirmationFailed => 'Không xác nhận được việc nhận tập tin. Hãy khởi động lại dịch vụ nhận rồi nhờ người gửi thử lại.';
   @override
   String subTitle({required num n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('vi'))(
     n,
@@ -401,7 +657,7 @@ class _Translations$receivePage$vi extends Translations$receivePage$en {
   @override
   String get subTitleLink => 'đã gửi cho bạn một liên kết:';
   @override
-  String get canceled => 'Người gửi đã xoá yêu cầu.';
+  String get canceled => 'Người gửi đã hủy yêu cầu.';
 }
 
 // Path: receiveOptionsPage
@@ -412,15 +668,19 @@ class _Translations$receiveOptionsPage$vi extends Translations$receiveOptionsPag
 
   // Translations
   @override
-  String get title => 'Tuỳ chọn';
+  String get skipped => 'Không nhận';
+  @override
+  String selected({required Object selected, required Object total}) => 'Đã chọn ${selected} trên ${total}';
+  @override
+  String get title => 'Tùy chọn nhận';
   @override
   String get destination => _root.settingsTab.receive.destination;
   @override
-  String get appDirectory => '(Thư mục LocalSend)';
+  String get appDirectory => 'Thư mục ứng dụng';
   @override
   String get saveToGallery => _root.settingsTab.receive.saveToGallery;
   @override
-  String get saveToGalleryOff => 'Đã tự động tắt vì là thư mục.';
+  String get saveToGalleryOff => 'Đã tự động tắt vì nội dung gửi có thư mục.';
 }
 
 // Path: sendPage
@@ -431,13 +691,13 @@ class _Translations$sendPage$vi extends Translations$sendPage$en {
 
   // Translations
   @override
-  String calculatingChecksum({required Object curr, required Object n}) => 'Đang tính checksum (${curr} / ${n})';
+  String calculatingChecksum({required Object curr, required Object n}) => 'Đang tính mã kiểm tra (${curr} / ${n})';
   @override
-  String get waiting => 'Đang chờ phản hồi…';
+  String get waiting => 'Đang chờ người nhận';
   @override
   String get rejected => 'Người nhận đã từ chối yêu cầu.';
   @override
-  String get tooManyAttempts => _root.web.tooManyAttempts;
+  String get tooManyAttempts => 'Đã thử mã PIN quá nhiều lần';
   @override
   String get busy => 'Người nhận đang bận xử lý một yêu cầu khác.';
 }
@@ -449,6 +709,18 @@ class _Translations$progressPage$vi extends Translations$progressPage$en {
   final TranslationsVi _root; // ignore: unused_field
 
   // Translations
+  @override
+  String get received => 'Tập tin đã nhận';
+  @override
+  String get sent => 'Tập tin đã gửi';
+  @override
+  String fileCount({required num n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('vi'))(
+    n,
+    one: '1 tập tin',
+    other: '${n} tập tin',
+  );
+  @override
+  String get retry => 'Thử lại';
   @override
   String get titleSending => 'Đang gửi tập tin';
   @override
@@ -471,11 +743,11 @@ class _Translations$webSharePage$vi extends Translations$webSharePage$en {
   @override
   String get title => 'Chia sẻ qua liên kết';
   @override
-  String get loading => 'Đang khởi tạo server…';
+  String get loading => 'Đang chuẩn bị liên kết tải xuống';
   @override
-  String get stopping => 'Đang dừng server…';
+  String get stopping => 'Đang dừng chia sẻ qua liên kết';
   @override
-  String get error => 'Một lỗi đã xảy ra khi khởi tạo server.';
+  String get error => 'Không tạo được liên kết tải xuống';
   @override
   String openLink({required num n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('vi'))(
     n,
@@ -491,13 +763,13 @@ class _Translations$webSharePage$vi extends Translations$webSharePage$en {
   @override
   String get autoAccept => 'Tự động chấp nhận yêu cầu';
   @override
-  String get requirePin => 'Cần cung cấp mã PIN';
+  String get requirePin => 'Yêu cầu mã PIN';
   @override
   String pinHint({required Object pin}) => 'Mã PIN là "${pin}"';
   @override
-  String get encryptionHint => 'LocalSend dùng chứng chỉ tự tạo. Bạn cần chấp thuận trong trình duyệt.';
+  String get encryptionHint => 'Kaze dùng chứng chỉ tự ký. Trình duyệt có thể yêu cầu bạn xác nhận.';
   @override
-  String pendingRequests({required Object n}) => 'Yêu cầu chờ: ${n}';
+  String pendingRequests({required Object n}) => 'Yêu cầu đang chờ: ${n}';
 }
 
 // Path: webReceivePage
@@ -519,11 +791,10 @@ class _Translations$aboutPage$vi extends Translations$aboutPage$en {
 
   // Translations
   @override
-  String get title => 'Thông tin về LocalSend';
+  String get title => 'Giới thiệu về Kaze';
   @override
   List<String> get description => [
-    'LocalSend là một phần mềm miễn phí mã nguồn mở, giúp bạn chia sẻ tập tin cũng như tin nhắn đến các thiết bị phụ cận một cách bảo mật thông qua mạng nội bộ mà không cần kết nối mạng đến bên ngoài.',
-    'Ứng dụng có trên Android, iOS, macOS, Windows và Linux. Bạn có thể tìm thấy các tuỳ chọn tải ở trang chủ.',
+    'Kaze gửi tập tin, thư mục và văn bản giữa các thiết bị trong cùng một mạng nội bộ. Bạn không cần tài khoản hay kết nối Internet.',
   ];
   @override
   String get author => 'Tác giả';
@@ -533,6 +804,14 @@ class _Translations$aboutPage$vi extends Translations$aboutPage$en {
   String get packagers => 'Người đóng gói';
   @override
   String get translators => 'Người dịch';
+  @override
+  String get licenses => 'Giấy phép nguồn mở';
+  @override
+  String get diagnostics => 'Chẩn đoán';
+  @override
+  String get project => 'Kaze trên GitHub';
+  @override
+  String get credits => 'Ghi nhận đóng góp của LocalSend';
 }
 
 // Path: donationPage
@@ -552,7 +831,50 @@ class _Translations$donationPage$vi extends Translations$donationPage$en {
   @override
   String get thanks => 'Xin chân thành cảm ơn!';
   @override
-  String get restore => 'Khôi phục lịch sử ủng hộ';
+  String get restore => 'Khôi phục giao dịch mua';
+}
+
+// Path: diagnostics
+class _Translations$diagnostics$vi extends Translations$diagnostics$en {
+  _Translations$diagnostics$vi._(TranslationsVi root) : this._root = root, super.internal(root);
+
+  final TranslationsVi _root; // ignore: unused_field
+
+  // Translations
+  @override
+  String get debugMode => 'Chế độ gỡ lỗi';
+  @override
+  String get portableMode => 'Chế độ di động';
+  @override
+  String get executable => 'Đường dẫn tệp thực thi';
+  @override
+  String get workingDirectory => 'Thư mục làm việc';
+  @override
+  String get settingsPath => 'Tệp cài đặt';
+  @override
+  String get arguments => 'Tham số khởi động';
+  @override
+  String get discovery => 'Tìm thiết bị';
+  @override
+  String get httpLogs => 'Nhật ký HTTP';
+  @override
+  String get copyLogs => 'Sao chép toàn bộ nhật ký';
+  @override
+  String get clearLogs => 'Xóa nhật ký';
+  @override
+  String get clearSettings => 'Xóa cài đặt';
+  @override
+  String get clearWarning => 'Các tùy chọn, thiết bị yêu thích, lịch sử và danh tính thiết bị sẽ bị xóa. Sau đó, hãy khởi động lại Kaze.';
+  @override
+  String get resetIdentity => 'Đặt lại danh tính thiết bị';
+  @override
+  String get resetWarning => 'Kaze sẽ tạo danh tính mới cho thiết bị này. Các thiết bị khác sẽ cần xác minh lại.';
+  @override
+  String get fingerprint => 'Dấu vân tay chứng chỉ (SHA-256)';
+  @override
+  String get certificate => 'Chứng chỉ';
+  @override
+  String get publicKey => 'Khóa công khai';
 }
 
 // Path: changelogPage
@@ -563,7 +885,89 @@ class _Translations$changelogPage$vi extends Translations$changelogPage$en {
 
   // Translations
   @override
+  String get loadFailed => 'Không tải được lịch sử thay đổi.';
+  @override
+  String get translation => 'Bản dịch';
+  @override
+  String get mobile => 'Di động';
+  @override
+  String get desktop => 'Máy tính';
+  @override
+  String get breaking => 'Thay đổi không tương thích ngược';
+  @override
+  String get other => 'Thay đổi khác';
+  @override
+  String get fixes => 'Sửa lỗi';
+  @override
+  String get performance => 'Hiệu năng';
+  @override
+  String get security => 'Bảo mật';
+  @override
+  String get features => 'Tính năng mới';
+  @override
   String get title => 'Lịch sử thay đổi';
+  @override
+  String get preview => 'Bản xem trước Kaze';
+  @override
+  Map<String, List<String>> get notes => {
+    'preview': [
+      'Chọn một thư mục trong File Explorer để nhận đợt tập tin tiếp theo.',
+      'Chia sẻ từ một ứng dụng Android hoặc chọn tập tin trong Kaze rồi gửi đến nhiều thiết bị.',
+      'Kaze giữ nguyên thời gian sửa đổi ban đầu nếu cả nơi gửi và nơi lưu đều hỗ trợ.',
+    ],
+    '0.1.0-alpha.8': [
+      'Trên điện thoại, nhấn biểu tượng thiết bị ở phía trên để xem thông tin mạng hoặc bật, tắt chế độ nhận.',
+      'Trên mỗi thiết bị, mở phần chi tiết của thiết bị kia và bật “Đồng bộ bộ nhớ tạm”. Gửi văn bản hoặc tập tin được hỗ trợ từ “Bộ nhớ tạm”, sau đó dán trên thiết bị kia. Chỉ sao chép thì sẽ không có nội dung nào được gửi đi.',
+      'Trên Windows, mở menu nhận để kiểm tra hoặc hủy lựa chọn thư mục cho đợt tập tin tiếp theo. Thư mục mặc định vẫn giữ nguyên.',
+      'Mở một lượt truyền trong Lịch sử để xem những tập tin đã nhận, kể cả khi lượt truyền bị hủy hoặc chỉ nhận được một phần.',
+      'Khi truyền không thành công, Kaze cho biết chuyện gì đã xảy ra và bạn có thể làm gì tiếp theo.',
+      'Tải bản Kaze CLI độc lập cho Windows, macOS hoặc Linux để gửi tập tin, thư mục và văn bản từ cửa sổ dòng lệnh.',
+    ],
+    '0.1.0-alpha.7': [
+      'Trên máy tính bảng có bố cục một ngăn, bạn có thể chọn tập tin và nội dung đa phương tiện ở phía trên danh sách thiết bị. Thiết bị lân cận sẽ hiện bên dưới các nút này khi kết nối mạng.',
+      'Trong bố cục hai ngăn, nhấn vào hàng của thiết bị để chọn. Dùng biểu tượng ngôi sao để quản lý mục yêu thích và nút thông tin để xem chi tiết.',
+      'Trên máy tính bảng có hai ngăn, nhấn “Gửi” khi chưa chọn thiết bị để mở bảng người nhận. Chọn một hay nhiều thiết bị hoặc đóng bảng để giữ bản nháp.',
+      'Khi bạn xoay máy tính bảng, tập tin và người nhận đã chọn vẫn được giữ nguyên, ngay cả khi mục Yêu thích đang mở.',
+    ],
+    '0.1.0-alpha.6': [
+      'Trên máy tính, nhấp “Gửi” để chọn một hay nhiều thiết bị. Nếu đã chọn thiết bị, lượt truyền sẽ bắt đầu ngay. Kaze ghi nhớ lựa chọn của bạn cho lần gửi tiếp theo.',
+      'Nhấp vào hàng của thiết bị trên máy tính để chọn. Bạn có thể dùng nút ngôi sao và nút thông tin để quản lý mục yêu thích hoặc xem chi tiết mà không làm thay đổi lựa chọn.',
+      'Các trang chi tiết thiết bị, lịch sử và cài đặt sử dụng cùng hiệu ứng chuyển trang và tuân theo cài đặt giảm chuyển động.',
+      'Theo dõi tiến độ truyền từng tập tin. Khi đóng kết quả, những mục chưa gửi vẫn được chọn.',
+      'Mở một lượt truyền trong Lịch sử để xem các tập tin. Những bản ghi cũ không có mã đợt truyền được hiển thị riêng.',
+      'Trên Android, bạn có thể lưu tập tin đã nhận vào thư mục Tải xuống của hệ thống. Ảnh chia sẻ từ thư viện giữ nguyên thời gian sửa đổi nếu có.',
+      'Dùng liên kết chia sẻ để tải xuống các tập tin đã chọn hoặc tải cả đợt dưới dạng tập tin ZIP.',
+      'Chọn bản APK Android phù hợp với thiết bị để giảm dung lượng tải xuống khi cập nhật.',
+    ],
+    '0.1.0-alpha.5': [
+      'Tìm biểu tượng sóc chuột trên máy tính và điện thoại.',
+      'Thử bảng màu hạt dẻ mới ở chế độ sáng hoặc tối. Vào Cài đặt → Màu sắc và chọn Kaze để chuyển từ màu hệ thống hoặc màu tùy chỉnh.',
+      'Trên Android, sóc chuột cũng xuất hiện trong biểu tượng theo chủ đề, phần Cài đặt nhanh và thông báo truyền tập tin.',
+      'Trên macOS, biểu tượng trên thanh Dock xóa trạng thái cũ khi bạn đóng kết quả hoặc bắt đầu lượt truyền mới.',
+    ],
+    '0.1.0-alpha.4': [
+      'Khi cầm ngang điện thoại, bạn có thể xem tập tin và thiết bị lân cận cạnh nhau. Nút gửi luôn hiển thị khi bạn cuộn danh sách tập tin.',
+      'Xoay máy tính bảng hoặc đổi kích thước màn hình chia đôi mà vẫn giữ các tập tin và thiết bị đã chọn. Cửa sổ rộng hiển thị hai ngăn.',
+      'Cuộn qua ảnh chia sẻ từ Android trong khi ảnh thu nhỏ được tải ở chế độ nền.',
+      'Khi đóng bảng chia sẻ, bạn sẽ không còn thấy thiết bị khác hoặc màn hình Kaze trống thoáng hiện.',
+      'Tên tập tin dài vẫn nằm trên một dòng khi bạn xem các tập tin gửi đến.',
+    ],
+    '0.1.0-alpha.3': [
+      'Theo dõi tiến độ trên trang truyền và mở thư mục đích ngay từ hàng của thiết bị.',
+      'Xem tập tin, tin nhắn và liên kết gửi đến ngay trên trang truyền. Khi xem xong, bạn sẽ trở lại lựa chọn trước đó.',
+      'Khi chia sẻ từ ứng dụng Android khác, bạn vẫn thấy ứng dụng đó phía sau bảng chia sẻ của Kaze.',
+      'Tìm Kaze trong menu “Gửi đến” của File Explorer.',
+    ],
+    '0.1.0-alpha.2': [
+      'Thiết bị lân cận và tập tin đã chọn luôn nằm cạnh nhau khi bạn đổi kích thước, phóng to hoặc khôi phục cửa sổ trên máy tính.',
+      'Bật “Ghi nhớ kích thước và vị trí cửa sổ” trong Cài đặt để mở lại Kaze với kích thước cửa sổ bình thường gần nhất.',
+    ],
+    '0.1.0-alpha.1': [
+      'Gửi tập tin từ máy tính hoặc chọn thư mục để nhận đợt tập tin tiếp theo.',
+      'Chia sẻ từ ứng dụng trên điện thoại, xem lại nội dung đã chọn rồi chọn một hoặc nhiều thiết bị.',
+      'Kaze giữ nguyên thời gian sửa đổi ban đầu nếu cả nơi gửi và nơi lưu đều hỗ trợ.',
+    ],
+  };
 }
 
 // Path: whatsNewPage
@@ -662,7 +1066,7 @@ class _Translations$tray$vi extends Translations$tray$en {
   @override
   String get open => _root.general.open;
   @override
-  String get close => 'Đóng LocalSend';
+  String get close => 'Thoát Kaze';
   @override
   String get closeWindows => 'Thoát';
 }
@@ -681,13 +1085,13 @@ class _Translations$web$vi extends Translations$web$en {
   @override
   String get invalidPin => 'Sai mã PIN';
   @override
-  String get tooManyAttempts => 'Sai quá nhiều';
+  String get tooManyAttempts => 'Đã thử quá nhiều lần';
   @override
   String get rejected => 'Đã từ chối';
   @override
   String get files => 'Tập tin';
   @override
-  String get fileName => 'Tên';
+  String get fileName => 'Tên tập tin';
   @override
   String get size => 'Kích thước';
 }
@@ -702,13 +1106,13 @@ class _Translations$assetPicker$vi extends Translations$assetPicker$en {
   @override
   String get confirm => 'Xác nhận';
   @override
-  String get cancel => 'Thoát';
+  String get cancel => 'Hủy';
   @override
   String get edit => 'Sửa';
   @override
   String get gifIndicator => 'GIF';
   @override
-  String get loadFailed => 'Tải lỗi';
+  String get loadFailed => 'Không tải được';
   @override
   String get original => 'Gốc';
   @override
@@ -724,10 +1128,10 @@ class _Translations$assetPicker$vi extends Translations$assetPicker$en {
   @override
   String get viewingLimitedAssetsTip => 'Chỉ hiển thị các tập tin và album mà ứng dụng có thể truy cập.';
   @override
-  String get changeAccessibleLimitedAssets => 'Ấn để cập nhận các tập tin có thể truy cập.';
+  String get changeAccessibleLimitedAssets => 'Nhấn để thay đổi các tập tin có thể truy cập';
   @override
   String get accessAllTip =>
-      'Ứng dụng chỉ có thể truy cập một số tập tin trong thiết bị. Hãy vào cài đặt hệ thống để chấp thuận ứng dụng có thể truy cập tất cả media trong thiết bị.';
+      'Ứng dụng chỉ có thể truy cập một số tập tin trên thiết bị. Hãy mở cài đặt hệ thống và cho phép ứng dụng truy cập tất cả nội dung đa phương tiện trên thiết bị.';
   @override
   String get goToSystemSettings => 'Truy cập cài đặt hệ thống';
   @override
@@ -735,15 +1139,15 @@ class _Translations$assetPicker$vi extends Translations$assetPicker$en {
   @override
   String get accessiblePathName => 'Các tập tin có thể truy cập';
   @override
-  String get sTypeAudioLabel => 'Audio';
+  String get sTypeAudioLabel => 'Âm thanh';
   @override
   String get sTypeImageLabel => 'Ảnh';
   @override
   String get sTypeVideoLabel => 'Video';
   @override
-  String get sTypeOtherLabel => 'Media khác';
+  String get sTypeOtherLabel => 'Nội dung đa phương tiện khác';
   @override
-  String get sActionPlayHint => 'mở';
+  String get sActionPlayHint => 'phát';
   @override
   String get sActionPreviewHint => 'xem trước';
   @override
@@ -768,9 +1172,9 @@ class _Translations$receiveTab$infoBox$vi extends Translations$receiveTab$infoBo
   @override
   String get ip => 'IP:';
   @override
-  String get port => 'Port:';
+  String get port => 'Cổng:';
   @override
-  String get alias => 'Biệt danh:';
+  String get alias => 'Tên thiết bị:';
 }
 
 // Path: receiveTab.quickSave
@@ -781,11 +1185,62 @@ class _Translations$receiveTab$quickSave$vi extends Translations$receiveTab$quic
 
   // Translations
   @override
-  String get off => _root.general.off;
+  String get off => 'Luôn hỏi';
   @override
-  String get favorites => 'Yêu thích';
+  String get favorites => 'Chỉ thiết bị yêu thích';
   @override
-  String get on => _root.general.on;
+  String get on => 'Tất cả thiết bị';
+}
+
+// Path: sendTab.mobile
+class _Translations$sendTab$mobile$vi extends Translations$sendTab$mobile$en {
+  _Translations$sendTab$mobile$vi._(TranslationsVi root) : this._root = root, super.internal(root);
+
+  final TranslationsVi _root; // ignore: unused_field
+
+  // Translations
+  @override
+  String get chooseContent => 'Chọn nội dung';
+  @override
+  String get contentHint => 'Tập tin, thư mục, ảnh hoặc văn bản';
+  @override
+  String get receiverOff => 'Đã tắt chế độ nhận';
+  @override
+  String get stoppingReceiver => 'Đang tắt chế độ nhận';
+  @override
+  String get receiverInUse => 'Bạn có thể thay đổi cài đặt này sau khi truyền và chia sẻ xong.';
+  @override
+  String get receiverChanged => 'Trạng thái nhận đã thay đổi. Hãy kiểm tra rồi thử lại.';
+  @override
+  String get receiverStopFailed => 'Không xác nhận được chế độ nhận đã tắt hay chưa.';
+  @override
+  String selected({required Object n}) => 'Đã chọn ${n} mục';
+  @override
+  String get clear => 'Bỏ chọn';
+  @override
+  String get cleared => 'Đã bỏ chọn tất cả';
+  @override
+  String get undo => 'Hoàn tác';
+  @override
+  String get newDevice => 'Thêm thiết bị';
+  @override
+  String get to => 'Gửi đến';
+  @override
+  String several({required Object n}) => 'Gửi đến ${n} thiết bị';
+  @override
+  String get link => 'Liên kết';
+  @override
+  String get browse => 'Duyệt tập tin';
+  @override
+  String get browseHint => 'Chọn nhiều tập tin bằng trình chọn tập tin của hệ thống';
+  @override
+  String get folder => 'Chọn thư mục';
+  @override
+  String get folderHint => 'Bao gồm tập tin trong các thư mục con';
+  @override
+  String get emptyFolder => 'Thư mục này không có tập tin nào để gửi.';
+  @override
+  String get receive => 'Nhận tập tin?';
 }
 
 // Path: sendTab.selection
@@ -796,9 +1251,19 @@ class _Translations$sendTab$selection$vi extends Translations$sendTab$selection$
 
   // Translations
   @override
+  String get pending => 'Sẵn sàng gửi';
+  @override
+  String get empty => 'Chưa chọn nội dung nào';
+  @override
+  String pasteHint({required Object shortcut}) => 'Nhấn ${shortcut} để dán tập tin, hình ảnh hoặc văn bản';
+  @override
+  String get remove => 'Bỏ khỏi danh sách đã chọn';
+  @override
+  String get clear => 'Bỏ chọn tất cả';
+  @override
   String get title => 'Lựa chọn';
   @override
-  String files({required Object files}) => 'Tập tin: ${files}';
+  String files({required Object files}) => 'Đã chọn ${files} tập tin';
   @override
   String size({required Object size}) => 'Kích thước: ${size}';
 }
@@ -811,17 +1276,29 @@ class _Translations$sendTab$picker$vi extends Translations$sendTab$picker$en {
 
   // Translations
   @override
+  String get camera => 'Máy ảnh';
+  @override
+  String get albums => 'Album';
+  @override
+  String get images => 'Hình ảnh';
+  @override
+  String get audio => 'Âm thanh';
+  @override
+  String get videos => 'Video';
+  @override
+  String get otherFiles => 'Tập tin khác';
+  @override
   String get file => 'Tập tin';
   @override
   String get folder => 'Thư mục';
   @override
-  String get media => 'Media';
+  String get media => 'Đa phương tiện';
   @override
   String get text => 'Văn bản';
   @override
   String get app => 'Ứng dụng';
   @override
-  String get clipboard => 'Dán';
+  String get clipboard => 'Bộ nhớ tạm';
 }
 
 // Path: sendTab.sendModes
@@ -836,7 +1313,7 @@ class _Translations$sendTab$sendModes$vi extends Translations$sendTab$sendModes$
   @override
   String get multiple => 'Nhiều người nhận';
   @override
-  String get link => 'Chia sẻ liên kết';
+  String get link => 'Chia sẻ qua liên kết';
 }
 
 // Path: settingsTab.general
@@ -863,21 +1340,24 @@ class _Translations$settingsTab$general$vi extends Translations$settingsTab$gene
   @override
   late final _Translations$settingsTab$general$languageOptions$vi languageOptions = _Translations$settingsTab$general$languageOptions$vi._(_root);
   @override
-  String get saveWindowPlacement => 'Thoát: Lưu vị trí cửa sổ hiển thị';
+  String get saveWindowPlacement => 'Lưu vị trí cửa sổ khi thoát';
   @override
-  String get saveWindowPlacementWindows => 'Lưu vị trí cửa sổ sau khi thoát ứng dụng';
+  String get saveWindowPlacementWindows => 'Ghi nhớ kích thước và vị trí cửa sổ';
   @override
   String get alwaysOnTop => 'Luôn ở trên cùng';
   @override
   String get alwaysOnTopUnavailable => 'Không hỗ trợ trên Wayland';
   @override
-  String get minimizeToTray => 'Thoát: Ẩn xuống thanh tác vụ';
+  String get minimizeToTray => 'Thu nhỏ xuống khay hệ thống hoặc thanh menu khi đóng';
   @override
   String get launchAtStartup => 'Tự khởi động sau khi đăng nhập';
   @override
-  String get launchMinimized => 'Tự khởi động: Khởi động ẩn';
+  String get launchMinimized => 'Ẩn cửa sổ khi tự khởi động';
   @override
-  String get showInContextMenu => 'Hiển thị LocalSend ở danh mục';
+  String get showInContextMenu => 'Hiển thị Kaze trong menu của File Explorer';
+  @override
+  String get contextMenuHint =>
+      'Nhấp chuột phải vào tập tin rồi chọn Gửi đến → Kaze. Nhấp chuột phải vào vùng trống trong thư mục để nhận tập tin tại đó.';
   @override
   String get softwareRendering => 'Kết xuất bằng phần mềm';
   @override
@@ -904,15 +1384,15 @@ class _Translations$settingsTab$receive$vi extends Translations$settingsTab$rece
   @override
   String get autoFinish => 'Tự động hoàn thành';
   @override
-  String get destination => 'Đích đến';
+  String get destination => 'Lưu vào thư mục';
   @override
-  String get downloads => '(Downloads)';
+  String get downloads => 'Tải xuống';
   @override
-  String get saveToGallery => 'Lưu media vào thư viện';
+  String get saveToGallery => 'Lưu nội dung đa phương tiện vào thư viện';
   @override
   String get saveToHistory => 'Lưu vào lịch sử';
   @override
-  String get verifyChecksums => 'Xác minh checksum khi nhận tệp';
+  String get verifyChecksums => 'Xác minh mã kiểm tra khi nhận tập tin';
 }
 
 // Path: settingsTab.send
@@ -925,9 +1405,9 @@ class _Translations$settingsTab$send$vi extends Translations$settingsTab$send$en
   @override
   String get title => 'Gửi';
   @override
-  String get shareViaLinkAutoAccept => 'Chia sẻ qua liên kết: Tự động chấp nhận';
+  String get shareViaLinkAutoAccept => 'Tự động chấp nhận yêu cầu khi chia sẻ qua liên kết';
   @override
-  String get createChecksums => 'Tạo checksum khi gửi tệp';
+  String get createChecksums => 'Tạo mã kiểm tra khi gửi tập tin';
 }
 
 // Path: settingsTab.network
@@ -940,37 +1420,41 @@ class _Translations$settingsTab$network$vi extends Translations$settingsTab$netw
   @override
   String get title => 'Mạng';
   @override
-  String get needRestart => 'Khởi động lại server để cài đặt có hiệu lực!';
+  String get needRestart => 'Khởi động lại dịch vụ nhận để áp dụng thay đổi';
   @override
-  String get server => 'Server';
+  String get server => 'Dịch vụ nhận tập tin';
   @override
-  String get alias => 'Biệt danh';
+  String get alias => 'Tên thiết bị';
   @override
   String get deviceType => 'Loại thiết bị';
   @override
-  String get deviceModel => 'Model thiết bị';
+  late final _Translations$settingsTab$network$deviceTypes$vi deviceTypes = _Translations$settingsTab$network$deviceTypes$vi._(_root);
   @override
-  String get port => 'Port';
+  String get deviceModel => 'Mẫu thiết bị';
   @override
-  String get network => 'Giao diện mạng';
+  String get port => 'Cổng';
+  @override
+  String get network => 'Mạng';
   @override
   late final _Translations$settingsTab$network$networkOptions$vi networkOptions = _Translations$settingsTab$network$networkOptions$vi._(_root);
   @override
-  String get discoveryTimeout => 'Hết thời gian tìm kiếm';
+  String get discoveryTimeout => 'Thời gian chờ tìm thiết bị (ms)';
+  @override
+  String get invalidTimeout => 'Nhập số mili giây là số nguyên lớn hơn 0.';
   @override
   String get useSystemName => 'Dùng tên hệ thống';
   @override
-  String get generateRandomAlias => 'Dùng bí danh ngẫu nhiên';
+  String get generateRandomAlias => 'Tạo tên thiết bị';
   @override
   String portWarning({required Object defaultPort}) =>
-      'Các thiết bị khác có thể không nhận diện được thiết bị của bạn, vì bạn đang dùng port tuỳ chỉnh. (mặc định: ${defaultPort})';
+      'Nếu dùng cổng tùy chỉnh, các thiết bị khác có thể không tìm thấy bạn. Cổng mặc định: ${defaultPort}';
   @override
   String get encryption => 'Mã hoá';
   @override
-  String get multicastGroup => 'Đa phương tiện';
+  String get multicastGroup => 'Địa chỉ multicast';
   @override
   String multicastGroupWarning({required Object defaultMulticast}) =>
-      'Các thiết bị khác có thể không nhận diện được thiết bị của bạn, vì bạn đang dùng địa chỉ multicast tuỳ chỉnh. (mặc định: ${defaultMulticast})';
+      'Nếu dùng địa chỉ multicast tùy chỉnh, các thiết bị khác có thể không tìm thấy bạn. Địa chỉ mặc định: ${defaultMulticast}';
 }
 
 // Path: settingsTab.other
@@ -1000,12 +1484,18 @@ class _Translations$troubleshootPage$firewall$vi extends Translations$troublesho
 
   // Translations
   @override
-  String get symptom => 'Ứng dụng có thể gửi tập tin tới các thiết bị khác, nhưng các thiết bị khác không thể gửi tập tin đến thiết bị này.';
+  String get failed => 'Không hoàn tất được thao tác. Hãy kiểm tra quyền của bạn hoặc tự kiểm tra cài đặt tường lửa.';
   @override
-  String solution({required Object port}) =>
-      'Có vẻ như đây là một vấn đề với tường lửa (firewall). Bạn có thể khắc phục bằng cách chấp thuận các kết nối đến (UDP và TCP) trên port ${port}.';
+  String confirm({required Object port}) =>
+      'Các quy tắc này cho phép kết nối TCP và UDP đến cổng ${port} trên mọi cấu hình mạng. Windows sẽ yêu cầu quyền quản trị viên.';
   @override
-  String get openFirewall => 'Mở tường lửa(Firewall)';
+  String get preview => 'Xem các lệnh cấu hình tường lửa';
+  @override
+  String get symptom => 'Gửi được nhưng không nhận được';
+  @override
+  String solution({required Object port}) => 'Kiểm tra xem tường lửa có cho phép Kaze nhận kết nối TCP và UDP qua cổng ${port} không.';
+  @override
+  String get openFirewall => 'Mở cài đặt tường lửa';
 }
 
 // Path: troubleshootPage.noDiscovery
@@ -1016,10 +1506,10 @@ class _Translations$troubleshootPage$noDiscovery$vi extends Translations$trouble
 
   // Translations
   @override
-  String get symptom => 'Thiết bị này không thể tìm thấy thiết bị khác.';
+  String get symptom => 'Không tìm thấy thiết bị';
   @override
   String get solution =>
-      'Hãy đảm bảo rằng các thiết bị được kết nối với cùng một mạng Wi-Fi và dùng chung thiết lập (port, multicast address, encryption). Bạn có thể thử nhập địa chỉ IP của thiết bị đích đến. Nếu nó hoạt động, cân nhắc thêm thiết bị đó vào mục yêu thích. Thiết bị sẽ được nhận tự động trong những lần tìm kiếm trong tương lai.';
+      'Kết nối hai thiết bị vào cùng một mạng nội bộ. Đối chiếu cổng, địa chỉ multicast và cài đặt mã hóa. Bạn cũng có thể kết nối bằng địa chỉ IP từ danh sách thiết bị.';
 }
 
 // Path: troubleshootPage.noConnection
@@ -1030,10 +1520,10 @@ class _Translations$troubleshootPage$noConnection$vi extends Translations$troubl
 
   // Translations
   @override
-  String get symptom => 'Cả hai thiết bị không thể nhận diện lẫn nhau cũng như không thể chia sẻ tập tin.';
+  String get symptom => 'Cả hai thiết bị đều không kết nối được';
   @override
   String get solution =>
-      'Vấn đề tồn tại ở cả 2 thiết bị? Nếu thế, bạn cần chắc chắn rằng cả hai thiết bị đang dùng chung một mạng wifi với cùng thiết lập (port, địa chỉ multicast, mã hoá). Wifi có thể không cho các thiết bị giao tiếp với nhau. Trong trường hợp đó, bạn cần tìm trong thiết lập của router.';
+      'Đảm bảo cả hai thiết bị đã bật chế độ nhận. Một số mạng khách cách ly các thiết bị. Hãy thử dùng mạng cho phép các thiết bị liên lạc với nhau.';
 }
 
 // Path: receiveHistoryPage.entryActions
@@ -1076,13 +1566,25 @@ class _Translations$deviceDetailsPage$channels$vi extends Translations$deviceDet
 
   // Translations
   @override
-  String get title => 'Kênh';
+  String get title => 'Chi tiết kết nối';
+  @override
+  String get copy => 'Sao chép địa chỉ và cổng';
+  @override
+  String get encrypted => 'Kết nối được mã hóa';
+  @override
+  String get unencrypted => 'Kết nối không được mã hóa';
+  @override
+  String get mixed => 'Một số địa chỉ không dùng mã hóa';
+  @override
+  String get unavailable => 'Không có địa chỉ mạng nội bộ';
   @override
   String get you => 'Bạn';
   @override
-  String get outgoing => 'Chiều đi';
+  String get outgoing => 'Từ thiết bị này';
   @override
-  String get incoming => 'Chiều đến';
+  String get incoming => 'Từ thiết bị kia';
+  @override
+  String get unreachable => 'Không kết nối được với địa chỉ nào';
   @override
   String get works => 'Hoạt động';
   @override
@@ -1101,9 +1603,13 @@ class _Translations$deviceDetailsPage$logs$vi extends Translations$deviceDetails
 
   // Translations
   @override
-  String get title => 'Nhật ký';
+  String get title => 'Lịch sử kết nối';
   @override
-  String get empty => 'Không có nhật ký nào.';
+  String get empty => 'Chưa ghi nhận kết nối nào.';
+  @override
+  String get refresh => 'Làm mới lịch sử';
+  @override
+  String get copy => 'Sao chép lịch sử kết nối';
   @override
   String outbound({required Object protocol, required Object host}) => 'Đã kết nối qua ${protocol} (${host})';
   @override
@@ -1112,7 +1618,7 @@ class _Translations$deviceDetailsPage$logs$vi extends Translations$deviceDetails
   @override
   String inbound({required Object protocol, required Object host}) => 'Thiết bị kia đã kết nối qua ${protocol} (${host})';
   @override
-  String multicastInbound({required Object host}) => 'Đã nhận thông báo (${host})';
+  String multicastInbound({required Object host}) => 'Đã nhận thông báo multicast (${host})';
 }
 
 // Path: progressPage.total
@@ -1188,7 +1694,7 @@ class _Translations$dialogs$openFile$vi extends Translations$dialogs$openFile$en
 
   // Translations
   @override
-  String get title => 'Mở tệp tin';
+  String get title => 'Mở tập tin';
   @override
   String get content => 'Bạn có muốn mở tập tin vừa nhận được không?';
 }
@@ -1218,9 +1724,9 @@ class _Translations$dialogs$cancelSession$vi extends Translations$dialogs$cancel
 
   // Translations
   @override
-  String get title => 'Dừng gửi tập tin';
+  String get title => 'Dừng lượt truyền này?';
   @override
-  String get content => 'Bạn có thực sự muống dừng quá trình gửi tập tin?';
+  String get content => 'Bạn sẽ cần gửi lại những tập tin chưa truyền xong.';
 }
 
 // Path: dialogs.cannotOpenFile
@@ -1233,7 +1739,7 @@ class _Translations$dialogs$cannotOpenFile$vi extends Translations$dialogs$canno
   @override
   String get title => 'Không thể mở tập tin';
   @override
-  String content({required Object file}) => 'Không thể mở "${file}". Có thể tập tin có thể đã bị di chuyển, đổi tên hoặc xoá?';
+  String content({required Object file}) => 'Kiểm tra xem “${file}” có bị di chuyển, đổi tên hoặc xóa không.';
 }
 
 // Path: dialogs.encryptionDisabledNotice
@@ -1246,7 +1752,7 @@ class _Translations$dialogs$encryptionDisabledNotice$vi extends Translations$dia
   @override
   String get title => 'Mã hoá đã tắt';
   @override
-  String get content => 'Kết nối hiện đang hoạt động trên giao thức HTTP. Để dùng HTTPS, hãy bật mã hoá.';
+  String get content => 'Khi tắt mã hóa, dữ liệu được truyền qua HTTP không mã hóa.';
 }
 
 // Path: dialogs.errorDialog
@@ -1296,17 +1802,19 @@ class _Translations$dialogs$favoriteEditDialog$vi extends Translations$dialogs$f
 
   // Translations
   @override
+  String get alreadySaved => 'Thiết bị này đã có trong mục yêu thích. Nhấn Lưu để cập nhật thông tin.';
+  @override
   String get titleAdd => 'Thêm vào yêu thích';
   @override
-  String get titleEdit => 'Điều chỉnh';
+  String get titleEdit => 'Chỉnh sửa thiết bị yêu thích';
   @override
-  String get name => 'Biệt danh';
+  String get name => 'Tên thiết bị';
   @override
   String get auto => '(tự động)';
   @override
   String get ip => 'Địa chỉ IP';
   @override
-  String get port => 'Port';
+  String get port => 'Cổng';
   @override
   String get invalidPort => 'Nhập số nguyên từ 1 đến 65535.';
 }
@@ -1321,7 +1829,7 @@ class _Translations$dialogs$fileInfo$vi extends Translations$dialogs$fileInfo$en
   @override
   String get title => 'Thông tin tập tin';
   @override
-  String get fileName => 'Tên:';
+  String get fileName => 'Tên tập tin:';
   @override
   String get path => 'Đường dẫn:';
   @override
@@ -1340,7 +1848,7 @@ class _Translations$dialogs$fileNameInput$vi extends Translations$dialogs$fileNa
 
   // Translations
   @override
-  String get title => 'Nhập tên';
+  String get title => 'Đổi tên tập tin';
   @override
   String original({required Object original}) => 'Ban đầu: ${original}';
 }
@@ -1366,12 +1874,13 @@ class _Translations$dialogs$localNetworkUnauthorized$vi extends Translations$dia
 
   // Translations
   @override
-  String get title => _root.dialogs.noPermission.title;
+  String get openFailed => 'Không mở được cài đặt. Hãy kiểm tra quyền của Kaze theo cách thủ công.';
   @override
-  String get description =>
-      'LocalSend không thể tìm kiếm thiết bị khác khi không được phép quét mạng nội bộ. Vui lòng trao quyền cho ứng dụng trong cài đặt.';
+  String get title => 'Cho phép truy cập mạng nội bộ';
   @override
-  String get gotoSettings => 'Cài đặt';
+  String get description => 'Trong cài đặt hệ thống, hãy cho phép Kaze truy cập mạng nội bộ để tìm thiết bị lân cận và truyền tập tin.';
+  @override
+  String get gotoSettings => 'Mở cài đặt';
 }
 
 // Path: dialogs.messageInput
@@ -1408,9 +1917,9 @@ class _Translations$dialogs$noPermission$vi extends Translations$dialogs$noPermi
 
   // Translations
   @override
-  String get title => 'Chưa được trao quyền.';
+  String get title => 'Không có quyền truy cập';
   @override
-  String get content => 'Bạn chưa được trao quyền. Vui lòng trao quyền cho ứng dụng trong cài đặt.';
+  String get content => 'Quyền truy cập bị từ chối. Hãy kiểm tra quyền của Kaze trong Cài đặt.';
 }
 
 // Path: dialogs.notAvailableOnPlatform
@@ -1445,15 +1954,15 @@ class _Translations$dialogs$quickActions$vi extends Translations$dialogs$quickAc
 
   // Translations
   @override
-  String get title => 'Thao Tác Nhanh';
+  String get title => 'Đổi tên hàng loạt';
   @override
-  String get counter => 'Bộ đếm';
+  String get counter => 'Số thứ tự';
   @override
-  String get prefix => 'Tiếp đầu ngữ';
+  String get prefix => 'Tiền tố tên tập tin';
   @override
-  String get padZero => 'Pad with zeros';
+  String get padZero => 'Thêm số 0 ở đầu';
   @override
-  String get sortBeforeCount => 'Sắp xếp theo bảng chữ cái';
+  String get sortBeforeCount => 'Sắp xếp theo tên trước';
   @override
   String get random => 'Ngẫu nhiên';
 }
@@ -1468,8 +1977,7 @@ class _Translations$dialogs$quickSaveNotice$vi extends Translations$dialogs$quic
   @override
   String get title => _root.general.quickSave;
   @override
-  String get content =>
-      'Yêu cầu tập tin đã được chấp thuận tự động. Chú ý rằng bất kỳ ai dùng chung mạng nội bộ với bạn đều có thể gửi tập tin cho bạn.';
+  String get content => 'Bất kỳ ai trên mạng này cũng có thể gửi tập tin cho bạn mà không cần hỏi trước.';
 }
 
 // Path: dialogs.quickSaveFromFavoritesNotice
@@ -1483,7 +1991,7 @@ class _Translations$dialogs$quickSaveFromFavoritesNotice$vi extends Translations
   String get title => _root.general.quickSaveFromFavorites;
   @override
   List<String> get content => [
-    'Yêu cầu sẽ được chấp thuận tự động nếu thiết bị nằm trong danh sách yêu thích.',
+    'Kaze sẽ tự động nhận tập tin từ các thiết bị trong mục yêu thích.',
   ];
 }
 
@@ -1494,6 +2002,16 @@ class _Translations$dialogs$pin$vi extends Translations$dialogs$pin$en {
   final TranslationsVi _root; // ignore: unused_field
 
   // Translations
+  @override
+  String get webHint => 'Bất kỳ ai mở liên kết tải xuống đều cần mã PIN này.';
+  @override
+  String get receiveHint => 'Người gửi cần mã PIN này để gửi tập tin đến thiết bị này.';
+  @override
+  String get field => 'Mã PIN';
+  @override
+  String get retry => 'Mã PIN không đúng. Hãy thử lại.';
+  @override
+  String get setTitle => 'Đặt mã PIN';
   @override
   String get title => 'Nhập mã PIN';
 }
@@ -1508,11 +2026,11 @@ class _Translations$dialogs$sendModeHelp$vi extends Translations$dialogs$sendMod
   @override
   String get title => 'Chế độ gửi';
   @override
-  String get single => 'Gửi tập tin tới một người nhận. Lựa chọn sẽ được xoá sau khi quá trình gửi hoàn thành.';
+  String get single => 'Gửi đến một thiết bị và bỏ chọn tất cả khi truyền xong.';
   @override
-  String get multiple => 'Gửi tập tin tới nhiều người nhận. Lựa chọn sẽ không bị xoá.';
+  String get multiple => 'Giữ nguyên các mục đã chọn để tiếp tục gửi đến thiết bị khác.';
   @override
-  String get link => 'Người nhận chưa cài đặt LocalSend có thể nhận tập tin bằng cách mở liên kết trong trình duyệt.';
+  String get link => 'Chia sẻ liên kết để người cùng mạng có thể tải tập tin đã chọn xuống bằng trình duyệt.';
 }
 
 // Path: dialogs.zoom
@@ -1523,7 +2041,7 @@ class _Translations$dialogs$zoom$vi extends Translations$dialogs$zoom$en {
 
   // Translations
   @override
-  String get title => 'Đường dẫn';
+  String get title => 'Phóng to liên kết';
 }
 
 // Path: settingsTab.general.brightnessOptions
@@ -1565,6 +2083,29 @@ class _Translations$settingsTab$general$languageOptions$vi extends Translations$
   // Translations
   @override
   String get system => 'Hệ thống';
+  @override
+  String get search => 'Tìm ngôn ngữ';
+  @override
+  String get noResults => 'Không có ngôn ngữ phù hợp';
+}
+
+// Path: settingsTab.network.deviceTypes
+class _Translations$settingsTab$network$deviceTypes$vi extends Translations$settingsTab$network$deviceTypes$en {
+  _Translations$settingsTab$network$deviceTypes$vi._(TranslationsVi root) : this._root = root, super.internal(root);
+
+  final TranslationsVi _root; // ignore: unused_field
+
+  // Translations
+  @override
+  String get mobile => 'Thiết bị di động';
+  @override
+  String get desktop => 'Máy tính';
+  @override
+  String get web => 'Trình duyệt';
+  @override
+  String get headless => 'Dòng lệnh';
+  @override
+  String get server => 'Máy chủ';
 }
 
 // Path: settingsTab.network.networkOptions
@@ -1590,11 +2131,11 @@ class _Translations$progressPage$total$title$vi extends Translations$progressPag
   @override
   String sending({required Object time}) => 'Tổng tiến độ (${time})';
   @override
-  String get finishedError => 'Kết thúc với lỗi';
+  String get finishedError => 'Hoàn tất nhưng có lỗi';
   @override
-  String get canceledSender => 'Đã huỷ bởi người gửi';
+  String get canceledSender => 'Người gửi đã hủy';
   @override
-  String get canceledReceiver => 'Đã huỷ bởi người nhận';
+  String get canceledReceiver => 'Người nhận đã hủy';
 }
 
 // Path: whatsNewPage.changes.v1_18_0

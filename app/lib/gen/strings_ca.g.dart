@@ -7,6 +7,7 @@
 import 'package:flutter/widgets.dart';
 import 'package:intl/intl.dart';
 import 'package:slang/generated.dart';
+
 import 'strings.g.dart';
 
 // Path: <root>
@@ -40,7 +41,11 @@ class TranslationsCa extends Translations with BaseTranslations<AppLocale, Trans
 
   // Translations
   @override
-  String get appName => 'LocalSend';
+  String get appName => 'Kaze';
+  @override
+  late final _Translations$safety$ca safety = _Translations$safety$ca._(_root);
+  @override
+  late final _Translations$failures$ca failures = _Translations$failures$ca._(_root);
   @override
   late final _Translations$general$ca general = _Translations$general$ca._(_root);
   @override
@@ -57,8 +62,6 @@ class TranslationsCa extends Translations with BaseTranslations<AppLocale, Trans
   late final _Translations$receiveHistoryPage$ca receiveHistoryPage = _Translations$receiveHistoryPage$ca._(_root);
   @override
   late final _Translations$apkPickerPage$ca apkPickerPage = _Translations$apkPickerPage$ca._(_root);
-  @override
-  late final _Translations$selectedFilesPage$ca selectedFilesPage = _Translations$selectedFilesPage$ca._(_root);
   @override
   late final _Translations$deviceDetailsPage$ca deviceDetailsPage = _Translations$deviceDetailsPage$ca._(_root);
   @override
@@ -80,6 +83,8 @@ class TranslationsCa extends Translations with BaseTranslations<AppLocale, Trans
   @override
   late final _Translations$donationPage$ca donationPage = _Translations$donationPage$ca._(_root);
   @override
+  late final _Translations$diagnostics$ca diagnostics = _Translations$diagnostics$ca._(_root);
+  @override
   late final _Translations$changelogPage$ca changelogPage = _Translations$changelogPage$ca._(_root);
   @override
   late final _Translations$whatsNewPage$ca whatsNewPage = _Translations$whatsNewPage$ca._(_root);
@@ -95,6 +100,146 @@ class TranslationsCa extends Translations with BaseTranslations<AppLocale, Trans
   late final _Translations$web$ca web = _Translations$web$ca._(_root);
   @override
   late final _Translations$assetPicker$ca assetPicker = _Translations$assetPicker$ca._(_root);
+}
+
+// Path: safety
+class _Translations$safety$ca extends Translations$safety$en {
+  _Translations$safety$ca._(TranslationsCa root) : this._root = root, super.internal(root);
+
+  final TranslationsCa _root; // ignore: unused_field
+
+  // Translations
+  @override
+  String get unverified => 'Dispositiu sense verificar';
+  @override
+  String get review => 'Comproveu l\'origen abans d\'acceptar';
+  @override
+  String get manual => 'Obriu el fitxer des del gestor de fitxers';
+  @override
+  String get manualHint => 'El Kaze ha desat el fitxer, però no l\'obrirà. Comproveu-ne el nom i l\'origen abans d\'obrir-lo.';
+}
+
+// Path: failures
+class _Translations$failures$ca extends Translations$failures$en {
+  _Translations$failures$ca._(TranslationsCa root) : this._root = root, super.internal(root);
+
+  final TranslationsCa _root; // ignore: unused_field
+
+  // Translations
+  @override
+  String get historyChange => 'No s\'ha pogut actualitzar l\'historial. Torneu-ho a provar.';
+  @override
+  String get deviceName => 'No s\'ha pogut obtenir el nom del dispositiu. Escriviu-ne un o genereu-ne un de nou.';
+  @override
+  String get setting => 'No s\'ha pogut desar aquest ajust. Torneu-ho a provar.';
+  @override
+  String get pinLimit => 'Abans de tornar a enviar els fitxers, demaneu al destinatari que comprovi el PIN i reiniciï la recepció.';
+  @override
+  String get clipboardRead => 'No s\'ha pogut llegir el porta-retalls. Torneu a copiar l\'element i proveu-ho de nou.';
+  @override
+  String get clipboardWrite => 'No s\'ha pogut actualitzar el porta-retalls';
+  @override
+  String get clipboardWriteHint => 'El Kaze ha rebut el contingut. Podeu copiar-lo des de la transferència.';
+  @override
+  String get clipboardRevoked =>
+      'La sincronització del porta-retalls està desactivada per a aquest dispositiu. Inicieu una altra transferència per enviar el contingut de la manera habitual.';
+  @override
+  String get clipboardMissing => 'Un fitxer que heu copiat ja no està disponible. Torneu-lo a copiar.';
+  @override
+  String get unreachable => 'No es pot connectar amb el dispositiu receptor';
+  @override
+  String get unreachableHint => 'Connecteu els dos dispositius a la mateixa xarxa. Obriu el Kaze a l\'altre dispositiu i activeu-hi la recepció.';
+  @override
+  String get address => 'No es pot connectar amb aquest dispositiu';
+  @override
+  String get addressHint => 'Comproveu l\'adreça i el port, i assegureu-vos que l\'altre dispositiu estigui a punt per rebre fitxers.';
+  @override
+  String get localAddress => 'L\'adreça correspon a aquest dispositiu';
+  @override
+  String get localAddressHint => 'Introduïu l\'adreça del dispositiu al qual us voleu connectar.';
+  @override
+  String get identity => 'No s\'ha pogut verificar aquest dispositiu';
+  @override
+  String get identityHint => 'Confirmeu les dades del dispositiu amb l\'altra persona i torneu-lo a seleccionar.';
+  @override
+  String get timeout => 'S\'ha esgotat el temps d\'espera de la connexió';
+  @override
+  String get timeoutHint => 'Comproveu la connexió dels dos dispositius i torneu-ho a provar.';
+  @override
+  String get interrupted => 'S\'ha interromput la transferència';
+  @override
+  String get interruptedHint =>
+      'Comproveu quins fitxers han arribat. Quan es restableixi la connexió, el remitent podrà tornar a enviar els que faltin.';
+  @override
+  String get busy => 'Encara s\'està acabant la transferència anterior';
+  @override
+  String get busyHint => 'Torneu-ho a provar d\'aquí a uns instants.';
+  @override
+  String get expired => 'La petició ha caducat';
+  @override
+  String get expiredHint => 'Demaneu al remitent que torni a enviar els fitxers.';
+  @override
+  String get checksum => 'Ha fallat la verificació del fitxer';
+  @override
+  String get checksumHint => 'Les dades rebudes no coincideixen amb el fitxer original. Repetiu la transferència.';
+  @override
+  String get storage => 'No hi ha prou espai';
+  @override
+  String get storageHint => 'Allibereu espai o trieu una altra carpeta i demaneu al remitent que torni a enviar els fitxers que faltin.';
+  @override
+  String get save => 'No s\'ha pogut desar el fitxer';
+  @override
+  String get saveHint => 'Comproveu la carpeta de destinació i els permisos d\'escriptura. Després, demaneu al remitent que ho torni a provar.';
+  @override
+  String get unreadable => 'No es pot llegir el fitxer';
+  @override
+  String get unreadableHint => 'Comproveu que el fitxer encara hi sigui i torneu-lo a seleccionar.';
+  @override
+  String get send => 'No s\'ha pogut completar l\'enviament';
+  @override
+  String get sendHint => 'Comproveu els fitxers seleccionats i el dispositiu receptor i torneu-ho a provar.';
+  @override
+  String get receive => 'No s\'ha pogut completar la recepció';
+  @override
+  String get receiveHint => 'Comproveu la carpeta de destinació i la xarxa. Després, demaneu al remitent que ho torni a provar.';
+  @override
+  String get notSent => 'Sense enviar';
+  @override
+  String get notReceived => 'Sense rebre';
+  @override
+  String get unconfirmed => 'No s\'ha pogut confirmar el lliurament';
+  @override
+  String get unconfirmedHint => 'Comproveu si els fitxers han arribat al dispositiu receptor abans de tornar-los a enviar.';
+  @override
+  String get startup => 'No s\'ha pogut iniciar el Kaze';
+  @override
+  String get startupHint => 'Tanqueu el Kaze i torneu-lo a obrir.';
+  @override
+  String get receiver => 'No s\'ha pogut iniciar la recepció. Comproveu la configuració de la xarxa i el port i torneu-ho a provar.';
+  @override
+  String get folder => 'No s\'ha pogut obrir la carpeta. Comproveu que encara existeixi.';
+  @override
+  String get gallery => 'No s\'han pogut obrir les fotos. Obriu la galeria per veure els elements desats.';
+  @override
+  String get destination => 'No es pot desar en aquesta carpeta. Trieu-ne una altra.';
+  @override
+  String get copy => 'No s\'ha pogut copiar al porta-retalls. Torneu-ho a provar.';
+  @override
+  String get openLink => 'No s\'ha pogut obrir l\'enllaç. Comproveu l\'adreça o copieu-la al navegador.';
+  @override
+  String get logs => 'No s\'ha pogut carregar l\'historial de connexions';
+  @override
+  String get refreshLogs => 'No s\'ha pogut actualitzar l\'historial. Es mostren els registres anteriors.';
+  @override
+  String get shareLink => 'Comproveu la xarxa i assegureu-vos que la recepció estigui activada. Després, torneu-ho a provar.';
+  @override
+  String get share => 'No s\'han pogut compartir aquests elements. Torneu a seleccionar els fitxers o el dispositiu.';
+  @override
+  String get favorite => 'No s\'han pogut actualitzar els preferits. Torneu-ho a provar.';
+  @override
+  String get nickname => 'No s\'ha pogut desar l\'àlies. Torneu-ho a provar.';
+  @override
+  String get summary => 'Transferència incompleta';
 }
 
 // Path: general
@@ -155,11 +300,11 @@ class _Translations$general$ca extends Translations$general$en {
   @override
   String get queue => 'Cua';
   @override
-  String get quickSave => 'Desat ràpid';
+  String get quickSave => 'Desat automàtic';
   @override
-  String get quickSaveFromFavorites => 'Desat ràpid per als «Preferits»';
+  String get quickSaveFromFavorites => 'Desat automàtic dels preferits';
   @override
-  String get renamed => 'Canvia el nom';
+  String get renamed => 'S\'ha canviat el nom';
   @override
   String get reset => 'Desfés els canvis';
   @override
@@ -196,7 +341,7 @@ class _Translations$receiveTab$ca extends Translations$receiveTab$en {
   @override
   late final _Translations$receiveTab$quickSave$ca quickSave = _Translations$receiveTab$quickSave$ca._(_root);
   @override
-  String get link => 'Rebre mitjançant enllaç';
+  String get link => 'Rep mitjançant un enllaç';
 }
 
 // Path: sendTab
@@ -207,14 +352,77 @@ class _Translations$sendTab$ca extends Translations$sendTab$en {
 
   // Translations
   @override
+  String get storageFull => 'No hi ha prou espai per afegir aquests elements. Allibereu espai al dispositiu i torneu-ho a provar.';
+  @override
+  String get readFailed => 'No s\'han pogut llegir els elements seleccionats. Comproveu que encara estiguin disponibles i torneu-los a seleccionar.';
+  @override
+  String get mediaFailed => 'No s\'ha pogut obrir la fototeca. Torneu-ho a provar o trieu un fitxer.';
+  @override
+  late final _Translations$sendTab$mobile$ca mobile = _Translations$sendTab$mobile$ca._(_root);
+  @override
+  String get ready => 'A punt per rebre';
+  @override
+  String get startingReceiver => 'S\'està iniciant la recepció';
+  @override
+  String get replaceContent => 'Substitueix la selecció';
+  @override
+  String get dropToReplace => 'Deixeu anar els fitxers per substituir la selecció';
+  @override
+  String get noDevices => 'No hi ha dispositius a prop';
+  @override
+  String get chooseDevice => 'Tria un dispositiu';
+  @override
+  String get connectByIp => 'Connecta per IP';
+  @override
+  String get preparingShare => 'S\'està preparant el contingut compartit';
+  @override
+  String get connecting => 'S\'està connectant amb el dispositiu';
+  @override
+  String get scanning => 'S\'estan cercant dispositius propers…';
+  @override
+  String get discoveryHint => 'Connecteu els dos dispositius a la mateixa xarxa i obriu el Kaze a tots dos.';
+  @override
+  String sendTo({required Object device}) => 'Envia a ${device}';
+  @override
+  String get ipSuffix => 'Últim octet';
+  @override
+  String get dropHere => 'Deixeu anar fitxers o carpetes aquí';
+  @override
+  String get selectFiles => 'Selecciona fitxers';
+  @override
+  String get receiveHere => 'Rep aquí el lot següent';
+  @override
+  String get currentBatch => 'Última recepció';
+  @override
+  String get nextBatch => 'El lot següent es desarà a';
+  @override
+  String get restoreFolder => 'Fes servir la carpeta per defecte';
+  @override
+  String get invalidFolder => 'Trieu una sola carpeta existent per a la transferència següent.';
+  @override
+  String get shareFailed => 'No s\'han pogut obrir alguns fitxers compartits. Torneu-los a seleccionar al Kaze.';
+  @override
+  String get pickerFailed => 'No s\'ha pogut obrir el selector del sistema. Proveu de compartir els fitxers amb el Kaze des del gestor de fitxers.';
+  @override
+  String get unreadableSelection => 'No s\'han pogut llegir alguns fitxers seleccionats. Torneu-los a seleccionar.';
+  @override
+  String get cameraFailed => 'No s\'ha pogut fer la foto. Torneu-ho a provar o trieu-ne una a Àlbums.';
+  @override
+  String get transfers => 'Transferències';
+  @override
+  String get chooseContent => 'Trieu què voleu enviar';
+  @override
+  String get transfer => 'Transferència';
+  @override
+  String get attribution => 'El Kaze es basa en el LocalSend. Cedarflake s\'encarrega de mantenir-lo de manera independent.';
+  @override
   String get title => 'Envia';
   @override
   late final _Translations$sendTab$selection$ca selection = _Translations$sendTab$selection$ca._(_root);
   @override
   late final _Translations$sendTab$picker$ca picker = _Translations$sendTab$picker$ca._(_root);
   @override
-  String get shareIntentInfo =>
-      'També podeu utilitzar l\'opció «Comparteix» del vostre dispositiu mòbil per a seleccionar fitxers d\'una manera més fàcil.';
+  String get shareIntentInfo => 'També podeu fer servir l\'opció «Comparteix» del mòbil per seleccionar fitxers més fàcilment.';
   @override
   String get nearbyDevices => 'Dispositius propers';
   @override
@@ -230,9 +438,9 @@ class _Translations$sendTab$ca extends Translations$sendTab$en {
   @override
   String get sendModeHelp => 'Explicació';
   @override
-  String get help => 'Comproveu que el destinatari està en la mateixa xarxa Wi-Fi.';
+  String get help => 'Comproveu que els dos dispositius estiguin connectats a la mateixa xarxa.';
   @override
-  String get placeItems => 'Col·loqueu els elements per compartir.';
+  String get placeItems => 'Afegiu els elements que voleu compartir.';
 }
 
 // Path: settingsTab
@@ -268,11 +476,11 @@ class _Translations$troubleshootPage$ca extends Translations$troubleshootPage$en
   @override
   String get title => 'Solució de problemes';
   @override
-  String get subTitle => 'L\'aplicació no funciona com s\'espera? Aquí podeu trobar solucions als problemes més comuns.';
+  String get subTitle => 'Compareu aquests ajustos als dos dispositius.';
   @override
   String get solution => 'Solució:';
   @override
-  String get fixButton => 'Corregeix de manera automàtica';
+  String get fixButton => 'Permet les connexions entrants';
   @override
   late final _Translations$troubleshootPage$firewall$ca firewall = _Translations$troubleshootPage$firewall$ca._(_root);
   @override
@@ -292,7 +500,7 @@ class _Translations$networkInterfacesPage$ca extends Translations$networkInterfa
   String get title => 'Interfícies de xarxa';
   @override
   String get info =>
-      'De manera predefinida, el LocalSend utilitza totes les interfícies de xarxa disponibles. Podeu excloure les xarxes no desitjades aquí. Cal que reinicieu el servidor per a aplicar els canvis.';
+      'Per defecte, el Kaze fa servir totes les xarxes disponibles. Trieu quines voleu excloure i reinicieu la recepció per aplicar els canvis.';
   @override
   String get preview => 'Previsualitza';
   @override
@@ -309,13 +517,47 @@ class _Translations$receiveHistoryPage$ca extends Translations$receiveHistoryPag
 
   // Translations
   @override
+  String get partial => 'Parcialment completada';
+  @override
+  String get timedOut => 'Temps esgotat';
+  @override
+  String get declined => 'Rebutjada';
+  @override
+  String get withdrawn => 'Retirada';
+  @override
+  String get canceled => 'Cancel·lada';
+  @override
+  String get failed => 'Fallida';
+  @override
+  String get clipboardFile => 'Fitxer del porta-retalls';
+  @override
+  String get clipboardExpired => 'El fitxer del porta-retalls ha caducat';
+  @override
+  String get earlier => 'Registres anteriors';
+  @override
+  String itemCount({required num n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('ca'))(
+    n,
+    one: '1 element',
+    other: '${n} elements',
+  );
+  @override
+  String batchCount({required num n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('ca'))(
+    n,
+    one: '1 transferència',
+    other: '${n} transferències',
+  );
+  @override
   String get title => 'Historial';
   @override
   String get openFolder => 'Obre la carpeta';
   @override
   String get deleteHistory => 'Elimina l\'historial';
   @override
-  String get empty => 'L\'historial està buit.';
+  String get empty => 'Encara no hi ha transferències';
+  @override
+  String get hint => 'Aquí es mostraran els fitxers i els missatges que envieu i rebeu.';
+  @override
+  String get disabledHint => 'Activeu «Desa a l\'historial» a Configuració per registrar les transferències noves.';
   @override
   late final _Translations$receiveHistoryPage$entryActions$ca entryActions = _Translations$receiveHistoryPage$entryActions$ca._(_root);
 }
@@ -332,20 +574,15 @@ class _Translations$apkPickerPage$ca extends Translations$apkPickerPage$en {
   @override
   String get excludeSystemApps => 'Exclou les aplicacions del sistema';
   @override
-  String get excludeAppsWithoutLaunchIntent => 'Exclou les aplicacions no executables';
+  String get excludeAppsWithoutLaunchIntent => 'Exclou les aplicacions que no es poden obrir';
   @override
-  String apps({required Object n}) => '${n} Aplicacions';
-}
-
-// Path: selectedFilesPage
-class _Translations$selectedFilesPage$ca extends Translations$selectedFilesPage$en {
-  _Translations$selectedFilesPage$ca._(TranslationsCa root) : this._root = root, super.internal(root);
-
-  final TranslationsCa _root; // ignore: unused_field
-
-  // Translations
+  String get filters => 'Filtra les aplicacions';
   @override
-  String get deleteAll => 'Elimina-ho tot';
+  String get noResults => 'Cap aplicació coincideix amb la cerca';
+  @override
+  String get loadFailed => 'No s\'han pogut carregar les aplicacions';
+  @override
+  String apps({required Object n}) => 'Aplicacions: ${n}';
 }
 
 // Path: deviceDetailsPage
@@ -356,11 +593,30 @@ class _Translations$deviceDetailsPage$ca extends Translations$deviceDetailsPage$
 
   // Translations
   @override
+  String get clipboardSync => 'Sincronitza el porta-retalls';
+  @override
+  String get clipboardSyncHint =>
+      'Si activeu la sincronització als dos dispositius, el que envieu des de «Porta-retalls» substituirà el contingut del porta-retalls de l\'altre dispositiu. El Kaze conserva els fitxers durant 24 hores.';
+  @override
+  String get clipboardNotSaved => 'No s\'ha pogut desar aquest ajust. La sincronització està desactivada.';
+  @override
+  String get clipboardRevokePending => 'La sincronització està desactivada de moment. Torneu a desar l\'ajust abans de reiniciar el Kaze.';
+  @override
+  String get clipboardUnavailable => 'Cal una connexió xifrada i verificada.';
+  @override
   String get title => 'Detalls del dispositiu';
+  @override
+  String get nickname => 'Àlies';
+  @override
+  String nameWithNickname({required Object nickname, required Object name}) => '${nickname} (${name})';
+  @override
+  String get nicknameHint => 'Només es veurà en aquest dispositiu. Deixeu el camp en blanc per fer servir el nom del dispositiu.';
   @override
   String get favorite => 'Preferit';
   @override
-  String get verify => 'Verifica';
+  String get verify => 'Verifica la identitat';
+  @override
+  String get verifyHint => 'Comproveu que les icones o les empremtes digitals coincideixin als dos dispositius.';
   @override
   late final _Translations$deviceDetailsPage$info$ca info = _Translations$deviceDetailsPage$info$ca._(_root);
   @override
@@ -394,6 +650,9 @@ class _Translations$receivePage$ca extends Translations$receivePage$en {
 
   // Translations
   @override
+  String get confirmationFailed =>
+      'No s\'ha pogut confirmar la recepció. Reinicieu la recepció de fitxers i demaneu al remitent que ho torni a provar.';
+  @override
   String subTitle({required num n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('ca'))(
     n,
     one: 'vol enviar-vos un fitxer',
@@ -415,11 +674,15 @@ class _Translations$receiveOptionsPage$ca extends Translations$receiveOptionsPag
 
   // Translations
   @override
-  String get title => 'Opcions';
+  String get skipped => 'No es rebrà';
+  @override
+  String selected({required Object selected, required Object total}) => 'Selecció: ${selected} de ${total}';
+  @override
+  String get title => 'Opcions de recepció';
   @override
   String get destination => _root.settingsTab.receive.destination;
   @override
-  String get appDirectory => '(Carpeta LocalSend)';
+  String get appDirectory => 'Carpeta de l\'aplicació';
   @override
   String get saveToGallery => _root.settingsTab.receive.saveToGallery;
   @override
@@ -436,11 +699,11 @@ class _Translations$sendPage$ca extends Translations$sendPage$en {
   @override
   String calculatingChecksum({required Object curr, required Object n}) => 'S\'està calculant la suma de verificació (${curr} / ${n})';
   @override
-  String get waiting => 'S\'està esperant una resposta…';
+  String get waiting => 'S\'està esperant el destinatari';
   @override
   String get rejected => 'El destinatari ha rebutjat la petició.';
   @override
-  String get tooManyAttempts => _root.web.tooManyAttempts;
+  String get tooManyAttempts => 'Massa intents d\'introduir el PIN';
   @override
   String get busy => 'El destinatari està ocupat amb una altra petició.';
 }
@@ -452,6 +715,18 @@ class _Translations$progressPage$ca extends Translations$progressPage$en {
   final TranslationsCa _root; // ignore: unused_field
 
   // Translations
+  @override
+  String get received => 'Fitxers rebuts';
+  @override
+  String get sent => 'Fitxers enviats';
+  @override
+  String fileCount({required num n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('ca'))(
+    n,
+    one: '1 fitxer',
+    other: '${n} fitxers',
+  );
+  @override
+  String get retry => 'Torna-ho a provar';
   @override
   String get titleSending => 'S\'estan enviant els fitxers';
   @override
@@ -472,18 +747,18 @@ class _Translations$webSharePage$ca extends Translations$webSharePage$en {
 
   // Translations
   @override
-  String get title => 'Comparteix via enllaç';
+  String get title => 'Comparteix amb un enllaç';
   @override
-  String get loading => 'S\'està iniciant el servidor…';
+  String get loading => 'S\'està preparant l\'enllaç de baixada';
   @override
-  String get stopping => 'S\'està aturant el servidor…';
+  String get stopping => 'S\'està deixant de compartir l\'enllaç';
   @override
-  String get error => 'Hi ha hagut un error en iniciar el servidor.';
+  String get error => 'No s\'ha pogut preparar l\'enllaç de baixada';
   @override
   String openLink({required num n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('ca'))(
     n,
-    one: 'Obre l\'enllaç al navegador:',
-    other: 'Obre un d\'aquests enllaços al navegador:',
+    one: 'Obriu aquest enllaç al navegador',
+    other: 'Obriu un d\'aquests enllaços al navegador',
   );
   @override
   String get requests => 'Peticions';
@@ -498,7 +773,7 @@ class _Translations$webSharePage$ca extends Translations$webSharePage$en {
   @override
   String pinHint({required Object pin}) => 'El PIN és «${pin}»';
   @override
-  String get encryptionHint => 'El LocalSend utilitza un certificat auto-signat. Cal que l\'accepteu al navegador.';
+  String get encryptionHint => 'El Kaze utilitza un certificat autosignat. És possible que el navegador us demani que el confirmeu.';
   @override
   String pendingRequests({required Object n}) => 'Peticions pendents: ${n}';
 }
@@ -511,7 +786,7 @@ class _Translations$webReceivePage$ca extends Translations$webReceivePage$en {
 
   // Translations
   @override
-  String get title => 'Rebre mitjançant enllaç';
+  String get title => 'Rep mitjançant un enllaç';
 }
 
 // Path: aboutPage
@@ -522,11 +797,10 @@ class _Translations$aboutPage$ca extends Translations$aboutPage$en {
 
   // Translations
   @override
-  String get title => 'Quant al LocalSend';
+  String get title => 'Quant al Kaze';
   @override
   List<String> get description => [
-    'El LocalSend és una aplicació gratuïta i de codi obert que us permet compartir fitxers i missatges de manera segura amb dispositius propers a la vostra xarxa local sense necessitat de connexió a Internet.',
-    'Aquesta aplicació està disponible per a Android, iOS, macOS, Windows i Linux. Podeu trobar totes les opcions de baixada a la pàgina d\'inici oficial.',
+    'El Kaze permet enviar fitxers, carpetes i text entre dispositius de la mateixa xarxa local. No cal tenir cap compte ni connexió a Internet.',
   ];
   @override
   String get author => 'Autor';
@@ -536,6 +810,14 @@ class _Translations$aboutPage$ca extends Translations$aboutPage$en {
   String get packagers => 'Empaquetadors';
   @override
   String get translators => 'Traductors';
+  @override
+  String get licenses => 'Llicències de codi obert';
+  @override
+  String get diagnostics => 'Diagnòstic';
+  @override
+  String get project => 'El Kaze al GitHub';
+  @override
+  String get credits => 'Crèdits del LocalSend';
 }
 
 // Path: donationPage
@@ -558,6 +840,50 @@ class _Translations$donationPage$ca extends Translations$donationPage$en {
   String get restore => 'Restaura la compra';
 }
 
+// Path: diagnostics
+class _Translations$diagnostics$ca extends Translations$diagnostics$en {
+  _Translations$diagnostics$ca._(TranslationsCa root) : this._root = root, super.internal(root);
+
+  final TranslationsCa _root; // ignore: unused_field
+
+  // Translations
+  @override
+  String get debugMode => 'Mode de depuració';
+  @override
+  String get portableMode => 'Mode portàtil';
+  @override
+  String get executable => 'Camí de l\'executable';
+  @override
+  String get workingDirectory => 'Directori de treball';
+  @override
+  String get settingsPath => 'Fitxer de configuració';
+  @override
+  String get arguments => 'Arguments d\'inici';
+  @override
+  String get discovery => 'Detecció de dispositius';
+  @override
+  String get httpLogs => 'Registres HTTP';
+  @override
+  String get copyLogs => 'Copia tots els registres';
+  @override
+  String get clearLogs => 'Esborra els registres';
+  @override
+  String get clearSettings => 'Esborra la configuració';
+  @override
+  String get clearWarning =>
+      'S\'esborraran les preferències, els dispositius preferits, l\'historial i la identitat del dispositiu. Després, reinicia el Kaze.';
+  @override
+  String get resetIdentity => 'Restableix la identitat del dispositiu';
+  @override
+  String get resetWarning => 'El Kaze crearà una identitat nova per a aquest dispositiu. Els altres dispositius l\'hauran de tornar a verificar.';
+  @override
+  String get fingerprint => 'Empremta digital del certificat (SHA-256)';
+  @override
+  String get certificate => 'Certificat';
+  @override
+  String get publicKey => 'Clau pública';
+}
+
 // Path: changelogPage
 class _Translations$changelogPage$ca extends Translations$changelogPage$en {
   _Translations$changelogPage$ca._(TranslationsCa root) : this._root = root, super.internal(root);
@@ -566,7 +892,89 @@ class _Translations$changelogPage$ca extends Translations$changelogPage$en {
 
   // Translations
   @override
+  String get loadFailed => 'No s\'ha pogut carregar el registre de canvis.';
+  @override
+  String get translation => 'Traducció';
+  @override
+  String get mobile => 'Mòbil';
+  @override
+  String get desktop => 'Escriptori';
+  @override
+  String get breaking => 'Canvi incompatible';
+  @override
+  String get other => 'Altres canvis';
+  @override
+  String get fixes => 'Correccions d\'errors';
+  @override
+  String get performance => 'Rendiment';
+  @override
+  String get security => 'Seguretat';
+  @override
+  String get features => 'Funcions noves';
+  @override
   String get title => 'Registre de canvis';
+  @override
+  String get preview => 'Versió preliminar del Kaze';
+  @override
+  Map<String, List<String>> get notes => {
+    'preview': [
+      'Trieu una carpeta a l\'Explorador de fitxers per rebre el lot de fitxers següent.',
+      'Compartiu fitxers des d\'una aplicació de l\'Android o seleccioneu-los al Kaze i envieu-los a diversos dispositius.',
+      'El Kaze conserva la data i l\'hora de modificació originals si l\'origen i la destinació ho permeten.',
+    ],
+    '0.1.0-alpha.8': [
+      'Al mòbil, toqueu la icona del dispositiu de la part superior per veure les dades de la xarxa o activar i desactivar la recepció.',
+      'A cada dispositiu, obriu els detalls de l\'altre i activeu «Sincronitza el porta-retalls». Envieu text o fitxers compatibles des de «Porta-retalls» i enganxeu-los a l\'altre dispositiu. El fet de copiar no envia res.',
+      'Al Windows, podeu consultar o anul·lar la carpeta triada per al lot següent des del menú de recepció. La carpeta per defecte no canvia.',
+      'Obriu una transferència a l\'historial per veure quins fitxers han arribat, encara que s\'hagi cancel·lat o només se n\'hagi rebut una part.',
+      'Si falla una transferència, el Kaze explica què ha passat i què podeu fer.',
+      'Baixeu el Kaze CLI per al Windows, el macOS o el Linux per separat i envieu fitxers, carpetes i text des d\'un terminal.',
+    ],
+    '0.1.0-alpha.7': [
+      'A les tauletes amb una sola columna, trieu fitxers i contingut multimèdia a sobre de la llista de dispositius. Els dispositius propers apareixen a sota a mesura que es connecten.',
+      'A la vista de dues columnes, toqueu la fila d\'un dispositiu per seleccionar-lo. Feu servir l\'estrella per gestionar els preferits i el botó d\'informació per veure\'n els detalls.',
+      'En una tauleta amb dues columnes, toqueu «Envia» abans de seleccionar cap dispositiu per obrir el tauler de destinataris. Trieu un o més dispositius o tanqueu el tauler per conservar l\'esborrany.',
+      'Quan gireu la tauleta, es mantenen els fitxers i els destinataris seleccionats, fins i tot amb la llista de preferits oberta.',
+    ],
+    '0.1.0-alpha.6': [
+      'A l\'ordinador, feu clic a «Envia» per triar un o més dispositius. Si ja n\'heu seleccionat, l\'enviament comença de seguida. El Kaze recorda la selecció per al lot següent.',
+      'Feu clic a la fila d\'un dispositiu per seleccionar-lo. L\'estrella i el botó d\'informació permeten gestionar els preferits i consultar els detalls sense alterar la selecció.',
+      'Els detalls del dispositiu, l\'historial i la configuració fan servir les mateixes transicions i respecten la preferència de reduir el moviment.',
+      'Consulteu el progrés de cada fitxer durant la transferència. En tancar els resultats, es conserva allò que encara no heu enviat.',
+      'Obriu una transferència a l\'historial per veure\'n els fitxers. Les recepcions antigues sense número de lot es mostren per separat.',
+      'A l\'Android, podeu desar els fitxers rebuts a la carpeta Baixades del sistema. Les fotos compartides des de la galeria conserven la data de modificació si està disponible.',
+      'Trieu els fitxers que voleu baixar des d\'un enllaç compartit o baixeu el lot sencer en un ZIP.',
+      'Trieu l\'APK de l\'Android per al vostre dispositiu per reduir la mida de l\'actualització.',
+    ],
+    '0.1.0-alpha.5': [
+      'Busqueu la icona de l\'esquirol ratllat a l\'ordinador i al mòbil.',
+      'Proveu la nova paleta de colors castanys en mode clar o fosc. Trieu Kaze a Configuració → Color per substituir els colors del sistema o els personalitzats.',
+      'A l\'Android, l\'esquirol ratllat també apareix a les icones temàtiques, la configuració ràpida i les notificacions de transferència.',
+      'Al macOS, la icona del Dock deixa de mostrar el resultat anterior quan tanqueu una transferència o n\'inicieu una altra.',
+    ],
+    '0.1.0-alpha.4': [
+      'Amb el mòbil en horitzontal, els fitxers i els dispositius propers es mostren de costat. Us podeu desplaçar per la llista sense perdre de vista el botó d\'enviament.',
+      'Gireu la tauleta o canvieu la mida de la vista dividida sense perdre la selecció de fitxers i dispositius. Les finestres amples mostren dues columnes.',
+      'Quan compartiu fotos des de l\'Android, les podeu recórrer mentre se\'n carreguen les miniatures en segon pla.',
+      'En tancar el tauler per compartir, ja no apareixen per un instant un dispositiu diferent ni una pantalla buida del Kaze.',
+      'Quan reviseu els fitxers entrants, els noms llargs ocupen una sola línia.',
+    ],
+    '0.1.0-alpha.3': [
+      'Seguiu el progrés a la pantalla de transferència i obriu la carpeta de destinació des de la fila del dispositiu.',
+      'Reviseu els fitxers, missatges i enllaços rebuts sense sortir de la pantalla de transferència. En acabar, recuperareu la selecció anterior.',
+      'Quan compartiu des d\'una altra aplicació de l\'Android, l\'aplicació d\'origen es manté visible darrere del tauler del Kaze.',
+      'Trobareu el Kaze al menú «Envia a» de l\'Explorador de fitxers del Windows.',
+    ],
+    '0.1.0-alpha.2': [
+      'Quan canvieu la mida de la finestra, la maximitzeu o la restaureu, els dispositius propers i els fitxers seleccionats es mantenen de costat.',
+      'Activeu «Recorda la mida i la posició de la finestra» a Configuració perquè el Kaze es torni a obrir amb l\'última mida que tenia sense maximitzar.',
+    ],
+    '0.1.0-alpha.1': [
+      'Envieu fitxers des de l\'ordinador o trieu una carpeta per al lot de fitxers que rebreu a continuació.',
+      'Compartiu contingut des d\'una aplicació del mòbil, reviseu la selecció i trieu un o més dispositius.',
+      'Es conserven la data i l\'hora de modificació originals si l\'origen i la destinació ho permeten.',
+    ],
+  };
 }
 
 // Path: whatsNewPage
@@ -748,7 +1156,7 @@ class _Translations$tray$ca extends Translations$tray$en {
   @override
   String get open => _root.general.open;
   @override
-  String get close => 'Surt del LocalSend';
+  String get close => 'Surt del Kaze';
   @override
   String get closeWindows => 'Surt';
 }
@@ -796,11 +1204,11 @@ class _Translations$assetPicker$ca extends Translations$assetPicker$en {
   @override
   String get loadFailed => 'Càrrega fallida';
   @override
-  String get original => 'Origen';
+  String get original => 'Original';
   @override
   String get preview => 'Previsualitza';
   @override
-  String get select => 'Seleccioneu';
+  String get select => 'Selecciona';
   @override
   String get emptyList => 'Llista buida';
   @override
@@ -808,12 +1216,12 @@ class _Translations$assetPicker$ca extends Translations$assetPicker$en {
   @override
   String get unableToAccessAll => 'No es pot accedir a tots els fitxers del dispositiu';
   @override
-  String get viewingLimitedAssetsTip => 'Visualitza només fitxers i àlbums accessibles per l\'aplicació.';
+  String get viewingLimitedAssetsTip => 'Només es mostren els fitxers i àlbums als quals pot accedir l\'aplicació.';
   @override
-  String get changeAccessibleLimitedAssets => 'Feu clic per a actualitzar els fitxers accessibles';
+  String get changeAccessibleLimitedAssets => 'Toqueu aquí per canviar els fitxers accessibles';
   @override
   String get accessAllTip =>
-      'L\'aplicació només pot accedir a alguns fitxers del dispositiu. Aneu a la configuració del sistema i permeteu que l\'aplicació accedeixi a tots els mitjans del dispositiu.';
+      'L\'aplicació només pot accedir a alguns fitxers. A la configuració del sistema, permeteu-li accedir a tots els fitxers multimèdia del dispositiu.';
   @override
   String get goToSystemSettings => 'Vés a la configuració del sistema';
   @override
@@ -827,21 +1235,21 @@ class _Translations$assetPicker$ca extends Translations$assetPicker$en {
   @override
   String get sTypeVideoLabel => 'Vídeo';
   @override
-  String get sTypeOtherLabel => 'Altres fitxers';
+  String get sTypeOtherLabel => 'Altres fitxers multimèdia';
   @override
   String get sActionPlayHint => 'reprodueix';
   @override
   String get sActionPreviewHint => 'previsualitza';
   @override
-  String get sActionSelectHint => 'selecccioneu';
+  String get sActionSelectHint => 'selecciona';
   @override
   String get sActionSwitchPathLabel => 'canvia la ruta';
   @override
   String get sActionUseCameraHint => 'utilitza la càmera';
   @override
-  String get sNameDurationLabel => 'duració';
+  String get sNameDurationLabel => 'durada';
   @override
-  String get sUnitAssetCountLabel => 'compte';
+  String get sUnitAssetCountLabel => 'recompte';
 }
 
 // Path: receiveTab.infoBox
@@ -867,11 +1275,62 @@ class _Translations$receiveTab$quickSave$ca extends Translations$receiveTab$quic
 
   // Translations
   @override
-  String get off => _root.general.off;
+  String get off => 'Pregunta sempre';
   @override
-  String get favorites => 'Preferits';
+  String get favorites => 'Només els preferits';
   @override
-  String get on => _root.general.on;
+  String get on => 'Tots els dispositius';
+}
+
+// Path: sendTab.mobile
+class _Translations$sendTab$mobile$ca extends Translations$sendTab$mobile$en {
+  _Translations$sendTab$mobile$ca._(TranslationsCa root) : this._root = root, super.internal(root);
+
+  final TranslationsCa _root; // ignore: unused_field
+
+  // Translations
+  @override
+  String get chooseContent => 'Tria el contingut';
+  @override
+  String get contentHint => 'Fitxers, carpetes, fotos o text';
+  @override
+  String get receiverOff => 'Recepció desactivada';
+  @override
+  String get stoppingReceiver => 'S\'està aturant la recepció';
+  @override
+  String get receiverInUse => 'Podreu canviar aquest ajust quan acabin les transferències i deixeu de compartir contingut.';
+  @override
+  String get receiverChanged => 'Ha canviat l\'estat de la recepció. Comproveu-lo i torneu-ho a provar.';
+  @override
+  String get receiverStopFailed => 'No s\'ha pogut confirmar que s\'hagi aturat la recepció.';
+  @override
+  String selected({required Object n}) => 'Selecció: ${n}';
+  @override
+  String get clear => 'Buida';
+  @override
+  String get cleared => 'S\'ha buidat la selecció';
+  @override
+  String get undo => 'Desfés';
+  @override
+  String get newDevice => 'Afegeix un dispositiu';
+  @override
+  String get to => 'Envia a';
+  @override
+  String several({required Object n}) => 'Envia a ${n} dispositius';
+  @override
+  String get link => 'Enllaç';
+  @override
+  String get browse => 'Explora els fitxers';
+  @override
+  String get browseHint => 'Trieu diversos fitxers amb el selector del sistema';
+  @override
+  String get folder => 'Tria una carpeta';
+  @override
+  String get folderHint => 'Inclou els fitxers de les subcarpetes';
+  @override
+  String get emptyFolder => 'Aquesta carpeta no conté cap fitxer que es pugui enviar.';
+  @override
+  String get receive => 'Voleu rebre els fitxers?';
 }
 
 // Path: sendTab.selection
@@ -882,9 +1341,19 @@ class _Translations$sendTab$selection$ca extends Translations$sendTab$selection$
 
   // Translations
   @override
+  String get pending => 'A punt per enviar';
+  @override
+  String get empty => 'Encara no heu seleccionat res';
+  @override
+  String pasteHint({required Object shortcut}) => 'Premeu ${shortcut} per enganxar fitxers, imatges o text';
+  @override
+  String get remove => 'Treu de la selecció';
+  @override
+  String get clear => 'Buida la selecció';
+  @override
   String get title => 'Selecció';
   @override
-  String files({required Object files}) => 'Fitxers: ${files}';
+  String files({required Object files}) => 'Fitxers seleccionats: ${files}';
   @override
   String size({required Object size}) => 'Mida: ${size}';
 }
@@ -897,6 +1366,18 @@ class _Translations$sendTab$picker$ca extends Translations$sendTab$picker$en {
 
   // Translations
   @override
+  String get camera => 'Càmera';
+  @override
+  String get albums => 'Àlbums';
+  @override
+  String get images => 'Imatges';
+  @override
+  String get audio => 'Àudio';
+  @override
+  String get videos => 'Vídeos';
+  @override
+  String get otherFiles => 'Altres fitxers';
+  @override
   String get file => 'Fitxer';
   @override
   String get folder => 'Carpeta';
@@ -907,7 +1388,7 @@ class _Translations$sendTab$picker$ca extends Translations$sendTab$picker$en {
   @override
   String get app => 'Aplicació';
   @override
-  String get clipboard => 'Enganxa';
+  String get clipboard => 'Porta-retalls';
 }
 
 // Path: sendTab.sendModes
@@ -920,9 +1401,9 @@ class _Translations$sendTab$sendModes$ca extends Translations$sendTab$sendModes$
   @override
   String get single => 'Destinatari únic';
   @override
-  String get multiple => 'Múltiples destinataris';
+  String get multiple => 'Diversos destinataris';
   @override
-  String get link => 'Comparteix via enllaç';
+  String get link => 'Comparteix amb un enllaç';
 }
 
 // Path: settingsTab.general
@@ -951,24 +1432,27 @@ class _Translations$settingsTab$general$ca extends Translations$settingsTab$gene
   @override
   String get saveWindowPlacement => 'Desa la posició de la finestra en sortir';
   @override
-  String get saveWindowPlacementWindows => 'Desa la posició de la finestra després de sortir';
+  String get saveWindowPlacementWindows => 'Recorda la mida i la posició de la finestra';
   @override
   String get alwaysOnTop => 'Sempre al davant';
   @override
   String get alwaysOnTopUnavailable => 'No és compatible amb Wayland';
   @override
-  String get minimizeToTray => 'Minimitza a la safata del sistema/barra de menú en tancar';
+  String get minimizeToTray => 'Minimitza a la safata del sistema o a la barra de menús en tancar';
   @override
-  String get launchAtStartup => 'Inici automàtic en iniciar la sessió';
+  String get launchAtStartup => 'Obre en iniciar la sessió';
   @override
-  String get launchMinimized => 'Inici automàtic: Inici minimitzat';
+  String get launchMinimized => 'Inicia amb la finestra oculta';
   @override
-  String get showInContextMenu => 'Mostra el LocalSend al menú contextual';
+  String get showInContextMenu => 'Mostra el Kaze als menús de l\'Explorador de fitxers';
+  @override
+  String get contextMenuHint =>
+      'Feu clic amb el botó dret als fitxers i trieu Envia a → Kaze. Per rebre fitxers en una carpeta, feu clic amb el botó dret en un espai buit de la carpeta.';
   @override
   String get softwareRendering => 'Renderització per programari';
   @override
   String get softwareRenderingDescription =>
-      'Utilitzeu-ho si la finestra es queda en blanc, presenta errors gràfics o es tanca en iniciar. S\'aplica després de reiniciar.';
+      'Activeu aquesta opció si la finestra queda en blanc, presenta errors gràfics o es tanca en obrir-la. S\'aplicarà quan reinicieu l\'aplicació.';
   @override
   String get animations => 'Animacions';
 }
@@ -993,13 +1477,13 @@ class _Translations$settingsTab$receive$ca extends Translations$settingsTab$rece
   @override
   String get destination => 'Desa en la carpeta';
   @override
-  String get downloads => '(Baixades)';
+  String get downloads => 'Baixades';
   @override
   String get saveToGallery => 'Desa els fitxers multimèdia a la galeria';
   @override
   String get saveToHistory => 'Desa a l\'historial';
   @override
-  String get verifyChecksums => 'Verifica les sumes de verificació en rebre fitxers';
+  String get verifyChecksums => 'Comprova les sumes de verificació en rebre fitxers';
 }
 
 // Path: settingsTab.send
@@ -1012,7 +1496,7 @@ class _Translations$settingsTab$send$ca extends Translations$settingsTab$send$en
   @override
   String get title => 'Enviament';
   @override
-  String get shareViaLinkAutoAccept => 'Accepta peticions de manera automàtica en el mode «Comparteix via enllaç»';
+  String get shareViaLinkAutoAccept => 'Accepta les peticions automàticament quan es comparteix amb un enllaç';
   @override
   String get createChecksums => 'Crea sumes de verificació en enviar fitxers';
 }
@@ -1027,13 +1511,15 @@ class _Translations$settingsTab$network$ca extends Translations$settingsTab$netw
   @override
   String get title => 'Xarxa';
   @override
-  String get needRestart => 'Reinicieu el servidor per a aplicar la configuració.';
+  String get needRestart => 'Reinicieu la recepció per aplicar els canvis';
   @override
-  String get server => 'Servidor';
+  String get server => 'Recepció de fitxers';
   @override
   String get alias => 'Nom del dispositiu';
   @override
   String get deviceType => 'Tipus de dispositiu';
+  @override
+  late final _Translations$settingsTab$network$deviceTypes$ca deviceTypes = _Translations$settingsTab$network$deviceTypes$ca._(_root);
   @override
   String get deviceModel => 'Model del dispositiu';
   @override
@@ -1043,21 +1529,23 @@ class _Translations$settingsTab$network$ca extends Translations$settingsTab$netw
   @override
   late final _Translations$settingsTab$network$networkOptions$ca networkOptions = _Translations$settingsTab$network$networkOptions$ca._(_root);
   @override
-  String get discoveryTimeout => 'Temps d\'espera de descobriment';
+  String get discoveryTimeout => 'Temps màxim de cerca (ms)';
+  @override
+  String get invalidTimeout => 'Introduïu un nombre enter positiu de mil·lisegons.';
   @override
   String get useSystemName => 'Utilitza el nom del sistema';
   @override
-  String get generateRandomAlias => 'Genera un àlies aleatori';
+  String get generateRandomAlias => 'Genera un nom de dispositiu';
   @override
   String portWarning({required Object defaultPort}) =>
-      'Altres dispositius podrien no detectar-vos perquè utilitzeu un port personalitzat. (predefinit: ${defaultPort})';
+      'Si canvieu el port, és possible que altres dispositius no us detectin. Port per defecte: ${defaultPort}.';
   @override
   String get encryption => 'Xifratge';
   @override
-  String get multicastGroup => 'Adreça del Multicast';
+  String get multicastGroup => 'Adreça de multidifusió';
   @override
   String multicastGroupWarning({required Object defaultMulticast}) =>
-      'Altres dispositius podrien no detectar-vos perquè utilitzeu una adreça multicast personalitzada. (predefinida: ${defaultMulticast})';
+      'Si canvieu l\'adreça de multidifusió, és possible que altres dispositius no us detectin. Adreça per defecte: ${defaultMulticast}.';
 }
 
 // Path: settingsTab.other
@@ -1087,12 +1575,18 @@ class _Translations$troubleshootPage$firewall$ca extends Translations$troublesho
 
   // Translations
   @override
-  String get symptom => 'Aquest dispositiu pot enviar fitxers a d\'altres, però altres dispositius no poden enviar fitxers a aquest.';
+  String get failed => 'No s\'ha pogut completar l\'acció. Comproveu els permisos o reviseu manualment la configuració del tallafoc.';
   @override
-  String solution({required Object port}) =>
-      'El més probable és que sigui un problema del tallafocs. Podeu solucionar-ho permetent les connexiions entrants (UDP i TCP) al port ${port}.';
+  String confirm({required Object port}) =>
+      'Aquestes regles permeten connexions entrants TCP i UDP al port ${port} en tots els perfils de xarxa. El Windows demanarà permisos d\'administrador.';
   @override
-  String get openFirewall => 'Obre el tallafocs';
+  String get preview => 'Revisa les ordres del tallafoc';
+  @override
+  String get symptom => 'Puc enviar fitxers, però no en puc rebre';
+  @override
+  String solution({required Object port}) => 'Comproveu que el tallafoc permeti al Kaze rebre connexions TCP i UDP al port ${port}.';
+  @override
+  String get openFirewall => 'Obre la configuració del tallafoc';
 }
 
 // Path: troubleshootPage.noDiscovery
@@ -1103,10 +1597,10 @@ class _Translations$troubleshootPage$noDiscovery$ca extends Translations$trouble
 
   // Translations
   @override
-  String get symptom => 'Aquest dispositiu no pot descobrir altres dispositius.';
+  String get symptom => 'No trobo un dispositiu';
   @override
   String get solution =>
-      'Comproveu que tots els dispositius estan a la mateixa xarxa Wi-Fi i tenen la mateixa configuració (port, adreça multicast i xifratge). Podeu provar d\'escriure l\'adreça IP del dispositiu de destí de manera manual. Si això funciona, considereu afegir aquest dispositiu als preferits perquè pugui ser descobert automàticament en un futur.';
+      'Connecteu els dos dispositius a la mateixa xarxa local. Compareu el port, l\'adreça de multidifusió i el xifratge. També us podeu connectar per IP des de la llista de dispositius.';
 }
 
 // Path: troubleshootPage.noConnection
@@ -1117,10 +1611,10 @@ class _Translations$troubleshootPage$noConnection$ca extends Translations$troubl
 
   // Translations
   @override
-  String get symptom => 'Cap dels dos dispositius no poden trobar-se ni compartir fitxers.';
+  String get symptom => 'Cap dels dos dispositius es pot connectar';
   @override
   String get solution =>
-      'Existeix el problema als dos costats? Si és així, cal que comproveu que els dispositius estan a la mateixa xarxa Wi-Fi i comparteixen la mateixa configuració (port, adreça multicast i xifratge). La Wi-Fi podria no permetre la comunicació entre els participants a causa de l\'aïllament del punt d\'accés (Access Point, AP). En aquest cas, cal que desactiveu aquesta opció a l\'encaminador.';
+      'Comproveu que la recepció estigui activada als dos dispositius. Algunes xarxes de convidats aïllen els dispositius. Proveu una xarxa que els permeti comunicar-se.';
 }
 
 // Path: receiveHistoryPage.entryActions
@@ -1163,13 +1657,25 @@ class _Translations$deviceDetailsPage$channels$ca extends Translations$deviceDet
 
   // Translations
   @override
-  String get title => 'Canals';
+  String get title => 'Detalls de la connexió';
+  @override
+  String get copy => 'Copia l\'adreça i el port';
+  @override
+  String get encrypted => 'Connexió xifrada';
+  @override
+  String get unencrypted => 'Connexió sense xifrar';
+  @override
+  String get mixed => 'Algunes adreces fan servir connexions sense xifrar';
+  @override
+  String get unavailable => 'No hi ha cap adreça local disponible';
   @override
   String get you => 'Vós';
   @override
-  String get outgoing => 'Sortint';
+  String get outgoing => 'Des d\'aquest dispositiu';
   @override
-  String get incoming => 'Entrant';
+  String get incoming => 'Des de l\'altre dispositiu';
+  @override
+  String get unreachable => 'No s\'ha pogut connectar amb cap adreça';
   @override
   String get works => 'Funciona';
   @override
@@ -1177,7 +1683,7 @@ class _Translations$deviceDetailsPage$channels$ca extends Translations$deviceDet
   @override
   String get failed => 'Ha fallat';
   @override
-  String get notSeen => 'No vist';
+  String get notSeen => 'Sense detectar';
 }
 
 // Path: deviceDetailsPage.logs
@@ -1188,16 +1694,20 @@ class _Translations$deviceDetailsPage$logs$ca extends Translations$deviceDetails
 
   // Translations
   @override
-  String get title => 'Registres';
+  String get title => 'Historial de connexions';
   @override
-  String get empty => 'No hi ha registres disponibles.';
+  String get empty => 'Encara no s\'ha registrat cap connexió.';
   @override
-  String outbound({required Object protocol, required Object host}) => 'Contactat mitjançant ${protocol} (${host})';
+  String get refresh => 'Actualitza l\'historial';
+  @override
+  String get copy => 'Copia l\'historial de connexions';
+  @override
+  String outbound({required Object protocol, required Object host}) => 'Connexió sortint via ${protocol} (${host})';
   @override
   String outboundFailed({required Object protocol, required Object host, required Object error}) =>
-      'No s\'ha pogut contactar mitjançant ${protocol} (${host}): ${error}';
+      'No s\'ha pogut connectar via ${protocol} (${host}): ${error}';
   @override
-  String inbound({required Object protocol, required Object host}) => 'Ens ha contactat mitjançant ${protocol} (${host})';
+  String inbound({required Object protocol, required Object host}) => 'Connexió entrant via ${protocol} (${host})';
   @override
   String multicastInbound({required Object host}) => 'Anunci rebut (${host})';
 }
@@ -1229,12 +1739,12 @@ class _Translations$progressPage$remainingTime$ca extends Translations$progressP
   @override
   String minutesUnit({required num m}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('ca'))(
     m,
-    other: '${m}min',
+    other: '${m} min',
   );
   @override
   String hoursUnit({required num h}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('ca'))(
     h,
-    other: '${h}h',
+    other: '${h} h',
   );
   @override
   String minutes({required Object m, required Object ss}) => '${m}:${ss}';
@@ -1305,9 +1815,9 @@ class _Translations$dialogs$cancelSession$ca extends Translations$dialogs$cancel
 
   // Translations
   @override
-  String get title => 'Cancel·la la transferència de fitxers';
+  String get title => 'Voleu aturar la transferència?';
   @override
-  String get content => 'Segur que voleu cancel·lar la transferència dels fitxers?';
+  String get content => 'Caldrà tornar a enviar els fitxers que no s\'hagin acabat de transferir.';
 }
 
 // Path: dialogs.cannotOpenFile
@@ -1320,7 +1830,7 @@ class _Translations$dialogs$cannotOpenFile$ca extends Translations$dialogs$canno
   @override
   String get title => 'No es pot obrir el fitxer';
   @override
-  String content({required Object file}) => 'No s\'ha pogut obrir «${file}». S\'ha mogut, reanomenat o eliminat?';
+  String content({required Object file}) => 'Comproveu si s\'ha mogut o suprimit «${file}» o si se n\'ha canviat el nom.';
 }
 
 // Path: dialogs.encryptionDisabledNotice
@@ -1333,7 +1843,7 @@ class _Translations$dialogs$encryptionDisabledNotice$ca extends Translations$dia
   @override
   String get title => 'Xifratge desactivat';
   @override
-  String get content => 'La comunicació ara es fa mitjançant el protocol HTTP no xifrat. Per a utilitzar HTTPS, torneu a activar el xifratge.';
+  String get content => 'Amb el xifratge desactivat, les transferències es fan per HTTP sense xifrar.';
 }
 
 // Path: dialogs.errorDialog
@@ -1383,9 +1893,11 @@ class _Translations$dialogs$favoriteEditDialog$ca extends Translations$dialogs$f
 
   // Translations
   @override
+  String get alreadySaved => 'Aquest dispositiu ja és als preferits. Deseu els canvis per actualitzar-ne les dades.';
+  @override
   String get titleAdd => 'Afegeix als preferits';
   @override
-  String get titleEdit => 'Configuració';
+  String get titleEdit => 'Edita el preferit';
   @override
   String get name => 'Nom del dispositiu';
   @override
@@ -1416,7 +1928,7 @@ class _Translations$dialogs$fileInfo$ca extends Translations$dialogs$fileInfo$en
   @override
   String get sender => 'Remitent:';
   @override
-  String get time => 'Temps:';
+  String get time => 'Hora:';
 }
 
 // Path: dialogs.fileNameInput
@@ -1427,7 +1939,7 @@ class _Translations$dialogs$fileNameInput$ca extends Translations$dialogs$fileNa
 
   // Translations
   @override
-  String get title => 'Introduïu el nom del fitxer';
+  String get title => 'Canvia el nom del fitxer';
   @override
   String original({required Object original}) => 'Original: ${original}';
 }
@@ -1453,12 +1965,14 @@ class _Translations$dialogs$localNetworkUnauthorized$ca extends Translations$dia
 
   // Translations
   @override
-  String get title => _root.dialogs.noPermission.title;
+  String get openFailed => 'No s\'ha pogut obrir la configuració. Comproveu manualment els permisos del Kaze.';
+  @override
+  String get title => 'Permet l\'accés a la xarxa local';
   @override
   String get description =>
-      'El LocalSend no pot trobar altres dispositius sense tenir permís per a escanejar la xarxa local. Concediu aquest permís a la configuració.';
+      'Per trobar dispositius propers i transferir fitxers, permeteu que el Kaze accedeixi a la xarxa local a la configuració del sistema.';
   @override
-  String get gotoSettings => 'Configuració';
+  String get gotoSettings => 'Obre la configuració';
 }
 
 // Path: dialogs.messageInput
@@ -1469,7 +1983,7 @@ class _Translations$dialogs$messageInput$ca extends Translations$dialogs$message
 
   // Translations
   @override
-  String get title => 'Tipus de missatge';
+  String get title => 'Escriviu un missatge';
   @override
   String get multiline => 'Multilínia';
 }
@@ -1497,7 +2011,7 @@ class _Translations$dialogs$noPermission$ca extends Translations$dialogs$noPermi
   @override
   String get title => 'Sense permisos';
   @override
-  String get content => 'No heu concedit els permisos necessaris. Concediu-los a la configuració.';
+  String get content => 'S\'ha denegat l\'accés. Comproveu els permisos del Kaze a Configuració.';
 }
 
 // Path: dialogs.notAvailableOnPlatform
@@ -1532,15 +2046,15 @@ class _Translations$dialogs$quickActions$ca extends Translations$dialogs$quickAc
 
   // Translations
   @override
-  String get title => 'Accions ràpides';
+  String get title => 'Canvia els noms en bloc';
   @override
-  String get counter => 'Comptador';
+  String get counter => 'Numeració';
   @override
-  String get prefix => 'Prefix';
+  String get prefix => 'Prefix del nom';
   @override
-  String get padZero => 'Reomple amb zeros';
+  String get padZero => 'Afegeix zeros a l\'esquerra';
   @override
-  String get sortBeforeCount => 'Ordena abans alfabèticament';
+  String get sortBeforeCount => 'Ordena primer per nom';
   @override
   String get random => 'Aleatori';
 }
@@ -1555,8 +2069,7 @@ class _Translations$dialogs$quickSaveNotice$ca extends Translations$dialogs$quic
   @override
   String get title => _root.general.quickSave;
   @override
-  String get content =>
-      'Les sol·licituds de fitxers s\'accepten automàticament. Tingueu en compte que tothom a la xarxa local us pot enviar fitxers.';
+  String get content => 'Qualsevol persona d\'aquesta xarxa us podrà enviar fitxers sense demanar-vos permís.';
 }
 
 // Path: dialogs.quickSaveFromFavoritesNotice
@@ -1570,7 +2083,7 @@ class _Translations$dialogs$quickSaveFromFavoritesNotice$ca extends Translations
   String get title => _root.general.quickSaveFromFavorites;
   @override
   List<String> get content => [
-    'Les sol·licituds de fitxers s\'accepten automàticament dels dispositius de la llista de preferits.',
+    'El Kaze acceptarà automàticament els fitxers dels dispositius que tingueu als preferits.',
   ];
 }
 
@@ -1581,6 +2094,16 @@ class _Translations$dialogs$pin$ca extends Translations$dialogs$pin$en {
   final TranslationsCa _root; // ignore: unused_field
 
   // Translations
+  @override
+  String get webHint => 'Qui obri l\'enllaç de baixada necessitarà aquest PIN.';
+  @override
+  String get receiveHint => 'Qui vulgui enviar fitxers a aquest dispositiu necessitarà aquest PIN.';
+  @override
+  String get field => 'PIN';
+  @override
+  String get retry => 'El PIN no és correcte. Torneu-ho a provar.';
+  @override
+  String get setTitle => 'Defineix el PIN';
   @override
   String get title => 'Introduïu el PIN';
 }
@@ -1595,12 +2118,11 @@ class _Translations$dialogs$sendModeHelp$ca extends Translations$dialogs$sendMod
   @override
   String get title => 'Modes d\'enviament';
   @override
-  String get single => 'Envia fitxers a un destinatari. La selecció s\'esborrarà un cop finalitzada la transferència de fitxers.';
+  String get single => 'Envia el contingut a un sol dispositiu i buida la selecció quan s\'acaba la transferència.';
   @override
-  String get multiple => 'Envia fitxers a diversos destinataris. La selecció no s\'esborrarà en finalitzar la trasferència.';
+  String get multiple => 'Conserva la selecció per poder enviar-la a més dispositius.';
   @override
-  String get link =>
-      'Els destinataris que no tinguin el LocalSend instal·lat poden baixar els fitxers seleccionats obrint l\'enllaç al seu navegador.';
+  String get link => 'Comparteix un enllaç perquè algú de la mateixa xarxa pugui baixar els fitxers seleccionats des del navegador.';
 }
 
 // Path: dialogs.zoom
@@ -1611,7 +2133,7 @@ class _Translations$dialogs$zoom$ca extends Translations$dialogs$zoom$en {
 
   // Translations
   @override
-  String get title => 'URL';
+  String get title => 'Amplia l\'enllaç';
 }
 
 // Path: settingsTab.general.brightnessOptions
@@ -1653,6 +2175,29 @@ class _Translations$settingsTab$general$languageOptions$ca extends Translations$
   // Translations
   @override
   String get system => 'Sistema';
+  @override
+  String get search => 'Cerca llengües';
+  @override
+  String get noResults => 'No hi ha cap llengua que coincideixi amb la cerca';
+}
+
+// Path: settingsTab.network.deviceTypes
+class _Translations$settingsTab$network$deviceTypes$ca extends Translations$settingsTab$network$deviceTypes$en {
+  _Translations$settingsTab$network$deviceTypes$ca._(TranslationsCa root) : this._root = root, super.internal(root);
+
+  final TranslationsCa _root; // ignore: unused_field
+
+  // Translations
+  @override
+  String get mobile => 'Mòbil';
+  @override
+  String get desktop => 'Ordinador';
+  @override
+  String get web => 'Navegador';
+  @override
+  String get headless => 'Línia d\'ordres';
+  @override
+  String get server => 'Servidor';
 }
 
 // Path: settingsTab.network.networkOptions

@@ -1,8 +1,72 @@
 {
-  "appName": "LocalSend",
+  "appName": "Kaze",
+  "safety": {
+    "unverified": "Niezweryfikowane urządzenie",
+    "review": "Przed odebraniem sprawdź źródło",
+    "manual": "Otwórz w menedżerze plików",
+    "manualHint": "Aplikacja Kaze zapisała plik, ale go nie uruchomi. Przed otwarciem sprawdź jego nazwę i źródło."
+  },
+  "failures": {
+    "historyChange": "Nie udało się zaktualizować historii. Spróbuj ponownie.",
+    "deviceName": "Nie udało się odczytać nazwy urządzenia. Wpisz nazwę lub wygeneruj nową.",
+    "setting": "Nie udało się zapisać ustawienia. Spróbuj ponownie.",
+    "pinLimit": "Poproś odbiorcę o sprawdzenie kodu PIN i ponowne uruchomienie odbierania. Potem spróbuj wysłać ponownie.",
+    "clipboardRead": "Nie udało się odczytać schowka. Skopiuj element jeszcze raz i ponów próbę.",
+    "clipboardWrite": "Nie udało się zaktualizować schowka",
+    "clipboardWriteHint": "Zawartość dotarła do Kaze. Skopiuj ją bezpośrednio z transferu.",
+    "clipboardRevoked": "Synchronizacja schowka z tym urządzeniem jest wyłączona. Rozpocznij nowy transfer, aby wysłać zawartość w zwykły sposób.",
+    "clipboardMissing": "Skopiowany plik nie jest już dostępny. Skopiuj go ponownie.",
+    "unreachable": "Nie można połączyć się z urządzeniem odbiorcy",
+    "unreachableHint": "Połącz oba urządzenia z tą samą siecią. Na drugim urządzeniu otwórz Kaze i włącz odbieranie.",
+    "address": "Nie można połączyć się z tym urządzeniem",
+    "addressHint": "Sprawdź adres i port. Upewnij się, że na drugim urządzeniu włączono odbieranie.",
+    "localAddress": "To adres tego urządzenia",
+    "localAddressHint": "Wpisz adres urządzenia, z którym chcesz się połączyć.",
+    "identity": "Nie udało się zweryfikować urządzenia",
+    "identityHint": "Porównaj dane urządzenia z drugą osobą i ponownie wybierz urządzenie.",
+    "timeout": "Upłynął limit czasu połączenia",
+    "timeoutHint": "Sprawdź połączenie na obu urządzeniach i spróbuj ponownie.",
+    "interrupted": "Transfer przerwany",
+    "interruptedHint": "Sprawdź, które pliki dotarły. Po przywróceniu połączenia nadawca może ponownie wysłać brakujące pliki.",
+    "busy": "Poprzedni transfer wciąż się kończy",
+    "busyHint": "Spróbuj ponownie za chwilę.",
+    "expired": "Prośba wygasła",
+    "expiredHint": "Poproś nadawcę o ponowne wysłanie plików.",
+    "checksum": "Weryfikacja pliku nie powiodła się",
+    "checksumHint": "Odebrane dane różnią się od oryginalnego pliku. Powtórz transfer.",
+    "storage": "Za mało miejsca na urządzeniu",
+    "storageHint": "Zwolnij miejsce lub wybierz inny folder. Następnie poproś nadawcę o ponowne wysłanie brakujących plików.",
+    "save": "Nie udało się zapisać pliku",
+    "saveHint": "Sprawdź folder docelowy i uprawnienia do zapisu. Następnie poproś nadawcę o ponowienie próby.",
+    "unreadable": "Nie można odczytać pliku",
+    "unreadableHint": "Sprawdź, czy plik nadal jest w tym samym miejscu, i wybierz go ponownie.",
+    "send": "Nie udało się ukończyć wysyłania",
+    "sendHint": "Sprawdź wybrane pliki i urządzenie odbiorcy, a potem spróbuj ponownie.",
+    "receive": "Nie udało się ukończyć odbierania",
+    "receiveHint": "Sprawdź folder docelowy i połączenie sieciowe. Następnie poproś nadawcę o ponowienie próby.",
+    "notSent": "Nie wysłano",
+    "notReceived": "Nie odebrano",
+    "unconfirmed": "Nie udało się potwierdzić dostarczenia",
+    "unconfirmedHint": "Przed ponownym wysłaniem sprawdź, czy pliki dotarły już na drugie urządzenie.",
+    "startup": "Nie udało się uruchomić Kaze",
+    "startupHint": "Zamknij Kaze i otwórz aplikację ponownie.",
+    "receiver": "Nie udało się uruchomić odbierania. Sprawdź ustawienia sieci i portu, a potem spróbuj ponownie.",
+    "folder": "Nie można otworzyć folderu. Sprawdź, czy nadal jest w tym samym miejscu.",
+    "gallery": "Nie udało się otworzyć zdjęć. Zapisane elementy znajdziesz w galerii.",
+    "destination": "Nie można zapisywać plików w tym folderze. Wybierz inny.",
+    "copy": "Nie udało się skopiować do schowka. Spróbuj ponownie.",
+    "openLink": "Nie można otworzyć linku. Sprawdź adres lub skopiuj go do przeglądarki.",
+    "logs": "Nie udało się wczytać historii połączeń",
+    "refreshLogs": "Nie udało się odświeżyć historii. Wyświetlono poprzednie wpisy.",
+    "shareLink": "Sprawdź sieć i upewnij się, że odbieranie jest włączone. Następnie spróbuj ponownie.",
+    "share": "Nie udało się udostępnić elementów. Ponownie wybierz pliki lub urządzenie.",
+    "favorite": "Nie udało się zaktualizować ulubionych. Spróbuj ponownie.",
+    "nickname": "Nie udało się zapisać nazwy własnej. Spróbuj ponownie.",
+    "summary": "Transfer nieukończony"
+  },
   "general": {
     "accept": "Akceptuj",
-    "accepted": "Zaakceptowane",
+    "accepted": "Przyjęto",
     "add": "Dodaj",
     "advanced": "Zaawansowane",
     "cancel": "Anuluj",
@@ -10,7 +74,7 @@
     "confirm": "Potwierdź",
     "continueStr": "Dalej",
     "copy": "Kopiuj",
-    "copiedToClipboard": "Skopiowane do schowka",
+    "copiedToClipboard": "Skopiowano do schowka",
     "decline": "Odrzuć",
     "done": "Gotowe",
     "delete": "Usuń",
@@ -18,59 +82,124 @@
     "error": "Błąd",
     "example": "Przykład",
     "files": "Pliki",
-    "finished": "Skończone",
-    "hide": "Schowaj",
+    "finished": "Ukończono",
+    "hide": "Ukryj",
     "off": "Wyłączony",
     "offline": "Offline",
     "on": "Włączony",
     "online": "Online",
     "open": "Otwórz",
-    "queue": "Kolejka",
-    "quickSave": "Szybki zapis",
-    "quickSaveFromFavorites": "Szybki zapis dla „Ulubionych”",
-    "renamed": "Przemianowany",
-    "reset": "Resetowanie",
-    "restart": "Restartuj",
+    "queue": "W kolejce",
+    "quickSave": "Automatyczny zapis",
+    "quickSaveFromFavorites": "Automatyczny zapis z ulubionych urządzeń",
+    "renamed": "Zmieniono nazwę",
+    "reset": "Cofnij zmiany",
+    "restart": "Uruchom ponownie",
     "settings": "Ustawienia",
-    "skipped": "Pominięty",
-    "start": "Zacznij",
+    "skipped": "Pominięto",
+    "start": "Uruchom",
     "stop": "Zatrzymaj",
     "save": "Zapisz",
     "unchanged": "Bez zmian",
-    "unknown": "Nieznany",
-    "noItemInClipboard": "Schowek jest pusty"
+    "unknown": "Nieznane",
+    "noItemInClipboard": "Schowek jest pusty."
   },
   "receiveTab": {
     "title": "Odbierz",
     "infoBox": {
       "ip": "IP:",
       "port": "Port:",
-      "alias": "Alias:"
+      "alias": "Nazwa urządzenia:"
     },
     "quickSave": {
-      "off": "@:general.off",
-      "favorites": "Ulubione",
-      "on": "@:general.on"
+      "off": "Zawsze pytaj",
+      "favorites": "Tylko ulubione",
+      "on": "Wszystkie urządzenia"
     },
     "link": "Odbierz przez link"
   },
   "sendTab": {
+    "storageFull": "Za mało miejsca, aby dodać te elementy. Zwolnij miejsce na tym urządzeniu i spróbuj ponownie.",
+    "readFailed": "Nie można odczytać wybranych elementów. Sprawdź, czy nadal są dostępne, i wybierz je ponownie.",
+    "mediaFailed": "Nie można otworzyć biblioteki zdjęć. Spróbuj ponownie lub wybierz plik.",
+    "mobile": {
+      "chooseContent": "Wybierz zawartość",
+      "contentHint": "Pliki, foldery, zdjęcia lub tekst",
+      "receiverOff": "Odbieranie wyłączone",
+      "stoppingReceiver": "Wyłączanie odbierania",
+      "receiverInUse": "Zmień to ustawienie po zakończeniu transferów i udostępniania.",
+      "receiverChanged": "Stan odbierania się zmienił. Sprawdź go i spróbuj ponownie.",
+      "receiverStopFailed": "Nie udało się potwierdzić wyłączenia odbierania.",
+      "selected": "Wybrano: {n}",
+      "clear": "Wyczyść",
+      "cleared": "Wyczyszczono wybór",
+      "undo": "Cofnij",
+      "newDevice": "Dodaj urządzenie",
+      "to": "Odbiorcy",
+      "several": "Wyślij na urządzenia ({n})",
+      "link": "Link",
+      "browse": "Przeglądaj pliki",
+      "browseHint": "Wybierz kilka plików w systemowym oknie wyboru",
+      "folder": "Wybierz folder",
+      "folderHint": "Uwzględnij pliki z podfolderów",
+      "emptyFolder": "W tym folderze nie ma plików do wysłania.",
+      "receive": "Odebrać pliki?"
+    },
+    "ready": "Gotowe do odbioru",
+    "startingReceiver": "Uruchamianie odbierania",
+    "replaceContent": "Zastąp wybór",
+    "dropToReplace": "Upuść, aby zastąpić bieżący wybór",
+    "noDevices": "Brak urządzeń w pobliżu",
+    "chooseDevice": "Wybierz urządzenie",
+    "connectByIp": "Połącz przez IP",
+    "preparingShare": "Przygotowywanie udostępnionych elementów",
+    "connecting": "Łączenie z urządzeniem",
+    "scanning": "Wyszukiwanie urządzeń w pobliżu…",
+    "discoveryHint": "Otwórz Kaze na obu urządzeniach i połącz je z tą samą siecią.",
+    "sendTo": "Wyślij do {device}",
+    "ipSuffix": "Ostatni oktet",
+    "dropHere": "Upuść tutaj pliki lub foldery",
+    "selectFiles": "Wybierz pliki",
+    "receiveHere": "Odbierz tutaj następną partię",
+    "currentBatch": "Ostatnio odebrane",
+    "nextBatch": "Następna partia zostanie zapisana w",
+    "restoreFolder": "Użyj domyślnego folderu",
+    "invalidFolder": "Wybierz jeden istniejący folder dla następnego transferu.",
+    "shareFailed": "Nie udało się otworzyć części udostępnionych plików. Wybierz je ponownie w Kaze.",
+    "pickerFailed": "Nie udało się otworzyć systemowego okna wyboru plików. Spróbuj udostępnić pliki aplikacji Kaze z menedżera plików.",
+    "unreadableSelection": "Nie można odczytać części wybranych plików. Wybierz je ponownie.",
+    "cameraFailed": "Nie udało się zrobić zdjęcia. Spróbuj ponownie lub wybierz zdjęcie z albumu.",
+    "transfers": "Transfery",
+    "chooseContent": "Wybierz, co wysłać",
+    "transfer": "Transfer",
+    "attribution": "Kaze bazuje na projekcie LocalSend. Cedarflake rozwija go niezależnie.",
     "title": "Wyślij",
     "selection": {
+      "pending": "Gotowe do wysłania",
+      "empty": "Nic jeszcze nie wybrano",
+      "pasteHint": "Naciśnij {shortcut}, aby wkleić pliki, obrazy lub tekst",
+      "remove": "Usuń z wyboru",
+      "clear": "Wyczyść wybór",
       "title": "Wybór",
-      "files": "Pliki: {files}",
-      "size": "Wielkość: {size}"
+      "files": "Wybrane pliki: {files}",
+      "size": "Rozmiar: {size}"
     },
     "picker": {
+      "camera": "Aparat",
+      "albums": "Albumy",
+      "images": "Obrazy",
+      "audio": "Dźwięk",
+      "videos": "Filmy",
+      "otherFiles": "Inne pliki",
       "file": "Plik",
       "folder": "Folder",
       "media": "Media",
       "text": "Tekst",
       "app": "Aplikacja",
-      "clipboard": "Wklej"
+      "clipboard": "Schowek"
     },
     "shareIntentInfo": "Możesz także skorzystać z funkcji „Udostępnij” swojego urządzenia mobilnego, aby łatwiej wybierać pliki.",
-    "nearbyDevices": "Urządzenia w pobliżu",
+    "nearbyDevices": "Pobliskie urządzenia",
     "thisDevice": "To urządzenie",
     "scan": "Szukaj urządzeń",
     "manualSending": "Wysyłanie ręczne",
@@ -81,7 +210,7 @@
       "link": "Udostępnij przez link"
     },
     "sendModeHelp": "Wyjaśnienie",
-    "help": "Upewnij się, że żądany cel również znajduje się w tej samej sieci Wi-Fi.",
+    "help": "Sprawdź, czy oba urządzenia są w tej samej sieci.",
     "placeItems": "Umieść elementy do udostępnienia."
   },
   "settingsTab": {
@@ -102,57 +231,68 @@
       },
       "language": "Język",
       "languageOptions": {
-        "system": "Systemowy"
+        "system": "Systemowy",
+        "search": "Szukaj języka",
+        "noResults": "Brak pasujących języków"
       },
-      "saveWindowPlacement": "Zapisz pozycję okna po zakończeniu",
-      "saveWindowPlacementWindows": "Zapisz pozycję okna po zamknięciu",
+      "saveWindowPlacement": "Zapisz położenie okna przy wyjściu",
+      "saveWindowPlacementWindows": "Zapamiętaj rozmiar i położenie okna",
       "alwaysOnTop": "Zawsze na wierzchu",
       "alwaysOnTopUnavailable": "Nieobsługiwane w Wayland",
-      "minimizeToTray": "Zminimalizuj do menu ukrytych ikon przy zamykaniu",
-      "launchAtStartup": "Autostart po zalogowaniu",
-      "launchMinimized": "Autostart: start ukryty",
-      "showInContextMenu": "Pokaż LocalSend w menu kontekstowym",
+      "minimizeToTray": "Po zamknięciu zminimalizuj do zasobnika systemowego lub paska menu",
+      "launchAtStartup": "Uruchamiaj po zalogowaniu",
+      "launchMinimized": "Ukryj okno przy automatycznym uruchomieniu",
+      "showInContextMenu": "Pokaż Kaze w menu Eksploratora plików",
+      "contextMenuHint": "Kliknij pliki prawym przyciskiem myszy i wybierz Wyślij do → Kaze. Aby odbierać pliki w wybranym folderze, kliknij prawym przyciskiem myszy puste miejsce w tym folderze.",
       "softwareRendering": "Renderowanie programowe",
       "softwareRenderingDescription": "Użyj, jeśli okno pozostaje puste, wyświetla się błędnie lub zamyka się przy starcie. Zmiana zadziała po ponownym uruchomieniu.",
       "animations": "Animacje"
     },
     "receive": {
-      "title": "Odbierz",
+      "title": "Odbieranie",
       "quickSave": "@:general.quickSave",
       "quickSaveFromFavorites": "@:general.quickSaveFromFavorites",
       "requirePin": "@:webSharePage.requirePin",
-      "autoFinish": "Zakończ automatycznie",
-      "destination": "Miejsce docelowe",
-      "downloads": "(Pobrane)",
-      "saveToGallery": "Zapisz media w galerii",
-      "saveToHistory": "Zapisz w historii",
+      "autoFinish": "Automatycznie kończ transfer",
+      "destination": "Zapisuj w folderze",
+      "downloads": "Pobrane",
+      "saveToGallery": "Zapisuj multimedia w galerii",
+      "saveToHistory": "Zapisuj w historii",
       "verifyChecksums": "Sprawdź sumy kontrolne podczas odbierania plików"
     },
     "send": {
-      "title": "Wyślij",
-      "shareViaLinkAutoAccept": "Udostępnij przez link: akceptuj automatycznie",
+      "title": "Wysyłanie",
+      "shareViaLinkAutoAccept": "Automatycznie akceptuj prośby przy udostępnianiu przez link",
       "createChecksums": "Twórz sumy kontrolne podczas wysyłania plików"
     },
     "network": {
       "title": "Sieć",
-      "needRestart": "Uruchom ponownie serwer, aby zastosować ustawienia!",
-      "server": "Serwer",
-      "alias": "Alias",
+      "needRestart": "Uruchom ponownie odbieranie, aby zastosować zmiany",
+      "server": "Odbieranie plików",
+      "alias": "Nazwa urządzenia",
       "deviceType": "Typ urządzenia",
+      "deviceTypes": {
+        "mobile": "Urządzenie mobilne",
+        "desktop": "Komputer",
+        "web": "Przeglądarka",
+        "headless": "Wiersz polecenia",
+        "server": "Serwer"
+      },
       "deviceModel": "Model urządzenia",
       "port": "Port",
       "network": "Sieć",
       "networkOptions": {
         "all": "Wszystkie",
-        "filtered": "Przefiltrowane"
+        "filtered": "Wybrane"
       },
-      "discoveryTimeout": "Limit czasu wykrywania",
+      "discoveryTimeout": "Limit czasu wykrywania (ms)",
+      "invalidTimeout": "Podaj czas w milisekundach jako dodatnią liczbę całkowitą.",
       "useSystemName": "Użyj nazwy systemu",
-      "generateRandomAlias": "Wygeneruj losowy alias",
-      "portWarning": "Inne urządzenia mogą nie wykryć Twojego urządzenia, ponieważ używasz niestandardowego portu. (domyślnie: {defaultPort})",
+      "generateRandomAlias": "Wygeneruj nazwę urządzenia",
+      "portWarning": "Przy niestandardowym porcie inne urządzenia mogą Cię nie wykryć. Domyślny port: {defaultPort}.",
       "encryption": "Szyfrowanie",
-      "multicastGroup": "Multicast",
-      "multicastGroupWarning": "Inne urządzenia mogą nie wykryć Twojego urządzenia, ponieważ używasz niestandardowego adresu multicast. (domyślnie: {defaultMulticast})"
+      "multicastGroup": "Adres rozsyłania grupowego",
+      "multicastGroupWarning": "Przy niestandardowym adresie rozsyłania grupowego inne urządzenia mogą Cię nie wykryć. Domyślny adres: {defaultMulticast}."
     },
     "other": {
       "title": "Inne",
@@ -165,35 +305,61 @@
   },
   "troubleshootPage": {
     "title": "Rozwiązywanie problemów",
-    "subTitle": "Aplikacja nie działa zgodnie z oczekiwaniami? Tutaj znajdziesz powszechne rozwiązania.",
+    "subTitle": "Porównaj te ustawienia na obu urządzeniach.",
     "solution": "Rozwiązanie:",
-    "fixButton": "Napraw automatycznie",
+    "fixButton": "Zezwól na połączenia przychodzące",
     "firewall": {
-      "symptom": "Aplikacja może wysyłać pliki do innych urządzeń, ale inne urządzenia nie mogą wysyłać plików do tego urządzenia.",
-      "solution": "Prawdopodobnie jest to problem z zaporą. Możesz go rozwiązać, zezwalając na przychodzące połączenia (UDP i TCP) na porcie {port}.",
-      "openFirewall": "Otwórz zaporę"
+      "failed": "Nie udało się zakończyć tej operacji. Sprawdź uprawnienia lub ręcznie przejrzyj ustawienia zapory.",
+      "confirm": "Te reguły zezwolą na przychodzące połączenia TCP i UDP na porcie {port} we wszystkich profilach sieciowych. Windows poprosi o uprawnienia administratora.",
+      "preview": "Przejrzyj polecenia zapory",
+      "symptom": "Wysyłanie działa, odbieranie nie",
+      "solution": "Sprawdź, czy zapora zezwala aplikacji Kaze na przychodzące połączenia TCP i UDP na porcie {port}.",
+      "openFirewall": "Otwórz ustawienia zapory"
     },
     "noDiscovery": {
-      "symptom": "To urządzenie nie może wykryć innych urządzeń.",
-      "solution": "Upewnij się, że wszystkie urządzenia są w tej samej sieci Wi-Fi i mają tę samą konfigurację (port, adres multiemisji, szyfrowanie). Możesz spróbować wpisać adres IP urządzenia docelowego ręcznie. Jeśli to zadziała, rozważ dodanie tego urządzenia do ulubionych, aby mogło zostać automatycznie wykryte w przyszłości."
+      "symptom": "Nie można znaleźć urządzenia",
+      "solution": "Połącz oba urządzenia z tą samą siecią lokalną. Porównaj port, adres rozsyłania grupowego i ustawienia szyfrowania. Z listy urządzeń możesz też połączyć się przez adres IP."
     },
     "noConnection": {
-      "symptom": "Oba urządzenia nie mogą się nawzajem wykryć ani dzielić się plikami.",
-      "solution": "Problem istnieje po obu stronach? Upewnij się, że oba urządzenia są w tej samej sieci Wi-Fi i mają takie same ustawienia (port, adres multicast, szyfrowanie). Wi-Fi może nie zezwalać na komunikację między uczestnikami z powodu izolacji punktu dostępu (AP). W takim przypadku tę opcję należy wyłączyć w routerze."
+      "symptom": "Żadne urządzenie nie może się połączyć",
+      "solution": "Upewnij się, że na obu urządzeniach włączono odbieranie. Niektóre sieci dla gości izolują urządzenia. Wypróbuj sieć, która pozwala im się komunikować."
     }
   },
   "networkInterfacesPage": {
     "title": "Interfejsy sieciowe",
-    "info": "Domyślnie LocalSend używa wszystkich dostępnych interfejsów sieciowych. Możesz tutaj wykluczyć niechciane sieci. Musisz ponownie uruchomić serwer, aby zastosować zmiany.",
+    "info": "Kaze domyślnie korzysta ze wszystkich dostępnych sieci. Wybierz sieci do wykluczenia i uruchom ponownie odbieranie.",
     "preview": "Podgląd",
     "whitelist": "Biała lista",
     "blacklist": "Czarna lista"
   },
   "receiveHistoryPage": {
+    "partial": "Ukończono częściowo",
+    "timedOut": "Upłynął limit czasu",
+    "declined": "Odrzucono",
+    "withdrawn": "Wycofano",
+    "canceled": "Anulowano",
+    "failed": "Niepowodzenie",
+    "clipboardFile": "Plik ze schowka",
+    "clipboardExpired": "Plik ze schowka wygasł",
+    "earlier": "Wcześniejsze wpisy",
+    "itemCount(plural, param=n)": {
+      "one": "{n} element",
+      "few": "{n} elementy",
+      "many": "{n} elementów",
+      "other": "{n} elementu"
+    },
+    "batchCount(plural, param=n)": {
+      "one": "{n} transfer",
+      "few": "{n} transfery",
+      "many": "{n} transferów",
+      "other": "{n} transferu"
+    },
     "title": "Historia",
     "openFolder": "Otwórz folder",
-    "deleteHistory": "Usuń historię",
-    "empty": "Historia jest pusta.",
+    "deleteHistory": "Wyczyść historię",
+    "empty": "Nie ma jeszcze transferów",
+    "hint": "Tutaj pojawią się wysłane i odebrane pliki oraz wiadomości.",
+    "disabledHint": "Aby zapisywać nowe transfery, włącz w ustawieniach opcję „Zapisuj w historii”.",
     "entryActions": {
       "open": "Otwórz plik",
       "showInFolder": "Pokaż w folderze",
@@ -204,38 +370,55 @@
   "apkPickerPage": {
     "title": "Aplikacje (APK)",
     "excludeSystemApps": "Wyklucz aplikacje systemowe",
-    "excludeAppsWithoutLaunchIntent": "Wyklucz aplikacje niewystartowalne",
-    "apps": "{n} aplikacje"
-  },
-  "selectedFilesPage": {
-    "deleteAll": "Usuń wszystko"
+    "excludeAppsWithoutLaunchIntent": "Pomiń aplikacje, których nie można uruchomić",
+    "filters": "Filtruj aplikacje",
+    "noResults": "Brak pasujących aplikacji",
+    "loadFailed": "Nie udało się wczytać aplikacji",
+    "apps": "Aplikacje: {n}"
   },
   "deviceDetailsPage": {
+    "clipboardSync": "Synchronizuj schowek",
+    "clipboardSyncHint": "Gdy obie strony włączą synchronizację, wysłanie przez „Schowek” zastąpi zawartość schowka na drugim urządzeniu. Kaze przechowuje pliki przez 24 godziny.",
+    "clipboardNotSaved": "Nie udało się zapisać ustawienia. Synchronizacja jest wyłączona.",
+    "clipboardRevokePending": "Synchronizacja jest tymczasowo wyłączona. Przed ponownym uruchomieniem Kaze spróbuj ponownie zapisać ustawienie.",
+    "clipboardUnavailable": "Wymagane jest zweryfikowane połączenie szyfrowane.",
     "title": "Szczegóły urządzenia",
+    "nickname": "Nazwa własna",
+    "nameWithNickname": "{nickname} ({name})",
+    "nicknameHint": "Widoczna tylko na tym urządzeniu. Zostaw puste pole, aby użyć nazwy urządzenia.",
     "favorite": "Ulubione",
-    "verify": "Zweryfikuj",
+    "verify": "Zweryfikuj tożsamość urządzenia",
+    "verifyHint": "Sprawdź, czy ikony lub odciski cyfrowe na obu urządzeniach są identyczne.",
     "info": {
       "name": "Nazwa",
       "version": "Wersja",
       "protocol": "Protokół v{version}"
     },
     "channels": {
-      "title": "Kanały",
+      "title": "Szczegóły połączenia",
+      "copy": "Kopiuj adres i port",
+      "encrypted": "Połączenie szyfrowane",
+      "unencrypted": "Połączenie nieszyfrowane",
+      "mixed": "Część adresów nie korzysta z szyfrowania",
+      "unavailable": "Brak dostępnego adresu lokalnego",
       "you": "Ty",
-      "outgoing": "Wychodzące",
-      "incoming": "Przychodzące",
+      "outgoing": "Z tego urządzenia",
+      "incoming": "Z drugiego urządzenia",
+      "unreachable": "Nie udało się połączyć z żadnym adresem",
       "works": "Działa",
       "notTested": "Nie testowano",
       "failed": "Nieudane",
-      "notSeen": "Nie widziano"
+      "notSeen": "Nie wykryto"
     },
     "logs": {
-      "title": "Dzienniki",
-      "empty": "Brak dostępnych dzienników.",
+      "title": "Historia połączeń",
+      "empty": "Nie zarejestrowano jeszcze żadnego połączenia.",
+      "refresh": "Odśwież historię",
+      "copy": "Kopiuj historię połączeń",
       "outbound": "Połączono przez {protocol} ({host})",
       "outboundFailed": "Nie udało się połączyć przez {protocol} ({host}): {error}",
-      "inbound": "Połączyło się z nami przez {protocol} ({host})",
-      "multicastInbound": "Odebrano ogłoszenie ({host})"
+      "inbound": "Drugie urządzenie połączyło się przez {protocol} ({host})",
+      "multicastInbound": "Odebrano ogłoszenie grupowe ({host})"
     }
   },
   "verifyPage": {
@@ -245,29 +428,43 @@
     "question": "Czy na drugim urządzeniu wygląda tak samo?"
   },
   "receivePage": {
+    "confirmationFailed": "Nie udało się potwierdzić odbioru. Uruchom ponownie odbieranie plików i poproś nadawcę o kolejną próbę.",
     "subTitle": {
-      "one": "chce wysłać Ci plik",
-      "other": "chce wysłać Ci {n} plików"
+      "one": "chce wysłać Ci {n} plik",
+      "few": "chce wysłać Ci {n} pliki",
+      "many": "chce wysłać Ci {n} plików",
+      "other": "chce wysłać Ci {n} pliku"
     },
     "subTitleMessage": "wysłał Ci wiadomość:",
     "subTitleLink": "wysłał Ci link:",
     "canceled": "Nadawca anulował żądanie."
   },
   "receiveOptionsPage": {
-    "title": "Opcje",
+    "skipped": "Zostanie pominięty",
+    "selected": "Wybrano {selected} z {total}",
+    "title": "Opcje odbierania",
     "destination": "@:settingsTab.receive.destination",
-    "appDirectory": "(Folder LocalSend)",
+    "appDirectory": "Folder aplikacji",
     "saveToGallery": "@:settingsTab.receive.saveToGallery",
-    "saveToGalleryOff": "Wyłączono automatycznie, ponieważ istnieją katalogi."
+    "saveToGalleryOff": "Wyłączono automatycznie, ponieważ transfer zawiera foldery."
   },
   "sendPage": {
     "calculatingChecksum": "Obliczanie sumy kontrolnej ({curr} / {n})",
-    "waiting": "Czekanie na odpowiedź…",
+    "waiting": "Oczekiwanie na odbiorcę",
     "rejected": "Odbiorca odrzucił żądanie.",
-    "tooManyAttempts": "@:web.tooManyAttempts",
-    "busy": "Odbiorca jest zajęty innym żądaniem."
+    "tooManyAttempts": "Zbyt wiele prób podania kodu PIN",
+    "busy": "Odbiorca obsługuje teraz inną prośbę."
   },
   "progressPage": {
+    "received": "Odebrano pliki",
+    "sent": "Wysłano pliki",
+    "fileCount(plural, param=n)": {
+      "one": "{n} plik",
+      "few": "{n} pliki",
+      "many": "{n} plików",
+      "other": "{n} pliku"
+    },
+    "retry": "Ponów",
     "titleSending": "Wysyłanie plików",
     "titleReceiving": "Odbieranie plików",
     "savedToGallery": "Zapisane w galerii",
@@ -279,15 +476,15 @@
         "canceledReceiver": "Anulowane przez odbiorcę"
       },
       "count": "Pliki: {curr} / {n}",
-      "size": "Wielkość: {curr} / {n}",
+      "size": "Rozmiar: {curr} / {n}",
       "speed": "Prędkość: {speed}/s"
     },
     "remainingTime": {
       "minutesUnit(plural, param=m)": {
-        "other": "{m}min"
+        "other": "{m} min"
       },
       "hoursUnit(plural, param=h)": {
-        "other": "{h}godz."
+        "other": "{h} godz."
       },
       "minutes": "{m}:{ss}",
       "hours": "@:.hoursUnit @:.minutesUnit"
@@ -295,35 +492,40 @@
   },
   "webSharePage": {
     "title": "Udostępnij przez link",
-    "loading": "Uruchamianie serwera…",
-    "stopping": "Zatrzymywanie serwera…",
-    "error": "Wystąpił błąd podczas uruchamiania serwera.",
+    "loading": "Przygotowywanie linku do pobrania",
+    "stopping": "Zatrzymywanie udostępniania przez link",
+    "error": "Nie udało się przygotować linku do pobrania",
     "openLink": {
-      "one": "Otwórz ten link w przeglądarce:",
-      "other": "Otwórz jeden z tych linków w przeglądarce:"
+      "one": "Otwórz ten link w przeglądarce",
+      "few": "Otwórz jeden z tych linków w przeglądarce",
+      "many": "Otwórz jeden z tych linków w przeglądarce",
+      "other": "Otwórz jeden z tych linków w przeglądarce"
     },
-    "requests": "Żądania",
-    "noRequests": "Brak żądań.",
+    "requests": "Prośby",
+    "noRequests": "Brak próśb.",
     "encryption": "@:settingsTab.network.encryption",
-    "autoAccept": "Automatycznie akceptuj żądania",
+    "autoAccept": "Automatycznie akceptuj prośby",
     "requirePin": "Wymagaj kodu PIN",
-    "pinHint": "Kod PIN to „{pin}”",
-    "encryptionHint": "LocalSend używa samopodpisanego certyfikatu. Musisz go zaakceptować w przeglądarce.",
-    "pendingRequests": "Oczekujące żądania: {n}"
+    "pinHint": "Kod PIN: {pin}",
+    "encryptionHint": "Kaze używa certyfikatu z podpisem własnym. Przeglądarka może poprosić o jego potwierdzenie.",
+    "pendingRequests": "Oczekujące prośby: {n}"
   },
   "webReceivePage": {
     "title": "Odbierz przez link"
   },
   "aboutPage": {
-    "title": "O LocalSend",
+    "title": "O aplikacji Kaze",
     "description": [
-      "LocalSend jest darmową, otwartoźródłową aplikacją, która pozwala na bezpieczne udostępnianie plików i wiadomości urządzeniom w pobliżu poprzez Twoją sieć lokalną, bez konieczności połączenia z internetem.",
-      "Ta aplikacja jest dostępna na systemach Android, iOS, macOS, Windows i Linux. Możesz znaleźć wszystkie opcje pobierania na oficjalnej stronie głównej."
+      "Kaze pozwala przesyłać pliki, foldery i tekst między urządzeniami w tej samej sieci lokalnej. Nie potrzebujesz konta ani połączenia z internetem."
     ],
     "author": "Autor",
     "contributors": "Współautorzy",
-    "packagers": "Pakujący",
-    "translators": "Tłumacze"
+    "packagers": "Opiekunowie pakietów",
+    "translators": "Tłumacze",
+    "licenses": "Licencje oprogramowania open source",
+    "diagnostics": "Diagnostyka",
+    "project": "Kaze na GitHubie",
+    "credits": "Podziękowania dla twórców LocalSend"
   },
   "donationPage": {
     "title": "Przekaż darowiznę",
@@ -332,8 +534,97 @@
     "thanks": "Bardzo Ci dziękuję!",
     "restore": "Przywróć zakup"
   },
+  "diagnostics": {
+    "debugMode": "Tryb debugowania",
+    "portableMode": "Tryb przenośny",
+    "executable": "Ścieżka pliku wykonywalnego",
+    "workingDirectory": "Katalog roboczy",
+    "settingsPath": "Plik ustawień",
+    "arguments": "Argumenty uruchomienia",
+    "discovery": "Wykrywanie urządzeń",
+    "httpLogs": "Dzienniki HTTP",
+    "copyLogs": "Kopiuj wszystkie dzienniki",
+    "clearLogs": "Wyczyść dzienniki",
+    "clearSettings": "Wyczyść ustawienia",
+    "clearWarning": "Preferencje, ulubione, historia i tożsamość urządzenia zostaną usunięte. Następnie uruchom Kaze ponownie.",
+    "resetIdentity": "Zresetuj tożsamość urządzenia",
+    "resetWarning": "Kaze utworzy nową tożsamość tego urządzenia. Pozostałe urządzenia będą musiały ją ponownie zweryfikować.",
+    "fingerprint": "Odcisk certyfikatu (SHA-256)",
+    "certificate": "Certyfikat",
+    "publicKey": "Klucz publiczny"
+  },
   "changelogPage": {
-    "title": "Dziennik zmian"
+    "loadFailed": "Nie udało się wczytać dziennika zmian.",
+    "translation": "Tłumaczenia",
+    "mobile": "Urządzenia mobilne",
+    "desktop": "Komputery",
+    "breaking": "Zmiana naruszająca zgodność",
+    "other": "Inne zmiany",
+    "fixes": "Poprawki błędów",
+    "performance": "Wydajność",
+    "security": "Bezpieczeństwo",
+    "features": "Nowe funkcje",
+    "title": "Dziennik zmian",
+    "preview": "Wersja poglądowa Kaze",
+    "notes(map)": {
+      "preview": [
+        "W Eksploratorze plików wybierz folder, w którym ma zostać zapisana następna partia plików.",
+        "Udostępnij zawartość z aplikacji na Androidzie lub wybierz pliki w Kaze i wyślij je na kilka urządzeń.",
+        "Kaze zachowuje oryginalną datę i godzinę modyfikacji pliku, jeśli pozwalają na to źródło i miejsce docelowe."
+      ],
+      "0.1.0-alpha.8": [
+        "Na telefonie dotknij ikony urządzenia u góry ekranu, aby zobaczyć szczegóły sieci lub włączyć albo wyłączyć odbieranie.",
+        "Na każdym urządzeniu otwórz szczegóły drugiego i włącz „Synchronizuj schowek”. Wyślij tekst lub obsługiwane pliki za pomocą opcji „Schowek”, a następnie wklej je na drugim urządzeniu. Samo kopiowanie niczego nie wysyła.",
+        "W systemie Windows możesz w menu odbierania sprawdzić lub anulować wybór folderu dla następnej partii plików. Folder domyślny się nie zmieni.",
+        "Otwórz transfer w historii, aby sprawdzić, które pliki dotarły, nawet jeśli transfer anulowano lub odebrano tylko część plików.",
+        "Jeśli transfer się nie powiedzie, Kaze wyjaśni, co się stało i co możesz zrobić dalej.",
+        "Pobierz samodzielne narzędzie Kaze CLI dla systemu Windows, macOS lub Linux, aby wysyłać pliki, foldery i tekst z terminala."
+      ],
+      "0.1.0-alpha.7": [
+        "Na tablecie z jednym panelem wybieraj pliki i multimedia nad listą urządzeń. Pobliskie urządzenia pojawiają się pod przyciskami, gdy stają się dostępne.",
+        "W widoku z dwoma panelami dotknij wiersza, aby wybrać urządzenie. Gwiazdka służy do zarządzania ulubionymi, a przycisk informacji otwiera szczegóły.",
+        "Na tablecie z dwoma panelami dotknij „Wyślij” przed wybraniem urządzenia. Na panelu odbiorców wybierz jedno lub więcej urządzeń albo zamknij panel, aby zachować wersję roboczą.",
+        "Po obróceniu tabletu wybrane pliki i odbiorcy pozostają zaznaczeni, nawet gdy lista ulubionych jest otwarta."
+      ],
+      "0.1.0-alpha.6": [
+        "Na komputerze kliknij „Wyślij”, aby wybrać jedno lub więcej urządzeń. Jeśli urządzenia są już wybrane, transfer rozpocznie się od razu. Kaze zapamięta wybór na następną partię.",
+        "Na komputerze kliknij wiersz urządzenia, aby je wybrać. Gwiazdka i przycisk informacji pozwalają zarządzać ulubionymi lub przeglądać szczegóły bez zmiany wyboru.",
+        "Szczegóły urządzenia, historia i ustawienia korzystają z tych samych przejść między stronami i uwzględniają systemowe ograniczenie animacji.",
+        "Śledź postęp przesyłania każdego pliku. Po zamknięciu wyników nadal masz dostęp do wybranych, niewysłanych elementów.",
+        "Otwórz transfer w historii, aby zobaczyć jego pliki. Starsze wpisy o odbiorze bez numeru partii są wyświetlane osobno.",
+        "Na Androidzie możesz zapisywać odebrane pliki w systemowym folderze Pobrane. Zdjęcia udostępnione z galerii zachowują datę i godzinę modyfikacji, jeśli są dostępne.",
+        "Za pomocą udostępnionego linku pobierz wybrane pliki lub całą partię jako archiwum ZIP.",
+        "Aby pobrać mniejszą aktualizację, wybierz pakiet APK odpowiedni dla swojego urządzenia z Androidem."
+      ],
+      "0.1.0-alpha.5": [
+        "Na komputerze i telefonie znajdziesz nową ikonę z pręgowcem.",
+        "Wypróbuj nową kasztanową paletę w trybie jasnym lub ciemnym. W sekcji Ustawienia → Kolor wybierz Kaze zamiast kolorów systemowych lub własnych.",
+        "Na Androidzie pręgowiec pojawia się także na ikonach dopasowanych do motywu, w szybkich ustawieniach i w powiadomieniach o transferach.",
+        "W macOS ikona w Docku przestaje pokazywać poprzedni wynik po zamknięciu transferu lub rozpoczęciu nowego."
+      ],
+      "0.1.0-alpha.4": [
+        "Na telefonie w orientacji poziomej pliki i pobliskie urządzenia są widoczne obok siebie. Przycisk wysyłania pozostaje dostępny podczas przewijania plików.",
+        "Obrót tabletu lub zmiana rozmiaru podzielonego widoku nie zmienia wyboru plików ani urządzeń. W szerokich oknach widać dwa panele.",
+        "Przewijaj zdjęcia udostępnione z Androida, gdy ich miniatury wczytują się w tle.",
+        "Przy zamykaniu panelu udostępniania nie miga już inne urządzenie ani pusty ekran Kaze.",
+        "Podczas przeglądania przychodzących plików ich długie nazwy pozostają w jednym wierszu."
+      ],
+      "0.1.0-alpha.3": [
+        "Na ekranie transferów możesz śledzić postęp i otworzyć folder docelowy z wiersza urządzenia.",
+        "Sprawdź przychodzące pliki, wiadomości i linki bez opuszczania ekranu transferów. Po zakończeniu wrócisz do poprzedniego wyboru.",
+        "Podczas udostępniania z innej aplikacji na Androidzie pozostaje ona widoczna za panelem Kaze.",
+        "W Eksploratorze plików znajdziesz Kaze w menu „Wyślij do”."
+      ],
+      "0.1.0-alpha.2": [
+        "Po zmianie rozmiaru, zmaksymalizowaniu lub przywróceniu okna na komputerze pobliskie urządzenia i wybrane pliki nadal są widoczne obok siebie.",
+        "W ustawieniach włącz „Zapamiętaj rozmiar i położenie okna”. Przy kolejnym uruchomieniu Kaze przywróci ostatni rozmiar okna w trybie normalnym."
+      ],
+      "0.1.0-alpha.1": [
+        "Wysyłaj pliki z komputera lub wybierz folder na następną partię przychodzących plików.",
+        "Udostępnij zawartość z aplikacji na telefonie, sprawdź wybór i wskaż jedno lub więcej urządzeń.",
+        "Oryginalna data i godzina modyfikacji zostają zachowane, jeśli pozwalają na to źródło i miejsce docelowe."
+      ]
+    }
   },
   "whatsNewPage": {
     "title": "Co nowego w {version}",
@@ -361,21 +652,21 @@
     },
     "addressInput": {
       "title": "Wpisz adres",
-      "hashtag": "Hashtag",
+      "hashtag": "Kod #",
       "ip": "Adres IP",
       "recentlyUsed": "Ostatnio używane: "
     },
     "cancelSession": {
-      "title": "Anuluj transfer plików",
-      "content": "Czy na pewno chcesz anulować transfer plików?"
+      "title": "Zatrzymać transfer?",
+      "content": "Pliki, których przesyłanie się nie zakończyło, trzeba będzie wysłać ponownie."
     },
     "cannotOpenFile": {
       "title": "Nie można otworzyć pliku",
-      "content": "Nie można otworzyć „{file}”. Czy ten plik został przeniesiony, zmieniono mu nazwę lub usunięto?"
+      "content": "Sprawdź, czy plik „{file}” nie został przeniesiony, przemianowany lub usunięty."
     },
     "encryptionDisabledNotice": {
       "title": "Szyfrowanie wyłączone",
-      "content": "Komunikacja odbywa się teraz za pomocą niezaszyfrowanego protokołu HTTP. Aby korzystać z HTTPS, włącz ponownie szyfrowanie."
+      "content": "Po wyłączeniu szyfrowania transfery odbywają się przez nieszyfrowane połączenie HTTP."
     },
     "errorDialog": {
       "title": "@:general.error"
@@ -386,14 +677,15 @@
       "addFavorite": "Dodaj"
     },
     "favoriteDeleteDialog": {
-      "title": "Usuń z ulubionych",
-      "content": "Czy na pewno chcesz usunąć z ulubionych „{name}”?"
+      "title": "Usuń z ulubionych",
+      "content": "Usunąć urządzenie „{name}” z ulubionych?"
     },
     "favoriteEditDialog": {
+      "alreadySaved": "To urządzenie jest już w ulubionych. Zapisz zmiany, aby zaktualizować jego dane.",
       "titleAdd": "Dodaj do ulubionych",
-      "titleEdit": "Dostosuj",
-      "name": "Alias",
-      "auto": "(auto)",
+      "titleEdit": "Edytuj ulubione urządzenie",
+      "name": "Nazwa urządzenia",
+      "auto": "(automatycznie)",
       "ip": "Adres IP",
       "port": "Port",
       "invalidPort": "Wpisz liczbę całkowitą od 1 do 65535."
@@ -407,29 +699,30 @@
       "time": "Czas:"
     },
     "fileNameInput": {
-      "title": "Wpisz nazwę pliku",
-      "original": "Oryginalny: {original}"
+      "title": "Zmień nazwę pliku",
+      "original": "Pierwotna nazwa: {original}"
     },
     "historyClearDialog": {
       "title": "Wyczyść historię",
       "content": "Czy na pewno chcesz usunąć całą historię?"
     },
     "localNetworkUnauthorized": {
-      "title": "@:dialogs.noPermission.title",
-      "description": "LocalSend nie może znaleźć innych urządzeń bez uprawnienia do skanowania sieci lokalnej. Udziel tego uprawnienia w ustawieniach.",
-      "gotoSettings": "Ustawienia"
+      "openFailed": "Nie udało się otworzyć ustawień. Sprawdź ręcznie uprawnienia Kaze.",
+      "title": "Zezwól na dostęp do sieci lokalnej",
+      "description": "Aby wyszukiwać pobliskie urządzenia i przesyłać pliki, zezwól Kaze na dostęp do sieci lokalnej w ustawieniach systemu.",
+      "gotoSettings": "Otwórz ustawienia"
     },
     "messageInput": {
       "title": "Wpisz wiadomość",
-      "multiline": "Wieloliniowy"
+      "multiline": "Wiele wierszy"
     },
     "noFiles": {
       "title": "Nie wybrano pliku",
-      "content": "Wybierz jeden plik."
+      "content": "Wybierz co najmniej jeden plik."
     },
     "noPermission": {
       "title": "Brak uprawnień",
-      "content": "Nie udzielono wymaganych uprawnień. Udziel ich w ustawieniach."
+      "content": "Odmowa dostępu. Sprawdź uprawnienia Kaze w ustawieniach."
     },
     "notAvailableOnPlatform": {
       "title": "Niedostępne",
@@ -439,34 +732,39 @@
       "title": "Kod QR"
     },
     "quickActions": {
-      "title": "Szybkie akcje",
-      "counter": "Licznik",
-      "prefix": "Prefiks",
-      "padZero": "Wypchnij zerami",
-      "sortBeforeCount": "Wcześniej posortuj alfabetycznie",
-      "random": "Losowy"
+      "title": "Seryjna zmiana nazw",
+      "counter": "Numerowanie",
+      "prefix": "Prefiks nazwy",
+      "padZero": "Dodaj zera wiodące",
+      "sortBeforeCount": "Najpierw sortuj według nazwy",
+      "random": "Losowo"
     },
     "quickSaveNotice": {
       "title": "@:general.quickSave",
-      "content": "Żądania plików są akceptowane automatycznie. Pamiętaj, że każdy w sieci lokalnej może przesyłać Ci pliki."
+      "content": "Każdy w tej sieci może wysyłać Ci pliki bez pytania o zgodę."
     },
     "quickSaveFromFavoritesNotice": {
       "title": "@:general.quickSaveFromFavorites",
       "content": [
-        "Żądania plików są teraz akceptowane automatycznie z urządzeń na liście ulubionych."
+        "Kaze będzie automatycznie odbierać pliki z ulubionych urządzeń."
       ]
     },
     "pin": {
+      "webHint": "Każdy, kto otworzy link do pobrania, będzie musiał podać ten kod PIN.",
+      "receiveHint": "Aby wysłać pliki na to urządzenie, nadawca będzie musiał podać ten kod PIN.",
+      "field": "Kod PIN",
+      "retry": "Nieprawidłowy kod PIN. Spróbuj ponownie.",
+      "setTitle": "Ustaw kod PIN",
       "title": "Wpisz kod PIN"
     },
     "sendModeHelp": {
       "title": "Tryby wysyłania",
-      "single": "Wysyła pliki do jednego odbiorcy. Wybór zostanie wyczyszczony po zakończonym transferze pliku.",
-      "multiple": "Wysyła pliki do wielu odbiorców. Wybór nie zostanie wyczyszczony.",
-      "link": "Odbiorcy, którzy nie mają zainstalowanego LocalSend, mogą pobrać wybrane pliki, otwierając link w swojej przeglądarce."
+      "single": "Wysyła pliki na jedno urządzenie i czyści wybór po zakończeniu transferu.",
+      "multiple": "Zachowuje wybór, aby można było wysłać pliki na kolejne urządzenia.",
+      "link": "Udostępnij link, aby inne osoby w tej samej sieci mogły pobrać wybrane pliki w przeglądarce."
     },
     "zoom": {
-      "title": "Adres URL"
+      "title": "Powiększ link"
     }
   },
   "sanitization": {
@@ -476,8 +774,8 @@
   "tray": {
     "@info": "Wytyczne Apple są bardzo surowe, jeśli chodzi o „zamknięte” sformułowanie.",
     "open": "@:general.open",
-    "close": "Zakończ LocalSend",
-    "closeWindows": "Zamknij"
+    "close": "Zakończ Kaze",
+    "closeWindows": "Zakończ"
   },
   "web": {
     "waiting": "@:sendPage.waiting",
@@ -502,13 +800,13 @@
     "emptyList": "Pusta lista",
     "unSupportedAssetType": "Nieobsługiwany typ pliku.",
     "unableToAccessAll": "Nie można uzyskać dostępu do wszystkich plików na urządzeniu",
-    "viewingLimitedAssetsTip": "Przeglądaj tylko pliki i albumy dostępne dla aplikacji.",
-    "changeAccessibleLimitedAssets": "Kliknij, aby zaktualizować dostępne pliki",
+    "viewingLimitedAssetsTip": "Widać tylko pliki i albumy dostępne dla aplikacji.",
+    "changeAccessibleLimitedAssets": "Dotknij, aby zmienić listę dostępnych plików",
     "accessAllTip": "Aplikacja może uzyskać dostęp tylko do niektórych plików na urządzeniu. Przejdź do ustawień systemowych i zezwól aplikacji na dostęp do wszystkich mediów na urządzeniu.",
     "goToSystemSettings": "Przejdź do ustawień systemowych",
     "accessLimitedAssets": "Kontynuuj z ograniczonym dostępem",
     "accessiblePathName": "Dostępne pliki",
-    "sTypeAudioLabel": "Audio",
+    "sTypeAudioLabel": "Dźwięk",
     "sTypeImageLabel": "Obraz",
     "sTypeVideoLabel": "Wideo",
     "sTypeOtherLabel": "Inne media",
@@ -516,7 +814,7 @@
     "sActionPreviewHint": "podgląd",
     "sActionSelectHint": "wybierz",
     "sActionSwitchPathLabel": "zmień ścieżkę",
-    "sActionUseCameraHint": "użyj kamery",
+    "sActionUseCameraHint": "użyj aparatu",
     "sNameDurationLabel": "czas trwania",
     "sUnitAssetCountLabel": "liczba"
   }

@@ -7,6 +7,7 @@
 import 'package:flutter/widgets.dart';
 import 'package:intl/intl.dart';
 import 'package:slang/generated.dart';
+
 import 'strings.g.dart';
 
 // Path: <root>
@@ -40,7 +41,11 @@ class TranslationsFilPh extends Translations with BaseTranslations<AppLocale, Tr
 
   // Translations
   @override
-  String get appName => 'LocalSend';
+  String get appName => 'Kaze';
+  @override
+  late final _Translations$safety$fil_PH safety = _Translations$safety$fil_PH._(_root);
+  @override
+  late final _Translations$failures$fil_PH failures = _Translations$failures$fil_PH._(_root);
   @override
   late final _Translations$general$fil_PH general = _Translations$general$fil_PH._(_root);
   @override
@@ -57,8 +62,6 @@ class TranslationsFilPh extends Translations with BaseTranslations<AppLocale, Tr
   late final _Translations$receiveHistoryPage$fil_PH receiveHistoryPage = _Translations$receiveHistoryPage$fil_PH._(_root);
   @override
   late final _Translations$apkPickerPage$fil_PH apkPickerPage = _Translations$apkPickerPage$fil_PH._(_root);
-  @override
-  late final _Translations$selectedFilesPage$fil_PH selectedFilesPage = _Translations$selectedFilesPage$fil_PH._(_root);
   @override
   late final _Translations$deviceDetailsPage$fil_PH deviceDetailsPage = _Translations$deviceDetailsPage$fil_PH._(_root);
   @override
@@ -80,6 +83,8 @@ class TranslationsFilPh extends Translations with BaseTranslations<AppLocale, Tr
   @override
   late final _Translations$donationPage$fil_PH donationPage = _Translations$donationPage$fil_PH._(_root);
   @override
+  late final _Translations$diagnostics$fil_PH diagnostics = _Translations$diagnostics$fil_PH._(_root);
+  @override
   late final _Translations$changelogPage$fil_PH changelogPage = _Translations$changelogPage$fil_PH._(_root);
   @override
   late final _Translations$whatsNewPage$fil_PH whatsNewPage = _Translations$whatsNewPage$fil_PH._(_root);
@@ -97,6 +102,146 @@ class TranslationsFilPh extends Translations with BaseTranslations<AppLocale, Tr
   late final _Translations$assetPicker$fil_PH assetPicker = _Translations$assetPicker$fil_PH._(_root);
 }
 
+// Path: safety
+class _Translations$safety$fil_PH extends Translations$safety$en {
+  _Translations$safety$fil_PH._(TranslationsFilPh root) : this._root = root, super.internal(root);
+
+  final TranslationsFilPh _root; // ignore: unused_field
+
+  // Translations
+  @override
+  String get unverified => 'Hindi pa na-verify ang device';
+  @override
+  String get review => 'Suriin ang pinagmulan bago tanggapin';
+  @override
+  String get manual => 'Buksan mula sa file manager';
+  @override
+  String get manualHint => 'Na-save na ng Kaze ang file pero hindi ito awtomatikong bubuksan. Suriin ang pangalan at pinagmulan nito bago buksan.';
+}
+
+// Path: failures
+class _Translations$failures$fil_PH extends Translations$failures$en {
+  _Translations$failures$fil_PH._(TranslationsFilPh root) : this._root = root, super.internal(root);
+
+  final TranslationsFilPh _root; // ignore: unused_field
+
+  // Translations
+  @override
+  String get historyChange => 'Hindi na-update ang kasaysayan. Subukan ulit.';
+  @override
+  String get deviceName => 'Hindi makuha ang pangalan ng device. Maglagay ng pangalan o magpagawa nito sa Kaze.';
+  @override
+  String get setting => 'Hindi na-save ang setting na ito. Subukan ulit.';
+  @override
+  String get pinLimit => 'Bago magpadala ulit, hilingin sa tatanggap na tingnan ang PIN at i-restart ang pagtanggap.';
+  @override
+  String get clipboardRead => 'Hindi mabasa ang clipboard. Kopyahin ulit ang item at subukang muli.';
+  @override
+  String get clipboardWrite => 'Hindi na-update ang clipboard';
+  @override
+  String get clipboardWriteHint => 'Natanggap na sa Kaze. Kopyahin ang item mula sa paglilipat.';
+  @override
+  String get clipboardRevoked =>
+      'Naka-off ang pag-sync ng clipboard para sa device na ito. Magsimula ng bagong paglilipat para magpadala gaya ng dati.';
+  @override
+  String get clipboardMissing => 'Hindi na available ang kinopyang file. Kopyahin ito ulit.';
+  @override
+  String get unreachable => 'Hindi makakonekta sa tatanggap na device';
+  @override
+  String get unreachableHint => 'Ikonekta ang dalawang device sa iisang network. Buksan ang Kaze sa kabilang device at i-on ang pagtanggap.';
+  @override
+  String get address => 'Hindi makakonekta sa device na ito';
+  @override
+  String get addressHint => 'Suriin ang address at port, at tiyaking handang tumanggap ang kabilang device.';
+  @override
+  String get localAddress => 'Sa device na ito ang address na inilagay mo';
+  @override
+  String get localAddressHint => 'Ilagay ang address ng device na gusto mong konektahan.';
+  @override
+  String get identity => 'Hindi ma-verify ang device';
+  @override
+  String get identityHint => 'Ihambing ang mga detalye ng device sa kausap mo, saka piliin ulit ang device.';
+  @override
+  String get timeout => 'Lumampas sa oras ang pagkonekta';
+  @override
+  String get timeoutHint => 'Suriin ang koneksyon ng dalawang device at subukan ulit.';
+  @override
+  String get interrupted => 'Naputol ang paglilipat';
+  @override
+  String get interruptedHint =>
+      'Tingnan kung aling mga file ang natanggap. Kapag nakakonekta na ulit, puwedeng ipadala muli ng nagpadala ang mga kulang.';
+  @override
+  String get busy => 'Tinatapos pa ang nakaraang paglilipat';
+  @override
+  String get busyHint => 'Subukan ulit pagkaraan ng ilang sandali.';
+  @override
+  String get expired => 'Nag-expire ang kahilingan';
+  @override
+  String get expiredHint => 'Hilingin sa nagpadala na ipadala ulit ang mga file.';
+  @override
+  String get checksum => 'Hindi na-verify ang file';
+  @override
+  String get checksumHint => 'Hindi tugma ang natanggap na data sa orihinal na file. Ulitin ang paglilipat.';
+  @override
+  String get storage => 'Kulang ang espasyo sa storage';
+  @override
+  String get storageHint => 'Magbakante ng espasyo o pumili ng ibang folder, saka hilingin sa nagpadala na ipadala ulit ang mga kulang.';
+  @override
+  String get save => 'Hindi na-save ang file';
+  @override
+  String get saveHint => 'Tingnan kung may pahintulot kang mag-save sa napiling folder, saka hilingin sa nagpadala na subukan ulit.';
+  @override
+  String get unreadable => 'Hindi mabasa ang file';
+  @override
+  String get unreadableHint => 'Tiyaking nasa dati pa rin nitong lokasyon ang file, saka ito piliin ulit.';
+  @override
+  String get send => 'Hindi natapos ang pagpapadala';
+  @override
+  String get sendHint => 'Suriin ang mga napiling file at ang tatanggap na device, saka subukan ulit.';
+  @override
+  String get receive => 'Hindi natapos ang pagtanggap';
+  @override
+  String get receiveHint => 'Suriin ang napiling folder at ang network, saka hilingin sa nagpadala na subukan ulit.';
+  @override
+  String get notSent => 'Hindi naipadala';
+  @override
+  String get notReceived => 'Hindi natanggap';
+  @override
+  String get unconfirmed => 'Hindi makumpirma ang pagtanggap';
+  @override
+  String get unconfirmedHint => 'Tingnan muna sa tatanggap na device kung naroon na ang mga file bago ipadala ulit.';
+  @override
+  String get startup => 'Hindi masimulan ang Kaze';
+  @override
+  String get startupHint => 'Isara ang Kaze at buksan ulit.';
+  @override
+  String get receiver => 'Hindi masimulan ang pagtanggap. Suriin ang mga setting ng network at port, saka subukan ulit.';
+  @override
+  String get folder => 'Hindi mabuksan ang folder. Tiyaking nasa dati pa rin nitong lokasyon ang folder.';
+  @override
+  String get gallery => 'Hindi mabuksan ang mga larawan. Buksan ang gallery app para makita ang mga na-save.';
+  @override
+  String get destination => 'Hindi makapag-save sa folder na ito. Pumili ng iba.';
+  @override
+  String get copy => 'Hindi makopya sa clipboard. Subukan ulit.';
+  @override
+  String get openLink => 'Hindi mabuksan ang link. Suriin ang address o kopyahin ito sa browser.';
+  @override
+  String get logs => 'Hindi ma-load ang kasaysayan ng koneksyon';
+  @override
+  String get refreshLogs => 'Hindi ma-refresh. Mga dating tala pa rin ang ipinapakita.';
+  @override
+  String get shareLink => 'Suriin ang network at tiyaking naka-on ang pagtanggap, saka subukan ulit.';
+  @override
+  String get share => 'Hindi maibahagi ang mga item na ito. Piliin ulit ang mga file o device.';
+  @override
+  String get favorite => 'Hindi na-update ang mga paborito. Subukan ulit.';
+  @override
+  String get nickname => 'Hindi na-save ang palayaw. Subukan ulit.';
+  @override
+  String get summary => 'Hindi kumpleto ang paglilipat';
+}
+
 // Path: general
 class _Translations$general$fil_PH extends Translations$general$en {
   _Translations$general$fil_PH._(TranslationsFilPh root) : this._root = root, super.internal(root);
@@ -111,7 +256,7 @@ class _Translations$general$fil_PH extends Translations$general$en {
   @override
   String get add => 'Magdagdag';
   @override
-  String get advanced => 'Advanced';
+  String get advanced => 'Mga karagdagang opsyon';
   @override
   String get cancel => 'Kanselahin';
   @override
@@ -123,49 +268,49 @@ class _Translations$general$fil_PH extends Translations$general$en {
   @override
   String get copy => 'Kopyahin';
   @override
-  String get copiedToClipboard => 'Kopyahin sa Clipboard';
+  String get copiedToClipboard => 'Nakopya sa clipboard';
   @override
   String get decline => 'Tanggihan';
   @override
-  String get done => 'Tapos Na';
+  String get done => 'Tapos';
   @override
   String get delete => 'Tanggalin';
   @override
   String get edit => 'Baguhin';
   @override
-  String get error => 'Error';
+  String get error => 'May error';
   @override
   String get example => 'Halimbawa';
   @override
-  String get files => 'Files';
+  String get files => 'Mga file';
   @override
-  String get finished => 'Tapos Na';
+  String get finished => 'Tapos na';
   @override
   String get hide => 'Itago';
   @override
-  String get off => 'Sarado';
+  String get off => 'Naka-off';
   @override
-  String get offline => 'Offline';
+  String get offline => 'Hindi nakakonekta';
   @override
-  String get on => 'Bukas';
+  String get on => 'Naka-on';
   @override
-  String get online => 'Online';
+  String get online => 'Nakakonekta';
   @override
   String get open => 'Buksan';
   @override
   String get queue => 'Pila';
   @override
-  String get quickSave => 'Quick Save';
+  String get quickSave => 'Awtomatikong i-save';
   @override
-  String get quickSaveFromFavorites => 'I-save agad kapag galing sa "Favorites"';
+  String get quickSaveFromFavorites => 'Awtomatikong i-save mula sa mga paborito';
   @override
-  String get renamed => 'Pinangalanan';
+  String get renamed => 'Napalitan ang pangalan';
   @override
-  String get reset => 'Reset';
+  String get reset => 'I-undo ang mga pagbabago';
   @override
-  String get restart => 'Restart';
+  String get restart => 'I-restart';
   @override
-  String get settings => 'Settings';
+  String get settings => 'Mga setting';
   @override
   String get skipped => 'Nilaktawan';
   @override
@@ -173,13 +318,13 @@ class _Translations$general$fil_PH extends Translations$general$en {
   @override
   String get stop => 'Ihinto';
   @override
-  String get save => 'Save';
+  String get save => 'I-save';
   @override
-  String get unchanged => 'Walang Pagbabago';
+  String get unchanged => 'Walang pagbabago';
   @override
-  String get unknown => 'Hindi Kilala';
+  String get unknown => 'Hindi kilala';
   @override
-  String get noItemInClipboard => 'Walang Item sa Clipboard';
+  String get noItemInClipboard => 'Walang laman ang clipboard.';
 }
 
 // Path: receiveTab
@@ -196,7 +341,7 @@ class _Translations$receiveTab$fil_PH extends Translations$receiveTab$en {
   @override
   late final _Translations$receiveTab$quickSave$fil_PH quickSave = _Translations$receiveTab$quickSave$fil_PH._(_root);
   @override
-  String get link => 'Tumanggap sa pamamagitan ng link';
+  String get link => 'Tumanggap gamit ang link';
 }
 
 // Path: sendTab
@@ -207,31 +352,95 @@ class _Translations$sendTab$fil_PH extends Translations$sendTab$en {
 
   // Translations
   @override
+  String get storageFull => 'Kulang ang espasyo para idagdag ang mga item na ito. Magbakante ng espasyo sa device at subukan ulit.';
+  @override
+  String get readFailed => 'Hindi mabasa ang mga napili. Tiyaking available pa ang mga ito, saka piliin ulit.';
+  @override
+  String get mediaFailed => 'Hindi mabuksan ang mga larawan. Subukan ulit o pumili ng file.';
+  @override
+  late final _Translations$sendTab$mobile$fil_PH mobile = _Translations$sendTab$mobile$fil_PH._(_root);
+  @override
+  String get ready => 'Handang tumanggap';
+  @override
+  String get startingReceiver => 'Inihahanda ang pagtanggap';
+  @override
+  String get replaceContent => 'Palitan ang napili';
+  @override
+  String get dropToReplace => 'Bitawan para palitan ang mga napili';
+  @override
+  String get noDevices => 'Walang device sa malapit';
+  @override
+  String get chooseDevice => 'Pumili ng device';
+  @override
+  String get connectByIp => 'Kumonekta gamit ang IP';
+  @override
+  String get preparingShare => 'Inihahanda ang mga ibinahagi';
+  @override
+  String get connecting => 'Kumokonekta sa device';
+  @override
+  String get scanning => 'Naghahanap ng mga device sa malapit…';
+  @override
+  String get discoveryHint => 'Buksan ang Kaze sa dalawang device at ikonekta ang mga ito sa iisang network.';
+  @override
+  String sendTo({required Object device}) => 'Ipadala sa ${device}';
+  @override
+  String get ipSuffix => 'Huling bahagi ng IP';
+  @override
+  String get dropHere => 'Bitawan dito ang mga file o folder';
+  @override
+  String get selectFiles => 'Pumili ng mga file';
+  @override
+  String get receiveHere => 'Dito tanggapin ang susunod na pangkat ng mga file';
+  @override
+  String get currentBatch => 'Huling natanggap';
+  @override
+  String get nextBatch => 'Dito ise-save ang susunod na pangkat ng mga file';
+  @override
+  String get restoreFolder => 'Gamitin ang default na folder';
+  @override
+  String get invalidFolder => 'Pumili ng isang kasalukuyang folder para sa susunod na paglilipat.';
+  @override
+  String get shareFailed => 'Hindi mabuksan ang ilan sa mga ibinahaging file. Piliin ulit ang mga ito sa Kaze.';
+  @override
+  String get pickerFailed => 'Hindi mabuksan ang tagapili ng file ng system. Subukang ibahagi ang mga file sa Kaze mula sa file manager.';
+  @override
+  String get unreadableSelection => 'Hindi mabasa ang ilan sa mga napiling file. Piliin ulit ang mga ito.';
+  @override
+  String get cameraFailed => 'Hindi makakuha ng larawan. Subukan ulit o pumili mula sa mga album.';
+  @override
+  String get transfers => 'Mga paglilipat';
+  @override
+  String get chooseContent => 'Piliin ang ipapadala';
+  @override
+  String get transfer => 'Paglilipat';
+  @override
+  String get attribution => 'Nakabatay ang Kaze sa LocalSend. Hiwalay itong pinangangasiwaan ng Cedarflake.';
+  @override
   String get title => 'Magpadala';
   @override
   late final _Translations$sendTab$selection$fil_PH selection = _Translations$sendTab$selection$fil_PH._(_root);
   @override
   late final _Translations$sendTab$picker$fil_PH picker = _Translations$sendTab$picker$fil_PH._(_root);
   @override
-  String get shareIntentInfo => 'Maaaring gamitin ang "Share" feature sa iyong mobile device para sa mas madaling pagpili ng mga file.';
+  String get shareIntentInfo => 'Puwede mo ring gamitin ang “Ibahagi” sa telepono para mas madaling pumili ng mga file.';
   @override
-  String get nearbyDevices => 'Malalapit na mga device';
+  String get nearbyDevices => 'Mga device sa malapit';
   @override
-  String get thisDevice => 'Ang Device na Ito';
+  String get thisDevice => 'Ang device na ito';
   @override
   String get scan => 'Maghanap ng mga device';
   @override
   String get manualSending => 'Mano-manong pagpapadala';
   @override
-  String get sendMode => 'Send mode';
+  String get sendMode => 'Paraan ng pagpapadala';
   @override
   late final _Translations$sendTab$sendModes$fil_PH sendModes = _Translations$sendTab$sendModes$fil_PH._(_root);
   @override
   String get sendModeHelp => 'Paliwanag';
   @override
-  String get help => 'Mangyaring siguraduhin na ang target ay nasa parehas na wifi network.';
+  String get help => 'Tiyaking nakakonekta sa iisang network ang dalawang device.';
   @override
-  String get placeItems => 'Maglagay ng mga bagay na i-share.';
+  String get placeItems => 'Bitawan ang mga item para ibahagi.';
 }
 
 // Path: settingsTab
@@ -242,7 +451,7 @@ class _Translations$settingsTab$fil_PH extends Translations$settingsTab$en {
 
   // Translations
   @override
-  String get title => 'Settings';
+  String get title => 'Mga setting';
   @override
   late final _Translations$settingsTab$general$fil_PH general = _Translations$settingsTab$general$fil_PH._(_root);
   @override
@@ -254,7 +463,7 @@ class _Translations$settingsTab$fil_PH extends Translations$settingsTab$en {
   @override
   late final _Translations$settingsTab$other$fil_PH other = _Translations$settingsTab$other$fil_PH._(_root);
   @override
-  String get advancedSettings => 'Advanced settings';
+  String get advancedSettings => 'Mga karagdagang setting';
 }
 
 // Path: troubleshootPage
@@ -265,13 +474,13 @@ class _Translations$troubleshootPage$fil_PH extends Translations$troubleshootPag
 
   // Translations
   @override
-  String get title => 'Troubleshoot';
+  String get title => 'Paglutas ng problema';
   @override
-  String get subTitle => 'Hindi gumagana ang app na ito gaya nang inaasahan? Narito ang mga madalas na solusyon.';
+  String get subTitle => 'Ihambing ang mga setting na ito sa dalawang device.';
   @override
   String get solution => 'Solusyon:';
   @override
-  String get fixButton => 'Awtomatikong ayusin';
+  String get fixButton => 'Payagan ang mga papasok na koneksyon';
   @override
   late final _Translations$troubleshootPage$firewall$fil_PH firewall = _Translations$troubleshootPage$firewall$fil_PH._(_root);
   @override
@@ -288,16 +497,16 @@ class _Translations$networkInterfacesPage$fil_PH extends Translations$networkInt
 
   // Translations
   @override
-  String get title => 'Mga Interface ng Network';
+  String get title => 'Mga interface ng network';
   @override
   String get info =>
-      'Bilang default, ang LocalSend ay gumagamit ng lahat ng mga available na network interface. Maaari mong ibukod ang mga hindi mo gustong network dito. Kinakailangang i-restart ang server upang mai-apply ang mga pagbabago';
+      'Ginagamit ng Kaze ang lahat ng available na network bilang default. Piliin ang mga network na ibubukod, saka i-restart ang pagtanggap para magkabisa ang mga pagbabago.';
   @override
   String get preview => 'Silipin';
   @override
-  String get whitelist => 'Whitelist';
+  String get whitelist => 'Listahan ng pinapayagan';
   @override
-  String get blacklist => 'Blacklist';
+  String get blacklist => 'Listahan ng bina-block';
 }
 
 // Path: receiveHistoryPage
@@ -308,13 +517,47 @@ class _Translations$receiveHistoryPage$fil_PH extends Translations$receiveHistor
 
   // Translations
   @override
-  String get title => 'History';
+  String get partial => 'Bahagyang natapos';
+  @override
+  String get timedOut => 'Lumampas sa oras';
+  @override
+  String get declined => 'Tinanggihan';
+  @override
+  String get withdrawn => 'Binawi';
+  @override
+  String get canceled => 'Kinansela';
+  @override
+  String get failed => 'Nabigo';
+  @override
+  String get clipboardFile => 'File mula sa clipboard';
+  @override
+  String get clipboardExpired => 'Nag-expire ang file sa clipboard';
+  @override
+  String get earlier => 'Mga dating tala';
+  @override
+  String itemCount({required num n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('fil'))(
+    n,
+    one: '${n} item',
+    other: '${n} na item',
+  );
+  @override
+  String batchCount({required num n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('fil'))(
+    n,
+    one: '${n} paglilipat',
+    other: '${n} na paglilipat',
+  );
+  @override
+  String get title => 'Kasaysayan';
   @override
   String get openFolder => 'Buksan ang folder';
   @override
-  String get deleteHistory => 'Burahin ang history';
+  String get deleteHistory => 'Burahin ang kasaysayan';
   @override
-  String get empty => 'Walang laman ang history.';
+  String get empty => 'Wala pang paglilipat';
+  @override
+  String get hint => 'Lalabas dito ang mga ipinadala at natanggap na file at mensahe.';
+  @override
+  String get disabledHint => 'I-on ang “I-save sa kasaysayan” sa Mga setting para maitala ang mga susunod na paglilipat.';
   @override
   late final _Translations$receiveHistoryPage$entryActions$fil_PH entryActions = _Translations$receiveHistoryPage$entryActions$fil_PH._(_root);
 }
@@ -327,24 +570,19 @@ class _Translations$apkPickerPage$fil_PH extends Translations$apkPickerPage$en {
 
   // Translations
   @override
-  String get title => 'Apps (APK)';
+  String get title => 'Mga app (APK)';
   @override
   String get excludeSystemApps => 'Ibukod ang mga system app';
   @override
-  String get excludeAppsWithoutLaunchIntent => 'Ibukod and mga non-launchable app';
+  String get excludeAppsWithoutLaunchIntent => 'Ibukod ang mga app na hindi mabubuksan';
   @override
-  String apps({required Object n}) => '${n} Apps';
-}
-
-// Path: selectedFilesPage
-class _Translations$selectedFilesPage$fil_PH extends Translations$selectedFilesPage$en {
-  _Translations$selectedFilesPage$fil_PH._(TranslationsFilPh root) : this._root = root, super.internal(root);
-
-  final TranslationsFilPh _root; // ignore: unused_field
-
-  // Translations
+  String get filters => 'I-filter ang mga app';
   @override
-  String get deleteAll => 'Burahin lahat';
+  String get noResults => 'Walang tumugmang app';
+  @override
+  String get loadFailed => 'Hindi ma-load ang mga app';
+  @override
+  String apps({required Object n}) => '${n} app';
 }
 
 // Path: deviceDetailsPage
@@ -355,11 +593,30 @@ class _Translations$deviceDetailsPage$fil_PH extends Translations$deviceDetailsP
 
   // Translations
   @override
-  String get title => 'Mga Detalye ng Device';
+  String get clipboardSync => 'I-sync ang clipboard';
+  @override
+  String get clipboardSyncHint =>
+      'Kapag naka-on ang pag-sync sa dalawang device, papalitan ng ipinadala mula sa “Clipboard” ang laman ng clipboard ng kabilang device. Mananatili ang mga file sa Kaze nang 24 na oras.';
+  @override
+  String get clipboardNotSaved => 'Hindi na-save ang setting. Naka-off pa rin ang pag-sync.';
+  @override
+  String get clipboardRevokePending => 'Pansamantalang naka-off ang pag-sync. Subukang i-save ulit bago i-restart ang Kaze.';
+  @override
+  String get clipboardUnavailable => 'Kailangan ng na-verify at naka-encrypt na koneksyon.';
+  @override
+  String get title => 'Mga detalye ng device';
+  @override
+  String get nickname => 'Palayaw';
+  @override
+  String nameWithNickname({required Object nickname, required Object name}) => '${nickname} (${name})';
+  @override
+  String get nicknameHint => 'Sa device na ito lang makikita. Iwang blangko para gamitin ang pangalan ng device.';
   @override
   String get favorite => 'Paborito';
   @override
-  String get verify => 'I-verify';
+  String get verify => 'I-verify ang pagkakakilanlan ng device';
+  @override
+  String get verifyHint => 'Tiyaking magkapareho ang mga icon o fingerprint sa dalawang device.';
   @override
   late final _Translations$deviceDetailsPage$info$fil_PH info = _Translations$deviceDetailsPage$info$fil_PH._(_root);
   @override
@@ -393,17 +650,19 @@ class _Translations$receivePage$fil_PH extends Translations$receivePage$en {
 
   // Translations
   @override
+  String get confirmationFailed => 'Hindi makumpirma ang pagtanggap. I-restart ang pagtanggap ng file at hilingin sa nagpadala na subukan ulit.';
+  @override
   String subTitle({required num n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('fil'))(
     n,
-    one: 'ay gustong magpadala sa iyo ng file',
-    other: 'ay gustong magpadala sa iyo ng ${n} na mga file',
+    one: 'ay gustong magpadala sa iyo ng ${n} file',
+    other: 'ay gustong magpadala sa iyo ng ${n} na file',
   );
   @override
   String get subTitleMessage => 'ay nagpadala sa iyo ng mensahe:';
   @override
   String get subTitleLink => 'ay nagpadala sa iyo ng link:';
   @override
-  String get canceled => 'Ang sender ay nagkansela ng request.';
+  String get canceled => 'Kinansela ng nagpadala ang kahilingan.';
 }
 
 // Path: receiveOptionsPage
@@ -414,15 +673,19 @@ class _Translations$receiveOptionsPage$fil_PH extends Translations$receiveOption
 
   // Translations
   @override
-  String get title => 'Options';
+  String get skipped => 'Huwag tanggapin';
+  @override
+  String selected({required Object selected, required Object total}) => '${selected} sa ${total} ang napili';
+  @override
+  String get title => 'Mga opsyon sa pagtanggap';
   @override
   String get destination => _root.settingsTab.receive.destination;
   @override
-  String get appDirectory => '(LocalSend folder)';
+  String get appDirectory => 'Folder ng app';
   @override
   String get saveToGallery => _root.settingsTab.receive.saveToGallery;
   @override
-  String get saveToGalleryOff => 'Awtomatikong pinatay dahil mayroong mga directories.';
+  String get saveToGalleryOff => 'Awtomatikong na-off dahil may kasamang mga folder.';
 }
 
 // Path: sendPage
@@ -435,13 +698,13 @@ class _Translations$sendPage$fil_PH extends Translations$sendPage$en {
   @override
   String calculatingChecksum({required Object curr, required Object n}) => 'Kinakalkula ang checksum (${curr} / ${n})';
   @override
-  String get waiting => 'Naghihintay ng response...';
+  String get waiting => 'Hinihintay ang tatanggap';
   @override
-  String get rejected => 'Tinanggihan ng recipient ang request.';
+  String get rejected => 'Tinanggihan ng tatanggap ang kahilingan.';
   @override
-  String get tooManyAttempts => _root.web.tooManyAttempts;
+  String get tooManyAttempts => 'Masyado nang maraming pagsubok ng PIN';
   @override
-  String get busy => 'Ang recipient ay abala pa sa ibang request.';
+  String get busy => 'May iba pang kahilingang inaasikaso ang tatanggap.';
 }
 
 // Path: progressPage
@@ -451,6 +714,18 @@ class _Translations$progressPage$fil_PH extends Translations$progressPage$en {
   final TranslationsFilPh _root; // ignore: unused_field
 
   // Translations
+  @override
+  String get received => 'Mga natanggap na file';
+  @override
+  String get sent => 'Mga naipadalang file';
+  @override
+  String fileCount({required num n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('fil'))(
+    n,
+    one: '${n} file',
+    other: '${n} na file',
+  );
+  @override
+  String get retry => 'Subukan ulit';
   @override
   String get titleSending => 'Nagpapadala ng mga file';
   @override
@@ -471,13 +746,13 @@ class _Translations$webSharePage$fil_PH extends Translations$webSharePage$en {
 
   // Translations
   @override
-  String get title => 'I-share gamit ang link';
+  String get title => 'Ibahagi gamit ang link';
   @override
-  String get loading => 'Binubuksan ang server...';
+  String get loading => 'Inihahanda ang link sa pag-download';
   @override
-  String get stopping => 'Ihinihinto ang server...';
+  String get stopping => 'Inihihinto ang pagbabahagi ng link';
   @override
-  String get error => 'May nangyaring error habang binubuksan ang server.';
+  String get error => 'Hindi maihanda ang link sa pag-download';
   @override
   String openLink({required num n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('fil'))(
     n,
@@ -485,21 +760,21 @@ class _Translations$webSharePage$fil_PH extends Translations$webSharePage$en {
     other: 'Buksan ang isa sa mga link na ito sa browser:',
   );
   @override
-  String get requests => 'Requests';
+  String get requests => 'Mga kahilingan';
   @override
-  String get noRequests => 'Wala pang mga request.';
+  String get noRequests => 'Wala pang kahilingan.';
   @override
   String get encryption => _root.settingsTab.network.encryption;
   @override
-  String get autoAccept => 'Kusang I-accept ang request';
+  String get autoAccept => 'Awtomatikong tanggapin ang mga kahilingan';
   @override
-  String get requirePin => 'I-require ang Pin';
+  String get requirePin => 'Humingi ng PIN';
   @override
-  String pinHint({required Object pin}) => 'Ang Pin ay "${pin}"';
+  String pinHint({required Object pin}) => 'Ang PIN ay “${pin}”';
   @override
-  String get encryptionHint => 'Ang LocalSend ay gumagamit ng self-signed certificate. Kailangan mo itong i-accept sa browser.';
+  String get encryptionHint => 'Ang Kaze mismo ang lumagda sa sertipiko nito. Maaaring humingi ang browser ng kumpirmasyon.';
   @override
-  String pendingRequests({required Object n}) => 'Mga naka-pending na request: ${n}';
+  String pendingRequests({required Object n}) => 'Mga naghihintay na kahilingan: ${n}';
 }
 
 // Path: webReceivePage
@@ -510,7 +785,7 @@ class _Translations$webReceivePage$fil_PH extends Translations$webReceivePage$en
 
   // Translations
   @override
-  String get title => 'Tumanggap sa pamamagitan ng link';
+  String get title => 'Tumanggap gamit ang link';
 }
 
 // Path: aboutPage
@@ -521,20 +796,27 @@ class _Translations$aboutPage$fil_PH extends Translations$aboutPage$en {
 
   // Translations
   @override
-  String get title => 'Tungkol sa LocalSend';
+  String get title => 'Tungkol sa Kaze';
   @override
   List<String> get description => [
-    'Ang LocalSend ay isang libre at open-source na app na nagbibigay-daan sa secure na pagbabahagi ng mga file at mga message sa mga kalapit na device sa iyong local network nang hindi nangangailangan ng koneksyon sa internet.',
-    'Available ang app na ito sa Android, iOS, macOS, Windows, at Linux. Maaari mong mahanap ang lahat ng mga pagpipilian sa pag-download sa opisyal na homepage.',
+    'Nagpapadala ang Kaze ng mga file, folder at teksto sa pagitan ng mga device sa iisang lokal na network. Hindi kailangan ng account o koneksyon sa internet.',
   ];
   @override
-  String get author => 'Author';
+  String get author => 'May-akda';
   @override
-  String get contributors => 'Mga Contributor';
+  String get contributors => 'Mga nag-ambag';
   @override
-  String get packagers => 'Mga Packagers';
+  String get packagers => 'Mga naghanda ng package';
   @override
-  String get translators => 'Mga Translator';
+  String get translators => 'Mga tagasalin';
+  @override
+  String get licenses => 'Mga lisensya ng open source';
+  @override
+  String get diagnostics => 'Pagsusuri ng problema';
+  @override
+  String get project => 'Kaze sa GitHub';
+  @override
+  String get credits => 'Pagkilala sa LocalSend';
 }
 
 // Path: donationPage
@@ -554,7 +836,51 @@ class _Translations$donationPage$fil_PH extends Translations$donationPage$en {
   @override
   String get thanks => 'Maraming salamat!';
   @override
-  String get restore => 'Restore purchase';
+  String get restore => 'Ibalik ang binili';
+}
+
+// Path: diagnostics
+class _Translations$diagnostics$fil_PH extends Translations$diagnostics$en {
+  _Translations$diagnostics$fil_PH._(TranslationsFilPh root) : this._root = root, super.internal(root);
+
+  final TranslationsFilPh _root; // ignore: unused_field
+
+  // Translations
+  @override
+  String get debugMode => 'Debug mode';
+  @override
+  String get portableMode => 'Portable mode';
+  @override
+  String get executable => 'Path ng executable';
+  @override
+  String get workingDirectory => 'Kasalukuyang folder';
+  @override
+  String get settingsPath => 'File ng mga setting';
+  @override
+  String get arguments => 'Mga argumento sa pagsisimula';
+  @override
+  String get discovery => 'Pagtuklas ng device';
+  @override
+  String get httpLogs => 'Mga HTTP log';
+  @override
+  String get copyLogs => 'Kopyahin ang lahat ng log';
+  @override
+  String get clearLogs => 'I-clear ang mga log';
+  @override
+  String get clearSettings => 'I-clear ang mga setting';
+  @override
+  String get clearWarning =>
+      'Mabubura ang iyong mga setting, paboritong device, history at pagkakakilanlan ng device. Pagkatapos, i-restart ang Kaze.';
+  @override
+  String get resetIdentity => 'I-reset ang pagkakakilanlan ng device';
+  @override
+  String get resetWarning => 'Gagawa ang Kaze ng bagong pagkakakilanlan para sa device na ito. Kailangang i-verify itong muli sa iba pang device.';
+  @override
+  String get fingerprint => 'Fingerprint ng certificate (SHA-256)';
+  @override
+  String get certificate => 'Certificate';
+  @override
+  String get publicKey => 'Pampublikong key';
 }
 
 // Path: changelogPage
@@ -565,7 +891,89 @@ class _Translations$changelogPage$fil_PH extends Translations$changelogPage$en {
 
   // Translations
   @override
-  String get title => 'Changelog';
+  String get loadFailed => 'Hindi ma-load ang tala ng mga pagbabago.';
+  @override
+  String get translation => 'Pagsasalin';
+  @override
+  String get mobile => 'Telepono at tablet';
+  @override
+  String get desktop => 'Kompyuter';
+  @override
+  String get breaking => 'Pagbabagong hindi tugma sa dating bersyon';
+  @override
+  String get other => 'Iba pang pagbabago';
+  @override
+  String get fixes => 'Mga inayos na problema';
+  @override
+  String get performance => 'Pagganap';
+  @override
+  String get security => 'Seguridad';
+  @override
+  String get features => 'Mga bagong tampok';
+  @override
+  String get title => 'Tala ng mga pagbabago';
+  @override
+  String get preview => 'Paunang bersyon ng Kaze';
+  @override
+  Map<String, List<String>> get notes => {
+    'preview': [
+      'Pumili ng folder sa File Explorer para sa susunod na pangkat ng mga file na tatanggapin.',
+      'Magbahagi mula sa isang Android app o pumili ng mga file sa Kaze, saka ipadala sa ilang device.',
+      'Pinapanatili ng Kaze ang orihinal na oras ng pagbabago ng file kung sinusuportahan ito ng pinagmulan at patutunguhan.',
+    ],
+    '0.1.0-alpha.8': [
+      'Sa telepono, i-tap ang icon ng device sa itaas para makita ang mga detalye ng network o i-on o i-off ang pagtanggap.',
+      'Sa bawat device, buksan ang mga detalye ng kabilang device at i-on ang “I-sync ang clipboard”. Magpadala ng teksto o mga suportadong file mula sa “Clipboard”, saka i-paste ang mga ito sa kabilang device. Walang maipapadala kung kokopyahin mo lang.',
+      'Sa Windows, buksan ang menu ng tagatanggap para tingnan o kanselahin ang napiling folder para sa susunod na pangkat ng mga file. Hindi magbabago ang default na folder.',
+      'Buksan ang isang paglilipat sa Kasaysayan para makita kung aling mga file ang natanggap, kahit nakansela ang paglilipat o ilan lang ang dumating.',
+      'Kapag hindi nagtagumpay ang paglilipat, ipinapaliwanag na ng Kaze ang nangyari at ang puwede mong gawin.',
+      'I-download ang hiwalay na Kaze CLI para sa Windows, macOS o Linux para magpadala ng mga file, folder at teksto mula sa terminal.',
+    ],
+    '0.1.0-alpha.7': [
+      'Sa tablet na may isang panel, pumili ng mga file at media sa itaas ng listahan ng mga device. Lalabas ang mga kalapit na device sa ibaba ng mga kontrol kapag nakakonekta na.',
+      'Kapag may dalawang panel, i-tap ang hilera ng device para piliin ito. Gamitin ang bituin para pamahalaan ang mga paborito at ang button ng impormasyon para makita ang mga detalye.',
+      'Sa tablet na may dalawang panel, i-tap ang “Magpadala” bago pumili ng device para buksan ang listahan ng mga tatanggap. Pumili ng isa o higit pang device, o isara ang listahan para mapanatili ang draft.',
+      'Mananatiling napili ang mga file at tatanggap kapag inikot mo ang tablet, kahit nakabukas ang Mga paborito.',
+    ],
+    '0.1.0-alpha.6': [
+      'I-click ang “Magpadala” sa kompyuter para pumili ng isa o higit pang device. Kung may napili na, magsisimula agad ang paglilipat. Tatandaan ng Kaze ang pagpili mo para sa susunod na pagpapadala.',
+      'I-click ang hilera ng device sa kompyuter para piliin ito. Gamitin ang bituin at button ng impormasyon para pamahalaan ang mga paborito o tumingin ng mga detalye nang hindi binabago ang mga napili.',
+      'Pareho na ang animation sa pagbukas ng mga detalye ng device, kasaysayan at mga setting. Sinusunod din ang setting para bawasan ang galaw.',
+      'Subaybayan ang paglipat ng bawat file. Kapag isinara mo ang mga resulta, mananatiling napili ang mga hindi pa naipapadala.',
+      'Buksan ang isang paglilipat sa Kasaysayan para makita ang mga file nito. Hiwalay na ipinapakita ang mga dating tala na walang numero ng pangkat.',
+      'Sa Android, i-save ang mga natanggap na file sa folder na Mga download ng system. Pinapanatili ang oras ng huling pagbabago ng mga larawang ibinahagi mula sa gallery kung available ito.',
+      'Gamit ang ibinahaging link, i-download ang mga napiling file o ang buong pangkat bilang isang ZIP.',
+      'Piliin ang Android APK para sa device mo para mas maliit ang ida-download na update.',
+    ],
+    '0.1.0-alpha.5': [
+      'Hanapin ang icon ng chipmunk sa kompyuter at telepono.',
+      'Subukan ang mga bagong kulay na hango sa kastanyas sa maliwanag o madilim na tema. Piliin ang Kaze sa Mga setting → Kulay para lumipat mula sa kulay ng system o sa pasadyang kulay.',
+      'Makikita rin ang chipmunk sa mga icon na sumusunod sa tema, Mga Mabilisang Setting at mga notification ng paglilipat sa Android.',
+      'Sa macOS, mawawala ang dating resulta sa icon sa Dock kapag isinara mo ang resulta ng paglilipat o nagsimula ka ng panibago.',
+    ],
+    '0.1.0-alpha.4': [
+      'Kapag nakatagilid ang telepono, magkatabi ang mga file at device sa malapit. Kita pa rin ang button sa pagpapadala habang nag-i-scroll sa mga file.',
+      'Ikutin ang tablet o baguhin ang laki ng hati ng screen nang hindi nawawala ang mga napiling file at device. Dalawang panel ang makikita sa malalapad na window.',
+      'Mag-scroll sa mga larawang ibinahagi mula sa Android habang nilo-load sa background ang maliliit na preview.',
+      'Kapag isinara ang panel ng pagbabahagi, hindi na sisilip sandali ang ibang device o ang blangkong screen ng Kaze.',
+      'Nasa isang linya pa rin ang mahahabang pangalan kapag sinusuri ang mga papasok na file.',
+    ],
+    '0.1.0-alpha.3': [
+      'Subaybayan ang progreso sa pahina ng paglilipat at buksan ang patutunguhang folder mula sa hilera ng device.',
+      'Suriin ang mga papasok na file, mensahe at link sa pahina ng paglilipat. Pagkatapos, babalik ka sa mga dati mong pinili.',
+      'Kapag nagbahagi mula sa ibang Android app, makikita pa rin ang pinagmulang app sa likod ng panel ng Kaze.',
+      'Hanapin ang Kaze sa menu na “Ipadala sa” sa File Explorer.',
+    ],
+    '0.1.0-alpha.2': [
+      'Mananatiling magkatabi ang mga device sa malapit at ang mga napiling file kapag binago ang laki, pinalaki nang todo o ibinalik sa dating laki ang window sa kompyuter.',
+      'I-on ang “Tandaan ang laki at posisyon ng window” sa Mga setting para muling buksan ang Kaze sa huling karaniwang laki ng window.',
+    ],
+    '0.1.0-alpha.1': [
+      'Magpadala ng mga file mula sa kompyuter o pumili ng folder para sa susunod na pangkat ng mga file na tatanggapin.',
+      'Magbahagi mula sa isang app sa telepono, suriin ang mga napili, saka pumili ng isa o higit pang device.',
+      'Pinapanatili ng Kaze ang orihinal na oras ng pagbabago ng file kung sinusuportahan ito ng pinagmulan at patutunguhan.',
+    ],
+  };
 }
 
 // Path: whatsNewPage
@@ -738,9 +1146,9 @@ class _Translations$sanitization$fil_PH extends Translations$sanitization$en {
 
   // Translations
   @override
-  String get empty => 'Ang Filename ay hindi maaaring walang laman';
+  String get empty => 'Hindi puwedeng walang pangalan ang file';
   @override
-  String get invalid => 'Ang Filename ay naglalaman ng hindi suportado na characters';
+  String get invalid => 'May hindi pinapayagang character sa pangalan ng file';
 }
 
 // Path: tray
@@ -753,9 +1161,9 @@ class _Translations$tray$fil_PH extends Translations$tray$en {
   @override
   String get open => _root.general.open;
   @override
-  String get close => 'Isara ang LocalSend';
+  String get close => 'Lumabas sa Kaze';
   @override
-  String get closeWindows => 'Isara';
+  String get closeWindows => 'Lumabas';
 }
 
 // Path: web
@@ -770,17 +1178,17 @@ class _Translations$web$fil_PH extends Translations$web$en {
   @override
   String get enterPin => 'Ilagay ang PIN';
   @override
-  String get invalidPin => 'Ang PIN ay invalid';
+  String get invalidPin => 'Hindi wasto ang PIN';
   @override
-  String get tooManyAttempts => 'Marami nang pagsubok';
+  String get tooManyAttempts => 'Masyado nang maraming pagsubok';
   @override
-  String get rejected => 'Hindi Tinanggap';
+  String get rejected => 'Tinanggihan';
   @override
-  String get files => 'Files';
+  String get files => 'Mga file';
   @override
   String get fileName => 'Pangalan ng file';
   @override
-  String get size => 'Size';
+  String get size => 'Laki';
 }
 
 // Path: assetPicker
@@ -799,42 +1207,42 @@ class _Translations$assetPicker$fil_PH extends Translations$assetPicker$en {
   @override
   String get gifIndicator => 'GIF';
   @override
-  String get loadFailed => 'Load failed';
+  String get loadFailed => 'Hindi ma-load';
   @override
-  String get original => 'Pinagmulan';
+  String get original => 'Orihinal';
   @override
   String get preview => 'Silipin';
   @override
   String get select => 'Piliin';
   @override
-  String get emptyList => 'Walang lamang listahan';
+  String get emptyList => 'Walang laman ang listahan';
   @override
-  String get unSupportedAssetType => 'Hindi suportadong file type.';
+  String get unSupportedAssetType => 'Hindi suportado ang ganitong uri ng file.';
   @override
-  String get unableToAccessAll => 'Hindi ma-access ang lahat ng mga file sa device';
+  String get unableToAccessAll => 'Hindi ma-access ang lahat ng file sa device';
   @override
-  String get viewingLimitedAssetsTip => 'Makikita lamang ang mga file at mga album na accessible sa app';
+  String get viewingLimitedAssetsTip => 'Ang mga file at album lang na puwedeng ma-access ng app ang makikita.';
   @override
-  String get changeAccessibleLimitedAssets => 'I-click para i-update ang accessible na mga file';
+  String get changeAccessibleLimitedAssets => 'I-tap para palitan ang mga file na maa-access';
   @override
   String get accessAllTip =>
-      'Ang app na ito ay kaya lamang mag-access ng iilang mga file sa device. Magtungo sa system settings at i-allow ang app para ma-access ang lahat ng media sa device.';
+      'Ilang file lang ang maa-access ng app. Sa mga setting ng system, payagan ang app na ma-access ang lahat ng media sa device.';
   @override
-  String get goToSystemSettings => 'Magpunta sa system settings';
+  String get goToSystemSettings => 'Pumunta sa mga setting ng system';
   @override
-  String get accessLimitedAssets => 'Ituloy nang limitadong access';
+  String get accessLimitedAssets => 'Magpatuloy nang may limitadong access';
   @override
-  String get accessiblePathName => 'Accessible na mga file';
+  String get accessiblePathName => 'Mga file na maa-access';
   @override
   String get sTypeAudioLabel => 'Audio';
   @override
-  String get sTypeImageLabel => 'Image';
+  String get sTypeImageLabel => 'Larawan';
   @override
   String get sTypeVideoLabel => 'Video';
   @override
   String get sTypeOtherLabel => 'Iba pang media';
   @override
-  String get sActionPlayHint => 'play';
+  String get sActionPlayHint => 'i-play';
   @override
   String get sActionPreviewHint => 'silipin';
   @override
@@ -842,11 +1250,11 @@ class _Translations$assetPicker$fil_PH extends Translations$assetPicker$en {
   @override
   String get sActionSwitchPathLabel => 'baguhin ang lokasyon';
   @override
-  String get sActionUseCameraHint => 'gamiting ang camera';
+  String get sActionUseCameraHint => 'gamitin ang camera';
   @override
-  String get sNameDurationLabel => 'duration';
+  String get sNameDurationLabel => 'tagal';
   @override
-  String get sUnitAssetCountLabel => 'count';
+  String get sUnitAssetCountLabel => 'bilang';
 }
 
 // Path: receiveTab.infoBox
@@ -861,7 +1269,7 @@ class _Translations$receiveTab$infoBox$fil_PH extends Translations$receiveTab$in
   @override
   String get port => 'Port:';
   @override
-  String get alias => 'Alias:';
+  String get alias => 'Pangalan ng device:';
 }
 
 // Path: receiveTab.quickSave
@@ -872,11 +1280,62 @@ class _Translations$receiveTab$quickSave$fil_PH extends Translations$receiveTab$
 
   // Translations
   @override
-  String get off => _root.general.off;
+  String get off => 'Magtanong sa bawat pagkakataon';
   @override
-  String get favorites => 'Mga Paborito';
+  String get favorites => 'Mga paborito lang';
   @override
-  String get on => _root.general.on;
+  String get on => 'Lahat ng device';
+}
+
+// Path: sendTab.mobile
+class _Translations$sendTab$mobile$fil_PH extends Translations$sendTab$mobile$en {
+  _Translations$sendTab$mobile$fil_PH._(TranslationsFilPh root) : this._root = root, super.internal(root);
+
+  final TranslationsFilPh _root; // ignore: unused_field
+
+  // Translations
+  @override
+  String get chooseContent => 'Pumili ng nilalaman';
+  @override
+  String get contentHint => 'Mga file, folder, larawan o teksto';
+  @override
+  String get receiverOff => 'Naka-off ang pagtanggap';
+  @override
+  String get stoppingReceiver => 'Inihihinto ang pagtanggap';
+  @override
+  String get receiverInUse => 'Puwede mo itong baguhin kapag tapos na ang paglilipat at pagbabahagi.';
+  @override
+  String get receiverChanged => 'Nagbago ang katayuan ng pagtanggap. Suriin ito at subukan ulit.';
+  @override
+  String get receiverStopFailed => 'Hindi makumpirma kung nahinto na ang pagtanggap.';
+  @override
+  String selected({required Object n}) => '${n} ang napili';
+  @override
+  String get clear => 'Alisin lahat';
+  @override
+  String get cleared => 'Inalis ang mga napili';
+  @override
+  String get undo => 'I-undo';
+  @override
+  String get newDevice => 'Magdagdag ng device';
+  @override
+  String get to => 'Ipadala sa';
+  @override
+  String several({required Object n}) => 'Ipadala sa ${n} device';
+  @override
+  String get link => 'Link';
+  @override
+  String get browse => 'Maghanap ng mga file';
+  @override
+  String get browseHint => 'Pumili ng ilang file gamit ang tagapili ng file ng system';
+  @override
+  String get folder => 'Pumili ng folder';
+  @override
+  String get folderHint => 'Isama ang mga file sa mga subfolder';
+  @override
+  String get emptyFolder => 'Walang maipapadalang file sa folder na ito.';
+  @override
+  String get receive => 'Tanggapin ang mga file?';
 }
 
 // Path: sendTab.selection
@@ -887,11 +1346,21 @@ class _Translations$sendTab$selection$fil_PH extends Translations$sendTab$select
 
   // Translations
   @override
-  String get title => 'Pagpipilian';
+  String get pending => 'Handang ipadala';
   @override
-  String files({required Object files}) => 'Mga File: ${files}';
+  String get empty => 'Wala pang napili';
   @override
-  String size({required Object size}) => 'Size: ${size}';
+  String pasteHint({required Object shortcut}) => 'Pindutin ang ${shortcut} para mag-paste ng mga file, larawan o teksto';
+  @override
+  String get remove => 'Alisin sa mga napili';
+  @override
+  String get clear => 'Alisin ang lahat ng napili';
+  @override
+  String get title => 'Mga napili';
+  @override
+  String files({required Object files}) => '${files} file ang napili';
+  @override
+  String size({required Object size}) => 'Laki: ${size}';
 }
 
 // Path: sendTab.picker
@@ -902,17 +1371,29 @@ class _Translations$sendTab$picker$fil_PH extends Translations$sendTab$picker$en
 
   // Translations
   @override
+  String get camera => 'Camera';
+  @override
+  String get albums => 'Mga album';
+  @override
+  String get images => 'Mga larawan';
+  @override
+  String get audio => 'Audio';
+  @override
+  String get videos => 'Mga video';
+  @override
+  String get otherFiles => 'Iba pang file';
+  @override
   String get file => 'File';
   @override
   String get folder => 'Folder';
   @override
   String get media => 'Media';
   @override
-  String get text => 'Text';
+  String get text => 'Teksto';
   @override
   String get app => 'App';
   @override
-  String get clipboard => 'Paste';
+  String get clipboard => 'Clipboard';
 }
 
 // Path: sendTab.sendModes
@@ -925,9 +1406,9 @@ class _Translations$sendTab$sendModes$fil_PH extends Translations$sendTab$sendMo
   @override
   String get single => 'Isang tatanggap';
   @override
-  String get multiple => 'Maramihang tatanggap';
+  String get multiple => 'Maraming tatanggap';
   @override
-  String get link => 'I-share gamit ang link';
+  String get link => 'Ibahagi gamit ang link';
 }
 
 // Path: settingsTab.general
@@ -938,7 +1419,7 @@ class _Translations$settingsTab$general$fil_PH extends Translations$settingsTab$
 
   // Translations
   @override
-  String get title => 'General';
+  String get title => 'Pangkalahatan';
   @override
   String get brightness => 'Tema';
   @override
@@ -955,28 +1436,31 @@ class _Translations$settingsTab$general$fil_PH extends Translations$settingsTab$
     _root,
   );
   @override
-  String get saveWindowPlacement => 'Quit: I-save ang window placement';
+  String get saveWindowPlacement => 'I-save ang posisyon ng window paglabas';
   @override
-  String get saveWindowPlacementWindows => 'I-save ang posisyon ng window pagkasara';
+  String get saveWindowPlacementWindows => 'Tandaan ang laki at posisyon ng window';
   @override
   String get alwaysOnTop => 'Laging nasa itaas';
   @override
   String get alwaysOnTopUnavailable => 'Hindi suportado sa Wayland';
   @override
-  String get minimizeToTray => 'Quit: Paliitin sa Tray/Menu Bar';
+  String get minimizeToTray => 'I-minimize sa system tray o menu bar kapag isinara';
   @override
-  String get launchAtStartup => 'I-autostart pagkatapos mag-login';
+  String get launchAtStartup => 'Awtomatikong simulan pagka-log in';
   @override
-  String get launchMinimized => 'Autostart: I-start nang nakatago';
+  String get launchMinimized => 'Itago ang window kapag awtomatikong nagsimula';
   @override
-  String get showInContextMenu => 'Ipakita ang LocalSend sa context menu';
+  String get showInContextMenu => 'Ipakita ang Kaze sa mga menu ng File Explorer';
   @override
-  String get softwareRendering => 'Software rendering';
+  String get contextMenuHint =>
+      'I-right-click ang mga file at piliin ang Ipadala sa → Kaze. Para tumanggap sa isang folder, i-right-click ang bakanteng bahagi sa loob nito.';
+  @override
+  String get softwareRendering => 'Pag-render gamit ang software';
   @override
   String get softwareRenderingDescription =>
-      'Gamitin kung nananatiling blangko, nagloloko, o nagsasara ang window pagbukas. Magkakabisa pagkatapos mag-restart.';
+      'Gamitin kung blangko ang window, may problema sa display o kusang nagsasara ang app pagbukas. Magkakabisa pagkatapos mag-restart.';
   @override
-  String get animations => 'Animations';
+  String get animations => 'Mga animation';
 }
 
 // Path: settingsTab.receive
@@ -995,15 +1479,15 @@ class _Translations$settingsTab$receive$fil_PH extends Translations$settingsTab$
   @override
   String get requirePin => _root.webSharePage.requirePin;
   @override
-  String get autoFinish => 'Auto Finish';
+  String get autoFinish => 'Awtomatikong tapusin';
   @override
-  String get destination => 'Patutunguhan';
+  String get destination => 'I-save sa folder';
   @override
-  String get downloads => '(Downloads)';
+  String get downloads => 'Mga download';
   @override
   String get saveToGallery => 'I-save ang media sa gallery';
   @override
-  String get saveToHistory => 'I-save sa history';
+  String get saveToHistory => 'I-save sa kasaysayan';
   @override
   String get verifyChecksums => 'I-verify ang mga checksum kapag tumatanggap ng mga file';
 }
@@ -1016,9 +1500,9 @@ class _Translations$settingsTab$send$fil_PH extends Translations$settingsTab$sen
 
   // Translations
   @override
-  String get title => 'Ipasa';
+  String get title => 'Magpadala';
   @override
-  String get shareViaLinkAutoAccept => 'Kusang tanggapin ang request sa "Share via link" mode';
+  String get shareViaLinkAutoAccept => 'Awtomatikong tanggapin ang mga kahilingan kapag nagbabahagi gamit ang link';
   @override
   String get createChecksums => 'Gumawa ng mga checksum kapag nagpapadala ng mga file';
 }
@@ -1033,15 +1517,17 @@ class _Translations$settingsTab$network$fil_PH extends Translations$settingsTab$
   @override
   String get title => 'Network';
   @override
-  String get needRestart => 'I-restart ang server para ma-apply ang settings!';
+  String get needRestart => 'I-restart ang pagtanggap para magkabisa ang mga pagbabago';
   @override
-  String get server => 'Server';
+  String get server => 'Tagatanggap ng file';
   @override
-  String get alias => 'Alias';
+  String get alias => 'Pangalan ng device';
   @override
-  String get deviceType => 'Device type';
+  String get deviceType => 'Uri ng device';
   @override
-  String get deviceModel => 'Device model';
+  late final _Translations$settingsTab$network$deviceTypes$fil_PH deviceTypes = _Translations$settingsTab$network$deviceTypes$fil_PH._(_root);
+  @override
+  String get deviceModel => 'Modelo ng device';
   @override
   String get port => 'Port';
   @override
@@ -1051,21 +1537,23 @@ class _Translations$settingsTab$network$fil_PH extends Translations$settingsTab$
     _root,
   );
   @override
-  String get discoveryTimeout => 'Nag Timeout ang Discovery';
+  String get discoveryTimeout => 'Limitasyon sa oras ng paghahanap (ms)';
+  @override
+  String get invalidTimeout => 'Maglagay ng buong bilang ng millisecond na higit sa 0.';
   @override
   String get useSystemName => 'Gamitin ang pangalan ng system';
   @override
-  String get generateRandomAlias => 'Mag-generate ng random na alias';
+  String get generateRandomAlias => 'Gumawa ng pangalan ng device';
   @override
   String portWarning({required Object defaultPort}) =>
-      'Maaaring hindi ka ma-detect ng ibang devices dahil ikaw ay gumagamit ng ibang port. (default: ${defaultPort})';
+      'Maaaring hindi ka makita ng ibang device kung pasadya ang port. Default na port: ${defaultPort}';
   @override
-  String get encryption => 'Encryption';
+  String get encryption => 'Pag-encrypt';
   @override
-  String get multicastGroup => 'Multicast';
+  String get multicastGroup => 'Address ng multicast';
   @override
   String multicastGroupWarning({required Object defaultMulticast}) =>
-      'Maaaring hindi ka ma-detect ng ibang devices dahil ikaw ay gumagamit ng ibang multicast address. (default: ${defaultMulticast})';
+      'Maaaring hindi ka makita ng ibang device kung pasadya ang address ng multicast. Default na address: ${defaultMulticast}';
 }
 
 // Path: settingsTab.other
@@ -1095,13 +1583,19 @@ class _Translations$troubleshootPage$firewall$fil_PH extends Translations$troubl
 
   // Translations
   @override
-  String get symptom =>
-      'Ang app na ito ay nakakapagpadala ng mga file sa ibang mga device ngunit ang ibang mga device ay hindi makapagpadala sa device na ito.';
+  String get failed => 'Hindi natapos ang pagkilos na ito. Suriin ang iyong mga pahintulot o tingnan mismo ang mga setting ng firewall.';
+  @override
+  String confirm({required Object port}) =>
+      'Papayagan ng mga tuntuning ito ang mga papasok na koneksyong TCP at UDP sa port ${port} sa lahat ng profile ng network. Hihingi ang Windows ng pahintulot ng administrator.';
+  @override
+  String get preview => 'Suriin ang mga utos sa firewall';
+  @override
+  String get symptom => 'Nakapagpapadala pero hindi nakatatanggap';
   @override
   String solution({required Object port}) =>
-      'Ito ay kadalasang isyu sa firewall. Maaari mong maayos ito sa pamamagitan nang pag-allow ng mga incoming connections (UDP at TCP) sa port ${port}.';
+      'Tingnan kung pinapayagan ng firewall ang Kaze na tumanggap ng mga koneksyong TCP at UDP sa port ${port}.';
   @override
-  String get openFirewall => 'Buksan ang Firewall';
+  String get openFirewall => 'Buksan ang mga setting ng firewall';
 }
 
 // Path: troubleshootPage.noDiscovery
@@ -1112,10 +1606,10 @@ class _Translations$troubleshootPage$noDiscovery$fil_PH extends Translations$tro
 
   // Translations
   @override
-  String get symptom => 'Ang device na\'to ay hindi maka-discover ng ibang devices.';
+  String get symptom => 'Hindi mahanap ang device';
   @override
   String get solution =>
-      'Siguraduhing lahat ng device ay nasa same WI-FI network at i-share ang parehong configuration (port, multicast address, encryption). Pwedeng i-type manually ang IP address ng target device. Kung gumana, i-consider na i-dagdag ang device sa favorites upang automatic na ma discover sa susunod na paggamit.';
+      'Ikonekta ang dalawang device sa iisang lokal na network. Ihambing ang port, address ng multicast at mga setting ng pag-encrypt. Puwede ka ring kumonekta gamit ang IP address mula sa listahan ng mga device.';
 }
 
 // Path: troubleshootPage.noConnection
@@ -1126,10 +1620,10 @@ class _Translations$troubleshootPage$noConnection$fil_PH extends Translations$tr
 
   // Translations
   @override
-  String get symptom => 'Ang dalawa o higit pang device ay hindi ma-discover ang isa\'t isa o hindi makapag-share ng mga file.';
+  String get symptom => 'Hindi makakonekta ang alinmang device';
   @override
   String get solution =>
-      'Ang problema ay nangyayari sa dalawang device? Mangyaring siguraduhin na ang dalawang device ay nasa parehas na wifi network at mayroong parehas na configuration (port, multicast address, encryption). Maaaring ang wifi ay hindi pinahihintulutan and komunikasyon sa pagitan nang mga participants. Sa ganitong pangyayari, ang option na ito ay dapat i-enable sa router.';
+      'Tiyaking naka-on ang pagtanggap sa dalawang device. Pinaghihiwalay ng ilang guest network ang mga device. Sumubok ng network na nagpapahintulot sa mga device na mag-ugnayan.';
 }
 
 // Path: receiveHistoryPage.entryActions
@@ -1142,11 +1636,11 @@ class _Translations$receiveHistoryPage$entryActions$fil_PH extends Translations$
   @override
   String get open => 'Buksan ang file';
   @override
-  String get showInFolder => 'Buksan sa folder';
+  String get showInFolder => 'Ipakita sa folder';
   @override
   String get info => 'Impormasyon';
   @override
-  String get deleteFromHistory => 'Burahin sa history';
+  String get deleteFromHistory => 'Alisin sa kasaysayan';
 }
 
 // Path: deviceDetailsPage.info
@@ -1161,7 +1655,7 @@ class _Translations$deviceDetailsPage$info$fil_PH extends Translations$deviceDet
   @override
   String get version => 'Bersyon';
   @override
-  String protocol({required Object version}) => 'Protocol v${version}';
+  String protocol({required Object version}) => 'Protokol v${version}';
 }
 
 // Path: deviceDetailsPage.channels
@@ -1172,13 +1666,25 @@ class _Translations$deviceDetailsPage$channels$fil_PH extends Translations$devic
 
   // Translations
   @override
-  String get title => 'Mga Channel';
+  String get title => 'Mga detalye ng koneksyon';
+  @override
+  String get copy => 'Kopyahin ang address at port';
+  @override
+  String get encrypted => 'Naka-encrypt ang koneksyon';
+  @override
+  String get unencrypted => 'Hindi naka-encrypt ang koneksyon';
+  @override
+  String get mixed => 'Hindi naka-encrypt ang ilang address';
+  @override
+  String get unavailable => 'Walang available na lokal na address';
   @override
   String get you => 'Ikaw';
   @override
-  String get outgoing => 'Palabas';
+  String get outgoing => 'Mula sa device na ito';
   @override
-  String get incoming => 'Papasok';
+  String get incoming => 'Mula sa kabilang device';
+  @override
+  String get unreachable => 'Walang makonektahang address';
   @override
   String get works => 'Gumagana';
   @override
@@ -1197,18 +1703,22 @@ class _Translations$deviceDetailsPage$logs$fil_PH extends Translations$deviceDet
 
   // Translations
   @override
-  String get title => 'Mga Log';
+  String get title => 'Kasaysayan ng koneksyon';
   @override
-  String get empty => 'Walang available na mga log.';
+  String get empty => 'Wala pang naitalang koneksyon.';
   @override
-  String outbound({required Object protocol, required Object host}) => 'Naabot gamit ang ${protocol} (${host})';
+  String get refresh => 'I-refresh ang kasaysayan';
+  @override
+  String get copy => 'Kopyahin ang kasaysayan ng koneksyon';
+  @override
+  String outbound({required Object protocol, required Object host}) => 'Nakakonekta gamit ang ${protocol} (${host})';
   @override
   String outboundFailed({required Object protocol, required Object host, required Object error}) =>
-      'Hindi maabot gamit ang ${protocol} (${host}): ${error}';
+      'Hindi makakonekta gamit ang ${protocol} (${host}): ${error}';
   @override
-  String inbound({required Object protocol, required Object host}) => 'Kumonekta sa atin gamit ang ${protocol} (${host})';
+  String inbound({required Object protocol, required Object host}) => 'Kumonekta rito gamit ang ${protocol} (${host})';
   @override
-  String multicastInbound({required Object host}) => 'Narinig ang announcement (${host})';
+  String multicastInbound({required Object host}) => 'Nakatanggap ng abiso sa multicast (${host})';
 }
 
 // Path: progressPage.total
@@ -1221,11 +1731,11 @@ class _Translations$progressPage$total$fil_PH extends Translations$progressPage$
   @override
   late final _Translations$progressPage$total$title$fil_PH title = _Translations$progressPage$total$title$fil_PH._(_root);
   @override
-  String count({required Object curr, required Object n}) => 'Files: ${curr} / ${n}';
+  String count({required Object curr, required Object n}) => 'Mga file: ${curr} / ${n}';
   @override
-  String size({required Object curr, required Object n}) => 'Size: ${curr} / ${n}';
+  String size({required Object curr, required Object n}) => 'Laki: ${curr} / ${n}';
   @override
-  String speed({required Object speed}) => 'Speed: ${speed}/s';
+  String speed({required Object speed}) => 'Bilis: ${speed}/s';
 }
 
 // Path: progressPage.remainingTime
@@ -1238,12 +1748,12 @@ class _Translations$progressPage$remainingTime$fil_PH extends Translations$progr
   @override
   String minutesUnit({required num m}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('fil'))(
     m,
-    other: '${m}m',
+    other: '${m} min',
   );
   @override
   String hoursUnit({required num h}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('fil'))(
     h,
-    other: '${h}h',
+    other: '${h} oras',
   );
   @override
   String minutes({required Object m, required Object ss}) => '${m}:${ss}';
@@ -1271,7 +1781,7 @@ class _Translations$dialogs$addFile$fil_PH extends Translations$dialogs$addFile$
 
   // Translations
   @override
-  String get title => 'Idagdag sa selection';
+  String get title => 'Idagdag sa mga napili';
   @override
   String get content => 'Ano ang gusto mong idagdag?';
 }
@@ -1301,9 +1811,9 @@ class _Translations$dialogs$addressInput$fil_PH extends Translations$dialogs$add
   @override
   String get hashtag => 'Hashtag';
   @override
-  String get ip => 'IP Address';
+  String get ip => 'IP address';
   @override
-  String get recentlyUsed => 'Recently used: ';
+  String get recentlyUsed => 'Huling ginamit:';
 }
 
 // Path: dialogs.cancelSession
@@ -1314,9 +1824,9 @@ class _Translations$dialogs$cancelSession$fil_PH extends Translations$dialogs$ca
 
   // Translations
   @override
-  String get title => 'Kanselahin ang pagpapadala ng file';
+  String get title => 'Ihinto ang paglilipat na ito?';
   @override
-  String get content => 'Gusto mo ba talagang kanselahin ang pagpapadala ng file?';
+  String get content => 'Kailangang ipadala ulit ang mga file na hindi pa tapos ilipat.';
 }
 
 // Path: dialogs.cannotOpenFile
@@ -1329,7 +1839,7 @@ class _Translations$dialogs$cannotOpenFile$fil_PH extends Translations$dialogs$c
   @override
   String get title => 'Hindi mabuksan ang file';
   @override
-  String content({required Object file}) => 'Hindi mabuksan ang "${file}". Ito ba ay nalipat, pinangalanan, o nabura?';
+  String content({required Object file}) => 'Tingnan kung inilipat, pinalitan ng pangalan o binura ang “${file}”.';
 }
 
 // Path: dialogs.encryptionDisabledNotice
@@ -1340,10 +1850,9 @@ class _Translations$dialogs$encryptionDisabledNotice$fil_PH extends Translations
 
   // Translations
   @override
-  String get title => 'Ang encryption ay naka-disable';
+  String get title => 'Naka-off ang pag-encrypt';
   @override
-  String get content =>
-      'Ang communication ngayon ay nangyayari gamit ang unencrypted HTTP protocol. Para gamitin ang HTTPS, muling i-enable ang encryption.';
+  String get content => 'Kapag naka-off ang pag-encrypt, dumadaan ang mga paglilipat sa HTTP na walang encryption.';
 }
 
 // Path: dialogs.errorDialog
@@ -1365,9 +1874,9 @@ class _Translations$dialogs$favoriteDialog$fil_PH extends Translations$dialogs$f
 
   // Translations
   @override
-  String get title => 'Favorites';
+  String get title => 'Mga paborito';
   @override
-  String get noFavorites => 'Wala pang favorites sa mga device.';
+  String get noFavorites => 'Wala pang paboritong device.';
   @override
   String get addFavorite => 'Magdagdag';
 }
@@ -1380,9 +1889,9 @@ class _Translations$dialogs$favoriteDeleteDialog$fil_PH extends Translations$dia
 
   // Translations
   @override
-  String get title => 'Burahin sa favorites';
+  String get title => 'Alisin sa mga paborito';
   @override
-  String content({required Object name}) => 'Gusto mo ba talagang burahin ang favorites "${name}"?';
+  String content({required Object name}) => 'Alisin ang “${name}” sa mga paborito?';
 }
 
 // Path: dialogs.favoriteEditDialog
@@ -1393,15 +1902,17 @@ class _Translations$dialogs$favoriteEditDialog$fil_PH extends Translations$dialo
 
   // Translations
   @override
-  String get titleAdd => 'Idagdag sa favorites';
+  String get alreadySaved => 'Nasa mga paborito na ang device na ito. I-save para ma-update ang mga detalye nito.';
   @override
-  String get titleEdit => 'Adjust';
+  String get titleAdd => 'Idagdag sa mga paborito';
   @override
-  String get name => 'Alias';
+  String get titleEdit => 'Baguhin ang paborito';
+  @override
+  String get name => 'Pangalan ng device';
   @override
   String get auto => '(auto)';
   @override
-  String get ip => 'IP Address';
+  String get ip => 'IP address';
   @override
   String get port => 'Port';
   @override
@@ -1422,11 +1933,11 @@ class _Translations$dialogs$fileInfo$fil_PH extends Translations$dialogs$fileInf
   @override
   String get path => 'Lokasyon:';
   @override
-  String get size => 'Size:';
+  String get size => 'Laki:';
   @override
-  String get sender => 'Sender:';
+  String get sender => 'Nagpadala:';
   @override
-  String get time => 'Time:';
+  String get time => 'Oras:';
 }
 
 // Path: dialogs.fileNameInput
@@ -1437,7 +1948,7 @@ class _Translations$dialogs$fileNameInput$fil_PH extends Translations$dialogs$fi
 
   // Translations
   @override
-  String get title => 'Ilagay ang pangalan ng file';
+  String get title => 'Palitan ang pangalan ng file';
   @override
   String original({required Object original}) => 'Orihinal: ${original}';
 }
@@ -1450,9 +1961,9 @@ class _Translations$dialogs$historyClearDialog$fil_PH extends Translations$dialo
 
   // Translations
   @override
-  String get title => 'Burahin ang history';
+  String get title => 'Burahin ang kasaysayan';
   @override
-  String get content => 'Gusto mo ba talagang burahin ang buong history?';
+  String get content => 'Burahin ang buong kasaysayan?';
 }
 
 // Path: dialogs.localNetworkUnauthorized
@@ -1463,12 +1974,14 @@ class _Translations$dialogs$localNetworkUnauthorized$fil_PH extends Translations
 
   // Translations
   @override
-  String get title => _root.dialogs.noPermission.title;
+  String get openFailed => 'Hindi mabuksan ang mga setting. Suriin mismo ang mga pahintulot ng Kaze.';
+  @override
+  String get title => 'Payagan ang access sa lokal na network';
   @override
   String get description =>
-      'Hindi makikita ng LocalSend ang ibang devices hangga\'t hindi nabibigyan ng permission para mag-scan sa lokal na network. Mangyaring bigyan ito ng permission sa settings.';
+      'Sa mga setting ng system, payagang gamitin ng Kaze ang lokal na network para makahanap ng mga device sa malapit at makapaglipat ng mga file.';
   @override
-  String get gotoSettings => 'Settings';
+  String get gotoSettings => 'Buksan ang mga setting';
 }
 
 // Path: dialogs.messageInput
@@ -1479,9 +1992,9 @@ class _Translations$dialogs$messageInput$fil_PH extends Translations$dialogs$mes
 
   // Translations
   @override
-  String get title => 'I-type ang message';
+  String get title => 'Mag-type ng mensahe';
   @override
-  String get multiline => 'Multiline';
+  String get multiline => 'Maraming linya';
 }
 
 // Path: dialogs.noFiles
@@ -1492,9 +2005,9 @@ class _Translations$dialogs$noFiles$fil_PH extends Translations$dialogs$noFiles$
 
   // Translations
   @override
-  String get title => 'Walang file na pinli';
+  String get title => 'Walang napiling file';
   @override
-  String get content => 'Mangyaring pumili nang kahit isang file.';
+  String get content => 'Pumili ng kahit isang file.';
 }
 
 // Path: dialogs.noPermission
@@ -1505,9 +2018,9 @@ class _Translations$dialogs$noPermission$fil_PH extends Translations$dialogs$noP
 
   // Translations
   @override
-  String get title => 'Walang permission';
+  String get title => 'Walang pahintulot';
   @override
-  String get content => 'Hindi nabigyan ng mga kinakailangang permissions. Mangyaring bigyan ito ng permission sa settings.';
+  String get content => 'Tinanggihan ang access. Suriin ang mga pahintulot ng Kaze sa Mga setting.';
 }
 
 // Path: dialogs.notAvailableOnPlatform
@@ -1542,17 +2055,17 @@ class _Translations$dialogs$quickActions$fil_PH extends Translations$dialogs$qui
 
   // Translations
   @override
-  String get title => 'Quick Actions';
+  String get title => 'Palitan ang mga pangalan nang sabay-sabay';
   @override
-  String get counter => 'Counter';
+  String get counter => 'Mga numero';
   @override
-  String get prefix => 'Prefix';
+  String get prefix => 'Idadagdag sa unahan ng pangalan';
   @override
-  String get padZero => 'Pad with zeros';
+  String get padZero => 'Magdagdag ng mga zero sa unahan';
   @override
-  String get sortBeforeCount => 'Pagsunud-sunurin ayon sa alpabeto';
+  String get sortBeforeCount => 'Pagbukud-bukurin muna ayon sa pangalan';
   @override
-  String get random => 'Random';
+  String get random => 'Walang takdang ayos';
 }
 
 // Path: dialogs.quickSaveNotice
@@ -1565,8 +2078,7 @@ class _Translations$dialogs$quickSaveNotice$fil_PH extends Translations$dialogs$
   @override
   String get title => _root.general.quickSave;
   @override
-  String get content =>
-      'Ang mga file request ay awtomatikong tinatanggap. Mabatid lamang na ang lahat ng nasa lokal na network ay maaaring magpadala sa iyo ng mga file.';
+  String get content => 'Makakapagpadala sa iyo ng mga file ang sinuman sa network na ito nang hindi muna humihingi ng pahintulot.';
 }
 
 // Path: dialogs.quickSaveFromFavoritesNotice
@@ -1580,7 +2092,7 @@ class _Translations$dialogs$quickSaveFromFavoritesNotice$fil_PH extends Translat
   String get title => _root.general.quickSaveFromFavorites;
   @override
   List<String> get content => [
-    'Ang mga file request ngayon ay awtomatikong tinatanggap sa mga device sa iyong listahan ng mga paborito.',
+    'Awtomatikong tatanggap ang Kaze ng mga file mula sa mga paborito mong device.',
   ];
 }
 
@@ -1591,6 +2103,16 @@ class _Translations$dialogs$pin$fil_PH extends Translations$dialogs$pin$en {
   final TranslationsFilPh _root; // ignore: unused_field
 
   // Translations
+  @override
+  String get webHint => 'Kailangan ng PIN na ito para mabuksan ang link sa pag-download.';
+  @override
+  String get receiveHint => 'Kailangang ilagay ng magpapadala ang PIN na ito para makapagpadala ng mga file sa device na ito.';
+  @override
+  String get field => 'PIN';
+  @override
+  String get retry => 'Mali ang PIN. Subukan ulit.';
+  @override
+  String get setTitle => 'Magtakda ng PIN';
   @override
   String get title => 'Ilagay ang PIN';
 }
@@ -1603,14 +2125,13 @@ class _Translations$dialogs$sendModeHelp$fil_PH extends Translations$dialogs$sen
 
   // Translations
   @override
-  String get title => 'Send modes';
+  String get title => 'Mga paraan ng pagpapadala';
   @override
-  String get single => 'Magpadala ng mga file sa iisang recipient o tatanggap. Ang mga pagpipilian ay maaalis pagkatapos ipadala ang file.';
+  String get single => 'Magpadala sa isang device at alisin ang mga napili pagkatapos ng paglilipat.';
   @override
-  String get multiple => 'Magpadala ng mga file sa maraming recipient o tatanggap. Ang mga pagpipilian ay hindi maaalis.';
+  String get multiple => 'Panatilihin ang mga napili para maipadala rin sa iba pang device.';
   @override
-  String get link =>
-      'Ang mga recipient o tatanggap na walang nakainstall na LocalSend ay maaaring mag download nang mga napiling file sa pamamagitan ng pagbukas ng link sa kanilang browser.';
+  String get link => 'Magbahagi ng link para ma-download ng iba sa parehong network ang mga napiling file gamit ang browser.';
 }
 
 // Path: dialogs.zoom
@@ -1621,7 +2142,7 @@ class _Translations$dialogs$zoom$fil_PH extends Translations$dialogs$zoom$en {
 
   // Translations
   @override
-  String get title => 'URL';
+  String get title => 'Palakihin ang link';
 }
 
 // Path: settingsTab.general.brightnessOptions
@@ -1632,7 +2153,7 @@ class _Translations$settingsTab$general$brightnessOptions$fil_PH extends Transla
 
   // Translations
   @override
-  String get system => 'System';
+  String get system => 'Ayon sa system';
   @override
   String get dark => 'Madilim';
   @override
@@ -1647,7 +2168,7 @@ class _Translations$settingsTab$general$colorOptions$fil_PH extends Translations
 
   // Translations
   @override
-  String get system => 'System';
+  String get system => 'Ayon sa system';
   @override
   String get oled => 'OLED';
   @override
@@ -1662,7 +2183,30 @@ class _Translations$settingsTab$general$languageOptions$fil_PH extends Translati
 
   // Translations
   @override
-  String get system => 'System';
+  String get system => 'Ayon sa system';
+  @override
+  String get search => 'Maghanap ng wika';
+  @override
+  String get noResults => 'Walang tumugmang wika';
+}
+
+// Path: settingsTab.network.deviceTypes
+class _Translations$settingsTab$network$deviceTypes$fil_PH extends Translations$settingsTab$network$deviceTypes$en {
+  _Translations$settingsTab$network$deviceTypes$fil_PH._(TranslationsFilPh root) : this._root = root, super.internal(root);
+
+  final TranslationsFilPh _root; // ignore: unused_field
+
+  // Translations
+  @override
+  String get mobile => 'Telepono o tablet';
+  @override
+  String get desktop => 'Kompyuter';
+  @override
+  String get web => 'Browser';
+  @override
+  String get headless => 'Linya ng utos';
+  @override
+  String get server => 'Server';
 }
 
 // Path: settingsTab.network.networkOptions
@@ -1690,9 +2234,9 @@ class _Translations$progressPage$total$title$fil_PH extends Translations$progres
   @override
   String get finishedError => 'Natapos nang may error';
   @override
-  String get canceledSender => 'Kinansela ng sender';
+  String get canceledSender => 'Kinansela ng nagpadala';
   @override
-  String get canceledReceiver => 'Kinansela ng receiver';
+  String get canceledReceiver => 'Kinansela ng tatanggap';
 }
 
 // Path: whatsNewPage.changes.v1_18_0

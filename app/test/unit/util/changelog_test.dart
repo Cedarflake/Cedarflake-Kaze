@@ -6,14 +6,14 @@ import 'package:localsend_app/model/changelog.dart';
 import 'package:localsend_app/util/changelog.dart';
 
 void main() {
-  test('every bundled Kaze release has the same number of Chinese and source entries', () async {
+  test('each locale has a translation for every entry in every bundled Kaze release', () async {
     final source = await File('assets/CHANGELOG.md').readAsString();
     final releases = parseChangelog(source);
     final versions = RegExp(r'^# Cedarflake Kaze (\S+)', multiLine: true).allMatches(source).map((match) => match.group(1));
     expect(versions, isNotEmpty);
     expect(releases.map((release) => release.version), versions);
     expect(releases.expand((release) => release.entries).length, RegExp(r'^- ', multiLine: true).allMatches(source).length);
-    for (final locale in [AppLocale.zhCn, AppLocale.zhTw, AppLocale.zhHk]) {
+    for (final locale in AppLocale.values.where((locale) => locale != AppLocale.en)) {
       final translations = (await locale.build()).changelogPage.notes;
       for (final release in releases) {
         final entries = translations[release.version];

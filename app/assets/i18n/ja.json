@@ -1,5 +1,69 @@
 {
-  "appName": "LocalSend",
+  "appName": "Kaze",
+  "safety": {
+    "unverified": "未確認のデバイス",
+    "review": "受け取る前に送信元を確認してください",
+    "manual": "ファイル管理アプリから開いてください",
+    "manualHint": "Kaze はファイルを保存しましたが、自動では開きません。開く前にファイル名と送信元を確認してください。"
+  },
+  "failures": {
+    "historyChange": "履歴を更新できませんでした。もう一度お試しください。",
+    "deviceName": "デバイス名を取得できませんでした。名前を入力するか、自動生成してください。",
+    "setting": "設定を保存できませんでした。もう一度お試しください。",
+    "pinLimit": "受信側で PIN を確認し、受信機能を再起動してもらってから、もう一度送信してください。",
+    "clipboardRead": "クリップボードを読み取れませんでした。もう一度コピーしてからお試しください。",
+    "clipboardWrite": "クリップボードを更新できませんでした",
+    "clipboardWriteHint": "Kaze で受信しました。転送画面からコピーしてください。",
+    "clipboardRevoked": "このデバイスとのクリップボード同期はオフです。通常の送信に切り替えるには、新しい転送を開始してください。",
+    "clipboardMissing": "コピーしたファイルが見つかりません。もう一度コピーしてください。",
+    "unreachable": "受信側のデバイスに接続できません",
+    "unreachableHint": "両方のデバイスを同じネットワークに接続し、相手のデバイスで Kaze を開いて受信をオンにしてください。",
+    "address": "このデバイスに接続できません",
+    "addressHint": "アドレスとポートが正しいか、相手のデバイスが受信できる状態か確認してください。",
+    "localAddress": "この端末のアドレスです",
+    "localAddressHint": "接続先のデバイスのアドレスを入力してください。",
+    "identity": "デバイスを確認できませんでした",
+    "identityHint": "相手とデバイスの詳細を照らし合わせてから、もう一度デバイスを選択してください。",
+    "timeout": "接続がタイムアウトしました",
+    "timeoutHint": "両方のデバイスの接続を確認し、もう一度お試しください。",
+    "interrupted": "転送が中断されました",
+    "interruptedHint": "受け取ったファイルを確認してください。再接続後、届かなかったファイルを送信側から再送できます。",
+    "busy": "前の転送を終了しています",
+    "busyHint": "しばらくしてからもう一度お試しください。",
+    "expired": "リクエストの有効期限が切れました",
+    "expiredHint": "送信者にファイルの再送を依頼してください。",
+    "checksum": "ファイルの検証に失敗しました",
+    "checksumHint": "受信したデータが元のファイルと一致しません。もう一度転送してください。",
+    "storage": "空き容量が不足しています",
+    "storageHint": "空き容量を増やすか別のフォルダーを選び、届かなかったファイルの再送を依頼してください。",
+    "save": "ファイルを保存できませんでした",
+    "saveHint": "保存先のフォルダーと書き込み権限を確認し、送信者に再送を依頼してください。",
+    "unreadable": "ファイルを読み取れません",
+    "unreadableHint": "ファイルが移動または削除されていないか確認し、もう一度選択してください。",
+    "send": "送信を完了できませんでした",
+    "sendHint": "選択したファイルと受信側のデバイスを確認し、もう一度お試しください。",
+    "receive": "受信を完了できませんでした",
+    "receiveHint": "保存先とネットワークを確認し、送信者に再送を依頼してください。",
+    "notSent": "未送信",
+    "notReceived": "未受信",
+    "unconfirmed": "到着を確認できませんでした",
+    "unconfirmedHint": "再送する前に、受信側にファイルが届いているか確認してください。",
+    "startup": "Kaze を起動できませんでした",
+    "startupHint": "Kaze を閉じて、もう一度開いてください。",
+    "receiver": "受信を開始できませんでした。ネットワークとポートの設定を確認し、もう一度お試しください。",
+    "folder": "フォルダーを開けませんでした。移動または削除されていないか確認してください。",
+    "gallery": "写真を開けませんでした。保存した項目はギャラリーアプリで確認できます。",
+    "destination": "このフォルダーには保存できません。別のフォルダーを選択してください。",
+    "copy": "クリップボードにコピーできませんでした。もう一度お試しください。",
+    "openLink": "リンクを開けませんでした。アドレスを確認するか、ブラウザーに貼り付けてください。",
+    "logs": "接続履歴を読み込めませんでした",
+    "refreshLogs": "更新できなかったため、前回の履歴を表示しています。",
+    "shareLink": "ネットワークに接続され、受信がオンになっていることを確認して、もう一度お試しください。",
+    "share": "共有できませんでした。ファイルかデバイスを選び直してください。",
+    "favorite": "お気に入りを更新できませんでした。もう一度お試しください。",
+    "nickname": "ニックネームを保存できませんでした。もう一度お試しください。",
+    "summary": "転送未完了"
+  },
   "general": {
     "accept": "承諾",
     "accepted": "承諾済み",
@@ -18,18 +82,18 @@
     "error": "エラー",
     "example": "例",
     "files": "ファイル",
-    "finished": "完了しました",
-    "hide": "隠す",
+    "finished": "完了",
+    "hide": "非表示",
     "off": "オフ",
     "offline": "オフライン",
     "on": "オン",
     "online": "オンライン",
     "open": "開く",
     "queue": "順番待ち",
-    "quickSave": "クイックセーブ",
-    "quickSaveFromFavorites": "「お気に入り」からクイックセーブ",
-    "renamed": "改名済み",
-    "reset": "リセット",
+    "quickSave": "自動保存",
+    "quickSaveFromFavorites": "お気に入りから自動保存",
+    "renamed": "名前変更済み",
+    "reset": "変更を元に戻す",
     "restart": "再起動",
     "settings": "設定",
     "skipped": "スキップ済み",
@@ -38,36 +102,101 @@
     "save": "保存",
     "unchanged": "変更なし",
     "unknown": "不明",
-    "noItemInClipboard": "クリップボードにアイテムがありません"
+    "noItemInClipboard": "クリップボードは空です。"
   },
   "receiveTab": {
     "title": "受信",
     "infoBox": {
       "ip": "IP:",
       "port": "ポート:",
-      "alias": "別名:"
+      "alias": "デバイス名："
     },
     "quickSave": {
-      "off": "@:general.off",
-      "favorites": "お気に入り",
-      "on": "@:general.on"
+      "off": "毎回確認",
+      "favorites": "お気に入りのみ",
+      "on": "すべてのデバイス"
     },
-    "link": "リンク経由で受信"
+    "link": "リンクで受信"
   },
   "sendTab": {
+    "storageFull": "選択した項目を追加する空き容量がありません。このデバイスの空き容量を増やしてからお試しください。",
+    "readFailed": "選択した項目を読み取れませんでした。まだ利用できるか確認し、もう一度選択してください。",
+    "mediaFailed": "写真ライブラリを開けませんでした。もう一度試すか、ファイルを選択してください。",
+    "mobile": {
+      "chooseContent": "内容を選択",
+      "contentHint": "ファイル、フォルダー、写真、テキスト",
+      "receiverOff": "受信はオフです",
+      "stoppingReceiver": "受信を停止しています",
+      "receiverInUse": "転送や共有が終わると受信設定を変更できます。",
+      "receiverChanged": "受信状態が変わりました。状態を確認し、もう一度お試しください。",
+      "receiverStopFailed": "受信を停止できたか確認できません。",
+      "selected": "{n} 件選択中",
+      "clear": "クリア",
+      "cleared": "選択を解除しました",
+      "undo": "元に戻す",
+      "newDevice": "デバイスを追加",
+      "to": "送信先",
+      "several": "{n} 台に送信",
+      "link": "リンク",
+      "browse": "ファイルを選択",
+      "browseHint": "システムのファイル選択画面で複数選択できます",
+      "folder": "フォルダーを選択",
+      "folderHint": "サブフォルダー内のファイルも含めます",
+      "emptyFolder": "このフォルダーに送信できるファイルはありません。",
+      "receive": "ファイルを受け取りますか？"
+    },
+    "ready": "受信可能",
+    "startingReceiver": "受信を開始しています",
+    "replaceContent": "選び直す",
+    "dropToReplace": "ドロップして選択内容を置き換え",
+    "noDevices": "近くにデバイスが見つかりません",
+    "chooseDevice": "送信先を選択",
+    "connectByIp": "IP アドレスで接続",
+    "preparingShare": "共有する項目を準備しています",
+    "connecting": "デバイスに接続しています",
+    "scanning": "近くのデバイスを検索中…",
+    "discoveryHint": "同じネットワーク上の相手のデバイスで Kaze を開いてください。",
+    "sendTo": "{device} に送信",
+    "ipSuffix": "IP の末尾",
+    "dropHere": "ファイルやフォルダーをここにドロップ",
+    "selectFiles": "ファイルを選択",
+    "receiveHere": "次の転送をここで受信",
+    "currentBatch": "前回の受信",
+    "nextBatch": "次の受信ファイルの保存先",
+    "restoreFolder": "既定の保存先に戻す",
+    "invalidFolder": "次の転送の保存先として、既存のフォルダーを 1 つ選んでください。",
+    "shareFailed": "共有されたファイルの一部を開けませんでした。Kaze で選び直してください。",
+    "pickerFailed": "ファイル選択画面を開けませんでした。ファイル管理アプリから Kaze に共有してください。",
+    "unreadableSelection": "一部のファイルを読み取れませんでした。もう一度選択してください。",
+    "cameraFailed": "撮影できませんでした。もう一度試すか、アルバムから選択してください。",
+    "transfers": "転送一覧",
+    "chooseContent": "送信する内容を選択",
+    "transfer": "転送",
+    "attribution": "Kaze は LocalSend を基に、Cedarflake が独自に開発・保守しています。",
     "title": "送信",
     "selection": {
+      "pending": "送信待ち",
+      "empty": "まだ何も選択していません",
+      "pasteHint": "{shortcut} でファイル、画像、テキストを貼り付け",
+      "remove": "選択から外す",
+      "clear": "選択を解除",
       "title": "選択",
-      "files": "ファイル数: {files}",
+      "files": "{files} 件選択中",
       "size": "サイズ: {size}"
     },
     "picker": {
+      "camera": "カメラ",
+      "albums": "アルバム",
+      "images": "画像",
+      "audio": "音声",
+      "videos": "動画",
+      "otherFiles": "その他のファイル",
       "file": "ファイル",
       "folder": "フォルダー",
       "media": "メディア",
       "text": "テキスト",
       "app": "アプリ",
-      "clipboard": "ペースト"
+      "clipboard": "クリップボード"
     },
     "shareIntentInfo": "モバイルデバイスの「共有」機能を使うと、より簡単にファイルを選択できます。",
     "nearbyDevices": "近くのデバイス",
@@ -76,25 +205,25 @@
     "manualSending": "手動送信",
     "sendMode": "送信モード",
     "sendModes": {
-      "single": "一対一送信",
-      "multiple": "一対多送信",
-      "link": "リンク経由で共有"
+      "single": "1 台に送信",
+      "multiple": "複数のデバイスに送信",
+      "link": "リンクで共有"
     },
     "sendModeHelp": "説明",
-    "help": "目標のデバイスが同じWi-Fiネットワーク内にあることを確認してください。",
-    "placeItems": "共有するアイテムを配置してください。"
+    "help": "両方のデバイスが同じネットワークに接続されているか確認してください。",
+    "placeItems": "ドロップして送信待ちに追加"
   },
   "settingsTab": {
     "title": "設定",
     "general": {
       "title": "一般",
-      "brightness": "明るさ",
+      "brightness": "テーマ",
       "brightnessOptions": {
         "system": "システム",
         "dark": "ダーク",
         "light": "ライト"
       },
-      "color": "カラー",
+      "color": "色",
       "colorOptions": {
         "system": "システム",
         "oled": "OLED",
@@ -102,16 +231,19 @@
       },
       "language": "言語",
       "languageOptions": {
-        "system": "システム"
+        "system": "システム",
+        "search": "言語を検索",
+        "noResults": "一致する言語がありません"
       },
-      "saveWindowPlacement": "終了時: ウィンドウ配置を記憶",
-      "saveWindowPlacementWindows": "終了時にウィンドウ配置を記憶",
+      "saveWindowPlacement": "終了時にウィンドウの位置を保存",
+      "saveWindowPlacementWindows": "ウィンドウのサイズと位置を記憶",
       "alwaysOnTop": "常に最前面に表示",
       "alwaysOnTopUnavailable": "Waylandではサポートされていません",
-      "minimizeToTray": "終了時: トレイに最小化",
-      "launchAtStartup": "ログイン時に自動で起動",
-      "launchMinimized": "自動起動時: 隠れた状態で開始",
-      "showInContextMenu": "コンテキストメニューにLocalSendを表示",
+      "minimizeToTray": "閉じるときにシステムトレイまたはメニューバーに格納",
+      "launchAtStartup": "ログイン時に自動起動",
+      "launchMinimized": "自動起動時にウィンドウを表示しない",
+      "showInContextMenu": "エクスプローラーのメニューに Kaze を表示",
+      "contextMenuHint": "ファイルを右クリックし、「送る」→「Kaze」を選択します。フォルダーの空白部分を右クリックすると、そこを受信先に指定できます。",
       "softwareRendering": "ソフトウェアレンダリング",
       "softwareRenderingDescription": "ウィンドウが真っ白のまま、表示が乱れる、または起動時に閉じる場合に使用します。再起動後に反映されます。",
       "animations": "アニメーション"
@@ -121,38 +253,46 @@
       "quickSave": "@:general.quickSave",
       "quickSaveFromFavorites": "@:general.quickSaveFromFavorites",
       "requirePin": "@:webSharePage.requirePin",
-      "autoFinish": "自動で完了",
-      "destination": "保存先",
-      "downloads": "(ダウンロード)",
+      "autoFinish": "転送後に自動で閉じる",
+      "destination": "保存先フォルダー",
+      "downloads": "ダウンロード",
       "saveToGallery": "メディアをギャラリーに保存",
       "saveToHistory": "履歴に保存",
       "verifyChecksums": "ファイル受信時にチェックサムを検証する"
     },
     "send": {
       "title": "送信",
-      "shareViaLinkAutoAccept": "リンク経由で共有時: 自動で承諾",
+      "shareViaLinkAutoAccept": "リンク共有のリクエストを自動で承諾",
       "createChecksums": "ファイル送信時にチェックサムを作成する"
     },
     "network": {
       "title": "ネットワーク",
-      "needRestart": "設定を反映するにはサーバーを再起動してください！",
-      "server": "サーバー",
-      "alias": "別名",
-      "deviceType": "デバイスタイプ",
+      "needRestart": "変更を反映するには受信機能を再起動してください",
+      "server": "ファイル受信",
+      "alias": "デバイス名",
+      "deviceType": "デバイスの種類",
+      "deviceTypes": {
+        "mobile": "モバイル",
+        "desktop": "パソコン",
+        "web": "ブラウザー",
+        "headless": "コマンドライン",
+        "server": "サーバー"
+      },
       "deviceModel": "デバイスモデル",
       "port": "ポート",
       "network": "ネットワーク",
       "networkOptions": {
         "all": "すべて",
-        "filtered": "フィルター"
+        "filtered": "一部を除外"
       },
-      "discoveryTimeout": "探索がタイムアウトしました",
-      "useSystemName": "システム名を使用",
-      "generateRandomAlias": "ランダムな別名を生成",
-      "portWarning": "ポートが変更されているため、このデバイスが他のデバイスから検出されなくなる場合があります。(デフォルト: {defaultPort})",
+      "discoveryTimeout": "検索のタイムアウト（ミリ秒）",
+      "invalidTimeout": "ミリ秒単位で 1 以上の整数を入力してください。",
+      "useSystemName": "システムの名前を使用",
+      "generateRandomAlias": "デバイス名を自動生成",
+      "portWarning": "ポートを変更すると、他のデバイスから見つからない場合があります。既定値は {defaultPort} です。",
       "encryption": "暗号化",
-      "multicastGroup": "マルチキャスト",
-      "multicastGroupWarning": "マルチキャストアドレスが変更されているため、他のデバイスから検出されなくなる場合があります。(デフォルト: {defaultMulticast})"
+      "multicastGroup": "マルチキャストアドレス",
+      "multicastGroupWarning": "アドレスを変更すると、他のデバイスから見つからない場合があります。既定値は {defaultMulticast} です。"
     },
     "other": {
       "title": "その他",
@@ -165,40 +305,60 @@
   },
   "troubleshootPage": {
     "title": "トラブルシューティング",
-    "subTitle": "アプリが期待通りに動作しませんか？ここでは一般的な解決策を紹介します。",
-    "solution": "解決策:",
-    "fixButton": "自動で修正する",
+    "subTitle": "両方のデバイスで次の設定を比べてください。",
+    "solution": "解決方法",
+    "fixButton": "受信接続を許可",
     "firewall": {
-      "symptom": "このアプリから他のデバイスへはファイルを送信できるのに、他のデバイスからこのデバイスへはファイルが送信できない。",
-      "solution": "ファイアウォールに問題があると思われます。ポート {port} の受け入れ (UDPとTCP) を許可することでこの問題を解決できます。",
-      "openFirewall": "ファイアウォールを開く"
+      "failed": "操作を完了できませんでした。権限を確認するか、ファイアウォールの設定を手動で確認してください。",
+      "confirm": "すべてのネットワークプロファイルで、ポート {port} への TCP と UDP の受信接続を許可します。Windows から管理者権限を求められます。",
+      "preview": "ファイアウォールのコマンドを確認",
+      "symptom": "送信はできるが受信できない",
+      "solution": "ファイアウォールで、Kaze がポート {port} で TCP と UDP の接続を受け付けられるか確認してください。",
+      "openFirewall": "ファイアウォールの設定を開く"
     },
     "noDiscovery": {
-      "symptom": "このデバイスで他のデバイスを見つけられない。",
-      "solution": "すべてのデバイスが同じWi-Fiネットワーク上にあり、各種設定(ポート、マルチキャストアドレス、暗号化)が一致していることを確認してください。もしくは、送信先デバイスのIPアドレスを手動で入力することもできます。これでうまくいく場合は、そのデバイスをお気に入りに追加して、今後自動的に検出できるようにすることもご検討ください。"
+      "symptom": "デバイスが見つからない",
+      "solution": "両方のデバイスを同じローカルネットワークに接続し、ポート、マルチキャストアドレス、暗号化の設定を比べてください。デバイス一覧から IP アドレスを指定して接続することもできます。"
     },
     "noConnection": {
-      "symptom": "どちらのデバイスも互いに表示されず、ファイルも共有できない。",
-      "solution": "双方で問題が発生している場合は、両方のデバイスが同じWi-Fiネットワーク上にあり、ポート・マルチキャストアドレス・暗号化の設定が一致していることを確認してください。Wi-Fiネットワークが接続者同士の通信を許可していない可能性もあります。その場合は、ルーターの設定でそれを許可する必要があります。"
+      "symptom": "どちらからも接続できない",
+      "solution": "両方のデバイスで受信がオンになっているか確認してください。一部のゲスト用ネットワークでは、デバイス同士で通信できません。相互に通信できるネットワークをお試しください。"
     }
   },
   "networkInterfacesPage": {
     "title": "ネットワークインターフェース",
-    "info": "デフォルトでは、LocalSend は利用可能なすべてのネットワークインターフェースを使用します。不要なネットワークを除外するには、ここで設定できます。変更を適用するには、サーバーを再起動する必要があります。",
+    "info": "Kaze は既定ですべてのネットワークを使用します。除外するネットワークを選び、受信機能を再起動すると変更が反映されます。",
     "preview": "プレビュー",
-    "whitelist": "ホワイトリスト",
-    "blacklist": "ブラックリスト"
+    "whitelist": "許可リスト",
+    "blacklist": "除外リスト"
   },
   "receiveHistoryPage": {
+    "partial": "一部完了",
+    "timedOut": "タイムアウト",
+    "declined": "拒否",
+    "withdrawn": "取り消し",
+    "canceled": "キャンセル",
+    "failed": "失敗",
+    "clipboardFile": "クリップボードのファイル",
+    "clipboardExpired": "クリップボードのファイルは期限切れです",
+    "earlier": "以前の履歴",
+    "itemCount(plural, param=n)": {
+      "one": "{n} 件",
+      "other": "{n} 件"
+    },
+    "batchCount(plural, param=n)": {
+      "one": "転送 {n} 件",
+      "other": "転送 {n} 件"
+    },
     "title": "履歴",
-    "openFolder": "フォルダを開く",
-    "deleteHistory": "履歴を消去",
+    "openFolder": "フォルダーを開く",
+    "deleteHistory": "履歴を削除",
     "empty": "転送履歴はまだありません",
     "hint": "送受信したファイルやメッセージがここに表示されます。",
     "disabledHint": "設定で「履歴に保存」を有効にすると、新しい転送の履歴が残ります。",
     "entryActions": {
       "open": "ファイルを開く",
-      "showInFolder": "フォルダーに表示",
+      "showInFolder": "フォルダーで表示",
       "info": "情報",
       "deleteFromHistory": "履歴から削除"
     }
@@ -207,46 +367,64 @@
     "title": "アプリ (APK)",
     "excludeSystemApps": "システムアプリを除外",
     "excludeAppsWithoutLaunchIntent": "起動できないアプリを除外",
-    "apps": "{n} 個"
-  },
-  "selectedFilesPage": {
-    "deleteAll": "すべて削除"
+    "filters": "アプリを絞り込む",
+    "noResults": "一致するアプリがありません",
+    "loadFailed": "アプリを読み込めませんでした",
+    "apps": "アプリ {n} 件"
   },
   "deviceDetailsPage": {
+    "clipboardSync": "クリップボードを同期",
+    "clipboardSyncHint": "両方でオンにすると、「クリップボード」から送信した内容で相手のクリップボードを置き換えます。ファイルは Kaze に 24 時間保存されます。",
+    "clipboardNotSaved": "設定を保存できませんでした。同期はオフです。",
+    "clipboardRevokePending": "同期は一時的にオフです。Kaze を再起動する前に、もう一度保存してください。",
+    "clipboardUnavailable": "相手を確認できる暗号化接続が必要です。",
     "title": "デバイスの詳細",
+    "nickname": "ニックネーム",
+    "nameWithNickname": "{nickname}（{name}）",
+    "nicknameHint": "このデバイスでのみ表示されます。空欄にすると元のデバイス名を使用します。",
     "favorite": "お気に入り",
-    "verify": "検証",
+    "verify": "デバイスを確認",
+    "verifyHint": "両方のデバイスでアイコンまたはフィンガープリントが一致するか確認してください。",
     "info": {
       "name": "名前",
       "version": "バージョン",
       "protocol": "プロトコル v{version}"
     },
     "channels": {
-      "title": "チャネル",
-      "you": "あなた",
-      "outgoing": "アウトバウンド",
-      "incoming": "インバウンド",
+      "title": "接続の詳細",
+      "copy": "アドレスとポートをコピー",
+      "encrypted": "暗号化された接続",
+      "unencrypted": "暗号化されていない接続",
+      "mixed": "一部のアドレスでは暗号化されません",
+      "unavailable": "ローカルアドレスがありません",
+      "you": "このデバイス",
+      "outgoing": "このデバイスから",
+      "incoming": "相手のデバイスから",
+      "unreachable": "どのアドレスにも接続できませんでした",
       "works": "正常",
-      "notTested": "未テスト",
+      "notTested": "未確認",
       "failed": "失敗",
       "notSeen": "未検出"
     },
     "logs": {
-      "title": "ログ",
-      "empty": "ログはありません。",
-      "outbound": "{protocol} ({host}) で接続しました",
-      "outboundFailed": "{protocol} ({host}) で接続できませんでした: {error}",
-      "inbound": "{protocol} ({host}) で接続されました",
-      "multicastInbound": "アナウンスを受信しました ({host})"
+      "title": "接続履歴",
+      "empty": "まだ接続の記録はありません。",
+      "refresh": "履歴を更新",
+      "copy": "接続履歴をコピー",
+      "outbound": "{protocol} で接続しました（{host}）",
+      "outboundFailed": "{protocol} で接続できませんでした（{host}）：{error}",
+      "inbound": "相手が {protocol} で接続しました（{host}）",
+      "multicastInbound": "マルチキャスト通知を受信しました（{host}）"
     }
   },
   "verifyPage": {
     "title": "検証",
     "icons": "アイコン",
     "text": "テキスト",
-    "question": "もう一方のデバイスでも同じように見えますか？"
+    "question": "相手のデバイスの表示と一致していますか？"
   },
   "receivePage": {
+    "confirmationFailed": "受信を確認できませんでした。受信機能を再起動し、送信者に再送を依頼してください。",
     "subTitle": {
       "one": "がファイルを送信しようとしています。",
       "other": "が {n} 件のファイルを送信しようとしています。"
@@ -256,29 +434,38 @@
     "canceled": "送信者がリクエストをキャンセルしました。"
   },
   "receiveOptionsPage": {
-    "title": "オプション",
+    "skipped": "受信しない",
+    "selected": "{total} 件中 {selected} 件を選択",
+    "title": "受信オプション",
     "destination": "@:settingsTab.receive.destination",
-    "appDirectory": "(LocalSend フォルダー)",
+    "appDirectory": "アプリのフォルダー",
     "saveToGallery": "@:settingsTab.receive.saveToGallery",
-    "saveToGalleryOff": "ディレクトリーがあるため自動で無効になっています。"
+    "saveToGalleryOff": "フォルダーが含まれているため、自動でオフになりました。"
   },
   "sendPage": {
     "calculatingChecksum": "チェックサムを計算中 ({curr} / {n})",
-    "waiting": "返答を待っています...",
+    "waiting": "受信側の応答を待っています",
     "rejected": "受信者がリクエストを拒否しました。",
-    "tooManyAttempts": "@:web.tooManyAttempts",
+    "tooManyAttempts": "PIN の試行回数が上限に達しました",
     "busy": "受信者は他のリクエストの処理中です。"
   },
   "progressPage": {
+    "received": "ファイルを受信しました",
+    "sent": "ファイルを送信しました",
+    "fileCount(plural, param=n)": {
+      "one": "ファイル {n} 件",
+      "other": "ファイル {n} 件"
+    },
+    "retry": "再試行",
     "titleSending": "ファイルを送信中",
     "titleReceiving": "ファイルを受信中",
     "savedToGallery": "写真に保存しました",
     "total": {
       "title": {
-        "sending": "総進捗 ({time})",
-        "finishedError": "エラーで終了しました",
-        "canceledSender": "送信者によりキャンセルされました",
-        "canceledReceiver": "受信者よりキャンセルされました"
+        "sending": "全体の進捗（{time}）",
+        "finishedError": "エラーが発生して終了しました",
+        "canceledSender": "送信者がキャンセルしました",
+        "canceledReceiver": "受信者がキャンセルしました"
       },
       "count": "ファイル: {curr} / {n}",
       "size": "サイズ: {curr} / {n}",
@@ -296,36 +483,39 @@
     }
   },
   "webSharePage": {
-    "title": "リンク経由で共有",
-    "loading": "サーバーを起動中...",
-    "stopping": "サーバーを停止中...",
-    "error": "サーバーの起動中にエラーが発生しました。",
+    "title": "リンクで共有",
+    "loading": "ダウンロードリンクを準備しています",
+    "stopping": "リンクでの共有を停止しています",
+    "error": "ダウンロードリンクを準備できませんでした",
     "openLink": {
-      "one": "このリンクをブラウザーで開いてください:",
-      "other": "これらのリンクのいずれかをブラウザーで開いてください:"
+      "one": "ブラウザーでこのリンクを開いてください",
+      "other": "ブラウザーでいずれかのリンクを開いてください"
     },
     "requests": "リクエスト",
     "noRequests": "リクエストはまだありません。",
     "encryption": "@:settingsTab.network.encryption",
     "autoAccept": "自動でリクエストを承諾する",
-    "requirePin": "PINコードを要求",
-    "pinHint": "PINコードは \"{pin}\" です",
-    "encryptionHint": "LocalSendは自己署名証明書を使用しているため、ブラウザーで証明書を許可する必要があります。",
-    "pendingRequests": "保留中のリクエスト数: {n}"
+    "requirePin": "PIN を必須にする",
+    "pinHint": "PIN は「{pin}」です",
+    "encryptionHint": "Kaze は自己署名証明書を使用します。ブラウザーで確認を求められることがあります。",
+    "pendingRequests": "承認待ちのリクエスト：{n} 件"
   },
   "webReceivePage": {
-    "title": "リンク経由で受信"
+    "title": "リンクで受信"
   },
   "aboutPage": {
-    "title": "LocalSendについて",
+    "title": "Kaze について",
     "description": [
-      "LocalSendは無料のオープンソースアプリで、インターネットに接続することなく、ローカルネットワーク経由で近くにあるデバイスとファイルやメッセージを安全に共有することができます。",
-      "本アプリはAndroid、iOS、macOS、Windows、Linuxで利用でき、公式ホームページからダウンロードすることができます。"
+      "Kaze を使うと、同じローカルネットワーク上のデバイス間でファイル、フォルダー、テキストを送受信できます。アカウントもインターネット接続も不要です。"
     ],
     "author": "制作者",
     "contributors": "貢献者",
     "packagers": "パッケージ協力者",
-    "translators": "翻訳者"
+    "translators": "翻訳者",
+    "licenses": "オープンソースライセンス",
+    "diagnostics": "診断情報",
+    "project": "GitHub で Kaze を見る",
+    "credits": "LocalSend のクレジット"
   },
   "donationPage": {
     "title": "寄付",
@@ -334,8 +524,97 @@
     "thanks": "ありがとうございます！",
     "restore": "購入を復元する"
   },
+  "diagnostics": {
+    "debugMode": "デバッグモード",
+    "portableMode": "ポータブルモード",
+    "executable": "実行ファイルのパス",
+    "workingDirectory": "作業ディレクトリ",
+    "settingsPath": "設定ファイル",
+    "arguments": "起動引数",
+    "discovery": "デバイスの検出",
+    "httpLogs": "HTTP ログ",
+    "copyLogs": "すべてのログをコピー",
+    "clearLogs": "ログを消去",
+    "clearSettings": "設定を消去",
+    "clearWarning": "環境設定、お気に入り、履歴、このデバイスの識別情報を消去します。消去後に Kaze を再起動してください。",
+    "resetIdentity": "デバイスの識別情報をリセット",
+    "resetWarning": "このデバイスの識別情報を新しく作成します。他のデバイスで再度確認が必要になります。",
+    "fingerprint": "証明書のフィンガープリント（SHA-256）",
+    "certificate": "証明書",
+    "publicKey": "公開鍵"
+  },
   "changelogPage": {
-    "title": "更新履歴"
+    "loadFailed": "更新履歴を読み込めませんでした。",
+    "translation": "翻訳",
+    "mobile": "モバイル",
+    "desktop": "デスクトップ",
+    "breaking": "互換性のない変更",
+    "other": "その他の変更",
+    "fixes": "不具合の修正",
+    "performance": "パフォーマンス",
+    "security": "セキュリティ",
+    "features": "新機能",
+    "title": "更新履歴",
+    "preview": "Kaze プレビュー版",
+    "notes(map)": {
+      "preview": [
+        "エクスプローラーで、次に受信するファイルの保存先を指定できます。",
+        "Android アプリから共有するか、Kaze でファイルを選んで、複数のデバイスにまとめて送信できます。",
+        "送信元と保存先の両方が対応していれば、Kaze はファイルの元の更新日時を保持します。"
+      ],
+      "0.1.0-alpha.8": [
+        "スマートフォンでは、上部のデバイスアイコンからネットワーク情報の確認や受信のオン・オフができます。",
+        "両方のデバイスで相手の詳細を開き、「クリップボードを同期」をオンにします。「クリップボード」からテキストや対応ファイルを送信すると、相手のデバイスで貼り付けられます。コピーしただけでは送信されません。",
+        "Windows の受信メニューで、次の保存先を確認したり指定を取り消したりできます。既定の保存先は変わりません。",
+        "途中でキャンセルした場合や一部しか届かなかった場合も、履歴で転送を開くと届いたファイルを確認できます。",
+        "転送に失敗したとき、何が起きたかと次にできることを Kaze が表示します。",
+        "Windows、macOS、Linux 用の単体版 Kaze CLI をダウンロードすると、ターミナルからファイル、フォルダー、テキストを送信できます。"
+      ],
+      "0.1.0-alpha.7": [
+        "タブレットの 1 列表示では、デバイス一覧の上でファイルや写真を選べます。新しく見つかったデバイスはその下に表示されます。",
+        "2 列表示では、行をタップしてデバイスを選びます。星印でお気に入りを管理し、情報アイコンで詳細を確認できます。",
+        "タブレットの 2 列表示で送信先を選ばずに「送信」をタップすると、1 台以上のデバイスを選べます。選択画面を閉じても送信内容は残ります。",
+        "お気に入りを開いたままタブレットを回転させても、選択したファイルと送信先は保持されます。"
+      ],
+      "0.1.0-alpha.6": [
+        "パソコンで「送信」をクリックすると、送信先を複数選べます。選択済みならすぐに送信し、次回も同じ送信先を使用できます。",
+        "パソコンでデバイスの行をクリックすると選択できます。星印や情報アイコンをクリックしても選択は変わりません。",
+        "デバイスの詳細、履歴、設定の画面切り替えを統一し、システムのアニメーションを減らす設定に対応しました。",
+        "ファイルごとに転送の進み具合を確認できます。結果を閉じても、まだ送信していない項目は残ります。",
+        "履歴で転送を開くとファイルを確認できます。転送ごとの情報がない古い受信履歴は個別に表示されます。",
+        "Android の「ダウンロード」フォルダーに受信ファイルを保存できます。ギャラリーから共有した写真は、可能な限り元の更新日時を保持します。",
+        "共有リンクから必要なファイルを選んでダウンロードするか、すべてを ZIP にまとめてダウンロードできます。",
+        "デバイスに合った Android APK を選ぶと、更新のダウンロードサイズを抑えられます。"
+      ],
+      "0.1.0-alpha.5": [
+        "パソコンとスマートフォンのアイコンがシマリスになりました。",
+        "ライトとダークの両方で栗色のテーマを使えます。「設定」→「色」で「Kaze」を選択してください。",
+        "Android のテーマアイコン、クイック設定、転送通知にもシマリスが登場します。",
+        "macOS で転送結果を閉じるか、新しい転送を開始すると、Dock アイコンから前回の結果が消えます。"
+      ],
+      "0.1.0-alpha.4": [
+        "スマートフォンを横向きにすると、ファイルと近くのデバイスが並んで表示されます。スクロール中も送信ボタンを押せます。",
+        "タブレットの回転や分割画面のサイズ変更後も、ファイルと送信先の選択は保持されます。幅が広い場合は 2 列になります。",
+        "Android から共有した写真は、プレビューをバックグラウンドで読み込んでいる間もスクロールできます。",
+        "共有画面を閉じるときに、別のデバイスや Kaze の空白画面が一瞬表示される問題を修正しました。",
+        "受信ファイルを確認するときに、長いファイル名も 1 行で表示します。"
+      ],
+      "0.1.0-alpha.3": [
+        "転送画面で進捗を確認し、デバイスの行から保存先フォルダーを開けます。",
+        "受信したファイル、メッセージ、リンクを転送画面で確認できます。確認後は元の選択に戻ります。",
+        "Android の他のアプリから共有すると、Kaze の共有画面の背後に元のアプリが表示されます。",
+        "Windows のエクスプローラーの「送る」メニューに Kaze が加わりました。"
+      ],
+      "0.1.0-alpha.2": [
+        "パソコンのウィンドウのサイズを変更、最大化、復元しても、近くのデバイスと選択したファイルは並んで表示されます。",
+        "設定で「ウィンドウのサイズと位置を記憶」をオンにすると、Kaze は前回の通常表示のサイズで開きます。"
+      ],
+      "0.1.0-alpha.1": [
+        "パソコンからファイルを送信したり、次に受け取るファイルの保存先を指定したりできます。",
+        "スマートフォンのアプリから共有し、内容を確認して 1 台以上の送信先を選べます。",
+        "送信元と保存先の両方が対応していれば、元の更新日時を保持します。"
+      ]
+    }
   },
   "whatsNewPage": {
     "title": "{version} の新機能",
@@ -368,33 +647,34 @@
       "recentlyUsed": "最近使用したアドレス: "
     },
     "cancelSession": {
-      "title": "ファイル転送をキャンセル",
-      "content": "本当にファイル転送をキャンセルしますか？"
+      "title": "転送を停止しますか？",
+      "content": "転送が終わっていないファイルは、もう一度送信する必要があります。"
     },
     "cannotOpenFile": {
       "title": "ファイルを開けません",
-      "content": "\"{file}\"を開けませんでした。ファイルが移動、改名、削除された可能性があります。"
+      "content": "「{file}」が移動、名前変更、削除されていないか確認してください。"
     },
     "encryptionDisabledNotice": {
       "title": "暗号化は無効です",
-      "content": "これより、通信は暗号化されていないHTTPプロトコルで行われます。HTTPSを使用するには、暗号化を再度有効にしてください。"
+      "content": "暗号化をオフにすると、暗号化されていない HTTP で転送します。"
     },
     "errorDialog": {
       "title": "@:general.error"
     },
     "favoriteDialog": {
       "title": "お気に入り",
-      "noFavorites": "お気に入りしたデバイスがありません。",
+      "noFavorites": "お気に入りのデバイスはまだありません。",
       "addFavorite": "追加"
     },
     "favoriteDeleteDialog": {
       "title": "お気に入りから削除",
-      "content": "本当に\"{name}\"をお気に入りから削除しますか？"
+      "content": "「{name}」をお気に入りから削除しますか？"
     },
     "favoriteEditDialog": {
+      "alreadySaved": "このデバイスはすでにお気に入りにあります。保存すると登録情報が更新されます。",
       "titleAdd": "お気に入りに追加",
-      "titleEdit": "編集",
-      "name": "別名",
+      "titleEdit": "お気に入りを編集",
+      "name": "デバイス名",
       "auto": "(自動)",
       "ip": "IPアドレス",
       "port": "ポート",
@@ -409,17 +689,18 @@
       "time": "時間:"
     },
     "fileNameInput": {
-      "title": "ファイル名を入力",
+      "title": "ファイル名を変更",
       "original": "元の名前: {original}"
     },
     "historyClearDialog": {
-      "title": "履歴をクリア",
-      "content": "本当にすべての履歴を削除しますか？"
+      "title": "履歴を消去",
+      "content": "履歴をすべて削除しますか？"
     },
     "localNetworkUnauthorized": {
-      "title": "@:dialogs.noPermission.title",
-      "description": "ローカルネットワークをスキャンする権限がないと、LocalSendは他のデバイスを見つけることができません。設定よりこの権限を付与してください。",
-      "gotoSettings": "設定"
+      "openFailed": "設定を開けませんでした。システム設定から Kaze の権限を確認してください。",
+      "title": "ローカルネットワークへのアクセスを許可",
+      "description": "近くのデバイスを探してファイルを転送するには、システム設定で Kaze にローカルネットワークへのアクセスを許可してください。",
+      "gotoSettings": "設定を開く"
     },
     "messageInput": {
       "title": "メッセージを入力",
@@ -431,7 +712,7 @@
     },
     "noPermission": {
       "title": "権限がありません",
-      "content": "必要な権限を許可していません。設定で許可してください。"
+      "content": "アクセスが拒否されました。設定で Kaze の権限を確認してください。"
     },
     "notAvailableOnPlatform": {
       "title": "利用不可",
@@ -441,34 +722,39 @@
       "title": "QRコード"
     },
     "quickActions": {
-      "title": "クイックアクション",
-      "counter": "カウンター",
-      "prefix": "接頭辞",
+      "title": "ファイル名を一括変更",
+      "counter": "連番",
+      "prefix": "ファイル名の先頭に追加",
       "padZero": "先頭をゼロで埋める",
-      "sortBeforeCount": "事前にアルファベット順で並べる",
+      "sortBeforeCount": "先に名前順に並べる",
       "random": "ランダム"
     },
     "quickSaveNotice": {
       "title": "@:general.quickSave",
-      "content": "ファイルリクエストが自動で承諾されます。ローカルネットワーク内の全員がファイルを送信できるので注意してください。"
+      "content": "このネットワーク上の誰でも、確認なしでこのデバイスにファイルを送信できます。"
     },
     "quickSaveFromFavoritesNotice": {
       "title": "@:general.quickSaveFromFavorites",
       "content": [
-        "お気に入りリストにあるデバイスからのファイルリクエストを自動的に受け入れます。"
+        "Kaze はお気に入りのデバイスからのファイルを自動で受け取ります。"
       ]
     },
     "pin": {
-      "title": "PINコードを入力"
+      "webHint": "ダウンロードリンクを開くには、この PIN が必要です。",
+      "receiveHint": "このデバイスにファイルを送るには、送信側でこの PIN の入力が必要です。",
+      "field": "PIN",
+      "retry": "PIN が違います。もう一度入力してください。",
+      "setTitle": "PIN を設定",
+      "title": "PIN を入力"
     },
     "sendModeHelp": {
       "title": "送信モード",
-      "single": "単一の受信者にファイルを送信します。ファイルの転送完了後、選択は解除されます。",
-      "multiple": "複数の受信者にファイルを送信します。ファイルの選択は解除されません。",
-      "link": "LocalSendをインストールしていない受信者でも、ブラウザでリンクを開くことで選択したファイルをダウンロードできます。"
+      "single": "1 台に送信し、転送が終わると選択を解除します。",
+      "multiple": "選択した内容をそのまま残し、別のデバイスにも送信できます。",
+      "link": "リンクを共有すると、同じネットワークにいる人がブラウザーから選択したファイルをダウンロードできます。"
     },
     "zoom": {
-      "title": "URL"
+      "title": "リンクを拡大表示"
     }
   },
   "sanitization": {
@@ -478,13 +764,13 @@
   "tray": {
     "@info": "Apple Guidelines are very strict about the 'close' wording.",
     "open": "@:general.open",
-    "close": "LocalSendを終了",
+    "close": "Kaze を終了",
     "closeWindows": "終了"
   },
   "web": {
     "waiting": "@:sendPage.waiting",
-    "enterPin": "PINコードを入力",
-    "invalidPin": "PINコードが無効です",
+    "enterPin": "PIN を入力",
+    "invalidPin": "PIN が正しくありません",
     "tooManyAttempts": "試行回数が多すぎます",
     "rejected": "拒否済み",
     "files": "ファイル",
@@ -498,15 +784,15 @@
     "edit": "編集",
     "gifIndicator": "GIF",
     "loadFailed": "読み込みに失敗しました",
-    "original": "元の画像",
+    "original": "オリジナル",
     "preview": "プレビュー",
     "select": "選択",
     "emptyList": "リストが空です",
     "unSupportedAssetType": "未対応のファイル形式です。",
     "unableToAccessAll": "デバイス上のすべてのファイルにアクセスできません",
     "viewingLimitedAssetsTip": "アプリからアクセス可能なファイルやアルバムのみを表示します。",
-    "changeAccessibleLimitedAssets": "クリックしてアクセス可能なファイルを設定する",
-    "accessAllTip": "アプリが端末の一部のファイルにしかアクセスできません。システム設定を開き、アプリがデバイス上のすべてのメディアにアクセスすることを許可してください。",
+    "changeAccessibleLimitedAssets": "アクセスを許可するファイルを変更",
+    "accessAllTip": "このアプリがアクセスできるのは一部のファイルのみです。すべての写真や動画を使用するには、システム設定でアクセスを許可してください。",
     "goToSystemSettings": "システム設定に移動",
     "accessLimitedAssets": "限定されたアクセスで続ける",
     "accessiblePathName": "アクセス可能なファイル",

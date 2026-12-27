@@ -4,20 +4,54 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:localsend_app/config/theme.dart';
 import 'package:localsend_app/gen/strings.g.dart';
 import 'package:localsend_app/model/persistence/color_mode.dart';
+import 'package:localsend_app/pages/debug/security_debug_page.dart';
+import 'package:localsend_app/provider/persistence_provider.dart';
 import 'package:localsend_app/provider/tv_provider.dart';
+import 'package:localsend_app/widget/copyable_text.dart';
 import 'package:localsend_app/widget/dialogs/text_field_with_actions.dart';
 import 'package:localsend_app/widget/loading_content.dart';
 import 'package:localsend_app/widget/settings_section.dart';
 import 'package:localsend_app/widget/transfer_notice.dart';
+import 'package:localsend_isolates/model/stored_security_context.dart';
 import 'package:material_symbols_icons/symbols.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:mockito/mockito.dart';
 import 'package:refena_flutter/refena_flutter.dart';
+
+import '../mocks.mocks.dart';
 
 void main() {
   final name = t.settingsTab.network.alias;
   final suggestion = t.settingsTab.network.useSystemName;
   final input = find.byType(TextFormField);
   final save = find.text(t.general.save);
+
+  testWidgets('identity diagnostics only offer public data and cancelling a reset preserves the identity', (tester) async {
+    const identity = StoredSecurityContext(privateKey: 'private-test-only', publicKey: 'public', certificate: 'cert', certificateHash: 'fingerprint');
+    final persistence = MockPersistenceService();
+    when(persistence.getSecurityContext()).thenReturn(identity);
+    await tester.pumpWidget(
+      RefenaScope(
+        overrides: [persistenceProvider.overrideWithValue(persistence), tvProvider.overrideWithValue(false)],
+        child: const MaterialApp(home: SecurityDebugPage()),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(tester.widgetList<CopyableText>(find.byType(CopyableText)).map((widget) => widget.value), [
+      identity.certificateHash,
+      identity.certificate,
+      identity.publicKey,
+    ]);
+    expect(find.textContaining(identity.privateKey, findRichText: true), findsNothing);
+    await tester.tap(find.text(t.diagnostics.resetIdentity));
+    await tester.pumpAndSettle();
+    expect(find.text(t.diagnostics.resetWarning), findsOneWidget);
+    await tester.tap(find.text(t.general.cancel));
+    await tester.pumpAndSettle();
+    expect(find.text(t.diagnostics.resetWarning), findsNothing);
+    expect(find.text(identity.certificateHash, findRichText: true), findsOneWidget);
+    verifyNever(persistence.setSecurityContext(any));
+  });
 
   Future<void> mount(
     WidgetTester tester,

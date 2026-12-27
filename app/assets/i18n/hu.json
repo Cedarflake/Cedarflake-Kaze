@@ -1,117 +1,249 @@
 {
-  "appName": "LocalSend",
+  "appName": "Kaze",
+  "safety": {
+    "unverified": "Nem ellenőrzött eszköz",
+    "review": "Fogadás előtt ellenőrizze a forrást",
+    "manual": "Megnyitás a fájlkezelőben",
+    "manualHint": "A Kaze mentette a fájlt, de nem indítja el. Megnyitás előtt ellenőrizze a fájl nevét és forrását."
+  },
+  "failures": {
+    "historyChange": "Nem sikerült frissíteni az előzményeket. Próbálja újra.",
+    "deviceName": "Nem sikerült lekérni az eszköz nevét. Adjon meg egy nevet, vagy generáljon újat.",
+    "setting": "Nem sikerült menteni a beállítást. Próbálja újra.",
+    "pinLimit": "Kérje meg a címzettet, hogy ellenőrizze a PIN-kódot, és indítsa újra a fogadást. Ezután próbálja újra a küldést.",
+    "clipboardRead": "Nem sikerült beolvasni a vágólap tartalmát. Másolja újra az elemet, majd próbálja ismét.",
+    "clipboardWrite": "Nem sikerült frissíteni a vágólapot",
+    "clipboardWriteHint": "A tartalom megérkezett a Kaze alkalmazásba. Másolja ki közvetlenül az átvitelből.",
+    "clipboardRevoked": "A vágólap szinkronizálása ezzel az eszközzel ki van kapcsolva. A szokásos küldéshez indítson új átvitelt.",
+    "clipboardMissing": "A másolt fájl már nem érhető el. Másolja újra.",
+    "unreachable": "A fogadó eszköz nem érhető el",
+    "unreachableHint": "Csatlakoztassa mindkét eszközt ugyanahhoz a hálózathoz. A másik eszközön nyissa meg a Kaze alkalmazást, és kapcsolja be a fogadást.",
+    "address": "Az eszköz nem érhető el",
+    "addressHint": "Ellenőrizze a címet és a portot, valamint azt, hogy a másik eszközön be van-e kapcsolva a fogadás.",
+    "localAddress": "Ez a cím ehhez az eszközhöz tartozik",
+    "localAddressHint": "Adja meg annak az eszköznek a címét, amelyhez csatlakozni szeretne.",
+    "identity": "Nem sikerült ellenőrizni az eszköz azonosítóját",
+    "identityHint": "Egyeztesse az eszköz adatait a másik féllel, majd válassza ki újra az eszközt.",
+    "timeout": "A kapcsolódási időkorlát lejárt",
+    "timeoutHint": "Ellenőrizze a kapcsolatot mindkét eszközön, majd próbálja újra.",
+    "interrupted": "Az átvitel megszakadt",
+    "interruptedHint": "Ellenőrizze, mely fájlok érkeztek meg. A kapcsolat helyreállása után a küldő újraküldheti a hiányzó fájlokat.",
+    "busy": "Az előző átvitel még nem zárult le",
+    "busyHint": "Próbálja újra egy kis idő múlva.",
+    "expired": "A kérés lejárt",
+    "expiredHint": "Kérje meg a küldőt, hogy küldje el újra a fájlokat.",
+    "checksum": "A fájl ellenőrzése sikertelen",
+    "checksumHint": "A fogadott adatok eltérnek az eredeti fájltól. Próbálja újra az átvitelt.",
+    "storage": "Nincs elég tárhely",
+    "storageHint": "Szabadítson fel helyet, vagy válasszon másik mappát. Ezután kérje meg a küldőt, hogy küldje el újra a hiányzó fájlokat.",
+    "save": "Nem sikerült menteni a fájlt",
+    "saveHint": "Ellenőrizze a célmappát és az írási jogosultságot, majd kérje meg a küldőt, hogy próbálja újra.",
+    "unreadable": "A fájl nem olvasható",
+    "unreadableHint": "Ellenőrizze, hogy a fájl még a helyén van-e, majd válassza ki újra.",
+    "send": "Nem sikerült befejezni a küldést",
+    "sendHint": "Ellenőrizze a kijelölt fájlokat és a fogadó eszközt, majd próbálja újra.",
+    "receive": "Nem sikerült befejezni a fogadást",
+    "receiveHint": "Ellenőrizze a célmappát és a hálózati kapcsolatot, majd kérje meg a küldőt, hogy próbálja újra.",
+    "notSent": "Nincs elküldve",
+    "notReceived": "Nem érkezett meg",
+    "unconfirmed": "A kézbesítés nincs megerősítve",
+    "unconfirmedHint": "Újraküldés előtt ellenőrizze, hogy a fájlok megérkeztek-e a másik eszközre.",
+    "startup": "A Kaze nem indult el",
+    "startupHint": "Zárja be, majd nyissa meg újra a Kaze alkalmazást.",
+    "receiver": "Nem sikerült elindítani a fogadást. Ellenőrizze a hálózat és a port beállításait, majd próbálja újra.",
+    "folder": "Nem sikerült megnyitni a mappát. Ellenőrizze, hogy még a helyén van-e.",
+    "gallery": "Nem sikerült megnyitni a fotókat. A mentett elemeket a galériában tekintheti meg.",
+    "destination": "Ebbe a mappába nem lehet menteni. Válasszon másikat.",
+    "copy": "Nem sikerült a vágólapra másolni. Próbálja újra.",
+    "openLink": "Nem sikerült megnyitni a hivatkozást. Ellenőrizze a címet, vagy másolja be a böngészőbe.",
+    "logs": "Nem sikerült betölteni a kapcsolati előzményeket",
+    "refreshLogs": "A frissítés sikertelen. A korábbi bejegyzések láthatók.",
+    "shareLink": "Ellenőrizze a hálózatot és azt, hogy be van-e kapcsolva a fogadás. Ezután próbálja újra.",
+    "share": "Nem sikerült megosztani az elemeket. Válassza ki újra a fájlokat vagy az eszközt.",
+    "favorite": "Nem sikerült frissíteni a kedvenceket. Próbálja újra.",
+    "nickname": "Nem sikerült menteni a becenevet. Próbálja újra.",
+    "summary": "Az átvitel nem fejeződött be"
+  },
   "general": {
-    "accept": "Elfogad",
+    "accept": "Elfogadás",
     "accepted": "Elfogadva",
-    "add": "Hozzáad",
+    "add": "Hozzáadás",
     "advanced": "Haladó",
     "cancel": "Mégse",
-    "close": "Bezár",
-    "confirm": "Megerősít",
-    "continueStr": "Folytat",
-    "copy": "Másol",
+    "close": "Bezárás",
+    "confirm": "Megerősítés",
+    "continueStr": "Folytatás",
+    "copy": "Másolás",
     "copiedToClipboard": "Másolva a vágólapra",
-    "decline": "Elutasít",
+    "decline": "Elutasítás",
     "done": "Kész",
-    "delete": "Töröl",
-    "edit": "Szerkeszt",
+    "delete": "Törlés",
+    "edit": "Szerkesztés",
     "error": "Hiba",
     "example": "Példa",
     "files": "Fájlok",
     "finished": "Befejezve",
-    "hide": "Elrejt",
+    "hide": "Elrejtés",
     "off": "Ki",
     "offline": "Offline",
     "on": "Be",
     "online": "Online",
-    "open": "Megnyit",
-    "queue": "Várósor",
-    "quickSave": "Autom. mentés",
-    "quickSaveFromFavorites": "Gyors mentés a \"Kedvencek\"-hez",
+    "open": "Megnyitás",
+    "queue": "Sorban áll",
+    "quickSave": "Automatikus mentés",
+    "quickSaveFromFavorites": "Automatikus mentés a kedvencektől",
     "renamed": "Átnevezve",
-    "reset": "Reset",
-    "restart": "Újraindít",
+    "reset": "Módosítások visszavonása",
+    "restart": "Újraindítás",
     "settings": "Beállítások",
     "skipped": "Kihagyva",
-    "start": "Start",
-    "stop": "Stop",
-    "save": "Ment",
+    "start": "Indítás",
+    "stop": "Leállítás",
+    "save": "Mentés",
     "unchanged": "Változatlan",
     "unknown": "Ismeretlen",
-    "noItemInClipboard": "Nincs semmi a vágólapon."
+    "noItemInClipboard": "A vágólap üres."
   },
   "receiveTab": {
     "title": "Fogadás",
     "infoBox": {
       "ip": "IP:",
       "port": "Port:",
-      "alias": "Álnév:"
+      "alias": "Eszköz neve:"
     },
     "quickSave": {
-      "off": "@:general.off",
-      "favorites": "Kedvencek",
-      "on": "@:general.on"
+      "off": "Mindig kérdezzen rá",
+      "favorites": "Csak a kedvencek",
+      "on": "Minden eszköz"
     },
-    "link": "Fogadás hivatkozáson keresztül"
+    "link": "Fogadás hivatkozással"
   },
   "sendTab": {
+    "storageFull": "Nincs elég tárhely az elemek hozzáadásához. Szabadítson fel helyet ezen az eszközön, majd próbálja újra.",
+    "readFailed": "A kijelölt elemek nem olvashatók. Ellenőrizze, hogy még elérhetők-e, majd jelölje ki őket újra.",
+    "mediaFailed": "Nem sikerült megnyitni a fotótárat. Próbálja újra, vagy válasszon egy fájlt.",
+    "mobile": {
+      "chooseContent": "Tartalom kiválasztása",
+      "contentHint": "Fájlok, mappák, fotók vagy szöveg",
+      "receiverOff": "Fogadás kikapcsolva",
+      "stoppingReceiver": "Fogadás leállítása folyamatban",
+      "receiverInUse": "A beállítást az átvitelek és a megosztás befejezése után módosíthatja.",
+      "receiverChanged": "Megváltozott a fogadás állapota. Ellenőrizze, majd próbálja újra.",
+      "receiverStopFailed": "Nem sikerült megerősíteni a fogadás leállását.",
+      "selected": "Kijelölve: {n}",
+      "clear": "Kiürítés",
+      "cleared": "Kijelölés törölve",
+      "undo": "Visszavonás",
+      "newDevice": "Eszköz hozzáadása",
+      "to": "Címzettek",
+      "several": "Küldés {n} eszközre",
+      "link": "Hivatkozás",
+      "browse": "Fájlok tallózása",
+      "browseHint": "Több fájlt is kijelölhet a rendszer fájlválasztójában",
+      "folder": "Mappa kiválasztása",
+      "folderHint": "Az almappák fájljaival együtt",
+      "emptyFolder": "A mappában nincs küldhető fájl.",
+      "receive": "Fogadja a fájlokat?"
+    },
+    "ready": "Fogadásra kész",
+    "startingReceiver": "Fogadás indítása folyamatban",
+    "replaceContent": "Kijelölés cseréje",
+    "dropToReplace": "A kijelölés cseréjéhez engedje el itt",
+    "noDevices": "Nincs közeli eszköz",
+    "chooseDevice": "Eszköz kiválasztása",
+    "connectByIp": "Kapcsolódás IP-címmel",
+    "preparingShare": "Megosztott elemek előkészítése",
+    "connecting": "Csatlakozás az eszközhöz",
+    "scanning": "Közeli eszközök keresése…",
+    "discoveryHint": "Nyissa meg a Kaze alkalmazást mindkét eszközön, és csatlakoztassa őket ugyanahhoz a hálózathoz.",
+    "sendTo": "Küldés ide: {device}",
+    "ipSuffix": "Utolsó oktett",
+    "dropHere": "Húzza ide a fájlokat vagy mappákat",
+    "selectFiles": "Fájlok kiválasztása",
+    "receiveHere": "Következő köteg fogadása itt",
+    "currentBatch": "Legutóbb fogadott fájlok",
+    "nextBatch": "A következő köteg mentési helye",
+    "restoreFolder": "Alapértelmezett mappa használata",
+    "invalidFolder": "Válasszon egy meglévő mappát a következő átvitelhez.",
+    "shareFailed": "Egyes megosztott fájlokat nem sikerült megnyitni. Jelölje ki őket újra a Kaze alkalmazásban.",
+    "pickerFailed": "Nem sikerült megnyitni a rendszer fájlválasztóját. Próbálja meg a fájlkezelőből megosztani a fájlokat a Kaze alkalmazással.",
+    "unreadableSelection": "Egyes kijelölt fájlok nem olvashatók. Jelölje ki őket újra.",
+    "cameraFailed": "Nem sikerült fényképet készíteni. Próbálja újra, vagy válasszon egy fotót az albumokból.",
+    "transfers": "Átvitelek",
+    "chooseContent": "Válassza ki, mit küld",
+    "transfer": "Átvitel",
+    "attribution": "A Kaze a LocalSend projekten alapul. A Cedarflake önállóan tartja karban.",
     "title": "Küldés",
     "selection": {
-      "title": "Kiválasztás",
-      "files": "Fájl(ok): {files}",
+      "pending": "Küldésre kész",
+      "empty": "Még semmi sincs kijelölve",
+      "pasteHint": "Fájlok, képek vagy szöveg beillesztése: {shortcut}",
+      "remove": "Kijelölés megszüntetése",
+      "clear": "Kijelölés törlése",
+      "title": "Kijelölés",
+      "files": "Kijelölt fájlok: {files}",
       "size": "Méret: {size}"
     },
     "picker": {
+      "camera": "Kamera",
+      "albums": "Albumok",
+      "images": "Képek",
+      "audio": "Hang",
+      "videos": "Videók",
+      "otherFiles": "Egyéb fájlok",
       "file": "Fájl",
       "folder": "Mappa",
       "media": "Média",
       "text": "Szöveg",
-      "app": "App",
-      "clipboard": "Beillesztés"
+      "app": "Alkalmazás",
+      "clipboard": "Vágólap"
     },
     "shareIntentInfo": "A fájlok könnyebb kiválasztásához használhatja mobileszköze \"Megosztás\" funkcióját is.",
     "nearbyDevices": "Közeli eszközök",
     "thisDevice": "Ez az eszköz",
-    "scan": "Keressen eszközöket",
+    "scan": "Eszközök keresése",
     "manualSending": "Manuális küldés",
     "sendMode": "Küldési mód",
     "sendModes": {
       "single": "Egyetlen címzett",
       "multiple": "Több címzett",
-      "link": "Megosztás linkben"
+      "link": "Megosztás hivatkozással"
     },
     "sendModeHelp": "Magyarázat",
-    "help": "Győződjön meg arról, hogy a kívánt eszköz is ugyanazon a wifi hálózaton van.",
+    "help": "Ellenőrizze, hogy mindkét eszköz ugyanahhoz a hálózathoz csatlakozik-e.",
     "placeItems": "Helyezze el a megosztandó elemeket."
   },
   "settingsTab": {
     "title": "Beállítások",
     "general": {
       "title": "Általános",
-      "brightness": "Fényerő",
+      "brightness": "Téma",
       "brightnessOptions": {
-        "system": "Rendszer",
+        "system": "Rendszerbeállítás",
         "dark": "Sötét",
         "light": "Világos"
       },
-      "color": "Színek",
+      "color": "Szín",
       "colorOptions": {
-        "system": "Rendszer",
+        "system": "Rendszerbeállítás",
         "oled": "OLED",
         "custom": "Egyéni"
       },
       "language": "Nyelv",
       "languageOptions": {
-        "system": "Rendszer"
+        "system": "Rendszerbeállítás",
+        "search": "Nyelv keresése",
+        "noResults": "Nincs találat"
       },
-      "saveWindowPlacement": "Kilépés: Ablak pozíció mentése",
-      "saveWindowPlacementWindows": "Az ablak pozíciójának mentése kilépés után",
+      "saveWindowPlacement": "Ablak helyzetének mentése kilépéskor",
+      "saveWindowPlacementWindows": "Ablak méretének és helyzetének megjegyzése",
       "alwaysOnTop": "Mindig felül",
       "alwaysOnTopUnavailable": "Waylanden nem támogatott",
-      "minimizeToTray": "Kilépés: Minimalizálja a tálcára",
-      "launchAtStartup": "Auto. indítás bejelentkezés után",
-      "launchMinimized": "Auto. indítás: Kis méretben",
-      "showInContextMenu": "A LocalSend megjelenítése a helyi menüben",
+      "minimizeToTray": "Bezáráskor elrejtés az értesítési területre vagy a menüsorra",
+      "launchAtStartup": "Automatikus indítás bejelentkezéskor",
+      "launchMinimized": "Ablak elrejtése automatikus indításkor",
+      "showInContextMenu": "A Kaze megjelenítése a Fájlkezelő menüiben",
+      "contextMenuHint": "Kattintson a jobb gombbal a fájlokra, és válassza a Küldés → Kaze lehetőséget. A fogadási mappa kijelöléséhez kattintson a jobb gombbal a mappa üres területére.",
       "softwareRendering": "Szoftveres megjelenítés",
       "softwareRenderingDescription": "Akkor használja, ha az ablak üres marad, hibásan jelenik meg vagy indításkor bezárul. Újraindítás után lép életbe.",
       "animations": "Animációk"
@@ -121,42 +253,50 @@
       "quickSave": "@:general.quickSave",
       "quickSaveFromFavorites": "@:general.quickSaveFromFavorites",
       "requirePin": "@:webSharePage.requirePin",
-      "autoFinish": "Autom. befejezés",
+      "autoFinish": "Átvitel automatikus befejezése",
       "destination": "Mentés helye",
-      "downloads": "(Letöltések)",
-      "saveToGallery": "Média mentése a galériába",
+      "downloads": "Letöltések",
+      "saveToGallery": "Médiafájlok mentése a galériába",
       "saveToHistory": "Mentés az előzmények közé",
       "verifyChecksums": "Ellenőrzőösszegek ellenőrzése fájlok fogadásakor"
     },
     "send": {
-      "title": "Küld",
-      "shareViaLinkAutoAccept": "Megosztás linken keresztül: Auto. elfogadás",
+      "title": "Küldés",
+      "shareViaLinkAutoAccept": "Kérések automatikus elfogadása hivatkozásos megosztáskor",
       "createChecksums": "Ellenőrzőösszegek létrehozása fájlok küldésekor"
     },
     "network": {
       "title": "Hálózat",
-      "needRestart": "A beállítások alkalmazásához indítsa újra a szervert!",
-      "server": "Szerver",
-      "alias": "Álnév",
+      "needRestart": "A módosításokhoz indítsa újra a fogadást",
+      "server": "Fájlok fogadása",
+      "alias": "Eszköz neve",
       "deviceType": "Eszköz típusa",
-      "deviceModel": "Eszköz modell",
+      "deviceTypes": {
+        "mobile": "Mobileszköz",
+        "desktop": "Számítógép",
+        "web": "Böngésző",
+        "headless": "Parancssor",
+        "server": "Kiszolgáló"
+      },
+      "deviceModel": "Eszközmodell",
       "port": "Port",
       "network": "Hálózat",
       "networkOptions": {
         "all": "Mindegyik",
         "filtered": "Szűrt"
       },
-      "discoveryTimeout": "Felfedezési időtúllépés",
+      "discoveryTimeout": "Keresési időkorlát (ms)",
+      "invalidTimeout": "Adja meg az időt ezredmásodpercben, pozitív egész számként.",
       "useSystemName": "Rendszernév használata",
-      "generateRandomAlias": "Véletlenszerű álnév generálás",
-      "portWarning": "Előfordulhat, hogy más eszközök nem észlelik eszközét, mert egyéni portot használ. (alapértelmezett: {defaultPort})",
+      "generateRandomAlias": "Eszköznév létrehozása",
+      "portWarning": "Egyéni port használatakor előfordulhat, hogy más eszközök nem találják ezt az eszközt. Alapértelmezett port: {defaultPort}.",
       "encryption": "Titkosítás",
-      "multicastGroup": "Multicast",
-      "multicastGroupWarning": "Előfordulhat, hogy más eszközök nem észlelik eszközét, mert egyéni multicast címet használ. (alapérték: {defaultMulticast})"
+      "multicastGroup": "Csoportos küldési cím",
+      "multicastGroupWarning": "Egyéni csoportos küldési cím használatakor előfordulhat, hogy más eszközök nem találják ezt az eszközt. Alapértelmezett cím: {defaultMulticast}."
     },
     "other": {
       "title": "Egyéb",
-      "support": "LocalSend támogatás",
+      "support": "A LocalSend támogatása",
       "donate": "Adomány",
       "privacyPolicy": "Adatvédelmi irányelvek",
       "termsOfUse": "Használati feltételek"
@@ -165,77 +305,116 @@
   },
   "troubleshootPage": {
     "title": "Hibaelhárítás",
-    "subTitle": "Az alkalmazás nem a várt módon működik? Itt találhat általános megoldásokat.",
+    "subTitle": "Hasonlítsa össze ezeket a beállításokat a két eszközön.",
     "solution": "Megoldás:",
-    "fixButton": "Autom. javítás",
+    "fixButton": "Bejövő kapcsolatok engedélyezése",
     "firewall": {
-      "symptom": "Ez az alkalmazás képes fájlokat küldeni más eszközökre, de más eszközök nem küldhetnek fájlokat erre az eszközre.",
-      "solution": "Ez valószínűleg tűzfal probléma. Ezt úgy oldhatja meg, hogy engedélyezi a bejövő kapcsolatokat (UDP és TCP) a {port} porton.",
-      "openFirewall": "Tűzfal megnyitás"
+      "failed": "A művelet nem fejeződött be. Ellenőrizze a jogosultságokat, vagy nézze át kézzel a tűzfal beállításait.",
+      "confirm": "Ezek a szabályok minden hálózati profilban engedélyezik a bejövő TCP- és UDP-kapcsolatokat a(z) {port} porton. A Windows rendszergazdai engedélyt kér majd.",
+      "preview": "Tűzfalparancsok áttekintése",
+      "symptom": "Csak a küldés működik",
+      "solution": "Ellenőrizze, hogy a tűzfal engedélyezi-e a Kaze számára a bejövő TCP- és UDP-kapcsolatokat a(z) {port} porton.",
+      "openFirewall": "Tűzfalbeállítások megnyitása"
     },
     "noDiscovery": {
-      "symptom": "Ez az eszköz nem tud más eszközöket felismerni.",
-      "solution": "Győződjön meg róla, hogy minden eszköz ugyanabban a Wi-Fi hálózatban van, és ugyanaz a konfiguráció (port, multicast cím, titkosítás). Megpróbálhatja manuálisan beírni a céleszköz IP-címét. Ha ez működik, fontolja meg az eszköz hozzáadását a kedvencekhez, hogy a jövőben automatikusan fel lehessen fedezni."
+      "symptom": "Az eszköz nem található",
+      "solution": "Csatlakoztassa mindkét eszközt ugyanahhoz a helyi hálózathoz. Hasonlítsa össze a portot, a csoportos küldési címet és a titkosítás beállításait. Az eszközlistából IP-cím alapján is csatlakozhat."
     },
     "noConnection": {
-      "symptom": "A két eszköz nem tudja felismerni egymást, és nem tud fájlokat megosztani.",
-      "solution": "A probléma mindkét oldalon létezik? Akkor meg kell győződnie arról, hogy mindkét eszköz ugyanabban a wifi hálózatban van, és ugyanazt a konfigurációt használja (port, multicast cím, titkosítás). Előfordulhat, hogy a Wifi nem teszi lehetővé a résztvevők közötti kommunikációt. Ebben az esetben ezt az opciót engedélyezni kell a routeren.."
+      "symptom": "Egyik eszköz sem tud csatlakozni",
+      "solution": "Ellenőrizze, hogy mindkét eszközön be van-e kapcsolva a fogadás. Egyes vendéghálózatok elszigetelik egymástól az eszközöket. Próbáljon ki olyan hálózatot, ahol az eszközök elérik egymást."
     }
   },
   "networkInterfacesPage": {
     "title": "Hálózati interfészek",
-    "info": "Alapértelmezésként a LocalSend az összes rendelkezésre álló hálózati interfészt használja. Itt kizárhatja a nem kívánt hálózatokat. A módosítások alkalmazásához újra kell indítania a kiszolgálót.",
+    "info": "A Kaze alapértelmezés szerint minden elérhető hálózatot használ. Válassza ki a kizárandó hálózatokat, majd indítsa újra a fogadást.",
     "preview": "Előnézet",
     "whitelist": "Fehérlista",
     "blacklist": "Tiltólista"
   },
   "receiveHistoryPage": {
-    "title": "Előzmény",
+    "partial": "Részben kész",
+    "timedOut": "Időtúllépés",
+    "declined": "Elutasítva",
+    "withdrawn": "Visszavonva",
+    "canceled": "Megszakítva",
+    "failed": "Sikertelen",
+    "clipboardFile": "Fájl a vágólapról",
+    "clipboardExpired": "A vágólapról származó fájl lejárt",
+    "earlier": "Korábbi bejegyzések",
+    "itemCount(plural, param=n)": {
+      "one": "{n} elem",
+      "other": "{n} elem"
+    },
+    "batchCount(plural, param=n)": {
+      "one": "{n} átvitel",
+      "other": "{n} átvitel"
+    },
+    "title": "Előzmények",
     "openFolder": "Mappa megnyitása",
-    "deleteHistory": "Előzmény törlése",
-    "empty": "Még nincs előzmény.",
+    "deleteHistory": "Előzmények törlése",
+    "empty": "Még nem volt átvitel",
+    "hint": "Itt jelennek meg az elküldött és fogadott fájlok és üzenetek.",
+    "disabledHint": "Az új átvitelek rögzítéséhez kapcsolja be a beállításokban a „Mentés az előzmények közé” lehetőséget.",
     "entryActions": {
-      "open": "Fájl megnyitás",
+      "open": "Fájl megnyitása",
       "showInFolder": "Megjelenítés a mappában",
       "info": "Információ",
-      "deleteFromHistory": "Törlés az előzményből"
+      "deleteFromHistory": "Törlés az előzményekből"
     }
   },
   "apkPickerPage": {
-    "title": "Appok (APK)",
+    "title": "Alkalmazások (APK)",
     "excludeSystemApps": "Rendszeralkalmazások kizárása",
     "excludeAppsWithoutLaunchIntent": "A nem indítható alkalmazások kizárása",
-    "apps": "{n} app"
-  },
-  "selectedFilesPage": {
-    "deleteAll": "Összes törlése"
+    "filters": "Alkalmazások szűrése",
+    "noResults": "Nincs megfelelő alkalmazás",
+    "loadFailed": "Nem sikerült betölteni az alkalmazásokat",
+    "apps": "{n} alkalmazás"
   },
   "deviceDetailsPage": {
+    "clipboardSync": "Vágólap szinkronizálása",
+    "clipboardSyncHint": "Ha mindkét eszközön engedélyezi a szinkronizálást, a „Vágólap” lehetőséggel küldött tartalom felülírja a másik eszköz vágólapját. A Kaze 24 órán át őrzi meg a fájlokat.",
+    "clipboardNotSaved": "Nem sikerült menteni a beállítást. A szinkronizálás ki van kapcsolva.",
+    "clipboardRevokePending": "A szinkronizálás átmenetileg ki van kapcsolva. A Kaze újraindítása előtt próbálja meg újra menteni a beállítást.",
+    "clipboardUnavailable": "Ellenőrzött, titkosított kapcsolat szükséges.",
     "title": "Eszköz részletei",
+    "nickname": "Becenév",
+    "nameWithNickname": "{nickname} ({name})",
+    "nicknameHint": "Csak ezen az eszközön látható. Ha üresen hagyja, az eszköz neve jelenik meg.",
     "favorite": "Kedvenc",
-    "verify": "Ellenőrzés",
+    "verify": "Eszközazonosság ellenőrzése",
+    "verifyHint": "Ellenőrizze, hogy a két eszközön megegyeznek-e az ikonok vagy az ujjlenyomatok.",
     "info": {
       "name": "Név",
       "version": "Verzió",
       "protocol": "Protokoll v{version}"
     },
     "channels": {
-      "title": "Csatornák",
+      "title": "Kapcsolat részletei",
+      "copy": "Cím és port másolása",
+      "encrypted": "Titkosított kapcsolat",
+      "unencrypted": "Titkosítatlan kapcsolat",
+      "mixed": "Egyes címek nem használnak titkosítást",
+      "unavailable": "Nincs elérhető helyi cím",
       "you": "Ön",
-      "outgoing": "Kimenő",
-      "incoming": "Bejövő",
+      "outgoing": "Erről az eszközről",
+      "incoming": "A másik eszközről",
+      "unreachable": "Egyik címhez sem sikerült csatlakozni",
       "works": "Működik",
       "notTested": "Nem tesztelt",
       "failed": "Sikertelen",
-      "notSeen": "Nem észlelt"
+      "notSeen": "Nem észlelhető"
     },
     "logs": {
-      "title": "Naplók",
-      "empty": "Nincs elérhető napló.",
+      "title": "Kapcsolati előzmények",
+      "empty": "Még nincs rögzített kapcsolat.",
+      "refresh": "Előzmények frissítése",
+      "copy": "Kapcsolati előzmények másolása",
       "outbound": "Elérve: {protocol} ({host})",
       "outboundFailed": "Nem érhető el: {protocol} ({host}): {error}",
-      "inbound": "Kapcsolódott hozzánk: {protocol} ({host})",
-      "multicastInbound": "Bejelentés érkezett ({host})"
+      "inbound": "A másik eszköz csatlakozott: {protocol} ({host})",
+      "multicastInbound": "Csoportos értesítés érkezett ({host})"
     }
   },
   "verifyPage": {
@@ -245,29 +424,39 @@
     "question": "Ugyanúgy néz ki a másik eszközön?"
   },
   "receivePage": {
+    "confirmationFailed": "Nem sikerült visszaigazolni a fogadást. Indítsa újra a fájlok fogadását, majd kérje meg a küldőt, hogy próbálja újra.",
     "subTitle": {
-      "one": "fájlt szeretne küldeni",
+      "one": "{n} fájlt szeretne küldeni",
       "other": "{n} fájlt szeretne küldeni"
     },
     "subTitleMessage": "üzenetet küldött:",
-    "subTitleLink": "Linket küldött:",
+    "subTitleLink": "hivatkozást küldött:",
     "canceled": "A küldő visszavonta a kérést."
   },
   "receiveOptionsPage": {
-    "title": "Opciók",
+    "skipped": "Kimarad",
+    "selected": "Kijelölve: {selected} / {total}",
+    "title": "Fogadási beállítások",
     "destination": "@:settingsTab.receive.destination",
-    "appDirectory": "(LocalSend mappa)",
+    "appDirectory": "Alkalmazásmappa",
     "saveToGallery": "@:settingsTab.receive.saveToGallery",
-    "saveToGalleryOff": "Automatikusan kikapcsol, mert vannak könyvtárak."
+    "saveToGalleryOff": "A mentés automatikusan kikapcsolt, mert az átvitel mappákat is tartalmaz."
   },
   "sendPage": {
     "calculatingChecksum": "Ellenőrzőösszeg kiszámítása ({curr} / {n})",
-    "waiting": "Válaszra várva…",
+    "waiting": "Várakozás a címzettre",
     "rejected": "A fogadó elutasította a kérelmet.",
-    "tooManyAttempts": "@:web.tooManyAttempts",
-    "busy": "A fogadó más kéréssel van elfoglalva."
+    "tooManyAttempts": "Túl sok sikertelen PIN-kísérlet",
+    "busy": "A címzett éppen egy másik kérést kezel."
   },
   "progressPage": {
+    "received": "Fájlok megérkeztek",
+    "sent": "Fájlok elküldve",
+    "fileCount(plural, param=n)": {
+      "one": "{n} fájl",
+      "other": "{n} fájl"
+    },
+    "retry": "Újra",
     "titleSending": "Fájlok küldése",
     "titleReceiving": "Fájlok fogadása",
     "savedToGallery": "Mentve a Galériába",
@@ -275,8 +464,8 @@
       "title": {
         "sending": "Teljes folyamat ({time})",
         "finishedError": "Hibával befejezve",
-        "canceledSender": "A küldő törölte",
-        "canceledReceiver": "A fogadó törölte"
+        "canceledSender": "A küldő megszakította",
+        "canceledReceiver": "A címzett megszakította"
       },
       "count": "Fájl: {curr} / {n}",
       "size": "Méret: {curr} / {n}",
@@ -284,46 +473,49 @@
     },
     "remainingTime": {
       "minutesUnit(plural, param=m)": {
-        "other": "{m}p"
+        "other": "{m} perc"
       },
       "hoursUnit(plural, param=h)": {
-        "other": "{h}ó"
+        "other": "{h} óra"
       },
       "minutes": "{m}:{ss}",
       "hours": "@:.hoursUnit @:.minutesUnit"
     }
   },
   "webSharePage": {
-    "title": "Megosztás linkben",
-    "loading": "Szerver indítása…",
-    "stopping": "Szerver leállítása…",
-    "error": "Hiba történt a szerver indításakor.",
+    "title": "Megosztás hivatkozással",
+    "loading": "Letöltési hivatkozás előkészítése",
+    "stopping": "Hivatkozásos megosztás leállítása",
+    "error": "Nem sikerült létrehozni a letöltési hivatkozást",
     "openLink": {
-      "one": "Nyissa meg ezt a hivatkozást böngészőben:",
-      "other": "Nyissa meg a linkek egyikét a böngészőben:"
+      "one": "Nyissa meg ezt a hivatkozást a böngészőben",
+      "other": "Nyissa meg a hivatkozások egyikét a böngészőben"
     },
     "requests": "Kérések",
     "noRequests": "Még nincsenek kérések.",
     "encryption": "@:settingsTab.network.encryption",
     "autoAccept": "Kérések automatikus elfogadása",
-    "requirePin": "PIN kód megkövetelése",
-    "pinHint": "A PIN kód \"{pin}\"",
-    "encryptionHint": "A LocalSend a saját aláírt tanúsítványt használja. A böngészőben kell elfogadnod.",
+    "requirePin": "PIN-kód kérése",
+    "pinHint": "PIN-kód: {pin}",
+    "encryptionHint": "A Kaze önaláírt tanúsítványt használ. A böngésző kérheti ennek megerősítését.",
     "pendingRequests": "Függőben lévő kérések: {n}"
   },
   "webReceivePage": {
-    "title": "Linken keresztüli fogadás"
+    "title": "Fogadás hivatkozással"
   },
   "aboutPage": {
-    "title": "A LocalSend",
+    "title": "A Kaze névjegye",
     "description": [
-      "A LocalSend egy ingyenes, nyílt forráskódú alkalmazás, amely lehetővé teszi a fájlok és üzenetek biztonságos megosztását a közeli eszközökkel a helyi hálózaton keresztül, internet kapcsolat nélkül.",
-      "Ez az alkalmazás Android, iOS, macOS, Windows és Linux rendszereken érhető el. Az összes letöltési lehetőséget megtalálja a hivatalos honlapon."
+      "A Kaze segítségével fájlokat, mappákat és szöveget küldhet az azonos helyi hálózathoz csatlakozó eszközök között. Nincs szükség fiókra vagy internetkapcsolatra."
     ],
     "author": "Szerző",
     "contributors": "Közreműködők",
-    "packagers": "Csomagolók",
-    "translators": "Fordítók"
+    "packagers": "Csomagkészítők",
+    "translators": "Fordítók",
+    "licenses": "Nyílt forráskódú licencek",
+    "diagnostics": "Diagnosztika",
+    "project": "A Kaze a GitHubon",
+    "credits": "Köszönet a LocalSend készítőinek"
   },
   "donationPage": {
     "title": "Adomány",
@@ -332,8 +524,97 @@
     "thanks": "Köszönöm szépen!",
     "restore": "Vásárlás visszaállítása"
   },
+  "diagnostics": {
+    "debugMode": "Hibakeresési mód",
+    "portableMode": "Hordozható mód",
+    "executable": "A programfájl elérési útja",
+    "workingDirectory": "Munkakönyvtár",
+    "settingsPath": "Beállításfájl",
+    "arguments": "Indítási paraméterek",
+    "discovery": "Eszközök keresése",
+    "httpLogs": "HTTP-naplók",
+    "copyLogs": "Összes napló másolása",
+    "clearLogs": "Naplók törlése",
+    "clearSettings": "Beállítások törlése",
+    "clearWarning": "A beállítások, a kedvencek, az előzmények és az eszköz azonosítója törlődnek. Ezután indítsd újra a Kaze alkalmazást.",
+    "resetIdentity": "Eszközazonosító visszaállítása",
+    "resetWarning": "A Kaze új azonosítót hoz létre ehhez az eszközhöz. A többi eszközön újra ellenőrizni kell.",
+    "fingerprint": "Tanúsítvány ujjlenyomata (SHA-256)",
+    "certificate": "Tanúsítvány",
+    "publicKey": "Nyilvános kulcs"
+  },
   "changelogPage": {
-    "title": "Változásnapló"
+    "loadFailed": "Nem sikerült betölteni a változásnaplót.",
+    "translation": "Fordítások",
+    "mobile": "Mobileszközök",
+    "desktop": "Számítógépek",
+    "breaking": "Visszafelé nem kompatibilis módosítás",
+    "other": "Egyéb változások",
+    "fixes": "Hibajavítások",
+    "performance": "Teljesítmény",
+    "security": "Biztonság",
+    "features": "Új funkciók",
+    "title": "Változásnapló",
+    "preview": "A Kaze előzetes verziója",
+    "notes(map)": {
+      "preview": [
+        "A Fájlkezelőben válassza ki a következő fájlköteg fogadására szolgáló mappát.",
+        "Osszon meg tartalmakat egy androidos alkalmazásból, vagy jelöljön ki fájlokat a Kaze alkalmazásban, és küldje el őket több eszközre.",
+        "A Kaze megőrzi a fájl eredeti módosítási idejét, ha ezt a forrás és a cél is támogatja."
+      ],
+      "0.1.0-alpha.8": [
+        "A telefonon koppintson a képernyő tetején lévő eszközikonra. Itt megnézheti a hálózat adatait, és be- vagy kikapcsolhatja a fogadást.",
+        "Mindkét eszközön nyissa meg a másik eszköz adatait, és kapcsolja be a „Vágólap szinkronizálása” lehetőséget. Küldje el a szöveget vagy a támogatott fájlokat a „Vágólap” menüpontból, majd illessze be őket a másik eszközön. A másolás önmagában nem indít küldést.",
+        "Windows rendszeren a fogadás menüjében ellenőrizheti vagy visszavonhatja a következő köteghez választott mappát. Az alapértelmezett mappa nem változik.",
+        "Nyisson meg egy átvitelt az előzményekben. Megnézheti, mely fájlok érkeztek meg, akkor is, ha az átvitel megszakadt vagy csak részben fejeződött be.",
+        "Sikertelen átvitel esetén a Kaze elmagyarázza, mi történt, és mit tehet a folytatáshoz.",
+        "Töltse le az önálló Kaze CLI eszközt Windows, macOS vagy Linux rendszerre, és küldjön fájlokat, mappákat és szöveget a terminálból."
+      ],
+      "0.1.0-alpha.7": [
+        "Táblagépen egypaneles nézetben az eszközlista felett választhat fájlokat és médiatartalmakat. Az elérhetővé váló közeli eszközök a gombok alatt jelennek meg.",
+        "Kétpaneles nézetben koppintson az eszköz sorára a kijelöléshez. A csillaggal a kedvenceket kezelheti, az információs gombbal pedig a részleteket nézheti meg.",
+        "A táblagép kétpaneles nézetében koppintson a „Küldés” gombra, mielőtt eszközt választana. A megnyíló panelen jelöljön ki egy vagy több címzettet, vagy zárja be a panelt a piszkozat megtartásához.",
+        "A táblagép elforgatásakor a fájlok és címzettek kijelölése megmarad, még akkor is, ha a Kedvencek panel nyitva van."
+      ],
+      "0.1.0-alpha.6": [
+        "A számítógépen kattintson a „Küldés” gombra, és válasszon egy vagy több eszközt. Ha már kijelölte őket, az átvitel azonnal elindul. A Kaze a következő köteghez is megjegyzi a választást.",
+        "A számítógépen az eszköz sorára kattintva jelölheti ki azt. A csillaggal a kedvenceket kezelheti, az információs gombbal pedig a részleteket nézheti meg a kijelölés módosítása nélkül.",
+        "Az eszközadatok, az előzmények és a beállítások azonos oldalváltási animációkat használnak, és figyelembe veszik a rendszer csökkentett mozgásra vonatkozó beállítását.",
+        "Kövesse nyomon az egyes fájlok átvitelét. Az eredmények bezárása után a még el nem küldött elemek kijelölése megmarad.",
+        "Az előzményekben megnyitott átvitelben láthatja a hozzá tartozó fájlokat. A kötegazonosító nélküli régebbi fogadások külön jelennek meg.",
+        "Androidon a rendszer Letöltések mappájába mentheti a fogadott fájlokat. A galériából megosztott fotók megőrzik a módosítás idejét, ha az elérhető.",
+        "A megosztott hivatkozásról letöltheti a kijelölt fájlokat vagy a teljes köteget ZIP-archívumként.",
+        "Válassza az androidos eszközéhez készült APK-t, hogy kevesebb adatot kelljen letöltenie a frissítéshez."
+      ],
+      "0.1.0-alpha.5": [
+        "A számítógépen és a telefonon is keresse az új, csíkos mókust ábrázoló ikont.",
+        "Próbálja ki az új gesztenyebarna színpalettát világos vagy sötét módban. A rendszer vagy az egyéni színek helyett válassza a Kaze lehetőséget a Beállítások → Szín menüben.",
+        "Androidon a csíkos mókus a témához igazodó ikonokon, a gyorsbeállításokban és az átviteli értesítésekben is megjelenik.",
+        "macOS rendszeren az átvitel bezárásakor vagy új átvitel indításakor az előző eredmény eltűnik a Dock ikonjáról."
+      ],
+      "0.1.0-alpha.4": [
+        "Ha fekvő helyzetbe fordítja a telefont, a fájlok és a közeli eszközök egymás mellé kerülnek. A küldés gomb a fájlok görgetése közben is elérhető marad.",
+        "A táblagép elforgatásakor vagy az osztott nézet átméretezésekor a fájlok és eszközök kijelölése megmarad. A széles ablakok két panelt jelenítenek meg.",
+        "Miközben a bélyegképek a háttérben betöltődnek, görgethet az Androidról megosztott fotók között.",
+        "A megosztási panel bezárásakor már nem villan fel egy másik eszköz vagy a Kaze üres képernyője.",
+        "A beérkező fájlok áttekintésekor a hosszú fájlnevek is egy sorban jelennek meg."
+      ],
+      "0.1.0-alpha.3": [
+        "Az átviteli képernyőn követheti a folyamatot, az eszköz sorából pedig megnyithatja a célmappát.",
+        "A beérkező fájlokat, üzeneteket és hivatkozásokat közvetlenül az átviteli képernyőn tekintheti át. Utána visszatérhet a korábbi kijelöléshez.",
+        "Ha másik androidos alkalmazásból oszt meg tartalmat, az eredeti alkalmazás a Kaze panelje mögött is látható marad.",
+        "A Fájlkezelőben a „Küldés” menüben találja a Kaze alkalmazást."
+      ],
+      "0.1.0-alpha.2": [
+        "A számítógépen az ablak átméretezésekor, teljes méretűre állításakor vagy visszaállításakor a közeli eszközök és a kijelölt fájlok egymás mellett maradnak.",
+        "A beállításokban kapcsolja be az „Ablak méretének és helyzetének megjegyzése” lehetőséget. A Kaze a legutóbbi normál ablakmérettel nyílik meg újra."
+      ],
+      "0.1.0-alpha.1": [
+        "Küldjön fájlokat a számítógépéről, vagy válasszon mappát a következő fájlköteg fogadásához.",
+        "Osszon meg tartalmat egy alkalmazásból a telefonján, ellenőrizze a kijelölést, majd válasszon egy vagy több eszközt.",
+        "A fájlok eredeti módosítási ideje megmarad, ha ezt a forrás és a cél is támogatja."
+      ]
+    }
   },
   "whatsNewPage": {
     "title": "{version} verzió újdonságai",
@@ -353,29 +634,29 @@
   "dialogs": {
     "addFile": {
       "title": "Hozzáadás a kijelöléshez",
-      "content": "Mit szeretne hozzáfűzni?"
+      "content": "Mit szeretne hozzáadni?"
     },
     "openFile": {
-      "title": "Fájl megnyitás",
+      "title": "Fájl megnyitása",
       "content": "Meg akarja nyitni a fogadott fájlt?"
     },
     "addressInput": {
       "title": "Adja meg a címet",
-      "hashtag": "Hashtag",
-      "ip": "IP cím",
+      "hashtag": "Azonosító (#)",
+      "ip": "IP-cím",
       "recentlyUsed": "Nemrég használt: "
     },
     "cancelSession": {
-      "title": "Fájlátvitel megszakítása",
-      "content": "Valóban meg akarja szakítani a fájlátvitelt?"
+      "title": "Megszakítja az átvitelt?",
+      "content": "A részben átvitt fájlokat újra el kell küldeni."
     },
     "cannotOpenFile": {
       "title": "A fájl nem nyitható meg",
-      "content": "Nem sikerült megnyitni a(z) \"{file}\" fájlt. A fájlt áthelyezték, átnevezték vagy törölték?"
+      "content": "Ellenőrizze, hogy nem helyezték-e át, nevezték-e át vagy törölték-e a következő fájlt: „{file}”."
     },
     "encryptionDisabledNotice": {
       "title": "A titkosítás letiltva",
-      "content": "A kommunikáció most a titkosítatlan HTTP protokollon keresztül történik. A HTTPS használatához engedélyezze újra a titkosítást."
+      "content": "Kikapcsolt titkosítás esetén az átvitel titkosítatlan HTTP-kapcsolaton keresztül történik."
     },
     "errorDialog": {
       "title": "@:general.error"
@@ -386,20 +667,21 @@
       "addFavorite": "Hozzáadás"
     },
     "favoriteDeleteDialog": {
-      "title": "Törlés a kedvencek közül",
-      "content": "Tényleg törölni szeretnéd a \"{name}\" a kedvencek közül?"
+      "title": "Eltávolítás a kedvencek közül",
+      "content": "Eltávolítja a kedvencek közül ezt az eszközt: „{name}”?"
     },
     "favoriteEditDialog": {
+      "alreadySaved": "Az eszköz már szerepel a kedvencek között. Mentéskor frissülnek az adatai.",
       "titleAdd": "Hozzáadás a kedvencekhez",
-      "titleEdit": "Beállítás",
-      "name": "Álnév",
-      "auto": "(auto)",
-      "ip": "IP cím",
+      "titleEdit": "Kedvenc szerkesztése",
+      "name": "Eszköz neve",
+      "auto": "(automatikus)",
+      "ip": "IP-cím",
       "port": "Port",
       "invalidPort": "Adjon meg egy egész számot 1 és 65535 között."
     },
     "fileInfo": {
-      "title": "Fájl információ",
+      "title": "Fájladatok",
       "fileName": "Fájl neve:",
       "path": "Útvonal:",
       "size": "Méret:",
@@ -407,29 +689,30 @@
       "time": "Idő:"
     },
     "fileNameInput": {
-      "title": "Írja be a fájl nevét",
+      "title": "Fájl átnevezése",
       "original": "Eredeti: {original}"
     },
     "historyClearDialog": {
-      "title": "Törölje az előzményt",
-      "content": "Biztosan törölni szeretné a teljes előzményt?"
+      "title": "Előzmények törlése",
+      "content": "Törli az összes előzményt?"
     },
     "localNetworkUnauthorized": {
-      "title": "@:dialogs.noPermission.title",
-      "description": "A LocalSend nem találhat más eszközöket a helyi hálózat vizsgálatára vonatkozó engedély nélkül. Adja meg ezt az engedélyt a beállításokban.",
-      "gotoSettings": "Beállítások"
+      "openFailed": "Nem sikerült megnyitni a beállításokat. Ellenőrizze kézzel a Kaze engedélyeit.",
+      "title": "Hozzáférés a helyi hálózathoz",
+      "description": "A közeli eszközök kereséséhez és a fájlok átviteléhez engedélyezze a Kaze számára a helyi hálózat elérését a rendszerbeállításokban.",
+      "gotoSettings": "Beállítások megnyitása"
     },
     "messageInput": {
       "title": "Írja be az üzenetét",
-      "multiline": "Több soros"
+      "multiline": "Több sor"
     },
     "noFiles": {
       "title": "Nincs fájl kiválasztva",
-      "content": "Kérjük válasszon legalább egy fájlt."
+      "content": "Jelöljön ki legalább egy fájlt."
     },
     "noPermission": {
       "title": "Nem engedélyezett",
-      "content": "Nem adtál megfelelő engedélyeket. Kérlek engedélyezd őket a beállításokban."
+      "content": "Hozzáférés megtagadva. Ellenőrizze a Kaze engedélyeit a beállításokban."
     },
     "notAvailableOnPlatform": {
       "title": "Nem érhető el",
@@ -439,34 +722,39 @@
       "title": "QR-kód"
     },
     "quickActions": {
-      "title": "Gyors műveletek",
-      "counter": "Számláló",
-      "prefix": "Előtag",
-      "padZero": "Kitöltés nullákkal",
-      "sortBeforeCount": "Előzetesen rendezze ábécé sorrendbe",
-      "random": "Véletlen"
+      "title": "Csoportos átnevezés",
+      "counter": "Számozás",
+      "prefix": "Név előtagja",
+      "padZero": "Vezető nullák hozzáadása",
+      "sortBeforeCount": "Rendezés név szerint számozás előtt",
+      "random": "Véletlenszerű"
     },
     "quickSaveNotice": {
       "title": "@:general.quickSave",
-      "content": "A fájlkérések autom. elfogadásra kerülnek. Ügyeljen arra, hogy a helyi hálózaton mindenki küldhet Önnek fájlokat."
+      "content": "A hálózaton bárki küldhet Önnek fájlokat előzetes jóváhagyás nélkül."
     },
     "quickSaveFromFavoritesNotice": {
       "title": "@:general.quickSaveFromFavorites",
       "content": [
-        "A fájlkérések auto. elfogadása mostantól a kedvencek listáján szereplő eszközökről."
+        "A Kaze automatikusan fogadja a kedvenc eszközökről érkező fájlokat."
       ]
     },
     "pin": {
-      "title": "PIN kód megadása"
+      "webHint": "A letöltési hivatkozás megnyitásához meg kell adni ezt a PIN-kódot.",
+      "receiveHint": "Aki fájlokat küld erre az eszközre, annak meg kell adnia ezt a PIN-kódot.",
+      "field": "PIN-kód",
+      "retry": "Hibás PIN-kód. Próbálja újra.",
+      "setTitle": "PIN-kód beállítása",
+      "title": "PIN-kód megadása"
     },
     "sendModeHelp": {
       "title": "Küldési módok",
-      "single": "Fájlokat küld egy címzettnek. Az átvitel befejezése után a kijelölés törlődik.",
-      "multiple": "Fájlokat küld több címzettnek. A kijelölés nem törlődik.",
-      "link": "Azok a címzettek, akiknél nincs telepítve a LocalSend, letölthetik a kiválasztott fájlokat a hivatkozás megnyitásával a böngészőjükben."
+      "single": "Egy eszközre küldi a fájlokat, majd az átvitel végén törli a kijelölést.",
+      "multiple": "Megtartja a kijelölést, így más eszközökre is elküldheti a fájlokat.",
+      "link": "Ossza meg a hivatkozást, hogy az azonos hálózaton lévők böngészőben tölthessék le a kijelölt fájlokat."
     },
     "zoom": {
-      "title": "URL"
+      "title": "Hivatkozás nagyítása"
     }
   },
   "sanitization": {
@@ -476,48 +764,48 @@
   "tray": {
     "@info": "Az Apple irányelvei nagyon szigorúak a 'közeli' megfogalmazással kapcsolatban.",
     "open": "@:general.open",
-    "close": "Kilépés",
+    "close": "Kilépés a Kaze alkalmazásból",
     "closeWindows": "Kilépés"
   },
   "web": {
     "waiting": "@:sendPage.waiting",
-    "enterPin": "PIN kód megadása",
-    "invalidPin": "Érvénytelen a PIN",
+    "enterPin": "PIN-kód megadása",
+    "invalidPin": "Érvénytelen PIN-kód",
     "tooManyAttempts": "Túl sok kísérlet",
     "rejected": "Elutasítva",
-    "files": "Fájl",
+    "files": "Fájlok",
     "fileName": "Fájlnév",
     "size": "Méret"
   },
   "assetPicker": {
     "@info": "Fordítások a médiaválasztó eszközhöz Androidra és iPhone-ra",
-    "confirm": "Megerősít",
+    "confirm": "Megerősítés",
     "cancel": "Mégse",
-    "edit": "Szerkeszt",
+    "edit": "Szerkesztés",
     "gifIndicator": "GIF",
     "loadFailed": "A betöltés sikertelen",
     "original": "Eredeti",
     "preview": "Előnézet",
-    "select": "Válasszon",
+    "select": "Kiválasztás",
     "emptyList": "Üres lista",
-    "unSupportedAssetType": "Nem támogatott fájl típus.",
+    "unSupportedAssetType": "Nem támogatott fájltípus.",
     "unableToAccessAll": "Nem lehet hozzáférni az eszközön lévő összes fájlhoz",
-    "viewingLimitedAssetsTip": "Csak az app által elérhető fájlok és albumok megtekintése.",
-    "changeAccessibleLimitedAssets": "Koppintson az elérhető fájlok frissítéséhez",
+    "viewingLimitedAssetsTip": "Csak az alkalmazás számára elérhető fájlok és albumok láthatók.",
+    "changeAccessibleLimitedAssets": "Koppintson az elérhető fájlok módosításához",
     "accessAllTip": "Az alkalmazás csak néhány fájlhoz férhet hozzá az eszközön. Nyissa meg a rendszerbeállításokat és engedélyezze az alkalmazás számára, hogy hozzáférjen az eszközön lévő összes médiafájlhoz.",
     "goToSystemSettings": "Lépjen a rendszer beállításaihoz",
     "accessLimitedAssets": "Folytassa korlátozott hozzáféréssel",
     "accessiblePathName": "Elérhető fájlok",
-    "sTypeAudioLabel": "Audió",
+    "sTypeAudioLabel": "Hang",
     "sTypeImageLabel": "Kép",
     "sTypeVideoLabel": "Videó",
     "sTypeOtherLabel": "Egyéb média",
     "sActionPlayHint": "lejátszás",
     "sActionPreviewHint": "előnézet",
-    "sActionSelectHint": "választás",
-    "sActionSwitchPathLabel": "útvonal módosítás",
-    "sActionUseCameraHint": "használjon kamerát",
+    "sActionSelectHint": "kijelölés",
+    "sActionSwitchPathLabel": "útvonal módosítása",
+    "sActionUseCameraHint": "kamera használata",
     "sNameDurationLabel": "időtartam",
-    "sUnitAssetCountLabel": "számol"
+    "sUnitAssetCountLabel": "darabszám"
   }
 }

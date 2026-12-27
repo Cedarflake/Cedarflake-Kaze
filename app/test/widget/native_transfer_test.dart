@@ -476,6 +476,9 @@ Widget workspaceFixture(
       child: MaterialApp(
         debugShowCheckedModeBanner: false,
         navigatorKey: navigatorKey,
+        locale: LocaleSettings.currentLocale.flutterLocale,
+        localizationsDelegates: GlobalMaterialLocalizations.delegates,
+        supportedLocales: AppLocaleUtils.supportedLocales,
         scrollBehavior: const KazeScrollBehavior(),
         builder: (context, child) {
           final workspace = KazeMotionScope(enabled: animations, child: withKazeSnackBars(context, withPluginMaterial(child!)));
@@ -2360,6 +2363,10 @@ void main() {
   }, variant: const TargetPlatformVariant({TargetPlatform.windows}));
 
   testWidgets('only the current batch appears in the workspace while the rail keeps earlier receipts', (tester) async {
+    // The desktop has a 1000 × 680 minimum. Require the heading in the first viewport.
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(1000, 680);
+    addTearDown(tester.view.reset);
     await prepareHistory(tester);
     await tester.pumpWidget(SDTFScope(child: workspaceFixture(TargetPlatform.windows, [], liveSelection: true)));
     final context = tester.element(find.byType(TransferWorkspace));
@@ -2389,16 +2396,16 @@ void main() {
     selection.dispatch(AddMessageAction(message: 'https://example.com/notes'));
     await tester.pumpAndSettle();
     expect(find.text('https://example.com/notes'), findsOneWidget);
-    expect(find.text(t.sendTab.currentBatch), findsNothing);
+    expect(find.text(t.sendTab.currentBatch, skipOffstage: false), findsNothing);
     await receive('next', 'one.pdf');
     await receive('next', 'two.pdf', savedAs: 'two (2).pdf');
     expect(find.text('https://example.com/notes'), findsOneWidget);
-    expect(find.text(t.sendTab.currentBatch), findsNothing);
+    expect(find.text(t.sendTab.currentBatch, skipOffstage: false), findsNothing);
     expect(find.text('one.pdf'), findsNothing);
     expect(find.text('two (2).pdf'), findsNothing);
     selection.dispatch(ClearSelectionAction());
     await tester.pumpAndSettle();
-    expect(find.text(t.sendTab.currentBatch), findsOneWidget);
+    expect(find.text(t.sendTab.currentBatch).hitTestable(), findsOneWidget);
     expect(find.text('old.pdf'), findsNothing);
     expect(find.text('one.pdf'), findsOneWidget);
     expect(find.text('two.pdf'), findsNothing);
@@ -5336,6 +5343,36 @@ void main() {
     expect(find.text('Note 24').hitTestable(), findsOneWidget);
     expect(tester.getTopLeft(strip), start);
     expect(find.textContaining(t.sendTab.mobile.selected(n: 25)), findsOneWidget);
+  });
+
+  testWidgets('the phone picker leaves room for long source labels and mirrors its actions in RTL', (tester) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(320, 640);
+    addTearDown(tester.view.reset);
+    final previous = LocaleSettings.currentLocale;
+    addTearDown(() async => LocaleSettings.setLocale(previous));
+
+    for (final locale in [AppLocale.de, AppLocale.ar]) {
+      await tester.runAsync(() => LocaleSettings.setLocale(locale));
+      await tester.pumpWidget(workspaceFixture(TargetPlatform.android, []));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(t.sendTab.mobile.chooseContent));
+      await tester.pumpAndSettle();
+      final clipboard = find.text(t.sendTab.picker.clipboard);
+      final text = find.text(t.sendTab.picker.text);
+      await tester.ensureVisible(clipboard);
+      await tester.pumpAndSettle();
+      expect(clipboard.hitTestable(), findsOneWidget);
+      if (locale == AppLocale.de) {
+        expect(tester.getSize(clipboard).height, tester.getSize(text).height);
+      } else {
+        expect(tester.getCenter(text).dx, greaterThan(tester.getCenter(clipboard).dx));
+      }
+      await tester.tap(text);
+      await tester.pumpAndSettle();
+      expect(find.byType(TextFormField), findsOneWidget);
+      await tester.pumpWidget(const SizedBox.shrink());
+    }
   });
 
   testWidgets('a compact phone at 200 percent text scale still exposes file and folder picks', (tester) async {

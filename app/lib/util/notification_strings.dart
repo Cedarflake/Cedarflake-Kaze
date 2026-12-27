@@ -1,21 +1,27 @@
 import 'package:localsend_app/gen/strings.g.dart';
 import 'package:localsend_isolates/util/notification_strings.dart';
 
-/// The translations that `localsend_isolates` needs, taken from the current locale.
-///
-/// Lazy, so it resolves after the locale has been applied in `preInit`. The locale is pinned on
-/// app start, so binding the translation members once is enough.
-final notificationStrings = NotificationStrings(
-  titleReceiving: t.progressPage.titleReceiving,
-  titleSending: t.progressPage.titleSending,
-  remainingTimeMinutes: t.progressPage.remainingTime.minutes,
-  remainingTimeLong: _remainingTimeLong,
-);
+// TransferNotification keeps this object across in-app and system language changes.
+const NotificationStrings notificationStrings = _LocalizedNotifications();
 
-String _remainingTimeLong({required num h, required num m}) {
-  final remainingTime = t.progressPage.remainingTime;
-  if (m == 0) {
-    return remainingTime.hoursUnit(h: h);
+class _LocalizedNotifications implements NotificationStrings {
+  const _LocalizedNotifications();
+
+  @override
+  String get titleReceiving => t.progressPage.titleReceiving;
+
+  @override
+  String get titleSending => t.progressPage.titleSending;
+
+  @override
+  String Function({required Object m, required Object ss}) get remainingTimeMinutes => t.progressPage.remainingTime.minutes;
+
+  @override
+  String Function({required num h, required num m}) get remainingTimeLong => _remainingTimeLong;
+
+  static String _remainingTimeLong({required num h, required num m}) {
+    final remainingTime = t.progressPage.remainingTime;
+    if (m == 0) return remainingTime.hoursUnit(h: h);
+    return remainingTime.hours(h: h, m: m);
   }
-  return remainingTime.hours(h: h, m: m);
 }
