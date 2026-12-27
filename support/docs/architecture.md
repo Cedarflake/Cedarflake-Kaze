@@ -95,6 +95,9 @@ resolve metadata, clipboard input, dropped paths and directory contents.
 commits a nonempty result. Desktop picks replace the draft. Mobile picks accumulate
 across categories. Back clears an idle mobile draft with Undo until replacement.
 
+- On phones, the toolbar keeps local device details available during drafting
+  and transfers. The idle banner opens the content picker. Short windows can
+  place the banner beside the device list. Tablets retain their source groups.
 - On a single pane, a device row opens details. The draft and system share show
   recipient avatars. System shares keep their own selection and require an explicit send.
 - In the [two-pane device list](../../app/lib/pages/tabs/transfer_device_pane.dart),
@@ -196,6 +199,11 @@ separate receive and web-download operations.
 [TransferPresentation](../../app/lib/feature/transfer/transfer_presentation.dart)
 describes effects. The [router adapter](../../app/lib/pages/transfer/router_transfer_presentation.dart)
 renders prompts and routes.
+
+The phone's receiver switch changes the current listener without changing startup
+preferences. Its pending operation survives sheet dismissal. Before stopping, the
+serialized operation rechecks the listener, incoming preparation, active transfers
+and browser sharing. An unconfirmed stop can be retried without binding a new port.
 
 ### Session identity and completion
 

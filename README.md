@@ -26,6 +26,8 @@ The folder applies to the next batch of files you accept. Receiving a message or
 
 Tap **Choose content** to take a photo, browse files, select a folder or paste text. To send the same files to a PC and a tablet, select both devices and tap **Send to 2 devices**. Tap a device on the home screen to view its details or set a nickname that only you see.
 
+On a phone, tap the phone icon beside **History** to check this device’s name, IP addresses and port. You can turn receiving off or back on there while no transfers or browser shares are active. A slash through the icon means receiving is unavailable.
+
 If your tablet shows two panes, tap a device on the left to select it. The star beside a device saves it to **Favorites**. The star above the list opens all your favorites. On a phone or tablet, if you haven't picked a recipient yet, tap **Choose a device**. Select one or more devices in the bottom sheet and confirm to send.
 
 <p align="center">
@@ -52,7 +54,7 @@ Kaze keeps temporary file copies for 24 hours and waits to remove copies still i
 
 ## Find a transfer
 
-- **Can’t see the other device?** Tap the receiving status in Kaze to see its IP address. Choose **Connect by IP** on your computer or **+ → Connect by IP** on your phone.
+- **Can’t see the other device?** On the receiving device, tap the phone icon or the receiving status in the top bar to find its IP address. Choose **Connect by IP** on your computer or **+ → Connect by IP** on your phone.
 - **When does Kaze ask for a PIN?** On the receiving device, turn on **Settings → Receive → Require PIN** and set a PIN. Senders enter it when they send to that device. For browser downloads, set a separate PIN from the gear menu in **Share via link**.
 - **Looking for a file?** On your computer, click the folder icon beside a file under **Last received**. With **Save to history** enabled, open **History** and select one of the last 30 transfers to see its files and delivery status.
 - **Which date is kept?** Kaze preserves the original modification time when both devices can read and write it. The creation time may change.
