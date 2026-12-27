@@ -11,7 +11,7 @@ content without OS window decorations. They do not include an Android gallery or
 | Android with two recipients | [Selection](en/send.png) | [Selection](zh-Hans/send.png) | — |
 | Android incoming request | [Request](en/receive.png) | [Request](zh-Hans/receive.png) | — |
 | Windows incoming request | — | — | [Request](ja/request.png) |
-| Android received files | — | — | [History](ja/history.png) |
+| Android transfer history by batch | — | — | [History](ja/history.png) |
 
 Capture the current transfer workspace, request or history view in the language shown.
 Use fictional devices and a disposable file list. Keep system dialogs, real addresses,

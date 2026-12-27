@@ -11,7 +11,7 @@
 
 Kaze transfers files between your computer and phone over your local network. Send a folder from File Explorer, or share photos from your phone straight into the folder you’re working in. You don’t need an account or an internet connection.
 
-![Kaze on a computer with nearby devices, the drop area and three files just received from a phone](support/readme/images/en/windows.png)
+![Kaze shows a favorite phone and nearby devices on the left, with the drop area and three files received from the phone on the right](support/readme/images/en/windows.png)
 
 ## Save a batch of photos to a folder on your PC
 
@@ -32,9 +32,9 @@ On a phone, tap the phone icon beside **History** to check this device’s name,
 If your tablet shows two panes, tap a device on the left to select it. The star beside a device saves it to **Favorites**. The star above the list opens all your favorites. On a phone or tablet, if you haven't picked a recipient yet, tap **Choose a device**. Select one or more devices in the bottom sheet and confirm to send.
 
 <p align="center">
-  <img src="support/readme/images/en/picker.png" width="32%" alt="Choosing files or a folder on a phone">
-  <img src="support/readme/images/en/send.png" width="32%" alt="Four files ready to send to a PC and a tablet">
-  <img src="support/readme/images/en/receive.png" width="32%" alt="Reviewing three files before accepting a transfer">
+  <img src="support/readme/images/en/picker.png" width="32%" alt="Choose content from files, folders, photos or the clipboard">
+  <img src="support/readme/images/en/send.png" width="32%" alt="Four files ready to send to both Studio PC and Tablet">
+  <img src="support/readme/images/en/receive.png" width="32%" alt="Review three files from Studio PC before accepting the transfer">
 </p>
 
 ## Send from your computer

@@ -11,7 +11,7 @@
 
 用 Kaze 在手机和电脑之间互传文件。你可以把整个文件夹发到手机，也可以把相册里的照片直接存进电脑上的项目目录。只要两台设备在同一个局域网里，就能传输，无需账号或互联网连接。
 
-![电脑上的 Kaze，左侧是附近的设备，右侧是拖放区和刚从手机收到的三个文件](images/zh-Hans/windows.png)
+![电脑端左侧列出已收藏的手机和附近设备，右侧显示拖放区和刚从手机收到的三个文件](images/zh-Hans/windows.png)
 
 ## 把手机照片直接存进电脑上的指定文件夹
 
@@ -32,9 +32,9 @@
 平板显示双栏时，点左侧设备行就能选中。点设备旁的星标可以收藏，点列表顶部的星标打开收藏夹。在手机或平板上，如果还没选好接收设备，可以点「选择接收设备」，在底部托盘里选中一台或多台设备，确认发送。
 
 <p align="center">
-  <img src="images/zh-Hans/picker.png" width="32%" alt="在手机上选择文件、文件夹或其他内容">
-  <img src="images/zh-Hans/send.png" width="32%" alt="选中四个文件，同时发给电脑和平板">
-  <img src="images/zh-Hans/receive.png" width="32%" alt="接收前查看并勾选需要保存的文件">
+  <img src="images/zh-Hans/picker.png" width="32%" alt="在手机上选择文件、文件夹、照片或剪贴板内容">
+  <img src="images/zh-Hans/send.png" width="32%" alt="已选中工作电脑和书房平板，准备向两台设备发送四个文件">
+  <img src="images/zh-Hans/receive.png" width="32%" alt="接收前查看工作电脑发来的三个文件，勾选需要保存的文件">
 </p>
 
 ## 从电脑发送
