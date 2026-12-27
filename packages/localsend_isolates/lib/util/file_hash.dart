@@ -15,6 +15,7 @@ Future<String> calculateFileHash({
   required String? path,
   required List<int>? bytes,
   required RsCancellationToken cancelToken,
+  AndroidReadRequests? requests,
   void Function(int bytes)? onProgress,
 }) async {
   final Stream<rust_crypto.RsHashFileEvent> events;
@@ -22,7 +23,7 @@ Future<String> calculateFileHash({
     if (path.startsWith('content://')) {
       // Android SAF files can only be read through a file descriptor.
       // The descriptor is closed by Rust after the file has been read.
-      final fileDescriptor = await getFileDescriptorAndroid(uri: path);
+      final fileDescriptor = await getFileDescriptorAndroid(uri: path, requests: requests);
       events = rust_crypto.hashFile(fileDescriptor: fileDescriptor, cancelToken: cancelToken);
     } else {
       events = rust_crypto.hashFile(path: path, cancelToken: cancelToken);

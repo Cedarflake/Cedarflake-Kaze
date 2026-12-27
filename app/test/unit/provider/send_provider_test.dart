@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:localsend_app/feature/transfer/transfer_presentation.dart';
 import 'package:localsend_app/model/clipboard_host.dart';
@@ -341,6 +342,36 @@ class _HttpClientCollection extends Fake implements HttpClientCollection {
 void main() {
   setUpAll(() {
     RustLib.initMock(api: _RustLibApi());
+  });
+
+  testWidgets('cancel during checksum preparation releases the pending Android read before hashing starts', (tester) async {
+    const channel = MethodChannel('org.localsend.localsend_app/localsend');
+    final messenger = tester.binding.defaultBinaryMessenger;
+    final opened = Completer<String>();
+    final blocked = Completer<int>();
+    final canceled = <String>[];
+    messenger.setMockMethodCallHandler(channel, (call) async {
+      final id = call.arguments['requestId'] as String;
+      if (call.method == 'getFileDescriptor') {
+        opened.complete(id);
+        return blocked.future;
+      }
+      expect(call.method, 'cancelFileDescriptor');
+      canceled.add(id);
+      blocked.completeError(PlatformException(code: 'CANCELLED'));
+      return null;
+    });
+    addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
+    final transport = NativePeerTransport(_HttpClientCollection(_HttpClient()));
+    final cancellation = transport.createCancellation();
+    final hash = transport.hashFile(path: 'content://sample/slow', bytes: null, cancellation: cancellation);
+    final result = expectLater(hash, throwsA(isA<PeerTransportFailure>()));
+    await tester.pump();
+    expect(opened.isCompleted, isTrue);
+    cancellation.cancel();
+    await tester.pump();
+    expect(canceled, [await opened.future]);
+    await result;
   });
 
   test('Should cancel the remote session when the prepare-upload response arrives after a local cancel', () async {

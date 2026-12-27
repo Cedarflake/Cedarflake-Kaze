@@ -4,6 +4,7 @@ import 'package:localsend_isolates/model/stored_security_context.dart';
 import 'package:localsend_isolates/rust/api/cancel.dart';
 import 'package:localsend_isolates/rust/api/http.dart';
 import 'package:localsend_isolates/rust/api/model.dart' as rust;
+import 'package:localsend_isolates/util/android_channel.dart' show AndroidReadRequests;
 import 'package:localsend_isolates/util/file_hash.dart';
 import 'package:localsend_isolates/util/rust.dart';
 
@@ -133,7 +134,14 @@ class NativePeerTransport implements PeerTransport {
     void Function(int bytes)? onProgress,
   }) async {
     try {
-      return await calculateFileHash(path: path, bytes: bytes, cancelToken: _token(cancellation), onProgress: onProgress);
+      final operation = _nativeCancellation(cancellation);
+      return await calculateFileHash(
+        path: path,
+        bytes: bytes,
+        cancelToken: operation.token,
+        requests: operation.reads,
+        onProgress: onProgress,
+      );
     } catch (error, stack) {
       Error.throwWithStackTrace(_nativeFailure(error), stack);
     }
@@ -143,14 +151,18 @@ class NativePeerTransport implements PeerTransport {
 class _NativeCancellation implements TransferCancellation {
   _NativeCancellation(this.token);
   final RsCancellationToken token;
+  final reads = AndroidReadRequests();
 
   @override
-  void cancel() => token.cancel();
+  void cancel() {
+    reads.cancel();
+    token.cancel();
+  }
 }
 
-RsCancellationToken _token(TransferCancellation cancellation) {
+_NativeCancellation _nativeCancellation(TransferCancellation cancellation) {
   if (cancellation is! _NativeCancellation) throw ArgumentError('Cancellation must belong to the native transport');
-  return cancellation.token;
+  return cancellation;
 }
 
 class _NativePinnedPeer implements PinnedPeerTransport {
@@ -172,7 +184,7 @@ class _NativePinnedPeer implements PinnedPeerTransport {
         // The peer is already verified by the fingerprint the client is pinned to.
         publicKey: null,
         pin: pin,
-        cancelToken: _token(cancellation),
+        cancelToken: _nativeCancellation(cancellation).token,
       );
       final response = result.response;
       return PrepareResult(
