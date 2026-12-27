@@ -348,7 +348,7 @@ open class MainActivity : FlutterActivity() {
         val previous = KazeEngineHost.owner
         KazeEngineHost.owner = this
         detachedFromEngine = false
-        KazeEngineHost.installChannels(applicationContext, flutterEngine)
+        val descriptorReader = KazeEngineHost.installChannels(applicationContext, flutterEngine)
         if (!isShareHost) {
             KazeEngineHost.displacedWorkspace = null
             val priorShare = previous?.takeIf { it !== this && it.isShareHost }
@@ -416,7 +416,9 @@ open class MainActivity : FlutterActivity() {
 
                 "resolveExternalStorageDirectory" -> safReceiver.resolveExternalStorageDirectory(call, result)
 
-                "getFileDescriptor" -> handleGetFileDescriptor(this, call, result)
+                "getFileDescriptor" -> descriptorReader.open(call, result)
+
+                "cancelFileDescriptor" -> descriptorReader.cancel(call, result)
 
                 "createFile" -> safReceiver.createFile(call, result)
 

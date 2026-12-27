@@ -33,9 +33,7 @@ bool canRetryUploadFailure(Object error, {required bool openingSource}) =>
     error is RsHttpClientError_Io && error.field0 == 'Clipboard source unavailable or changed' ||
     error is RsHttpClientError_StatusCode && error.status == 503 && error.message == 'Status code: 503 Service Unavailable';
 
-/// Map of cancel tokens for each task.
-/// Task ID -> CancelToken
-final _cancelTokenProvider = Provider((ref) => <int, RsCancellationToken>{});
+final _uploads = Provider((ref) => <int, ({RsCancellationToken token, AndroidReadRequests reads})>{});
 
 Future<void> setupHttpUploadIsolate(
   Stream<SendToIsolateData<IsolateTask<BaseHttpUploadTask>>> receiveFromMain,
@@ -55,37 +53,40 @@ Future<void> setupHttpUploadIsolate(
       );
     },
     handler: (ref, task) async {
+      final uploads = ref.read(_uploads);
+      void cancel(int id) {
+        final operation = uploads.remove(id);
+        operation?.reads.cancel();
+        operation?.token.cancel();
+      }
+
       final HttpUploadFilesTask uploadTask;
       switch (task.data) {
         case HttpUploadFilesTask task:
           uploadTask = task;
           break;
         case HttpUploadCancelTask task:
-          final cancelToken = ref.read(_cancelTokenProvider)[task.taskId];
-          cancelToken?.cancel();
-          ref.read(_cancelTokenProvider).remove(task.taskId);
+          cancel(task.taskId);
           return;
       }
 
       _logger.info('Received upload task ${task.id} (${uploadTask.files.length} files)');
+      final reads = AndroidReadRequests();
+      bool active() => identical(uploads[task.id]?.reads, reads);
       try {
         // Client acquisition and token creation can themselves fail. Always
         // return a terminal response to the parent, rather than leave it queued.
         final client = ref.read(httpProvider).pinnedTo(uploadTask.device.fingerprint);
         final cancelToken = createCancellationToken();
-        ref.read(_cancelTokenProvider).putIfAbsent(task.id, () => cancelToken);
+        uploads.putIfAbsent(task.id, () => (token: cancelToken, reads: reads));
         await Pool(_concurrency).forEach<HttpUploadFile, void>(uploadTask.files, (file) async {
-          if (!ref.read(_cancelTokenProvider).containsKey(task.id)) {
-            // the task was canceled, do not upload the remaining files
-            return;
-          }
-
           var openingSource = false;
           try {
             final filePath = file.filePath;
             final isContentUri = filePath?.startsWith('content://') ?? false;
 
             for (var attempt = 1; ; attempt++) {
+              if (!active()) return;
               // Each checksum retry starts a fresh body phase, not an extension
               // of the preceding publication deadline.
               sendToMain(
@@ -102,10 +103,13 @@ Future<void> setupHttpUploadIsolate(
                       uri: filePath!,
                       expectedSize: file.clipboardSource != null ? file.fileSize : null,
                       expectedModified: file.clipboardSource?.modified,
+                      requests: reads,
                     )
                   : null;
               openingSource = false;
 
+              // If native delivery won a cancellation race, Rust must still
+              // adopt the detached descriptor with the cancelled token.
               try {
                 await ref
                     .read(httpUploadProvider)
@@ -121,6 +125,7 @@ Future<void> setupHttpUploadIsolate(
                       fileId: file.fileId,
                       token: file.remoteFileToken,
                       onSendProgress: (progress) {
+                        if (!active()) return;
                         sendToMain(
                           IsolateTaskStreamResult.event(
                             id: task.id,
@@ -135,9 +140,9 @@ Future<void> setupHttpUploadIsolate(
                     );
                 break;
               } on RsHttpClientError_StatusCode catch (e) {
+                if (!active()) return;
                 if (e.status == 410 && e.message == 'Upload cancelled by receiver') {
-                  cancelToken.cancel();
-                  ref.read(_cancelTokenProvider).remove(task.id);
+                  cancel(task.id);
                   sendToMain(
                     IsolateTaskStreamResult.event(
                       id: task.id,
@@ -154,6 +159,7 @@ Future<void> setupHttpUploadIsolate(
               }
             }
 
+            if (!active()) return;
             sendToMain(
               IsolateTaskStreamResult.event(
                 id: task.id,
@@ -161,6 +167,7 @@ Future<void> setupHttpUploadIsolate(
               ),
             );
           } catch (e) {
+            if (!active()) return;
             sendToMain(
               IsolateTaskStreamResult.event(
                 id: task.id,
@@ -182,7 +189,7 @@ Future<void> setupHttpUploadIsolate(
       } catch (e) {
         sendToMain(IsolateTaskStreamResult.error(id: task.id, error: e.humanErrorMessage));
       } finally {
-        ref.read(_cancelTokenProvider).remove(task.id);
+        if (active()) uploads.remove(task.id);
       }
     },
   );

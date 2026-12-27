@@ -34,6 +34,7 @@ internal object KazeEngineHost {
     private val retirementWaiters = mutableListOf<Pair<FlutterEngine, MethodChannel.Result>>()
     private var clipboard: KazeClipboard? = null
     private var safWorker: AndroidSafReceiver? = null
+    private var descriptorReader: AndroidDescriptorReader? = null
 
     fun safReceiver(context: Context): AndroidSafReceiver =
         safWorker ?: AndroidSafReceiver(context.applicationContext).also { safWorker = it }
@@ -66,7 +67,7 @@ internal object KazeEngineHost {
 
     // Install application-context handlers once for this engine. Only the
     // activity method channel is rebound when the visible host changes.
-    fun installChannels(context: Context, flutterEngine: FlutterEngine) {
+    fun installChannels(context: Context, flutterEngine: FlutterEngine): AndroidDescriptorReader {
         if (!eventChannelInstalled) {
             MethodChannel(flutterEngine.dartExecutor.binaryMessenger, ENGINE_LIFECYCLE_CHANNEL)
                 .setMethodCallHandler { call, result ->
@@ -80,12 +81,15 @@ internal object KazeEngineHost {
                 .setStreamHandler(shares.handler(context))
             registerContentThumbnails(flutterEngine.dartExecutor.binaryMessenger, "$CHANNEL/thumbnails", context.contentResolver)
             clipboard = KazeClipboard(context.applicationContext, flutterEngine.dartExecutor.binaryMessenger)
-            registerDocumentReader(flutterEngine.dartExecutor.binaryMessenger, "$CHANNEL/documents", context)
+            val reader = AndroidDescriptorReader(context.applicationContext)
+            descriptorReader = reader
+            registerDocumentReader(flutterEngine.dartExecutor.binaryMessenger, "$CHANNEL/documents", context, reader)
             if (Build.VERSION.SDK_INT >= 29) {
                 registerMediaStore(flutterEngine.dartExecutor.binaryMessenger, "$CHANNEL/media", context.contentResolver, context.packageName)
             }
             eventChannelInstalled = true
         }
+        return checkNotNull(descriptorReader)
     }
 
     fun release() {
@@ -98,6 +102,8 @@ internal object KazeEngineHost {
         engine = null
         safWorker?.retire()
         safWorker = null
+        descriptorReader?.retire()
+        descriptorReader = null
         clipboard?.close()
         clipboard = null
         shares.close()

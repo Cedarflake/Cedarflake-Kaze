@@ -13,12 +13,12 @@ import io.flutter.plugin.common.StandardMethodCodec
 
 const val MIME_TYPE_DIR = "vnd.android.document/directory"
 
-internal fun registerDocumentReader(messenger: BinaryMessenger, channel: String, app: Context) {
+internal fun registerDocumentReader(messenger: BinaryMessenger, channel: String, app: Context, reader: AndroidDescriptorReader) {
     MethodChannel(messenger, channel, StandardMethodCodec.INSTANCE, messenger.makeBackgroundTaskQueue())
         .setMethodCallHandler { call, result ->
             try {
                 when (call.method) {
-                    "getFileDescriptor" -> handleGetFileDescriptor(app, call, result)
+                    "getFileDescriptor" -> reader.open(call, result)
                     "readDirectory" -> {
                         val tree = Uri.parse(call.arguments as String)
                         require(tree.scheme == ContentResolver.SCHEME_CONTENT && DocumentsContract.isTreeUri(tree))

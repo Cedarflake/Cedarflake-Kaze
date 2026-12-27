@@ -2,11 +2,9 @@ package org.localsend.localsend_app
 
 import android.app.DownloadManager
 import android.content.ActivityNotFoundException
-import android.content.ContentResolver
 import android.content.Context
 import android.content.Intent
 import android.media.MediaScannerConnection
-import android.net.Uri
 import android.os.Build
 import android.os.Environment
 import android.provider.MediaStore
@@ -35,41 +33,6 @@ internal fun handleScanFile(context: Context, call: MethodCall, result: MethodCh
         }
     } catch (e: Exception) {
         result.error("SCAN_FAILED", e.message ?: "Failed to scan file", null)
-    }
-}
-
-internal fun handleGetFileDescriptor(context: Context, call: MethodCall, result: MethodChannel.Result) {
-    val uriString = call.argument<String>("uri")
-    if (uriString == null) {
-        result.error("INVALID_ARGUMENT", "Missing content URI", null)
-        return
-    }
-
-    val uri = Uri.parse(uriString)
-    if (uri.scheme != ContentResolver.SCHEME_CONTENT) {
-        result.error("INVALID_ARGUMENT", "Expected a content:// URI", null)
-        return
-    }
-
-    try {
-        val parcelFileDescriptor = context.contentResolver.openFileDescriptor(uri, "r")
-        if (parcelFileDescriptor == null) {
-            result.error("OPEN_FAILED", "The content provider did not return a file descriptor", null)
-            return
-        }
-
-        // Ownership of the detached descriptor is transferred to the caller. It must be
-        // closed by Rust (or whichever native consumer receives it) after use.
-        parcelFileDescriptor.use {
-            call.argument<Number>("expectedSize")?.let { size ->
-                verifyClipboardSource(context, uri, parcelFileDescriptor, size.toLong(), call.argument<String>("expectedModified"))
-            }
-            result.success(it.detachFd())
-        }
-    } catch (e: SecurityException) {
-        result.error("PERMISSION_DENIED", e.message ?: "Permission denied for content URI", null)
-    } catch (e: Exception) {
-        result.error("OPEN_FAILED", e.message ?: "Failed to open content URI", null)
     }
 }
 

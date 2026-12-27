@@ -3,6 +3,7 @@ import 'dart:async';
 
 import 'package:flutter/services.dart';
 import 'package:logging/logging.dart';
+import 'package:uuid/uuid.dart';
 
 const _methodChannel = MethodChannel('org.localsend.localsend_app/localsend');
 const _documentsChannel = MethodChannel('org.localsend.localsend_app/localsend/documents');
@@ -37,21 +38,59 @@ Future<void> scanFileAndroid({required String path}) async {
   }
 }
 
+/// The in-flight descriptor opens of one upload. Each attempt has its own
+/// identity, including concurrent reads of the same URI and checksum retries.
+class AndroidReadRequests {
+  final _pending = <String>{};
+  bool _cancelled = false;
+
+  String _begin() {
+    if (_cancelled) throw StateError('Document open cancelled');
+    final id = const Uuid().v4();
+    _pending.add(id);
+    return id;
+  }
+
+  void cancel() {
+    if (_cancelled) return;
+    _cancelled = true;
+    for (final id in _pending) {
+      unawaited(_cancelOpen(id));
+    }
+  }
+
+  Future<void> _cancelOpen(String id) async {
+    try {
+      await _methodChannel.invokeMethod<void>('cancelFileDescriptor', {'requestId': id});
+    } catch (e) {
+      _logger.warning('Could not cancel a pending document open', e);
+    }
+  }
+}
+
 /// Opens [uri] for reading and returns an owned Linux file descriptor.
 ///
 /// The descriptor stays open after this call and must be closed by the native
 /// consumer it is passed to.
-Future<int> getFileDescriptorAndroid({required String uri, int? expectedSize, String? expectedModified}) async {
-  final channel = expectedSize == null ? _methodChannel : _documentsChannel;
-  final fileDescriptor = await channel.invokeMethod<int>('getFileDescriptor', {
-    'uri': uri,
-    'expectedSize': ?expectedSize,
-    'expectedModified': ?expectedModified,
-  });
-  if (fileDescriptor == null) {
-    throw StateError('Android returned no file descriptor for $uri');
+Future<int> getFileDescriptorAndroid({required String uri, int? expectedSize, String? expectedModified, AndroidReadRequests? requests}) async {
+  // Dispatch cancellable opens and cancels through the same FIFO. Neither
+  // operation waits on the background document picker queue.
+  final requestId = requests?._begin();
+  final channel = requestId == null && expectedSize != null ? _documentsChannel : _methodChannel;
+  try {
+    final fileDescriptor = await channel.invokeMethod<int>('getFileDescriptor', {
+      'uri': uri,
+      'expectedSize': ?expectedSize,
+      'expectedModified': ?expectedModified,
+      'requestId': ?requestId,
+    });
+    if (fileDescriptor == null) {
+      throw StateError('Android returned no file descriptor for $uri');
+    }
+    return fileDescriptor;
+  } finally {
+    requests?._pending.remove(requestId);
   }
-  return fileDescriptor;
 }
 
 /// Resolves or creates an exact direct child and returns the provider's

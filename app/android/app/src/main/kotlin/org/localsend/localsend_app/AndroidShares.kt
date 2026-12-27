@@ -6,6 +6,7 @@ import android.content.Intent
 import android.database.Cursor
 import android.net.Uri
 import android.os.Build
+import android.os.CancellationSignal
 import android.os.Handler
 import android.os.Looper
 import android.os.ParcelFileDescriptor
@@ -149,14 +150,15 @@ private class SharedMetadata(val name: String?, var size: Long?, var modified: L
     }
 }
 
-private fun sharedMetadata(context: Context, uri: Uri): SharedMetadata {
+private fun sharedMetadata(context: Context, uri: Uri, signal: CancellationSignal? = null): SharedMetadata {
     val resolver = context.contentResolver
     var name: String? = null
     var size: Long? = null
     var modified: Long? = null
     // Ask for the default projection first. Many providers reject unknown columns.
+    signal?.throwIfCanceled()
     runCatching {
-        resolver.query(uri, null, null, null, null)?.use { cursor ->
+        resolver.query(uri, null, null, null, null, signal)?.use { cursor ->
             if (cursor.moveToFirst()) {
                 name = cursor.getColumnIndex(OpenableColumns.DISPLAY_NAME).takeIf { it >= 0 }?.let(cursor::getString)
                 size = cursor.number(OpenableColumns.SIZE)?.takeIf { it >= 0 }
@@ -164,12 +166,22 @@ private fun sharedMetadata(context: Context, uri: Uri): SharedMetadata {
             }
         }
     }
-    if (modified == null) modified = querySharedModificationTime(context, uri)
+    // An unsupported projection may fall back; cancellation must not.
+    signal?.throwIfCanceled()
+    if (modified == null) modified = querySharedModificationTime(context, uri, signal)
+    signal?.throwIfCanceled()
     return SharedMetadata(name, size, modified)
 }
 
-internal fun verifyClipboardSource(context: Context, uri: Uri, fd: ParcelFileDescriptor, expectedSize: Long, expectedModified: String?) {
-    val metadata = sharedMetadata(context, uri)
+internal fun verifyClipboardSource(
+    context: Context,
+    uri: Uri,
+    fd: ParcelFileDescriptor,
+    expectedSize: Long,
+    expectedModified: String?,
+    signal: CancellationSignal
+) {
+    val metadata = sharedMetadata(context, uri, signal)
     metadata.inspect(fd)
     val descriptorSize = fd.statSize
     check(metadata.size == expectedSize && (descriptorSize < 0 || descriptorSize == expectedSize) &&
@@ -222,18 +234,22 @@ private fun Cursor.modifiedMillis() = sourceModifiedMillis(
     number(MediaStore.MediaColumns.DATE_MODIFIED),
 )
 
-private fun querySharedModificationTime(context: Context, uri: Uri): Long? {
-    fun query(source: Uri, column: String): Long? = runCatching {
-        context.contentResolver.query(source, arrayOf(column), null, null, null)?.use { cursor ->
-            if (cursor.moveToFirst()) cursor.modifiedMillis() else null
-        }
-    }.getOrNull()
+private fun querySharedModificationTime(context: Context, uri: Uri, signal: CancellationSignal?): Long? {
+    fun query(source: Uri, column: String): Long? {
+        signal?.throwIfCanceled()
+        return runCatching {
+            context.contentResolver.query(source, arrayOf(column), null, null, null, signal)?.use { cursor ->
+                if (cursor.moveToFirst()) cursor.modifiedMillis() else null
+            }
+        }.getOrNull()
+    }
 
     // A gallery may omit dates from its default projection. Request each column
     // independently so an unsupported one cannot hide the other.
     query(uri, MediaStore.MediaColumns.DATE_MODIFIED)?.let { return it }
     query(uri, DocumentsContract.Document.COLUMN_LAST_MODIFIED)?.let { return it }
     if (Build.VERSION.SDK_INT < 29) return null
+    signal?.throwIfCanceled()
     val mediaUri = runCatching {
         if (DocumentsContract.isDocumentUri(context, uri)) MediaStore.getMediaUri(context, uri) else null
     }.getOrNull() ?: return null
