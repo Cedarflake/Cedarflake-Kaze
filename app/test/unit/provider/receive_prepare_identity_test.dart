@@ -125,10 +125,15 @@ class _Notifications extends Fake implements TransferNotifications {
 }
 
 class _ExactNotices extends Fake implements TransferNotifications {
+  final receivingStarts = <String>[];
+
   @override
   bool get shouldUpdate => false;
   @override
-  void start({required String sessionId, required bool receiving}) {}
+  void start({required String sessionId, required bool receiving}) {
+    if (receiving) receivingStarts.add(sessionId);
+  }
+
   @override
   void stop(String sessionId) {}
 }
@@ -1216,6 +1221,30 @@ void main() {
     expect(presentation.confirmationFailures, 2);
     expect(presentation.completions, isEmpty);
   });
+  test('retrying the failed last file restarts the receive notification with fresh progress', () {
+    final notices = _ExactNotices();
+    final ref = RefenaContainer(overrides: [transferNotificationsProvider.overrideWithValue(notices)]);
+    addTearDown(ref.disposeContainer);
+    final incoming = _receivingFiles(['file']).copyWith(status: SessionStatus.finishedWithErrors, endTime: 42);
+    ServerState? state = ServerState(alias: 'fixture', port: 53317, https: true, session: incoming, web: null);
+    final receiver = bindIncomingReceiveWorkflow(
+      ref,
+      owner: ServerSessionStateOwner(readState: () => state, writeState: (next) => state = next),
+    );
+    final file = incoming.files.values.single.file;
+    final progress = ref.notifier(fileTransferProvider);
+    progress
+      ..setStatus(sessionId: 'a', fileId: file.id, status: FileStatus.failed)
+      ..setProgress(sessionId: 'a', fileId: file.id, progress: 1);
+    receiver.onFileUpload(HttpServerFileUploadEvent(sessionId: 'a', fileId: file.id, file: file));
+    expect(state?.session?.status, SessionStatus.sending);
+    expect(state?.session?.endTime, isNull);
+    expect(progress.getProgress(sessionId: 'a', fileId: file.id), 0);
+    receiver.onFileUploadProgress(HttpServerFileUploadProgressEvent(sessionId: 'a', fileId: file.id, progress: .25));
+    expect(progress.getProgress(sessionId: 'a', fileId: file.id), .25);
+    expect(notices.receivingStarts, ['a']);
+  });
+
   test('sender cancellation reconciles only a short stream and preserves real errors and published files', () async {
     final ref = RefenaContainer(
       overrides: [

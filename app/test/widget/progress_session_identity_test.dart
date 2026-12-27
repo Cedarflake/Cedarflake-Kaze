@@ -334,6 +334,20 @@ void main() {
     progress.setProgress(sessionId: id, fileId: file, progress: 0.5);
     await tester.pump();
     expect(speed, findsOneWidget);
+    // The newer file restarts, leaving only the older file's active sample.
+    await tester.pump(const Duration(milliseconds: 500));
+    progress
+      ..beginFile(sessionId: id, fileId: 'done', size: 1000000)
+      ..setProgress(sessionId: id, fileId: 'done', progress: 0.75);
+    await tester.pump(const Duration(milliseconds: 2300));
+    progress.setProgress(sessionId: id, fileId: file, progress: 1);
+    await tester.pump(const Duration(milliseconds: 300));
+    progress.beginFile(sessionId: id, fileId: file, size: 4000000);
+    await tester.pump();
+    expect(speed, findsOneWidget);
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(speed, findsNothing);
+    expect(find.text('15%'), findsOneWidget);
     await tester.pumpWidget(const SizedBox());
     await tester.pump(const Duration(seconds: 4));
     expect(tester.takeException(), isNull);

@@ -347,6 +347,11 @@ class IncomingReceiveWorkflow {
     }
 
     _deps.fileTransfer().beginFile(sessionId: event.sessionId, fileId: fileId, size: receivingFile.file.size);
+    // A failed final file stops the service. Reacquire it only when the
+    // authenticated sender actually starts another attempt for this batch.
+    if (receiveState.status == SessionStatus.finishedWithErrors) {
+      _deps.notifications().start(sessionId: event.sessionId, receiving: true);
+    }
     if (receiveState.startTime == null || receiveState.status != SessionStatus.sending) {
       _owner.markFileStarted(receiveState, DateTime.now().millisecondsSinceEpoch);
     }

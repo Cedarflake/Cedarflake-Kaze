@@ -49,6 +49,12 @@ class _TransferEstimateState extends State<TransferEstimate> {
   @override
   void didUpdateWidget(TransferEstimate oldWidget) {
     super.didUpdateWidget(oldWidget);
+    // A retry can leave a different file's earlier deadline in force.
+    if (widget.bytes < oldWidget.bytes) {
+      _expiry?.cancel();
+      _expiry = null;
+      _remaining = null;
+    }
     _update();
   }
 
