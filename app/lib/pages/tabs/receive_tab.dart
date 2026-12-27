@@ -61,11 +61,15 @@ class ReceiverStatusButton extends StatelessWidget {
     final offline = !online && !starting;
     final width = MediaQuery.sizeOf(context).width;
     final device = context.watch(deviceInfoProvider.select((info) => info.deviceType));
-    final glyph = offline
-        ? Symbols.wifi_off_rounded
-        : hasNextFolder
-        ? Symbols.folder_open_rounded
-        : device.icon;
+    final glyph = switch ((phone, offline)) {
+      (true, true) when change?.awaitingStopConfirmation == true => Symbols.mobile_alert_rounded,
+      (true, true) => Symbols.mobile_off_rounded,
+      (true, false) => Symbols.smartphone_rounded,
+      (false, true) => Symbols.wifi_off_rounded,
+      (false, false) => hasNextFolder ? Symbols.folder_open_rounded : device.icon,
+    };
+    final needsAttention = change == ReceiverChange.startFailed || change?.awaitingStopConfirmation == true;
+    final emblem = TransferEmblem(icon: glyph, offline: phone ? !online && needsAttention : offline, size: 36);
 
     Widget button(VoidCallback onPressed, bool expanded, {FocusNode? focus}) {
       return Semantics(
@@ -83,7 +87,7 @@ class ReceiverStatusButton extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             spacing: 12,
             children: [
-              TransferEmblem(icon: glyph, offline: offline, size: 36),
+              emblem,
               ConstrainedBox(
                 constraints: BoxConstraints(maxWidth: (width * .36).clamp(148.0, 280.0)),
                 child: Column(
@@ -126,20 +130,16 @@ class ReceiverStatusButton extends StatelessWidget {
       }
 
       if (phone) {
-        final icon = !online && change?.awaitingStopConfirmation == true
-            ? Symbols.mobile_alert_rounded
-            : offline
-            ? Symbols.mobile_off_rounded
-            : Symbols.smartphone_rounded;
         return Semantics(
           value: '$alias · $status',
           child: IconButton(
             tooltip: t.sendTab.thisDevice,
+            padding: EdgeInsets.zero,
             onPressed: showDetails,
             icon: LoadingContent.action(
               busy: change?.pending == true,
               semanticsLabel: status,
-              content: Icon(icon),
+              content: emblem,
             ),
           ),
         );

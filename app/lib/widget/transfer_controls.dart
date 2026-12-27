@@ -182,9 +182,11 @@ class TransferSectionHeader extends StatelessWidget {
   }
 }
 
-/// Device identity and drop targets use the same Material shape vocabulary.
+/// Keep the device silhouette stable when a recipient is selected.
 class TransferEmblem extends StatelessWidget {
   const TransferEmblem({required this.icon, this.active = false, this.size = 40, this.offline = false, super.key});
+
+  static final _shape = MaterialShapeBorder(shape: MaterialShapes.cookie12Sided);
 
   final IconData icon;
   final bool active;
@@ -198,7 +200,7 @@ class TransferEmblem extends StatelessWidget {
       dimension: size,
       child: Material(
         animationDuration: KazeMotion.reduced(context) ? Duration.zero : Durations.short4,
-        shape: MaterialShapeBorder(shape: active ? MaterialShapes.cookie12Sided : MaterialShapes.circle),
+        shape: _shape,
         color: offline
             ? colors.errorContainer
             : active

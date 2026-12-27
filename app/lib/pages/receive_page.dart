@@ -268,7 +268,7 @@ class _ReceivePageState extends State<ReceivePage> with Refena {
                                     if (vm.showSenderInfo && !smallUi)
                                       Padding(
                                         padding: const EdgeInsets.only(bottom: 10),
-                                        child: Icon(vm.sender.deviceType.icon, size: 64),
+                                        child: TransferEmblem(icon: vm.sender.deviceType.icon, size: 64),
                                       ),
                                     Builder(
                                       builder: (context) {

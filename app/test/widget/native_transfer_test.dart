@@ -499,6 +499,14 @@ Widget workspaceFixture(
   );
 }
 
+Color? _deviceBadgeColor(WidgetTester tester, Finder parent, {double size = 40}) {
+  final badge = find.descendant(of: parent, matching: find.byType(TransferEmblem));
+  expect(tester.getSize(badge), Size.square(size));
+  final background = tester.widget<Material>(find.descendant(of: badge, matching: find.byType(Material)));
+  expect(background.shape, isA<MaterialShapeBorder>().having((border) => border.shape, 'shape', same(MaterialShapes.cookie12Sided)));
+  return background.color;
+}
+
 void main() {
   const phones = TargetPlatformVariant({TargetPlatform.android, TargetPlatform.iOS});
 
@@ -959,6 +967,7 @@ void main() {
     ref.redux(selectedSendingFilesProvider).dispatch(AddMessageAction(message: 'draft'));
     await tester.pumpAndSettle();
     final rows = find.byType(DeviceListTile);
+    final idleBadge = _deviceBadgeColor(tester, rows.first);
     final star = find.byTooltip(t.deviceDetailsPage.favorite).first;
     final info = find.byTooltip(t.deviceDetailsPage.title).first;
     final check = find.byType(Checkbox).first;
@@ -974,6 +983,7 @@ void main() {
     await tester.tap(find.text(_peer.alias));
     await tester.pumpAndSettle();
     expect(tester.widget<Checkbox>(check).value, isTrue);
+    expect(_deviceBadgeColor(tester, rows.first), isNot(idleBadge));
     await tester.tap(star);
     await tester.pumpAndSettle();
     expect(find.byType(FavoriteEditDialog), findsOneWidget);
@@ -3122,6 +3132,9 @@ void main() {
     await tester.pumpAndSettle();
     final status = find.byType(ReceiverStatusButton);
     final details = tester.getSemantics(status);
+    expect(tester.getSize(status), const Size.square(kMinInteractiveDimension));
+    final localBadge = _deviceBadgeColor(tester, status, size: 36);
+    expect(_deviceBadgeColor(tester, find.byType(DeviceAvatar)), localBadge);
     expect(details.value, contains(_name));
     expect(details.value, contains(t.sendTab.ready));
     expect(find.text(_name), findsNothing);
@@ -3141,6 +3154,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text(t.sendTab.thisDevice), findsOneWidget);
     expect(find.text(t.sendTab.ready), findsOneWidget);
+    expect(_deviceBadgeColor(tester, find.byType(BottomSheet)), localBadge);
     expect(find.descendant(of: find.byType(BottomSheet), matching: find.byTooltip(t.general.settings)), findsNothing);
     expect(find.text(_ips.first), findsOneWidget);
     final copy = find.byTooltip(t.general.copy);
@@ -3210,8 +3224,13 @@ void main() {
     final toggle = find.byType(SwitchListTile);
     ref.redux(selectedSendingFilesProvider).dispatch(AddMessageAction(message: 'keep my draft'));
     await tester.pumpAndSettle();
+    final peer = find.byType(DeviceAvatar);
+    final idleBadge = _deviceBadgeColor(tester, peer);
+    final receiver = find.byType(ReceiverStatusButton);
+    final buttonBounds = tester.getRect(receiver);
     await tester.tap(find.text(_peer.alias));
     await tester.pumpAndSettle();
+    expect(_deviceBadgeColor(tester, peer), isNot(idleBadge));
     final send = find.text(t.sendTab.sendTo(device: _peer.alias));
     expect(send.hitTestable(), findsOneWidget);
     expect(find.byType(TransferBanner), findsNothing);
@@ -3228,6 +3247,7 @@ void main() {
     await tester.binding.handlePopRoute();
     await tester.pump(const Duration(milliseconds: 450));
     await tester.pump(const Duration(milliseconds: 300));
+    expect(tester.getRect(receiver), buttonBounds);
     await tester.tap(local);
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 500));
@@ -3238,6 +3258,7 @@ void main() {
     expect(tester.widget<SwitchListTile>(toggle).value, isFalse);
     expect(find.text(t.sendTab.mobile.receiverOff), findsOneWidget);
     expect(find.byIcon(Symbols.mobile_off_rounded), findsOneWidget);
+    expect(_deviceBadgeColor(tester, receiver, size: 36), idleBadge);
     expect(find.text(defaultPort.toString()), findsNothing);
     await tester.tap(toggle);
     await tester.pumpAndSettle();
@@ -3278,6 +3299,8 @@ void main() {
     await tester.binding.handlePopRoute();
     await tester.pumpAndSettle();
     expect(find.byIcon(Symbols.mobile_alert_rounded).hitTestable(), findsOneWidget);
+    final receiver = find.byType(ReceiverStatusButton);
+    expect(_deviceBadgeColor(tester, receiver, size: 36), Theme.of(tester.element(receiver)).colorScheme.errorContainer);
     await tester.tap(find.byTooltip(t.sendTab.thisDevice));
     await tester.pumpAndSettle();
     server.failReceiver = false;

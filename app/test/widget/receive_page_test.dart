@@ -25,6 +25,7 @@ import 'package:localsend_app/widget/custom_checkbox.dart';
 import 'package:localsend_app/widget/dialogs/file_name_input_dialog.dart';
 import 'package:localsend_app/widget/dialogs/quick_actions_dialog.dart';
 import 'package:localsend_app/widget/list_tile/device_list_tile.dart';
+import 'package:localsend_app/widget/transfer_controls.dart';
 import 'package:localsend_isolates/model/device.dart';
 import 'package:localsend_isolates/model/dto/file_dto.dart';
 import 'package:localsend_isolates/model/file_type.dart';
@@ -1359,6 +1360,12 @@ void main() {
     expect(selection.state, {_file.id: 'b-renamed.txt'});
     await tester.pumpAndSettle();
     expect(checkbox, findsNothing);
+  });
+
+  testWidgets('the standalone receive page uses the sender emblem without enlarging its slot', (tester) async {
+    await pumpReceivePage(tester);
+    final sender = find.descendant(of: find.byType(ReceivePage), matching: find.byType(TransferEmblem));
+    expect(tester.getSize(sender), const Size.square(64));
   });
 
   testWidgets('standalone receive rejects an unknown selection rather than accepting it', (tester) async {
