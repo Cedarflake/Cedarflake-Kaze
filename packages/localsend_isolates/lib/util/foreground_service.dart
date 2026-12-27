@@ -12,9 +12,6 @@ const _channelId = 'localsend_foreground_service';
 const _serviceId = 1;
 const _notificationChoice = 'kaze.notificationPromptAnswered';
 
-/// Notifications cannot sensibly be redrawn as often as transfer progress arrives.
-const _updateInterval = Duration(milliseconds: 500);
-
 /// An Android foreground service that keeps the app process alive.
 class ForegroundService {
   ForegroundService._();
@@ -28,13 +25,12 @@ class ForegroundService {
   static bool _initialized = false;
   static bool _permissionHandled = false;
   static bool _running = false;
-  static DateTime? _lastUpdate;
   static String? _lastTitle;
   static String? _lastText;
 
   /// The service exists on Android only. On iOS the app keeps running in the background anyway,
   /// and on desktop there is nothing to keep alive.
-  static bool get _isSupported => defaultTargetPlatform == TargetPlatform.android;
+  static bool get isSupported => defaultTargetPlatform == TargetPlatform.android;
 
   /// Whether the service is currently keeping the process alive.
   static bool get isRunning => _running;
@@ -46,16 +42,6 @@ class ForegroundService {
     return result.future;
   }
 
-  /// Whether [updateNotification] would actually forward an update right now.
-  /// Lets callers skip building a text that gets throttled away anyway.
-  static bool get shouldUpdateNotification {
-    if (!_isSupported || !_running) {
-      return false;
-    }
-    final lastUpdate = _lastUpdate;
-    return lastUpdate == null || DateTime.now().difference(lastUpdate) >= _updateInterval;
-  }
-
   /// Starts the service and shows the notification. Does nothing if it is already running.
   ///
   /// [channelName] is shown in the Android notification settings and is only read the first time
@@ -65,11 +51,10 @@ class ForegroundService {
     required String title,
     required String text,
   }) {
-    if (!_isSupported) {
+    if (!isSupported) {
       return;
     }
 
-    _lastUpdate = null;
     _lastTitle = null;
     _lastText = null;
     _queue.add(() async {
@@ -100,21 +85,14 @@ class ForegroundService {
   }
 
   /// Updates the notification.
-  /// Throttled to [_updateInterval]; calls before the service is running are dropped.
+  /// TransferNotification coalesces progress before submitting a snapshot.
   ///
   /// The [title] can change while the service runs, because what the service is keeping alive
   /// may change without it ever stopping.
   static void updateNotification({required String title, required String text}) {
-    if (!_isSupported) {
+    if (!isSupported) {
       return;
     }
-
-    final now = DateTime.now();
-    final lastUpdate = _lastUpdate;
-    if (lastUpdate != null && now.difference(lastUpdate) < _updateInterval) {
-      return;
-    }
-    _lastUpdate = now;
 
     if (title == _lastTitle && text == _lastText) {
       return;
@@ -136,11 +114,10 @@ class ForegroundService {
 
   /// Stops the service and removes the notification. Does nothing if it is not running.
   static void stop() {
-    if (!_isSupported) {
+    if (!isSupported) {
       return;
     }
 
-    _lastUpdate = null;
     _lastTitle = null;
     _lastText = null;
     _queue.add(() async {

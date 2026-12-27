@@ -9,6 +9,9 @@ final fileTransferProvider = ChangeNotifierProvider((ref) => FileTransferNotifie
 class FileTransfer {
   FileStatus status;
   double progress; // 0..1
+  int _size = 0;
+  int _maxBytes = 0;
+  int? _advancedAt;
 
   FileTransfer(this.status) : progress = 0;
 
@@ -17,15 +20,46 @@ class FileTransfer {
 }
 
 class FileTransferNotifier extends ChangeNotifier {
+  FileTransferNotifier({this._elapsedMilliseconds});
+
+  static final _clock = Stopwatch()..start();
+  final int Function()? _elapsedMilliseconds;
+  int get _now => _elapsedMilliseconds?.call() ?? _clock.elapsedMilliseconds;
+  final _lastAdvance = <String, FileTransfer>{};
   final _sessionMap = <String, Map<String, FileTransfer>>{}; // session id -> (file id -> live transfer state)
 
+  Duration? timeSinceProgress(String sessionId) {
+    final last = _lastAdvance[sessionId]?._advancedAt;
+    return last == null ? null : Duration(milliseconds: _now - last);
+  }
+
+  // A checksum retry can start directly from 100% without a failed event.
+  // Hashing and empty files never contribute to transfer speed.
+  void beginFile({required String sessionId, required String fileId, required int size}) {
+    final files = _sessionMap.putIfAbsent(sessionId, () => {});
+    final previous = files[fileId];
+    files[fileId] = FileTransfer(FileStatus.sending).._size = size;
+    if (previous != null && identical(_lastAdvance[sessionId], previous)) {
+      _lastAdvance.remove(sessionId);
+      for (final other in files.values) {
+        if (other.status == FileStatus.sending && (other._advancedAt ?? -1) > (_lastAdvance[sessionId]?._advancedAt ?? -1)) {
+          _lastAdvance[sessionId] = other;
+        }
+      }
+    }
+    notifyListeners();
+  }
+
   void setStatus({required String sessionId, required String fileId, required FileStatus status}) {
-    _sessionMap.putIfAbsent(sessionId, () => {}).putIfAbsent(fileId, () => FileTransfer(status)).status = status;
+    final file = _sessionMap.putIfAbsent(sessionId, () => {}).putIfAbsent(fileId, () => FileTransfer(status));
+    if (file.status == FileStatus.failed && status == FileStatus.queue) _lastAdvance.remove(sessionId);
+    file.status = status;
     notifyListeners();
   }
 
   /// Replace any progress from a retired session, even if the wire ID recurs.
   void beginReceive({required String sessionId, required Iterable<String> fileIds}) {
+    _lastAdvance.remove(sessionId);
     _sessionMap[sessionId] = {for (final id in fileIds) id: FileTransfer(FileStatus.queue)};
     notifyListeners();
   }
@@ -40,7 +74,16 @@ class FileTransferNotifier extends ChangeNotifier {
   }
 
   void setProgress({required String sessionId, required String fileId, required double progress}) {
-    _sessionMap.putIfAbsent(sessionId, () => {}).putIfAbsent(fileId, () => FileTransfer(FileStatus.queue)).progress = progress;
+    final file = _sessionMap.putIfAbsent(sessionId, () => {}).putIfAbsent(fileId, () => FileTransfer(FileStatus.queue));
+    if (file._size > 0 && progress > 0 && progress <= 1) {
+      final bytes = (progress * file._size).round();
+      if (bytes > file._maxBytes) {
+        file._maxBytes = bytes;
+        file._advancedAt = _now;
+        _lastAdvance[sessionId] = file;
+      }
+    }
+    file.progress = progress;
     notifyListeners();
   }
 
@@ -57,11 +100,13 @@ class FileTransferNotifier extends ChangeNotifier {
   }
 
   void removeSession(String sessionId) {
+    _lastAdvance.remove(sessionId);
     _sessionMap.remove(sessionId);
     notifyListeners();
   }
 
   void removeAllSessions() {
+    _lastAdvance.clear();
     _sessionMap.clear();
     notifyListeners();
   }

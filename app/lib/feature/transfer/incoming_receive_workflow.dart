@@ -346,11 +346,7 @@ class IncomingReceiveWorkflow {
       _deps.beginBatch(event.sessionId, localBatchId);
     }
 
-    final transfer = _deps.fileTransfer();
-    if (transfer.getStatus(sessionId: event.sessionId, fileId: fileId) == FileStatus.failed) {
-      transfer.setProgress(sessionId: event.sessionId, fileId: fileId, progress: 0);
-    }
-    transfer.setStatus(sessionId: event.sessionId, fileId: fileId, status: FileStatus.sending);
+    _deps.fileTransfer().beginFile(sessionId: event.sessionId, fileId: fileId, size: receivingFile.file.size);
     if (receiveState.startTime == null || receiveState.status != SessionStatus.sending) {
       _owner.markFileStarted(receiveState, DateTime.now().millisecondsSinceEpoch);
     }

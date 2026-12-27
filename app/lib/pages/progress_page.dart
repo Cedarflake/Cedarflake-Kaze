@@ -16,7 +16,6 @@ import 'package:localsend_app/util/message_preview.dart';
 import 'package:localsend_app/util/native/directories.dart';
 import 'package:localsend_app/util/native/platform_check.dart';
 import 'package:localsend_app/util/native/taskbar_helper.dart';
-import 'package:localsend_app/util/notification_strings.dart';
 import 'package:localsend_app/util/ui/nav_bar_padding.dart';
 import 'package:localsend_app/util/ui/open_file.dart';
 import 'package:localsend_app/util/ui/transfer_feedback.dart';
@@ -25,11 +24,11 @@ import 'package:localsend_app/widget/dialogs/error_dialog.dart';
 import 'package:localsend_app/widget/dialogs/transfer_sheet.dart';
 import 'package:localsend_app/widget/file_thumbnail.dart';
 import 'package:localsend_app/widget/transfer_actions.dart';
+import 'package:localsend_app/widget/transfer_estimate.dart';
 import 'package:localsend_isolates/model/file_status.dart';
 import 'package:localsend_isolates/model/file_type.dart';
 import 'package:localsend_isolates/model/session_status.dart';
 import 'package:localsend_isolates/util/file_size_helper.dart';
-import 'package:localsend_isolates/util/file_speed_helper.dart';
 import 'package:material_symbols_icons/symbols.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:refena_flutter/refena_flutter.dart';
@@ -58,8 +57,6 @@ class ProgressPage extends StatefulWidget {
 }
 
 class _ProgressPageState extends State<ProgressPage> with Refena {
-  int _lastRemainingTimeUpdate = 0; // millis since epoch
-  String? _remainingTime;
   SessionStatus? _lastStatus;
 
   // If [autoFinish] is enabled, we wait a few seconds before automatically closing the session.
@@ -212,17 +209,6 @@ class _ProgressPageState extends State<ProgressPage> with Refena {
     }
 
     final title = widget.direction == ProgressDirection.incoming ? t.progressPage.titleReceiving : t.progressPage.titleSending;
-    final startTime = commonSessionState.startTime;
-    final endTime = commonSessionState.endTime;
-    final speedInBytes = measureSpeed(startTime: startTime, endTime: endTime, bytes: currBytes);
-    if (speedInBytes != null) {
-      final now = DateTime.now().millisecondsSinceEpoch;
-      if (now - _lastRemainingTimeUpdate >= 1000) {
-        _remainingTime = getRemainingTime(bytesPerSeconds: speedInBytes, remainingBytes: totalBytes - currBytes, strings: notificationStrings);
-        _lastRemainingTimeUpdate = now;
-      }
-    }
-
     final finishedCount = transferNotifier.getStatuses(widget.sessionId).where((s) => s == FileStatus.finished).length;
 
     return PopScope(
@@ -424,84 +410,89 @@ class _ProgressPageState extends State<ProgressPage> with Refena {
                   child: Card(
                     child: Padding(
                       padding: const EdgeInsets.only(left: 15, right: 15, bottom: 5, top: 10),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Text(
-                            status.getLabel(
-                              remainingTime: _remainingTime ?? '-',
+                      child: TransferEstimate(
+                        sessionId: widget.sessionId,
+                        session: commonSessionState,
+                        progress: transferNotifier,
+                        bytes: currBytes,
+                        totalBytes: totalBytes,
+                        builder: (speedInBytes, remainingTime) => Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text(
+                              status.getLabel(remainingTime: remainingTime, bytes: currBytes, total: totalBytes),
+                              style: const TextStyle(fontSize: 20),
                             ),
-                            style: const TextStyle(fontSize: 20),
-                          ),
-                          const SizedBox(height: 5),
-                          TweenAnimationBuilder(
-                            tween: Tween<double>(begin: 0, end: totalBytes == 0 ? 0 : currBytes / totalBytes),
-                            duration: const Duration(milliseconds: 200),
-                            curve: Curves.easeOut,
-                            builder: (context, value, child) {
-                              return LinearProgressIndicator(value: value);
-                            },
-                          ),
-                          AnimatedCrossFade(
-                            crossFadeState: _advanced ? CrossFadeState.showSecond : CrossFadeState.showFirst,
-                            duration: const Duration(milliseconds: 200),
-                            alignment: Alignment.topLeft,
-                            firstChild: Container(),
-                            secondChild: Padding(
-                              padding: const EdgeInsets.only(top: 10, bottom: 5),
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(
-                                    t.progressPage.total.count(
-                                      curr: finishedCount,
-                                      n: selectedFiles.length,
-                                    ),
-                                  ),
-                                  Text(
-                                    t.progressPage.total.size(
-                                      curr: currBytes.asReadableFileSize,
-                                      n: totalBytes.asReadableFileSize,
-                                    ),
-                                  ),
-                                  if (speedInBytes != null)
+                            const SizedBox(height: 5),
+                            TweenAnimationBuilder(
+                              tween: Tween<double>(begin: 0, end: totalBytes == 0 ? 0 : currBytes / totalBytes),
+                              duration: const Duration(milliseconds: 200),
+                              curve: Curves.easeOut,
+                              builder: (context, value, child) {
+                                return LinearProgressIndicator(value: value);
+                              },
+                            ),
+                            AnimatedCrossFade(
+                              crossFadeState: _advanced ? CrossFadeState.showSecond : CrossFadeState.showFirst,
+                              duration: const Duration(milliseconds: 200),
+                              alignment: Alignment.topLeft,
+                              firstChild: Container(),
+                              secondChild: Padding(
+                                padding: const EdgeInsets.only(top: 10, bottom: 5),
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
                                     Text(
-                                      t.progressPage.total.speed(
-                                        speed: speedInBytes.asReadableFileSize,
+                                      t.progressPage.total.count(
+                                        curr: finishedCount,
+                                        n: selectedFiles.length,
                                       ),
                                     ),
-                                ],
-                              ),
-                            ),
-                          ),
-                          const SizedBox(height: 5),
-                          Row(
-                            mainAxisAlignment: MainAxisAlignment.end,
-                            children: [
-                              TextButton.icon(
-                                style: TextButton.styleFrom(foregroundColor: Theme.of(context).colorScheme.onSurface),
-                                onPressed: () {
-                                  setState(() => _advanced = !_advanced);
-                                },
-                                icon: const Icon(Symbols.info_rounded),
-                                label: Text(_advanced ? t.general.hide : t.general.advanced),
-                              ),
-                              TextButton.icon(
-                                style: TextButton.styleFrom(foregroundColor: Theme.of(context).colorScheme.onSurface),
-                                onPressed: () => _exit(closeSession: true),
-                                icon: Icon(status == SessionStatus.sending ? Symbols.close_rounded : Symbols.check_circle_rounded),
-                                label: Text(
-                                  status == SessionStatus.sending
-                                      ? t.general.cancel
-                                      : _finishTimer != null
-                                      ? '${t.general.done} ($_finishCounter)'
-                                      : t.general.done,
+                                    Text(
+                                      t.progressPage.total.size(
+                                        curr: currBytes.asReadableFileSize,
+                                        n: totalBytes.asReadableFileSize,
+                                      ),
+                                    ),
+                                    if (speedInBytes != null)
+                                      Text(
+                                        t.progressPage.total.speed(
+                                          speed: speedInBytes.asReadableFileSize,
+                                        ),
+                                      ),
+                                  ],
                                 ),
                               ),
-                            ],
-                          ),
-                        ],
+                            ),
+                            const SizedBox(height: 5),
+                            Row(
+                              mainAxisAlignment: MainAxisAlignment.end,
+                              children: [
+                                TextButton.icon(
+                                  style: TextButton.styleFrom(foregroundColor: Theme.of(context).colorScheme.onSurface),
+                                  onPressed: () {
+                                    setState(() => _advanced = !_advanced);
+                                  },
+                                  icon: const Icon(Symbols.info_rounded),
+                                  label: Text(_advanced ? t.general.hide : t.general.advanced),
+                                ),
+                                TextButton.icon(
+                                  style: TextButton.styleFrom(foregroundColor: Theme.of(context).colorScheme.onSurface),
+                                  onPressed: () => _exit(closeSession: true),
+                                  icon: Icon(status == SessionStatus.sending ? Symbols.close_rounded : Symbols.check_circle_rounded),
+                                  label: Text(
+                                    status == SessionStatus.sending
+                                        ? t.general.cancel
+                                        : _finishTimer != null
+                                        ? '${t.general.done} ($_finishCounter)'
+                                        : t.general.done,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ],
+                        ),
                       ),
                     ),
                   ),
@@ -551,12 +542,13 @@ extension on FileStatus {
 }
 
 extension on SessionStatus {
-  String getLabel({required String remainingTime}) {
+  String getLabel({required String? remainingTime, required int bytes, required int total}) {
     switch (this) {
       case SessionStatus.sending:
-        return t.progressPage.total.title.sending(
-          time: remainingTime,
-        );
+        if (remainingTime == null) {
+          return '${total > 0 ? (bytes / total * 100).floor().clamp(0, 100) : 0}%';
+        }
+        return t.progressPage.total.title.sending(time: remainingTime);
       case SessionStatus.finished:
         return t.general.finished;
       case SessionStatus.finishedWithErrors:

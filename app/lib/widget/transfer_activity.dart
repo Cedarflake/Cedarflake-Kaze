@@ -18,7 +18,6 @@ import 'package:localsend_app/util/message_preview.dart';
 import 'package:localsend_app/util/native/directories.dart';
 import 'package:localsend_app/util/native/platform_check.dart';
 import 'package:localsend_app/util/native/taskbar_helper.dart';
-import 'package:localsend_app/util/notification_strings.dart';
 import 'package:localsend_app/util/ui/open_file.dart';
 import 'package:localsend_app/util/ui/transfer_feedback.dart';
 import 'package:localsend_app/widget/dialogs/error_dialog.dart';
@@ -27,13 +26,13 @@ import 'package:localsend_app/widget/file_thumbnail.dart';
 import 'package:localsend_app/widget/kaze_list_item.dart';
 import 'package:localsend_app/widget/transfer_actions.dart';
 import 'package:localsend_app/widget/transfer_controls.dart';
+import 'package:localsend_app/widget/transfer_estimate.dart';
 import 'package:localsend_app/widget/transfer_notice.dart';
 import 'package:localsend_app/widget/workspace_surface.dart';
 import 'package:localsend_isolates/model/file_status.dart';
 import 'package:localsend_isolates/model/file_type.dart';
 import 'package:localsend_isolates/model/session_status.dart';
 import 'package:localsend_isolates/util/file_size_helper.dart';
-import 'package:localsend_isolates/util/file_speed_helper.dart';
 import 'package:material_symbols_icons/symbols.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as p;
@@ -325,24 +324,27 @@ class TransferSummary extends StatelessWidget {
                     bytes += (notifier.getProgress(sessionId: id, fileId: file.id) * file.size).round();
                   }
                 }
-                final speed = measureSpeed(startTime: session.startTime, endTime: session.endTime, bytes: bytes);
-                final remaining = speed == null || speed <= 0 || size <= bytes
-                    ? null
-                    : getRemainingTime(bytesPerSeconds: speed, remainingBytes: size - bytes, strings: notificationStrings);
                 return Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     const SizedBox(height: 8),
                     LinearProgressIndicator(value: size > 0 ? (bytes / size).clamp(0, 1) : null, semanticsLabel: title),
                     const SizedBox(height: 8),
-                    Text(
-                      [
-                        if (selected.length > 1 && !hashing) '$finished / ${selected.length}',
-                        '${bytes.asReadableFileSize} / ${size.asReadableFileSize}',
-                        if (speed != null && speed > 0) '${speed.asReadableFileSize}/s',
-                        if (remaining != null && remaining.isNotEmpty) remaining,
-                      ].join(' · '),
-                      style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+                    TransferEstimate(
+                      sessionId: id,
+                      session: session,
+                      progress: notifier,
+                      bytes: bytes,
+                      totalBytes: size,
+                      builder: (speed, remaining) => Text(
+                        [
+                          if (selected.length > 1 && !hashing) '$finished / ${selected.length}',
+                          '${bytes.asReadableFileSize} / ${size.asReadableFileSize}',
+                          if (speed != null && speed > 0) '${speed.asReadableFileSize}/s',
+                          if (remaining != null && remaining.isNotEmpty) remaining,
+                        ].join(' · '),
+                        style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+                      ),
                     ),
                   ],
                 );

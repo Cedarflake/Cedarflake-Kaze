@@ -833,8 +833,10 @@ class SendNotifier extends Notifier<Map<String, SendSessionState>> {
         switch (event) {
           case HttpUploadFileStartedEvent():
             _logger.info('File upload started');
-            ref.notifier(fileTransferProvider).setStatus(sessionId: sessionId, fileId: event.fileId, status: FileStatus.sending);
-            ref.notifier(fileTransferProvider).setProgress(sessionId: sessionId, fileId: event.fileId, progress: 0);
+            final file = sessionState.files[event.fileId];
+            if (file == null) continue;
+            ref.notifier(fileTransferProvider).beginFile(sessionId: sessionId, fileId: event.fileId, size: file.file.size);
+            ref.read(transferProgressReporterProvider).reportSend(state[sessionId]);
           case HttpUploadFileProgressEvent():
             ref
                 .notifier(fileTransferProvider)

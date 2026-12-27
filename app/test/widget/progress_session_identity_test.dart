@@ -33,11 +33,11 @@ import 'package:routerino/routerino.dart';
 
 import '../mocks.mocks.dart';
 
-FileDto _file(String name, String id) =>
-    FileDto(id: id, fileName: name, size: 1, fileType: FileType.other, hash: null, preview: null, metadata: null);
+FileDto _file(String name, String id, {int size = 1}) =>
+    FileDto(id: id, fileName: name, size: size, fileType: FileType.other, hash: null, preview: null, metadata: null);
 
-ReceiveSessionState _incoming(String id, {String fileId = 'incoming-file', SessionStatus status = SessionStatus.sending}) {
-  final file = _file('$id.bin', fileId);
+ReceiveSessionState _incoming(String id, {String fileId = 'incoming-file', SessionStatus status = SessionStatus.sending, int size = 1}) {
+  final file = _file('$id.bin', fileId, size: size);
   return ReceiveSessionState(
     sessionId: id,
     status: status,
@@ -53,8 +53,8 @@ ReceiveSessionState _incoming(String id, {String fileId = 'incoming-file', Sessi
   );
 }
 
-SendSessionState _outgoing(String id, {SessionStatus status = SessionStatus.sending}) {
-  final file = _file('$id.bin', 'outgoing-file');
+SendSessionState _outgoing(String id, {SessionStatus status = SessionStatus.sending, int size = 1}) {
+  final file = _file('$id.bin', 'outgoing-file', size: size);
   return SendSessionState(
     sessionId: id,
     remoteSessionId: 'fixture-remote',
@@ -166,6 +166,9 @@ Future<RefenaContainer> _mount(
     overrides: [
       serverProvider.overrideWithNotifier((_) => server),
       sendProvider.overrideWithNotifier((_) => sender),
+      fileTransferProvider.overrideWithNotifier(
+        (_) => FileTransferNotifier(elapsedMilliseconds: () => tester.binding.clock.now().millisecondsSinceEpoch),
+      ),
       settingsProvider.overrideWithNotifier((_) => _SettingsService(autoFinish)),
       workerConfigurationProvider.overrideWithValue(_Config()),
     ],
@@ -203,6 +206,139 @@ Future<RefenaContainer> _mount(
 }
 
 void main() {
+  testWidgets('workspace receive estimates expire three seconds after actual growth without rebuilding the list', (tester) async {
+    const id = 'incoming-A';
+    const file = 'incoming-file';
+    final incoming = _incoming(id, size: 4000000).copyWith(startTime: DateTime.now().millisecondsSinceEpoch - 2000);
+    final server = _Server(incoming);
+    final ref = await _mount(tester, server, _Sender({}), id, ProgressDirection.incoming, openInitial: false);
+    Navigator.of(tester.element(find.text('open progress'))).push(
+      MaterialPageRoute<void>(
+        builder: (context) => Scaffold(
+          body: CustomScrollView(slivers: [TransferSection(receive: context.watch(serverProvider)!.session)]),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    final progress = ref.notifier(fileTransferProvider);
+    void report(double value) => progress.setProgress(sessionId: id, fileId: file, progress: value);
+    final speedAndEta = find.textContaining('/s · ');
+    progress.beginFile(sessionId: id, fileId: file, size: 4000000);
+    report(0.25);
+    await tester.pump();
+    expect(speedAndEta, findsOneWidget);
+    await tester.pump(const Duration(seconds: 2));
+    report(0.5);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
+    report(0.25);
+    report(0.5);
+    report(0.5);
+    progress
+      ..beginFile(sessionId: 'other', fileId: file, size: 1500000)
+      ..setProgress(sessionId: 'other', fileId: file, progress: 1)
+      ..beginFile(sessionId: id, fileId: 'empty', size: 0)
+      ..setProgress(sessionId: id, fileId: 'empty', progress: 1);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 2499));
+    expect(speedAndEta, findsOneWidget);
+    final row = tester.widget<ListTile>(find.byType(ListTile).last);
+    final bar = tester.widget<LinearProgressIndicator>(find.byType(LinearProgressIndicator));
+    await tester.pump(const Duration(milliseconds: 1));
+    expect(find.text('2.0 MB / 4.0 MB'), findsOneWidget);
+    expect(find.textContaining('/s'), findsNothing);
+    expect(tester.widget<ListTile>(find.byType(ListTile).last), same(row));
+    expect(tester.widget<LinearProgressIndicator>(find.byType(LinearProgressIndicator)), same(bar));
+    expect(bar.value, 0.5);
+    await tester.pump(const Duration(minutes: 1));
+    report(0.5);
+    await tester.pump();
+    expect(speedAndEta, findsNothing);
+    report(0.75);
+    await tester.pump();
+    expect(speedAndEta, findsOneWidget);
+
+    progress.beginReceive(sessionId: id, fileIds: [file]);
+    server.show(incoming.copyWith(batchId: 'next', attemptId: 'next'));
+    await tester.pump();
+    expect(progress.timeSinceProgress(id), isNull);
+    expect(find.text('0 B / 4.0 MB'), findsOneWidget);
+    await tester.pump(const Duration(seconds: 1));
+    progress.beginFile(sessionId: id, fileId: file, size: 4000000);
+    report(0.25);
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 2));
+    expect(speedAndEta, findsOneWidget);
+    await tester.pumpWidget(const SizedBox());
+    await tester.pump(const Duration(seconds: 4));
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('standalone send hides stalled estimates and retries wait for new progress despite completed siblings', (tester) async {
+    const id = 'outgoing-A';
+    const file = 'outgoing-file';
+    final initial = _outgoing(id, size: 4000000);
+    final sibling = initial.files[file]!.copyWith(file: _file('done.bin', 'done', size: 1000000));
+    final start = DateTime.now().millisecondsSinceEpoch - 5000;
+    final sending = initial.copyWith(startTime: start, files: {...initial.files, 'done': sibling});
+    final sender = _Sender({id: sending});
+    final ref = await _mount(tester, _Server(null), sender, id, ProgressDirection.outgoing);
+    await tester.tap(find.text(t.general.advanced));
+    await tester.pumpAndSettle();
+    final progress = ref.notifier(fileTransferProvider);
+    final speed = find.textContaining('/s');
+    progress
+      ..setStatus(sessionId: id, fileId: 'done', status: FileStatus.finished)
+      ..setProgress(sessionId: id, fileId: 'done', progress: 1)
+      ..beginFile(sessionId: id, fileId: file, size: 4000000)
+      ..setProgress(sessionId: id, fileId: file, progress: 0.5);
+    await tester.pump();
+    expect(speed, findsOneWidget);
+    expect(find.text('60%'), findsNothing);
+    final list = tester.widget<ListView>(find.byType(ListView));
+    await tester.pump(const Duration(seconds: 3));
+    expect(speed, findsNothing);
+    expect(find.text('60%'), findsOneWidget);
+    expect(find.text(t.progressPage.total.size(curr: '3.0 MB', n: '5.0 MB')), findsOneWidget);
+    expect(tester.widget<ListView>(find.byType(ListView)), same(list));
+    progress.setProgress(sessionId: id, fileId: file, progress: 0.75);
+    await tester.pump();
+    expect(speed, findsOneWidget);
+    progress.setStatus(sessionId: id, fileId: file, status: FileStatus.failed);
+    sender.show(sending.copyWith(status: SessionStatus.finishedWithErrors, endTime: start + 1000));
+    await tester.pump();
+    expect(speed, findsOneWidget);
+
+    sender.show(sending.copyWith(attemptId: 'retry', endTime: start));
+    progress
+      ..setStatus(sessionId: id, fileId: file, status: FileStatus.queue)
+      ..setProgress(sessionId: id, fileId: file, progress: 0);
+    await tester.pump();
+    expect(find.text(t.progressPage.total.size(curr: '1.0 MB', n: '5.0 MB')), findsOneWidget);
+    expect(speed, findsNothing);
+    expect(find.text('20%'), findsOneWidget);
+    progress
+      ..beginFile(sessionId: id, fileId: file, size: 4000000)
+      ..setProgress(sessionId: id, fileId: file, progress: 0.25);
+    await tester.pump();
+    expect(speed, findsOneWidget);
+    expect(find.text('40%'), findsNothing);
+    // A checksum mismatch restarts the same file without a failed status.
+    progress
+      ..setProgress(sessionId: id, fileId: file, progress: 1)
+      ..beginFile(sessionId: id, fileId: file, size: 4000000)
+      ..setProgress(sessionId: id, fileId: file, progress: 0.25);
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 3));
+    expect(speed, findsNothing);
+    progress.setProgress(sessionId: id, fileId: file, progress: 0.5);
+    await tester.pump();
+    expect(speed, findsOneWidget);
+    await tester.pumpWidget(const SizedBox());
+    await tester.pump(const Duration(seconds: 4));
+    expect(tester.takeException(), isNull);
+  });
+
   for (final workspace in [false, true]) {
     testWidgets('a retry appears only for a settled failed file with a valid request, workspace=$workspace', (tester) async {
       const id = 'outgoing-A';

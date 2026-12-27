@@ -4,6 +4,7 @@ import 'package:localsend_app/model/transfer_notifications.dart';
 import 'package:localsend_app/provider/file_transfer_provider.dart';
 import 'package:localsend_isolates/model/dto/file_dto.dart';
 import 'package:localsend_isolates/model/file_status.dart';
+import 'package:localsend_isolates/model/session_status.dart';
 
 typedef TransferProgress = ({int currentBytes, int totalBytes});
 
@@ -47,25 +48,30 @@ class TransferProgressReporter {
   final TransferNotifications Function() _notifications;
 
   void reportSend(SendSessionState? session) {
-    // Avoid walking every file when the native notification will throttle it.
-    final notifications = _notifications();
-    if (!notifications.shouldUpdate || session == null) return;
-    _report(notifications, session.sessionId, session, measureSendProgress(session, _progress()));
+    if (session != null) _report(session.sessionId, session, (progress) => measureSendProgress(session, progress));
   }
 
   void reportReceive(ReceiveSessionState session) {
-    final notifications = _notifications();
-    if (!notifications.shouldUpdate) return;
-    _report(notifications, session.sessionId, session, measureReceiveProgress(session, _progress()));
+    _report(session.sessionId, session, (progress) => measureReceiveProgress(session, progress));
   }
 
-  void _report(TransferNotifications notifications, String sessionId, SessionState session, TransferProgress progress) {
+  void _report(String sessionId, SessionState session, TransferProgress Function(FileTransferNotifier) measure) {
+    final notifications = _notifications();
+    if (!notifications.shouldUpdate) return;
+    final progress = _progress();
     notifications.update(
       sessionId: sessionId,
-      currentBytes: progress.currentBytes,
-      totalBytes: progress.totalBytes,
-      startTime: session.startTime,
-      endTime: session.endTime,
+      read: () {
+        final bytes = measure(progress);
+        return (
+          currentBytes: bytes.currentBytes,
+          totalBytes: bytes.totalBytes,
+          startTime: session.startTime,
+          // A retry keeps the previous terminal timestamp for history ordering.
+          endTime: session.status == SessionStatus.sending ? null : session.endTime,
+          idle: progress.timeSinceProgress(sessionId),
+        );
+      },
     );
   }
 }

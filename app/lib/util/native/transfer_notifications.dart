@@ -1,4 +1,5 @@
 import 'package:localsend_app/model/transfer_notifications.dart';
+import 'package:localsend_isolates/model/notification_progress.dart';
 import 'package:localsend_isolates/util/transfer_notification.dart';
 
 class NativeTransferNotifications implements TransferNotifications {
@@ -14,17 +15,6 @@ class NativeTransferNotifications implements TransferNotifications {
   void stop(String sessionId) => TransferNotification.stop(sessionId);
 
   @override
-  void update({
-    required String sessionId,
-    required int currentBytes,
-    required int totalBytes,
-    required int? startTime,
-    required int? endTime,
-  }) => TransferNotification.update(
-    sessionId: sessionId,
-    currentBytes: currentBytes,
-    totalBytes: totalBytes,
-    startTime: startTime,
-    endTime: endTime,
-  );
+  void update({required String sessionId, required NotificationProgress Function() read}) =>
+      TransferNotification.update(sessionId: sessionId, read: read);
 }

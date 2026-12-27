@@ -1,3 +1,7 @@
+// Modified by Cedarflake for Kaze: expire estimates independently of transport timeouts.
+import 'dart:async';
+
+import 'package:localsend_isolates/model/notification_progress.dart';
 import 'package:localsend_isolates/util/file_size_helper.dart';
 import 'package:localsend_isolates/util/file_speed_helper.dart';
 import 'package:localsend_isolates/util/foreground_service.dart';
@@ -21,66 +25,73 @@ class TransferNotification {
     _strings = strings;
   }
 
-  /// Whether [update] would reach the notification, so that callers can skip summing up the
-  /// progress of every file for an update that gets throttled away.
-  ///
-  /// While several transfers run, they take turns passing this check, which means each of them
-  /// refreshes its share of the total a bit less often. The numbers stay close enough: every
-  /// running transfer reports progress continuously.
-  static bool get shouldUpdate => ForegroundService.shouldUpdateNotification;
+  // Sample each session once per refresh, including the final event inside
+  // the throttle window. Do not walk a large file list for every chunk.
+  static const _interval = Duration(milliseconds: 500);
+  static Timer? _throttle;
+  static bool get shouldUpdate => _transfers.isNotEmpty;
 
-  /// Registers a transfer, starting the service if it is the first one.
-  ///
-  /// Must be called while the app is in the foreground: Android 12+ rejects starting a foreground
-  /// service from the background.
+  /// Android requires the service to start while the app is in the foreground.
   static void start({required String sessionId, required bool receiving}) {
-    if (_transfers.containsKey(sessionId)) {
-      return;
-    }
-
-    final isFirst = _transfers.isEmpty;
+    if (!ForegroundService.isSupported || _transfers.containsKey(sessionId)) return;
     _transfers[sessionId] = _Transfer(receiving: receiving);
-
-    if (isFirst) {
-      ForegroundService.start(
-        channelName: _requiredStrings.titleReceiving,
-        title: _title(),
-        text: _text(),
-      );
+    if (_transfers.length == 1) {
+      ForegroundService.start(channelName: _requiredStrings.titleReceiving, title: _title(), text: _text());
+      unawaited(_flushOnStart());
     }
   }
 
-  /// Reports the progress of a single transfer and refreshes the notification.
-  /// Unknown sessions are ignored, so a late progress event cannot revive a finished transfer.
-  static void update({
-    required String sessionId,
-    required int currentBytes,
-    required int totalBytes,
-    required int? startTime,
-    required int? endTime,
-  }) {
+  static Future<void> _flushOnStart() async {
+    if (await ForegroundService.settleStart() && _throttle == null) _flushPending();
+  }
+
+  static void update({required String sessionId, required NotificationProgress Function() read}) {
     final transfer = _transfers[sessionId];
-    if (transfer == null) {
-      return;
-    }
-
-    transfer.currentBytes = currentBytes;
-    transfer.totalBytes = totalBytes;
-    transfer.speedInBytes = measureSpeed(startTime: startTime, endTime: endTime, bytes: currentBytes);
-
-    ForegroundService.updateNotification(title: _title(), text: _text());
+    if (transfer == null) return;
+    transfer.pending = read;
+    if (_throttle == null && ForegroundService.isRunning) _publish();
   }
 
-  /// Unregisters a transfer, stopping the service once the last one is gone.
-  static void stop(String sessionId) {
-    if (_transfers.remove(sessionId) == null) {
-      return;
-    }
+  static void _flushPending() {
+    _throttle = null;
+    if (_transfers.values.any((transfer) => transfer.pending != null)) _publish();
+  }
 
+  static void _publish() {
+    _throttle?.cancel();
+    for (final transfer in _transfers.values) {
+      final read = transfer.pending;
+      if (read == null) continue;
+      transfer.pending = null;
+      final sample = read();
+      transfer.currentBytes = sample.currentBytes;
+      transfer.totalBytes = sample.totalBytes;
+      transfer.expiry?.cancel();
+      transfer.speedInBytes = null;
+      final idle = sample.idle;
+      if (idle == null || idle >= transferEstimateLifetime || sample.currentBytes >= sample.totalBytes) continue;
+      final speed = measureSpeed(startTime: sample.startTime, endTime: sample.endTime, bytes: sample.currentBytes);
+      if (speed == null || speed <= 0) continue;
+      transfer.speedInBytes = speed;
+      transfer.expiry = Timer(transferEstimateLifetime - idle, () {
+        transfer.speedInBytes = null;
+        _publish();
+      });
+    }
+    ForegroundService.updateNotification(title: _title(), text: _text());
+    _throttle = Timer(_interval, _flushPending);
+  }
+
+  static void stop(String sessionId) {
+    final transfer = _transfers.remove(sessionId);
+    if (transfer == null) return;
+    transfer.expiry?.cancel();
     if (_transfers.isEmpty) {
+      _throttle?.cancel();
+      _throttle = null;
       ForegroundService.stop();
-    } else {
-      ForegroundService.updateNotification(title: _title(), text: _text());
+    } else if (ForegroundService.isRunning) {
+      _publish();
     }
   }
 
@@ -136,6 +147,8 @@ class _Transfer {
   int currentBytes = 0;
   int totalBytes = 0;
   int? speedInBytes;
+  NotificationProgress Function()? pending;
+  Timer? expiry;
 
   _Transfer({required this.receiving});
 }

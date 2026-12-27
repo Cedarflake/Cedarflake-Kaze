@@ -1,5 +1,8 @@
 import 'package:localsend_isolates/util/notification_strings.dart';
 
+/// Kaze hides live estimates after a pause without changing transport deadlines.
+const transferEstimateLifetime = Duration(seconds: 3);
+
 const _millisecondsPerSecond = 1000;
 const _secondsPerMinute = 60;
 const _secondsPerHour = 3600;

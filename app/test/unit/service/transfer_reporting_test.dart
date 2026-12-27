@@ -15,13 +15,18 @@ import 'package:localsend_app/provider/file_transfer_provider.dart';
 import 'package:localsend_app/provider/persistence_provider.dart';
 import 'package:localsend_app/provider/receive_history_provider.dart';
 import 'package:localsend_app/provider/transfer_services_provider.dart';
+import 'package:localsend_app/util/native/transfer_notifications.dart';
+import 'package:localsend_app/util/notification_strings.dart';
 import 'package:localsend_isolates/isolate.dart';
 import 'package:localsend_isolates/model/device.dart';
 import 'package:localsend_isolates/model/dto/file_dto.dart';
 import 'package:localsend_isolates/model/file_status.dart';
 import 'package:localsend_isolates/model/file_type.dart';
+import 'package:localsend_isolates/model/notification_progress.dart';
 import 'package:localsend_isolates/model/session_status.dart';
+import 'package:localsend_isolates/util/file_speed_helper.dart';
 import 'package:localsend_isolates/util/foreground_service.dart';
+import 'package:localsend_isolates/util/transfer_notification.dart';
 import 'package:mockito/mockito.dart';
 import 'package:refena_flutter/refena_flutter.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -33,8 +38,9 @@ class _NotificationSink extends Fake implements TransferNotifications {
   bool shouldUpdate = false;
   final reports = <(String, int, int, int?, int?)>[];
   @override
-  void update({required String sessionId, required int currentBytes, required int totalBytes, required int? startTime, required int? endTime}) {
-    reports.add((sessionId, currentBytes, totalBytes, startTime, endTime));
+  void update({required String sessionId, required NotificationProgress Function() read}) {
+    final sample = read();
+    reports.add((sessionId, sample.currentBytes, sample.totalBytes, sample.startTime, sample.endTime));
   }
 }
 
@@ -82,6 +88,96 @@ void main() {
     expect(starts, 3);
   });
 
+  testWidgets('shared notification retains both trailing reports, expires on byte progress and retires pending reads', (tester) async {
+    const channel = MethodChannel('flutter_foreground_task/methods');
+    final messenger = tester.binding.defaultBinaryMessenger;
+    final updates = <String>[];
+    var running = false;
+    messenger.setMockMethodCallHandler(channel, (call) async {
+      switch (call.method) {
+        case 'checkNotificationPermission':
+          throw PlatformException(code: 'PermissionRequestCancelledException');
+        case 'isRunningService':
+          return running;
+        case 'startService':
+          running = true;
+        case 'stopService':
+          running = false;
+        case 'updateService':
+          updates.add(call.arguments['notificationContentText'] as String);
+        default:
+          throw MissingPluginException(call.method);
+      }
+      return null;
+    });
+    addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
+    TransferNotification.init(notificationStrings);
+    final ref = RefenaContainer(
+      overrides: [
+        fileTransferProvider.overrideWithNotifier(
+          (_) => FileTransferNotifier(elapsedMilliseconds: () => tester.binding.clock.now().millisecondsSinceEpoch),
+        ),
+      ],
+    );
+    addTearDown(ref.disposeContainer);
+    final progress = ref.notifier(fileTransferProvider);
+    const notifications = NativeTransferNotifications();
+    final reporter = TransferProgressReporter(progress: () => progress, notifications: () => notifications);
+    const size = 4000000;
+    final a = sendSession({'file': sending(file('file', size))}).copyWith(startTime: DateTime.now().millisecondsSinceEpoch - 5000);
+    final b = a.copyWith(sessionId: 'second');
+    void start(SendSessionState session) {
+      notifications.start(sessionId: session.sessionId, receiving: false);
+      progress.beginFile(sessionId: session.sessionId, fileId: 'file', size: size);
+    }
+
+    void report(SendSessionState session, double value) {
+      progress.setProgress(sessionId: session.sessionId, fileId: 'file', progress: value);
+      reporter.reportSend(session);
+    }
+
+    try {
+      start(a);
+      report(a, .25);
+      expect(await ForegroundService.settleStart(), isTrue);
+      await tester.pump(const Duration(milliseconds: 400));
+      expect(updates.last, startsWith('25%'));
+      start(b);
+      report(a, .45);
+      report(b, .25);
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(updates.last, startsWith('35% (2.8 MB / 8.0 MB)'));
+      expect(updates.last, contains('/s'));
+      await tester.pump(const Duration(seconds: 2));
+      report(a, .45);
+      await tester.pump(const Duration(milliseconds: 899));
+      expect(updates.last, contains('/s'));
+      await tester.pump(const Duration(milliseconds: 1));
+      expect(updates.last, isNot(contains('\n')));
+      report(a, .5);
+      await tester.pump(const Duration(milliseconds: 500));
+      expect(updates.last, contains('3.0 MB / 8.0 MB'));
+      expect(updates.last, contains('/s'));
+      report(a, .9);
+      notifications.stop(a.sessionId);
+      notifications.stop(b.sessionId);
+      start(a);
+      expect(await ForegroundService.settleStart(), isTrue);
+      report(a, .75);
+      await tester.pump(const Duration(milliseconds: 500));
+      expect(updates.last, startsWith('75%'));
+      expect(updates.last, contains('/s'));
+      notifications.stop(a.sessionId);
+      expect(await ForegroundService.settleStart(), isFalse);
+      final count = updates.length;
+      await tester.pump(transferEstimateLifetime);
+      expect(updates, hasLength(count));
+    } finally {
+      notifications.stop(a.sessionId);
+      notifications.stop(b.sessionId);
+    }
+  });
+
   test('notification reporter honors native throttle before touching app progress and sends exactly one session snapshot', () {
     final progress = FileTransferNotifier();
     final notifications = _NotificationSink();
@@ -93,7 +189,7 @@ void main() {
       },
       notifications: () => notifications,
     );
-    final session = sendSession({'file': sending(file('file', 20))}, status: SessionStatus.sending);
+    final session = sendSession({'file': sending(file('file', 20))}, status: SessionStatus.sending).copyWith(endTime: 100);
     progress.setProgress(sessionId: session.sessionId, fileId: 'file', progress: .25);
     reporter.reportSend(session);
     expect(reads, 0);
@@ -103,7 +199,7 @@ void main() {
     expect(reads, 0);
     reporter.reportSend(session);
     expect(reads, 1);
-    expect(notifications.reports, [(session.sessionId, 5, 20, session.startTime, session.endTime)]);
+    expect(notifications.reports, [(session.sessionId, 5, 20, session.startTime, null)]);
   });
   test('send progress counts only accepted files, rounds per file and ignores another session', () {
     final ref = RefenaContainer();
