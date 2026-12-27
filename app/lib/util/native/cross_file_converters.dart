@@ -1,9 +1,9 @@
 // Modified by Cedarflake for Kaze: use the gallery timestamp, not the exported copy's.
 import 'dart:io';
 
-import 'package:device_apps/device_apps.dart';
 import 'package:flutter/foundation.dart';
 import 'package:image_picker/image_picker.dart';
+import 'package:localsend_app/model/apk_source.dart';
 import 'package:localsend_app/model/cross_file.dart';
 import 'package:localsend_app/util/native/channel/android_channel.dart' as android_channel;
 import 'package:localsend_isolates/model/file_type.dart';
@@ -36,18 +36,22 @@ class CrossFileConverters {
     );
   }
 
-  static Future<CrossFile> convertXFile(XFile file) async {
-    final metadata = kIsWeb ? null : await readFileMetadata(path: file.path);
+  static Future<CrossFile> convertXFile(XFile file, {bool fromClipboard = false}) async {
+    final metadata = kIsWeb || fromClipboard ? null : await readFileMetadata(path: file.path);
+    final clipboard = !kIsWeb && fromClipboard ? await readClipboardMetadata(path: file.path) : null;
+    if (!kIsWeb && fromClipboard && clipboard == null) throw const FileSystemException('Clipboard source unavailable or changed');
     return CrossFile(
       name: file.name,
       fileType: file.name.guessFileType(),
-      size: await file.length(),
+      size: clipboard?.size.toInt() ?? await file.length(),
       thumbnail: null,
       asset: null,
       path: kIsWeb ? null : file.path,
       bytes: kIsWeb ? await file.readAsBytes() : null, // we can fetch it now because in Web it is already there
-      lastModified: metadata?.modified,
-      lastAccessed: metadata?.accessed,
+      fromClipboard: fromClipboard,
+      clipboardIdentity: clipboard?.identity,
+      lastModified: clipboard?.modified ?? metadata?.modified,
+      lastAccessed: clipboard?.accessed ?? metadata?.accessed,
     );
   }
 
@@ -67,6 +71,11 @@ class CrossFileConverters {
   }
 
   static Future<CrossFile> convertFileInfo(android_channel.FileInfo file) async {
+    // Providers with no known stream length are copied to a local file by AndroidShares.
+    final cached = File(file.uri).isAbsolute ? await FileStat.stat(file.uri) : null;
+    if (cached != null && (cached.type != FileSystemEntityType.file || cached.size != file.size)) {
+      throw const FileSystemException('Shared file is no longer available');
+    }
     return CrossFile(
       name: file.name,
       fileType: file.name.guessFileType(),
@@ -75,15 +84,18 @@ class CrossFileConverters {
       asset: null,
       path: file.uri,
       bytes: null,
+      cachedModifiedMs: cached?.modified.millisecondsSinceEpoch,
       // SAF only provides milliseconds, so there is no point statting in Rust.
       lastModified: file.lastModified,
       lastAccessed: null,
     );
   }
 
-  static Future<CrossFile> convertSharedAttachment(SharedAttachment attachment) async {
-    final file = File(attachment.path);
-    final fileName = attachment.path.fileName;
+  static Future<CrossFile> convertSharedAttachment(SharedAttachment attachment) => convertSharedPath(attachment.path);
+
+  static Future<CrossFile> convertSharedPath(String path) async {
+    final file = File(path);
+    final fileName = path.fileName;
     final metadata = await readFileMetadata(path: file.path);
     return CrossFile(
       name: fileName,
@@ -98,12 +110,12 @@ class CrossFileConverters {
     );
   }
 
-  static Future<CrossFile> convertApplication(Application app) async {
+  static Future<CrossFile> convertApplication(ApkSource app) async {
     final file = File(app.apkFilePath);
     return CrossFile(
       name: '${app.appName.trim()} - v${app.versionName}.apk',
       fileType: FileType.apk,
-      thumbnail: app is ApplicationWithIcon ? app.icon : null,
+      thumbnail: app.icon,
       size: await file.length(),
       asset: null,
       path: app.apkFilePath,
@@ -111,12 +123,5 @@ class CrossFileConverters {
       lastModified: null,
       lastAccessed: null,
     );
-  }
-}
-
-extension CompareFile on CrossFile {
-  bool isSameFile({required CrossFile otherFile}) {
-    if (asset != null && otherFile.asset != null) return asset!.id == otherFile.asset!.id;
-    return path != null && path == otherFile.path;
   }
 }

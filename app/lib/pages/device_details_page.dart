@@ -1,17 +1,28 @@
-// Modified by Cedarflake for Kaze: share device names and favorite actions with the desktop list.
-import 'package:flutter/services.dart';
+// Modified by Cedarflake for Kaze: share device identity and favorite actions across layouts.
 import 'package:localsend_app/gen/strings.g.dart';
 import 'package:localsend_app/pages/verify_page.dart';
+import 'package:localsend_app/provider/clipboard_provider.dart';
 import 'package:localsend_app/provider/favorites_provider.dart';
+import 'package:localsend_app/provider/network/nearby_devices_provider.dart';
+import 'package:localsend_app/provider/transport_provider.dart';
+import 'package:localsend_app/util/device_type_ext.dart';
 import 'package:localsend_app/util/favorites.dart';
 import 'package:localsend_app/util/system_date_time_formatter.dart';
 import 'package:localsend_app/util/ui/snackbar.dart';
-import 'package:localsend_app/widget/big_button.dart';
+import 'package:localsend_app/util/ui/transfer_feedback.dart';
 import 'package:localsend_app/widget/dialogs/favorite_delete_dialog.dart';
 import 'package:localsend_app/widget/dialogs/favorite_edit_dialog.dart';
 import 'package:localsend_app/widget/dialogs/transfer_sheet.dart';
+import 'package:localsend_app/widget/dialogs/transfer_steps.dart';
+import 'package:localsend_app/widget/inline_copy.dart';
+import 'package:localsend_app/widget/kaze_list_item.dart';
+import 'package:localsend_app/widget/list_tile/device_list_tile.dart';
+import 'package:localsend_app/widget/loading_content.dart';
 import 'package:localsend_app/widget/responsive_list_view.dart';
-import 'package:localsend_isolates/isolate.dart';
+import 'package:localsend_app/widget/settings_section.dart';
+import 'package:localsend_app/widget/transfer_controls.dart';
+import 'package:localsend_app/widget/transfer_notice.dart';
+import 'package:localsend_app/widget/workspace_surface.dart';
 import 'package:localsend_isolates/model/device.dart';
 import 'package:logging/logging.dart';
 import 'package:material_symbols_icons/symbols.dart';
@@ -19,445 +30,461 @@ import 'package:material_ui/material_ui.dart';
 import 'package:refena_flutter/refena_flutter.dart';
 import 'package:routerino/routerino.dart';
 
-String deviceLabel(Device device, String? nickname) =>
-    nickname == null || nickname == device.alias ? device.alias : t.deviceDetailsPage.nameWithNickname(nickname: nickname, name: device.alias);
-
 Future<void> toggleDeviceFavorite(BuildContext context, Device device) async {
   final ref = context.ref;
-  final favoriteEntry = ref.read(favoritesProvider).findDevice(device);
-  if (favoriteEntry != null) {
-    final result = await showDialog<bool>(
-      context: context,
-      builder: (_) => FavoriteDeleteDialog(favoriteEntry),
-    );
-    if (result == true && context.mounted) {
-      await ref.redux(favoritesProvider).dispatchAsync(RemoveFavoriteAction(deviceFingerprint: device.fingerprint));
-    }
-  } else {
-    await showDialog(
-      context: context,
-      builder: (_) => FavoriteEditDialog(prefilledDevice: device),
-    );
+  final favorite = ref.read(favoritesProvider).findDevice(device);
+  if (favorite == null) {
+    await openTransferPanel<void>(context, FavoriteEditDialog(prefilledDevice: device));
+    return;
+  }
+  final remove = await openTransferPanel<bool>(context, FavoriteDeleteDialog(favorite));
+  if (remove != true || !context.mounted || ref.read(favoritesProvider).findDevice(device)?.id != favorite.id) return;
+  try {
+    await ref.redux(favoritesProvider).dispatchAsync(RemoveFavoriteAction(deviceFingerprint: device.fingerprint, deviceId: favorite.id));
+  } catch (e, st) {
+    Logger('DeviceDetails').warning('Could not remove favorite', e, st);
+    if (context.mounted) context.showSnackBar(t.failures.favorite);
   }
 }
 
-/// Shows the general information of a discovered device, what is known about
-/// each direction of its channels, and the log of its retained observations.
-class DeviceDetailsPage extends StatefulWidget {
+class DeviceDetailsPage extends StatelessWidget {
+  const DeviceDetailsPage({required this.device, super.key});
   final Device device;
 
-  const DeviceDetailsPage({required this.device});
-
   @override
-  State<DeviceDetailsPage> createState() => _DeviceDetailsPageState();
-}
-
-class _DeviceDetailsPageState extends State<DeviceDetailsPage> with Refena {
-  List<DeviceLog> _logs = const [];
-  bool _logsLoading = true;
-  bool _logsFailed = false;
-
-  @override
-  void initState() {
-    super.initState();
-    ensureRef(_loadLogs);
-  }
-
-  Future<void> _loadLogs(Ref ref) async {
-    if (!mounted) return;
-    setState(() {
-      _logsLoading = true;
-      _logsFailed = false;
-    });
-    try {
-      final discovery = ref.read(parentIsolateProvider).discovery;
-      if (discovery == null || discovery.isClosed) {
-        throw StateError('Discovery is unavailable');
-      }
-      final logs = await ref
-          .redux(parentIsolateProvider)
-          .dispatchAsyncTakeResult(IsolateDiscoveryDeviceLogsAction(fingerprint: widget.device.fingerprint))
-          .timeout(const Duration(seconds: 5));
-      if (mounted) setState(() => _logs = logs);
-    } catch (e, st) {
-      Logger('DeviceDetails').warning('Could not load device observations', e, st);
-      if (mounted) setState(() => _logsFailed = true);
-    } finally {
-      if (mounted) setState(() => _logsLoading = false);
-    }
-  }
-
-  Future<void> _editNickname(String? nickname) async {
-    var name = nickname ?? '';
-    final result = await showDialog<String>(
-      context: context,
-      builder: (dialog) => AlertDialog(
-        title: Text(t.deviceDetailsPage.nickname),
-        scrollable: true,
-        content: TextFormField(
-          initialValue: name,
-          autofocus: true,
-          decoration: InputDecoration(hintText: widget.device.alias, helperText: t.deviceDetailsPage.nicknameHint, helperMaxLines: 4),
-          onChanged: (value) => name = value,
-          onFieldSubmitted: (value) => Navigator.pop(dialog, value),
-        ),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(dialog), child: Text(t.general.cancel)),
-          FilledButton(onPressed: () => Navigator.pop(dialog, name), child: Text(t.general.confirm)),
+  Widget build(BuildContext context) {
+    // Signaling addresses are not unique by fingerprint. Only follow a LAN peer from the local list.
+    final id = device.fingerprint;
+    final current = device.ip != null && id.trim().isNotEmpty ? context.watch(nearbyDevicesProvider.select((state) => state.devices[id])) : device;
+    final peer = current ?? device;
+    return Scaffold(
+      appBar: AppBar(title: Text(t.deviceDetailsPage.title)),
+      body: ResponsiveListView(
+        maxWidth: 960,
+        padding: transferDetailPadding,
+        tabletPadding: transferWideDetailPadding,
+        children: [
+          LayoutBuilder(
+            builder: (context, bounds) {
+              final wide =
+                  !WorkspaceSurface.hasLargeText(context) &&
+                  ((WorkspaceSurface.usesTwoPanes(context) && bounds.maxWidth >= 768) || CompactTransferColumns.fits(context, bounds.maxWidth));
+              final width = wide ? bounds.maxWidth : bounds.maxWidth.clamp(0.0, 600.0);
+              final identityWidth = wide ? ((width - 24) / 3).clamp(200.0, width) : width;
+              return Wrap(
+                alignment: WrapAlignment.center,
+                spacing: 24,
+                runSpacing: 20,
+                children: [
+                  SizedBox(
+                    width: identityWidth,
+                    child: _DeviceIdentity(device: peer, offline: current == null),
+                  ),
+                  SizedBox(
+                    width: wide ? width - identityWidth - 24 : width,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      spacing: 16,
+                      children: [
+                        KazeListGroup(
+                          children: [
+                            _ClipboardSetting(device: peer, offline: current == null),
+                            if (id.trim().isNotEmpty)
+                              SettingsRow(
+                                icon: Symbols.verified_user_rounded,
+                                label: t.deviceDetailsPage.verify,
+                                description: t.deviceDetailsPage.verifyHint,
+                                trailing: const Icon(Symbols.chevron_right_rounded),
+                                onTap: () => context.push(() => VerifyPage(fingerprint: CombinedFingerprint.load(context, id))),
+                              ),
+                          ],
+                        ),
+                        KazeListGroup(
+                          children: [
+                            _ConnectionDetails(device: peer, offline: current == null),
+                            _ConnectionHistory(key: ValueKey(id), fingerprint: id),
+                          ],
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              );
+            },
+          ),
         ],
       ),
     );
-    if (result != null && mounted) {
-      await ref.notifier(deviceNicknamesProvider).rename(widget.device.fingerprint, result);
+  }
+}
+
+class _DeviceIdentity extends StatelessWidget {
+  const _DeviceIdentity({required this.device, required this.offline});
+  final Device device;
+  final bool offline;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final nickname = context.watch(deviceNicknamesProvider.select((names) => names[device.fingerprint]));
+    final favorite = context.watch(favoritesProvider).containsDevice(device);
+    final largeText = WorkspaceSurface.hasLargeText(context);
+    final description = [
+      if (device.deviceModel?.trim().isNotEmpty == true && device.deviceModel != device.alias) device.deviceModel,
+      if (offline) t.general.offline else if (device.ip != null) device.ip,
+    ].join(largeText ? '\n' : ' · ');
+    return Column(
+      children: [
+        TransferEmblem(
+          icon: device.deviceType.icon,
+          size: largeText || WorkspaceSurface.hasCompactHeight(context) ? 56 : 72,
+          active: true,
+          offline: offline,
+        ),
+        const SizedBox(height: 12),
+        Semantics(
+          header: true,
+          child: SelectableText(
+            deviceLabel(device, nickname),
+            style: largeText ? theme.textTheme.titleLargeEmphasized : theme.textTheme.headlineSmallEmphasized,
+            textAlign: TextAlign.center,
+          ),
+        ),
+        if (description.isNotEmpty)
+          Padding(
+            padding: const EdgeInsets.only(top: 4),
+            child: SelectableText(
+              description,
+              textAlign: TextAlign.center,
+              style: theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+            ),
+          ),
+        if (device.fingerprint.trim().isNotEmpty) ...[
+          const SizedBox(height: 8),
+          Wrap(
+            alignment: WrapAlignment.center,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            spacing: 4,
+            children: [
+              if (favorite || (!offline && device.ip != null))
+                DeviceFavoriteButton(device: device, isFavorite: favorite, onTap: () => toggleDeviceFavorite(context, device)),
+              TextButton.icon(
+                onPressed: () => openTransferPanel<void>(context, _NicknameEditor(device: device, nickname: nickname)),
+                icon: const Icon(Symbols.edit_rounded),
+                label: Text(t.deviceDetailsPage.nickname),
+              ),
+            ],
+          ),
+        ],
+      ],
+    );
+  }
+}
+
+class _NicknameEditor extends StatefulWidget {
+  const _NicknameEditor({required this.device, required this.nickname});
+  final Device device;
+  final String? nickname;
+
+  @override
+  State<_NicknameEditor> createState() => _NicknameEditorState();
+}
+
+enum _NicknameStatus { editing, saving, failed, committed }
+
+class _NicknameEditorState extends State<_NicknameEditor> {
+  late String _value = widget.nickname ?? '';
+  _NicknameStatus _status = _NicknameStatus.editing;
+  bool get _busy => _status == _NicknameStatus.saving || _status == _NicknameStatus.committed;
+
+  Future<void> _save() async {
+    if (_busy || !TransferSteps.isCurrent(context)) return;
+    setState(() => _status = _NicknameStatus.saving);
+    try {
+      await context.ref.notifier(deviceNicknamesProvider).rename(widget.device.fingerprint, _value);
+    } catch (e, st) {
+      Logger('DeviceDetails').warning('Could not save nickname', e, st);
+      if (!mounted) return;
+      setState(() => _status = _NicknameStatus.failed);
+      return;
+    }
+    if (!mounted) return;
+    if (TransferSteps.isCurrent(context)) {
+      TransferSteps.finish(context);
+    } else {
+      setState(() => _status = _NicknameStatus.committed);
     }
   }
+
+  @override
+  Widget build(BuildContext context) => TransferForm(
+    closeWhenCurrent: _status == _NicknameStatus.committed,
+    constraints: TransferForm.deviceConstraints(context),
+    title: Text(t.deviceDetailsPage.nickname),
+    content: Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        TextFormField(
+          initialValue: _value,
+          autofocus: true,
+          readOnly: _busy,
+          decoration: InputDecoration(hintText: widget.device.alias, helperText: t.deviceDetailsPage.nicknameHint, helperMaxLines: 4),
+          onChanged: (value) => _value = value,
+          onFieldSubmitted: (_) => _save(),
+        ),
+        if (_status == _NicknameStatus.failed) TransferNotice(message: t.failures.nickname),
+      ],
+    ),
+    actions: [
+      TextButton(onPressed: _busy ? null : () => TransferSteps.finish(context), child: Text(t.general.cancel)),
+      FilledButton(
+        onPressed: _busy ? null : _save,
+        child: LoadingContent.action(
+          busy: _status == _NicknameStatus.saving,
+          semanticsLabel: t.general.save,
+          content: Text(_status == _NicknameStatus.failed ? t.progressPage.retry : t.general.confirm),
+        ),
+      ),
+    ],
+  );
+}
+
+class _ClipboardSetting extends StatelessWidget {
+  const _ClipboardSetting({required this.device, required this.offline});
+  final Device device;
+  final bool offline;
+
+  @override
+  Widget build(BuildContext context) {
+    final clipboard = context.watch(clipboardPeersProvider);
+    final id = device.fingerprint;
+    final enabled = clipboard.enabled.contains(id);
+    final unsaved = clipboard.unsaved[id];
+    final canSync = !offline && device.https && id.trim().isNotEmpty;
+    void setEnabled(bool value) => context.ref.notifier(clipboardPeersProvider).setEnabled(id, value);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        SettingsSwitch(
+          key: const ValueKey('device_details.clipboard'),
+          icon: Symbols.content_paste_rounded,
+          label: t.deviceDetailsPage.clipboardSync,
+          description: canSync ? t.deviceDetailsPage.clipboardSyncHint : t.deviceDetailsPage.clipboardUnavailable,
+          value: enabled,
+          onChanged: !clipboard.saving && (canSync || enabled) ? setEnabled : null,
+        ),
+        if (unsaved != null)
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            child: TransferNotice(
+              message: unsaved ? t.deviceDetailsPage.clipboardNotSaved : t.deviceDetailsPage.clipboardRevokePending,
+              action: TextButton(
+                onPressed: clipboard.saving || (unsaved && !canSync) ? null : () => setEnabled(unsaved),
+                child: Text(t.progressPage.retry),
+              ),
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+const _detailInsets = EdgeInsets.fromLTRB(16, 0, 16, 16);
+
+class _ConnectionDetails extends StatefulWidget {
+  const _ConnectionDetails({required this.device, required this.offline});
+  final Device device;
+  final bool offline;
+
+  @override
+  State<_ConnectionDetails> createState() => _ConnectionDetailsState();
+}
+
+class _ConnectionDetailsState extends State<_ConnectionDetails> {
+  bool _expanded = false;
 
   @override
   Widget build(BuildContext context) {
     final device = widget.device;
-    final nickname = ref.watch(deviceNicknamesProvider.select((names) => names[device.fingerprint]));
-    final name = deviceLabel(device, nickname);
-    final favoriteEntry = ref.watch(favoritesProvider).findDevice(device);
-    final httpChannels = device.channels.whereType<HttpChannel>().toList();
-    return Scaffold(
-      appBar: AppBar(
-        title: Text(t.deviceDetailsPage.title),
-      ),
-      body: ResponsiveListView(
-        padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 20),
+    final labels = t.deviceDetailsPage.channels;
+    if (widget.offline) {
+      return SettingsRow(icon: Symbols.cloud_off_rounded, label: labels.title, description: t.general.offline);
+    }
+    final channels = device.channels.whereType<HttpChannel>().toList();
+    final secure = channels.where((c) => c.https).toList();
+    final plain = channels.where((c) => !c.https).toList();
+    final encrypted = device.https && plain.isEmpty;
+    final summary = [
+      if (device.ip == null && channels.isEmpty)
+        labels.unavailable
+      else if (encrypted)
+        labels.encrypted
+      else if (secure.isNotEmpty && plain.isNotEmpty)
+        labels.mixed
+      else
+        labels.unencrypted,
+      if (channels.isNotEmpty && channels.every((c) => c.outbound == ChannelOutbound.failed)) labels.unreachable,
+    ];
+    return SettingsDisclosure(
+      key: const ValueKey('device_details.connection'),
+      icon: encrypted ? Symbols.lock_rounded : Symbols.lock_open_rounded,
+      title: labels.title,
+      summary: summary.join(' · '),
+      summaryMaxLines: null,
+      expanded: _expanded,
+      onChanged: (value) => setState(() => _expanded = value),
+      childrenPadding: _detailInsets,
+      children: [
+        if (device.version.isNotEmpty)
+          Text(t.deviceDetailsPage.info.protocol(version: device.version), style: Theme.of(context).textTheme.labelLargeEmphasized),
+        if (channels.isEmpty) Text(labels.unavailable),
+        for (final group in [secure, plain])
+          if (group.isNotEmpty)
+            Column(
+              key: ValueKey('device_details.http_channels.${group.first.protocolLabel}'),
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [for (final channel in group) _ChannelInfo(channel)],
+            ),
+      ],
+    );
+  }
+}
+
+class _ChannelInfo extends StatelessWidget {
+  const _ChannelInfo(this.channel);
+  final HttpChannel channel;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final host = channel.host.contains(':') && !channel.host.startsWith('[') ? '[${channel.host}]' : channel.host;
+    final endpoint = '$host:${channel.port}';
+    final labels = t.deviceDetailsPage.channels;
+    final large = WorkspaceSurface.isCompact(context) && WorkspaceSurface.hasLargeText(context);
+    Widget direction(String label, String status, {bool failed = false}) {
+      final title = Text(label, style: theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant));
+      final value = Text(status, style: theme.textTheme.bodyMedium?.copyWith(color: failed ? theme.colorScheme.error : null));
+      if (large) {
+        return OverflowBar(alignment: MainAxisAlignment.spaceBetween, spacing: 12, overflowSpacing: 2, children: [title, value]);
+      }
+      return Row(
+        spacing: 12,
         children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            spacing: 12,
+          Expanded(child: title),
+          Flexible(child: value),
+        ],
+      );
+    }
+
+    return Column(
+      spacing: large ? 12 : 4,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        InlineCopy(
+          value: endpoint,
+          tooltip: labels.copy,
+          builder: (button) => Row(
             children: [
-              Flexible(
-                child: BigButton(
-                  icon: Symbols.star_rounded,
-                  label: t.deviceDetailsPage.favorite,
-                  filled: favoriteEntry != null,
-                  width: 120,
-                  onTap: () => toggleDeviceFavorite(context, device),
-                ),
+              Expanded(
+                child: SelectableText('${channel.protocolLabel} · $endpoint', textDirection: TextDirection.ltr, style: theme.textTheme.titleSmall),
               ),
-              if (device.fingerprint.isNotEmpty)
-                Flexible(
-                  child: BigButton(
-                    icon: Symbols.edit_rounded,
-                    label: t.deviceDetailsPage.nickname,
-                    filled: false,
-                    width: 120,
-                    onTap: () => _editNickname(nickname),
-                  ),
-                ),
-              Flexible(
-                child: BigButton(
-                  icon: Symbols.verified_user_rounded,
-                  label: t.deviceDetailsPage.verify,
-                  filled: false,
-                  width: 120,
-                  onTap: () async => await context.push(
-                    () => VerifyPage(
-                      fingerprint: CombinedFingerprint.load(context, device.fingerprint),
-                    ),
-                  ),
-                ),
-              ),
+              button,
             ],
           ),
-          const SizedBox(height: 20),
-          Table(
-            columnWidths: const {
-              0: IntrinsicColumnWidth(),
-              1: FlexColumnWidth(),
-            },
-            children: [
-              for (final entry in {
-                t.deviceDetailsPage.info.name: name,
-                if (device.version.isNotEmpty) t.deviceDetailsPage.info.version: t.deviceDetailsPage.info.protocol(version: device.version),
-              }.entries)
-                TableRow(
-                  children: [
-                    Padding(
-                      padding: const EdgeInsets.only(right: 15, bottom: 5),
-                      child: Text(entry.key, style: const TextStyle(color: Colors.grey)),
-                    ),
-                    Padding(
-                      padding: const EdgeInsets.only(bottom: 5),
-                      child: SelectableText(entry.value),
-                    ),
-                  ],
-                ),
-            ],
+        ),
+        direction(labels.outgoing, channel.outgoingStatus, failed: channel.outbound == ChannelOutbound.failed),
+        direction(labels.incoming, channel.incomingStatus),
+      ],
+    );
+  }
+}
+
+class _ConnectionHistory extends StatefulWidget {
+  const _ConnectionHistory({required this.fingerprint, super.key});
+  final String fingerprint;
+
+  @override
+  State<_ConnectionHistory> createState() => _ConnectionHistoryState();
+}
+
+class _ConnectionHistoryState extends State<_ConnectionHistory> {
+  bool _expanded = false;
+  List<DeviceLog>? _logs;
+  bool _loading = false;
+  bool _failed = false;
+
+  Future<void> _load() async {
+    if (_loading) return;
+    setState(() => _loading = true);
+    List<DeviceLog>? result;
+    try {
+      result = await context.read(discoveryTransportProvider).deviceLogs(widget.fingerprint);
+    } catch (e, st) {
+      Logger('DeviceDetails').warning('Could not load device observations', e, st);
+    }
+    if (!mounted) return;
+    setState(() {
+      _loading = false;
+      _failed = result == null;
+      _logs = result ?? _logs;
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final labels = t.deviceDetailsPage.logs;
+    final theme = Theme.of(context);
+    final entries = [
+      for (final log in _logs ?? const <DeviceLog>[]) (time: SystemDateTimeFormatter.time(context, log.timestamp), description: log.description),
+    ];
+    final stackTime = WorkspaceSurface.isCompact(context) && WorkspaceSurface.hasLargeText(context);
+    final actionLabel = _failed ? t.progressPage.retry : labels.refresh;
+    return InlineCopy.withFeedback(
+      value: _expanded ? entries.map((entry) => '[${entry.time}] ${entry.description}').join('\n') : '',
+      tooltip: labels.copy,
+      builder: (copy, feedback) => SettingsDisclosure(
+        key: const ValueKey('device_details.logs'),
+        icon: Symbols.history_rounded,
+        title: labels.title,
+        expandedActions: [
+          if (entries.isNotEmpty) copy,
+          IconButton(
+            tooltip: actionLabel,
+            style: IconButton.styleFrom(minimumSize: const Size.square(kMinInteractiveDimension), visualDensity: VisualDensity.standard),
+            // Keep taps on this button while busy. A disabled child lets the disclosure collapse.
+            onPressed: _load,
+            icon: LoadingContent.action(busy: _loading, semanticsLabel: actionLabel, content: const Icon(Symbols.refresh_rounded)),
           ),
-          if (httpChannels.isNotEmpty) ...[
-            const SizedBox(height: 20),
-            Text(t.deviceDetailsPage.channels.title, style: Theme.of(context).textTheme.titleMedium),
-            const SizedBox(height: 10),
-            for (final group in [httpChannels.where((c) => c.https).toList(), httpChannels.where((c) => !c.https).toList()])
-              if (group.isNotEmpty)
-                Padding(
-                  padding: const EdgeInsets.only(bottom: 8),
-                  child: _HttpChannels(alias: name, channels: group),
-                ),
-          ],
-          const SizedBox(height: 20),
-          Row(
-            children: [
-              Expanded(child: Text(t.deviceDetailsPage.logs.title, style: Theme.of(context).textTheme.titleMedium)),
-              IconButton(
-                tooltip: t.progressPage.retry,
-                icon: const Icon(Symbols.refresh_rounded),
-                onPressed: _logsLoading ? null : () => _loadLogs(ref),
-              ),
-              IconButton(
-                tooltip: t.general.copy,
-                icon: const Icon(Icons.copy),
-                onPressed: _logs.isEmpty
-                    ? null
-                    : () async {
-                        try {
-                          await Clipboard.setData(
-                            ClipboardData(
-                              text: _logs.map((log) => '[${SystemDateTimeFormatter.time(context, log.timestamp)}] ${log.description}').join('\n'),
-                            ),
-                          );
-                          if (context.mounted) {
-                            context.showSnackBar(t.general.copiedToClipboard);
-                          }
-                        } catch (e) {
-                          if (context.mounted) {
-                            context.showSnackBar('${t.general.error}: $e');
-                          }
-                        }
-                      },
-              ),
-            ],
-          ),
-          const SizedBox(height: 10),
-          if (_logsLoading && _logs.isEmpty)
-            const LinearProgressIndicator()
-          else if (_logsFailed && _logs.isEmpty)
-            Row(
-              children: [
-                Expanded(
-                  child: Text(t.general.error, style: TextStyle(color: Theme.of(context).colorScheme.error)),
-                ),
-                TextButton(onPressed: () => _loadLogs(ref), child: Text(t.progressPage.retry)),
-              ],
-            )
-          else if (_logs.isEmpty)
-            Text(t.deviceDetailsPage.logs.empty, style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant))
-          else
-            ..._logs.map(
-              (log) => Padding(
-                padding: const EdgeInsets.only(bottom: 5),
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text('[${SystemDateTimeFormatter.time(context, log.timestamp)}]'),
-                    const SizedBox(width: 4),
-                    Expanded(
-                      child: Text(log.description),
-                    ),
-                  ],
-                ),
+        ],
+        expanded: _expanded,
+        onChanged: (value) async {
+          setState(() => _expanded = value);
+          if (value && _logs == null) await _load();
+        },
+        childrenPadding: _detailInsets,
+        children: [
+          ?feedback,
+          if (_failed) TransferNotice(message: entries.isEmpty ? t.failures.logs : t.failures.refreshLogs, centered: entries.isEmpty),
+          if (_logs != null && entries.isEmpty && !_failed) Text(labels.empty, textAlign: TextAlign.center),
+          for (final entry in entries)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 8),
+              child: Flex(
+                direction: stackTime ? Axis.vertical : Axis.horizontal,
+                mainAxisSize: MainAxisSize.min,
+                spacing: stackTime ? 2 : 12,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(entry.time, style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
+                  if (stackTime)
+                    Text(entry.description, style: theme.textTheme.bodyMedium)
+                  else
+                    Expanded(child: Text(entry.description, style: theme.textTheme.bodyMedium)),
+                ],
               ),
             ),
         ],
       ),
-    );
-  }
-}
-
-/// Transport groups reflect the security configured for each actual address.
-class _HttpChannels extends StatelessWidget {
-  final String alias;
-  final List<HttpChannel> channels;
-  const _HttpChannels({required this.alias, required this.channels});
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final outgoing = _outgoingState(channels);
-    final incoming = channels.any((c) => c.inbound != null) ? _ArrowState.works : _ArrowState.unknown;
-    final rightwards = Directionality.of(context) == TextDirection.ltr;
-    return Card.filled(
-      margin: EdgeInsets.zero,
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        key: ValueKey('device_details.http_channels.${channels.first.protocolLabel}'),
-        onTap: () async => await showTransferSheet<void>(context, _HttpChannelsSheet(channels: channels)),
-        child: Padding(
-          padding: const EdgeInsets.all(16),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Row(
-                children: [
-                  Icon(channels.first.https ? Symbols.lock_rounded : Symbols.lan_rounded, size: 20, color: theme.colorScheme.primary),
-                  const SizedBox(width: 8),
-                  Expanded(child: Text(channels.first.protocolLabel, style: theme.textTheme.titleMedium)),
-                  const Icon(Symbols.chevron_right_rounded),
-                ],
-              ),
-              const SizedBox(height: 12),
-              Row(
-                children: [
-                  Expanded(child: Text(t.deviceDetailsPage.channels.you, style: theme.textTheme.bodyMedium)),
-                  const Padding(padding: EdgeInsets.symmetric(horizontal: 8), child: Icon(Symbols.swap_horiz_rounded, size: 20)),
-                  Expanded(
-                    child: Text(alias, textAlign: TextAlign.end, maxLines: 2, overflow: TextOverflow.ellipsis, style: theme.textTheme.bodyMedium),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 8),
-              _DirectionStatusRow(
-                label: t.deviceDetailsPage.channels.outgoing,
-                state: outgoing,
-                rightwards: rightwards,
-                status: _outgoingLabel(outgoing),
-              ),
-              const SizedBox(height: 4),
-              _DirectionStatusRow(
-                label: t.deviceDetailsPage.channels.incoming,
-                state: incoming,
-                rightwards: !rightwards,
-                status: incoming == _ArrowState.works ? t.deviceDetailsPage.channels.works : t.deviceDetailsPage.channels.notSeen,
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _HttpChannelsSheet extends StatelessWidget {
-  final List<HttpChannel> channels;
-  const _HttpChannelsSheet({required this.channels});
-
-  @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
-    child: Column(
-      mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Text(channels.first.protocolLabel, style: Theme.of(context).textTheme.titleLarge),
-        const SizedBox(height: 12),
-        Flexible(
-          child: SingleChildScrollView(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              spacing: 8,
-              children: [
-                for (final channel in channels) _ChannelInfo(channel),
-              ],
-            ),
-          ),
-        ),
-      ],
-    ),
-  );
-}
-
-class _ChannelInfo extends StatelessWidget {
-  final HttpChannel channel;
-  const _ChannelInfo(this.channel);
-
-  @override
-  Widget build(BuildContext context) {
-    final rightwards = Directionality.of(context) == TextDirection.ltr;
-    final host = channel.host.contains(':') && !channel.host.startsWith('[') ? '[${channel.host}]' : channel.host;
-    return Card.filled(
-      margin: EdgeInsets.zero,
-      child: Padding(
-        padding: const EdgeInsets.all(12),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            SelectableText('${channel.protocolLabel} · $host:${channel.port}'),
-            const SizedBox(height: 8),
-            _DirectionStatusRow(
-              label: t.deviceDetailsPage.channels.outgoing,
-              state: _outgoingState([channel]),
-              rightwards: rightwards,
-              status: channel.outgoingStatus,
-            ),
-            const SizedBox(height: 4),
-            _DirectionStatusRow(
-              label: t.deviceDetailsPage.channels.incoming,
-              state: channel.inbound != null ? _ArrowState.works : _ArrowState.unknown,
-              rightwards: !rightwards,
-              status: channel.incomingStatus,
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-_ArrowState _outgoingState(List<HttpChannel> channels) {
-  if (channels.any((c) => c.outbound == ChannelOutbound.reachable)) return _ArrowState.works;
-  if (channels.any((c) => c.outbound == ChannelOutbound.failed)) return _ArrowState.failed;
-  return _ArrowState.unknown;
-}
-
-enum _ArrowState { works, unknown, failed }
-
-String _outgoingLabel(_ArrowState state) => switch (state) {
-  _ArrowState.works => t.deviceDetailsPage.channels.works,
-  _ArrowState.unknown => t.deviceDetailsPage.channels.notTested,
-  _ArrowState.failed => t.deviceDetailsPage.channels.failed,
-};
-
-/// An accessible direction label and explicit status, not color alone.
-class _DirectionStatusRow extends StatelessWidget {
-  final String label;
-  final _ArrowState state;
-  final bool rightwards;
-  final String status;
-  const _DirectionStatusRow({required this.label, required this.state, required this.rightwards, required this.status});
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final color = switch (state) {
-      _ArrowState.works => theme.colorScheme.primary,
-      _ArrowState.unknown => theme.colorScheme.onSurfaceVariant,
-      _ArrowState.failed => theme.colorScheme.error,
-    };
-    return Row(
-      children: [
-        Icon(rightwards ? Symbols.arrow_forward_rounded : Symbols.arrow_back_rounded, color: color, size: 20),
-        const SizedBox(width: 8),
-        Expanded(child: Text(label, style: theme.textTheme.bodyMedium)),
-        Flexible(
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(
-                switch (state) {
-                  _ArrowState.works => Symbols.check_circle_rounded,
-                  _ArrowState.unknown => Symbols.info_rounded,
-                  _ArrowState.failed => Symbols.error_rounded,
-                },
-                color: color,
-                size: 18,
-              ),
-              const SizedBox(width: 4),
-              Flexible(
-                child: Text(
-                  status,
-                  style: theme.textTheme.bodySmall?.copyWith(color: color),
-                  textAlign: TextAlign.end,
-                ),
-              ),
-            ],
-          ),
-        ),
-      ],
     );
   }
 }
@@ -487,7 +514,7 @@ extension on DeviceLog {
       DeviceLogOutboundFailed(:final channel, :final error) => t.deviceDetailsPage.logs.outboundFailed(
         protocol: channel.protocolLabel,
         host: channel.host,
-        error: error,
+        error: TransferIssue.identify(error, fallback: TransferIssue.address).feedback.title,
       ),
       DeviceLogInbound(:final channel) => t.deviceDetailsPage.logs.inbound(protocol: channel.protocolLabel, host: channel.host),
       DeviceLogMulticastInbound(:final host) => t.deviceDetailsPage.logs.multicastInbound(host: host),

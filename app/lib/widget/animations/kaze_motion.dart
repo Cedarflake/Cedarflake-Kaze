@@ -82,6 +82,29 @@ class _SpringProgressState extends State<SpringProgress> with SingleTickerProvid
   );
 }
 
+/// Skip the size animation entirely under reduced motion. A zero-duration
+/// AnimatedSize can try to invalidate its own layout on a size change.
+class KazeAnimatedSize extends StatefulWidget {
+  const KazeAnimatedSize({required this.child, this.alignment = Alignment.center, super.key});
+
+  final Widget child;
+  final AlignmentGeometry alignment;
+
+  @override
+  State<KazeAnimatedSize> createState() => _KazeAnimatedSizeState();
+}
+
+class _KazeAnimatedSizeState extends State<KazeAnimatedSize> {
+  final _content = GlobalKey();
+
+  @override
+  Widget build(BuildContext context) {
+    final child = KeyedSubtree(key: _content, child: widget.child);
+    if (KazeMotion.reduced(context)) return child;
+    return AnimatedSize(alignment: widget.alignment, curve: KazeMotion.quickEffects, duration: Durations.short4, child: child);
+  }
+}
+
 class DisclosureArrow extends StatelessWidget {
   const DisclosureArrow({required this.expanded, this.size = 24, super.key});
 

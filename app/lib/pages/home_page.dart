@@ -1,20 +1,23 @@
 // Modified by Cedarflake for Kaze: keep the receiver available from the transfer workspace.
-import 'dart:io';
+import 'dart:math' as math;
 
 import 'package:desktop_drop/desktop_drop.dart';
-import 'package:localsend_app/config/init.dart';
 import 'package:localsend_app/config/theme.dart';
+import 'package:localsend_app/feature/selection/dropped_selection.dart';
 import 'package:localsend_app/gen/strings.g.dart';
-import 'package:localsend_app/pages/home_page_controller.dart';
+import 'package:localsend_app/model/workspace/home_tab.dart';
 import 'package:localsend_app/pages/mobile_home.dart';
 import 'package:localsend_app/pages/receive_history_page.dart';
 import 'package:localsend_app/pages/tabs/receive_tab.dart';
 import 'package:localsend_app/pages/tabs/send_tab.dart';
+import 'package:localsend_app/pages/tabs/send_tab_vm.dart';
 import 'package:localsend_app/pages/tabs/settings_tab.dart';
-import 'package:localsend_app/provider/selection/selected_sending_files_provider.dart';
 import 'package:localsend_app/provider/tv_provider.dart';
-import 'package:localsend_app/util/native/cross_file_converters.dart';
+import 'package:localsend_app/provider/workspace_provider.dart';
 import 'package:localsend_app/util/native/platform_check.dart';
+import 'package:localsend_app/util/native/selection_source.dart';
+import 'package:localsend_app/util/ui/workspace_mount.dart';
+import 'package:localsend_app/util/ui/workspace_presentation.dart';
 import 'package:localsend_app/widget/animations/kaze_motion.dart';
 import 'package:localsend_app/widget/kaze_logo.dart';
 import 'package:localsend_app/widget/responsive_builder.dart';
@@ -27,34 +30,8 @@ import 'package:material_symbols_icons/symbols.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:refena_flutter/refena_flutter.dart';
 
-bool useTransferWorkspace(BuildContext context) {
-  final platform = Theme.of(context).platform;
-  return !context.read(tvProvider) && (platform.isKazeDesktop || platform.isKazeMobile);
-}
-
-enum HomeTab {
-  receive(Symbols.wifi_rounded),
-  send(Symbols.send_rounded),
-  settings(Symbols.settings_rounded),
-  history(Symbols.history_rounded);
-
-  const HomeTab(this.icon);
-
-  final IconData icon;
-
-  String get label {
-    switch (this) {
-      case HomeTab.receive:
-        return t.receiveTab.title;
-      case HomeTab.send:
-        return t.sendTab.title;
-      case HomeTab.settings:
-        return t.settingsTab.title;
-      case HomeTab.history:
-        return t.receiveHistoryPage.title;
-    }
-  }
-}
+export 'package:localsend_app/model/workspace/home_tab.dart';
+export 'package:localsend_app/util/ui/workspace_presentation.dart';
 
 class HomePage extends StatefulWidget {
   final HomeTab initialTab;
@@ -103,31 +80,8 @@ class _HomePageState extends State<HomePage> with Refena {
         });
       },
       onDragDone: (event) async {
-        if (Theme.of(context).platform.isKazeDesktop) {
-          final paths = event.files.map((file) => file.path).toList();
-          final picked = await ref.redux(selectedSendingFilesProvider).dispatchAsyncTakeResult(LoadSelectionFromArgsAction(paths, replace: true));
-          if (picked) vm.changeTab(HomeTab.send);
-          return;
-        }
-        // the drop may contain a mix of files and directories
-        final droppedDirectories = event.files.where((file) => Directory(file.path).existsSync()).toList();
-        final droppedFiles = event.files.where((file) => !Directory(file.path).existsSync()).toList();
-
-        for (final directory in droppedDirectories) {
-          await ref.redux(selectedSendingFilesProvider).dispatchAsync(AddDirectoryAction(directory.path));
-        }
-
-        if (droppedFiles.isNotEmpty) {
-          await ref
-              .redux(selectedSendingFilesProvider)
-              .dispatchAsync(
-                AddFilesAction(
-                  files: droppedFiles,
-                  converter: CrossFileConverters.convertXFile,
-                ),
-              );
-        }
-        vm.changeTab(HomeTab.send);
+        final picked = await importDroppedSelection(ref, captureDroppedSources(event.files), replace: Theme.of(context).platform.isKazeDesktop);
+        if (picked) vm.changeTab(HomeTab.send);
       },
       child: HomeShell(vm: vm, initialTab: widget.initialTab, dragging: _dragAndDropIndicator),
     );
@@ -151,14 +105,14 @@ class HomeShell extends StatelessWidget {
         final tabs = workspace ? WorkspaceRail.tabs : const [HomeTab.receive, HomeTab.send, HomeTab.settings];
         final colors = Theme.of(context).colorScheme;
         final panel = vm.currentTab == HomeTab.settings || vm.currentTab == HomeTab.history;
-        final background = compact ? colors.surface : colors.surfaceDim;
+        final background = compact ? colors.surface : WorkspaceSurface.background(colors);
         final selectedIndex = vm.currentTab == HomeTab.receive ? 0 : tabs.indexOf(vm.currentTab);
         void select(int index) => vm.changeTab(tabs[index]);
         final content = Column(
           children: [
             if (workspace && !panel)
               SizedBox(
-                height: 64,
+                height: TransferAppBar.height(context),
                 child: Builder(builder: (context) => DestinationTransition.content(context, TransferAppBar(vm, compact: compact))),
               ),
             Expanded(
@@ -186,7 +140,13 @@ class HomeShell extends StatelessWidget {
                         children: [
                           const Icon(Symbols.download_rounded, size: 128),
                           const SizedBox(height: 30),
-                          Text(t.sendTab.placeItems, style: Theme.of(context).textTheme.titleLarge),
+                          Text(
+                            workspace && context.watch(sendTabVmProvider.select((vm) => vm.selectedFiles.isNotEmpty))
+                                ? t.sendTab.dropToReplace
+                                : t.sendTab.placeItems,
+                            style: Theme.of(context).textTheme.titleLarge,
+                            textAlign: TextAlign.center,
+                          ),
                         ],
                       ),
                     ),
@@ -256,22 +216,36 @@ class WorkspaceRail extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
+    final labels = [for (final tab in tabs) tab == HomeTab.send ? t.sendTab.transfer : tab.label];
+    final labelWidth = labels
+        .map(
+          (label) => TextPainter.computeWidth(
+            text: TextSpan(text: label, style: Theme.of(context).textTheme.labelMediumEmphasized),
+            textDirection: Directionality.of(context),
+            textScaler: MediaQuery.textScalerOf(context),
+            locale: Localizations.maybeLocaleOf(context),
+          ),
+        )
+        .reduce(math.max);
+    // Let translated labels use a little more space, then retain the built-in tooltips and semantics.
+    final fits = labelWidth <= 104;
     return nav.NavigationRail(
+      labelBehavior: fits ? nav.NavigationLabelBehavior.all : nav.NavigationLabelBehavior.none,
       selectedIndex: vm.currentTab == HomeTab.receive ? 0 : tabs.indexOf(vm.currentTab),
       onDestinationSelected: (index) => vm.changeTab(tabs[index]),
       motion: KazeMotion.reduced(context) ? const nav.NavigationMotion.standard(duration: Duration.zero) : const nav.NavigationMotion.expressive(),
-      minWidth: 80,
-      backgroundColor: colors.surfaceDim,
+      minWidth: fits ? (labelWidth + 8).clamp(80, 112) : 80,
+      backgroundColor: WorkspaceSurface.background(colors),
       style: const nav.NavigationRailStyle(topSpace: 0, fabSpace: 0, headerSpace: 8),
-      leading: const SizedBox(
-        height: 64,
-        child: Center(child: KazeLogo(size: 40)),
+      leading: SizedBox(
+        height: TransferAppBar.height(context),
+        child: const Center(child: KazeLogo(size: 40)),
       ),
       destinations: [
-        for (final tab in tabs)
+        for (final (index, tab) in tabs.indexed)
           nav.NavigationDestination(
             icon: Icon(tab == HomeTab.send ? Symbols.swap_horiz_rounded : tab.icon),
-            label: tab == HomeTab.send ? t.sendTab.transfer : tab.label,
+            label: labels[index],
           ),
       ],
     );
@@ -284,32 +258,39 @@ class TransferAppBar extends StatelessWidget {
 
   const TransferAppBar(this.vm, {required this.compact});
 
+  static double height(BuildContext context) {
+    if (WorkspaceSurface.isCompact(context)) return WorkspaceSurface.hasCompactHeight(context) ? kMinInteractiveDimension : 64;
+    final scaler = MediaQuery.textScalerOf(context);
+    return (scaler.scale(20) + scaler.scale(16) + 20).clamp(64, double.infinity);
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final phone = compact && theme.platform.isKazeMobile;
+    final title = Text(
+      'Kaze',
+      overflow: TextOverflow.ellipsis,
+      style: theme.textTheme.titleLargeEmphasized?.copyWith(fontWeight: FontWeight.w600),
+    );
     return AppBar(
       automaticallyImplyLeading: false,
       primary: phone,
-      backgroundColor: compact ? theme.colorScheme.surface : theme.colorScheme.surfaceDim,
+      backgroundColor: compact ? theme.colorScheme.surface : WorkspaceSurface.background(theme.colorScheme),
       surfaceTintColor: Colors.transparent,
       scrolledUnderElevation: 0,
-      toolbarHeight: phone && WorkspaceSurface.hasCompactHeight(context) ? kMinInteractiveDimension : 64,
+      toolbarHeight: height(context),
       centerTitle: false,
       titleSpacing: 0,
       leadingWidth: phone ? 68 : 52,
       leading: compact ? const Center(child: KazeLogo(size: 34)) : null,
-      title: Text(
-        'Kaze',
-        overflow: TextOverflow.ellipsis,
-        style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w600),
-      ),
+      title: phone ? FittedBox(fit: BoxFit.scaleDown, child: title) : title,
       actions: [
+        ReceiverStatusButton(onSettings: () => vm.changeTab(HomeTab.settings)),
         if (phone) ...[
           IconButton(tooltip: t.receiveHistoryPage.title, onPressed: () => vm.changeTab(HomeTab.history), icon: const Icon(Symbols.history_rounded)),
           IconButton(tooltip: t.settingsTab.title, onPressed: () => vm.changeTab(HomeTab.settings), icon: const Icon(Symbols.settings_rounded)),
-        ] else
-          ReceiverStatusButton(inAppBar: true, onSettings: () => vm.changeTab(HomeTab.settings)),
+        ],
         SizedBox(width: compact && !phone ? 8 : 16),
       ],
     );

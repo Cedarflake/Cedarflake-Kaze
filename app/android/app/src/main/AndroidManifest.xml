@@ -32,6 +32,16 @@
         android:requestLegacyExternalStorage="true"
     >
 
+        <provider
+            android:name="org.localsend.localsend_app.ClipboardFileProvider"
+            android:authorities="${applicationId}.clipboard"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/kaze_clipboard_paths" />
+        </provider>
+
         <!-- Modified by Cedarflake for Kaze. Android tints notification icons from their alpha channel. -->
         <meta-data
             android:name="com.cedarflake.kaze.notification_icon"

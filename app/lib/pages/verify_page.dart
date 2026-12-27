@@ -2,6 +2,7 @@ import 'package:localsend_app/gen/strings.g.dart';
 import 'package:localsend_app/provider/security_provider.dart';
 import 'package:localsend_app/util/fingerprint_alphabet.dart';
 import 'package:localsend_app/widget/responsive_list_view.dart';
+import 'package:localsend_app/widget/transfer_controls.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:refena_flutter/refena_flutter.dart';
 
@@ -52,7 +53,8 @@ class _VerifyPageState extends State<VerifyPage> {
         title: Text(t.verifyPage.title),
       ),
       body: ResponsiveListView(
-        padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 20),
+        padding: transferDetailPadding,
+        tabletPadding: transferWideDetailPadding,
         children: [
           Center(
             child: SegmentedButton<VerifyMode>(
@@ -64,12 +66,12 @@ class _VerifyPageState extends State<VerifyPage> {
               onSelectionChanged: (selection) => setState(() => _mode = selection.first),
             ),
           ),
-          const SizedBox(height: 20),
+          const SizedBox(height: 24),
           VerifyWidget(
             mode: _mode,
             fingerprint: widget.fingerprint,
           ),
-          const SizedBox(height: 20),
+          const SizedBox(height: 24),
           Center(
             child: Text(
               t.verifyPage.question,
@@ -102,8 +104,8 @@ class VerifyWidget extends StatelessWidget {
               constraints: const BoxConstraints(maxWidth: 240),
               child: GridView.count(
                 crossAxisCount: 4,
-                mainAxisSpacing: 10,
-                crossAxisSpacing: 10,
+                mainAxisSpacing: 8,
+                crossAxisSpacing: 8,
                 shrinkWrap: true,
                 physics: const NeverScrollableScrollPhysics(),
                 children: [

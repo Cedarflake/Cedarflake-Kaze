@@ -1,5 +1,34 @@
 part of 'mobile_transfer.dart';
 
+class _ChooseContentBanner extends StatelessWidget {
+  const _ChooseContentBanner({required this.onTap});
+
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final labels = t.sendTab.mobile;
+    return Semantics(
+      button: true,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: 144),
+        child: TransferBanner(
+          compact: true,
+          icon: Symbols.upload_file_rounded,
+          title: labels.chooseContent,
+          subtitle: Text(
+            labels.contentHint,
+            style: theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.onPrimaryContainer),
+            textAlign: TextAlign.center,
+          ),
+          onTap: onTap,
+        ),
+      ),
+    );
+  }
+}
+
 class _DraftHeader extends StatelessWidget {
   const _DraftHeader({required this.files, required this.onAdd, required this.onClear});
   final List<CrossFile> files;
@@ -8,10 +37,10 @@ class _DraftHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final largeText = WorkspaceSurface.hasCompactHeight(context) && MediaQuery.textScalerOf(context).scale(14) > 21;
+    final largeText = WorkspaceSurface.hasLargeText(context);
     return TransferSectionHeader(
       title: largeText ? t.sendTab.title : t.sendTab.selection.pending,
-      detail: _summary(files),
+      detail: transferSelectionSummary(files),
       actions: [
         if (largeText)
           IconButton(tooltip: t.sendTab.mobile.clear, onPressed: onClear, icon: const Icon(Symbols.deselect_rounded))
@@ -21,36 +50,6 @@ class _DraftHeader extends StatelessWidget {
       ],
     );
   }
-}
-
-class _SelectionRow extends StatelessWidget {
-  const _SelectionRow({required this.file, required this.checked, required this.onChanged, super.key});
-  final CrossFile file;
-  final bool checked;
-  final ValueChanged<bool?>? onChanged;
-
-  @override
-  Widget build(BuildContext context) => CheckboxListTile(
-    shape: transferTileShape,
-    // The trailing checkbox already insets its 18 dp mark within a 40 dp target.
-    contentPadding: const EdgeInsetsDirectional.only(start: 16, end: 4),
-    horizontalTitleGap: 12,
-    dense: WorkspaceSurface.hasCompactHeight(context),
-    value: checked,
-    secondary: SmartFileThumbnail.fromCrossFile(file),
-    title: transferItemTitle(
-      _fileLabel(file),
-      style: Theme.of(context).textTheme.bodyLarge?.copyWith(fontWeight: FontWeight.w500),
-      isMessage: file.fileType == FileType.text && file.bytes != null,
-    ),
-    subtitle: Text(
-      transferFileDetails(file.name, file.size.asReadableFileSize),
-      maxLines: 1,
-      overflow: TextOverflow.ellipsis,
-      style: Theme.of(context).textTheme.bodySmall?.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant),
-    ),
-    onChanged: onChanged,
-  );
 }
 
 class _ContentSheet extends StatelessWidget {
@@ -79,21 +78,25 @@ class _ContentSheet extends StatelessWidget {
                       ? Align(
                           alignment: AlignmentDirectional.centerStart,
                           child: TextButton.icon(
-                            style: TextButton.styleFrom(padding: const EdgeInsets.symmetric(horizontal: 8)),
+                            style: TextButton.styleFrom(padding: const EdgeInsetsDirectional.only(end: 8)),
                             iconAlignment: IconAlignment.end,
-                            onPressed: () => showTransferSheet<void>(context, _ChooseRecipients(targets: targets)),
+                            onPressed: () async {
+                              final choice = await TransferSteps.open<RecipientSelection>(context, _ChooseRecipients(initial: selected));
+                              if (!context.mounted || choice == null || !TransferSteps.isCurrent(context)) return;
+                              targets.value = choice.resolve(context.read(sendTabVmProvider).nearbyDevices);
+                            },
                             label: Text(
                               heading,
                               style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w600),
                               maxLines: 2,
                               overflow: TextOverflow.ellipsis,
                             ),
-                            icon: const Icon(Symbols.expand_more_rounded),
+                            icon: const Icon(Symbols.edit_rounded),
                           ),
                         )
                       : Padding(
-                          padding: const EdgeInsets.fromLTRB(8, 4, 8, 12),
-                          child: Text(heading, style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w600)),
+                          padding: const EdgeInsets.only(bottom: 8),
+                          child: TransferSectionHeader(title: heading, actions: const []),
                         ),
                 ),
               ),
@@ -106,7 +109,7 @@ class _ContentSheet extends StatelessWidget {
                     Expanded(
                       child: Align(
                         alignment: AlignmentDirectional.centerStart,
-                        child: Text(_summary(files), style: theme.textTheme.bodySmall),
+                        child: Text(transferSelectionSummary(files), style: theme.textTheme.bodySmall),
                       ),
                     ),
                     const SizedBox(width: 8),
@@ -133,7 +136,6 @@ class _ContentSources extends StatelessWidget {
   Widget build(BuildContext context) {
     final labels = t.sendTab.mobile;
     final theme = Theme.of(context);
-    final textScale = MediaQuery.textScalerOf(context).scale(14);
     final short = WorkspaceSurface.hasCompactHeight(context);
     Widget browse(FilePickerOption option, String label, String hint) => ListTile(
       contentPadding: const EdgeInsetsDirectional.only(start: 12),
@@ -154,30 +156,10 @@ class _ContentSources extends StatelessWidget {
         browse(FilePickerOption.folder, labels.folder, labels.folderHint),
       ],
     );
-    Widget sources({required bool paired}) => Column(
+    final sources = Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        LayoutBuilder(
-          builder: (context, constraints) {
-            final columns = paired && textScale > 21
-                ? 1
-                : textScale > 21 || constraints.maxWidth < 300
-                ? 2
-                : 3;
-            final width = (constraints.maxWidth - (columns - 1) * 8) / columns;
-            return Wrap(
-              spacing: 8,
-              runSpacing: 4,
-              children: [
-                for (final option in FilePickerOption.mediaSources(theme.platform))
-                  SizedBox(
-                    width: width,
-                    child: TransferSourceButton(option: option, compact: true, onPick: (source) => _pick(context, source)),
-                  ),
-              ],
-            );
-          },
-        ),
+        TransferSourceGroup.media(options: FilePickerOption.mediaSources(theme.platform), onPick: (source) => _pick(context, source)),
         const SizedBox(height: 6),
         Row(
           children: [
@@ -197,8 +179,8 @@ class _ContentSources extends StatelessWidget {
 
     return LayoutBuilder(
       builder: (context, bounds) => CompactTransferColumns.fits(context, bounds.maxWidth)
-          ? CompactTransferColumns(start: storage, end: sources(paired: true))
-          : Column(children: [storage, const SizedBox(height: 12), sources(paired: false)]),
+          ? CompactTransferColumns(start: storage, end: sources)
+          : Column(children: [storage, const SizedBox(height: 12), sources]),
     );
   }
 }

@@ -1,229 +1,201 @@
-import 'dart:io';
-
-import 'package:flutter/foundation.dart';
+import 'package:localsend_app/feature/diagnostics/troubleshoot_actions.dart';
 import 'package:localsend_app/gen/strings.g.dart';
 import 'package:localsend_app/provider/settings_provider.dart';
-import 'package:localsend_app/util/native/cmd_helper.dart';
-import 'package:localsend_app/util/native/macos_channel.dart' as macos_channel;
 import 'package:localsend_app/util/native/platform_check.dart';
-import 'package:localsend_app/widget/custom_icon_button.dart';
-import 'package:localsend_app/widget/dialogs/not_available_on_platform_dialog.dart';
+import 'package:localsend_app/widget/loading_content.dart';
 import 'package:localsend_app/widget/responsive_list_view.dart';
+import 'package:localsend_app/widget/settings_section.dart';
+import 'package:localsend_app/widget/transfer_controls.dart';
+import 'package:localsend_app/widget/transfer_notice.dart';
+import 'package:logging/logging.dart';
+import 'package:material_symbols_icons/symbols.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:refena_flutter/refena_flutter.dart';
 
 class TroubleshootPage extends StatelessWidget {
-  const TroubleshootPage();
+  const TroubleshootPage({this.actions = const TroubleshootActions(), super.key});
+
+  final TroubleshootActions actions;
 
   @override
   Widget build(BuildContext context) {
-    final settings = context.ref.watch(settingsProvider);
+    final platform = Theme.of(context).platform;
+    final settings = context.watch(settingsProvider.select((s) => (port: s.port, multicast: s.multicastGroup, https: s.https)));
+    final labels = t.troubleshootPage;
+    final network = t.settingsTab.network;
     return Scaffold(
-      appBar: AppBar(
-        title: Text(t.troubleshootPage.title),
-      ),
+      appBar: AppBar(title: Text(labels.title)),
       body: ResponsiveListView(
-        padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 30),
+        maxWidth: 720,
+        padding: transferDetailPadding,
+        tabletPadding: transferWideDetailPadding,
         children: [
-          Text(t.troubleshootPage.subTitle, textAlign: TextAlign.center),
-          const SizedBox(height: 5),
-          if (checkPlatformIsDesktop())
-            _TroubleshootItem(
-              symptomText: t.troubleshootPage.firewall.symptom,
-              solutionText: t.troubleshootPage.firewall.solution(port: settings.port),
-              primaryButton: _FixButton(
-                label: t.troubleshootPage.fixButton,
-                onTapMap: {
-                  TargetPlatform.windows: _CommandFixAction(
-                    adminPrivileges: true,
-                    commands: [
-                      'netsh advfirewall firewall add rule name="LocalSend" dir=in action=allow protocol=TCP localport=${settings.port}',
-                      'netsh advfirewall firewall add rule name="LocalSend" dir=in action=allow protocol=UDP localport=${settings.port}',
+          SettingsSection(
+            title: labels.noDiscovery.symptom,
+            children: [
+              _Guidance(labels.noDiscovery.solution),
+              Padding(
+                padding: transferDetailPadding,
+                child: SelectionArea(
+                  child: Wrap(
+                    spacing: 24,
+                    runSpacing: 12,
+                    children: [
+                      _NetworkValue(network.port, settings.port.toString()),
+                      _NetworkValue(network.multicastGroup, settings.multicast),
+                      _NetworkValue(network.encryption, settings.https ? t.general.on : t.general.off),
                     ],
                   ),
-                },
+                ),
               ),
-              secondaryButton: _FixButton(
-                label: t.troubleshootPage.firewall.openFirewall,
-                onTapMap: {
-                  TargetPlatform.windows: _CommandFixAction(
-                    adminPrivileges: false,
-                    commands: ['wf'],
-                  ),
-                  TargetPlatform.macOS: _NativeFixAction(() => macos_channel.openFirewallSettings()),
-                },
-              ),
+            ],
+          ),
+          SettingsSection(title: labels.noConnection.symptom, children: [_Guidance(labels.noConnection.solution)]),
+          if (platform.isKazeDesktop)
+            _FirewallSection(
+              // A changed port requires a fresh review, including during a pending request.
+              key: ValueKey((platform, settings.port)),
+              port: settings.port,
+              openSettings: actions.openFirewall()[platform],
+              allowPort: actions.allowPort(settings.port)[platform],
             ),
-          _TroubleshootItem(
-            symptomText: t.troubleshootPage.noDiscovery.symptom,
-            solutionText: t.troubleshootPage.noDiscovery.solution,
-          ),
-          _TroubleshootItem(
-            symptomText: t.troubleshootPage.noConnection.symptom,
-            solutionText: t.troubleshootPage.noConnection.solution,
-          ),
         ],
       ),
     );
   }
 }
 
-class _TroubleshootItem extends StatefulWidget {
-  final String symptomText;
-  final String solutionText;
-  final _FixButton? primaryButton;
-  final _FixButton? secondaryButton;
+class _NetworkValue extends StatelessWidget {
+  const _NetworkValue(this.label, this.value);
 
-  const _TroubleshootItem({
-    required this.symptomText,
-    required this.solutionText,
-    this.primaryButton,
-    this.secondaryButton,
-  });
+  final String label;
+  final String value;
 
   @override
-  State<_TroubleshootItem> createState() => _TroubleshootItemState();
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      spacing: 4,
+      children: [
+        Text(label, style: theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
+        Text(value, style: theme.textTheme.titleMediumEmphasized),
+      ],
+    );
+  }
 }
 
-class _TroubleshootItemState extends State<_TroubleshootItem> {
-  bool _showCommands = false;
+class _Guidance extends StatelessWidget {
+  const _Guidance(this.message, {this.action});
+
+  final String message;
+  final Widget? action;
 
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.only(top: 15),
-      child: Card(
-        child: Padding(
-          padding: const EdgeInsets.all(15),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(widget.symptomText, style: Theme.of(context).textTheme.titleMedium),
-              const SizedBox(height: 10),
-              Text(t.troubleshootPage.solution),
-              Text(widget.solutionText),
-              if (widget.primaryButton?.onTap != null || widget.secondaryButton?.onTap != null) ...[
-                const SizedBox(height: 10),
-                Wrap(
-                  runSpacing: 10,
-                  children: [
-                    if (widget.primaryButton?.onTap != null) widget.primaryButton!,
-                    if (widget.secondaryButton?.onTap != null) ...[
-                      if (widget.primaryButton?.onTap != null) const SizedBox(width: 10),
-                      widget.secondaryButton!,
-                    ],
-                    if (widget.primaryButton?.onTap?.commands != null) ...[
-                      const SizedBox(width: 10),
-                      CustomIconButton(
-                        onPressed: () {
-                          setState(() => _showCommands = !_showCommands);
-                        },
-                        child: const Icon(Icons.info),
-                      ),
-                    ],
-                  ],
-                ),
-                AnimatedCrossFade(
-                  crossFadeState: _showCommands ? CrossFadeState.showSecond : CrossFadeState.showFirst,
-                  duration: const Duration(milliseconds: 200),
-                  firstChild: Container(),
-                  secondChild: SelectionArea(
-                    child: Column(
-                      children: [
-                        ...?widget.primaryButton?.onTap?.commands?.map((cmd) {
-                          return Padding(
-                            padding: const EdgeInsets.only(top: 10),
-                            child: Text(cmd, style: const TextStyle(fontFamily: 'RobotoMono')),
-                          );
-                        }),
-                      ],
-                    ),
-                  ),
-                ),
-              ],
-            ],
-          ),
-        ),
+      padding: transferDetailPadding,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: 12,
+        children: [
+          Text(message, style: Theme.of(context).textTheme.bodyLarge),
+          ?action,
+        ],
       ),
     );
   }
 }
 
-class _FixButton extends StatelessWidget {
-  final String label;
-  final Map<TargetPlatform, _FixAction> onTapMap;
-  final _FixAction? onTap;
+enum _FirewallTask { settings, allow }
 
-  _FixButton({
-    required this.label,
-    required this.onTapMap,
-  }) : onTap = onTapMap[defaultTargetPlatform];
+class _FirewallSection extends StatefulWidget {
+  const _FirewallSection({required this.port, required this.openSettings, required this.allowPort, super.key});
+
+  final int port;
+  final TroubleshootAction? openSettings;
+  final TroubleshootAction? allowPort;
+
+  @override
+  State<_FirewallSection> createState() => _FirewallSectionState();
+}
+
+class _FirewallSectionState extends State<_FirewallSection> {
+  bool _expanded = false;
+  _FirewallTask? _pending;
+  _FirewallTask? _failed;
+
+  Future<void> _run(_FirewallTask task, TroubleshootAction action) async {
+    if (!mounted || _pending != null || ModalRoute.isCurrentOf(context) != true) return;
+    if (task == _FirewallTask.allow && (!_expanded || context.ref.read(settingsProvider).port != widget.port)) return;
+    setState(() {
+      _pending = task;
+      _failed = null;
+    });
+    try {
+      await action.runFix();
+    } catch (error, stack) {
+      Logger('Troubleshoot').warning('Could not start firewall action: ${task.name}', error, stack);
+      if (mounted) _failed = task;
+    } finally {
+      if (mounted) setState(() => _pending = null);
+    }
+  }
+
+  Widget _action(_FirewallTask task, TroubleshootAction action, String label) {
+    final onPressed = _pending == null ? () => _run(task, action) : null;
+    final content = LoadingContent.action(
+      busy: _pending == task,
+      semanticsLabel: label,
+      content: Text(label, textAlign: TextAlign.center),
+    );
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        if (task == _FirewallTask.settings)
+          FilledButton.tonal(onPressed: onPressed, child: content)
+        else
+          FilledButton(onPressed: onPressed, child: content),
+        if (_failed == task) TransferNotice(message: t.troubleshootPage.firewall.failed),
+      ],
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
-    return ElevatedButton(
-      style: ElevatedButton.styleFrom(
-        backgroundColor: Theme.of(context).colorScheme.primary,
-        foregroundColor: Theme.of(context).colorScheme.onPrimary,
-      ),
-      onPressed: () async {
-        if (onTap != null) {
-          onTap!.runFix();
-        } else {
-          await showDialog(
-            context: context,
-            builder: (_) => NotAvailableOnPlatformDialog(platforms: onTapMap.keys.toList()),
-          );
-        }
-      },
-      child: Text(label),
+    final labels = t.troubleshootPage.firewall;
+    final openSettings = widget.openSettings;
+    final allow = widget.allowPort;
+    final commands = allow?.commands;
+    return SettingsSection(
+      title: labels.symptom,
+      children: [
+        _Guidance(
+          labels.solution(port: widget.port),
+          action: openSettings == null ? null : _action(_FirewallTask.settings, openSettings, labels.openFirewall),
+        ),
+        if (allow != null && commands != null && commands.isNotEmpty)
+          SettingsDisclosure(
+            icon: Symbols.terminal_rounded,
+            title: labels.preview,
+            expanded: _expanded,
+            onChanged: (value) => setState(() => _expanded = value),
+            childrenPadding: transferDetailPadding.copyWith(top: 0),
+            children: [
+              Text(labels.confirm(port: widget.port)),
+              const SizedBox(height: 12),
+              SelectionArea(
+                child: Text(
+                  commands.join('\n\n'),
+                  textDirection: TextDirection.ltr,
+                  style: Theme.of(context).textTheme.bodyMedium?.copyWith(fontFamily: 'Consolas'),
+                ),
+              ),
+              const SizedBox(height: 16),
+              _action(_FirewallTask.allow, allow, t.troubleshootPage.fixButton),
+            ],
+          ),
+      ],
     );
-  }
-}
-
-abstract class _FixAction {
-  void runFix();
-
-  List<String>? get commands;
-}
-
-class _CommandFixAction extends _FixAction {
-  final bool adminPrivileges;
-
-  @override
-  final List<String> commands;
-
-  _CommandFixAction({
-    required this.adminPrivileges,
-    required this.commands,
-  });
-
-  @override
-  void runFix() async {
-    if (adminPrivileges) {
-      if (checkPlatform([TargetPlatform.windows])) {
-        await runWindowsCommandAsAdmin(commands);
-      } else {
-        throw 'Admin privileges are only implemented on Windows.';
-      }
-    } else {
-      for (final c in commands) {
-        await Process.run(c, [], runInShell: true);
-      }
-    }
-  }
-}
-
-class _NativeFixAction extends _FixAction {
-  final Future<void> Function() action;
-
-  _NativeFixAction(this.action);
-
-  @override
-  List<String>? get commands => null;
-
-  @override
-  void runFix() async {
-    await action();
   }
 }

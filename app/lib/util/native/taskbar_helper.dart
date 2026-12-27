@@ -1,11 +1,12 @@
 // Modified by Cedarflake for Kaze: clear the previous Dock result when the transfer changes.
 import 'package:localsend_app/util/native/macos_channel.dart';
 import 'package:localsend_app/util/native/platform_check.dart';
+import 'package:localsend_app/util/native/taskbar_icon.dart';
 import 'package:localsend_isolates/model/session_status.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:windows_taskbar/windows_taskbar.dart';
 
-enum TaskbarIcon { regular, error, success }
+export 'package:localsend_app/util/native/taskbar_icon.dart';
 
 class TaskbarHelper {
   static final _isWindows = checkPlatform([TargetPlatform.windows]);

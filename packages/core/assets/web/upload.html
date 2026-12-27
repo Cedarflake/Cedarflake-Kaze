@@ -3,7 +3,7 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>LocalSend</title>
+    <title>Kaze</title>
     <style>
         body {
             font-family: sans-serif, system-ui;
@@ -65,22 +65,27 @@
 </head>
 <body>
 <noscript>
-    LocalSend requires JavaScript, which is currently disabled. Please enable it and try again.
+    Kaze requires JavaScript, which is currently disabled. Please enable it and try again.
 </noscript>
 
-<h1 style="padding: 0.5em">LocalSend</h1>
+<h1 style="padding: 0.5em">Kaze</h1>
 <div id="content">
     <button id="upload-button" type="button">Upload</button>
     <p id="drop-hint">Place items to share.</p>
     <input id="file-input" type="file" multiple style="display: none">
-    <p id="status-text"></p>
+    <p id="status-text" role="status" aria-live="polite"></p>
     <p id="progress-text"></p>
 </div>
 
 <script>
     var BASE_URL = '/api/localsend/v2';
 
-    var i18n = {};
+    var i18n = null;
+    var language = navigator.language || '';
+    function label(en, zh, traditional) {
+      if (!/^zh/i.test(language)) return en;
+      return /Hant|TW|HK|MO/i.test(language) ? traditional : zh;
+    }
     var queryParams = location.search.slice(1).split('&');
     var pin = null;
     var uploading = false;
@@ -91,7 +96,7 @@
     for (var i = 0; i < queryParams.length; i++) {
       var pair = queryParams[i].split('=');
       if (pair[0] === 'pin') {
-        pin = decodeURIComponent(pair[1]);
+        try { pin = decodeURIComponent(pair[1] || ''); } catch (_) { pin = null; }
         break;
       }
     }
@@ -107,22 +112,21 @@
       xhr.send(body);
     }
 
-    function fetchI18n(then) {
+    function fetchI18n() {
+      setButtonVisible(false);
       makeRequest('/i18n.json', 'GET', null, function (response) {
-        if (response.status !== 200) {
-          alert('Could not load translations. Please reload the page to try again.');
+        var data;
+        if (response.status === 200) {
+          try { data = JSON.parse(response.responseText); } catch (_) {}
+        }
+        if (!data || !data.waiting || !data.uploadRejected || !data.busy) {
+          showStatus(label('Could not load sharing. Reload this page to retry.',
+            '无法加载分享，请刷新页面重试。', '無法載入分享，請重新整理頁面後再試。'), true);
           return;
         }
-        try {
-          i18n = JSON.parse(response.responseText);
-        } catch (e) {
-          alert('Could not parse translations. Please reload the page to try again.');
-          return;
-        }
-        if (i18n.dropHint) {
-          document.getElementById('drop-hint').innerText = i18n.dropHint;
-        }
-        then();
+        i18n = data;
+        if (i18n.dropHint) document.getElementById('drop-hint').innerText = i18n.dropHint;
+        setButtonVisible(true);
       });
     }
 
@@ -203,6 +207,7 @@
     }
 
     function startUpload(fileList) {
+      if (!i18n || uploading) return;
       uploading = true;
       setButtonVisible(false);
       hideProgress();
@@ -282,7 +287,21 @@
           return;
         }
 
-        var data = JSON.parse(response.responseText);
+        var data;
+        try { data = JSON.parse(response.responseText); } catch (_) {}
+        if (!data || typeof data.sessionId !== 'string' || !data.sessionId ||
+            !data.files || typeof data.files !== 'object' || Array.isArray(data.files)) {
+          finishWithError(errorText(response.status));
+          return;
+        }
+        var accepted = Object.keys(data.files);
+        if (!accepted.length || !accepted.every(function (id) {
+          return Object.prototype.hasOwnProperty.call(selectedFiles, id) &&
+            typeof data.files[id] === 'string' && data.files[id].length > 0;
+        })) {
+          finishWithError(errorText(response.status));
+          return;
+        }
         uploadFiles(data.sessionId, data.files, selectedFiles);
       });
     }
@@ -334,7 +353,10 @@
 
     // A status of 0 means the request never completed (connection lost or aborted by the recipient).
     function errorText(status) {
-      return status ? 'Error: ' + status : 'Error';
+      return status === 0
+        ? label('Connection lost. Check the network and try again.', '连接中断，请检查网络后重试。', '連線中斷，請檢查網絡後再試。')
+        : label('Transfer incomplete. Check the receiving device and try again.',
+          '传输未完成，请检查接收设备后重试。', '傳輸未完成，請檢查接收裝置後再試。');
     }
 
     function getKeys(obj) {
@@ -404,7 +426,7 @@
         }
       });
 
-      fetchI18n(function () {});
+      fetchI18n();
     }
 
     init();

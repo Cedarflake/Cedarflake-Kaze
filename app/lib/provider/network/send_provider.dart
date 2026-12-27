@@ -1,45 +1,40 @@
 // Modified by Cedarflake for Kaze: track the sessions started by an Android share.
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
+import 'package:localsend_app/feature/transfer/prepare_upload_outcome.dart';
+import 'package:localsend_app/feature/transfer/remote_send_retirement.dart';
+import 'package:localsend_app/feature/transfer/transfer_presentation.dart';
 import 'package:localsend_app/model/cross_file.dart';
-import 'package:localsend_app/model/persistence/receive_history_entry.dart';
 import 'package:localsend_app/model/send_mode.dart';
 import 'package:localsend_app/model/state/send/send_session_state.dart';
 import 'package:localsend_app/model/state/send/sending_file.dart';
-import 'package:localsend_app/pages/home_page.dart';
-import 'package:localsend_app/pages/home_page_controller.dart';
-import 'package:localsend_app/pages/progress_page.dart';
-import 'package:localsend_app/pages/send_page.dart';
+import 'package:localsend_app/model/transfer_issue.dart';
+import 'package:localsend_app/model/transport/peer_transport.dart';
+import 'package:localsend_app/model/transport/upload_transport.dart';
+import 'package:localsend_app/provider/clipboard_provider.dart';
 import 'package:localsend_app/provider/device_info_provider.dart';
 import 'package:localsend_app/provider/file_transfer_provider.dart';
 import 'package:localsend_app/provider/http_provider.dart';
-import 'package:localsend_app/provider/receive_history_provider.dart';
 import 'package:localsend_app/provider/selection/desktop_recipient_provider.dart';
 import 'package:localsend_app/provider/selection/selected_sending_files_provider.dart';
+import 'package:localsend_app/provider/selection/selection_services_provider.dart';
 import 'package:localsend_app/provider/settings_provider.dart';
+import 'package:localsend_app/provider/transfer_services_provider.dart';
+import 'package:localsend_app/provider/transport_provider.dart';
 import 'package:localsend_app/provider/tv_provider.dart';
 import 'package:localsend_app/util/message_preview.dart';
 import 'package:localsend_app/util/native/platform_check.dart';
-import 'package:localsend_app/widget/dialogs/pin_dialog.dart';
-import 'package:localsend_isolates/isolate.dart';
+import 'package:localsend_app/util/upload_watchdog.dart';
 import 'package:localsend_isolates/model/device.dart';
 import 'package:localsend_isolates/model/dto/file_dto.dart';
 import 'package:localsend_isolates/model/file_status.dart';
 import 'package:localsend_isolates/model/file_type.dart';
 import 'package:localsend_isolates/model/session_status.dart';
-import 'package:localsend_isolates/rust/api/cancel.dart' as rust_cancel;
-import 'package:localsend_isolates/rust/api/http.dart' as rust_http;
-import 'package:localsend_isolates/rust/api/model.dart' as rust_model;
-import 'package:localsend_isolates/util/file_hash.dart';
-import 'package:localsend_isolates/util/rust.dart';
+import 'package:localsend_isolates/upload_events.dart';
 import 'package:localsend_isolates/util/sleep.dart';
-import 'package:localsend_isolates/util/transfer_notification.dart';
 import 'package:logging/logging.dart';
-import 'package:material_ui/material_ui.dart';
-import 'package:refena_flutter/addons.dart';
 import 'package:refena_flutter/refena_flutter.dart';
-import 'package:routerino/routerino.dart';
-import 'package:uri_content/uri_content.dart';
 import 'package:uuid/uuid.dart';
 
 const _uuid = Uuid();
@@ -54,23 +49,33 @@ final sendProvider = NotifierProvider<SendNotifier, Map<String, SendSessionState
 });
 
 class SendNotifier extends Notifier<Map<String, SendSessionState>> {
-  SendNotifier({this.uploadIdleTimeout = const Duration(seconds: 90)});
+  SendNotifier({
+    this.uploadIdleTimeout = const Duration(seconds: 90),
+    this.uploadPublicationTimeout = const Duration(minutes: 12),
+    this.remoteRetirementTimeout = const Duration(seconds: 8),
+  });
 
   // Explorer and paste can replace the draft while its previous batch is still in flight.
   final _drafts = <String, List<CrossFile>>{};
+  final _retriedHistoryFiles = <String, Set<String>>{};
+  final _cancelWaits = <String, void Function()>{};
   final Duration uploadIdleTimeout;
-  bool _uploadWorkerUnhealthy = false;
-  Future<void>? _uploadRecovery;
+  final Duration uploadPublicationTimeout;
+  final Duration remoteRetirementTimeout;
+  late final _remoteRetirement = RemoteSendRetirement(
+    cancelRemote: (peer, remoteId) => ref.read(httpProvider).pinnedTo(peer).cancel(remoteId),
+    timeout: remoteRetirementTimeout,
+  );
 
   /// Cancel tokens of the running checksum calculations.
   /// Session ID -> Cancel token
-  final _hashCancelTokens = <String, rust_cancel.RsCancellationToken>{};
+  final _hashCancelTokens = <String, TransferCancellation>{};
 
   /// Cancel tokens of the running prepare-upload requests.
   /// Cancelling aborts the request, which tells the receiver that the sender
   /// is no longer waiting for a decision.
   /// Session ID -> Cancel token
-  final _prepareUploadCancelTokens = <String, rust_cancel.RsCancellationToken>{};
+  final _prepareUploadCancelTokens = <String, TransferCancellation>{};
 
   // A receiver can cancel just after accepting, before prepare-upload's
   // response has supplied its remote session ID to the sender.
@@ -99,7 +104,34 @@ class SendNotifier extends Notifier<Map<String, SendSessionState>> {
     }).toString();
   }
 
+  TransferPresentation get _presentation => ref.read(transferPresentationProvider);
+
   bool get _inWorkspace => checkPlatformIsDesktop() || (checkPlatform([TargetPlatform.android, TargetPlatform.iOS]) && !ref.read(tvProvider));
+
+  bool syncsClipboard(Device target, List<CrossFile> files) =>
+      files.isNotEmpty && files.first.fromClipboard && ref.notifier(clipboardPeersProvider).sync.shouldMark(target, files);
+
+  // Platform reads can outlive a transfer. Let each recipient stop waiting
+  // independently even when another recipient still needs the same check.
+  Future<T?> _waitForLocal<T extends Object>(String sessionId, Future<T> Function() check) async {
+    final canceled = Completer<T?>();
+    void cancel() => canceled.complete(null);
+    _cancelWaits[sessionId] = cancel;
+    try {
+      return await Future.any<T?>([check(), canceled.future]);
+    } finally {
+      if (identical(_cancelWaits[sessionId], cancel)) _cancelWaits.remove(sessionId);
+    }
+  }
+
+  @override
+  void dispose() {
+    for (final cancel in _cancelWaits.values) {
+      cancel();
+    }
+    _cancelWaits.clear();
+    super.dispose();
+  }
 
   /// If [background] is true, then the session closes itself on success and no pages will be open
   /// If [background] is false, the workspace or a standalone page keeps the result visible until dismissed.
@@ -110,16 +142,22 @@ class SendNotifier extends Notifier<Map<String, SendSessionState>> {
     ValueChanged<String>? onSessionCreated,
     ValueChanged<String>? onDelivered,
   }) async {
+    if (disposed) return;
+    final hasClipboardPaths = files.any((item) => item.fromClipboard && item.path != null);
+    if (hasClipboardPaths && state.values.any((s) => s.status == SessionStatus.waiting && sameTransferPeer(s.target, target))) return;
+    // Capture the user's choice and publish the waiting session before any source I/O.
+    final clipboard = syncsClipboard(target, files);
     // Pinned to the device the user picked, so the request is not sent at all
     // if someone else answers on that address.
-    final client = ref.read(httpProvider).pinnedTo(target.fingerprint);
+    final transport = ref.read(httpProvider);
+    final client = transport.pinnedTo(target);
     final sessionId = _uuid.v4();
     final createChecksums = ref.read(settingsProvider).createChecksums;
     if (!background) _drafts[sessionId] = files;
 
     // The ids are assigned upfront, so the checksums calculated below
     // can be mapped back to the corresponding file.
-    final selectedFiles = files.map((file) => (id: _uuid.v4(), file: file)).toList();
+    final selectedFiles = nameMessagesForTransfer(files).map((file) => (id: _uuid.v4(), file: file)).toList();
 
     state = state.updateSession(
       sessionId: sessionId,
@@ -140,14 +178,16 @@ class SendNotifier extends Notifier<Map<String, SendSessionState>> {
                 hash: null,
                 // calculated below
                 preview: files.length == 1 && file.fileType == FileType.text ? createMessagePreview(file.bytes) : null,
-                metadata: file.lastModified != null || file.lastAccessed != null
+                metadata: clipboard || file.lastModified != null || file.lastAccessed != null
                     ? FileMetadata(
+                        kazeClipboard: clipboard ? true : null,
                         lastModified: file.lastModified,
                         lastAccessed: file.lastAccessed,
                       )
                     : null,
               ),
               token: null,
+              clipboardSource: file.fromClipboard ? file : null,
               thumbnail: file.thumbnail,
               asset: file.asset,
               path: file.path,
@@ -161,7 +201,6 @@ class SendNotifier extends Notifier<Map<String, SendSessionState>> {
         startTime: null,
         endTime: null,
         sendingTasks: [],
-        errorMessage: null,
       ),
     );
 
@@ -172,52 +211,69 @@ class SendNotifier extends Notifier<Map<String, SendSessionState>> {
           statuses: {for (final f in selectedFiles) f.id: FileStatus.queue},
         );
 
+    ref.read(sourceReferencesProvider).retainSession(sessionId, files);
     onSessionCreated?.call(sessionId);
     if (!background && !_inWorkspace) {
-      // ignore: use_build_context_synchronously, unawaited_futures
-      Routerino.context.push(
-        () => SendPage(showAppBar: false, closeSessionOnClose: true, sessionId: sessionId),
-        transition: RouterinoTransition.fade(),
-      );
+      _presentation.showSendWaiting(sessionId);
+    }
+
+    if (hasClipboardPaths) {
+      bool waiting() => !disposed && state[sessionId]?.status == SessionStatus.waiting;
+      if (!waiting()) return;
+      final valid = await _waitForLocal(sessionId, () => ref.notifier(clipboardPeersProvider).validate(files, active: waiting));
+      if (valid == null || !waiting()) return;
+      if (!valid) {
+        _failMissingSource(sessionId);
+        return;
+      }
+      if (clipboard && !_clipboardAllowed(target, files)) {
+        cancelSession(sessionId);
+        return;
+      }
     }
 
     // Calculate the checksums which are part of the request.
     // The files are read and hashed in Rust, one file after another.
     final hashes = <String, String>{};
     if (createChecksums) {
-      final hashCancelToken = rust_cancel.createCancellationToken();
+      final hashCancelToken = transport.createCancellation();
       _hashCancelTokens[sessionId] = hashCancelToken;
       try {
         for (final (:id, :file) in selectedFiles) {
           try {
-            hashes[id] = await calculateFileHash(
-              path: file.path,
-              bytes: file.bytes,
-              cancelToken: hashCancelToken,
-              onProgress: (bytes) {
-                if (state[sessionId] == null) {
-                  // session has been canceled while calculating the checksums
-                  return;
-                }
-                ref
-                    .notifier(fileTransferProvider)
-                    .setProgress(
-                      sessionId: sessionId,
-                      fileId: id,
-                      progress: file.size == 0 ? 1 : (bytes / file.size).clamp(0, 1),
-                    );
-              },
+            final digest = await _waitForLocal(
+              sessionId,
+              () => transport.hashFile(
+                path: file.path,
+                bytes: file.bytes,
+                cancellation: hashCancelToken,
+                onProgress: (bytes) {
+                  if (disposed || state[sessionId]?.status != SessionStatus.waiting) {
+                    // session has been canceled while calculating the checksums
+                    return;
+                  }
+                  ref
+                      .notifier(fileTransferProvider)
+                      .setProgress(
+                        sessionId: sessionId,
+                        fileId: id,
+                        progress: file.size == 0 ? 1 : (bytes / file.size).clamp(0, 1),
+                      );
+                },
+              ),
             );
+            if (digest == null) return;
+            hashes[id] = digest;
           } catch (e) {
-            if (state[sessionId] != null) {
+            if (!disposed && state[sessionId]?.status == SessionStatus.waiting) {
               // Sending the checksum is optional, so a file that cannot be read
               // here still gets a chance to be sent.
               // Errors caused by the cancellation are not logged.
-              _logger.warning('Could not calculate the checksum of ${file.name}', e);
+              _logger.warning('Could not calculate a file checksum', e);
             }
           }
 
-          if (state[sessionId] == null) {
+          if (disposed || state[sessionId]?.status != SessionStatus.waiting) {
             // session has been canceled while calculating the checksums
             return;
           }
@@ -252,167 +308,174 @@ class SendNotifier extends Notifier<Map<String, SendSessionState>> {
     );
 
     final originDevice = ref.read(deviceFullInfoProvider);
-    final requestDto = rust_model.PrepareUploadRequestDto(
-      info: rust_model.RegisterDto(
-        alias: originDevice.alias,
-        version: originDevice.version,
-        deviceModel: originDevice.deviceModel,
-        deviceType: originDevice.deviceType.toRust(),
-        token: originDevice.fingerprint,
-        port: originDevice.port,
-        protocol: originDevice.https ? rust_model.ProtocolType.https : rust_model.ProtocolType.http,
-        hasWebInterface: originDevice.download,
-      ),
+    final requestDto = PrepareOffer(
+      sender: originDevice,
       files: {
-        for (final entry in requestState.files.entries) entry.key: entry.value.file.toRust(),
+        for (final entry in requestState.files.entries) entry.key: entry.value.file,
       },
     );
 
-    rust_http.PrepareUploadResult? response;
-    bool invalidPin;
-    bool pinFirstAttempt = true;
-
-    String? pin;
-    final prepareUploadCancelToken = rust_cancel.createCancellationToken();
-    _prepareUploadCancelTokens[sessionId] = prepareUploadCancelToken;
-    try {
-      do {
-        invalidPin = false;
-        try {
-          response = await client.prepareUpload(
-            protocol: target.getProtocolType(),
-            ip: target.ip!,
-            port: target.port,
-            payload: requestDto,
-            // The peer is already verified during the TLS handshake by the
-            // fingerprint the client is pinned to.
-            publicKey: null,
-            pin: pin,
-            cancelToken: prepareUploadCancelToken,
-          );
-          // Every answered request is reported: a failure observed in the
-          // meantime (e.g. while the PIN dialog was open) must be overwritten.
-          _reportOutbound(target);
-        } on rust_http.RsHttpClientError_StatusCode catch (e) {
-          // Declined, busy, wrong PIN, ...: the peer answered, so it was reached.
-          _reportOutbound(target);
-          switch (e.status) {
-            case 401:
-              invalidPin = true;
-
-              // wait until animation is finished
-              await sleepAsync(500);
-              if (state[sessionId] == null) {
-                // session has been canceled in the meantime
-                return;
-              }
-
-              pin = await showDialog<String>(
-                context: Routerino.context, // ignore: use_build_context_synchronously
-                builder: (_) => PinDialog(
-                  obscureText: true,
-                  showInvalidPin: !pinFirstAttempt,
-                ),
-              );
-
-              pinFirstAttempt = false;
-
-              if (state[sessionId] == null) {
-                // session has been canceled while the dialog was open
-                return;
-              }
-
-              if (pin == null) {
-                state = state.updateSession(
-                  sessionId: sessionId,
-                  state: (s) => s?.copyWith(
-                    status: SessionStatus.canceledBySender,
-                  ),
-                );
-                return;
-              }
-              break;
-            case 403:
-              state = state.updateSession(
-                sessionId: sessionId,
-                state: (s) => s?.copyWith(
-                  status: SessionStatus.declined,
-                ),
-              );
-              return;
-            case 409:
-              state = state.updateSession(
-                sessionId: sessionId,
-                state: (s) => s?.copyWith(
-                  status: SessionStatus.recipientBusy,
-                ),
-              );
-              return;
-            case 429:
-              state = state.updateSession(
-                sessionId: sessionId,
-                state: (s) => s?.copyWith(
-                  status: SessionStatus.tooManyAttempts,
-                ),
-              );
-              return;
-            default:
-              state = state.updateSession(
-                sessionId: sessionId,
-                state: (s) => s?.copyWith(
-                  status: SessionStatus.finishedWithErrors,
-                  errorMessage: e.humanErrorMessage,
-                ),
-              );
-              return;
-          }
-        } catch (e) {
-          if (state[sessionId]?.status != SessionStatus.waiting) return;
-          if (e is rust_http.RsHttpClientError_Unreachable) {
-            // Only a request without any response says that the address
-            // cannot be dialed; a canceled request does not.
-            _reportOutbound(target, error: e.field0);
-          } else if (e is rust_http.RsHttpClientError_Reqwest) {
-            // The peer answered, its response just could not be read.
-            _reportOutbound(target);
-          }
-          state = state.updateSession(
-            sessionId: sessionId,
-            state: (s) => s?.copyWith(
-              status: SessionStatus.finishedWithErrors,
-              errorMessage: e.humanErrorMessage,
-            ),
-          );
-          return;
-        }
-      } while (invalidPin);
-    } finally {
-      _prepareUploadCancelTokens.remove(sessionId);
+    // Starting another batch is an explicit abandonment of old failed
+    // results to this exact peer, not of any active or other-peer batch.
+    for (final old in state.values.toList()) {
+      if (old.sessionId != sessionId && sameTransferPeer(old.target, target) && old.status == SessionStatus.finishedWithErrors) {
+        _abandonTerminalRemote(old);
+      }
     }
-
-    if (response == null) {
+    if (state[sessionId]?.status != SessionStatus.waiting) return;
+    final retirement = _remoteRetirement.beginPrepareWhenReady(sessionId, target);
+    if (retirement != null && !await retirement) {
+      _commitTerminal(
+        sessionId,
+        SessionStatus.finishedWithErrors,
+        unfinished: FileStatus.failed,
+        issue: TransferIssue.previousTransfer,
+      );
       return;
     }
-
-    if (state[sessionId] == null) {
-      // The session has been canceled locally while the response was on its way,
-      // so the session the receiver just created must be canceled as well.
-      final remoteSessionId = response.response?.sessionId;
-      if (remoteSessionId != null) {
-        unawaited(_notifyReceiverCancel(target, remoteSessionId));
-      }
+    if (state[sessionId]?.status != SessionStatus.waiting) {
+      _remoteRetirement.finishPrepare(sessionId);
       return;
     }
 
     final Map<String, String> fileMap;
-    if (response.statusCode == 204) {
-      // Nothing selected
-      // Interpret this as "Read and close"
-      fileMap = {};
-    } else {
+    try {
+      PrepareResult? response;
+      bool invalidPin;
+      bool pinFirstAttempt = true;
+
+      String? pin;
+      final prepareUploadCancelToken = transport.createCancellation();
+      _prepareUploadCancelTokens[sessionId] = prepareUploadCancelToken;
       try {
-        fileMap = response.response!.files;
-        final remoteSessionId = response.response!.sessionId;
+        do {
+          invalidPin = false;
+          try {
+            // An intervening hash calculation or PIN prompt may outlive consent.
+            if (clipboard && !_clipboardAllowed(target, files)) {
+              cancelSession(sessionId);
+              return;
+            }
+            response = await client.prepareUpload(
+              offer: requestDto,
+              pin: pin,
+              cancellation: prepareUploadCancelToken,
+            );
+            // Every answered request is reported: a failure observed in the
+            // meantime (e.g. while the PIN dialog was open) must be overwritten.
+            _reportOutbound(target);
+          } on PeerInvalidPrepareFailure catch (e) {
+            // Native parsed this exact peer-issued ID before rejecting the
+            // invalid response. Its bounded cancellation may have failed.
+            // Register it even if the local prepare was already canceled,
+            // before this prepare lease is settled for the next batch.
+            if (!e.cancellationAcknowledged && e.remoteSessionId.trim().isNotEmpty) {
+              unawaited(_remoteRetirement.retire(localId: sessionId, peer: target, remoteId: e.remoteSessionId));
+            }
+            if (state[sessionId]?.status != SessionStatus.waiting) return;
+            _reportOutbound(target);
+            _commitTerminal(
+              sessionId,
+              SessionStatus.finishedWithErrors,
+              unfinished: FileStatus.failed,
+              issue: TransferIssue.identify(e, fallback: TransferIssue.send),
+            );
+            return;
+          } on PeerStatusFailure catch (e) {
+            if (state[sessionId]?.status != SessionStatus.waiting) return;
+            // Declined, busy, wrong PIN, ...: the peer answered, so it was reached.
+            _reportOutbound(target);
+            switch (e.statusCode) {
+              case 401:
+                invalidPin = true;
+
+                // wait until animation is finished
+                await sleepAsync(500);
+                if (state[sessionId]?.status != SessionStatus.waiting) {
+                  // session has been canceled in the meantime
+                  return;
+                }
+
+                pin = await _presentation.promptSendPin(sessionId: sessionId, showInvalidPin: !pinFirstAttempt);
+
+                pinFirstAttempt = false;
+
+                if (state[sessionId]?.status != SessionStatus.waiting) {
+                  // session has been canceled while the dialog was open
+                  return;
+                }
+
+                if (pin == null) {
+                  _commitTerminal(sessionId, SessionStatus.canceledBySender, unfinished: FileStatus.canceled);
+                  return;
+                }
+                break;
+              case 403:
+                _commitTerminal(sessionId, SessionStatus.declined, unfinished: FileStatus.skipped);
+                return;
+              case 409:
+                _commitTerminal(sessionId, SessionStatus.recipientBusy, unfinished: FileStatus.skipped);
+                return;
+              case 429:
+                _commitTerminal(sessionId, SessionStatus.tooManyAttempts, unfinished: FileStatus.skipped);
+                return;
+              default:
+                _commitTerminal(
+                  sessionId,
+                  SessionStatus.finishedWithErrors,
+                  unfinished: FileStatus.failed,
+                  issue: TransferIssue.identify(e, fallback: TransferIssue.send),
+                );
+                return;
+            }
+          } catch (e) {
+            if (state[sessionId]?.status != SessionStatus.waiting) return;
+            _logger.warning('Could not prepare the transfer', e);
+            if (e is PeerUnreachableFailure) {
+              // Only a request without any response says that the address
+              // cannot be dialed; a canceled request does not.
+              _reportOutbound(target, error: e.reason);
+            } else if (e is PeerResponseFailure) {
+              // The peer answered, its response just could not be read.
+              _reportOutbound(target);
+            }
+            _commitTerminal(
+              sessionId,
+              SessionStatus.finishedWithErrors,
+              unfinished: FileStatus.failed,
+              issue: TransferIssue.identify(e, fallback: TransferIssue.send),
+            );
+            return;
+          }
+        } while (invalidPin);
+      } finally {
+        _prepareUploadCancelTokens.remove(sessionId);
+      }
+
+      if (response == null) {
+        return;
+      }
+
+      final currentAfterPrepare = state[sessionId];
+      if (currentAfterPrepare?.status != SessionStatus.waiting) {
+        // A late response cannot revive a terminal session. For a local cancel,
+        // retire a remote session that arrived after our local result.
+        final remoteSessionId = response.response?.sessionId;
+        if (remoteSessionId != null &&
+            remoteSessionId.trim().isNotEmpty &&
+            (currentAfterPrepare == null || currentAfterPrepare.status == SessionStatus.canceledBySender)) {
+          unawaited(_remoteRetirement.retire(localId: sessionId, peer: target, remoteId: remoteSessionId));
+        }
+        return;
+      }
+
+      final outcome = classifyPrepareOutcome(requestDto, response);
+      final remoteSessionId = switch (outcome) {
+        PreparedUpload(:final upload) => upload.sessionId,
+        InvalidPrepareResponse(:final remoteSessionId) => remoteSessionId,
+        _ => null,
+      };
+      if (remoteSessionId != null) {
         _pruneEarlyReceiverCancels();
         if (_earlyReceiverCancels.remove((target.ip!, remoteSessionId)) != null) {
           cancelSessionByReceiver(sessionId);
@@ -420,44 +483,40 @@ class SendNotifier extends Notifier<Map<String, SendSessionState>> {
         }
         state = state.updateSession(
           sessionId: sessionId,
-          state: (s) => s?.copyWith(
-            remoteSessionId: remoteSessionId,
-          ),
+          state: (s) => s?.copyWith(remoteSessionId: remoteSessionId),
         );
-      } catch (e) {
-        state = state.updateSession(
-          sessionId: sessionId,
-          state: (s) => s?.copyWith(
-            status: SessionStatus.finishedWithErrors,
-            errorMessage: e.humanErrorMessage,
-          ),
-        );
-        return;
-      }
-    }
-
-    if (fileMap.isEmpty) {
-      // receiver has nothing selected
-      state = state.updateSession(
-        sessionId: sessionId,
-        state: (s) => s?.copyWith(
-          status: SessionStatus.finished,
-        ),
-      );
-
-      if (state[sessionId]?.background == false && !_inWorkspace) {
-        // Pop back to the existing HomePage instead of pushing a new one:
-        // a second HomePage attaches a second PageView to the shared PageController,
-        // and removing routes without animation orphans a hero in flight.
-        ref.redux(homePageControllerProvider).dispatch(ChangeTabAction(HomeTab.send));
-        ref.global.dispatch(NavigateAction.popUntilRoot());
       }
 
-      onDelivered?.call(sessionId);
-      closeSession(sessionId);
-      return;
+      switch (outcome) {
+        case DeliveredInlineMessage(:final fileId):
+          // The complete inline bytes arrived in the validated prepare offer.
+          // 204 confirms only that message, not an ordinary file transfer.
+          final progress = ref.notifier(fileTransferProvider);
+          progress.setStatus(sessionId: sessionId, fileId: fileId, status: FileStatus.finished);
+          progress.setProgress(sessionId: sessionId, fileId: fileId, progress: 1);
+          final terminal = _commitTerminal(sessionId, SessionStatus.finished);
+          if (terminal == null) return;
+          if (checkPlatform([TargetPlatform.android, TargetPlatform.iOS]) && !ref.read(tvProvider)) {
+            unawaited(_rememberMobileDelivery(terminal.target));
+          }
+          if (!terminal.background && !_inWorkspace) _presentation.returnToSendHome(sessionId);
+          onDelivered?.call(sessionId);
+          closeSession(sessionId);
+          return;
+        case NoAcceptedUpload():
+          _commitTerminal(sessionId, SessionStatus.declined, unfinished: FileStatus.skipped);
+          return;
+        case InvalidPrepareResponse(:final reason, :final remoteSessionId):
+          _logger.warning('Receiver returned an invalid prepare response: $reason');
+          _commitTerminal(sessionId, SessionStatus.finishedWithErrors, unfinished: FileStatus.failed, issue: TransferIssue.unconfirmed);
+          if (remoteSessionId != null) unawaited(_remoteRetirement.retire(localId: sessionId, peer: target, remoteId: remoteSessionId));
+          return;
+        case PreparedUpload(:final upload):
+          fileMap = upload.files;
+      }
+    } finally {
+      _remoteRetirement.finishPrepare(sessionId);
     }
-
     final sendingFiles = {
       for (final file in requestState.files.values)
         file.file.id: fileMap.containsKey(file.file.id) ? file.copyWith(token: fileMap[file.file.id]) : file,
@@ -473,28 +532,17 @@ class SendNotifier extends Notifier<Map<String, SendSessionState>> {
     );
 
     if (state[sessionId]?.background == false && !_inWorkspace) {
-      final background = ref.read(settingsProvider).sendMode == SendMode.multiple;
-
-      unawaited(
-        // ignore: use_build_context_synchronously
-        Routerino.context
-            .pushAndRemoveUntil(
-              removeUntil: HomePage,
-              transition: RouterinoTransition.fade(),
-              // immediately is not possible: https://github.com/flutter/flutter/issues/121910
-              builder: () => ProgressPage(
-                showAppBar: background,
-                closeSessionOnClose: !background,
-                sessionId: sessionId,
-              ),
-            )
-            .then((_) {
-              if (background) {
-                // The page was popped (e.g. backing out mid-transfer), so the session
-                // runs in background again and is removed silently on success.
-                setBackground(sessionId, true);
-              }
-            }),
+      // Keep the original start policy even if mode changed while a background
+      // wait was opened for inspection.
+      _presentation.showSendProgress(
+        sessionId,
+        background: background,
+        onClosed: () {
+          if (background) {
+            // Backing out mid-transfer keeps the session running in background.
+            setBackground(sessionId, true);
+          }
+        },
       );
     }
 
@@ -506,15 +554,17 @@ class SendNotifier extends Notifier<Map<String, SendSessionState>> {
       ),
     );
 
-    // Keep the process alive for the whole transfer. Started here, while the app is still in the
-    // foreground, because Android 12+ rejects starting a foreground service from the background.
+    _startNotification(sessionId);
+    if (await _sendLoop(sessionId, sendingFiles)) onDelivered?.call(sessionId);
+  }
+
+  // Start while the app is still in the foreground, including explicit retries.
+  void _startNotification(String sessionId) {
     try {
-      TransferNotification.start(sessionId: sessionId, receiving: false);
+      ref.read(transferNotificationsProvider).start(sessionId: sessionId, receiving: false);
     } catch (e, st) {
       _logger.warning('Could not start transfer notification', e, st);
     }
-
-    if (await _sendLoop(sessionId, sendingFiles)) onDelivered?.call(sessionId);
   }
 
   /// Tells the discovery whether [target] could be reached at the address it
@@ -529,53 +579,16 @@ class SendNotifier extends Notifier<Map<String, SendSessionState>> {
 
     try {
       ref
-          .redux(parentIsolateProvider)
-          .dispatch(
-            IsolateDiscoveryReportOutboundAction(
-              fingerprint: target.fingerprint,
-              channel: HttpChannel(host: ip, port: target.port, https: target.https),
-              error: error,
-            ),
+          .read(discoveryTransportProvider)
+          .reportOutbound(
+            fingerprint: target.fingerprint,
+            channel: HttpChannel(host: ip, port: target.port, https: target.https),
+            error: error,
           );
     } catch (e) {
       // Only diagnostics: must never fail the transfer.
       _logger.warning('Could not report the dialed address to the discovery', e);
     }
-  }
-
-  /// Reports the total session progress to the foreground service notification,
-  /// so that it stays up to date while the app is minimized.
-  void _updateForegroundServiceProgress(String sessionId) {
-    if (!TransferNotification.shouldUpdate) {
-      // Checked before the sum below because progress events arrive several times per second per file.
-      return;
-    }
-
-    final session = state[sessionId];
-    if (session == null) {
-      return;
-    }
-
-    final transferNotifier = ref.read(fileTransferProvider);
-    int currentBytes = 0;
-    int totalBytes = 0;
-    for (final sendingFile in session.files.values) {
-      if (transferNotifier.getStatus(sessionId: sessionId, fileId: sendingFile.file.id) == FileStatus.skipped) {
-        // not accepted by the receiver
-        continue;
-      }
-      final size = sendingFile.file.size;
-      totalBytes += size;
-      currentBytes += (transferNotifier.getProgress(sessionId: sessionId, fileId: sendingFile.file.id) * size).round();
-    }
-
-    TransferNotification.update(
-      sessionId: sessionId,
-      currentBytes: currentBytes,
-      totalBytes: totalBytes,
-      startTime: session.startTime,
-      endTime: session.endTime,
-    );
   }
 
   Future<bool> _sendLoop(String sessionId, Map<String, SendingFile> files) async {
@@ -589,52 +602,73 @@ class SendNotifier extends Notifier<Map<String, SendSessionState>> {
       files: files.values.toList(),
     );
 
-    return _finish(sessionId: sessionId);
+    return !disposed && _finish(sessionId: sessionId);
+  }
+
+  /// Commit the semantic result first, including a stable end timestamp.
+  /// Capture history from the exact terminal session before any view can
+  /// retire its live progress map. Receipt writing never drives transfer state.
+  SendSessionState? _commitTerminal(String sessionId, SessionStatus status, {FileStatus? unfinished, TransferIssue? issue}) {
+    final current = state[sessionId];
+    if (current == null || (current.status != SessionStatus.waiting && current.status != SessionStatus.sending)) return null;
+    final terminal = current.copyWith(status: status, endTime: _nextEndTime(current), issue: issue);
+    state = state.updateSession(sessionId: sessionId, state: (_) => terminal);
+    if (unfinished != null) {
+      final progress = ref.notifier(fileTransferProvider);
+      final statuses = {
+        for (final file in terminal.files.values)
+          if (const {FileStatus.queue, FileStatus.sending}.contains(progress.getStatus(sessionId: sessionId, fileId: file.file.id)))
+            file.file.id: unfinished,
+      };
+      if (statuses.isNotEmpty) progress.setStatuses(sessionId: sessionId, statuses: statuses);
+    }
+    _recordTerminal(terminal);
+    return terminal;
+  }
+
+  int _nextEndTime(SendSessionState current) {
+    final now = DateTime.now().millisecondsSinceEpoch;
+    final previous = current.endTime;
+    return previous != null && previous >= now ? previous + 1 : now;
+  }
+
+  void _recordTerminal(SendSessionState session) {
+    unawaited(
+      ref.read(transferHistoryRecorderProvider).recordOutgoing(session, retryFileIds: _retriedHistoryFiles.remove(session.sessionId) ?? const {}),
+    );
   }
 
   bool _finish({required String sessionId}) {
     final sessionState = state[sessionId];
-    if (sessionState == null) {
-      return false;
-    }
+    if (sessionState == null) return false;
 
     // The transfer is over, the process no longer needs to be kept alive for it.
-    TransferNotification.stop(sessionId);
-
-    if (state[sessionId]!.status != SessionStatus.sending) {
+    ref.read(transferNotificationsProvider).stop(sessionId);
+    if (sessionState.status != SessionStatus.sending) {
       _logger.info('Transfer was canceled.');
       return false;
-    } else {
-      final statuses = ref.read(fileTransferProvider).getStatuses(sessionId);
-      final hasError = statuses.any((status) => status == FileStatus.failed);
-      if (!hasError &&
-          statuses.any((status) => status == FileStatus.finished) &&
-          checkPlatform([TargetPlatform.android, TargetPlatform.iOS]) &&
-          !ref.read(tvProvider)) {
-        unawaited(_rememberMobileDelivery(sessionState.target));
-      }
-      if (!hasError && sessionState.background == true) {
-        // close session because everything is fine and it is in background
-        closeSession(sessionId);
-        _logger.info('Transfer finished and session removed.');
-      } else {
-        // keep session alive when there are errors or currently in foreground
-        state = state.updateSession(
-          sessionId: sessionId,
-          state: (s) => s?.copyWith(
-            status: hasError ? SessionStatus.finishedWithErrors : SessionStatus.finished,
-            endTime: DateTime.now().millisecondsSinceEpoch,
-          ),
-        );
-
-        if (hasError) {
-          _logger.info('Transfer finished with errors.');
-        } else {
-          _logger.info('Transfer finished successfully.');
-        }
-      }
-      return !hasError;
     }
+    final progress = ref.read(fileTransferProvider);
+    final statuses = sessionState.files.values.map((file) => progress.getStatus(sessionId: sessionId, fileId: file.file.id)).toList();
+    final hasFinished = statuses.any((status) => status == FileStatus.finished);
+    final hasError = !hasFinished || statuses.any((status) => status != FileStatus.finished && status != FileStatus.skipped);
+    final terminal = _commitTerminal(
+      sessionId,
+      hasError ? SessionStatus.finishedWithErrors : SessionStatus.finished,
+      unfinished: hasError ? FileStatus.failed : null,
+    );
+    if (terminal == null) return false;
+    if (!hasError && checkPlatform([TargetPlatform.android, TargetPlatform.iOS]) && !ref.read(tvProvider)) {
+      unawaited(_rememberMobileDelivery(terminal.target));
+    }
+    if (!hasError && terminal.background) {
+      // The terminal state and receipt already exist; the UI can now retire.
+      closeSession(sessionId);
+      _logger.info('Transfer finished and session removed.');
+    } else {
+      _logger.info(hasError ? 'Transfer finished with errors.' : 'Transfer finished successfully.');
+    }
+    return !hasError;
   }
 
   Future<void> _rememberMobileDelivery(Device target) async {
@@ -646,52 +680,45 @@ class SendNotifier extends Notifier<Map<String, SendSessionState>> {
     }
   }
 
-  final uriContent = UriContent();
+  /// The original worker owns all file statuses until the whole batch settles.
+  Future<void> retryFile({required String sessionId, required SendingFile file}) async {
+    final current = state[sessionId];
+    if (current == null || current.status != SessionStatus.finishedWithErrors || (current.sendingTasks?.isNotEmpty ?? false)) return;
+    final id = file.file.id;
+    if (file.token == null || !identical(current.files[id], file)) return;
+    final progress = ref.notifier(fileTransferProvider);
+    if (progress.getStatus(sessionId: sessionId, fileId: id) != FileStatus.failed) return;
 
-  /// Sends a single file. Currently only used to retry a failed file.
-  Future<void> sendFile({
-    required String sessionId,
-    required SendingFile file,
-    required bool isRetry,
-  }) async {
-    if (file.token == null) {
-      return;
-    }
+    if (file.file.metadata?.kazeClipboard == true && !_clipboardAllowed(current.target, [?file.clipboardSource])) return;
 
-    final status = state[sessionId]?.status;
-    const allowedStates = {SessionStatus.sending, SessionStatus.finishedWithErrors};
-    if (status == null || !allowedStates.contains(status)) {
-      return;
-    }
-
-    if (isRetry) {
-      _logger.info('Retrying ${file.file.fileName}');
-
-      ref.notifier(fileTransferProvider).setStatus(sessionId: sessionId, fileId: file.file.id, status: FileStatus.queue);
-      state = state.updateSession(
-        sessionId: sessionId,
-        state: (s) => s?.copyWith(
-          status: SessionStatus.sending,
-          files: s.files.map((key, value) {
-            if (key == file.file.id) {
-              return MapEntry(key, value.copyWith(errorMessage: null));
-            }
-            return MapEntry(key, value);
-          }),
-        ),
-      );
-    }
-
-    await _sendFiles(
-      sessionId: sessionId,
-      files: [file],
+    final attempt = current.copyWith(
+      attemptId: _uuid.v4(),
+      status: SessionStatus.sending,
+      issue: null,
+      files: {...current.files, id: file.copyWith(errorMessage: null)},
     );
+    _retriedHistoryFiles.putIfAbsent(sessionId, () => {}).add(id);
+    state = state.updateSession(sessionId: sessionId, state: (_) => attempt);
+    progress
+      ..setStatus(sessionId: sessionId, fileId: id, status: FileStatus.queue)
+      ..setProgress(sessionId: sessionId, fileId: id, progress: 0);
+    _startNotification(sessionId);
+    await _sendFiles(sessionId: sessionId, files: [file], retry: true);
+    final result = disposed ? null : state[sessionId];
+    if (result == null || !attempt.ownsUpload(result) || (result.sendingTasks?.isNotEmpty ?? false)) return;
+    if (progress.getStatus(sessionId: sessionId, fileId: id) == FileStatus.queue && !identical(result.files, attempt.files)) return;
+    _finish(sessionId: sessionId);
+  }
 
-    if (isRetry) {
-      if (state[sessionId] != null && ref.read(fileTransferProvider).getStatuses(sessionId).isFinishedOrError) {
-        _finish(sessionId: sessionId);
-      }
-    }
+  bool _clipboardAllowed(Device target, List<CrossFile> sources) {
+    if (syncsClipboard(target, sources)) return true;
+    _presentation.showClipboardRevoked();
+    return false;
+  }
+
+  void _failMissingSource(String sessionId) {
+    _commitTerminal(sessionId, SessionStatus.finishedWithErrors, unfinished: FileStatus.failed, issue: TransferIssue.unreadable);
+    _retireSession(sessionId, preserveSelection: true);
   }
 
   /// Sends the given [files] as one isolate task.
@@ -701,6 +728,7 @@ class SendNotifier extends Notifier<Map<String, SendSessionState>> {
   Future<void> _sendFiles({
     required String sessionId,
     required List<SendingFile> files,
+    bool retry = false,
   }) async {
     final sessionState = state[sessionId];
     if (sessionState == null) {
@@ -710,12 +738,20 @@ class SendNotifier extends Notifier<Map<String, SendSessionState>> {
     final uploadFiles = [
       for (final file in files)
         if (file.token != null)
-          HttpUploadFile(
+          UploadFile(
             remoteFileToken: file.token!,
             fileId: file.file.id,
             filePath: file.path,
             fileBytes: file.bytes,
             fileSize: file.file.size,
+            clipboardSource: switch (file.clipboardSource) {
+              CrossFile(:final path?, :final lastModified, :final cachedModifiedMs, :final clipboardIdentity) when path.isNotEmpty => (
+                modified: lastModified,
+                cachedModifiedMs: cachedModifiedMs,
+                identity: clipboardIdentity,
+              ),
+              _ => null,
+            },
           ),
     ];
 
@@ -723,34 +759,55 @@ class SendNotifier extends Notifier<Map<String, SendSessionState>> {
       return;
     }
 
-    IsolateHttpUploadActionResult? taskResult;
+    final worker = ref.read(uploadTransportProvider);
+    UploadRun? taskResult;
+    bool ownsAttempt() {
+      final current = disposed ? null : state[sessionId];
+      if (current == null || current.status != SessionStatus.sending || !sessionState.ownsUpload(current)) return false;
+      final task = taskResult;
+      if (task != null) return current.sendingTasks?.any((entry) => entry.taskId == task.taskId) ?? false;
+      return identical(current.files, sessionState.files) && (current.sendingTasks?.isEmpty ?? true);
+    }
+
+    final stop = Completer<void>();
+    void stopListening() => stop.complete();
+
     // If a previous task lost its worker, recover only between transfers.
     // Keep genuinely active jobs intact, and share one restart across callers.
     try {
-      if (_uploadRecovery != null) await _uploadRecovery;
-      final worker = ref.read(parentIsolateProvider).httpUpload;
-      if ((_uploadWorkerUnhealthy || (worker?.isClosed ?? false)) && state.values.every((s) => s.sendingTasks?.isEmpty ?? true)) {
-        final recovery = ref.redux(parentIsolateProvider).dispatchAsync(IsolateRestartUploadAction());
-        _uploadRecovery = recovery;
-        try {
-          await recovery;
-          _uploadWorkerUnhealthy = false;
-        } finally {
-          _uploadRecovery = null;
+      final recovery = worker.recoverIfNeeded(() => state.values.every((s) => s.sendingTasks?.isEmpty ?? true));
+      if (recovery != null && await _waitForLocal(sessionId, () => recovery.then((_) => true)) == null) return;
+      if (!ownsAttempt()) return;
+      // A PIN, recipient decision or worker recovery can outlive both the
+      // permission and the original file. Check only sources with a token.
+      final sources = [
+        for (final file in files)
+          if (file.token != null) ?file.clipboardSource,
+      ];
+      final sync = files.any((file) => file.token != null && file.file.metadata?.kazeClipboard == true);
+      bool authorized() {
+        if (!sync || _clipboardAllowed(sessionState.target, sources)) return true;
+        if (!retry) cancelSession(sessionId);
+        return false;
+      }
+
+      if (!authorized()) return;
+      if (sources.any((source) => source.path != null)) {
+        final missing = await _waitForLocal(sessionId, () => ref.notifier(clipboardPeersProvider).sync.missingFiles(sources, active: ownsAttempt));
+        if (missing == null || !ownsAttempt() || !authorized()) return;
+        if (missing.isNotEmpty) {
+          _presentation.showMissingClipboardFile();
+          if (!retry) {
+            ref.redux(selectedSendingFilesProvider).dispatch(RemoveStaleClipboardFiles(missing));
+            _failMissingSource(sessionId);
+          }
+          return;
         }
       }
-      if (state[sessionId]?.status != SessionStatus.sending) return;
-      final result = ref
-          .redux(parentIsolateProvider)
-          .dispatchTakeResult(
-            IsolateHttpUploadFilesAction(
-              remoteSessionId: sessionState.remoteSessionId,
-              files: uploadFiles,
-              device: sessionState.target,
-            ),
-          );
+      final result = worker.queue(remoteSessionId: sessionState.remoteSessionId, files: uploadFiles, device: sessionState.target);
 
       taskResult = result;
+      _cancelWaits[sessionId] = stopListening;
       _logger.info('Upload worker queued task ${result.taskId} (${uploadFiles.length} files)');
       state = state.updateSession(
         sessionId: sessionId,
@@ -764,20 +821,22 @@ class SendNotifier extends Notifier<Map<String, SendSessionState>> {
         ),
       );
 
-      await for (final event in result.events.timeout(
-        uploadIdleTimeout,
-        onTimeout: (sink) {
-          sink.addError(TimeoutException('Upload worker stopped responding'));
-          sink.close();
-        },
+      await for (final event in watchUploadEvents(
+        result.events,
+        bodyIdleTimeout: uploadIdleTimeout,
+        publicationTimeout: uploadPublicationTimeout,
+        stopWaiting: stop.future,
       )) {
         // A late event from a canceled or dismissed session must not recreate
         // its progress map or change its terminal status back to failure.
-        if (state[sessionId]?.status != SessionStatus.sending) break;
+        if (!ownsAttempt()) break;
         switch (event) {
           case HttpUploadFileStartedEvent():
-            _logger.info('Sending ${state[sessionId]?.files[event.fileId]?.file.fileName}');
-            ref.notifier(fileTransferProvider).setStatus(sessionId: sessionId, fileId: event.fileId, status: FileStatus.sending);
+            _logger.info('File upload started');
+            final file = sessionState.files[event.fileId];
+            if (file == null) continue;
+            ref.notifier(fileTransferProvider).beginFile(sessionId: sessionId, fileId: event.fileId, size: file.file.size);
+            ref.read(transferProgressReporterProvider).reportSend(state[sessionId]);
           case HttpUploadFileProgressEvent():
             ref
                 .notifier(fileTransferProvider)
@@ -786,7 +845,7 @@ class SendNotifier extends Notifier<Map<String, SendSessionState>> {
                   fileId: event.fileId,
                   progress: event.progress,
                 );
-            _updateForegroundServiceProgress(sessionId);
+            ref.read(transferProgressReporterProvider).reportSend(state[sessionId]);
           case HttpUploadFileFinishedEvent():
             // set progress to 100% when successfully finished
             ref
@@ -796,21 +855,21 @@ class SendNotifier extends Notifier<Map<String, SendSessionState>> {
                   fileId: event.fileId,
                   progress: 1,
                 );
-            _updateForegroundServiceProgress(sessionId);
+            ref.read(transferProgressReporterProvider).reportSend(state[sessionId]);
             ref.notifier(fileTransferProvider).setStatus(sessionId: sessionId, fileId: event.fileId, status: FileStatus.finished);
           case HttpUploadReceiverCanceledEvent():
             _logger.info('Receiver cancelled the active upload through its HTTP response.');
             cancelSessionByReceiver(sessionId);
           case HttpUploadFileFailedEvent():
-            _logger.warning('Error while sending file ${state[sessionId]?.files[event.fileId]?.file.fileName}: ${event.error}');
+            _logger.warning('File upload failed');
             ref.notifier(fileTransferProvider).setStatus(sessionId: sessionId, fileId: event.fileId, status: FileStatus.failed);
             state = state.updateSession(
               sessionId: sessionId,
-              state: (s) => s?.withFileError(event.fileId, event.error),
+              state: (s) => s?.withFileError(event.fileId, event.error, canRetry: event.canRetry),
             );
         }
       }
-      if (state[sessionId]?.status == SessionStatus.sending &&
+      if (ownsAttempt() &&
           uploadFiles.any(
             (file) => const {FileStatus.queue, FileStatus.sending}.contains(
               ref.read(fileTransferProvider).getStatus(sessionId: sessionId, fileId: file.fileId),
@@ -819,43 +878,38 @@ class SendNotifier extends Notifier<Map<String, SendSessionState>> {
         throw StateError('Upload worker ended before all files completed');
       }
     } catch (e, st) {
-      if (state[sessionId]?.status != SessionStatus.sending) return;
-      if (e is TimeoutException || taskResult == null || (ref.read(parentIsolateProvider).httpUpload?.isClosed ?? false)) {
-        _uploadWorkerUnhealthy = true;
-        _cancelRunningRequests(state[sessionId]!);
-        final remoteId = state[sessionId]!.remoteSessionId;
-        if (remoteId != null) unawaited(_notifyReceiverCancel(state[sessionId]!.target, remoteId));
+      if (!ownsAttempt()) return;
+      final current = state[sessionId]!;
+      worker.markUnhealthyIfNeeded(error: e, taskQueued: taskResult != null);
+      // A broken worker/stream does not establish which accepted writes were
+      // published. Stop this exact session and retire its remote slot. Never
+      // replay an unresolved token; later callbacks cannot mutate terminal UI.
+      _cancelRunningRequests(current);
+      final remoteId = current.remoteSessionId;
+      if (remoteId != null) {
+        unawaited(_remoteRetirement.retire(localId: sessionId, peer: current.target, remoteId: remoteId));
       }
-      // the whole task failed, mark all files of this task that did not finish as failed
       _logger.warning('Error while sending files', e, st);
-      final error = e.humanErrorMessage;
-      final transferNotifier = ref.notifier(fileTransferProvider);
-      final failedFileIds = uploadFiles
-          .map((file) => file.fileId)
-          .where((id) => const {FileStatus.queue, FileStatus.sending}.contains(transferNotifier.getStatus(sessionId: sessionId, fileId: id)))
-          .toSet();
-      transferNotifier.setStatuses(
-        sessionId: sessionId,
-        statuses: {for (final id in failedFileIds) id: FileStatus.failed},
-      );
-      state = state.updateSession(
-        sessionId: sessionId,
-        state: (s) => s?.copyWith(
-          files: s.files.map((key, value) {
-            if (failedFileIds.contains(key)) {
-              return MapEntry(key, value.copyWith(errorMessage: error, token: (e is TimeoutException || taskResult == null) ? null : value.token));
-            }
-            return MapEntry(key, value);
-          }),
-        ),
+      final error = peerErrorMessage(e);
+      _invalidateUnfinishedTokens(sessionId, errorMessage: error);
+      _commitTerminal(
+        sessionId,
+        SessionStatus.finishedWithErrors,
+        unfinished: FileStatus.failed,
+        issue: TransferIssue.identify(e, fallback: TransferIssue.unconfirmed),
       );
     } finally {
-      state = state.updateSession(
-        sessionId: sessionId,
-        state: (s) => s?.copyWith(
-          sendingTasks: s.sendingTasks?.where((task) => task.taskId != taskResult?.taskId).toList(),
-        ),
-      );
+      if (identical(_cancelWaits[sessionId], stopListening)) _cancelWaits.remove(sessionId);
+      final task = taskResult;
+      final current = disposed ? null : state[sessionId];
+      if (task != null && current != null && sessionState.ownsUpload(current)) {
+        state = state.updateSession(
+          sessionId: sessionId,
+          state: (s) => s?.copyWith(
+            sendingTasks: s.sendingTasks?.where((entry) => entry.taskId != task.taskId).toList(),
+          ),
+        );
+      }
     }
   }
 
@@ -865,11 +919,14 @@ class SendNotifier extends Notifier<Map<String, SendSessionState>> {
     if (sessionState == null) {
       return;
     }
-    final remoteSessionId = sessionState.remoteSessionId;
-
-    if (sessionState.status == SessionStatus.waiting || sessionState.status == SessionStatus.sending) {
-      _markCanceled(sessionState, SessionStatus.canceledBySender);
+    if (sessionState.status != SessionStatus.waiting && sessionState.status != SessionStatus.sending) {
+      // A stale cancel intent must not cancel a completed publication.
+      closeSession(sessionId);
+      return;
     }
+    final remoteSessionId = sessionState.remoteSessionId;
+    _remoteRetirement.abandonPrepare(sessionId);
+    _markCanceled(sessionState, SessionStatus.canceledBySender);
     _cancelRunningRequests(sessionState);
 
     if (remoteSessionId == null) {
@@ -878,28 +935,43 @@ class SendNotifier extends Notifier<Map<String, SendSessionState>> {
     }
 
     // notify the receiver
-    unawaited(_notifyReceiverCancel(sessionState.target, remoteSessionId));
+    unawaited(_remoteRetirement.retire(localId: sessionId, peer: sessionState.target, remoteId: remoteSessionId));
 
     // finally, close session locally
     closeSession(sessionId);
   }
 
-  /// Tells [target] that its session [remoteSessionId] is canceled.
-  /// Errors are only logged.
-  Future<void> _notifyReceiverCancel(Device target, String remoteSessionId) async {
-    try {
-      await ref
-          .read(httpProvider)
-          .pinnedTo(target.fingerprint)
-          .cancel(
-            protocol: target.getProtocolType(),
-            ip: target.ip!,
-            port: target.port,
-            sessionId: remoteSessionId,
-          );
-    } catch (e) {
-      _logger.warning('Error while canceling session', e);
-    }
+  /// Preserve completed/skipped file results while disabling tokens whose
+  /// publication or remote slot is no longer known to be reusable.
+  void _invalidateUnfinishedTokens(String sessionId, {String? errorMessage}) {
+    final progress = ref.read(fileTransferProvider);
+    state = state.updateSession(
+      sessionId: sessionId,
+      state: (s) {
+        if (s == null) return null;
+        var changed = false;
+        final files = s.files.map((id, file) {
+          final status = progress.getStatus(sessionId: sessionId, fileId: id);
+          if (status == FileStatus.finished ||
+              status == FileStatus.skipped ||
+              (file.token == null && (errorMessage == null || errorMessage == file.errorMessage))) {
+            return MapEntry(id, file);
+          }
+          changed = true;
+          return MapEntry(id, file.copyWith(token: null, errorMessage: errorMessage ?? file.errorMessage));
+        });
+        return changed ? s.copyWith(files: files) : s;
+      },
+    );
+  }
+
+  /// Keep a failed result retryable until the user abandons it (Done or a
+  /// new batch to its peer). It then remains history, not an active token.
+  void _abandonTerminalRemote(SendSessionState session) {
+    final remoteId = session.remoteSessionId;
+    if (session.status != SessionStatus.finishedWithErrors || remoteId == null) return;
+    _invalidateUnfinishedTokens(session.sessionId);
+    unawaited(_remoteRetirement.retire(localId: session.sessionId, peer: session.target, remoteId: remoteId));
   }
 
   void _pruneEarlyReceiverCancels() {
@@ -929,7 +1001,7 @@ class SendNotifier extends Notifier<Map<String, SendSessionState>> {
       return;
     }
     _markCanceled(sessionState, SessionStatus.canceledByReceiver);
-    TransferNotification.stop(sessionId);
+    ref.read(transferNotificationsProvider).stop(sessionId);
     _cancelRunningRequests(sessionState);
   }
 
@@ -949,13 +1021,15 @@ class SendNotifier extends Notifier<Map<String, SendSessionState>> {
       sessionId: session.sessionId,
       state: (s) => s?.copyWith(
         status: status,
-        endTime: DateTime.now().millisecondsSinceEpoch,
+        endTime: _nextEndTime(session),
         files: s.files.map((id, file) => MapEntry(id, canceledIds.contains(id) ? file.copyWith(errorMessage: null) : file)),
       ),
     );
     if (canceledIds.isNotEmpty) {
       progress.setStatuses(sessionId: session.sessionId, statuses: {for (final id in canceledIds) id: FileStatus.canceled});
     }
+    final terminal = state[session.sessionId];
+    if (terminal != null) _recordTerminal(terminal);
   }
 
   /// Retire previous terminal results without canceling genuinely active sends.
@@ -965,61 +1039,36 @@ class SendNotifier extends Notifier<Map<String, SendSessionState>> {
     }
   }
 
-  Future<void> _recordHistory(SendSessionState session) async {
-    if (session.status == SessionStatus.waiting || session.status == SessionStatus.sending) return;
-    try {
-      final progress = ref.read(fileTransferProvider);
-      final timestamp = DateTime.fromMillisecondsSinceEpoch(session.endTime ?? DateTime.now().millisecondsSinceEpoch, isUtc: true);
-      final entries = [
-        for (final sending in session.files.values)
-          ReceiveHistoryEntry(
-            id: sending.file.id,
-            batchId: session.sessionId,
-            outgoingStatus: session.status.name,
-            outgoingFileStatus: progress.getStatus(sessionId: session.sessionId, fileId: sending.file.id).name,
-            fileName: sending.file.preview ?? sending.file.fileName,
-            fileType: sending.file.fileType,
-            path: null,
-            savedToGallery: false,
-            isMessage: sending.file.fileType == FileType.text && sending.file.preview != null,
-            fileSize: sending.file.size,
-            senderAlias: session.target.alias,
-            timestamp: timestamp,
-          ),
-      ];
-      await ref.redux(receiveHistoryProvider).dispatchAsync(AddOutgoingHistoryBatchAction(entries));
-    } catch (e, st) {
-      _logger.warning('Could not save outgoing transfer history', e, st);
-    }
-  }
-
   void _cancelRunningRequests(SendSessionState state) {
+    _cancelWaits.remove(state.sessionId)?.call();
     _hashCancelTokens.remove(state.sessionId)?.cancel();
     _prepareUploadCancelTokens.remove(state.sessionId)?.cancel();
 
     for (final task in state.sendingTasks ?? <SendingTask>[]) {
       try {
-        ref.redux(parentIsolateProvider).dispatch(IsolateHttpUploadCancelAction(taskId: task.taskId));
+        ref.read(uploadTransportProvider).cancel(task.taskId);
       } catch (e, st) {
-        _uploadWorkerUnhealthy = true;
         _logger.warning('Could not cancel upload worker task', e, st);
       }
     }
   }
 
-  /// Closes the session
-  void closeSession(String sessionId) {
+  /// Closes the session.
+  void closeSession(String sessionId) => _retireSession(sessionId, preserveSelection: false);
+
+  void _retireSession(String sessionId, {required bool preserveSelection}) {
     final sessionState = state[sessionId];
-    if (sessionState == null) {
-      return;
-    }
-    TransferNotification.stop(sessionId);
+    if (sessionState == null || sessionState.status == SessionStatus.waiting || sessionState.status == SessionStatus.sending) return;
+    ref.read(transferNotificationsProvider).stop(sessionId);
     _hashCancelTokens.remove(sessionId)?.cancel();
     _prepareUploadCancelTokens.remove(sessionId)?.cancel();
-    unawaited(_recordHistory(sessionState));
+    _recordTerminal(sessionState);
+    _abandonTerminalRemote(sessionState);
     state = state.removeSession(ref, sessionId);
+    ref.read(sourceReferencesProvider).releaseSession(sessionId);
     final draft = _drafts.remove(sessionId);
-    if (!sessionState.background &&
+    if (!preserveSelection &&
+        !sessionState.background &&
         const {SessionStatus.finished, SessionStatus.canceledByReceiver, SessionStatus.canceledBySender}.contains(sessionState.status) &&
         (ref.read(settingsProvider).sendMode == SendMode.single || (_inWorkspace && checkPlatform([TargetPlatform.android, TargetPlatform.iOS]))) &&
         identical(ref.read(selectedSendingFilesProvider), draft)) {
@@ -1027,24 +1076,16 @@ class SendNotifier extends Notifier<Map<String, SendSessionState>> {
     }
   }
 
-  void clearAllSessions() {
-    for (final sessionId in state.keys) {
-      TransferNotification.stop(sessionId);
-    }
-    for (final cancelToken in _hashCancelTokens.values) {
-      cancelToken.cancel();
-    }
-    _hashCancelTokens.clear();
-    for (final cancelToken in _prepareUploadCancelTokens.values) {
-      cancelToken.cancel();
-    }
-    _prepareUploadCancelTokens.clear();
-    _drafts.clear();
-    final ids = state.keys.toList();
-    state = {};
-    final progress = ref.notifier(fileTransferProvider);
-    for (final id in ids) {
-      progress.removeSession(id);
+  /// Changing mode is not a cancel command. Retire only the selected earlier
+  /// terminal results; keep every active worker/token/notice/source and the
+  /// current draft intact, including a result that has become active on retry.
+  void archiveModeResults(List<SendSessionState> snapshots) {
+    for (final snapshot in snapshots) {
+      final current = state[snapshot.sessionId];
+      // A retry may have reached a new terminal result with the same ID while
+      // preferences were being saved. Do not retire that new outcome.
+      if (!identical(current, snapshot) || snapshot.status == SessionStatus.waiting || snapshot.status == SessionStatus.sending) continue;
+      _retireSession(snapshot.sessionId, preserveSelection: true);
     }
   }
 
@@ -1079,13 +1120,17 @@ extension on Map<String, SendSessionState> {
 }
 
 extension on SendSessionState {
-  SendSessionState withFileError(String fileId, String? errorMessage) {
+  bool ownsUpload(SendSessionState other) =>
+      sessionId == other.sessionId && attemptId == other.attemptId && remoteSessionId == other.remoteSessionId && identical(target, other.target);
+
+  SendSessionState withFileError(String fileId, String errorMessage, {required bool canRetry}) {
     return copyWith(
       files: {...files}
         ..update(
           fileId,
           (file) => file.copyWith(
             errorMessage: errorMessage,
+            token: canRetry ? file.token : null,
           ),
         ),
     );

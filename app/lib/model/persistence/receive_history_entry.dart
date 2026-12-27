@@ -1,10 +1,13 @@
 // Modified by Cedarflake for Kaze: retain the local batch identity for history.
 import 'package:dart_mappable/dart_mappable.dart';
-import 'package:flutter/widgets.dart';
-import 'package:localsend_app/util/system_date_time_formatter.dart';
 import 'package:localsend_isolates/model/file_type.dart';
 
 part 'receive_history_entry.mapper.dart';
+
+/// Missing on previously published files and messages. Non-deliveries never
+/// carry a local path or an inline message body.
+@MappableEnum()
+enum ReceiveOutcome { failed, expired, declined, canceledBySender, canceledByReceiver, interrupted }
 
 @MappableClass()
 class ReceiveHistoryEntry with ReceiveHistoryEntryMappable {
@@ -15,6 +18,10 @@ class ReceiveHistoryEntry with ReceiveHistoryEntryMappable {
   final String? outgoingStatus;
   final String? outgoingFileStatus;
   bool get isOutgoing => outgoingStatus != null;
+
+  final ReceiveOutcome? incomingOutcome;
+  final bool clipboardFile;
+  bool get received => !isOutgoing && incomingOutcome == null;
 
   /// The name of the file.
   /// If [isMessage] is true, this is the message content.
@@ -36,6 +43,8 @@ class ReceiveHistoryEntry with ReceiveHistoryEntryMappable {
     this.batchId,
     this.outgoingStatus,
     this.outgoingFileStatus,
+    this.incomingOutcome,
+    this.clipboardFile = false,
     required this.fileName,
     required this.fileType,
     required this.path,
@@ -45,12 +54,6 @@ class ReceiveHistoryEntry with ReceiveHistoryEntryMappable {
     required this.senderAlias,
     required this.timestamp,
   });
-
-  /// Format string using the system date and time format.
-  /// Because the raw timestamp is saved in UTC, we need to transform it to local time zone first.
-  String timestampString(BuildContext context) {
-    return SystemDateTimeFormatter.dateTime(context, timestamp.toLocal());
-  }
 
   static const fromJson = ReceiveHistoryEntryMapper.fromJson;
 }

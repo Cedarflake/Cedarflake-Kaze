@@ -1,6 +1,7 @@
 import 'dart:typed_data';
 
 import 'package:dart_mappable/dart_mappable.dart';
+import 'package:localsend_app/model/cross_file.dart';
 import 'package:localsend_isolates/model/dto/file_dto.dart';
 import 'package:wechat_assets_picker/wechat_assets_picker.dart';
 
@@ -10,6 +11,9 @@ part 'sending_file.mapper.dart';
 class SendingFile with SendingFileMappable {
   final FileDto file;
   final String? token;
+
+  /// The selected local source, independent of whether this peer can sync the clipboard.
+  final CrossFile? clipboardSource;
   final Uint8List? thumbnail;
   final AssetEntity? asset; // for thumbnails
   final String? path; // android, iOS, desktop
@@ -19,6 +23,7 @@ class SendingFile with SendingFileMappable {
   const SendingFile({
     required this.file,
     required this.token,
+    this.clipboardSource,
     required this.thumbnail,
     required this.asset,
     required this.path,

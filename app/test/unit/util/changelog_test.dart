@@ -1,8 +1,28 @@
+import 'dart:io';
+
 import 'package:flutter_test/flutter_test.dart';
+import 'package:localsend_app/gen/strings.g.dart';
 import 'package:localsend_app/model/changelog.dart';
 import 'package:localsend_app/util/changelog.dart';
 
 void main() {
+  test('every bundled Kaze release has the same number of Chinese and source entries', () async {
+    final source = await File('assets/CHANGELOG.md').readAsString();
+    final releases = parseChangelog(source);
+    final versions = RegExp(r'^# Cedarflake Kaze (\S+)', multiLine: true).allMatches(source).map((match) => match.group(1));
+    expect(versions, isNotEmpty);
+    expect(releases.map((release) => release.version), versions);
+    expect(releases.expand((release) => release.entries).length, RegExp(r'^- ', multiLine: true).allMatches(source).length);
+    for (final locale in [AppLocale.zhCn, AppLocale.zhTw, AppLocale.zhHk]) {
+      final translations = (await locale.build()).changelogPage.notes;
+      for (final release in releases) {
+        final entries = translations[release.version];
+        expect(entries, hasLength(release.entries.length), reason: '$locale ${release.version}');
+        expect(entries!.every((line) => line.trim().isNotEmpty), isTrue);
+      }
+    }
+  });
+
   test('parseChangelog splits releases into categorized entries', () {
     final releases = parseChangelog('''
 ## 1.19.0 (2026-11-21)
@@ -36,7 +56,25 @@ Android+iOS only hotfix update.
     expect((releases[1].entries.single.category, releases[1].entries.single.text), (ChangelogCategory.other, 'Initial Release'));
   });
 
+  test('the numeric host version resolves only the current matching Kaze preview', () {
+    const notes = '# Cedarflake Kaze 0.1.0-alpha.10\n- Current\n# Cedarflake Kaze 0.0.9-alpha.1\n- Older';
+    final current = installedRelease('0.1.0+74', notes)!;
+    expect(current.version, '0.1.0-alpha.10');
+    expect(isNewerVersion(current.version, '0.1.0'), isFalse);
+    expect(isNewerVersion(current.version, '0.1.0-alpha.9'), isTrue);
+    expect(installedRelease('0.0.9', notes), isNull);
+    expect(installedRelease('0.1.0-alpha.8', notes), isNull);
+    expect(installedRelease('0.1.0', '## 0.1.0-alpha.10'), isNull);
+    expect(installedRelease('0.1.0', ''), isNull);
+    expect(installedRelease('0.1.0', '$notes\n# Cedarflake Kaze 0.1.0')?.version, '0.1.0');
+    expect(installedRelease('0.0.9-alpha.1', notes)?.version, '0.0.9-alpha.1');
+  });
+
   test('isNewerVersion compares numerically', () {
+    expect(isNewerVersion('0.1.0-alpha.10', '0.1.0-alpha.9'), true);
+    expect(isNewerVersion('0.1.0', '0.1.0-alpha.9'), true);
+    expect(isNewerVersion('0.1.0-alpha.9', '0.1.0'), false);
+    expect(isNewerVersion('0.1.0+74', '0.1.0+73'), false);
     expect(isNewerVersion('1.10.0', '1.9.2'), true);
     expect(isNewerVersion('1.19.0', '1.19.0'), false);
     expect(isNewerVersion('1.18.2', '1.19.0'), false);

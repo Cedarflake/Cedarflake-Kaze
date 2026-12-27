@@ -1,4 +1,6 @@
 // Modified by Cedarflake for Kaze: keep local names independent of favorite status.
+import 'dart:async';
+
 import 'package:localsend_app/model/persistence/favorite_device.dart';
 import 'package:localsend_app/provider/persistence_provider.dart';
 import 'package:refena_flutter/refena_flutter.dart';
@@ -33,75 +35,83 @@ final favoritesProvider = ReduxProvider<FavoritesService, List<FavoriteDevice>>(
 
 class FavoritesService extends ReduxNotifier<List<FavoriteDevice>> {
   final PersistenceService _persistence;
+  Future<void> _pending = Future.value();
 
   FavoritesService(this._persistence);
 
   @override
-  List<FavoriteDevice> init() => _persistence.getFavorites();
+  List<FavoriteDevice> init() => _distinctFavorites(_persistence.getFavorites());
+}
+
+List<FavoriteDevice> _distinctFavorites(Iterable<FavoriteDevice> entries) {
+  // Earlier versions could append a second ID. Keep the first entry, as the picker did.
+  final seen = <String>{};
+  return List<FavoriteDevice>.unmodifiable(entries.where((entry) => entry.fingerprint.trim().isEmpty || seen.add(entry.fingerprint)));
+}
+
+/// A discovery refresh must not write an old snapshot back after an unfavorite.
+sealed class _FavoriteMutation extends AsyncReduxAction<FavoritesService, List<FavoriteDevice>> {
+  final _done = Completer<void>();
+
+  @override
+  Future<void> before() {
+    final previous = notifier._pending;
+    notifier._pending = _done.future;
+    return previous;
+  }
+
+  @override
+  void after() => _done.complete();
+
+  Future<List<FavoriteDevice>> _persist(Iterable<FavoriteDevice> entries) async {
+    final updated = _distinctFavorites(entries);
+    await notifier._persistence.setFavorites(updated);
+    return updated;
+  }
 }
 
 /// Adds a favorite device.
-class AddFavoriteAction extends AsyncReduxAction<FavoritesService, List<FavoriteDevice>> {
+class AddFavoriteAction extends _FavoriteMutation {
   final FavoriteDevice device;
 
   AddFavoriteAction(this.device);
 
   @override
   Future<List<FavoriteDevice>> reduce() async {
-    final updated = List<FavoriteDevice>.unmodifiable([
-      ...state,
-      device,
-    ]);
-    await notifier._persistence.setFavorites(updated);
-    return updated;
+    if (device.fingerprint.trim().isEmpty || state.any((entry) => entry.fingerprint == device.fingerprint)) return state;
+    return _persist([...state, device]);
   }
 }
 
 /// Updates a favorite device.
-class UpdateFavoriteAction extends AsyncReduxAction<FavoritesService, List<FavoriteDevice>> {
+class UpdateFavoriteAction extends _FavoriteMutation {
   final FavoriteDevice device;
 
   UpdateFavoriteAction(this.device);
 
   @override
   Future<List<FavoriteDevice>> reduce() async {
-    final index = state.indexWhere((e) => e.id == device.id);
-    if (index == -1) {
-      // Unknown device
-      await Future.microtask(() {});
-      return state;
-    }
-    final updated = List<FavoriteDevice>.unmodifiable(
-      <FavoriteDevice>[
-        ...state,
-      ]..replaceRange(index, index + 1, [device]),
-    );
-    await notifier._persistence.setFavorites(updated);
-    return updated;
+    final index = state.indexWhere((entry) => entry.id == device.id && entry.fingerprint == device.fingerprint);
+    if (index == -1) return state;
+    return _persist([...state]..[index] = device);
   }
 }
 
 /// Removes a favorite device.
-class RemoveFavoriteAction extends AsyncReduxAction<FavoritesService, List<FavoriteDevice>> {
+class RemoveFavoriteAction extends _FavoriteMutation {
   final String deviceFingerprint;
+  final String? deviceId;
 
   RemoveFavoriteAction({
     required this.deviceFingerprint,
+    this.deviceId,
   });
 
   @override
   Future<List<FavoriteDevice>> reduce() async {
-    final index = state.indexWhere((e) => e.fingerprint == deviceFingerprint);
-    if (index == -1) {
-      // Unknown device
-      return state;
-    }
-    final updated = List<FavoriteDevice>.unmodifiable(
-      <FavoriteDevice>[
-        ...state,
-      ]..removeAt(index),
-    );
-    await notifier._persistence.setFavorites(updated);
-    return updated;
+    final anonymous = deviceFingerprint.trim().isEmpty;
+    if (anonymous && deviceId == null) return state;
+    if (!state.any((entry) => entry.fingerprint == deviceFingerprint && (deviceId == null || entry.id == deviceId))) return state;
+    return _persist(state.where((entry) => entry.fingerprint != deviceFingerprint || (anonymous && entry.id != deviceId)));
   }
 }

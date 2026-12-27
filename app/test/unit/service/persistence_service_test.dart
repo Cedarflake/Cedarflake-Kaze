@@ -1,0 +1,95 @@
+import 'dart:convert';
+import 'dart:ui';
+
+import 'package:flutter/foundation.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:localsend_app/model/persistence/quick_save_mode.dart';
+import 'package:localsend_app/model/persistence/receive_history_entry.dart';
+import 'package:localsend_app/provider/persistence_provider.dart';
+import 'package:localsend_isolates/model/file_type.dart';
+import 'package:refena_flutter/refena_flutter.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+
+  Future<PersistenceService> load(Map<String, Object> values) {
+    // Select the mock preference store, never the physical Windows or portable
+    // profile. Preseed the identity so bootstrap does not query the host.
+    debugDefaultTargetPlatformOverride = TargetPlatform.android;
+    addTearDown(() => debugDefaultTargetPlatformOverride = null);
+    SharedPreferences.setMockInitialValues({
+      'ls_security_context': '{}',
+      'ls_locale': 'en',
+      'ls_alias': 'Fixture',
+      'kaze_use_device_name': false,
+      'ls_show_token': 'fixture-show-token',
+      ...values,
+    });
+    return PersistenceService.initialize(supportsDynamicColors: false);
+  }
+
+  test('version two migration preserves paired semantics and upgrades HTTPS', () async {
+    final service = await load({
+      'ls_version': 2,
+      'ls_quick_save': false,
+      'ls_quick_save_from_favorites': true,
+      'ls_https': false,
+    });
+    final preferences = await SharedPreferences.getInstance();
+    expect(preferences.getInt('ls_version'), 4);
+    expect(service.getQuickSave(), QuickSaveMode.paired);
+    expect(service.isHttps(), true);
+    expect(preferences.containsKey('ls_quick_save_from_favorites'), false);
+    expect(service.isFirstAppStart, false);
+  });
+
+  test('version three boolean is repaired without repeating the HTTPS migration', () async {
+    final service = await load({'ls_version': 3, 'ls_quick_save': true, 'ls_https': false});
+    final preferences = await SharedPreferences.getInstance();
+    expect(preferences.getInt('ls_version'), 4);
+    expect(service.getQuickSave(), QuickSaveMode.on);
+    expect(service.isHttps(), false);
+  });
+
+  test('unversioned current-profile string remains unchanged and startup injects its service instance', () async {
+    final service = await load({'ls_quick_save': 'off', 'ls_https': false});
+    final ref = RefenaContainer(overrides: [persistenceProvider.overrideWithValue(service)]);
+    addTearDown(ref.disposeContainer);
+    expect(ref.read(persistenceProvider), same(service));
+    expect(service.getQuickSave(), QuickSaveMode.off);
+    expect(service.isHttps(), false);
+    expect((await SharedPreferences.getInstance()).getInt('ls_version'), 4);
+  });
+
+  test('preserves existing serialized batch, recipient identities and window geometry schema', () async {
+    final service = await load({'ls_version': 4});
+    final entry = ReceiveHistoryEntry(
+      id: 'file-receipt',
+      batchId: 'batch-identity',
+      fileName: 'fixture.txt',
+      fileType: FileType.text,
+      path: 'fixture.txt',
+      savedToGallery: false,
+      isMessage: false,
+      fileSize: 12,
+      senderAlias: 'Fixture',
+      timestamp: DateTime.utc(2026, 1, 2),
+    );
+    await service.setReceiveHistory([entry]);
+    await service.setDesktopRecipients(['fingerprint']);
+    await service.setWindowOffsetX(80);
+    await service.setWindowOffsetY(90);
+    await service.setWindowWidth(1000);
+    await service.setWindowHeight(680);
+    final preferences = await SharedPreferences.getInstance();
+    final serialized = jsonDecode(preferences.getStringList('ls_receive_history')!.single) as Map<String, dynamic>;
+    expect(serialized['id'], 'file-receipt');
+    expect(serialized['batchId'], 'batch-identity');
+    expect(service.getReceiveHistory().single, entry);
+    expect(preferences.getStringList('kaze_desktop_recipients'), ['fingerprint']);
+    expect(service.getDesktopRecipients(), ['fingerprint']);
+    expect(service.getWindowLastDimensions()!.position, const Offset(80, 90));
+    expect(service.getWindowLastDimensions()!.size, const Size(1000, 680));
+  });
+}

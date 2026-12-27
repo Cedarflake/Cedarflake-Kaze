@@ -3,8 +3,10 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:localsend_app/feature/transfer/transfer_presentation.dart';
 import 'package:localsend_app/pages/home_page.dart';
 import 'package:localsend_app/pages/home_page_controller.dart';
+import 'package:localsend_app/pages/transfer/router_transfer_presentation.dart';
 import 'package:localsend_app/provider/app_arguments_provider.dart';
 import 'package:localsend_app/widget/dialogs/loading_dialog.dart';
 import 'package:material_ui/material_ui.dart';
@@ -25,7 +27,7 @@ void main() {
   late RefenaContainer ref;
 
   Future<void> mount(WidgetTester tester) async {
-    ref = RefenaContainer();
+    ref = RefenaContainer(overrides: [transferPresentationProvider.overrideWithBuilder((ref) => RouterTransferPresentation(ref))]);
     ref.read(homePageControllerProvider).changeTab(HomeTab.receive);
     await tester.pumpWidget(
       MaterialApp(

@@ -8,6 +8,68 @@
 
 part of 'receive_history_entry.dart';
 
+class ReceiveOutcomeMapper extends EnumMapper<ReceiveOutcome> {
+  ReceiveOutcomeMapper._();
+
+  static ReceiveOutcomeMapper? _instance;
+  static ReceiveOutcomeMapper ensureInitialized() {
+    if (_instance == null) {
+      MapperContainer.globals.use(_instance = ReceiveOutcomeMapper._());
+    }
+    return _instance!;
+  }
+
+  static ReceiveOutcome fromValue(dynamic value) {
+    ensureInitialized();
+    return MapperContainer.globals.fromValue(value);
+  }
+
+  @override
+  ReceiveOutcome decode(dynamic value) {
+    switch (value) {
+      case r'failed':
+        return ReceiveOutcome.failed;
+      case r'expired':
+        return ReceiveOutcome.expired;
+      case r'declined':
+        return ReceiveOutcome.declined;
+      case r'canceledBySender':
+        return ReceiveOutcome.canceledBySender;
+      case r'canceledByReceiver':
+        return ReceiveOutcome.canceledByReceiver;
+      case r'interrupted':
+        return ReceiveOutcome.interrupted;
+      default:
+        throw MapperException.unknownEnumValue(value);
+    }
+  }
+
+  @override
+  dynamic encode(ReceiveOutcome self) {
+    switch (self) {
+      case ReceiveOutcome.failed:
+        return r'failed';
+      case ReceiveOutcome.expired:
+        return r'expired';
+      case ReceiveOutcome.declined:
+        return r'declined';
+      case ReceiveOutcome.canceledBySender:
+        return r'canceledBySender';
+      case ReceiveOutcome.canceledByReceiver:
+        return r'canceledByReceiver';
+      case ReceiveOutcome.interrupted:
+        return r'interrupted';
+    }
+  }
+}
+
+extension ReceiveOutcomeMapperExtension on ReceiveOutcome {
+  String toValue() {
+    ReceiveOutcomeMapper.ensureInitialized();
+    return MapperContainer.globals.toValue<ReceiveOutcome>(this) as String;
+  }
+}
+
 class ReceiveHistoryEntryMapper extends ClassMapperBase<ReceiveHistoryEntry> {
   ReceiveHistoryEntryMapper._();
 
@@ -15,6 +77,7 @@ class ReceiveHistoryEntryMapper extends ClassMapperBase<ReceiveHistoryEntry> {
   static ReceiveHistoryEntryMapper ensureInitialized() {
     if (_instance == null) {
       MapperContainer.globals.use(_instance = ReceiveHistoryEntryMapper._());
+      ReceiveOutcomeMapper.ensureInitialized();
       FileTypeMapper.ensureInitialized();
     }
     return _instance!;
@@ -43,6 +106,17 @@ class ReceiveHistoryEntryMapper extends ClassMapperBase<ReceiveHistoryEntry> {
     'outgoingFileStatus',
     _$outgoingFileStatus,
     opt: true,
+  );
+  static ReceiveOutcome? _$incomingOutcome(ReceiveHistoryEntry v) =>
+      v.incomingOutcome;
+  static const Field<ReceiveHistoryEntry, ReceiveOutcome> _f$incomingOutcome =
+      Field('incomingOutcome', _$incomingOutcome, opt: true);
+  static bool _$clipboardFile(ReceiveHistoryEntry v) => v.clipboardFile;
+  static const Field<ReceiveHistoryEntry, bool> _f$clipboardFile = Field(
+    'clipboardFile',
+    _$clipboardFile,
+    opt: true,
+    def: false,
   );
   static String _$fileName(ReceiveHistoryEntry v) => v.fileName;
   static const Field<ReceiveHistoryEntry, String> _f$fileName = Field(
@@ -92,6 +166,8 @@ class ReceiveHistoryEntryMapper extends ClassMapperBase<ReceiveHistoryEntry> {
     #batchId: _f$batchId,
     #outgoingStatus: _f$outgoingStatus,
     #outgoingFileStatus: _f$outgoingFileStatus,
+    #incomingOutcome: _f$incomingOutcome,
+    #clipboardFile: _f$clipboardFile,
     #fileName: _f$fileName,
     #fileType: _f$fileType,
     #path: _f$path,
@@ -108,6 +184,8 @@ class ReceiveHistoryEntryMapper extends ClassMapperBase<ReceiveHistoryEntry> {
       batchId: data.dec(_f$batchId),
       outgoingStatus: data.dec(_f$outgoingStatus),
       outgoingFileStatus: data.dec(_f$outgoingFileStatus),
+      incomingOutcome: data.dec(_f$incomingOutcome),
+      clipboardFile: data.dec(_f$clipboardFile),
       fileName: data.dec(_f$fileName),
       fileType: data.dec(_f$fileType),
       path: data.dec(_f$path),
@@ -194,6 +272,8 @@ abstract class ReceiveHistoryEntryCopyWith<
     String? batchId,
     String? outgoingStatus,
     String? outgoingFileStatus,
+    ReceiveOutcome? incomingOutcome,
+    bool? clipboardFile,
     String? fileName,
     FileType? fileType,
     String? path,
@@ -222,6 +302,8 @@ class _ReceiveHistoryEntryCopyWithImpl<$R, $Out>
     Object? batchId = $none,
     Object? outgoingStatus = $none,
     Object? outgoingFileStatus = $none,
+    Object? incomingOutcome = $none,
+    bool? clipboardFile,
     String? fileName,
     FileType? fileType,
     Object? path = $none,
@@ -236,6 +318,8 @@ class _ReceiveHistoryEntryCopyWithImpl<$R, $Out>
       if (batchId != $none) #batchId: batchId,
       if (outgoingStatus != $none) #outgoingStatus: outgoingStatus,
       if (outgoingFileStatus != $none) #outgoingFileStatus: outgoingFileStatus,
+      if (incomingOutcome != $none) #incomingOutcome: incomingOutcome,
+      if (clipboardFile != null) #clipboardFile: clipboardFile,
       if (fileName != null) #fileName: fileName,
       if (fileType != null) #fileType: fileType,
       if (path != $none) #path: path,
@@ -255,6 +339,8 @@ class _ReceiveHistoryEntryCopyWithImpl<$R, $Out>
       #outgoingFileStatus,
       or: $value.outgoingFileStatus,
     ),
+    incomingOutcome: data.get(#incomingOutcome, or: $value.incomingOutcome),
+    clipboardFile: data.get(#clipboardFile, or: $value.clipboardFile),
     fileName: data.get(#fileName, or: $value.fileName),
     fileType: data.get(#fileType, or: $value.fileType),
     path: data.get(#path, or: $value.path),

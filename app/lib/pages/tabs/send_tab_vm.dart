@@ -1,13 +1,11 @@
 // Modified by Cedarflake for Kaze: keep link sharing within the transfer workspace.
-import 'dart:math' as math;
 
 import 'package:collection/collection.dart';
+import 'package:localsend_app/feature/transfer/session_commands.dart';
 import 'package:localsend_app/gen/strings.g.dart';
 import 'package:localsend_app/model/cross_file.dart';
 import 'package:localsend_app/model/persistence/favorite_device.dart';
 import 'package:localsend_app/model/send_mode.dart';
-import 'package:localsend_app/pages/home_page.dart';
-import 'package:localsend_app/pages/home_page_controller.dart';
 import 'package:localsend_app/pages/progress_page.dart';
 import 'package:localsend_app/pages/send_page.dart';
 import 'package:localsend_app/pages/tabs/send_tab.dart';
@@ -16,16 +14,21 @@ import 'package:localsend_app/provider/favorites_provider.dart';
 import 'package:localsend_app/provider/local_ip_provider.dart';
 import 'package:localsend_app/provider/network/nearby_devices_provider.dart';
 import 'package:localsend_app/provider/network/scan_facade.dart';
+import 'package:localsend_app/provider/network/send_batch_provider.dart';
 import 'package:localsend_app/provider/network/send_provider.dart';
 import 'package:localsend_app/provider/selection/desktop_recipient_provider.dart';
 import 'package:localsend_app/provider/selection/selected_sending_files_provider.dart';
 import 'package:localsend_app/provider/settings_provider.dart';
+import 'package:localsend_app/provider/transfer_session_commands_provider.dart';
+import 'package:localsend_app/provider/workspace_provider.dart';
 import 'package:localsend_app/util/native/platform_check.dart';
 import 'package:localsend_app/util/ui/snackbar.dart';
-import 'package:localsend_app/widget/animations/kaze_motion.dart';
+import 'package:localsend_app/util/ui/transfer_prompt_routes.dart';
+import 'package:localsend_app/util/ui/workspace_presentation.dart';
 import 'package:localsend_app/widget/dialogs/add_file_dialog.dart';
 import 'package:localsend_app/widget/dialogs/address_input_dialog.dart';
 import 'package:localsend_app/widget/dialogs/favorite_dialog.dart';
+import 'package:localsend_app/widget/dialogs/transfer_steps.dart';
 import 'package:localsend_isolates/model/device.dart';
 import 'package:localsend_isolates/model/session_status.dart';
 import 'package:material_ui/material_ui.dart';
@@ -46,34 +49,50 @@ Future<void> sendBatch(
   ValueChanged<String>? onDelivered,
   bool background = true,
 }) async {
-  final sender = context.notifier(sendProvider);
-  final snapshot = List<CrossFile>.unmodifiable(files);
-  final delivered = <String>{};
-  final pending = targets.iterator;
-  Future<void> sendNext() async {
-    while (pending.moveNext()) {
-      final target = pending.current;
-      await sender.startSession(
-        target: target,
-        files: snapshot,
+  final sent = await context
+      .read(sendBatchWorkflowProvider)
+      .send(
+        files,
+        targets,
+        onCreated: onCreated,
+        onDelivered: onDelivered,
         background: background,
-        onSessionCreated: onCreated,
-        onDelivered: (id) {
-          delivered.add(id);
-          onDelivered?.call(id);
-        },
+        presentationActive: () => context.mounted,
       );
-    }
-  }
+  if (!sent && context.mounted) context.showSnackBar(t.failures.sendHint);
+}
 
-  try {
-    await Future.wait(List.generate(math.min(targets.length, 4), (_) => sendNext()));
-    if (context.mounted && onCreated == null && delivered.length == targets.length && identical(context.read(selectedSendingFilesProvider), files)) {
-      context.redux(selectedSendingFilesProvider).dispatch(ClearSelectionAction());
+/// The tile supplies a local session ID, not a discovery lookup. A disappearing
+/// peer remains inspectable and tapping an existing transfer never starts one.
+Future<bool> openExistingSendSession(BuildContext context, String sessionId) async {
+  if (!context.mounted) return false;
+  final ref = context.ref;
+  final session = ref.read(sendProvider)[sessionId];
+  if (session == null || !canInspectSend(session)) return false;
+  final commands = ref.read(transferSessionCommandsProvider);
+  commands.setProgressRouteBackground(sessionId, false);
+  if (useTransferWorkspace(context)) return true;
+  if (session.status == SessionStatus.waiting) {
+    await ref
+        .read(transferPromptRoutesProvider)
+        .push(
+          context,
+          (direction: ProgressDirection.outgoing, sessionId: sessionId),
+          TransferPromptRole.waiting,
+          () => SendPage(showAppBar: true, closeSessionOnClose: false, sessionId: sessionId),
+          transition: RouterinoTransition.fade(),
+        );
+    // Acceptance replaces only this waiting route and owns the next page.
+    if (ref.read(sendProvider)[sessionId]?.status == SessionStatus.waiting) {
+      commands.setProgressRouteBackground(sessionId, session.background);
     }
-  } on Exception {
-    if (context.mounted) context.showSnackBar(t.general.error);
+  } else {
+    await context.push(() => ProgressPage(showAppBar: true, closeSessionOnClose: false, sessionId: sessionId, direction: ProgressDirection.outgoing));
+    if (ref.read(sendProvider)[sessionId] != null) {
+      commands.setProgressRouteBackground(sessionId, session.background);
+    }
   }
+  return true;
 }
 
 class SendTabVm {
@@ -114,6 +133,12 @@ final sendTabVmProvider = ViewProvider((ref) {
   final favoriteDevices = ref.watch(favoritesProvider);
 
   bool desktop(BuildContext context) => useTransferWorkspace(context) && Theme.of(context).platform.isKazeDesktop;
+  Future<bool> openExistingForPeer(BuildContext context, Device peer) async {
+    if (!context.mounted) return false;
+    final session = ref.read(transferSessionCommandsProvider).inspectableSendForPeer(peer);
+    return session != null && await openExistingSendSession(context, session.sessionId);
+  }
+
   Future<void> selectRecipient(Device device) async {
     await ref.redux(nearbyDevicesProvider).dispatchAsync(RegisterDeviceAction(device));
     await ref.notifier(desktopRecipientProvider).select(device);
@@ -130,10 +155,7 @@ final sendTabVmProvider = ViewProvider((ref) {
       var files = ref.read(selectedSendingFilesProvider);
       final selecting = desktop(context);
       if (!selecting && files.isEmpty) {
-        await AddFileDialog.open(
-          context: context,
-          options: pickerOptions,
-        );
+        if (!await AddFileDialog.open(context: context, options: pickerOptions)) return;
       }
 
       files = ref.read(selectedSendingFilesProvider);
@@ -141,13 +163,11 @@ final sendTabVmProvider = ViewProvider((ref) {
       if ((!selecting && files.isEmpty) || !context.mounted) {
         return;
       }
-      final device = await showDialog<Device?>(
-        context: context,
-        animationStyle: KazeMotion.modal(context),
-        builder: (_) => AddressInputDialog(preferIp: selecting),
-      );
+      final device = await TransferSteps.open<Device>(context, AddressInputDialog(preferIp: selecting));
       if (device != null && context.mounted) {
         if (selecting) return selectRecipient(device);
+        if (!useTransferWorkspace(context) && await openExistingForPeer(context, device)) return;
+        if (!context.mounted) return;
         await ref
             .notifier(sendProvider)
             .startSession(
@@ -158,19 +178,14 @@ final sendTabVmProvider = ViewProvider((ref) {
       }
     },
     onTapFavorite: (context) async {
-      final device = await showDialog<Device?>(
-        context: context,
-        animationStyle: KazeMotion.modal(context),
-        builder: (_) => const FavoritesDialog(),
-      );
+      final device = await TransferSteps.open<Device>(context, const FavoritesDialog());
       if (device != null && context.mounted) {
         if (desktop(context)) return selectRecipient(device);
+        if (!useTransferWorkspace(context) && await openExistingForPeer(context, device)) return;
+        if (!context.mounted) return;
         var files = ref.read(selectedSendingFilesProvider);
         if (files.isEmpty) {
-          await AddFileDialog.open(
-            context: context,
-            options: pickerOptions,
-          );
+          if (!await AddFileDialog.open(context: context, options: pickerOptions)) return;
         }
 
         files = ref.read(selectedSendingFilesProvider);
@@ -192,10 +207,7 @@ final sendTabVmProvider = ViewProvider((ref) {
       if (mode == SendMode.link) {
         var files = ref.read(selectedSendingFilesProvider);
         if (files.isEmpty) {
-          await AddFileDialog.open(
-            context: context,
-            options: pickerOptions,
-          );
+          if (!await AddFileDialog.open(context: context, options: pickerOptions)) return;
         }
 
         files = ref.read(selectedSendingFilesProvider);
@@ -207,25 +219,21 @@ final sendTabVmProvider = ViewProvider((ref) {
         return;
       }
 
-      await ref.notifier(settingsProvider).setSendMode(mode);
-      if (mode != SendMode.multiple) {
-        ref.notifier(sendProvider).clearAllSessions();
-      }
+      await ref.read(transferSessionCommandsProvider).selectSendMode(mode);
     },
     onTapDevice: (context, device) async {
+      if (!useTransferWorkspace(context) && await openExistingForPeer(context, device)) return;
+      if (!context.mounted) return;
       var files = selectedFiles;
       if (files.isEmpty) {
-        await AddFileDialog.open(
-          context: context,
-          options: pickerOptions,
-        );
+        if (!await AddFileDialog.open(context: context, options: pickerOptions)) return;
       }
 
       files = ref.read(selectedSendingFilesProvider);
 
-      if (files.isEmpty) {
-        return;
-      }
+      if (files.isEmpty || !context.mounted) return;
+      if (!useTransferWorkspace(context) && await openExistingForPeer(context, device)) return;
+      if (!context.mounted) return;
 
       await ref
           .notifier(sendProvider)
@@ -236,43 +244,13 @@ final sendTabVmProvider = ViewProvider((ref) {
           );
     },
     onTapDeviceMultiSend: (context, device) async {
-      final session = ref.read(sendProvider).values.firstWhereOrNull((s) => s.target.ip == device.ip);
-      if (session != null) {
-        if (useTransferWorkspace(context) &&
-            (session.status == SessionStatus.waiting ||
-                session.status == SessionStatus.sending ||
-                session.status == SessionStatus.finishedWithErrors)) {
-          ref.notifier(sendProvider).setBackground(session.sessionId, false);
-          return;
-        }
-        if (session.status == SessionStatus.waiting) {
-          ref.notifier(sendProvider).setBackground(session.sessionId, false);
-          await context.push(
-            () => SendPage(showAppBar: true, closeSessionOnClose: false, sessionId: session.sessionId),
-            transition: RouterinoTransition.fade(),
-          );
-          // Only restore background mode if the user actually backed out.
-          // When the receiver accepts, the provider replaces this page with the ProgressPage,
-          // which also resolves this future; the ProgressPage then owns the background flag.
-          if (ref.read(sendProvider)[session.sessionId]?.status == SessionStatus.waiting) {
-            ref.notifier(sendProvider).setBackground(session.sessionId, true);
-          }
-          return;
-        } else if (session.status == SessionStatus.sending || session.status == SessionStatus.finishedWithErrors) {
-          ref.notifier(sendProvider).setBackground(session.sessionId, false);
-          await context.push(() => ProgressPage(showAppBar: true, closeSessionOnClose: false, sessionId: session.sessionId));
-          ref.notifier(sendProvider).setBackground(session.sessionId, true);
-          return;
-        }
-      }
-
+      if (await openExistingForPeer(context, device)) return;
+      if (!context.mounted) return;
+      final session = ref.read(sendProvider).values.firstWhereOrNull((s) => matchesSendPeer(s.target, device));
       var files = ref.read(selectedSendingFilesProvider);
 
       if (files.isEmpty) {
-        await AddFileDialog.open(
-          context: context,
-          options: pickerOptions,
-        );
+        if (!await AddFileDialog.open(context: context, options: pickerOptions)) return;
       }
 
       files = ref.read(selectedSendingFilesProvider);
@@ -281,9 +259,10 @@ final sendTabVmProvider = ViewProvider((ref) {
         return;
       }
 
+      if (!context.mounted || await openExistingForPeer(context, device)) return;
       if (session != null) {
         // close old session
-        ref.notifier(sendProvider).closeSession(session.sessionId);
+        if (!ref.read(transferSessionCommandsProvider).retireOutgoing(session)) return;
       }
 
       await ref

@@ -1,31 +1,8 @@
+// Modified by Cedarflake for Kaze: retain the latest discovery events in memory only.
 import 'package:localsend_app/model/log_entry.dart';
-import 'package:logging/logging.dart';
+import 'package:localsend_app/provider/logging/bounded_log.dart';
 import 'package:refena_flutter/refena_flutter.dart';
 
-final _logger = Logger('Discovery');
+final discoveryLoggerProvider = NotifierProvider<DiscoveryLogger, List<LogEntry>>((ref) => DiscoveryLogger());
 
-/// Contains the discovery logs for debugging purposes.
-final discoveryLoggerProvider = NotifierProvider<DiscoveryLogger, List<LogEntry>>((ref) {
-  return DiscoveryLogger();
-});
-
-class DiscoveryLogger extends Notifier<List<LogEntry>> {
-  DiscoveryLogger();
-
-  @override
-  List<LogEntry> init() {
-    return [];
-  }
-
-  void addLog(String log) {
-    _logger.info(log);
-    state = [
-      ...state,
-      LogEntry(timestamp: DateTime.now(), log: log),
-    ].take(200).toList();
-  }
-
-  void clear() {
-    state = [];
-  }
-}
+typedef DiscoveryLogger = BoundedLog;

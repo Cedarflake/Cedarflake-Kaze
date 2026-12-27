@@ -1,6 +1,6 @@
 import 'package:localsend_app/provider/persistence_provider.dart';
-import 'package:localsend_app/util/security_helper.dart';
-import 'package:localsend_isolates/isolate.dart';
+import 'package:localsend_app/provider/transport_provider.dart';
+import 'package:localsend_app/util/native/security_helper.dart';
 import 'package:localsend_isolates/model/stored_security_context.dart';
 import 'package:refena_flutter/refena_flutter.dart';
 
@@ -11,7 +11,7 @@ final securityProvider = ReduxProvider<SecurityService, StoredSecurityContext>(
     return SecurityService(ref.read(persistenceProvider));
   },
   onChanged: (_, next, ref) {
-    ref.redux(parentIsolateProvider).dispatch(IsolateSyncSecurityContextAction(securityContext: next));
+    ref.read(workerConfigurationProvider).updateIdentity(next);
   },
 );
 

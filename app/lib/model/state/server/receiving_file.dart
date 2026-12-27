@@ -9,6 +9,7 @@ class ReceivingFile with ReceivingFileMappable {
   final String? token;
   final String? desiredName; // not null when accepted
   final String? path; // when finished
+  final String? clipboardReceiptId;
   final bool savedToGallery; // when finished
   final String? errorMessage; // when failed; the live status is tracked in fileTransferProvider
 
@@ -17,6 +18,7 @@ class ReceivingFile with ReceivingFileMappable {
     required this.token,
     required this.desiredName,
     required this.path,
+    this.clipboardReceiptId,
     required this.savedToGallery,
     required this.errorMessage,
   });

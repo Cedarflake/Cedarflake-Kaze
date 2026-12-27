@@ -43,6 +43,10 @@ class TranslationsZhCn extends Translations with BaseTranslations<AppLocale, Tra
   @override
   String get appName => 'Kaze';
   @override
+  late final Translations$safety$zh_CN safety = Translations$safety$zh_CN.internal(_root);
+  @override
+  late final Translations$failures$zh_CN failures = Translations$failures$zh_CN.internal(_root);
+  @override
   late final Translations$general$zh_CN general = Translations$general$zh_CN.internal(_root);
   @override
   late final Translations$receiveTab$zh_CN receiveTab = Translations$receiveTab$zh_CN.internal(_root);
@@ -96,6 +100,144 @@ class TranslationsZhCn extends Translations with BaseTranslations<AppLocale, Tra
   late final Translations$web$zh_CN web = Translations$web$zh_CN.internal(_root);
   @override
   late final Translations$assetPicker$zh_CN assetPicker = Translations$assetPicker$zh_CN.internal(_root);
+}
+
+// Path: safety
+class Translations$safety$zh_CN extends Translations$safety$en {
+  Translations$safety$zh_CN.internal(TranslationsZhCn root) : this._root = root, super.internal(root);
+
+  final TranslationsZhCn _root; // ignore: unused_field
+
+  // Translations
+  @override
+  String get unverified => '身份未验证';
+  @override
+  String get review => '请确认来源后再接收';
+  @override
+  String get manual => '请从文件管理器打开';
+  @override
+  String get manualHint => '文件已保存。打开前，请核对文件名和来源。';
+}
+
+// Path: failures
+class Translations$failures$zh_CN extends Translations$failures$en {
+  Translations$failures$zh_CN.internal(TranslationsZhCn root) : this._root = root, super.internal(root);
+
+  final TranslationsZhCn _root; // ignore: unused_field
+
+  // Translations
+  @override
+  String get historyChange => '未能更新历史记录，请重试。';
+  @override
+  String get deviceName => '无法获取系统名称，请输入或随机生成设备名称。';
+  @override
+  String get setting => '未能保存这项设置，请重试。';
+  @override
+  String get pinLimit => '请让对方核对 PIN 并重启接收服务，然后重新发送。';
+  @override
+  String get clipboardRead => '无法读取剪贴板，请重新复制后再试。';
+  @override
+  String get clipboardWrite => '未能更新剪贴板';
+  @override
+  String get clipboardWriteHint => '内容已收到，可在 Kaze 中手动复制。';
+  @override
+  String get clipboardRevoked => '已关闭与这台设备的剪贴板同步。请重新选择内容并发送。';
+  @override
+  String get clipboardMissing => '复制的文件已失效，请重新复制。';
+  @override
+  String get unreachable => '无法连接到接收设备';
+  @override
+  String get unreachableHint => '请确认两台设备在同一网络，并在接收设备上打开 Kaze、开启接收。';
+  @override
+  String get address => '无法连接到这台设备';
+  @override
+  String get addressHint => '请检查地址和端口，并确认对方已开启接收。';
+  @override
+  String get localAddress => '这个地址指向本机';
+  @override
+  String get localAddressHint => '请输入另一台设备的地址。';
+  @override
+  String get identity => '无法确认设备身份';
+  @override
+  String get identityHint => '请和对方核对设备信息，再重新选择设备。';
+  @override
+  String get timeout => '连接超时';
+  @override
+  String get timeoutHint => '请检查两台设备的网络连接后重试。';
+  @override
+  String get interrupted => '传输中断';
+  @override
+  String get interruptedHint => '请先核对已收到的文件，重新连接后由发送方补发缺少的文件。';
+  @override
+  String get busy => '上一次传输还未结束';
+  @override
+  String get busyHint => '请稍后再试。';
+  @override
+  String get expired => '接收请求已过期';
+  @override
+  String get expiredHint => '请让对方重新发送。';
+  @override
+  String get checksum => '文件校验未通过';
+  @override
+  String get checksumHint => '收到的内容与原文件不一致，请重新传输。';
+  @override
+  String get storage => '存储空间不足';
+  @override
+  String get storageHint => '请清理存储空间或更换保存目录，再让对方补发缺少的文件。';
+  @override
+  String get save => '无法保存文件';
+  @override
+  String get saveHint => '请检查保存目录和写入权限，再让对方重新发送。';
+  @override
+  String get unreadable => '无法读取文件';
+  @override
+  String get unreadableHint => '请确认文件仍在原位置，并重新选择。';
+  @override
+  String get send => '发送未完成';
+  @override
+  String get sendHint => '请检查待发送的内容和接收设备后重试。';
+  @override
+  String get receive => '接收未完成';
+  @override
+  String get receiveHint => '请检查保存目录和网络连接，再让对方重新发送。';
+  @override
+  String get notSent => '未发送';
+  @override
+  String get notReceived => '未接收';
+  @override
+  String get unconfirmed => '无法确认接收结果';
+  @override
+  String get unconfirmedHint => '请先查看接收设备上的文件，再决定是否重发。';
+  @override
+  String get startup => '无法启动 Kaze';
+  @override
+  String get startupHint => '请关闭 Kaze 后重新打开。';
+  @override
+  String get receiver => '无法启动接收服务。请检查网络和端口设置后重试。';
+  @override
+  String get folder => '无法打开文件夹。请确认文件夹仍在原位置。';
+  @override
+  String get gallery => '无法打开相册。请在系统相册中查看已保存的内容。';
+  @override
+  String get destination => '无法使用这个保存目录，请重新选择文件夹。';
+  @override
+  String get copy => '未能复制，请重试。';
+  @override
+  String get openLink => '无法打开链接，请检查网址或复制到浏览器中打开。';
+  @override
+  String get logs => '无法加载连接记录';
+  @override
+  String get refreshLogs => '刷新失败，仍显示上次的记录。';
+  @override
+  String get shareLink => '请检查网络连接，确认接收服务可用后重试。';
+  @override
+  String get share => '无法发送分享的内容，请重新选择文件或设备。';
+  @override
+  String get favorite => '未能更新收藏，请重试。';
+  @override
+  String get nickname => '未能保存备注名，请重试。';
+  @override
+  String get summary => '传输未完成';
 }
 
 // Path: general
@@ -208,9 +350,21 @@ class Translations$sendTab$zh_CN extends Translations$sendTab$en {
 
   // Translations
   @override
+  String get storageFull => '空间不足，无法添加所选内容。请清理本机存储空间后重试。';
+  @override
+  String get readFailed => '无法读取所选内容，请确认内容仍可用后重新选择。';
+  @override
+  String get mediaFailed => '无法打开相册，请重试或从文件中选择。';
+  @override
   late final Translations$sendTab$mobile$zh_CN mobile = Translations$sendTab$mobile$zh_CN.internal(_root);
   @override
   String get ready => '可接收文件';
+  @override
+  String get startingReceiver => '正在准备接收';
+  @override
+  String get replaceContent => '替换内容';
+  @override
+  String get dropToReplace => '松开将替换待发送的内容';
   @override
   String get noDevices => '暂未发现附近设备';
   @override
@@ -224,7 +378,7 @@ class Translations$sendTab$zh_CN extends Translations$sendTab$en {
   @override
   String get scanning => '正在查找附近的设备';
   @override
-  String get discoveryHint => '请在两台设备上打开 Kaze，并连接同一个局域网。';
+  String get discoveryHint => '请在同一局域网的其他设备上打开 Kaze。';
   @override
   String sendTo({required Object device}) => '发送到 ${device}';
   @override
@@ -239,6 +393,8 @@ class Translations$sendTab$zh_CN extends Translations$sendTab$en {
   String get currentBatch => '本次接收';
   @override
   String get nextBatch => '下一批文件将保存到';
+  @override
+  String get restoreFolder => '恢复默认目录';
   @override
   String get invalidFolder => '请选择一个现有文件夹来接收下一批文件。';
   @override
@@ -318,11 +474,11 @@ class Translations$troubleshootPage$zh_CN extends Translations$troubleshootPage$
   @override
   String get title => '故障排除';
   @override
-  String get subTitle => '应用没有按预期工作？您可以在这里找到常用解决方案。';
+  String get subTitle => '请核对两台设备上的网络设置。';
   @override
   String get solution => '解决方案：';
   @override
-  String get fixButton => '自动修复';
+  String get fixButton => '允许传入连接';
   @override
   late final Translations$troubleshootPage$firewall$zh_CN firewall = Translations$troubleshootPage$firewall$zh_CN.internal(_root);
   @override
@@ -357,6 +513,22 @@ class Translations$receiveHistoryPage$zh_CN extends Translations$receiveHistoryP
   final TranslationsZhCn _root; // ignore: unused_field
 
   // Translations
+  @override
+  String get partial => '部分完成';
+  @override
+  String get timedOut => '已超时';
+  @override
+  String get declined => '已拒绝';
+  @override
+  String get withdrawn => '已撤回';
+  @override
+  String get canceled => '已取消';
+  @override
+  String get failed => '失败';
+  @override
+  String get clipboardFile => '剪贴板文件';
+  @override
+  String get clipboardExpired => '剪贴板文件已过期';
   @override
   String get earlier => '旧版记录';
   @override
@@ -429,6 +601,16 @@ class Translations$deviceDetailsPage$zh_CN extends Translations$deviceDetailsPag
 
   // Translations
   @override
+  String get clipboardSync => '同步剪贴板';
+  @override
+  String get clipboardSyncHint => '双方都开启后，选「剪贴板」发送会替换对方的剪贴板。文件在 Kaze 中保留 24 小时。';
+  @override
+  String get clipboardNotSaved => '未能保存设置，剪贴板同步仍为关闭状态。';
+  @override
+  String get clipboardRevokePending => '已暂停同步。请重试保存，否则重启 Kaze 后会恢复同步。';
+  @override
+  String get clipboardUnavailable => '需要使用可验证身份的加密连接。';
+  @override
   String get title => '设备详情';
   @override
   String get nickname => '备注名';
@@ -439,7 +621,9 @@ class Translations$deviceDetailsPage$zh_CN extends Translations$deviceDetailsPag
   @override
   String get favorite => '收藏';
   @override
-  String get verify => '验证';
+  String get verify => '核对设备身份';
+  @override
+  String get verifyHint => '对照两台设备上的图标或指纹是否一致。';
   @override
   late final Translations$deviceDetailsPage$info$zh_CN info = Translations$deviceDetailsPage$info$zh_CN.internal(_root);
   @override
@@ -473,6 +657,8 @@ class Translations$receivePage$zh_CN extends Translations$receivePage$en {
 
   // Translations
   @override
+  String get confirmationFailed => '无法确认接收。请重启接收服务后让对方重发。';
+  @override
   String subTitle({required num n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('zh'))(
     n,
     one: '想要发送给你一个文件',
@@ -494,7 +680,11 @@ class Translations$receiveOptionsPage$zh_CN extends Translations$receiveOptionsP
 
   // Translations
   @override
-  String get title => '设置';
+  String get skipped => '不接收';
+  @override
+  String selected({required Object selected, required Object total}) => '已选 ${selected} / ${total}';
+  @override
+  String get title => '接收选项';
   @override
   String get destination => _root.settingsTab.receive.destination;
   @override
@@ -519,7 +709,7 @@ class Translations$sendPage$zh_CN extends Translations$sendPage$en {
   @override
   String get rejected => '对方拒绝了请求。';
   @override
-  String get tooManyAttempts => _root.web.tooManyAttempts;
+  String get tooManyAttempts => 'PIN 尝试次数过多';
   @override
   String get busy => '对方正在处理另一个请求。';
 }
@@ -662,15 +852,81 @@ class Translations$changelogPage$zh_CN extends Translations$changelogPage$en {
 
   // Translations
   @override
+  String get loadFailed => '无法加载更新日志。';
+  @override
+  String get translation => '翻译';
+  @override
+  String get mobile => '移动端';
+  @override
+  String get desktop => '桌面端';
+  @override
+  String get breaking => '不兼容的改动';
+  @override
+  String get other => '其他改动';
+  @override
+  String get fixes => '问题修复';
+  @override
+  String get performance => '性能优化';
+  @override
+  String get security => '安全性';
+  @override
+  String get features => '新功能';
+  @override
   String get title => '更新日志';
   @override
   String get preview => 'Kaze 预览版';
   @override
-  List<String> get highlights => [
-    '在 Windows 文件资源管理器中为下一批文件指定保存位置。',
-    '从 Android 的分享菜单发送，或在 Kaze 里选择内容，一次发给多台设备。',
-    '当来源和保存位置都支持时，保留文件原来的修改时间。',
-  ];
+  Map<String, List<String>> get notes => {
+    'preview': [
+      '在 Windows 文件资源管理器中为下一批文件指定保存位置。',
+      '从 Android 的分享菜单发送，或在 Kaze 里选择内容，一次发给多台设备。',
+      '当来源和保存位置都支持时，保留文件原来的修改时间。',
+    ],
+    '0.1.0-alpha.7': [
+      '平板用单栏布局时，文件和相册入口在设备列表上方。新发现的设备会出现在下方。',
+      '在双栏布局中，点设备行即可选中设备。点星标管理收藏，点信息图标查看详情。',
+      '双栏平板还没选设备时，点「发送」就能选择一台或多台接收设备。收起托盘会保留草稿。',
+      '旋转平板时，已选文件和接收设备都会保留，即使收藏夹还开着。',
+    ],
+    '0.1.0-alpha.6': [
+      '在电脑上点「发送」可以选择一台或多台设备。已有选择时直接发送，下一批会记住上次的选择。',
+      '在电脑上点设备行就能选中设备。点星标或查看详情不会改变选择。',
+      '设备详情、历史记录和设置使用相同的切换动画，并跟随系统的减弱动态效果设置。',
+      '传输时可以查看每个文件的进度。关闭结果后，尚未发出的内容会保留。',
+      '在历史记录中打开一批传输即可查看文件。没有批次信息的旧记录单独列出。',
+      'Android 可以把收到的文件保存到系统下载目录。从相册分享照片时会尽量保留原修改时间。',
+      '通过分享链接可以下载选中的文件，也可以把整批文件打包成 ZIP 下载。',
+      '下载与设备匹配的 Android 安装包，更新时更省流量。',
+    ],
+    '0.1.0-alpha.5': [
+      '电脑和手机上都能看到新的花栗鼠图标。',
+      '浅色和深色模式都能使用栗色主题。在「设置 → 颜色」中选择 Kaze 即可切换。',
+      'Android 的主题图标、快捷设置和传输通知也换上了花栗鼠。',
+      '在 macOS 上关闭传输结果或开始新传输时，程序坞图标会清除上次的状态。',
+    ],
+    '0.1.0-alpha.4': [
+      '手机横屏时，文件和附近设备并排显示。滚动文件列表时也能点到发送按钮。',
+      '平板旋转或调整分屏大小后，已选文件和设备会保留。宽窗口会显示双栏。',
+      '从 Android 分享多张照片时，可以一边浏览，一边在后台加载缩略图。',
+      '收起分享托盘时，不再短暂显示其他设备或空白首页。',
+      '查看收到的文件时，长文件名保持在同一行。',
+    ],
+    '0.1.0-alpha.3': [
+      '在传输页查看进度，点设备行就能打开保存目录。',
+      '在传输页查看收到的文件、消息和链接。处理完后会回到之前的选择。',
+      '从其他 Android 应用分享时，原应用仍显示在 Kaze 托盘后方。',
+      'Windows 文件资源管理器的「发送到」菜单中可以找到 Kaze。',
+    ],
+    '0.1.0-alpha.2': [
+      '调整、最大化或还原桌面窗口时，附近设备和已选文件始终并排显示。',
+      '打开「记住窗口大小和位置」后，Kaze 会按上次常规窗口的大小重新打开。',
+    ],
+    '0.1.0-alpha.1': [
+      '从电脑发送文件，或为下一批接收的文件指定文件夹。',
+      '从手机应用分享内容，检查选中的项目，再选择一台或多台设备。',
+      '当来源和保存位置都支持时，保留文件原来的修改时间。',
+    ],
+  };
 }
 
 // Path: whatsNewPage
@@ -681,7 +937,7 @@ class Translations$whatsNewPage$zh_CN extends Translations$whatsNewPage$en {
 
   // Translations
   @override
-  String title({required Object version}) => '${version} 中的新增功能';
+  String title({required Object version}) => '${version} 更新内容';
   @override
   late final Translations$whatsNewPage$changes$zh_CN changes = Translations$whatsNewPage$changes$zh_CN.internal(_root);
 }
@@ -989,6 +1245,18 @@ class Translations$sendTab$mobile$zh_CN extends Translations$sendTab$mobile$en {
   @override
   String get chooseContent => '选择内容';
   @override
+  String get contentHint => '文件、文件夹、照片或文字';
+  @override
+  String get receiverOff => '已关闭接收';
+  @override
+  String get stoppingReceiver => '正在关闭接收';
+  @override
+  String get receiverInUse => '传输或分享结束后即可更改接收状态。';
+  @override
+  String get receiverChanged => '接收状态已变化，请确认后重试。';
+  @override
+  String get receiverStopFailed => '无法确认接收是否已关闭。';
+  @override
   String selected({required Object n}) => '已选 ${n} 项';
   @override
   String get clear => '清空';
@@ -1030,7 +1298,7 @@ class Translations$sendTab$selection$zh_CN extends Translations$sendTab$selectio
   @override
   String get empty => '还没有待发送的内容';
   @override
-  String get pasteHint => '按 Ctrl + V 粘贴文件、图片或文本';
+  String pasteHint({required Object shortcut}) => '按 ${shortcut} 粘贴文件、图片或文本';
   @override
   String get remove => '移出待发送列表';
   @override
@@ -1259,11 +1527,17 @@ class Translations$troubleshootPage$firewall$zh_CN extends Translations$troubles
 
   // Translations
   @override
-  String get symptom => '此设备可以发送文件至其他设备，但其它设备无法发送文件到此设备。';
+  String get failed => '操作未完成。请检查系统权限或手动查看防火墙设置。';
   @override
-  String solution({required Object port}) => '这最可能是由防火墙规则设定引起的。你可以通过在端口 ${port} 上允许（UDP 和 TCP 的）传入请求来解决这个问题。';
+  String confirm({required Object port}) => '这些规则会允许端口 ${port} 的 TCP 和 UDP 传入连接，也会影响其他网络。Windows 会请求管理员权限。';
   @override
-  String get openFirewall => '打开防火墙';
+  String get preview => '查看防火墙命令';
+  @override
+  String get symptom => '可以发送，无法接收';
+  @override
+  String solution({required Object port}) => '请检查防火墙是否允许 Kaze 通过端口 ${port} 接收 TCP 和 UDP 连接。';
+  @override
+  String get openFirewall => '打开防火墙设置';
 }
 
 // Path: troubleshootPage.noDiscovery
@@ -1274,9 +1548,9 @@ class Translations$troubleshootPage$noDiscovery$zh_CN extends Translations$troub
 
   // Translations
   @override
-  String get symptom => '此设备未能发现其他设备。';
+  String get symptom => '找不到对方设备';
   @override
-  String get solution => '确保所有设备都处于同一个 Wi‑Fi 网络上，且共享相同的网络配置（端口、多播地址、加密选项）。您可以尝试手动输入目标设备的 IP 地址。如果起到了效果，请考虑将此设备添加到收藏夹中，以便将来可以自动发现。';
+  String get solution => '确认双方在同一局域网，并核对端口、多播地址和加密设置。也可以返回设备列表，通过 IP 地址连接。';
 }
 
 // Path: troubleshootPage.noConnection
@@ -1287,9 +1561,9 @@ class Translations$troubleshootPage$noConnection$zh_CN extends Translations$trou
 
   // Translations
   @override
-  String get symptom => '双方设备均无法发现对方或者分享文件。';
+  String get symptom => '双方都无法连接';
   @override
-  String get solution => '当问题发生在双方设备上时，请先确认双方设备处于同一个 Wi‑Fi 网络上，且共享相同的网络配置（端口、多播地址、加密选项）。若因 Wi‑Fi 不允许参与者间通信，那么请在路由器中关闭“接入点(AP)隔离”选项。';
+  String get solution => '确认两台设备都已开启接收。部分访客网络会隔离设备，请换用允许设备互相连接的网络。';
 }
 
 // Path: receiveHistoryPage.entryActions
@@ -1332,13 +1606,25 @@ class Translations$deviceDetailsPage$channels$zh_CN extends Translations$deviceD
 
   // Translations
   @override
-  String get title => '通道';
+  String get title => '连接详情';
+  @override
+  String get copy => '复制地址和端口';
+  @override
+  String get encrypted => '加密连接';
+  @override
+  String get unencrypted => '连接未加密';
+  @override
+  String get mixed => '部分地址未加密';
+  @override
+  String get unavailable => '暂无局域网地址';
   @override
   String get you => '你';
   @override
-  String get outgoing => '出站';
+  String get outgoing => '本机发起';
   @override
-  String get incoming => '入站';
+  String get incoming => '对方发起';
+  @override
+  String get unreachable => '暂时无法连接到这台设备';
   @override
   String get works => '正常';
   @override
@@ -1357,9 +1643,13 @@ class Translations$deviceDetailsPage$logs$zh_CN extends Translations$deviceDetai
 
   // Translations
   @override
-  String get title => '日志';
+  String get title => '连接记录';
   @override
-  String get empty => '没有可用的日志。';
+  String get empty => '暂无连接记录。';
+  @override
+  String get refresh => '刷新记录';
+  @override
+  String get copy => '复制连接记录';
   @override
   String outbound({required Object protocol, required Object host}) => '已通过 ${protocol}（${host}）连接';
   @override
@@ -1473,9 +1763,9 @@ class Translations$dialogs$cancelSession$zh_CN extends Translations$dialogs$canc
 
   // Translations
   @override
-  String get title => '取消文件传输';
+  String get title => '停止传输？';
   @override
-  String get content => '要取消文件传输吗？';
+  String get content => '还没传完的文件需要重新发送。';
 }
 
 // Path: dialogs.cannotOpenFile
@@ -1488,7 +1778,7 @@ class Translations$dialogs$cannotOpenFile$zh_CN extends Translations$dialogs$can
   @override
   String get title => '无法打开文件';
   @override
-  String content({required Object file}) => '无法打开 “${file}”。这个文件是否已被移动、重命名或删除？';
+  String content({required Object file}) => '请检查“${file}”是否已移动、重命名或删除。';
 }
 
 // Path: dialogs.encryptionDisabledNotice
@@ -1501,7 +1791,7 @@ class Translations$dialogs$encryptionDisabledNotice$zh_CN extends Translations$d
   @override
   String get title => '加密已关闭';
   @override
-  String get content => '正在通过未加密的 HTTP 协议连接。要使用 HTTPS 协议，请开启加密选项。';
+  String get content => '关闭后，传输将使用未加密的 HTTP 连接。';
 }
 
 // Path: dialogs.errorDialog
@@ -1551,9 +1841,11 @@ class Translations$dialogs$favoriteEditDialog$zh_CN extends Translations$dialogs
 
   // Translations
   @override
+  String get alreadySaved => '这台设备已收藏。保存后将更新已有的设备信息。';
+  @override
   String get titleAdd => '添加到收藏夹';
   @override
-  String get titleEdit => '设置';
+  String get titleEdit => '编辑收藏';
   @override
   String get name => '名称';
   @override
@@ -1595,7 +1887,7 @@ class Translations$dialogs$fileNameInput$zh_CN extends Translations$dialogs$file
 
   // Translations
   @override
-  String get title => '输入文件名';
+  String get title => '修改文件名';
   @override
   String original({required Object original}) => '原名：${original}';
 }
@@ -1621,11 +1913,13 @@ class Translations$dialogs$localNetworkUnauthorized$zh_CN extends Translations$d
 
   // Translations
   @override
-  String get title => _root.dialogs.noPermission.title;
+  String get openFailed => '未能打开设置，请手动检查 Kaze 的权限。';
   @override
-  String get description => '请在系统设置中允许 Kaze 访问局域网，以便查找附近的设备。';
+  String get title => '允许访问局域网';
   @override
-  String get gotoSettings => '设置';
+  String get description => 'Kaze 需要访问局域网才能发现附近设备、收发文件。请在系统设置中允许访问。';
+  @override
+  String get gotoSettings => '打开设置';
 }
 
 // Path: dialogs.messageInput
@@ -1664,7 +1958,7 @@ class Translations$dialogs$noPermission$zh_CN extends Translations$dialogs$noPer
   @override
   String get title => '没有权限';
   @override
-  String get content => '您尚未授予必要的权限。请在设置中授予权限。';
+  String get content => '访问受限，请在系统设置中检查 Kaze 的权限。';
 }
 
 // Path: dialogs.notAvailableOnPlatform
@@ -1699,15 +1993,15 @@ class Translations$dialogs$quickActions$zh_CN extends Translations$dialogs$quick
 
   // Translations
   @override
-  String get title => '快速操作';
+  String get title => '批量改名';
   @override
-  String get counter => '计数器';
+  String get counter => '按序号';
   @override
-  String get prefix => '前缀';
+  String get prefix => '文件名前缀';
   @override
-  String get padZero => '以零填充';
+  String get padZero => '序号前补零';
   @override
-  String get sortBeforeCount => '事先以字母顺序排序';
+  String get sortBeforeCount => '先按文件名排序';
   @override
   String get random => '随机';
 }
@@ -1722,7 +2016,7 @@ class Translations$dialogs$quickSaveNotice$zh_CN extends Translations$dialogs$qu
   @override
   String get title => _root.general.quickSave;
   @override
-  String get content => '自动接受所有文件传输请求。请注意，这会让此网络中的所有人都可以向你发送文件。';
+  String get content => '同一网络中的任何人都能直接发来文件，无需确认。';
 }
 
 // Path: dialogs.quickSaveFromFavoritesNotice
@@ -1747,6 +2041,16 @@ class Translations$dialogs$pin$zh_CN extends Translations$dialogs$pin$en {
   final TranslationsZhCn _root; // ignore: unused_field
 
   // Translations
+  @override
+  String get webHint => '打开下载链接时需要输入这个 PIN。';
+  @override
+  String get receiveHint => '其他设备向本机发送文件时，需要输入这个 PIN。';
+  @override
+  String get field => 'PIN';
+  @override
+  String get retry => 'PIN 不正确，请重新输入';
+  @override
+  String get setTitle => '设置 PIN';
   @override
   String get title => '输入 PIN';
 }

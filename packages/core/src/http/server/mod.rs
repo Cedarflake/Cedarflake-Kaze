@@ -10,18 +10,17 @@ pub use peer_ip::PeerIp;
 
 use crate::crypto::cert::{fingerprint_from_cert_der, public_key_from_cert_der};
 use crate::http::server::internal::{InternalConfig, InternalState};
-use crate::http::server::v2::ServerEventV2;
+use crate::http::server::v2::{ReceiveSessionRuntime, ServerEventV2};
 use crate::http::server::web::{WebConfig, WebShare};
 use crate::http::state::ClientInfo;
 use common::client_cert_verifier::CustomClientCertVerifier;
 use common::error::AppError;
 use common::response;
 use common::response::BoxedBody;
-use common::session::{CancelledUploadSession, SessionStateV2};
 use connection_limit::{ConnectionLimiter, LimitReached, MAX_CONNECTIONS, MAX_CONNECTIONS_PER_IP};
 use hyper::body::Incoming;
 use hyper::{Method, Request, Response, StatusCode};
-use hyper_util::rt::TokioIo;
+use hyper_util::rt::{TokioIo, TokioTimer};
 use lru::LruCache;
 use rustls::pki_types::pem::PemObject;
 use rustls::pki_types::{CertificateDer, PrivateKeyDer};
@@ -29,12 +28,34 @@ use std::fmt::Debug;
 use std::net::{IpAddr, Ipv4Addr, Ipv6Addr, SocketAddr};
 use std::num::NonZeroUsize;
 use std::ops::Deref;
-use std::sync::Arc;
+use std::sync::{Arc, LazyLock};
+use std::time::Duration;
 use tokio::io::{AsyncRead, AsyncWrite};
 use tokio::sync::{mpsc, oneshot, Mutex};
 use tokio_util::sync::CancellationToken;
 use tokio_util::task::TaskTracker;
 use web::WebState;
+
+/// Independent control and inactivity limits. A progressing transfer has
+/// no total duration limit, even for a very large file.
+#[derive(Debug, Clone, Copy)]
+pub struct ReceivePhaseTimeouts {
+    pub event_delivery: Duration,
+    pub prepare_decision: Duration,
+    pub upload_target: Duration,
+    pub upload_idle: Duration,
+}
+
+impl Default for ReceivePhaseTimeouts {
+    fn default() -> Self {
+        Self {
+            event_delivery: Duration::from_secs(10),
+            prepare_decision: Duration::from_secs(120),
+            upload_target: Duration::from_secs(60),
+            upload_idle: Duration::from_secs(90),
+        }
+    }
+}
 
 /// Configuration for the v2 (legacy) protocol endpoints.
 pub struct ServerConfigV2 {
@@ -48,6 +69,7 @@ pub struct ServerConfigV2 {
 
     /// Channel on which the server emits events that must be handled by the application.
     pub event_tx: mpsc::Sender<ServerEventV2>,
+    pub receive_timeouts: ReceivePhaseTimeouts,
 }
 
 /// Runtime state of the v2 protocol endpoints.
@@ -60,14 +82,20 @@ pub(crate) struct V2State {
 
     /// Channel on which server events are emitted to the application.
     pub(crate) event_tx: mpsc::Sender<ServerEventV2>,
+    pub(crate) receive_timeouts: ReceivePhaseTimeouts,
+    pub(crate) shutdown: CancellationToken,
 
-    /// The single upload session slot. Only one session can be active at a time.
-    pub(crate) session: Mutex<Option<SessionStateV2>>,
-    pub(crate) cancelled_sessions: Mutex<LruCache<String, CancelledUploadSession>>,
+    /// The single receive-session state machine and cancellation proof.
+    pub(crate) receive: Arc<ReceiveSessionRuntime>,
 
     /// Maps client IPs to the number of failed PIN attempts.
     pub(crate) pin_attempts: Mutex<LruCache<IpAddr, u32>>,
 }
+
+// A retiring listener may overlap a replacement on another port.
+static CONNECTIONS: LazyLock<Arc<ConnectionLimiter>> =
+    LazyLock::new(|| ConnectionLimiter::new(MAX_CONNECTIONS, MAX_CONNECTIONS_PER_IP));
+const REQUEST_START_TIMEOUT: Duration = Duration::from_secs(30);
 
 #[derive(Clone)]
 pub struct AppState {
@@ -88,9 +116,6 @@ pub struct AppState {
 
     /// State of the v2 protocol endpoints. `None` disables the v2 routes.
     v2: Option<Arc<V2State>>,
-
-    /// Limits the connections being served, shared by the IPv4 and IPv6 listeners.
-    connection_limiter: Arc<ConnectionLimiter>,
 }
 
 impl AppState {
@@ -101,12 +126,19 @@ impl AppState {
         web_config: WebConfig,
     ) -> Self {
         let v2 = v2_config.map(|config| {
+            let shutdown = CancellationToken::new();
+            let receive = ReceiveSessionRuntime::new(
+                config.event_tx.clone(),
+                shutdown.clone(),
+                config.receive_timeouts.event_delivery,
+            );
             Arc::new(V2State {
                 pin: config.pin,
                 verify_checksums: config.verify_checksums,
                 event_tx: config.event_tx,
-                session: Mutex::new(None),
-                cancelled_sessions: Mutex::new(LruCache::new(NonZeroUsize::new(8).unwrap())),
+                receive_timeouts: config.receive_timeouts,
+                shutdown,
+                receive,
                 pin_attempts: Mutex::new(LruCache::new(NonZeroUsize::new(200).unwrap())),
             })
         });
@@ -124,7 +156,6 @@ impl AppState {
                 NonZeroUsize::new(200).unwrap(),
             ))),
             v2,
-            connection_limiter: ConnectionLimiter::new(MAX_CONNECTIONS, MAX_CONNECTIONS_PER_IP),
         }
     }
 }
@@ -137,8 +168,9 @@ pub struct ServerHandle {
     /// The port the listeners are bound to.
     port: u16,
 
-    /// Whether the IPv6 wildcard listener could be bound.
+    /// Whether the IPv6 listener could be bound.
     ipv6_bound: bool,
+    loopback_only: bool,
 
     /// The task running the accept loops. Completes after a stop has been
     /// requested, the listeners have been dropped and all connections have
@@ -161,8 +193,11 @@ impl ServerHandle {
     /// Link-local IPv6 addresses are skipped: peers can only use them together
     /// with their own scope, which this device cannot know.
     ///
-    /// Empty when the interfaces cannot be enumerated.
+    /// Empty for a loopback-only listener or when interfaces cannot be enumerated.
     pub fn local_addresses(&self) -> Vec<SocketAddr> {
+        if self.loopback_only {
+            return Vec::new();
+        }
         let Ok(interfaces) = if_addrs::get_if_addrs() else {
             return Vec::new();
         };
@@ -191,11 +226,11 @@ impl ServerHandle {
         }
     }
 
-    /// Cancels the active v2 upload session if it matches `session_id`,
+    /// Cancels the pending or active v2 upload session if it matches `session_id`,
     /// e.g. because the user aborted the transfer on the receiving side.
     ///
     /// Signals all in-flight uploads to stop, rejects new uploads, and frees
-    /// the session slot.
+    /// the session slot once no granted publication remains.
     /// No [ServerEventV2::SessionEnd] is emitted: the application initiated
     /// the cancellation itself.
     ///
@@ -204,19 +239,7 @@ impl ServerHandle {
         let Some(v2) = &self.v2 else {
             return false;
         };
-        let mut slot = v2.session.lock().await;
-        match slot.as_ref() {
-            Some(SessionStateV2::Active(session)) if session.session_id == session_id => {
-                session.cancel.cancel();
-                v2.cancelled_sessions.lock().await.put(
-                    session.session_id.clone(),
-                    CancelledUploadSession::from_session(session),
-                );
-                *slot = None;
-                true
-            }
-            _ => false,
-        }
+        v2.receive.cancel_from_application(session_id).await
     }
 }
 
@@ -230,18 +253,70 @@ pub async fn start_with_port(
     web_config: WebConfig,
     stop_rx: oneshot::Receiver<()>,
 ) -> anyhow::Result<ServerHandle> {
+    start_bound(
+        BindAddress::Network(port),
+        tls_config,
+        info,
+        internal_config,
+        v2_config,
+        web_config,
+        stop_rx,
+    )
+    .await
+}
+
+/// Run real HTTP and TLS exchanges without exposing a listener on the LAN.
+pub async fn start_loopback(
+    port: u16,
+    tls_config: Option<TlsConfig>,
+    info: ClientInfo,
+    internal_config: Option<InternalConfig>,
+    v2_config: Option<ServerConfigV2>,
+    web_config: WebConfig,
+    stop_rx: oneshot::Receiver<()>,
+) -> anyhow::Result<ServerHandle> {
+    start_bound(
+        BindAddress::Local(port),
+        tls_config,
+        info,
+        internal_config,
+        v2_config,
+        web_config,
+        stop_rx,
+    )
+    .await
+}
+
+enum BindAddress {
+    Network(u16),
+    Local(u16),
+}
+
+async fn start_bound(
+    bind: BindAddress,
+    tls_config: Option<TlsConfig>,
+    info: ClientInfo,
+    internal_config: Option<InternalConfig>,
+    v2_config: Option<ServerConfigV2>,
+    web_config: WebConfig,
+    stop_rx: oneshot::Receiver<()>,
+) -> anyhow::Result<ServerHandle> {
     // Installed before returning, so that a client built right after (which
     // skips the install when a provider exists) does not race the accept task.
     let _ = rustls::crypto::ring::default_provider().install_default();
 
-    let ipv4_socket_addr = SocketAddr::new(Ipv4Addr::UNSPECIFIED.into(), port);
+    let (v4, v6, port) = match bind {
+        BindAddress::Network(port) => (Ipv4Addr::UNSPECIFIED, Ipv6Addr::UNSPECIFIED, port),
+        BindAddress::Local(port) => (Ipv4Addr::LOCALHOST, Ipv6Addr::LOCALHOST, port),
+    };
+    let ipv4_socket_addr = SocketAddr::new(v4.into(), port);
     let info = Arc::new(Mutex::new(info));
     let state = AppState::new(info.clone(), internal_config, v2_config, web_config);
 
     let ipv4_listener = tokio::net::TcpListener::bind(ipv4_socket_addr).await?;
     // With port 0, the IPv6 listener must reuse the port the IPv4 listener got.
     let bound_port = ipv4_listener.local_addr()?.port();
-    let ipv6_socket_addr = SocketAddr::new(Ipv6Addr::UNSPECIFIED.into(), bound_port);
+    let ipv6_socket_addr = SocketAddr::new(v6.into(), bound_port);
     let ipv6_listener = match bind_ipv6_only(ipv6_socket_addr) {
         Ok(listener) => Some(listener),
         Err(err) => {
@@ -259,6 +334,7 @@ pub async fn start_with_port(
         let cancel = cancel.clone();
         let connections = connections.clone();
         let v2_event_tx = state.v2.as_ref().map(|v2| v2.event_tx.clone());
+        let v2_shutdown = state.v2.as_ref().map(|v2| v2.shutdown.clone());
         async move {
             tokio::select! {
                 result = start_server_with_listener(ipv4_listener, tls_config.clone(), state.clone(), cancel.clone(), connections.clone()) => {
@@ -291,6 +367,9 @@ pub async fn start_with_port(
 
             // Hard-drop connections that are still being served, so that no
             // client keeps talking to the stopped server.
+            if let Some(shutdown) = v2_shutdown {
+                shutdown.cancel();
+            }
             cancel.cancel();
             connections.close();
             connections.wait().await;
@@ -301,6 +380,7 @@ pub async fn start_with_port(
         v2: state.v2.clone(),
         port: bound_port,
         ipv6_bound,
+        loopback_only: v4.is_loopback(),
         task: Mutex::new(Some(task)),
     })
 }
@@ -454,7 +534,7 @@ async fn start_server_with_listener(
         };
 
         // Dropping the stream closes the connection.
-        let permit = match app_state.connection_limiter.try_acquire(remote_addr.ip()) {
+        let permit = match CONNECTIONS.try_acquire(remote_addr.ip()) {
             Ok(permit) => permit,
             Err(LimitReached::Total) => {
                 if !at_connection_limit {
@@ -499,9 +579,11 @@ async fn serve_connection(
 ) {
     let res = match tls_acceptor {
         Some(tls_acceptor) => {
-            let tls_stream = match tls_acceptor.accept(tcp_stream).await {
-                Ok(tls_stream) => tls_stream,
-                Err(err) => {
+            let handshake = tls_acceptor.accept(tcp_stream);
+            let tls_stream = match tokio::time::timeout(REQUEST_START_TIMEOUT, handshake).await {
+                Err(_) => return,
+                Ok(Ok(tls_stream)) => tls_stream,
+                Ok(Err(err)) => {
                     tracing::warn!("TLS handshake error: {err:#}");
                     return;
                 }
@@ -550,6 +632,8 @@ where
     I: AsyncRead + AsyncWrite + Unpin + Send + 'static,
 {
     hyper::server::conn::http1::Builder::new()
+        .timer(TokioTimer::new())
+        .header_read_timeout(REQUEST_START_TIMEOUT)
         .serve_connection(
             TokioIo::new(io),
             hyper::service::service_fn(move |mut req: Request<Incoming>| {
@@ -595,20 +679,9 @@ pub struct RequestClientInfo {
 }
 
 impl RequestClientInfo {
-    /// The fingerprint identifying the client, given the one it `claimed`:
-    /// - TLS with a client certificate: the SHA-256 fingerprint (uppercase hex)
-    ///   of that certificate, verified during the mTLS handshake.
-    /// - Plain HTTP: the claimed fingerprint, as there is nothing to verify it
-    ///   against (encryption is turned off).
-    /// - TLS without a client certificate (e.g. a browser while the web pages
-    ///   are served): `None`, the client is anonymous. Its claimed fingerprint
-    ///   must not be trusted, otherwise it could impersonate any device.
-    fn sender_fingerprint(&self, claimed: &str) -> Option<String> {
-        match (&self.cert, self.tls) {
-            (Some(cert), _) => Some(fingerprint_from_cert_der(cert)),
-            (None, false) => Some(claimed.to_string()),
-            (None, true) => None,
-        }
+    /// Only the live client's TLS certificate can authorize remembered trust.
+    fn verified_fingerprint(&self) -> Option<String> {
+        self.cert.as_deref().map(fingerprint_from_cert_der)
     }
 
     fn extract_public_key(&self) -> Option<String> {

@@ -1,23 +1,16 @@
 // Modified by Cedarflake for Kaze: allow direct IP entry before choosing files.
-import 'dart:async';
-
-import 'package:collection/collection.dart';
-import 'package:flutter/gestures.dart';
-import 'package:localsend_app/config/theme.dart';
 import 'package:localsend_app/gen/strings.g.dart';
-import 'package:localsend_app/provider/device_info_provider.dart';
-import 'package:localsend_app/provider/http_provider.dart';
 import 'package:localsend_app/provider/last_devices.provider.dart';
 import 'package:localsend_app/provider/local_ip_provider.dart';
+import 'package:localsend_app/provider/peer_registration_provider.dart';
 import 'package:localsend_app/provider/settings_provider.dart';
+import 'package:localsend_app/util/ui/transfer_feedback.dart';
 import 'package:localsend_app/widget/dialogs/error_dialog.dart';
+import 'package:localsend_app/widget/dialogs/transfer_steps.dart';
 import 'package:localsend_app/widget/loading_content.dart';
-import 'package:localsend_isolates/model/device.dart';
-import 'package:localsend_isolates/rust/api/model.dart';
-import 'package:localsend_isolates/util/rust.dart';
+import 'package:localsend_app/widget/workspace_surface.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:refena_flutter/refena_flutter.dart';
-import 'package:routerino/routerino.dart';
 
 enum _InputMode {
   hashtag,
@@ -31,8 +24,7 @@ enum _InputMode {
   }
 }
 
-/// A dialog to input an hash or address.
-/// Pops the dialog with the device if found.
+/// Resolve an address or an IP suffix before connecting to a device.
 class AddressInputDialog extends StatefulWidget {
   const AddressInputDialog({this.preferIp = false});
 
@@ -46,12 +38,12 @@ class _AddressInputDialogState extends State<AddressInputDialog> with Refena {
   late _InputMode _mode = widget.preferIp ? _InputMode.ip : _InputMode.hashtag;
   String _input = '';
   bool _fetching = false;
-  String? _error;
+  TransferIssue? _error;
 
   Future<void> _submit(List<String> localIps, int port, [String? candidate]) async {
     final List<String> candidates;
     final String input = _input.trim();
-    if (_fetching || (candidate == null && input.isEmpty)) return;
+    if (_fetching || (candidate == null && input.isEmpty) || !mounted || !TransferSteps.isCurrent(context)) return;
     if (candidate != null) {
       candidates = [candidate];
     } else if (_mode == _InputMode.ip) {
@@ -65,60 +57,17 @@ class _AddressInputDialogState extends State<AddressInputDialog> with Refena {
       _fetching = true;
     });
 
-    final https = ref.read(settingsProvider).https;
+    final result = await ref.read(peerRegistrationProvider).findCandidates(candidates, port);
+    final foundDevice = result.device;
 
-    final deviceCompleter = Completer<void>();
-    Device? foundDevice;
-    String? error;
-
-    final payload = ref.read(deviceFullInfoProvider).toRegisterDto();
-
-    final List<Future<void>> futures = [
-      for (final ip in candidates)
-        () async {
-          try {
-            final response = await ref
-                .read(httpProvider)
-                .discovery
-                .register(
-                  protocol: https ? ProtocolType.https : ProtocolType.http,
-                  ip: ip,
-                  port: port,
-                  payload: payload,
-                );
-
-            if (!deviceCompleter.isCompleted) {
-              foundDevice = response.toDevice(ip, port, https);
-              deviceCompleter.complete();
-            }
-          } catch (e) {
-            error = e.toString();
-            rethrow;
-          }
-        }(),
-    ];
-
-    // Wait until,
-    // - a device is found
-    // - all candidates are checked
-    try {
-      await Future.any([
-        deviceCompleter.future,
-        Future.wait(futures),
-      ]);
-    } catch (_) {}
-
-    if (!mounted || ModalRoute.isCurrentOf(context) != true) {
-      return;
-    }
-
-    if (foundDevice != null) {
-      ref.redux(lastDevicesProvider).dispatch(AddLastDeviceAction(foundDevice!));
-      context.pop(foundDevice);
+    if (!mounted || ModalRoute.of(context)?.isActive != true) return;
+    if (foundDevice != null && TransferSteps.isCurrent(context)) {
+      ref.redux(lastDevicesProvider).dispatch(AddLastDeviceAction(foundDevice));
+      TransferSteps.finish(context, foundDevice);
     } else {
       setState(() {
         _fetching = false;
-        _error = error;
+        _error = result.error;
       });
     }
   }
@@ -127,135 +76,87 @@ class _AddressInputDialogState extends State<AddressInputDialog> with Refena {
   Widget build(BuildContext context) {
     final localIps = (ref.watch(localIpProvider.select((info) => info.localIps))).uniqueIpPrefix;
     final settings = ref.watch(settingsProvider);
-    final lastDevices = ref.watch(lastDevicesProvider);
+    final recentIps = ref.watch(lastDevicesProvider).map((device) => device.ip).nonNulls.toSet();
+    final theme = Theme.of(context);
+    final supporting = theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant);
 
-    return AlertDialog(
-      scrollable: widget.preferIp,
-      title: Text(t.dialogs.addressInput.title),
+    final short = TransferSteps.inSheetOf(context) && WorkspaceSurface.hasCompactHeight(context);
+    final example = _mode == _InputMode.hashtag ? '123' : "${localIps.firstOrNull?.ipPrefix ?? '192.168.2'}.123";
+    final title = Text(t.dialogs.addressInput.title);
+    final modeButton = SegmentedButton<_InputMode>(
+      segments: [
+        for (final mode in widget.preferIp ? _InputMode.values.reversed : _InputMode.values)
+          ButtonSegment(value: mode, label: Text(widget.preferIp && mode == _InputMode.hashtag ? t.sendTab.ipSuffix : mode.label)),
+      ],
+      selected: {_mode},
+      showSelectedIcon: false,
+      onSelectionChanged: _fetching
+          ? null
+          : (selection) {
+              if (selection.single == _mode) return;
+              setState(() {
+                _input = '';
+                _error = null;
+                _mode = selection.single;
+              });
+            },
+    );
+
+    return TransferForm(
+      constraints: TransferForm.deviceConstraints(context),
+      title: short ? Wrap(spacing: 16, crossAxisAlignment: WrapCrossAlignment.center, children: [title, modeButton]) : title,
       content: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          if (widget.preferIp)
-            SegmentedButton<_InputMode>(
-              segments: [
-                ButtonSegment(value: _InputMode.ip, label: Text(_InputMode.ip.label)),
-                ButtonSegment(value: _InputMode.hashtag, label: Text(t.sendTab.ipSuffix)),
-              ],
-              selected: {_mode},
-              showSelectedIcon: false,
-              onSelectionChanged: _fetching
-                  ? null
-                  : (selection) {
-                      if (selection.single == _mode) return;
-                      setState(() {
-                        _input = '';
-                        _error = null;
-                        _mode = selection.single;
-                      });
-                    },
-            )
-          else
-            ToggleButtons(
-              isSelected: [for (final option in _InputMode.values) option == _mode],
-              onPressed: _fetching
-                  ? null
-                  : (int index) {
-                      if (_mode.index == index) return;
-                      setState(() {
-                        _input = '';
-                        _error = null;
-                        _mode = _InputMode.values[index];
-                      });
-                    },
-              borderRadius: BorderRadius.circular(10),
-              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-              constraints: const BoxConstraints(minWidth: 0, minHeight: 0),
-              children: _InputMode.values.map((mode) {
-                return Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-                  child: Text(mode.label),
-                );
-              }).toList(),
-            ),
-          const SizedBox(height: 15),
+          if (!short) ...[modeButton, const SizedBox(height: 16)],
           TextFormField(
             key: ValueKey('input-$_mode'),
             autofocus: true,
-            enabled: !_fetching,
+            readOnly: _fetching,
             keyboardType: _mode == _InputMode.hashtag ? TextInputType.number : TextInputType.text,
             decoration: InputDecoration(
               prefixText: _mode == _InputMode.hashtag ? '# ' : 'IP: ',
+              hintText: short ? example : null,
             ),
             onChanged: (s) {
-              setState(() => _input = s);
+              setState(() {
+                _input = s;
+                _error = null;
+              });
             },
             onFieldSubmitted: (s) async => _submit(localIps, settings.port),
           ),
-          const SizedBox(height: 10),
+          if (!short || _mode == _InputMode.hashtag || recentIps.isNotEmpty) const SizedBox(height: 12),
           if (_mode == _InputMode.hashtag) ...[
-            Text(
-              '${t.general.example}: 123',
-              style: const TextStyle(color: Colors.grey),
-            ),
+            if (!short) Text('${t.general.example}: $example', style: supporting),
             if (localIps.length <= 1)
-              Text(
-                '${t.dialogs.addressInput.ip}: ${localIps.firstOrNull?.ipPrefix ?? '192.168.2'}.$_input',
-                style: const TextStyle(color: Colors.grey),
-              )
+              Text("${t.dialogs.addressInput.ip}: ${localIps.firstOrNull?.ipPrefix ?? '192.168.2'}.$_input", style: supporting)
             else ...[
-              Text(
-                '${t.dialogs.addressInput.ip}:',
-                style: const TextStyle(color: Colors.grey),
-              ),
-              for (final ip in localIps)
-                Text(
-                  '- ${ip.ipPrefix}.$_input',
-                  style: const TextStyle(color: Colors.grey),
-                ),
+              Text('${t.dialogs.addressInput.ip}:', style: supporting),
+              for (final ip in localIps) Text('${ip.ipPrefix}.$_input', style: supporting, textDirection: TextDirection.ltr),
             ],
+          ] else if (recentIps.isEmpty) ...[
+            if (!short) Text('${t.general.example}: $example', style: supporting),
           ] else ...[
-            if (lastDevices.isEmpty)
-              Text(
-                '${t.general.example}: ${localIps.firstOrNull?.ipPrefix ?? '192.168.2'}.123',
-                style: const TextStyle(color: Colors.grey),
-              )
-            else
-              Text.rich(
-                TextSpan(
-                  children: [
-                    TextSpan(text: t.dialogs.addressInput.recentlyUsed),
-                    ...lastDevices
-                        .mapIndexed((index, device) {
-                          return [
-                            if (index != 0) const TextSpan(text: ', '),
-                            TextSpan(
-                              text: device.ip,
-                              style: TextStyle(color: Theme.of(context).colorScheme.primary),
-                              recognizer: TapGestureRecognizer()..onTap = () async => _submit(localIps, settings.port, device.ip),
-                            ),
-                          ];
-                        })
-                        .expand((e) => e),
-                  ],
-                ),
-              ),
-          ],
-          if (_error != null)
-            Padding(
-              padding: const EdgeInsets.only(top: 10),
-              child: Row(
-                children: [
-                  Text(t.general.error, style: TextStyle(color: Theme.of(context).colorScheme.warning)),
-                  ErrorInfoButton(error: _error!),
-                ],
-              ),
+            Text(t.dialogs.addressInput.recentlyUsed, style: supporting),
+            Wrap(
+              spacing: 8,
+              children: [
+                for (final ip in recentIps)
+                  TextButton(
+                    onPressed: _fetching ? null : () => _submit(localIps, settings.port, ip),
+                    child: Text(ip, textDirection: TextDirection.ltr),
+                  ),
+              ],
             ),
+          ],
+          if (_error case final issue?) ConnectionFailureHint(issue: issue),
         ],
       ),
       actions: [
         TextButton(
-          onPressed: () => context.pop(),
+          onPressed: () => TransferSteps.finish(context),
           child: Text(t.general.cancel),
         ),
         FilledButton(

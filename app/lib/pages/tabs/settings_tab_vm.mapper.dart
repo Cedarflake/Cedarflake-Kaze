@@ -96,7 +96,7 @@ class SettingsTabVmMapper extends ClassMapperBase<SettingsTabVm> {
   static Function _$onChangeTheme(SettingsTabVm v) =>
       (v as dynamic).onChangeTheme as Function;
   static dynamic _arg$onChangeTheme(f) =>
-      f<void Function(BuildContext, ThemeMode)>();
+      f<Future<void> Function(BuildContext, ThemeMode)>();
   static const Field<SettingsTabVm, Function> _f$onChangeTheme = Field(
     'onChangeTheme',
     _$onChangeTheme,
@@ -105,7 +105,7 @@ class SettingsTabVmMapper extends ClassMapperBase<SettingsTabVm> {
   static Function _$onChangeColorMode(SettingsTabVm v) =>
       (v as dynamic).onChangeColorMode as Function;
   static dynamic _arg$onChangeColorMode(f) =>
-      f<void Function(BuildContext, ColorMode)>();
+      f<Future<void> Function(BuildContext, ColorMode)>();
   static const Field<SettingsTabVm, Function> _f$onChangeColorMode = Field(
     'onChangeColorMode',
     _$onChangeColorMode,
@@ -121,7 +121,8 @@ class SettingsTabVmMapper extends ClassMapperBase<SettingsTabVm> {
   );
   static Function _$onToggleAutoStart(SettingsTabVm v) =>
       (v as dynamic).onToggleAutoStart as Function;
-  static dynamic _arg$onToggleAutoStart(f) => f<void Function(BuildContext)>();
+  static dynamic _arg$onToggleAutoStart(f) =>
+      f<Future<void> Function(BuildContext)>();
   static const Field<SettingsTabVm, Function> _f$onToggleAutoStart = Field(
     'onToggleAutoStart',
     _$onToggleAutoStart,
@@ -130,7 +131,7 @@ class SettingsTabVmMapper extends ClassMapperBase<SettingsTabVm> {
   static Function _$onToggleAutoStartLaunchHidden(SettingsTabVm v) =>
       (v as dynamic).onToggleAutoStartLaunchHidden as Function;
   static dynamic _arg$onToggleAutoStartLaunchHidden(f) =>
-      f<void Function(BuildContext)>();
+      f<Future<void> Function(BuildContext)>();
   static const Field<SettingsTabVm, Function> _f$onToggleAutoStartLaunchHidden =
       Field(
         'onToggleAutoStartLaunchHidden',
@@ -140,7 +141,7 @@ class SettingsTabVmMapper extends ClassMapperBase<SettingsTabVm> {
   static Function _$onToggleShowInContextMenu(SettingsTabVm v) =>
       (v as dynamic).onToggleShowInContextMenu as Function;
   static dynamic _arg$onToggleShowInContextMenu(f) =>
-      f<void Function(BuildContext)>();
+      f<Future<void> Function(BuildContext)>();
   static const Field<SettingsTabVm, Function> _f$onToggleShowInContextMenu =
       Field(
         'onToggleShowInContextMenu',
@@ -150,7 +151,7 @@ class SettingsTabVmMapper extends ClassMapperBase<SettingsTabVm> {
   static Function _$onToggleSoftwareRendering(SettingsTabVm v) =>
       (v as dynamic).onToggleSoftwareRendering as Function;
   static dynamic _arg$onToggleSoftwareRendering(f) =>
-      f<void Function(BuildContext)>();
+      f<Future<void> Function(BuildContext)>();
   static const Field<SettingsTabVm, Function> _f$onToggleSoftwareRendering =
       Field(
         'onToggleSoftwareRendering',
@@ -337,13 +338,13 @@ abstract class SettingsTabVmCopyWith<$R, $In extends SettingsTabVm, $Out>
     bool? autoStartLaunchHidden,
     bool? showInContextMenu,
     bool? softwareRendering,
-    void Function(BuildContext, ThemeMode)? onChangeTheme,
-    void Function(BuildContext, ColorMode)? onChangeColorMode,
+    Future<void> Function(BuildContext, ThemeMode)? onChangeTheme,
+    Future<void> Function(BuildContext, ColorMode)? onChangeColorMode,
     void Function(BuildContext)? onTapLanguage,
-    void Function(BuildContext)? onToggleAutoStart,
-    void Function(BuildContext)? onToggleAutoStartLaunchHidden,
-    void Function(BuildContext)? onToggleShowInContextMenu,
-    void Function(BuildContext)? onToggleSoftwareRendering,
+    Future<void> Function(BuildContext)? onToggleAutoStart,
+    Future<void> Function(BuildContext)? onToggleAutoStartLaunchHidden,
+    Future<void> Function(BuildContext)? onToggleShowInContextMenu,
+    Future<void> Function(BuildContext)? onToggleSoftwareRendering,
     void Function(BuildContext)? onTapRestartServer,
     void Function(BuildContext)? onTapStartServer,
     void Function()? onTapStopServer,
@@ -389,13 +390,13 @@ class _SettingsTabVmCopyWithImpl<$R, $Out>
     bool? autoStartLaunchHidden,
     bool? showInContextMenu,
     bool? softwareRendering,
-    void Function(BuildContext, ThemeMode)? onChangeTheme,
-    void Function(BuildContext, ColorMode)? onChangeColorMode,
+    Future<void> Function(BuildContext, ThemeMode)? onChangeTheme,
+    Future<void> Function(BuildContext, ColorMode)? onChangeColorMode,
     void Function(BuildContext)? onTapLanguage,
-    void Function(BuildContext)? onToggleAutoStart,
-    void Function(BuildContext)? onToggleAutoStartLaunchHidden,
-    void Function(BuildContext)? onToggleShowInContextMenu,
-    void Function(BuildContext)? onToggleSoftwareRendering,
+    Future<void> Function(BuildContext)? onToggleAutoStart,
+    Future<void> Function(BuildContext)? onToggleAutoStartLaunchHidden,
+    Future<void> Function(BuildContext)? onToggleShowInContextMenu,
+    Future<void> Function(BuildContext)? onToggleSoftwareRendering,
     void Function(BuildContext)? onTapRestartServer,
     void Function(BuildContext)? onTapStartServer,
     void Function()? onTapStopServer,

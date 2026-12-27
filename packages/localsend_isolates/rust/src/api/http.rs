@@ -4,14 +4,22 @@ use crate::frb_generated::StreamSink;
 use flutter_rust_bridge::frb;
 pub use localsend::http::client::{ClientError, LsHttpClientVersion};
 pub use localsend::http::dto::{
-    PrepareUploadRequestDto, PrepareUploadResponseDto, PrepareUploadResult,
-    RegisterDto, RegisterResponseDto,
+    PrepareUploadRequestDto, PrepareUploadResponseDto, PrepareUploadResult, RegisterDto,
+    RegisterResponseDto,
 };
 use localsend::model::discovery::ProtocolType;
+use localsend::model::transfer::{FileContent, FileMetadata};
 use localsend::util::error::ErrorChain;
 
 pub struct RsHttpClient {
     inner: localsend::http::client::LsHttpClient,
+}
+
+/// Local selection metadata. Never added to an HTTP request.
+pub struct RsClipboardSource {
+    pub modified: Option<String>,
+    pub cached_modified_ms: Option<i64>,
+    pub identity: Option<String>,
 }
 
 /// Creates an HTTP client.
@@ -41,6 +49,22 @@ pub fn create_client(
 }
 
 impl RsHttpClient {
+    /// Read the advertised V2 identity without announcing this device. Use a
+    /// pinned client for HTTPS. The deadline includes the response body.
+    pub async fn probe_info(&self, protocol: ProtocolType, ip: &str, port: u16) -> Option<String> {
+        let localsend::http::client::LsHttpClient::V2(client) = &self.inner else {
+            return None;
+        };
+        tokio::time::timeout(
+            std::time::Duration::from_secs(2),
+            client.info(protocol, ip, port),
+        )
+        .await
+        .ok()?
+        .ok()
+        .map(|info| info.fingerprint)
+    }
+
     pub async fn register(
         &self,
         protocol: ProtocolType,
@@ -107,11 +131,24 @@ impl RsHttpClient {
         binary: Option<stream::Dart2RustStreamReceiver>,
         path: Option<String>,
         file_descriptor: Option<i32>,
+        clipboard_source: Option<RsClipboardSource>,
         content_length: u64,
         cancel_token: &RsCancellationToken,
     ) {
         let result = async {
-            let content = resolve_file_content(binary, path, file_descriptor)?;
+            let content = match (
+                resolve_file_content(binary, path, file_descriptor)?,
+                clipboard_source,
+            ) {
+                (FileContent::Path(path), Some(source)) => {
+                    tokio::select! {
+                        biased;
+                        _ = cancel_token.inner.cancelled() => return Err(RsHttpClientError::from(ClientError::Cancelled)),
+                        checked = open_clipboard_source(&path, content_length, source) => checked?,
+                    }
+                }
+                (other, _) => other,
+            };
             let last_emit = std::cell::Cell::new(None::<std::time::Instant>);
             let progress_sink = sink.clone();
             let progress = move |sent| {
@@ -174,6 +211,45 @@ impl RsHttpClient {
     }
 }
 
+// The worker may wait behind earlier files or reopen a source on a checksum
+// retry. Only the handle checked here may supply the request body.
+async fn open_clipboard_source(
+    path: &std::path::Path,
+    expected_size: u64,
+    source: RsClipboardSource,
+) -> Result<FileContent, RsHttpClientError> {
+    let changed = || RsHttpClientError::Io("Clipboard source unavailable or changed".into());
+    let (file, meta, identity) = super::metadata::open_clipboard_file(path.to_owned())
+        .await
+        .ok_or_else(changed)?;
+    if meta.len() != expected_size || (source.identity.is_some() && source.identity != identity) {
+        return Err(changed());
+    }
+    if let Some(expected) = source.cached_modified_ms {
+        // The Android provider timestamp belongs to the original document,
+        // while a materialized local stream has its own modification time.
+        let modified = meta.modified().map_err(|_| changed())?;
+        let elapsed = modified
+            .duration_since(std::time::UNIX_EPOCH)
+            .map_err(|_| changed())?;
+        if elapsed.as_millis() != expected as u128 {
+            return Err(changed());
+        }
+    } else if let Some(modified) = source.modified {
+        let original = FileMetadata {
+            modified: Some(modified),
+            accessed: None,
+            kaze_clipboard: None,
+        };
+        if meta.modified().map_err(|_| changed())?
+            != original.modified_time().ok_or_else(changed)?
+        {
+            return Err(changed());
+        }
+    }
+    Ok(FileContent::Opened(tokio::fs::File::from_std(file)))
+}
+
 fn resolve_file_content(
     binary: Option<stream::Dart2RustStreamReceiver>,
     path: Option<String>,
@@ -231,6 +307,14 @@ pub enum RsHttpClientError {
     Json(String),
     Io(String),
     Other(String),
+
+    /// Parsed invalid response with a usable exact peer session ID. The
+    /// independently bounded cancellation may not have been acknowledged.
+    InvalidPrepareResponse {
+        status: u16,
+        remote_session_id: String,
+        cancellation_acknowledged: bool,
+    },
 }
 
 impl From<ClientError> for RsHttpClientError {
@@ -247,6 +331,15 @@ impl From<ClientError> for RsHttpClientError {
             ClientError::StatusCode(e) => RsHttpClientError::StatusCode {
                 status: e.status,
                 message: e.message,
+            },
+            ClientError::InvalidPrepareResponse {
+                status,
+                remote_session_id,
+                cancellation_acknowledged,
+            } => RsHttpClientError::InvalidPrepareResponse {
+                status,
+                remote_session_id,
+                cancellation_acknowledged,
             },
             ClientError::Reqwest(e) => RsHttpClientError::Reqwest(ErrorChain(&e).to_string()),
             ClientError::Json(e) => RsHttpClientError::Json(e.to_string()),
@@ -283,6 +376,63 @@ pub struct ResultWithPublicKeyRegisterResponseDto {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[tokio::test]
+    async fn queued_clipboard_reads_use_only_the_verified_handle_and_recheck_retries() {
+        use std::{
+            fs,
+            time::{Duration, UNIX_EPOCH},
+        };
+        use tokio::io::AsyncReadExt;
+
+        let dir = std::env::temp_dir().join(format!("kaze-source-{}", uuid::Uuid::new_v4()));
+        fs::create_dir(&dir).unwrap();
+        let path = dir.join("queued.bin");
+        let original = dir.join("opened.bin");
+        let write = |bytes: &[u8], seconds: u64| {
+            let mut file = fs::File::create_new(&path).unwrap();
+            std::io::Write::write_all(&mut file, bytes).unwrap();
+            file.set_modified(UNIX_EPOCH + Duration::from_secs(seconds))
+                .unwrap();
+        };
+        write(b"one", 1672531200);
+        let selected = crate::api::metadata::read_clipboard_metadata(path.to_str().unwrap().into())
+            .await
+            .unwrap();
+        assert!(selected.identity.is_some());
+        let stamp = || RsClipboardSource {
+            modified: selected.modified.clone(),
+            cached_modified_ms: None,
+            identity: selected.identity.clone(),
+        };
+        let Ok(FileContent::Opened(mut file)) = open_clipboard_source(&path, 3, stamp()).await
+        else {
+            panic!("expected a validated source");
+        };
+        fs::rename(&path, &original).unwrap();
+        write(b"two", 1672531200);
+        let mut bytes = Vec::new();
+        file.read_to_end(&mut bytes).await.unwrap();
+        assert_eq!(bytes, b"one");
+        drop(file);
+        assert!(open_clipboard_source(&path, 3, stamp()).await.is_err());
+        fs::File::options()
+            .write(true)
+            .open(&path)
+            .unwrap()
+            .set_modified(UNIX_EPOCH + Duration::from_secs(1672531300))
+            .unwrap();
+        let cache = || RsClipboardSource {
+            cached_modified_ms: Some(1672531300000),
+            identity: None,
+            ..stamp()
+        };
+        assert!(open_clipboard_source(&path, 3, cache()).await.is_ok());
+        assert!(open_clipboard_source(&path, 4, cache()).await.is_err());
+        fs::remove_file(path).unwrap();
+        fs::remove_file(original).unwrap();
+        fs::remove_dir(dir).unwrap();
+    }
 
     #[tokio::test]
     async fn error_does_not_expose_the_pin() {

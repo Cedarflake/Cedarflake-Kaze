@@ -1,4 +1,4 @@
-import 'package:localsend_isolates/src/isolate/child/sync_provider.dart';
+import 'package:localsend_isolates/src/isolate/dto/sync_provider.dart';
 
 class SendToIsolateData<T> {
   final SyncState? syncState;

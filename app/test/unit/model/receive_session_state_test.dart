@@ -67,6 +67,12 @@ void main() {
     expect(_session([_text('中' * 6000, size: 1)]).message, isNull);
   });
 
+  test('a short preview must be the complete declared UTF-8 content, not a truncated or fabricated message', () {
+    expect(_session([_text('abc', size: 20)]).message, isNull);
+    expect(_session([_text('你好', size: 2)]).message, isNull);
+    expect(_session([_text('你好', size: 6)]).message, '你好');
+    expect(_session([_text('', size: 1)]).message, isNull);
+  });
   test('a large text file with a short preview is still a file', () {
     expect(_session([_text('preview', size: 42 * 1024 * 1024)]).message, isNull);
   });

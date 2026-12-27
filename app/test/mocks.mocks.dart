@@ -127,6 +127,20 @@ class MockPersistenceService extends _i1.Mock implements _i4.PersistenceService 
           as _i5.Future<void>);
 
   @override
+  Set<String> getClipboardPeers() => (super.noSuchMethod(
+    Invocation.method(#getClipboardPeers, []),
+    returnValue: <String>{},
+    returnValueForMissingStub: <String>{},
+  ) as Set<String>);
+
+  @override
+  _i5.Future<void> setClipboardPeers(Set<String>? peers) => (super.noSuchMethod(
+    Invocation.method(#setClipboardPeers, [peers]),
+    returnValue: _i5.Future<void>.value(),
+    returnValueForMissingStub: _i5.Future<void>.value(),
+  ) as _i5.Future<void>);
+
+  @override
   Map<String, String> getDeviceNicknames() => (super.noSuchMethod(
     Invocation.method(#getDeviceNicknames, []),
     returnValue: <String, String>{},

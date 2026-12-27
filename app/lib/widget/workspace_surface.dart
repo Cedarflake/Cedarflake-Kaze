@@ -10,12 +10,18 @@ class WorkspaceSurface extends StatelessWidget {
   final String name;
   final Widget child;
 
+  static Color background(ColorScheme colors) => colors.brightness == Brightness.dark ? colors.surface : colors.surfaceContainer;
+
+  static Color panel(ColorScheme colors) => colors.brightness == Brightness.dark ? colors.surfaceContainerLow : colors.surfaceContainerLowest;
+
   static bool isCompact(BuildContext context) {
     if (Theme.of(context).platform.isKazeDesktop) return false;
     return MediaQuery.sizeOf(context).width < 600 || hasCompactHeight(context);
   }
 
   static bool hasCompactHeight(BuildContext context) => MediaQuery.sizeOf(context).height < 480;
+
+  static bool hasLargeText(BuildContext context) => MediaQuery.textScalerOf(context).scale(14) > 21;
 
   static bool usesTwoPanes(BuildContext context) =>
       Theme.of(context).platform.isKazeDesktop || (!isCompact(context) && MediaQuery.sizeOf(context).width >= 840);
@@ -24,7 +30,7 @@ class WorkspaceSurface extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final compact = isCompact(context);
-    final canvas = compact ? theme.colorScheme.surface : theme.colorScheme.surfaceBright;
+    final canvas = compact ? theme.colorScheme.surface : panel(theme.colorScheme);
     return Material(
       key: ValueKey('$name-surface'),
       color: canvas,
@@ -84,12 +90,18 @@ class TransferPanes extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           SizedBox(
-            width: (bounds.maxWidth * .35).clamp(Theme.of(context).platform.isKazeMobile ? 352.0 : 288.0, 372.0),
+            width: (bounds.maxWidth * .36).clamp(Theme.of(context).platform.isKazeMobile ? 352.0 : 312.0, 400.0),
             child: WorkspaceSurface(name: 'devices', child: devices),
           ),
           const SizedBox(width: 16),
           Expanded(
-            child: WorkspaceSurface(name: 'transfer', child: content),
+            child: WorkspaceSurface(
+              name: 'transfer',
+              child: Align(
+                alignment: Alignment.topCenter,
+                child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 1000), child: content),
+              ),
+            ),
           ),
         ],
       ),

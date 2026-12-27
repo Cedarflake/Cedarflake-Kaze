@@ -1,16 +1,14 @@
 // Modified by Cedarflake for Kaze: dismiss the timed prompt before opening a received document.
 import 'dart:async';
-import 'dart:io';
 
 import 'package:flutter/foundation.dart';
 import 'package:localsend_app/gen/strings.g.dart';
-import 'package:localsend_app/util/native/channel/android_channel.dart' as android_channel;
-import 'package:localsend_app/util/native/open_file.dart';
 import 'package:localsend_app/util/native/open_folder.dart';
+import 'package:localsend_app/util/ui/open_file.dart';
+import 'package:localsend_app/widget/dialogs/transfer_sheet.dart';
+import 'package:localsend_app/widget/dialogs/transfer_steps.dart';
 import 'package:localsend_isolates/model/file_type.dart';
-import 'package:localsend_isolates/util/content_uri_helper.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:path/path.dart' as path;
 
 enum _FileAction { open, reveal }
 
@@ -29,19 +27,13 @@ class OpenFileDialog extends StatefulWidget {
     required FileType fileType,
     required bool openGallery,
   }) async {
-    final isContentUri = filePath.startsWith('content://');
-    final parent = isContentUri ? path.posix.dirname(filePath) : File(filePath).parent.path;
-    final action = await showDialog<_FileAction>(
-      context: context,
-      builder: (_) => OpenFileDialog(
-        canReveal: !openGallery && (!isContentUri || ContentUriHelper.isDownloadsCollection(parent)),
-      ),
-    );
+    final revealTarget = StoredFileRevealTarget.fromPath(filePath);
+    final action = await openTransferPanel<_FileAction>(context, OpenFileDialog(canReveal: !openGallery && revealTarget != null));
     if (!context.mounted || action == null) return;
     if (action == _FileAction.reveal) {
-      await openFolder(folderPath: parent, fileName: path.basename(filePath));
+      if (revealTarget != null) await revealTransferFile(context, revealTarget);
     } else if (openGallery && defaultTargetPlatform == TargetPlatform.android) {
-      await android_channel.openGallery();
+      await openTransferGallery(context);
     } else {
       await openFile(context, fileType, filePath, fileName: fileName);
     }
@@ -77,13 +69,24 @@ class _OpenFileDialogState extends State<OpenFileDialog> {
   }
 
   void _dismiss([_FileAction? action]) {
+    if (!mounted) return;
+    if (!TransferSteps.isCurrent(context)) {
+      // An incoming request can cover the prompt during its final tick.
+      // Never dismiss that request or replay an old open action.
+      if (action == null) {
+        _timer.cancel();
+        setState(() => _countdown = 0);
+      }
+      return;
+    }
     _timer.cancel();
-    if (ModalRoute.isCurrentOf(context) == true) Navigator.of(context).pop(action);
+    TransferSteps.finish(context, action);
   }
 
   @override
   Widget build(BuildContext context) {
-    return AlertDialog(
+    return TransferForm(
+      closeWhenCurrent: _countdown == 0,
       title: Text(t.dialogs.openFile.title),
       content: Text(t.dialogs.openFile.content),
       actions: [
@@ -98,7 +101,7 @@ class _OpenFileDialogState extends State<OpenFileDialog> {
           ),
         TextButton(
           onPressed: _dismiss,
-          child: Text('${t.general.close} ($_countdown)'),
+          child: Text(_countdown == 0 ? t.general.close : '${t.general.close} ($_countdown)'),
         ),
       ],
     );

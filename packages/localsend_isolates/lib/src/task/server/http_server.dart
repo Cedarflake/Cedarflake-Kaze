@@ -1,15 +1,22 @@
+import 'dart:async';
+
 import 'package:localsend_isolates/rust/api/model.dart';
+import 'package:localsend_isolates/rust/api/receive_journal.dart';
 import 'package:localsend_isolates/rust/api/server.dart';
-import 'package:refena_flutter/refena_flutter.dart';
 
-final httpServerProvider = Provider((ref) => HttpServerService());
-
-/// Wraps the Rust HTTP server.
-/// Only one server can run at a time.
+/// Owns one exact native server generation. Keep its handle through the
+/// retirement of any old granted publication or owned target preparation.
+/// A new listener always uses a fresh service, never this handle.
 class HttpServerService {
-  RsHttpServer? _server;
+  HttpServerService({this.loopbackOnly = false});
+  final bool loopbackOnly;
 
-  bool get running => _server != null;
+  RsHttpServer? _server;
+  bool _starting = false;
+  bool _running = false;
+  Future<void>? _stopOperation;
+
+  bool get running => _running;
 
   /// Starts the server and returns the stream of server events.
   /// The stream ends when the server is stopped.
@@ -26,55 +33,66 @@ class HttpServerService {
     required WebParams web,
     required String? showToken,
   }) async {
-    if (_server != null) {
-      throw StateError('Server already running');
+    if (_server != null || _starting) {
+      throw StateError('Native server generation cannot be started twice');
     }
-
-    final server = await startServer(
-      port: port,
-      tls: tls,
-      alias: alias,
-      version: version,
-      deviceModel: deviceModel,
-      deviceType: deviceType,
-      fingerprint: fingerprint,
-      pin: pin,
-      verifyChecksums: verifyChecksums,
-      web: web,
-      showToken: showToken,
-    );
-    _server = server;
-    return server.listen();
+    _starting = true;
+    try {
+      final server = await startServer(
+        loopbackOnly: loopbackOnly,
+        port: port,
+        tls: tls,
+        alias: alias,
+        version: version,
+        deviceModel: deviceModel,
+        deviceType: deviceType,
+        fingerprint: fingerprint,
+        pin: pin,
+        verifyChecksums: verifyChecksums,
+        web: web,
+        showToken: showToken,
+      );
+      _server = server;
+      _running = true;
+      return server.listen();
+    } finally {
+      _starting = false;
+    }
   }
 
   /// Answers a pending prepare-upload request.
   /// [acceptedFileIds] is the subset of the offered files to accept; `null` declines the request.
-  Future<void> respondPrepareUpload({required List<String>? acceptedFileIds}) async {
-    await _requireServer().respondPrepareUpload(acceptedFileIds: acceptedFileIds);
+  Future<void> respondPrepareUpload({required String sessionId, required List<String>? acceptedFileIds}) async {
+    await _requireServer().respondPrepareUpload(sessionId: sessionId, acceptedFileIds: acceptedFileIds);
   }
 
   /// Answers a pending file upload with the target the file should be saved to
   /// (either a [path] or a [fileDescriptor]).
   ///
   /// The returned stream emits the progress (fraction of [fileSize]) while the
-  /// file is being received and closes once the file has been received
-  /// completely (or errors when saving failed).
+  /// file is being received and closes after the validated write has been
+  /// granted publication (or errors). Call [ackFilePublication] after the
+  /// actual destination has been published.
   ///
   /// Timestamps provided in the sender's file metadata are applied to the
   /// written file by the Rust server.
   Stream<double> respondFileUpload({
     required String sessionId,
     required String fileId,
+    required String attemptId,
     required String? path,
     required int? fileDescriptor,
     required int fileSize,
+    JournalStage? journal,
   }) {
     return _requireServer().respondFileUpload(
       sessionId: sessionId,
       fileId: fileId,
+      attemptId: attemptId,
       path: path,
       fileDescriptor: fileDescriptor,
       fileSize: BigInt.from(fileSize),
+      journal: journal,
     );
   }
 
@@ -82,13 +100,22 @@ class HttpServerService {
   /// prepared. The upload request fails with an error response and the file is
   /// marked as failed; the session itself continues.
   /// Does nothing if the upload was already answered via [respondFileUpload].
-  Future<void> failFileUpload({required String sessionId, required String fileId}) async {
-    await _requireServer().failFileUpload(sessionId: sessionId, fileId: fileId);
+  Future<void> failFileUpload({required String sessionId, required String fileId, required String attemptId}) async {
+    await _requireServer().failFileUpload(sessionId: sessionId, fileId: fileId, attemptId: attemptId);
   }
 
-  /// Cancels the active upload session. Uploads that are already in progress
-  /// still run to completion, but new upload requests fail and a new
-  /// session can be created. No session-end event is emitted.
+  /// Acknowledge actual publication for this exact previously granted attempt.
+  Future<void> ackFilePublication({
+    required String sessionId,
+    required String fileId,
+    required String attemptId,
+    required String? error,
+  }) async {
+    await _requireServer().ackFilePublication(sessionId: sessionId, fileId: fileId, attemptId: attemptId, error: error);
+  }
+
+  /// Cancels the matching pending or active upload session. In-flight uploads
+  /// are signalled to stop and further uploads fail.
   Future<void> cancelSession({required String sessionId}) async {
     await _requireServer().cancelSession(sessionId: sessionId);
   }
@@ -124,10 +151,25 @@ class HttpServerService {
 
   /// Stops the server. The event stream returned by [start] will end.
   /// Completes once the port is released and can be bound again.
-  Future<void> stop() async {
+  Future<void> stop() {
+    final existing = _stopOperation;
+    if (existing != null) return existing;
     final server = _server;
-    _server = null;
-    await server?.stop();
+    if (server == null) return Future.value();
+    _running = false;
+    // Keep the exact stopped handle: Rust still owns any irrevocable grant
+    // and will reject stale IDs or close late owned upload descriptors.
+    final stopping = server.stop();
+    _stopOperation = stopping;
+    unawaited(
+      stopping.then<void>(
+        (_) {},
+        onError: (Object _, StackTrace _) {
+          if (identical(_stopOperation, stopping)) _stopOperation = null;
+        },
+      ),
+    );
+    return stopping;
   }
 
   RsHttpServer _requireServer() {

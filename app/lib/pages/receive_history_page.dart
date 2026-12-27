@@ -1,31 +1,29 @@
 // Modified by Cedarflake for Kaze: keep the navigation rail stable on the history tab.
-import 'dart:io';
-
 import 'package:localsend_app/gen/strings.g.dart';
 import 'package:localsend_app/model/persistence/receive_history_entry.dart';
-import 'package:localsend_app/pages/home_page.dart';
 import 'package:localsend_app/pages/receive_page.dart';
 import 'package:localsend_app/provider/receive_history_provider.dart';
 import 'package:localsend_app/provider/settings_provider.dart';
-import 'package:localsend_app/util/native/directories.dart';
-import 'package:localsend_app/util/native/open_file.dart';
 import 'package:localsend_app/util/native/open_folder.dart';
 import 'package:localsend_app/util/native/platform_check.dart';
+import 'package:localsend_app/util/ui/history_entry_presentation.dart';
+import 'package:localsend_app/util/ui/open_file.dart';
 import 'package:localsend_app/util/ui/snackbar.dart';
-import 'package:localsend_app/widget/animations/kaze_motion.dart';
+import 'package:localsend_app/util/ui/workspace_presentation.dart';
 import 'package:localsend_app/widget/dialogs/file_info_dialog.dart';
 import 'package:localsend_app/widget/dialogs/history_clear_dialog.dart';
+import 'package:localsend_app/widget/dialogs/transfer_sheet.dart';
 import 'package:localsend_app/widget/file_thumbnail.dart';
+import 'package:localsend_app/widget/kaze_list_item.dart';
 import 'package:localsend_app/widget/transfer_controls.dart';
+import 'package:localsend_app/widget/transfer_menu_button.dart';
 import 'package:localsend_app/widget/tv_focus_ring.dart';
 import 'package:localsend_app/widget/workspace_surface.dart';
 import 'package:localsend_isolates/model/device.dart';
 import 'package:localsend_isolates/model/session_status.dart';
-import 'package:localsend_isolates/util/content_uri_helper.dart';
 import 'package:localsend_isolates/util/file_size_helper.dart';
 import 'package:material_symbols_icons/symbols.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:path/path.dart' as path;
 import 'package:refena_flutter/refena_flutter.dart';
 import 'package:routerino/routerino.dart';
 
@@ -34,6 +32,13 @@ enum _EntryOption {
   showInFolder,
   info,
   delete;
+
+  IconData get icon => switch (this) {
+    open => Symbols.open_in_new_rounded,
+    showInFolder => Symbols.folder_open_rounded,
+    info => Symbols.info_rounded,
+    delete => Symbols.delete_rounded,
+  };
 
   String get label {
     return switch (this) {
@@ -47,6 +52,14 @@ enum _EntryOption {
 
 const _optionsAll = _EntryOption.values;
 final _optionsWithoutOpen = [_EntryOption.info, _EntryOption.delete];
+
+Future<void> _changeHistory(BuildContext context, HistoryUpdate action) async {
+  try {
+    await context.redux(receiveHistoryProvider).dispatchAsync(action);
+  } catch (_) {
+    if (context.mounted) context.showSnackBar(t.failures.historyChange);
+  }
+}
 
 class ReceiveHistoryPage extends StatelessWidget {
   final bool embedded;
@@ -75,16 +88,8 @@ class _HistoryList extends StatelessWidget {
     final earlier = entries.where((entry) => entry.batchId == null).toList();
     final groups = [...batches, if (earlier.isNotEmpty) earlier];
     final canOpenFolder = !checkPlatform([TargetPlatform.iOS]);
-    Future<void> openDestination() async {
-      try {
-        final destination = context.read(settingsProvider).destination ?? await getDefaultDestinationDirectory();
-        await openFolder(folderPath: destination);
-      } on Exception {
-        if (context.mounted) context.showSnackBar('${t.receiveHistoryPage.openFolder} · ${t.general.error}');
-      }
-    }
+    Future<void> openDestination() => openTransferFolder(context, context.read(settingsProvider).destination);
 
-    final theme = Theme.of(context);
     final actions = [
       if (canOpenFolder)
         IconButton(tooltip: t.receiveHistoryPage.openFolder, onPressed: openDestination, icon: const Icon(Symbols.folder_open_rounded)),
@@ -93,13 +98,9 @@ class _HistoryList extends StatelessWidget {
           tooltip: t.receiveHistoryPage.deleteHistory,
           icon: const Icon(Symbols.delete_rounded),
           onPressed: () async {
-            final clear = await showDialog<bool>(
-              context: context,
-              animationStyle: KazeMotion.modal(context),
-              builder: (_) => const HistoryClearDialog(),
-            );
+            final clear = await openTransferPanel<bool>(context, const HistoryClearDialog());
             if (clear == true && context.mounted) {
-              await context.redux(receiveHistoryProvider).dispatchAsync(RemoveAllHistoryEntriesAction());
+              await _changeHistory(context, RemoveAllHistoryEntriesAction());
             }
           },
         ),
@@ -108,17 +109,12 @@ class _HistoryList extends StatelessWidget {
         ? const _EmptyHistory()
         : Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
-            spacing: 2,
             children: [
               for (final (index, batch) in groups.indexed)
-                Material(
+                KazeListItem(
                   key: PageStorageKey(batch.first.batchId ?? 'earlier'),
-                  color: theme.colorScheme.surfaceContainerLow,
-                  borderRadius: BorderRadius.vertical(
-                    top: Radius.circular(index == 0 ? 16 : 4),
-                    bottom: Radius.circular(index == groups.length - 1 ? 16 : 4),
-                  ),
-                  clipBehavior: Clip.antiAlias,
+                  index: index,
+                  count: groups.length,
                   child: _batch(context, batch),
                 ),
             ],
@@ -144,6 +140,7 @@ class _HistoryList extends StatelessWidget {
     final latest = batch.first;
     final earlier = latest.batchId == null;
     final theme = Theme.of(context);
+    final caption = theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant);
     return ListTile(
       leading: Icon(
         earlier
@@ -160,9 +157,9 @@ class _HistoryList extends StatelessWidget {
         overflow: TextOverflow.ellipsis,
         style: theme.textTheme.titleMedium,
       ),
-      subtitle: Text(
-        _batchSummary(context, batch),
-        style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+      subtitle: Wrap(
+        spacing: 12,
+        children: [for (final part in _batchSummaryParts(context, batch)) Text(part, style: caption)],
       ),
       trailing: const Icon(Symbols.chevron_right_rounded),
       onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => _HistoryDetail(receipt: latest))),
@@ -170,29 +167,47 @@ class _HistoryList extends StatelessWidget {
   }
 }
 
-String _batchSummary(BuildContext context, List<ReceiveHistoryEntry> batch) {
+List<String> _batchSummaryParts(BuildContext context, List<ReceiveHistoryEntry> batch) {
   final latest = batch.first;
   final total = batch.fold<int>(0, (sum, item) => sum + item.fileSize);
-  if (latest.batchId == null) return '${t.receiveHistoryPage.itemCount(n: batch.length)} · ${total.asReadableFileSize}';
+  if (latest.batchId == null) return ['${t.receiveHistoryPage.itemCount(n: batch.length)} · ${total.asReadableFileSize}'];
   final kind = latest.isMessage ? t.sendTab.picker.text : t.progressPage.fileCount(n: batch.length);
-  return [kind, total.asReadableFileSize, if (latest.isOutgoing) _outgoingStatus(latest.outgoingStatus), latest.timestampString(context)].join(' · ');
+  return [
+    [kind, total.asReadableFileSize, _batchResult(batch)].join(' · '),
+    latest.timestampString(context),
+  ];
+}
+
+String _batchResult(List<ReceiveHistoryEntry> batch) {
+  final first = batch.first;
+  if (first.isOutgoing) {
+    if (batch.any((e) => e.outgoingFileStatus == 'finished') && batch.any((e) => e.outgoingFileStatus != 'finished')) {
+      return t.receiveHistoryPage.partial;
+    }
+    return _outgoingStatus(first.outgoingStatus);
+  }
+  final failed = batch.where((entry) => !entry.received);
+  if (failed.isEmpty) return t.progressPage.received;
+  if (batch.any((entry) => entry.received)) return t.receiveHistoryPage.partial;
+  return failed.first.receiveResult;
 }
 
 String _outgoingStatus(String? status) => switch (status) {
   'finished' => t.progressPage.sent,
+  'expired' => t.receiveHistoryPage.timedOut,
   'canceledBySender' => t.progressPage.total.title.canceledSender,
   'canceledByReceiver' => t.progressPage.total.title.canceledReceiver,
   'declined' => t.sendPage.rejected,
   'recipientBusy' => t.sendPage.busy,
   'tooManyAttempts' => t.sendPage.tooManyAttempts,
-  'finishedWithErrors' => t.progressPage.total.title.finishedError,
+  'finishedWithErrors' => t.failures.send,
   _ => t.general.unknown,
 };
 
 String _outgoingFileStatus(ReceiveHistoryEntry entry) => switch (entry.outgoingFileStatus) {
   'finished' => t.general.finished,
   'skipped' => t.general.skipped,
-  'failed' => t.general.error,
+  'failed' => t.failures.notSent,
   _ => _outgoingStatus(entry.outgoingStatus),
 };
 
@@ -200,16 +215,28 @@ class _HistoryDetail extends StatelessWidget {
   const _HistoryDetail({required this.receipt});
   final ReceiveHistoryEntry receipt;
 
+  void _closeAfterFrame(BuildContext context) {
+    if (ModalRoute.isCurrentOf(context) != true) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (context.mounted && ModalRoute.isCurrentOf(context) == true) Navigator.of(context).pop();
+    });
+  }
+
+  // A detail panel can outlive the row that opened it.
+  ReceiveHistoryEntry _watchEntry(BuildContext context, ReceiveHistoryEntry entry) {
+    final current = context.watch(
+      receiveHistoryProvider.select((entries) => entries.where((e) => e.batchId == entry.batchId && e.id == entry.id).firstOrNull),
+    );
+    if (current == null) _closeAfterFrame(context);
+    return current ?? entry;
+  }
+
   @override
   Widget build(BuildContext context) {
     Translations.of(context);
     final entries = context.watch(receiveHistoryProvider);
     final batch = entries.where((item) => item.batchId == receipt.batchId).toList();
-    if (batch.isEmpty) {
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (context.mounted && ModalRoute.isCurrentOf(context) == true) Navigator.of(context).pop();
-      });
-    }
+    if (batch.isEmpty) _closeAfterFrame(context);
     final theme = Theme.of(context);
     final compact = WorkspaceSurface.isCompact(context);
     return Scaffold(
@@ -231,18 +258,14 @@ class _HistoryDetail extends StatelessWidget {
                   return Padding(
                     padding: const EdgeInsetsDirectional.only(start: 4, bottom: 16),
                     child: Text(
-                      _batchSummary(context, batch),
+                      _batchSummaryParts(context, batch).join(' · '),
                       style: theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant),
                     ),
                   );
                 }
-                return Material(
-                  color: theme.colorScheme.surfaceContainerLow,
-                  borderRadius: BorderRadius.vertical(
-                    top: Radius.circular(index == 1 ? 16 : 0),
-                    bottom: Radius.circular(index == batch.length ? 16 : 0),
-                  ),
-                  clipBehavior: Clip.antiAlias,
+                return KazeListItem(
+                  index: index - 1,
+                  count: batch.length,
                   child: _entry(context, batch[index - 1]),
                 );
               },
@@ -253,37 +276,31 @@ class _HistoryDetail extends StatelessWidget {
     );
   }
 
-  Future<void> _openFile(
-    BuildContext context,
-    ReceiveHistoryEntry entry,
-    Dispatcher<ReceiveHistoryService, List<ReceiveHistoryEntry>> dispatcher,
-  ) async {
-    if (entry.path != null) {
+  bool _current(BuildContext context, ReceiveHistoryEntry entry) =>
+      context.mounted && context.read(receiveHistoryProvider).any((item) => item == entry);
+
+  Future<void> _remove(BuildContext context, ReceiveHistoryEntry entry) async {
+    if (_current(context, entry)) await _changeHistory(context, RemoveHistoryEntryAction(entry.id, batchId: entry.batchId));
+  }
+
+  Future<void> _openFile(BuildContext context, ReceiveHistoryEntry entry) async {
+    if (entry.path != null && _current(context, entry)) {
       await openFile(
         context,
         entry.fileType,
         entry.path!,
         fileName: entry.fileName,
-        onDeleteTap: () => dispatcher.dispatchAsync(RemoveHistoryEntryAction(entry.id, batchId: entry.batchId)),
+        onDeleteTap: () => _remove(context, entry),
       );
     }
   }
 
   Widget _entry(BuildContext context, ReceiveHistoryEntry entry) {
-    final filePath = entry.path;
-    final parent = filePath == null
-        ? null
-        : filePath.startsWith('content://')
-        ? path.posix.dirname(filePath)
-        : File(filePath).parent.path;
-    final canReveal =
-        filePath != null &&
-        parent != null &&
-        !checkPlatform([TargetPlatform.iOS]) &&
-        (!filePath.startsWith('content://') || ContentUriHelper.isDownloadsCollection(parent));
+    final revealTarget = StoredFileRevealTarget.fromPath(entry.path);
+    final canReveal = revealTarget != null && !checkPlatform([TargetPlatform.iOS]);
     final caption = Theme.of(context).textTheme.bodySmall?.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant);
     return InkWell(
-      onTap: !entry.isOutgoing && (entry.path != null || entry.isMessage)
+      onTap: entry.received && (entry.path != null || entry.isMessage)
           ? () async {
               if (entry.isMessage) {
                 final vm = ViewProvider((ref) {
@@ -319,7 +336,7 @@ class _HistoryDetail extends StatelessWidget {
                 return;
               }
 
-              await _openFile(context, entry, context.redux(receiveHistoryProvider));
+              await _openFile(context, entry);
             }
           : null,
       child: Padding(
@@ -339,14 +356,14 @@ class _HistoryDetail extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     const SizedBox(height: 3),
-                    transferItemTitle(entry.fileName, style: Theme.of(context).textTheme.titleMedium, isMessage: entry.isMessage),
+                    transferItemTitle(entry.itemName, style: Theme.of(context).textTheme.titleMedium, isMessage: entry.isMessage),
                     Text(
                       transferFileDetails(
                         entry.fileName,
                         [
                           if (entry.batchId == null) entry.senderAlias,
                           entry.fileSize.asReadableFileSize,
-                          if (entry.isOutgoing) _outgoingFileStatus(entry),
+                          if (entry.isOutgoing) _outgoingFileStatus(entry) else if (entry.batchId != null) entry.receiveResult,
                           if (entry.batchId == null) entry.timestampString(context),
                         ].join(' · '),
                         isMessage: entry.isMessage,
@@ -359,39 +376,38 @@ class _HistoryDetail extends StatelessWidget {
                 ),
               ),
               const SizedBox(width: 10),
-              PopupMenuButton<_EntryOption>(
-                onSelected: (_EntryOption item) async {
-                  switch (item) {
-                    case _EntryOption.open:
-                      await _openFile(context, entry, context.redux(receiveHistoryProvider));
-                      break;
-                    case _EntryOption.showInFolder:
-                      if (canReveal) {
-                        await openFolder(folderPath: parent, fileName: path.basename(filePath));
-                      }
-                      break;
-                    case _EntryOption.info:
-                      // ignore: use_build_context_synchronously
-                      await showDialog(
-                        context: context,
-                        animationStyle: KazeMotion.modal(context),
-                        builder: (_) => FileInfoDialog(entry: entry),
-                      );
-                      break;
-                    case _EntryOption.delete:
-                      // ignore: use_build_context_synchronously
-                      await context.redux(receiveHistoryProvider).dispatchAsync(RemoveHistoryEntryAction(entry.id, batchId: entry.batchId));
-                      break;
-                  }
-                },
-                itemBuilder: (BuildContext context) {
-                  return (entry.path != null ? _optionsAll : _optionsWithoutOpen).where((e) => e != _EntryOption.showInFolder || canReveal).map((e) {
-                    return PopupMenuItem<_EntryOption>(
-                      value: e,
-                      child: Text(e.label),
-                    );
-                  }).toList();
-                },
+              TransferMenuButton(
+                // A receipt's address may expire while its menu is open.
+                key: ValueKey((entry.batchId, entry.id, entry.path, entry.timestamp)),
+                label: MaterialLocalizations.of(context).showMenuTooltip,
+                consumeOutsideTap: true,
+                button: (focus, toggle, expanded) => IconButton(
+                  focusNode: focus,
+                  onPressed: toggle,
+                  tooltip: MaterialLocalizations.of(context).showMenuTooltip,
+                  icon: const Icon(Symbols.more_vert_rounded),
+                ),
+                menuChildren: [
+                  for (final item in entry.path == null ? _optionsWithoutOpen : _optionsAll)
+                    if (item != _EntryOption.showInFolder || canReveal)
+                      MenuItemButton(
+                        leadingIcon: Icon(item.icon),
+                        child: Text(item.label),
+                        onPressed: () async {
+                          if (!_current(context, entry)) return;
+                          switch (item) {
+                            case _EntryOption.open:
+                              await _openFile(context, entry);
+                            case _EntryOption.showInFolder:
+                              if (canReveal) await revealTransferFile(context, revealTarget);
+                            case _EntryOption.info:
+                              await openTransferPanel<void>(context, Builder(builder: (panel) => FileInfoDialog(entry: _watchEntry(panel, entry))));
+                            case _EntryOption.delete:
+                              await _remove(context, entry);
+                          }
+                        },
+                      ),
+                ],
               ),
             ],
           ),

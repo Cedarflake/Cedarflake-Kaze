@@ -1,10 +1,10 @@
 // Modified by Cedarflake for Kaze: reuse device actions in the native transfer workspace.
 import 'package:collection/collection.dart';
 import 'package:localsend_app/config/theme.dart';
+import 'package:localsend_app/feature/transfer/session_commands.dart';
 import 'package:localsend_app/gen/strings.g.dart';
 import 'package:localsend_app/model/send_mode.dart';
 import 'package:localsend_app/pages/device_details_page.dart';
-import 'package:localsend_app/pages/home_page.dart';
 import 'package:localsend_app/pages/selected_files_page.dart';
 import 'package:localsend_app/pages/tabs/send_tab_vm.dart';
 import 'package:localsend_app/pages/tabs/transfer_workspace.dart';
@@ -18,8 +18,9 @@ import 'package:localsend_app/provider/selection/desktop_recipient_provider.dart
 import 'package:localsend_app/provider/selection/selected_sending_files_provider.dart';
 import 'package:localsend_app/provider/settings_provider.dart';
 import 'package:localsend_app/util/favorites.dart';
-import 'package:localsend_app/util/native/file_picker.dart';
 import 'package:localsend_app/util/native/platform_check.dart';
+import 'package:localsend_app/util/ui/file_picker.dart';
+import 'package:localsend_app/util/ui/workspace_presentation.dart';
 import 'package:localsend_app/widget/big_button.dart';
 import 'package:localsend_app/widget/custom_icon_button.dart';
 import 'package:localsend_app/widget/dialogs/add_file_dialog.dart';
@@ -97,6 +98,8 @@ class SendTab extends StatelessWidget {
         final sizingInformation = SizingInformation(MediaQuery.sizeOf(context).width);
         final buttonWidth = sizingInformation.isDesktop ? BigButton.desktopWidth : BigButton.mobileWidth;
         final ref = context.ref;
+        final active = ref.watch(sendProvider).values.where(canInspectSend).toList();
+        final available = vm.nearbyDevices.where((device) => !active.any((session) => matchesSendPeer(session.target, device))).toList();
         return ResponsiveListView(
           padding: EdgeInsets.zero,
           children: [
@@ -214,6 +217,24 @@ class SendTab extends StatelessWidget {
                 ),
               ),
             ],
+            if (active.isNotEmpty) ...[
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: _horizontalPadding, vertical: 10),
+                child: Text(t.sendTab.transfer, style: Theme.of(context).textTheme.titleMedium),
+              ),
+              for (final session in active)
+                Padding(
+                  key: ValueKey(session.sessionId),
+                  padding: const EdgeInsets.only(bottom: 10, left: _horizontalPadding, right: _horizontalPadding),
+                  child: _MultiSendDeviceListTile(
+                    device: session.target,
+                    sessionId: session.sessionId,
+                    isFavorite: vm.favoriteDevices.findDevice(session.target) != null,
+                    nameOverride: vm.displayName(session.target),
+                    vm: vm,
+                  ),
+                ),
+            ],
             Row(
               children: [
                 const SizedBox(width: _horizontalPadding),
@@ -246,7 +267,7 @@ class SendTab extends StatelessWidget {
                 ),
               ],
             ),
-            if (vm.nearbyDevices.isEmpty)
+            if (available.isEmpty)
               const Padding(
                 padding: EdgeInsets.only(bottom: 10, left: _horizontalPadding, right: _horizontalPadding),
                 child: Opacity(
@@ -254,7 +275,7 @@ class SendTab extends StatelessWidget {
                   child: DevicePlaceholderListTile(),
                 ),
               ),
-            ...vm.nearbyDevices.map((device) {
+            ...available.map((device) {
               return Padding(
                 padding: const EdgeInsets.only(bottom: 10, left: _horizontalPadding, right: _horizontalPadding),
                 child: deviceTile(device),
@@ -547,12 +568,14 @@ class _SendModeButton extends StatelessWidget {
 /// An advanced list tile which shows the progress of the file transfer.
 class _MultiSendDeviceListTile extends StatelessWidget {
   final Device device;
+  final String? sessionId;
   final bool isFavorite;
   final String? nameOverride;
   final SendTabVm vm;
 
   const _MultiSendDeviceListTile({
     required this.device,
+    this.sessionId,
     required this.isFavorite,
     required this.nameOverride,
     required this.vm,
@@ -561,7 +584,8 @@ class _MultiSendDeviceListTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final ref = context.ref;
-    final session = ref.watch(sendProvider).values.firstWhereOrNull((s) => s.target.ip == device.ip);
+    final sessions = ref.watch(sendProvider);
+    final session = sessionId == null ? sessions.values.firstWhereOrNull((s) => matchesSendPeer(s.target, device)) : sessions[sessionId];
     final String? info;
     final double? progress;
     if (session != null) {
@@ -588,7 +612,7 @@ class _MultiSendDeviceListTile extends StatelessWidget {
       isFavorite: isFavorite,
       nameOverride: nameOverride,
       onDetailsTap: () async => await context.push(() => DeviceDetailsPage(device: device)),
-      onTap: () => vm.onTapDeviceMultiSend(context, device),
+      onTap: sessionId == null ? () => vm.onTapDeviceMultiSend(context, device) : () => openExistingSendSession(context, sessionId!),
     );
   }
 }
@@ -609,7 +633,7 @@ extension on SessionStatus {
       case SessionStatus.finished:
         return t.general.finished;
       case SessionStatus.finishedWithErrors:
-        return t.progressPage.total.title.finishedError;
+        return t.failures.summary;
       case SessionStatus.canceledBySender:
         return t.progressPage.total.title.canceledSender;
       case SessionStatus.canceledByReceiver:

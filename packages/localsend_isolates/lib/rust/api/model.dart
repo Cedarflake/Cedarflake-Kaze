@@ -53,18 +53,25 @@ class FileDto {
 class FileMetadata {
   final String? modified;
   final String? accessed;
+  final bool? kazeClipboard;
 
   const FileMetadata({
     this.modified,
     this.accessed,
+    this.kazeClipboard,
   });
 
   @override
-  int get hashCode => modified.hashCode ^ accessed.hashCode;
+  int get hashCode => modified.hashCode ^ accessed.hashCode ^ kazeClipboard.hashCode;
 
   @override
   bool operator ==(Object other) =>
-      identical(this, other) || other is FileMetadata && runtimeType == other.runtimeType && modified == other.modified && accessed == other.accessed;
+      identical(this, other) ||
+      other is FileMetadata &&
+          runtimeType == other.runtimeType &&
+          modified == other.modified &&
+          accessed == other.accessed &&
+          kazeClipboard == other.kazeClipboard;
 }
 
 class PrepareUploadRequestDto {

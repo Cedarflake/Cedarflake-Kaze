@@ -46,6 +46,8 @@ class Translations with BaseTranslations<AppLocale, Translations> {
   /// en: 'Kaze'
   String get appName => 'Kaze';
 
+  late final Translations$safety$en safety = Translations$safety$en.internal(_root);
+  late final Translations$failures$en failures = Translations$failures$en.internal(_root);
   late final Translations$general$en general = Translations$general$en.internal(_root);
   late final Translations$receiveTab$en receiveTab = Translations$receiveTab$en.internal(_root);
   late final Translations$sendTab$en sendTab = Translations$sendTab$en.internal(_root);
@@ -73,6 +75,204 @@ class Translations with BaseTranslations<AppLocale, Translations> {
   late final Translations$tray$en tray = Translations$tray$en.internal(_root);
   late final Translations$web$en web = Translations$web$en.internal(_root);
   late final Translations$assetPicker$en assetPicker = Translations$assetPicker$en.internal(_root);
+}
+
+// Path: safety
+class Translations$safety$en {
+  Translations$safety$en.internal(this._root);
+
+  final Translations _root; // ignore: unused_field
+
+  // Translations
+
+  /// en: 'Unverified device'
+  String get unverified => 'Unverified device';
+
+  /// en: 'Check the source before accepting'
+  String get review => 'Check the source before accepting';
+
+  /// en: 'Open from your file manager'
+  String get manual => 'Open from your file manager';
+
+  /// en: 'Kaze saved this file but won’t launch it. Check its name and source before opening it.'
+  String get manualHint => 'Kaze saved this file but won’t launch it. Check its name and source before opening it.';
+}
+
+// Path: failures
+class Translations$failures$en {
+  Translations$failures$en.internal(this._root);
+
+  final Translations _root; // ignore: unused_field
+
+  // Translations
+
+  /// en: 'Couldn’t update the history. Try again.'
+  String get historyChange => 'Couldn’t update the history. Try again.';
+
+  /// en: 'Couldn’t get the device name. Enter a name or generate one.'
+  String get deviceName => 'Couldn’t get the device name. Enter a name or generate one.';
+
+  /// en: 'Couldn’t save this setting. Try again.'
+  String get setting => 'Couldn’t save this setting. Try again.';
+
+  /// en: 'Ask the recipient to check the PIN and restart receiving before sending again.'
+  String get pinLimit => 'Ask the recipient to check the PIN and restart receiving before sending again.';
+
+  /// en: 'Couldn’t read the clipboard. Copy the item again and retry.'
+  String get clipboardRead => 'Couldn’t read the clipboard. Copy the item again and retry.';
+
+  /// en: 'Couldn't update the clipboard'
+  String get clipboardWrite => 'Couldn\'t update the clipboard';
+
+  /// en: 'Received in Kaze. Copy it from the transfer instead.'
+  String get clipboardWriteHint => 'Received in Kaze. Copy it from the transfer instead.';
+
+  /// en: 'Clipboard sync is off for this device. Start a new transfer to send normally.'
+  String get clipboardRevoked => 'Clipboard sync is off for this device. Start a new transfer to send normally.';
+
+  /// en: 'A copied file is no longer available. Copy it again.'
+  String get clipboardMissing => 'A copied file is no longer available. Copy it again.';
+
+  /// en: 'Can’t reach the receiving device'
+  String get unreachable => 'Can’t reach the receiving device';
+
+  /// en: 'Connect both devices to the same network. Open Kaze on the other device and turn on receiving.'
+  String get unreachableHint => 'Connect both devices to the same network. Open Kaze on the other device and turn on receiving.';
+
+  /// en: 'Can’t reach this device'
+  String get address => 'Can’t reach this device';
+
+  /// en: 'Check the address and port, and make sure the other device is ready to receive.'
+  String get addressHint => 'Check the address and port, and make sure the other device is ready to receive.';
+
+  /// en: 'This address belongs to this device'
+  String get localAddress => 'This address belongs to this device';
+
+  /// en: 'Enter the address of the device you want to connect to.'
+  String get localAddressHint => 'Enter the address of the device you want to connect to.';
+
+  /// en: 'Couldn’t verify this device'
+  String get identity => 'Couldn’t verify this device';
+
+  /// en: 'Check the device details with the other person, then select the device again.'
+  String get identityHint => 'Check the device details with the other person, then select the device again.';
+
+  /// en: 'Connection timed out'
+  String get timeout => 'Connection timed out';
+
+  /// en: 'Check the connection on both devices and try again.'
+  String get timeoutHint => 'Check the connection on both devices and try again.';
+
+  /// en: 'Transfer interrupted'
+  String get interrupted => 'Transfer interrupted';
+
+  /// en: 'Check which files arrived. After reconnecting, the sender can resend the missing files.'
+  String get interruptedHint => 'Check which files arrived. After reconnecting, the sender can resend the missing files.';
+
+  /// en: 'The last transfer is still ending'
+  String get busy => 'The last transfer is still ending';
+
+  /// en: 'Try again in a moment.'
+  String get busyHint => 'Try again in a moment.';
+
+  /// en: 'Request expired'
+  String get expired => 'Request expired';
+
+  /// en: 'Ask the sender to send the files again.'
+  String get expiredHint => 'Ask the sender to send the files again.';
+
+  /// en: 'File verification failed'
+  String get checksum => 'File verification failed';
+
+  /// en: 'The received data didn’t match the original file. Try the transfer again.'
+  String get checksumHint => 'The received data didn’t match the original file. Try the transfer again.';
+
+  /// en: 'Not enough storage'
+  String get storage => 'Not enough storage';
+
+  /// en: 'Free up space or choose another folder, then ask the sender to resend the missing files.'
+  String get storageHint => 'Free up space or choose another folder, then ask the sender to resend the missing files.';
+
+  /// en: 'Couldn’t save the file'
+  String get save => 'Couldn’t save the file';
+
+  /// en: 'Check the destination folder and write access, then ask the sender to try again.'
+  String get saveHint => 'Check the destination folder and write access, then ask the sender to try again.';
+
+  /// en: 'Can’t read the file'
+  String get unreadable => 'Can’t read the file';
+
+  /// en: 'Check that the file is still there and select it again.'
+  String get unreadableHint => 'Check that the file is still there and select it again.';
+
+  /// en: 'Couldn’t finish sending'
+  String get send => 'Couldn’t finish sending';
+
+  /// en: 'Check the selected files and the receiving device, then try again.'
+  String get sendHint => 'Check the selected files and the receiving device, then try again.';
+
+  /// en: 'Couldn’t finish receiving'
+  String get receive => 'Couldn’t finish receiving';
+
+  /// en: 'Check the destination folder and the network, then ask the sender to try again.'
+  String get receiveHint => 'Check the destination folder and the network, then ask the sender to try again.';
+
+  /// en: 'Not sent'
+  String get notSent => 'Not sent';
+
+  /// en: 'Not received'
+  String get notReceived => 'Not received';
+
+  /// en: 'Couldn’t confirm delivery'
+  String get unconfirmed => 'Couldn’t confirm delivery';
+
+  /// en: 'Check the receiving device for the files before sending them again.'
+  String get unconfirmedHint => 'Check the receiving device for the files before sending them again.';
+
+  /// en: 'Kaze couldn’t start'
+  String get startup => 'Kaze couldn’t start';
+
+  /// en: 'Close Kaze and open it again.'
+  String get startupHint => 'Close Kaze and open it again.';
+
+  /// en: 'Couldn’t start receiving. Check your network and port settings and try again.'
+  String get receiver => 'Couldn’t start receiving. Check your network and port settings and try again.';
+
+  /// en: 'Couldn’t open the folder. Check that it’s still there.'
+  String get folder => 'Couldn’t open the folder. Check that it’s still there.';
+
+  /// en: 'Couldn’t open your photos. Open your gallery app to see the saved items.'
+  String get gallery => 'Couldn’t open your photos. Open your gallery app to see the saved items.';
+
+  /// en: 'Can’t save to this folder. Choose another one.'
+  String get destination => 'Can’t save to this folder. Choose another one.';
+
+  /// en: 'Couldn’t copy to the clipboard. Try again.'
+  String get copy => 'Couldn’t copy to the clipboard. Try again.';
+
+  /// en: 'Couldn’t open the link. Check the address or copy it into your browser.'
+  String get openLink => 'Couldn’t open the link. Check the address or copy it into your browser.';
+
+  /// en: 'Couldn’t load connection history'
+  String get logs => 'Couldn’t load connection history';
+
+  /// en: 'Couldn’t refresh. Showing the previous records.'
+  String get refreshLogs => 'Couldn’t refresh. Showing the previous records.';
+
+  /// en: 'Check your network and make sure receiving is on, then try again.'
+  String get shareLink => 'Check your network and make sure receiving is on, then try again.';
+
+  /// en: 'Couldn’t share these items. Select the files or device again.'
+  String get share => 'Couldn’t share these items. Select the files or device again.';
+
+  /// en: 'Couldn’t update favorites. Try again.'
+  String get favorite => 'Couldn’t update favorites. Try again.';
+
+  /// en: 'Couldn’t save the nickname. Try again.'
+  String get nickname => 'Couldn’t save the nickname. Try again.';
+
+  /// en: 'Transfer incomplete'
+  String get summary => 'Transfer incomplete';
 }
 
 // Path: general
@@ -223,10 +423,29 @@ class Translations$sendTab$en {
   final Translations _root; // ignore: unused_field
 
   // Translations
+
+  /// en: 'Not enough space to add these items. Free up space on this device and try again.'
+  String get storageFull => 'Not enough space to add these items. Free up space on this device and try again.';
+
+  /// en: 'Couldn’t read the selected items. Check that they’re still available and select them again.'
+  String get readFailed => 'Couldn’t read the selected items. Check that they’re still available and select them again.';
+
+  /// en: 'Couldn’t open the photo library. Try again or choose a file.'
+  String get mediaFailed => 'Couldn’t open the photo library. Try again or choose a file.';
+
   late final Translations$sendTab$mobile$en mobile = Translations$sendTab$mobile$en.internal(_root);
 
   /// en: 'Ready to receive'
   String get ready => 'Ready to receive';
+
+  /// en: 'Starting receiver'
+  String get startingReceiver => 'Starting receiver';
+
+  /// en: 'Replace selection'
+  String get replaceContent => 'Replace selection';
+
+  /// en: 'Drop to replace the current selection'
+  String get dropToReplace => 'Drop to replace the current selection';
 
   /// en: 'No nearby devices'
   String get noDevices => 'No nearby devices';
@@ -269,6 +488,9 @@ class Translations$sendTab$en {
 
   /// en: 'The next batch will be saved to'
   String get nextBatch => 'The next batch will be saved to';
+
+  /// en: 'Use default folder'
+  String get restoreFolder => 'Use default folder';
 
   /// en: 'Choose one existing folder for the next transfer.'
   String get invalidFolder => 'Choose one existing folder for the next transfer.';
@@ -365,14 +587,14 @@ class Translations$troubleshootPage$en {
   /// en: 'Troubleshoot'
   String get title => 'Troubleshoot';
 
-  /// en: 'Does the app not work as expected? Here you can find some common solutions to problems.'
-  String get subTitle => 'Does the app not work as expected? Here you can find some common solutions to problems.';
+  /// en: 'Compare these settings on both devices.'
+  String get subTitle => 'Compare these settings on both devices.';
 
   /// en: 'Solution:'
   String get solution => 'Solution:';
 
-  /// en: 'Fix automatically'
-  String get fixButton => 'Fix automatically';
+  /// en: 'Allow incoming connections'
+  String get fixButton => 'Allow incoming connections';
 
   late final Translations$troubleshootPage$firewall$en firewall = Translations$troubleshootPage$firewall$en.internal(_root);
   late final Translations$troubleshootPage$noDiscovery$en noDiscovery = Translations$troubleshootPage$noDiscovery$en.internal(_root);
@@ -410,6 +632,30 @@ class Translations$receiveHistoryPage$en {
   final Translations _root; // ignore: unused_field
 
   // Translations
+
+  /// en: 'Partially completed'
+  String get partial => 'Partially completed';
+
+  /// en: 'Timed out'
+  String get timedOut => 'Timed out';
+
+  /// en: 'Declined'
+  String get declined => 'Declined';
+
+  /// en: 'Withdrawn'
+  String get withdrawn => 'Withdrawn';
+
+  /// en: 'Canceled'
+  String get canceled => 'Canceled';
+
+  /// en: 'Failed'
+  String get failed => 'Failed';
+
+  /// en: 'Clipboard file'
+  String get clipboardFile => 'Clipboard file';
+
+  /// en: 'Clipboard file expired'
+  String get clipboardExpired => 'Clipboard file expired';
 
   /// en: 'Earlier records'
   String get earlier => 'Earlier records';
@@ -499,6 +745,21 @@ class Translations$deviceDetailsPage$en {
 
   // Translations
 
+  /// en: 'Sync clipboard'
+  String get clipboardSync => 'Sync clipboard';
+
+  /// en: 'When both devices allow it, sending with Paste replaces the other clipboard. Files stay in Kaze for 24 hours.'
+  String get clipboardSyncHint => 'When both devices allow it, sending with Paste replaces the other clipboard. Files stay in Kaze for 24 hours.';
+
+  /// en: 'Couldn’t save this setting. Sync is off.'
+  String get clipboardNotSaved => 'Couldn’t save this setting. Sync is off.';
+
+  /// en: 'Sync is off for now. Retry saving before restarting Kaze.'
+  String get clipboardRevokePending => 'Sync is off for now. Retry saving before restarting Kaze.';
+
+  /// en: 'Requires a verified encrypted connection.'
+  String get clipboardUnavailable => 'Requires a verified encrypted connection.';
+
   /// en: 'Device Details'
   String get title => 'Device Details';
 
@@ -514,8 +775,11 @@ class Translations$deviceDetailsPage$en {
   /// en: 'Favorite'
   String get favorite => 'Favorite';
 
-  /// en: 'Verify'
-  String get verify => 'Verify';
+  /// en: 'Verify device identity'
+  String get verify => 'Verify device identity';
+
+  /// en: 'Check that the icons or fingerprints match on both devices.'
+  String get verifyHint => 'Check that the icons or fingerprints match on both devices.';
 
   late final Translations$deviceDetailsPage$info$en info = Translations$deviceDetailsPage$info$en.internal(_root);
   late final Translations$deviceDetailsPage$channels$en channels = Translations$deviceDetailsPage$channels$en.internal(_root);
@@ -551,6 +815,9 @@ class Translations$receivePage$en {
 
   // Translations
 
+  /// en: 'Couldn’t confirm receipt. Restart the file receiver and ask the sender to try again.'
+  String get confirmationFailed => 'Couldn’t confirm receipt. Restart the file receiver and ask the sender to try again.';
+
   /// en: '(one) {wants to send you a file} (other) {wants to send you {n} files}'
   String subTitle({required num n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(
     n,
@@ -576,8 +843,14 @@ class Translations$receiveOptionsPage$en {
 
   // Translations
 
-  /// en: 'Options'
-  String get title => 'Options';
+  /// en: 'Won’t receive'
+  String get skipped => 'Won’t receive';
+
+  /// en: '{selected} of {total} selected'
+  String selected({required Object selected, required Object total}) => '${selected} of ${total} selected';
+
+  /// en: 'Receive options'
+  String get title => 'Receive options';
 
   /// en: 'Save to folder'
   String get destination => _root.settingsTab.receive.destination;
@@ -609,8 +882,8 @@ class Translations$sendPage$en {
   /// en: 'The recipient has rejected the request.'
   String get rejected => 'The recipient has rejected the request.';
 
-  /// en: 'Too many attempts'
-  String get tooManyAttempts => _root.web.tooManyAttempts;
+  /// en: 'Too many PIN attempts'
+  String get tooManyAttempts => 'Too many PIN attempts';
 
   /// en: 'The recipient is busy with another request.'
   String get busy => 'The recipient is busy with another request.';
@@ -789,17 +1062,49 @@ class Translations$changelogPage$en {
 
   // Translations
 
+  /// en: 'Couldn’t load the changelog.'
+  String get loadFailed => 'Couldn’t load the changelog.';
+
+  /// en: 'Translation'
+  String get translation => 'Translation';
+
+  /// en: 'Mobile'
+  String get mobile => 'Mobile';
+
+  /// en: 'Desktop'
+  String get desktop => 'Desktop';
+
+  /// en: 'Breaking change'
+  String get breaking => 'Breaking change';
+
+  /// en: 'Other changes'
+  String get other => 'Other changes';
+
+  /// en: 'Bug fixes'
+  String get fixes => 'Bug fixes';
+
+  /// en: 'Performance'
+  String get performance => 'Performance';
+
+  /// en: 'Security'
+  String get security => 'Security';
+
+  /// en: 'New features'
+  String get features => 'New features';
+
   /// en: 'Changelog'
   String get title => 'Changelog';
 
   /// en: 'Kaze preview'
   String get preview => 'Kaze preview';
 
-  List<String> get highlights => [
-    'Choose a folder in File Explorer to receive the next batch of files.',
-    'Share from an Android app or select files in Kaze and send them to several devices.',
-    'Kaze preserves the original modification time when the source and destination support it.',
-  ];
+  Map<String, List<String>> get notes => {
+    'preview': [
+      'Choose a folder in File Explorer to receive the next batch of files.',
+      'Share from an Android app or select files in Kaze and send them to several devices.',
+      'Kaze preserves the original modification time when the source and destination support it.',
+    ],
+  };
 }
 
 // Path: whatsNewPage
@@ -810,8 +1115,8 @@ class Translations$whatsNewPage$en {
 
   // Translations
 
-  /// en: 'What's new in {version}'
-  String title({required Object version}) => 'What\'s new in ${version}';
+  /// en: 'What’s new in {version}'
+  String title({required Object version}) => 'What’s new in ${version}';
 
   late final Translations$whatsNewPage$changes$en changes = Translations$whatsNewPage$changes$en.internal(_root);
 }
@@ -1144,6 +1449,24 @@ class Translations$sendTab$mobile$en {
   /// en: 'Choose content'
   String get chooseContent => 'Choose content';
 
+  /// en: 'Files, folders, photos, or text'
+  String get contentHint => 'Files, folders, photos, or text';
+
+  /// en: 'Receiving is off'
+  String get receiverOff => 'Receiving is off';
+
+  /// en: 'Stopping the receiver'
+  String get stoppingReceiver => 'Stopping the receiver';
+
+  /// en: 'You can change this once transfers and sharing have finished.'
+  String get receiverInUse => 'You can change this once transfers and sharing have finished.';
+
+  /// en: 'Receiving status changed. Check it and try again.'
+  String get receiverChanged => 'Receiving status changed. Check it and try again.';
+
+  /// en: 'Couldn’t confirm that receiving stopped.'
+  String get receiverStopFailed => 'Couldn’t confirm that receiving stopped.';
+
   /// en: '{n} selected'
   String selected({required Object n}) => '${n} selected';
 
@@ -1201,8 +1524,8 @@ class Translations$sendTab$selection$en {
   /// en: 'Nothing selected yet'
   String get empty => 'Nothing selected yet';
 
-  /// en: 'Press Ctrl + V to paste files, images or text'
-  String get pasteHint => 'Press Ctrl + V to paste files, images or text';
+  /// en: 'Press {shortcut} to paste files, images or text'
+  String pasteHint({required Object shortcut}) => 'Press ${shortcut} to paste files, images or text';
 
   /// en: 'Remove from selection'
   String get remove => 'Remove from selection';
@@ -1502,15 +1825,24 @@ class Translations$troubleshootPage$firewall$en {
 
   // Translations
 
-  /// en: 'This device can send files to other devices but other devices cannot send files to this device.'
-  String get symptom => 'This device can send files to other devices but other devices cannot send files to this device.';
+  /// en: 'Couldn’t complete this action. Check your permissions or review the firewall settings manually.'
+  String get failed => 'Couldn’t complete this action. Check your permissions or review the firewall settings manually.';
 
-  /// en: 'This is most likely a firewall issue. You can solve this by allowing incoming connections (UDP and TCP) on port {port}.'
-  String solution({required Object port}) =>
-      'This is most likely a firewall issue. You can solve this by allowing incoming connections (UDP and TCP) on port ${port}.';
+  /// en: 'These rules allow incoming TCP and UDP connections on port {port} across network profiles. Windows will request administrator permission.'
+  String confirm({required Object port}) =>
+      'These rules allow incoming TCP and UDP connections on port ${port} across network profiles. Windows will request administrator permission.';
 
-  /// en: 'Open Firewall'
-  String get openFirewall => 'Open Firewall';
+  /// en: 'Review firewall commands'
+  String get preview => 'Review firewall commands';
+
+  /// en: 'Can send but can’t receive'
+  String get symptom => 'Can send but can’t receive';
+
+  /// en: 'Check whether the firewall allows Kaze to receive TCP and UDP connections on port {port}.'
+  String solution({required Object port}) => 'Check whether the firewall allows Kaze to receive TCP and UDP connections on port ${port}.';
+
+  /// en: 'Open firewall settings'
+  String get openFirewall => 'Open firewall settings';
 }
 
 // Path: troubleshootPage.noDiscovery
@@ -1521,12 +1853,12 @@ class Translations$troubleshootPage$noDiscovery$en {
 
   // Translations
 
-  /// en: 'This device cannot discover other devices.'
-  String get symptom => 'This device cannot discover other devices.';
+  /// en: 'Can’t find a device'
+  String get symptom => 'Can’t find a device';
 
-  /// en: 'Please make sure that all devices are on the same Wi-Fi network and share the same configuration (port, multicast address, encryption). You can try to type the IP address of the target device manually. If this works, consider adding this device to the favorites so it can be automatically discovered in the future.'
+  /// en: 'Connect both devices to the same local network. Compare the port, multicast address and encryption settings. You can also connect by IP address from the device list.'
   String get solution =>
-      'Please make sure that all devices are on the same Wi-Fi network and share the same configuration (port, multicast address, encryption). You can try to type the IP address of the target device manually. If this works, consider adding this device to the favorites so it can be automatically discovered in the future.';
+      'Connect both devices to the same local network. Compare the port, multicast address and encryption settings. You can also connect by IP address from the device list.';
 }
 
 // Path: troubleshootPage.noConnection
@@ -1537,12 +1869,12 @@ class Translations$troubleshootPage$noConnection$en {
 
   // Translations
 
-  /// en: 'Both devices cannot discover each other nor can they share files.'
-  String get symptom => 'Both devices cannot discover each other nor can they share files.';
+  /// en: 'Neither device can connect'
+  String get symptom => 'Neither device can connect';
 
-  /// en: 'Does the problem exist on both sides? If so, you need to make sure that both devices are on the same Wi-Fi network and share the same configuration (port, multicast address, encryption). The Wi-Fi network may not allow communication between participants due to Access Point (AP) Isolation. In this case, this option must be disabled on the router.'
+  /// en: 'Make sure receiving is on for both devices. Some guest networks isolate devices. Try a network that allows them to communicate.'
   String get solution =>
-      'Does the problem exist on both sides? If so, you need to make sure that both devices are on the same Wi-Fi network and share the same configuration (port, multicast address, encryption). The Wi-Fi network may not allow communication between participants due to Access Point (AP) Isolation. In this case, this option must be disabled on the router.';
+      'Make sure receiving is on for both devices. Some guest networks isolate devices. Try a network that allows them to communicate.';
 }
 
 // Path: receiveHistoryPage.entryActions
@@ -1592,17 +1924,35 @@ class Translations$deviceDetailsPage$channels$en {
 
   // Translations
 
-  /// en: 'Channels'
-  String get title => 'Channels';
+  /// en: 'Connection details'
+  String get title => 'Connection details';
+
+  /// en: 'Copy address and port'
+  String get copy => 'Copy address and port';
+
+  /// en: 'Encrypted connection'
+  String get encrypted => 'Encrypted connection';
+
+  /// en: 'Unencrypted connection'
+  String get unencrypted => 'Unencrypted connection';
+
+  /// en: 'Some addresses are unencrypted'
+  String get mixed => 'Some addresses are unencrypted';
+
+  /// en: 'No local address available'
+  String get unavailable => 'No local address available';
 
   /// en: 'You'
   String get you => 'You';
 
-  /// en: 'Outgoing'
-  String get outgoing => 'Outgoing';
+  /// en: 'From this device'
+  String get outgoing => 'From this device';
 
-  /// en: 'Incoming'
-  String get incoming => 'Incoming';
+  /// en: 'From the other device'
+  String get incoming => 'From the other device';
+
+  /// en: 'Couldn’t connect to any address'
+  String get unreachable => 'Couldn’t connect to any address';
 
   /// en: 'Works'
   String get works => 'Works';
@@ -1625,11 +1975,17 @@ class Translations$deviceDetailsPage$logs$en {
 
   // Translations
 
-  /// en: 'Logs'
-  String get title => 'Logs';
+  /// en: 'Connection history'
+  String get title => 'Connection history';
 
-  /// en: 'No logs available.'
-  String get empty => 'No logs available.';
+  /// en: 'No connections recorded yet.'
+  String get empty => 'No connections recorded yet.';
+
+  /// en: 'Refresh history'
+  String get refresh => 'Refresh history';
+
+  /// en: 'Copy connection history'
+  String get copy => 'Copy connection history';
 
   /// en: 'Reached via {protocol} ({host})'
   String outbound({required Object protocol, required Object host}) => 'Reached via ${protocol} (${host})';
@@ -1761,11 +2117,11 @@ class Translations$dialogs$cancelSession$en {
 
   // Translations
 
-  /// en: 'Cancel files transfer'
-  String get title => 'Cancel files transfer';
+  /// en: 'Stop this transfer?'
+  String get title => 'Stop this transfer?';
 
-  /// en: 'Do you really want to cancel the files transfer?'
-  String get content => 'Do you really want to cancel the files transfer?';
+  /// en: 'Files that haven’t finished transferring will need to be sent again.'
+  String get content => 'Files that haven’t finished transferring will need to be sent again.';
 }
 
 // Path: dialogs.cannotOpenFile
@@ -1779,8 +2135,8 @@ class Translations$dialogs$cannotOpenFile$en {
   /// en: 'Cannot open file'
   String get title => 'Cannot open file';
 
-  /// en: 'Could not open "{file}". Has this file been moved, renamed or deleted?'
-  String content({required Object file}) => 'Could not open "${file}". Has this file been moved, renamed or deleted?';
+  /// en: 'Check whether “{file}” was moved, renamed, or deleted.'
+  String content({required Object file}) => 'Check whether “${file}” was moved, renamed, or deleted.';
 }
 
 // Path: dialogs.encryptionDisabledNotice
@@ -1794,8 +2150,8 @@ class Translations$dialogs$encryptionDisabledNotice$en {
   /// en: 'Encryption disabled'
   String get title => 'Encryption disabled';
 
-  /// en: 'Communication now takes place via the unencrypted HTTP protocol. To use HTTPS protocol, enable encryption again.'
-  String get content => 'Communication now takes place via the unencrypted HTTP protocol. To use HTTPS protocol, enable encryption again.';
+  /// en: 'With encryption off, transfers use unencrypted HTTP.'
+  String get content => 'With encryption off, transfers use unencrypted HTTP.';
 }
 
 // Path: dialogs.errorDialog
@@ -1851,11 +2207,14 @@ class Translations$dialogs$favoriteEditDialog$en {
 
   // Translations
 
+  /// en: 'This device is already in favorites. Save to update its details.'
+  String get alreadySaved => 'This device is already in favorites. Save to update its details.';
+
   /// en: 'Add to favorites'
   String get titleAdd => 'Add to favorites';
 
-  /// en: 'Settings'
-  String get titleEdit => 'Settings';
+  /// en: 'Edit favorite'
+  String get titleEdit => 'Edit favorite';
 
   /// en: 'Device name'
   String get name => 'Device name';
@@ -1908,8 +2267,8 @@ class Translations$dialogs$fileNameInput$en {
 
   // Translations
 
-  /// en: 'Enter file name'
-  String get title => 'Enter file name';
+  /// en: 'Rename file'
+  String get title => 'Rename file';
 
   /// en: 'Original: {original}'
   String original({required Object original}) => 'Original: ${original}';
@@ -1938,14 +2297,17 @@ class Translations$dialogs$localNetworkUnauthorized$en {
 
   // Translations
 
-  /// en: 'No permission'
-  String get title => _root.dialogs.noPermission.title;
+  /// en: 'Couldn’t open settings. Check Kaze’s permissions manually.'
+  String get openFailed => 'Couldn’t open settings. Check Kaze’s permissions manually.';
 
-  /// en: 'Allow Kaze to access the local network in your device settings to find nearby devices.'
-  String get description => 'Allow Kaze to access the local network in your device settings to find nearby devices.';
+  /// en: 'Allow local network access'
+  String get title => 'Allow local network access';
 
-  /// en: 'Settings'
-  String get gotoSettings => 'Settings';
+  /// en: 'To find nearby devices and transfer files, allow Kaze to access your local network in system settings.'
+  String get description => 'To find nearby devices and transfer files, allow Kaze to access your local network in system settings.';
+
+  /// en: 'Open settings'
+  String get gotoSettings => 'Open settings';
 }
 
 // Path: dialogs.messageInput
@@ -1989,8 +2351,8 @@ class Translations$dialogs$noPermission$en {
   /// en: 'No permission'
   String get title => 'No permission';
 
-  /// en: 'You have not granted the necessary permissions. Please grant them in the settings.'
-  String get content => 'You have not granted the necessary permissions. Please grant them in the settings.';
+  /// en: 'Access denied. Check Kaze’s permissions in Settings.'
+  String get content => 'Access denied. Check Kaze’s permissions in Settings.';
 }
 
 // Path: dialogs.notAvailableOnPlatform
@@ -2028,20 +2390,20 @@ class Translations$dialogs$quickActions$en {
 
   // Translations
 
-  /// en: 'Quick Actions'
-  String get title => 'Quick Actions';
+  /// en: 'Batch rename'
+  String get title => 'Batch rename';
 
-  /// en: 'Counter'
-  String get counter => 'Counter';
+  /// en: 'Numbers'
+  String get counter => 'Numbers';
 
-  /// en: 'Prefix'
-  String get prefix => 'Prefix';
+  /// en: 'Name prefix'
+  String get prefix => 'Name prefix';
 
-  /// en: 'Pad with zeros'
-  String get padZero => 'Pad with zeros';
+  /// en: 'Add leading zeros'
+  String get padZero => 'Add leading zeros';
 
-  /// en: 'Sort alphabetically beforehand (A-Z)'
-  String get sortBeforeCount => 'Sort alphabetically beforehand (A-Z)';
+  /// en: 'Sort by name first'
+  String get sortBeforeCount => 'Sort by name first';
 
   /// en: 'Random'
   String get random => 'Random';
@@ -2058,8 +2420,8 @@ class Translations$dialogs$quickSaveNotice$en {
   /// en: 'Quick Save'
   String get title => _root.general.quickSave;
 
-  /// en: 'File requests are now accepted automatically. Be aware that everyone on the local network can send you files.'
-  String get content => 'File requests are now accepted automatically. Be aware that everyone on the local network can send you files.';
+  /// en: 'Anyone on this network can send you files without asking first.'
+  String get content => 'Anyone on this network can send you files without asking first.';
 }
 
 // Path: dialogs.quickSaveFromFavoritesNotice
@@ -2085,6 +2447,21 @@ class Translations$dialogs$pin$en {
   final Translations _root; // ignore: unused_field
 
   // Translations
+
+  /// en: 'Anyone opening the download link will need this PIN.'
+  String get webHint => 'Anyone opening the download link will need this PIN.';
+
+  /// en: 'Senders will need this PIN to send files to this device.'
+  String get receiveHint => 'Senders will need this PIN to send files to this device.';
+
+  /// en: 'PIN'
+  String get field => 'PIN';
+
+  /// en: 'Incorrect PIN. Try again.'
+  String get retry => 'Incorrect PIN. Try again.';
+
+  /// en: 'Set PIN'
+  String get setTitle => 'Set PIN';
 
   /// en: 'Enter PIN'
   String get title => 'Enter PIN';

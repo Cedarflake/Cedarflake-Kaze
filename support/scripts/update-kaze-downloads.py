@@ -10,6 +10,11 @@ ANDROID = {
     "armeabi-v7a": "ARMv7",
     "x86_64": "x86_64",
 }
+CLI = {
+    "cli-windows-x64.zip": "Windows x64",
+    "cli-macos-universal.zip": "macOS universal",
+    "cli-linux-x64.tar.gz": "Linux x64",
+}
 PACKAGES = (
     "windows-x64-setup.exe",
     "windows-x64-portable.zip",
@@ -17,6 +22,7 @@ PACKAGES = (
     "macos-universal.zip",
     "linux-x64.tar.gz",
     "ios-unsigned.ipa",
+    *CLI,
 )
 
 
@@ -40,6 +46,14 @@ def update_downloads(version, manifest, readmes, release):
                 rf'<a href="\g<1>-android-{abi}.apk">{label}</a>' for abi, label in ANDROID.items()
             )
             documents[path] = legacy.sub(f'<br>\n  Android APK · {links}', content)
+
+    # Add the CLI row once, after its first verified release.
+    ios = re.compile(rf'(<a href="{re.escape(root)}/v[\w.+-]+/Cedarflake-Kaze-[\w.+-]+-ios-unsigned\.ipa">[^<]+</a>)(\r?\n)(?=</p>)')
+    cli_links = " · ".join(
+        f'<a href="{root}/{tag}/Cedarflake-Kaze-{version}-{suffix}">{label}</a>' for suffix, label in CLI.items()
+    )
+    for path, content in documents.items():
+        documents[path] = ios.sub(rf"\1<br>\2  CLI · {cli_links}\2", content)
 
     for suffix in PACKAGES:
         name = f"Cedarflake-Kaze-{version}-{suffix}"

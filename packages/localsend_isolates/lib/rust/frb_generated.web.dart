@@ -18,6 +18,8 @@ import 'package:localsend_isolates/rust/api/http.dart';
 import 'package:localsend_isolates/rust/api/logging.dart';
 import 'package:localsend_isolates/rust/api/metadata.dart';
 import 'package:localsend_isolates/rust/api/model.dart';
+import 'package:localsend_isolates/rust/api/receive_journal.dart';
+import 'package:localsend_isolates/rust/api/receive_journal/clipboard_cache.dart';
 import 'package:localsend_isolates/rust/api/server.dart';
 import 'package:localsend_isolates/rust/api/stream.dart';
 import 'package:localsend_isolates/rust/api/webrtc.dart';
@@ -31,6 +33,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
     required super.generalizedFrbRustBinding,
     required super.portManager,
   });
+
+  CrossPlatformFinalizerArg get rust_arc_decrement_strong_count_ClipboardLeasePtr =>
+      wire.rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerClipboardLease;
 
   CrossPlatformFinalizerArg get rust_arc_decrement_strong_count_Dart2RustStreamReceiverPtr =>
       wire.rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerDart2RustStreamReceiver;
@@ -67,6 +72,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   AnyhowException dco_decode_AnyhowException(dynamic raw);
+
+  @protected
+  ClipboardLease dco_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerClipboardLease(dynamic raw);
 
   @protected
   Dart2RustStreamReceiver dco_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerDart2RustStreamReceiver(dynamic raw);
@@ -148,6 +156,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   Map<String, FileDto> dco_decode_Map_String_file_dto_None(dynamic raw);
+
+  @protected
+  Map<String, Uint8List> dco_decode_Map_String_list_prim_u_8_strict_None(dynamic raw);
+
+  @protected
+  ClipboardLease dco_decode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerClipboardLease(dynamic raw);
 
   @protected
   Dart2RustStreamReceiver dco_decode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerDart2RustStreamReceiver(dynamic raw);
@@ -232,6 +246,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  bool dco_decode_box_autoadd_bool(dynamic raw);
+
+  @protected
   ClientInfo dco_decode_box_autoadd_client_info(dynamic raw);
 
   @protected
@@ -253,6 +270,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   int dco_decode_box_autoadd_i_32(dynamic raw);
 
   @protected
+  PlatformInt64 dco_decode_box_autoadd_i_64(dynamic raw);
+
+  @protected
+  JournalStage dco_decode_box_autoadd_journal_stage(dynamic raw);
+
+  @protected
   PinConfig dco_decode_box_autoadd_pin_config(dynamic raw);
 
   @protected
@@ -269,6 +292,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   RegisterDtoV2 dco_decode_box_autoadd_register_dto_v_2(dynamic raw);
+
+  @protected
+  RsClipboardMetadata dco_decode_box_autoadd_rs_clipboard_metadata(dynamic raw);
+
+  @protected
+  RsClipboardSource dco_decode_box_autoadd_rs_clipboard_source(dynamic raw);
 
   @protected
   RsDeviceChannel dco_decode_box_autoadd_rs_device_channel(dynamic raw);
@@ -307,6 +336,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   ClientInfoWithoutId dco_decode_client_info_without_id(dynamic raw);
 
   @protected
+  ClipboardDeadline dco_decode_clipboard_deadline(dynamic raw);
+
+  @protected
   DeviceType dco_decode_device_type(dynamic raw);
 
   @protected
@@ -325,7 +357,16 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   int dco_decode_i_32(dynamic raw);
 
   @protected
+  PlatformInt64 dco_decode_i_64(dynamic raw);
+
+  @protected
   PlatformInt64 dco_decode_isize(dynamic raw);
+
+  @protected
+  JournalRecovery dco_decode_journal_recovery(dynamic raw);
+
+  @protected
+  JournalStage dco_decode_journal_stage(dynamic raw);
 
   @protected
   KeyPair dco_decode_key_pair(dynamic raw);
@@ -335,6 +376,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   List<ClientInfo> dco_decode_list_client_info(dynamic raw);
+
+  @protected
+  List<ClipboardDeadline> dco_decode_list_clipboard_deadline(dynamic raw);
 
   @protected
   List<FileDto> dco_decode_list_file_dto(dynamic raw);
@@ -347,6 +391,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   List<(String, FileDto)> dco_decode_list_record_string_file_dto(dynamic raw);
+
+  @protected
+  List<(String, Uint8List)> dco_decode_list_record_string_list_prim_u_8_strict(dynamic raw);
 
   @protected
   List<(String, String)> dco_decode_list_record_string_string(dynamic raw);
@@ -364,11 +411,17 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   LsHttpClientVersion dco_decode_ls_http_client_version(dynamic raw);
 
   @protected
+  Map<String, Uint8List>? dco_decode_opt_Map_String_list_prim_u_8_strict_None(dynamic raw);
+
+  @protected
   String? dco_decode_opt_String(dynamic raw);
 
   @protected
   Dart2RustStreamReceiver?
   dco_decode_opt_box_autoadd_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerDart2RustStreamReceiver(dynamic raw);
+
+  @protected
+  bool? dco_decode_opt_box_autoadd_bool(dynamic raw);
 
   @protected
   DeviceType? dco_decode_opt_box_autoadd_device_type(dynamic raw);
@@ -383,10 +436,22 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   int? dco_decode_opt_box_autoadd_i_32(dynamic raw);
 
   @protected
+  PlatformInt64? dco_decode_opt_box_autoadd_i_64(dynamic raw);
+
+  @protected
+  JournalStage? dco_decode_opt_box_autoadd_journal_stage(dynamic raw);
+
+  @protected
   PinConfig? dco_decode_opt_box_autoadd_pin_config(dynamic raw);
 
   @protected
   PrepareUploadResponseDto? dco_decode_opt_box_autoadd_prepare_upload_response_dto(dynamic raw);
+
+  @protected
+  RsClipboardMetadata? dco_decode_opt_box_autoadd_rs_clipboard_metadata(dynamic raw);
+
+  @protected
+  RsClipboardSource? dco_decode_opt_box_autoadd_rs_clipboard_source(dynamic raw);
 
   @protected
   TlsConfig? dco_decode_opt_box_autoadd_tls_config(dynamic raw);
@@ -431,6 +496,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   (String, FileDto) dco_decode_record_string_file_dto(dynamic raw);
 
   @protected
+  (String, Uint8List) dco_decode_record_string_list_prim_u_8_strict(dynamic raw);
+
+  @protected
   (String, String) dco_decode_record_string_string(dynamic raw);
 
   @protected
@@ -444,6 +512,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   ResultWithPublicKeyRegisterResponseDto dco_decode_result_with_public_key_register_response_dto(dynamic raw);
+
+  @protected
+  RsClipboardMetadata dco_decode_rs_clipboard_metadata(dynamic raw);
+
+  @protected
+  RsClipboardSource dco_decode_rs_clipboard_source(dynamic raw);
 
   @protected
   RsDeviceChannel dco_decode_rs_device_channel(dynamic raw);
@@ -537,6 +611,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   AnyhowException sse_decode_AnyhowException(SseDeserializer deserializer);
+
+  @protected
+  ClipboardLease sse_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerClipboardLease(SseDeserializer deserializer);
 
   @protected
   Dart2RustStreamReceiver sse_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerDart2RustStreamReceiver(
@@ -636,6 +713,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   Map<String, FileDto> sse_decode_Map_String_file_dto_None(SseDeserializer deserializer);
 
   @protected
+  Map<String, Uint8List> sse_decode_Map_String_list_prim_u_8_strict_None(SseDeserializer deserializer);
+
+  @protected
+  ClipboardLease sse_decode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerClipboardLease(SseDeserializer deserializer);
+
+  @protected
   Dart2RustStreamReceiver sse_decode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerDart2RustStreamReceiver(
     SseDeserializer deserializer,
   );
@@ -720,6 +803,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  bool sse_decode_box_autoadd_bool(SseDeserializer deserializer);
+
+  @protected
   ClientInfo sse_decode_box_autoadd_client_info(SseDeserializer deserializer);
 
   @protected
@@ -741,6 +827,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   int sse_decode_box_autoadd_i_32(SseDeserializer deserializer);
 
   @protected
+  PlatformInt64 sse_decode_box_autoadd_i_64(SseDeserializer deserializer);
+
+  @protected
+  JournalStage sse_decode_box_autoadd_journal_stage(SseDeserializer deserializer);
+
+  @protected
   PinConfig sse_decode_box_autoadd_pin_config(SseDeserializer deserializer);
 
   @protected
@@ -757,6 +849,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   RegisterDtoV2 sse_decode_box_autoadd_register_dto_v_2(SseDeserializer deserializer);
+
+  @protected
+  RsClipboardMetadata sse_decode_box_autoadd_rs_clipboard_metadata(SseDeserializer deserializer);
+
+  @protected
+  RsClipboardSource sse_decode_box_autoadd_rs_clipboard_source(SseDeserializer deserializer);
 
   @protected
   RsDeviceChannel sse_decode_box_autoadd_rs_device_channel(SseDeserializer deserializer);
@@ -795,6 +893,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   ClientInfoWithoutId sse_decode_client_info_without_id(SseDeserializer deserializer);
 
   @protected
+  ClipboardDeadline sse_decode_clipboard_deadline(SseDeserializer deserializer);
+
+  @protected
   DeviceType sse_decode_device_type(SseDeserializer deserializer);
 
   @protected
@@ -813,7 +914,16 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   int sse_decode_i_32(SseDeserializer deserializer);
 
   @protected
+  PlatformInt64 sse_decode_i_64(SseDeserializer deserializer);
+
+  @protected
   PlatformInt64 sse_decode_isize(SseDeserializer deserializer);
+
+  @protected
+  JournalRecovery sse_decode_journal_recovery(SseDeserializer deserializer);
+
+  @protected
+  JournalStage sse_decode_journal_stage(SseDeserializer deserializer);
 
   @protected
   KeyPair sse_decode_key_pair(SseDeserializer deserializer);
@@ -823,6 +933,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   List<ClientInfo> sse_decode_list_client_info(SseDeserializer deserializer);
+
+  @protected
+  List<ClipboardDeadline> sse_decode_list_clipboard_deadline(SseDeserializer deserializer);
 
   @protected
   List<FileDto> sse_decode_list_file_dto(SseDeserializer deserializer);
@@ -835,6 +948,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   List<(String, FileDto)> sse_decode_list_record_string_file_dto(SseDeserializer deserializer);
+
+  @protected
+  List<(String, Uint8List)> sse_decode_list_record_string_list_prim_u_8_strict(SseDeserializer deserializer);
 
   @protected
   List<(String, String)> sse_decode_list_record_string_string(SseDeserializer deserializer);
@@ -852,6 +968,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   LsHttpClientVersion sse_decode_ls_http_client_version(SseDeserializer deserializer);
 
   @protected
+  Map<String, Uint8List>? sse_decode_opt_Map_String_list_prim_u_8_strict_None(SseDeserializer deserializer);
+
+  @protected
   String? sse_decode_opt_String(SseDeserializer deserializer);
 
   @protected
@@ -859,6 +978,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   sse_decode_opt_box_autoadd_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerDart2RustStreamReceiver(
     SseDeserializer deserializer,
   );
+
+  @protected
+  bool? sse_decode_opt_box_autoadd_bool(SseDeserializer deserializer);
 
   @protected
   DeviceType? sse_decode_opt_box_autoadd_device_type(SseDeserializer deserializer);
@@ -873,10 +995,22 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   int? sse_decode_opt_box_autoadd_i_32(SseDeserializer deserializer);
 
   @protected
+  PlatformInt64? sse_decode_opt_box_autoadd_i_64(SseDeserializer deserializer);
+
+  @protected
+  JournalStage? sse_decode_opt_box_autoadd_journal_stage(SseDeserializer deserializer);
+
+  @protected
   PinConfig? sse_decode_opt_box_autoadd_pin_config(SseDeserializer deserializer);
 
   @protected
   PrepareUploadResponseDto? sse_decode_opt_box_autoadd_prepare_upload_response_dto(SseDeserializer deserializer);
+
+  @protected
+  RsClipboardMetadata? sse_decode_opt_box_autoadd_rs_clipboard_metadata(SseDeserializer deserializer);
+
+  @protected
+  RsClipboardSource? sse_decode_opt_box_autoadd_rs_clipboard_source(SseDeserializer deserializer);
 
   @protected
   TlsConfig? sse_decode_opt_box_autoadd_tls_config(SseDeserializer deserializer);
@@ -921,6 +1055,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   (String, FileDto) sse_decode_record_string_file_dto(SseDeserializer deserializer);
 
   @protected
+  (String, Uint8List) sse_decode_record_string_list_prim_u_8_strict(SseDeserializer deserializer);
+
+  @protected
   (String, String) sse_decode_record_string_string(SseDeserializer deserializer);
 
   @protected
@@ -934,6 +1071,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   ResultWithPublicKeyRegisterResponseDto sse_decode_result_with_public_key_register_response_dto(SseDeserializer deserializer);
+
+  @protected
+  RsClipboardMetadata sse_decode_rs_clipboard_metadata(SseDeserializer deserializer);
+
+  @protected
+  RsClipboardSource sse_decode_rs_clipboard_source(SseDeserializer deserializer);
 
   @protected
   RsDeviceChannel sse_decode_rs_device_channel(SseDeserializer deserializer);
@@ -1027,6 +1170,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_AnyhowException(AnyhowException self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerClipboardLease(
+    ClipboardLease self,
+    SseSerializer serializer,
+  );
 
   @protected
   void sse_encode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerDart2RustStreamReceiver(
@@ -1156,6 +1305,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_Map_String_file_dto_None(Map<String, FileDto> self, SseSerializer serializer);
 
   @protected
+  void sse_encode_Map_String_list_prim_u_8_strict_None(Map<String, Uint8List> self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerClipboardLease(ClipboardLease self, SseSerializer serializer);
+
+  @protected
   void sse_encode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerDart2RustStreamReceiver(
     Dart2RustStreamReceiver self,
     SseSerializer serializer,
@@ -1255,6 +1410,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_box_autoadd_bool(bool self, SseSerializer serializer);
+
+  @protected
   void sse_encode_box_autoadd_client_info(ClientInfo self, SseSerializer serializer);
 
   @protected
@@ -1276,6 +1434,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_box_autoadd_i_32(int self, SseSerializer serializer);
 
   @protected
+  void sse_encode_box_autoadd_i_64(PlatformInt64 self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_box_autoadd_journal_stage(JournalStage self, SseSerializer serializer);
+
+  @protected
   void sse_encode_box_autoadd_pin_config(PinConfig self, SseSerializer serializer);
 
   @protected
@@ -1292,6 +1456,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_box_autoadd_register_dto_v_2(RegisterDtoV2 self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_box_autoadd_rs_clipboard_metadata(RsClipboardMetadata self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_box_autoadd_rs_clipboard_source(RsClipboardSource self, SseSerializer serializer);
 
   @protected
   void sse_encode_box_autoadd_rs_device_channel(RsDeviceChannel self, SseSerializer serializer);
@@ -1330,6 +1500,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_client_info_without_id(ClientInfoWithoutId self, SseSerializer serializer);
 
   @protected
+  void sse_encode_clipboard_deadline(ClipboardDeadline self, SseSerializer serializer);
+
+  @protected
   void sse_encode_device_type(DeviceType self, SseSerializer serializer);
 
   @protected
@@ -1348,7 +1521,16 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_i_32(int self, SseSerializer serializer);
 
   @protected
+  void sse_encode_i_64(PlatformInt64 self, SseSerializer serializer);
+
+  @protected
   void sse_encode_isize(PlatformInt64 self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_journal_recovery(JournalRecovery self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_journal_stage(JournalStage self, SseSerializer serializer);
 
   @protected
   void sse_encode_key_pair(KeyPair self, SseSerializer serializer);
@@ -1358,6 +1540,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_list_client_info(List<ClientInfo> self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_list_clipboard_deadline(List<ClipboardDeadline> self, SseSerializer serializer);
 
   @protected
   void sse_encode_list_file_dto(List<FileDto> self, SseSerializer serializer);
@@ -1370,6 +1555,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_list_record_string_file_dto(List<(String, FileDto)> self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_list_record_string_list_prim_u_8_strict(List<(String, Uint8List)> self, SseSerializer serializer);
 
   @protected
   void sse_encode_list_record_string_string(List<(String, String)> self, SseSerializer serializer);
@@ -1387,6 +1575,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_ls_http_client_version(LsHttpClientVersion self, SseSerializer serializer);
 
   @protected
+  void sse_encode_opt_Map_String_list_prim_u_8_strict_None(Map<String, Uint8List>? self, SseSerializer serializer);
+
+  @protected
   void sse_encode_opt_String(String? self, SseSerializer serializer);
 
   @protected
@@ -1394,6 +1585,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
     Dart2RustStreamReceiver? self,
     SseSerializer serializer,
   );
+
+  @protected
+  void sse_encode_opt_box_autoadd_bool(bool? self, SseSerializer serializer);
 
   @protected
   void sse_encode_opt_box_autoadd_device_type(DeviceType? self, SseSerializer serializer);
@@ -1408,10 +1602,22 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_opt_box_autoadd_i_32(int? self, SseSerializer serializer);
 
   @protected
+  void sse_encode_opt_box_autoadd_i_64(PlatformInt64? self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_opt_box_autoadd_journal_stage(JournalStage? self, SseSerializer serializer);
+
+  @protected
   void sse_encode_opt_box_autoadd_pin_config(PinConfig? self, SseSerializer serializer);
 
   @protected
   void sse_encode_opt_box_autoadd_prepare_upload_response_dto(PrepareUploadResponseDto? self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_opt_box_autoadd_rs_clipboard_metadata(RsClipboardMetadata? self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_opt_box_autoadd_rs_clipboard_source(RsClipboardSource? self, SseSerializer serializer);
 
   @protected
   void sse_encode_opt_box_autoadd_tls_config(TlsConfig? self, SseSerializer serializer);
@@ -1457,6 +1663,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_record_string_file_dto((String, FileDto) self, SseSerializer serializer);
 
   @protected
+  void sse_encode_record_string_list_prim_u_8_strict((String, Uint8List) self, SseSerializer serializer);
+
+  @protected
   void sse_encode_record_string_string((String, String) self, SseSerializer serializer);
 
   @protected
@@ -1470,6 +1679,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_result_with_public_key_register_response_dto(ResultWithPublicKeyRegisterResponseDto self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_rs_clipboard_metadata(RsClipboardMetadata self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_rs_clipboard_source(RsClipboardSource self, SseSerializer serializer);
 
   @protected
   void sse_encode_rs_device_channel(RsDeviceChannel self, SseSerializer serializer);
@@ -1567,6 +1782,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 class RustLibWire implements BaseWire {
   RustLibWire.fromExternalLibrary(ExternalLibrary lib);
 
+  void rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerClipboardLease(int ptr) =>
+      wasmModule.rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerClipboardLease(ptr);
+
+  void rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerClipboardLease(int ptr) =>
+      wasmModule.rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerClipboardLease(ptr);
+
   void rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerDart2RustStreamReceiver(int ptr) =>
       wasmModule.rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerDart2RustStreamReceiver(ptr);
 
@@ -1640,6 +1861,10 @@ external RustLibWasmModule get wasmModule;
 @JS()
 @anonymous
 extension type RustLibWasmModule._(JSObject _) implements JSObject {
+  external void rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerClipboardLease(int ptr);
+
+  external void rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerClipboardLease(int ptr);
+
   external void rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerDart2RustStreamReceiver(int ptr);
 
   external void rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerDart2RustStreamReceiver(int ptr);

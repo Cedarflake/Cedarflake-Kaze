@@ -99,7 +99,7 @@ impl PairedDevices {
                     }
                     version => anyhow::bail!(
                         "{} has version {version}, but this build supports only version {PAIRED_DEVICES_VERSION}. \
-                         Was it written by a newer LocalSend CLI?",
+                         Was it written by a newer Kaze CLI?",
                         path.display()
                     ),
                 }
@@ -194,10 +194,8 @@ mod tests {
     /// A fresh directory per test (`name` disambiguates tests, the process
     /// id parallel `cargo test` processes).
     fn temp_dir(name: &str) -> PathBuf {
-        let dir = std::env::temp_dir().join(format!(
-            "localsend-cli-paired-{name}-{}",
-            std::process::id()
-        ));
+        let dir =
+            std::env::temp_dir().join(format!("kaze-cli-paired-{name}-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).unwrap();
         dir

@@ -11,6 +11,7 @@ SUFFIXES = (
     "windows-x64-setup.exe", "windows-x64-portable.zip",
     "android-arm64-v8a.apk", "android-armeabi-v7a.apk", "android-x86_64.apk",
     "macos-universal.zip", "linux-x64.tar.gz", "ios-unsigned.ipa",
+    "cli-windows-x64.zip", "cli-macos-universal.zip", "cli-linux-x64.tar.gz",
 )
 
 
@@ -46,6 +47,7 @@ class DownloadLinks(unittest.TestCase):
             for path in self.documents:
                 content = path.read_text(encoding="utf-8")
                 self.assertNotIn("-android.apk", content)
+                self.assertEqual(content.count("CLI · "), 1)
                 for asset in release["assets"]:
                     self.assertEqual(content.count(asset["browser_download_url"]), 1)
 
@@ -56,7 +58,7 @@ class DownloadLinks(unittest.TestCase):
             if missing:
                 release["assets"].pop(4)
             else:
-                release["assets"][4]["digest"] = "sha256:wrong"
+                release["assets"][-1]["digest"] = "sha256:wrong"
             with self.assertRaises((KeyError, ValueError)):
                 UPDATE("1.2.3", self.manifest, self.documents, release)
             self.assertEqual([path.read_bytes() for path in self.documents], before)

@@ -1,18 +1,16 @@
 import 'package:dart_mappable/dart_mappable.dart';
+import 'package:localsend_app/feature/transfer/receive_prompt.dart';
+import 'package:localsend_app/feature/transfer/transfer_presentation.dart';
 import 'package:localsend_app/model/persistence/favorite_device.dart';
 import 'package:localsend_app/model/state/server/receive_session_state.dart';
 import 'package:localsend_app/model/state/settings_state.dart';
-import 'package:localsend_app/pages/receive_page.dart';
-import 'package:localsend_app/provider/network/webrtc/signaling_provider.dart';
+import 'package:localsend_app/model/transport/signaling_transport.dart';
 import 'package:localsend_app/provider/selection/selected_receiving_files_provider.dart';
 import 'package:localsend_app/util/message_preview.dart';
 import 'package:localsend_isolates/model/dto/file_dto.dart' as dart_model;
 import 'package:localsend_isolates/model/session_status.dart';
 import 'package:localsend_isolates/model/stored_security_context.dart';
-import 'package:localsend_isolates/rust/api/model.dart';
-import 'package:localsend_isolates/rust/api/webrtc.dart';
 import 'package:refena_flutter/refena_flutter.dart';
-import 'package:routerino/routerino.dart';
 
 part 'webrtc_receiver.mapper.dart';
 
@@ -34,20 +32,22 @@ class WebRTCReceiveState with WebRTCReceiveStateMappable {
 }
 
 class WebRTCReceiveService extends ReduxNotifier<WebRTCReceiveState> {
-  final String _signalingServer;
   final List<String> _stunServers;
   final LsSignalingConnection _connection;
   final WsServerSdpMessage _offer;
   final StoredSecurityContext _key;
+  final TransferPresentation _presentation;
+  final SelectedReceivingFilesNotifier _selection;
 
   WebRTCReceiveService({
-    required this._signalingServer,
     required this._stunServers,
     required this._connection,
     required this._offer,
     required SettingsState settings,
     required List<FavoriteDevice> favorites,
     required this._key,
+    required this._presentation,
+    required this._selection,
   });
 
   @override
@@ -68,7 +68,7 @@ class AcceptOfferAction extends AsyncReduxAction<WebRTCReceiveService, WebRTCRec
     final controller = await state.connection.acceptOffer(
       stunServers: notifier._stunServers,
       offer: state.offer,
-      privateKey: notifier._key.privateKey,
+      identity: notifier._key,
     );
 
     controller.listenStatus().listen((status) {
@@ -95,25 +95,25 @@ class _AcceptOfferAction extends AsyncReduxAction<WebRTCReceiveService, WebRTCRe
       return state;
     }
 
-    final files = await controller.listenFiles();
-    final convertedFiles = files.map((e) => e.toFileDto()).toList();
+    final convertedFiles = await controller.listenFiles();
+
     dispatch(_InitSessionState(convertedFiles));
 
     final vm = ViewProvider((ref) {
       final state = ref.watch(notifier.provider as ReduxProvider<WebRTCReceiveService, WebRTCReceiveState>);
       return ReceivePageVm(
-        status: switch (state.status) {
+        status: switch (state.status?.kind) {
           null => SessionStatus.waiting,
-          RTCStatus_SdpExchanged() => SessionStatus.waiting,
-          RTCStatus_Connected() => SessionStatus.waiting,
-          RTCStatus_PinRequired() => SessionStatus.waiting,
-          RTCStatus_TooManyAttempts() => SessionStatus.tooManyAttempts,
-          RTCStatus_Declined() => SessionStatus.declined,
-          RTCStatus_Sending() => SessionStatus.sending,
-          RTCStatus_Finished() => SessionStatus.finished,
-          RTCStatus_Error() => SessionStatus.finishedWithErrors,
+          WebRtcStatusKind.sdpExchanged => SessionStatus.waiting,
+          WebRtcStatusKind.connected => SessionStatus.waiting,
+          WebRtcStatusKind.pinRequired => SessionStatus.waiting,
+          WebRtcStatusKind.tooManyAttempts => SessionStatus.tooManyAttempts,
+          WebRtcStatusKind.declined => SessionStatus.declined,
+          WebRtcStatusKind.sending => SessionStatus.sending,
+          WebRtcStatusKind.finished => SessionStatus.finished,
+          WebRtcStatusKind.error => SessionStatus.finishedWithErrors,
         },
-        sender: state.offer.peer.toDevice(notifier._signalingServer),
+        sender: state.offer.peer,
         showSenderInfo: true,
         files: convertedFiles,
         message: extractMessagePreview(convertedFiles),
@@ -123,11 +123,8 @@ class _AcceptOfferAction extends AsyncReduxAction<WebRTCReceiveService, WebRTCRe
       );
     });
 
-    // ignore: use_build_context_synchronously
-    Routerino.context.notifier(selectedReceivingFilesProvider).setFiles(convertedFiles);
-
-    // ignore: unawaited_futures, use_build_context_synchronously
-    Routerino.context.push(() => ReceivePage(vm));
+    notifier._selection.setFiles(convertedFiles);
+    notifier._presentation.showStandaloneReceivePrompt(vm);
 
     return state.copyWith(
       controller: controller,
@@ -148,7 +145,7 @@ class _InitSessionState extends ReduxAction<WebRTCReceiveService, WebRTCReceiveS
     //   sessionState: ReceiveSessionState(
     //     sessionId: state.offer.sessionId,
     //     status: SessionStatus.waiting,
-    //     sender: state.offer.peer.toDevice(notifier._signalingServer),
+    //     sender: state.offer.peer,
     //     senderAlias: notifier._favorites.firstWhereOrNull((e) => e.fingerprint == notifier.info.fingerprint)?.alias ?? dto.info.alias,
     //     files: {
     //       for (final file in files)
@@ -182,29 +179,6 @@ class _SetStatusAction extends ReduxAction<WebRTCReceiveService, WebRTCReceiveSt
   WebRTCReceiveState reduce() {
     return state.copyWith(
       status: status,
-    );
-  }
-}
-
-extension on FileDto {
-  dart_model.FileDto toFileDto() {
-    return dart_model.FileDto(
-      id: id,
-      fileName: fileName,
-      size: size.toInt(),
-      fileType: dart_model.decodeFromMime(fileType),
-      hash: null,
-      preview: preview,
-      metadata: metadata?.toFileMetadata(),
-    );
-  }
-}
-
-extension on FileMetadata {
-  dart_model.FileMetadata toFileMetadata() {
-    return dart_model.FileMetadata(
-      lastModified: modified,
-      lastAccessed: accessed,
     );
   }
 }

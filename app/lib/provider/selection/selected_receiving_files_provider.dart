@@ -27,6 +27,17 @@ class SelectedReceivingFilesNotifier extends Notifier<Map<String, String>> {
     };
   }
 
+  /// Keep the user's valid renames while removing selections from another
+  /// request. The caller must establish the live request identity first.
+  void retainOffered(Iterable<String> offeredIds) {
+    final ids = offeredIds.toSet();
+    if (state.keys.every(ids.contains)) return;
+    state = {
+      for (final entry in state.entries)
+        if (ids.contains(entry.key)) entry.key: entry.value,
+    };
+  }
+
   void unselect(String fileId) {
     state = {...state}..remove(fileId);
   }

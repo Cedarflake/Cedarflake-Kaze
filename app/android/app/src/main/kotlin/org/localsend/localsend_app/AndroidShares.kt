@@ -6,6 +6,7 @@ import android.content.Intent
 import android.database.Cursor
 import android.net.Uri
 import android.os.Build
+import android.os.CancellationSignal
 import android.os.Handler
 import android.os.Looper
 import android.os.ParcelFileDescriptor
@@ -137,14 +138,27 @@ internal fun readSelectedFiles(context: Context, uris: List<Uri>) =
         }
     }
 
-private fun readSharedFile(context: Context, uri: Uri, index: Int): FileInfo {
+private class SharedMetadata(val name: String?, var size: Long?, var modified: Long?) {
+    fun inspect(fd: ParcelFileDescriptor) {
+        val stat = runCatching { Os.fstat(fd.fileDescriptor) }.getOrNull() ?: return
+        if (!OsConstants.S_ISREG(stat.st_mode)) return
+        if (size == null) size = stat.st_size
+        if (modified == null) {
+            val nanos = if (Build.VERSION.SDK_INT >= 27) stat.st_mtim.tv_nsec else 0L
+            modified = secondsToMillis(stat.st_mtime)?.plus(nanos / 1_000_000)
+        }
+    }
+}
+
+private fun sharedMetadata(context: Context, uri: Uri, signal: CancellationSignal? = null): SharedMetadata {
     val resolver = context.contentResolver
     var name: String? = null
     var size: Long? = null
     var modified: Long? = null
     // Ask for the default projection first. Many providers reject unknown columns.
+    signal?.throwIfCanceled()
     runCatching {
-        resolver.query(uri, null, null, null, null)?.use { cursor ->
+        resolver.query(uri, null, null, null, null, signal)?.use { cursor ->
             if (cursor.moveToFirst()) {
                 name = cursor.getColumnIndex(OpenableColumns.DISPLAY_NAME).takeIf { it >= 0 }?.let(cursor::getString)
                 size = cursor.number(OpenableColumns.SIZE)?.takeIf { it >= 0 }
@@ -152,8 +166,34 @@ private fun readSharedFile(context: Context, uri: Uri, index: Int): FileInfo {
             }
         }
     }
-    if (modified == null) modified = querySharedModificationTime(context, uri)
-    val displayName = name?.substringAfterLast('/')?.substringAfterLast('\\')
+    // An unsupported projection may fall back; cancellation must not.
+    signal?.throwIfCanceled()
+    if (modified == null) modified = querySharedModificationTime(context, uri, signal)
+    signal?.throwIfCanceled()
+    return SharedMetadata(name, size, modified)
+}
+
+internal fun verifyClipboardSource(
+    context: Context,
+    uri: Uri,
+    fd: ParcelFileDescriptor,
+    expectedSize: Long,
+    expectedModified: String?,
+    signal: CancellationSignal
+) {
+    val metadata = sharedMetadata(context, uri, signal)
+    metadata.inspect(fd)
+    val descriptorSize = fd.statSize
+    check(metadata.size == expectedSize && (descriptorSize < 0 || descriptorSize == expectedSize) &&
+        (expectedModified == null || metadata.modified?.toRfc3339() == expectedModified)) {
+        "Clipboard source unavailable or changed"
+    }
+}
+
+private fun readSharedFile(context: Context, uri: Uri, index: Int): FileInfo {
+    val resolver = context.contentResolver
+    val metadata = sharedMetadata(context, uri)
+    val displayName = metadata.name?.substringAfterLast('/')?.substringAfterLast('\\')
         ?.takeIf { it.isNotBlank() && it != "." && it != ".." && '\u0000' !in it }
         ?: "file-${index + 1}"
     val fileName = if ('.' in displayName) displayName else {
@@ -161,26 +201,19 @@ private fun readSharedFile(context: Context, uri: Uri, index: Int): FileInfo {
         if (extension == null) displayName else "$displayName.$extension"
     }
 
-    if (size == null || modified == null) {
+    if (metadata.size == null || metadata.modified == null) {
         val descriptor = runCatching { resolver.openFileDescriptor(uri, "r") }.getOrNull()
         // Some providers support streams but not a separate descriptor for stat.
         descriptor?.use { fd ->
-            val stat = runCatching { Os.fstat(fd.fileDescriptor) }.getOrNull()
-            if (stat != null && OsConstants.S_ISREG(stat.st_mode)) {
-                if (size == null) size = stat.st_size
-                if (modified == null) {
-                    val nanos = if (Build.VERSION.SDK_INT >= 27) stat.st_mtim.tv_nsec else 0L
-                    modified = secondsToMillis(stat.st_mtime)?.plus(nanos / 1_000_000)
-                }
-            }
-            if (size == null) {
+            metadata.inspect(fd)
+            if (metadata.size == null) {
                 // A pipe with unknown length cannot be announced to a LocalSend peer.
                 val cache = File.createTempFile("share-", ".tmp", context.cacheDir)
                 try {
                     val length = ParcelFileDescriptor.AutoCloseInputStream(fd).use { input ->
                         cache.outputStream().use { out -> input.copyTo(out) }
                     }
-                    return FileInfo(fileName, length, cache.path, modified?.toRfc3339())
+                    return FileInfo(fileName, length, cache.path, metadata.modified?.toRfc3339())
                 } catch (e: Exception) {
                     cache.delete()
                     throw e
@@ -188,7 +221,7 @@ private fun readSharedFile(context: Context, uri: Uri, index: Int): FileInfo {
             }
         }
     }
-    return FileInfo(fileName, requireNotNull(size), uri.toString(), modified?.toRfc3339())
+    return FileInfo(fileName, requireNotNull(metadata.size), uri.toString(), metadata.modified?.toRfc3339())
 }
 
 private fun Cursor.number(column: String): Long? = runCatching {
@@ -201,18 +234,22 @@ private fun Cursor.modifiedMillis() = sourceModifiedMillis(
     number(MediaStore.MediaColumns.DATE_MODIFIED),
 )
 
-private fun querySharedModificationTime(context: Context, uri: Uri): Long? {
-    fun query(source: Uri, column: String): Long? = runCatching {
-        context.contentResolver.query(source, arrayOf(column), null, null, null)?.use { cursor ->
-            if (cursor.moveToFirst()) cursor.modifiedMillis() else null
-        }
-    }.getOrNull()
+private fun querySharedModificationTime(context: Context, uri: Uri, signal: CancellationSignal?): Long? {
+    fun query(source: Uri, column: String): Long? {
+        signal?.throwIfCanceled()
+        return runCatching {
+            context.contentResolver.query(source, arrayOf(column), null, null, null, signal)?.use { cursor ->
+                if (cursor.moveToFirst()) cursor.modifiedMillis() else null
+            }
+        }.getOrNull()
+    }
 
     // A gallery may omit dates from its default projection. Request each column
     // independently so an unsupported one cannot hide the other.
     query(uri, MediaStore.MediaColumns.DATE_MODIFIED)?.let { return it }
     query(uri, DocumentsContract.Document.COLUMN_LAST_MODIFIED)?.let { return it }
     if (Build.VERSION.SDK_INT < 29) return null
+    signal?.throwIfCanceled()
     val mediaUri = runCatching {
         if (DocumentsContract.isDocumentUri(context, uri)) MediaStore.getMediaUri(context, uri) else null
     }.getOrNull() ?: return null

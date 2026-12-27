@@ -6,26 +6,26 @@ import 'package:localsend_isolates/model/device.dart';
 import 'package:localsend_isolates/model/discovery_event.dart';
 import 'package:localsend_isolates/rust/api/discovery.dart';
 import 'package:localsend_isolates/rust/api/model.dart' as rust_model;
-import 'package:localsend_isolates/src/isolate/child/sync_provider.dart';
+import 'package:localsend_isolates/src/isolate/dto/discovery_config.dart';
 import 'package:localsend_isolates/util/rust.dart';
 import 'package:logging/logging.dart';
-import 'package:refena_flutter/refena_flutter.dart';
 
 final _logger = Logger('Discovery');
-
-final discoveryProvider = Provider((ref) {
-  return DiscoveryService(ref);
-});
 
 /// Owns the Rust discovery (`core/discovery`): the multicast sockets, the
 /// register requests answering announcements, the subnet scans and the store
 /// of devices all live on the Rust side. This service configures it from the
-/// [syncProvider] state and maps every observation to a [DiscoveryEvent].
+/// supplied configuration and maps every observation to a [DiscoveryEvent].
 class DiscoveryService {
-  DiscoveryService(this._ref, {this._open = _openDiscovery});
+  DiscoveryService({
+    required this._configuration,
+    required this._runningChanges,
+    this._open = _openDiscovery,
+  });
 
-  final Ref _ref;
-  final Future<RsDiscovery> Function(SyncState) _open;
+  final DiscoveryConfig Function() _configuration;
+  final Stream<bool> Function() _runningChanges;
+  final Future<RsDiscovery> Function(DiscoveryConfig) _open;
   RsDiscovery? _discovery;
   Future<RsDiscovery>? _opening;
   bool _scanQueued = false;
@@ -58,7 +58,7 @@ class DiscoveryService {
     return events.stream;
   }
 
-  static Future<RsDiscovery> _openDiscovery(SyncState state) => startDiscovery(
+  static Future<RsDiscovery> _openDiscovery(DiscoveryConfig state) => startDiscovery(
     group: state.multicastGroup,
     port: state.port,
     networkWhitelist: state.networkWhitelist,
@@ -75,14 +75,14 @@ class DiscoveryService {
     timeoutMs: BigInt.from(state.discoveryTimeout),
   );
 
-  Future<RsDiscovery> _bind(SyncState state) async {
+  Future<RsDiscovery> _bind(DiscoveryConfig state) async {
     final discovery = await _open(state);
     try {
       final multicastError = await discovery.multicastError();
       if (multicastError != null) {
         _logger.warning('Discovery runs without multicast (group: ${state.multicastGroup}, port: ${state.port}): $multicastError');
       }
-      if (!_ref.read(syncProvider).serverRunning) {
+      if (!_configuration().serverRunning) {
         await discovery.setAnswerAnnouncements(answer: false);
       }
       return discovery;
@@ -92,27 +92,42 @@ class DiscoveryService {
     }
   }
 
+  // Scans arriving during a rebind await one future. Retire the old socket
+  // before exposing a handle, even if the network changed while open failed.
+  Future<RsDiscovery> _bindCurrent() async {
+    while (!_stopping) {
+      _restartRequested = false;
+      final RsDiscovery discovery;
+      try {
+        discovery = await _bind(_configuration());
+      } catch (_) {
+        if (!_stopping && _restartRequested) continue;
+        rethrow;
+      }
+      if (_stopping || !_restartRequested) return discovery;
+      await discovery.stop();
+    }
+    throw StateError('Discovery stopped while binding');
+  }
+
   Future<void> _runListener(StreamController<DiscoveryEvent> events) async {
     // Announcements are only answered while the server runs: the answer would
     // advertise an HTTP port that nobody listens on otherwise.
-    final syncSubscription = _ref.stream(syncProvider).listen((event) {
-      if (event.prev.serverRunning != event.next.serverRunning) {
-        unawaited(_discovery?.setAnswerAnnouncements(answer: event.next.serverRunning));
-      }
+    final syncSubscription = _runningChanges().listen((running) {
+      unawaited(_discovery?.setAnswerAnnouncements(answer: running));
     });
 
     while (!_stopping) {
-      final syncState = _ref.read(syncProvider);
-
       _scanQueued = false;
       final RsDiscovery discovery;
-      final opening = _opening = _bind(syncState);
+      final opening = _opening = _bindCurrent();
       try {
         discovery = await opening;
       } catch (e) {
         _opening = null;
-        _logger.warning('Could not start discovery (group: ${syncState.multicastGroup}, port: ${syncState.port})', e);
         if (_stopping) break;
+        _logger.warning('Could not start discovery (${e.runtimeType})');
+        if (_restartRequested) continue;
         // Wait for the next restart request instead of hot-looping
         _retryCompleter = Completer();
         await _retryCompleter.future;
@@ -121,12 +136,16 @@ class DiscoveryService {
 
       _opening = null;
       if (_stopping) break;
+      if (_restartRequested) {
+        await discovery.stop();
+        continue;
+      }
       _discovery = discovery;
       // A queued scan already includes the announcement burst.
       if (!_scanQueued) unawaited(discovery.announce());
 
       await for (final event in discovery.listen()) {
-        if (!events.isClosed) {
+        if (!_stopping && !_restartRequested && !events.isClosed) {
           events.add(event.toDiscoveryEvent());
         }
       }
@@ -170,10 +189,10 @@ class DiscoveryService {
   void restartListener() {
     if (_stopping) return;
     final discovery = _discovery;
-    if (discovery != null) {
-      // Ends the listen stream, which makes [startListener] rebind.
+    if (discovery != null || _opening != null) {
+      if (_restartRequested) return;
       _restartRequested = true;
-      unawaited(discovery.stop());
+      if (discovery != null) unawaited(discovery.stop());
     } else if (!_retryCompleter.isCompleted) {
       // Starting failed previously; let [startListener] try again.
       _retryCompleter.complete();
@@ -228,7 +247,7 @@ class DiscoveryService {
     final opening = _opening;
     if (opening != null) _scanQueued = true;
     final discovery = _discovery ?? await opening;
-    if (discovery == null) {
+    if (discovery == null || _stopping || _restartRequested || !identical(_discovery, discovery)) {
       _logger.info('Discovery is not running, skipping staged discovery');
       return;
     }
@@ -247,15 +266,18 @@ class DiscoveryService {
 
   /// The retained observations of a stored device, oldest first, including a
   /// device that was only heard announcing itself.
-  /// Empty when the fingerprint is unknown or the discovery is not running.
+  /// An empty result means the active discovery has no observations for this
+  /// fingerprint; an unavailable/replaced listener is an error, not emptiness.
   Future<List<DeviceLog>> deviceLogs(String fingerprint) async {
-    final discovery = _discovery;
-    if (discovery == null) {
-      _logger.info('Discovery is not running, skipping device logs');
-      return const [];
+    final discovery = _discovery ?? await _opening;
+    if (discovery == null || _stopping || _restartRequested || !identical(_discovery, discovery)) {
+      throw StateError('Discovery is unavailable');
     }
 
     final logs = await discovery.deviceLogs(fingerprint: fingerprint);
+    if (_stopping || _restartRequested || !identical(_discovery, discovery)) {
+      throw StateError('Discovery changed while loading device logs');
+    }
     return logs.map((log) => log.toDeviceLog()).toList();
   }
 
@@ -271,7 +293,7 @@ class DiscoveryService {
     if (discovery == null || ip == null) {
       // A device lost here re-appears on its next register request, which the
       // announcement sent when the discovery (re)starts triggers by itself.
-      _logger.info('Discovery is not running, skipping device ${device.alias} ($ip)');
+      _logger.info('Discovery stopped before inbound registration');
       return;
     }
 
@@ -289,13 +311,13 @@ class DiscoveryService {
   Future<void> reportOutbound(String fingerprint, HttpChannel channel, {String? error}) async {
     final discovery = _discovery;
     if (discovery == null) {
-      _logger.info('Discovery is not running, skipping outcome of ${channel.host}:${channel.port}');
+      _logger.info('Discovery stopped before outbound registration');
       return;
     }
 
     final known = await discovery.reportOutbound(fingerprint: fingerprint, channel: channel.toRsDeviceChannel(), error: error);
     if (!known) {
-      _logger.info('Unknown device, skipping outcome of ${channel.host}:${channel.port}');
+      _logger.info('Skipping outbound registration for an unknown device');
     }
   }
 }

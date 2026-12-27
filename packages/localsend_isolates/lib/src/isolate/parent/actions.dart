@@ -3,9 +3,9 @@ import 'dart:async';
 import 'package:localsend_isolates/model/device.dart';
 import 'package:localsend_isolates/model/discovery_event.dart';
 import 'package:localsend_isolates/rust/api/server.dart' show WebParams;
-import 'package:localsend_isolates/src/isolate/child/discovery_isolate.dart';
-import 'package:localsend_isolates/src/isolate/child/server_isolate.dart';
-import 'package:localsend_isolates/src/isolate/child/upload_isolate.dart';
+import 'package:localsend_isolates/src/isolate/dto/discovery_contract.dart';
+import 'package:localsend_isolates/src/isolate/dto/http_server_contract.dart';
+import 'package:localsend_isolates/src/isolate/dto/http_upload_contract.dart';
 import 'package:localsend_isolates/src/isolate/dto/send_to_isolate_data.dart';
 import 'package:localsend_isolates/src/isolate/parent/parent_isolate_provider.dart';
 import 'package:refena_flutter/refena_flutter.dart';
@@ -429,11 +429,14 @@ class IsolateHttpServerStopAction extends AsyncReduxAction<IsolateController, Pa
 /// reports [HttpServerFileUploadEvent], [HttpServerFileUploadProgressEvent]
 /// and [HttpServerFileUploadResultEvent] on the server event stream.
 class IsolateHttpServerPrepareUploadDecisionAction extends ReduxAction<IsolateController, ParentIsolateState> {
+  final String sessionId;
+
   /// The receive configuration including the accepted file IDs.
   /// `null` declines the request.
   final HttpServerReceiveConfig? config;
 
   IsolateHttpServerPrepareUploadDecisionAction({
+    required this.sessionId,
     required this.config,
   });
 
@@ -449,6 +452,7 @@ class IsolateHttpServerPrepareUploadDecisionAction extends ReduxAction<IsolateCo
         syncState: null,
         data: IsolateTask(
           data: HttpServerPrepareUploadDecisionTask(
+            sessionId: sessionId,
             config: config,
           ),
         ),

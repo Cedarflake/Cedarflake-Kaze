@@ -1,9 +1,9 @@
 import 'package:localsend_app/gen/strings.g.dart';
 import 'package:localsend_app/pages/home_page.dart';
-import 'package:localsend_app/pages/home_page_controller.dart';
 import 'package:localsend_app/pages/receive_history_page.dart';
 import 'package:localsend_app/pages/tabs/send_tab.dart';
 import 'package:localsend_app/pages/tabs/settings_tab.dart';
+import 'package:localsend_app/provider/workspace_provider.dart';
 import 'package:localsend_app/widget/loading_content.dart';
 import 'package:localsend_app/widget/workspace_surface.dart';
 import 'package:material_ui/material_ui.dart';
@@ -28,7 +28,7 @@ class _MobileHomeState extends State<MobileHome> {
     final transparent = vm.sharedFiles != null && Theme.of(context).platform == TargetPlatform.android;
     final rail = !transparent && !WorkspaceSurface.isCompact(context);
     final colors = Theme.of(context).colorScheme;
-    final background = transparent ? Colors.transparent : (rail ? colors.surfaceDim : colors.surface);
+    final background = transparent ? Colors.transparent : (rail ? WorkspaceSurface.background(colors) : colors.surface);
 
     MaterialPage<void> destination(HomeTab tab, Widget child) => MaterialPage<void>(
       key: ValueKey(tab),

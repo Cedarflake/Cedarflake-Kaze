@@ -15,6 +15,7 @@ class SendingFileMapper extends ClassMapperBase<SendingFile> {
   static SendingFileMapper ensureInitialized() {
     if (_instance == null) {
       MapperContainer.globals.use(_instance = SendingFileMapper._());
+      CrossFileMapper.ensureInitialized();
     }
     return _instance!;
   }
@@ -26,6 +27,12 @@ class SendingFileMapper extends ClassMapperBase<SendingFile> {
   static const Field<SendingFile, FileDto> _f$file = Field('file', _$file);
   static String? _$token(SendingFile v) => v.token;
   static const Field<SendingFile, String> _f$token = Field('token', _$token);
+  static CrossFile? _$clipboardSource(SendingFile v) => v.clipboardSource;
+  static const Field<SendingFile, CrossFile> _f$clipboardSource = Field(
+    'clipboardSource',
+    _$clipboardSource,
+    opt: true,
+  );
   static Uint8List? _$thumbnail(SendingFile v) => v.thumbnail;
   static const Field<SendingFile, Uint8List> _f$thumbnail = Field(
     'thumbnail',
@@ -50,6 +57,7 @@ class SendingFileMapper extends ClassMapperBase<SendingFile> {
   final MappableFields<SendingFile> fields = const {
     #file: _f$file,
     #token: _f$token,
+    #clipboardSource: _f$clipboardSource,
     #thumbnail: _f$thumbnail,
     #asset: _f$asset,
     #path: _f$path,
@@ -61,6 +69,7 @@ class SendingFileMapper extends ClassMapperBase<SendingFile> {
     return SendingFile(
       file: data.dec(_f$file),
       token: data.dec(_f$token),
+      clipboardSource: data.dec(_f$clipboardSource),
       thumbnail: data.dec(_f$thumbnail),
       asset: data.dec(_f$asset),
       path: data.dec(_f$path),
@@ -129,10 +138,12 @@ extension SendingFileValueCopy<$R, $Out>
 
 abstract class SendingFileCopyWith<$R, $In extends SendingFile, $Out>
     implements ClassCopyWith<$R, $In, $Out> {
+  CrossFileCopyWith<$R, CrossFile, CrossFile>? get clipboardSource;
   ListCopyWith<$R, int, ObjectCopyWith<$R, int, int>>? get bytes;
   $R call({
     FileDto? file,
     String? token,
+    CrossFile? clipboardSource,
     Uint8List? thumbnail,
     AssetEntity? asset,
     String? path,
@@ -151,6 +162,9 @@ class _SendingFileCopyWithImpl<$R, $Out>
   late final ClassMapperBase<SendingFile> $mapper =
       SendingFileMapper.ensureInitialized();
   @override
+  CrossFileCopyWith<$R, CrossFile, CrossFile>? get clipboardSource =>
+      $value.clipboardSource?.copyWith.$chain((v) => call(clipboardSource: v));
+  @override
   ListCopyWith<$R, int, ObjectCopyWith<$R, int, int>>? get bytes =>
       $value.bytes != null
       ? ListCopyWith(
@@ -163,6 +177,7 @@ class _SendingFileCopyWithImpl<$R, $Out>
   $R call({
     FileDto? file,
     Object? token = $none,
+    Object? clipboardSource = $none,
     Object? thumbnail = $none,
     Object? asset = $none,
     Object? path = $none,
@@ -172,6 +187,7 @@ class _SendingFileCopyWithImpl<$R, $Out>
     FieldCopyWithData({
       if (file != null) #file: file,
       if (token != $none) #token: token,
+      if (clipboardSource != $none) #clipboardSource: clipboardSource,
       if (thumbnail != $none) #thumbnail: thumbnail,
       if (asset != $none) #asset: asset,
       if (path != $none) #path: path,
@@ -183,6 +199,7 @@ class _SendingFileCopyWithImpl<$R, $Out>
   SendingFile $make(CopyWithData data) => SendingFile(
     file: data.get(#file, or: $value.file),
     token: data.get(#token, or: $value.token),
+    clipboardSource: data.get(#clipboardSource, or: $value.clipboardSource),
     thumbnail: data.get(#thumbnail, or: $value.thumbnail),
     asset: data.get(#asset, or: $value.asset),
     path: data.get(#path, or: $value.path),

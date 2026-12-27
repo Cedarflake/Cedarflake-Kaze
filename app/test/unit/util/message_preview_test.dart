@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:localsend_app/model/cross_file_message.dart';
 import 'package:localsend_app/util/message_preview.dart';
 
 void main() {
@@ -24,9 +25,21 @@ void main() {
 
   test('message labels decode only the start of the text', () {
     expect(createMessageLabel(utf8.encode('Hello')), 'Hello');
+    expect(createMessageLabel(utf8.encode('first\r\nhttps://example.com/path')), 'first https://example.com/path');
     expect(createMessageLabel(utf8.encode('a' * 100000)), '${'a' * 256}…');
     // 中 is 3 bytes: 85 characters fit, the cut-off 86th is dropped.
     expect(createMessageLabel(utf8.encode('中' * 1000)), '${'中' * 85}…');
+  });
+
+  test('generated text downloads preserve real names and never use the message as a filename', () {
+    final text = messageFile('private/notes');
+    final attachment = text.copyWith(name: 'KAZE.txt', path: '/notes/KAZE.txt', bytes: null);
+    final other = attachment.copyWith(name: 'Kaze (2).txt', path: '/notes/Kaze (2).txt');
+    expect(nameMessagesForTransfer([text]).single.name, 'Kaze.txt');
+    final batch = nameMessagesForTransfer([text, attachment, text, other]).toList();
+    expect(batch.map((file) => file.name), ['Kaze (3).txt', 'KAZE.txt', 'Kaze (4).txt', 'Kaze (2).txt']);
+    expect(batch[1], same(attachment));
+    expect(batch[2].bytes, same(text.bytes));
   });
 
   test('the cheap length check agrees with the encoded length', () {

@@ -3,10 +3,11 @@ import 'package:flutter/gestures.dart';
 import 'package:local_hero/local_hero.dart';
 import 'package:localsend_app/gen/strings.g.dart';
 import 'package:localsend_app/provider/settings_provider.dart';
+import 'package:localsend_app/util/native/network_environment.dart';
 import 'package:localsend_app/widget/dialogs/text_field_tv.dart';
 import 'package:localsend_app/widget/labeled_checkbox.dart';
 import 'package:localsend_app/widget/responsive_list_view.dart';
-import 'package:localsend_isolates/util/network_interfaces.dart';
+import 'package:localsend_isolates/model/network_filter.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:moform/moform.dart';
 import 'package:refena_flutter/refena_flutter.dart';
@@ -26,10 +27,10 @@ class _NetworkInterfacesPageState extends State<NetworkInterfacesPage> {
     super.initState();
 
     // ignore: discarded_futures
-    getNetworkInterfaces(whitelist: null, blacklist: null).then((value) {
+    listNetworkInterfaceAddresses().then((value) {
       if (mounted) {
         setState(() {
-          rawInterfaces = value.map((e) => (e.name, e.addresses.map((a) => a.address).toList())).toList();
+          rawInterfaces = value;
         });
       }
     });

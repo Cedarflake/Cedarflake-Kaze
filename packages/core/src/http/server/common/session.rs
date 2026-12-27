@@ -1,8 +1,12 @@
+use crate::http::server::v2::ActiveSessionLifecycle;
 use crate::http::server::PeerIp;
 use crate::model::transfer::FileDto;
 use sha2::{Digest, Sha256};
 use std::collections::{HashMap, HashSet};
+use std::sync::Arc;
 use std::time::{Duration, Instant};
+use tokio::sync::Notify;
+use tokio::time::Instant as TokioInstant;
 use tokio_util::sync::CancellationToken;
 
 /// State of the single v2 upload session slot.
@@ -31,6 +35,7 @@ pub(crate) struct PendingSessionV2 {
 
 pub(crate) struct UploadSessionV2 {
     pub(crate) session_id: String,
+    pub(crate) lifecycle: Arc<ActiveSessionLifecycle>,
 
     /// The IP address of the sender. Uploads are only accepted from this address.
     pub(crate) sender_ip: PeerIp,
@@ -39,9 +44,32 @@ pub(crate) struct UploadSessionV2 {
     pub(crate) files: HashMap<String, SessionFileV2>,
     /// Stops already-running uploads when the session is cancelled.
     pub(crate) cancel: CancellationToken,
+
+    /// A deadline only when no file attempt is in progress or publishing.
+    /// Reset when the last attempt ends, not on unauthenticated traffic.
+    pub(crate) idle_deadline: Option<TokioInstant>,
+    pub(crate) changed: Arc<Notify>,
+    /// Local cancellation already closed the app's UI; preserve the existing
+    /// no-SessionEnd contract for that path.
+    pub(crate) notify_cancel: bool,
 }
 
 impl UploadSessionV2 {
+    pub(crate) fn has_publication(&self) -> bool {
+        self.files
+            .values()
+            .any(|file| file.status == FileStatusV2::Publishing)
+    }
+
+    pub(crate) fn has_active_attempt(&self) -> bool {
+        self.files.values().any(|file| {
+            matches!(
+                file.status,
+                FileStatusV2::InProgress | FileStatusV2::Publishing
+            )
+        })
+    }
+
     /// Whether all files reached a final state.
     pub(crate) fn is_complete(&self) -> bool {
         self.files
@@ -56,6 +84,7 @@ pub(crate) struct CancelledUploadSession {
     sender_ip: PeerIp,
     cancelled_at: Instant,
     tokens: HashSet<[u8; 32]>,
+    pub(crate) expired: bool,
 }
 
 impl CancelledUploadSession {
@@ -67,7 +96,7 @@ impl CancelledUploadSession {
             .filter(|(_, file)| {
                 matches!(
                     file.status,
-                    FileStatusV2::Pending | FileStatusV2::InProgress
+                    FileStatusV2::Pending | FileStatusV2::InProgress | FileStatusV2::Publishing
                 )
             })
             .take(MAX_CANCELLED_FILE_TOKENS)
@@ -77,7 +106,14 @@ impl CancelledUploadSession {
             sender_ip: session.sender_ip,
             cancelled_at: Instant::now(),
             tokens,
+            expired: false,
         }
+    }
+
+    pub(crate) fn expired_from_session(session: &UploadSessionV2) -> Self {
+        let mut entry = Self::from_session(session);
+        entry.expired = true;
+        entry
     }
 
     pub(crate) fn matches(&self, ip: PeerIp, file_id: &str, token: &str) -> bool {
@@ -107,12 +143,19 @@ pub(crate) struct SessionFileV2 {
     /// Limits how often a checksum mismatch resets the file to
     /// [FileStatusV2::Pending] for a retry.
     pub(crate) attempts: u8,
+
+    /// Receiver-generated ID guarding the responder, publication and guard
+    /// cleanup against a stale attempt for the same remote file ID.
+    pub(crate) attempt_id: Option<String>,
 }
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub(crate) enum FileStatusV2 {
     Pending,
     InProgress,
+    /// A validated write has irrevocably acquired the publication grant.
+    /// Cancellation cannot discard it; only the publication result ends it.
+    Publishing,
     Finished,
     Failed,
 }

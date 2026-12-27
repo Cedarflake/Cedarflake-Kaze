@@ -17,6 +17,14 @@ class CrossFile with CrossFileMappable {
   final AssetEntity? asset; // for thumbnails
   final String? path;
   final List<int>? bytes; // if type message, then UTF-8 encoded
+  /// Set only by the clipboard picker, never inferred from the path or name.
+  final bool fromClipboard;
+
+  /// Local filesystem identity, kept out of transfer offers and history.
+  final String? clipboardIdentity;
+
+  /// Local timestamp of a materialized stream. The peer still gets the document timestamp.
+  final int? cachedModifiedMs;
   final String? lastModified; // RFC 3339; a string because DateTime would truncate to microseconds
   final String? lastAccessed; // RFC 3339
 
@@ -28,6 +36,9 @@ class CrossFile with CrossFileMappable {
     required this.asset,
     required this.path,
     required this.bytes,
+    this.fromClipboard = false,
+    this.clipboardIdentity,
+    this.cachedModifiedMs,
     required this.lastModified,
     required this.lastAccessed,
   });
@@ -36,5 +47,12 @@ class CrossFile with CrossFileMappable {
   @override
   String toString() {
     return 'CrossFile(name: $name, fileType: $fileType, size: $size, thumbnail: ${thumbnail != null ? thumbnail!.length : 'null'}, asset: $asset, path: $path, bytes: ${bytes != null ? bytes!.length : 'null'})';
+  }
+}
+
+extension CompareFile on CrossFile {
+  bool isSameFile({required CrossFile otherFile}) {
+    if (asset != null && otherFile.asset != null) return asset!.id == otherFile.asset!.id;
+    return path != null && path == otherFile.path;
   }
 }

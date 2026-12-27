@@ -1,6 +1,8 @@
 import 'dart:async';
 
+import 'package:localsend_app/feature/transfer/session_commands.dart';
 import 'package:localsend_app/gen/strings.g.dart';
+import 'package:localsend_app/model/received_content.dart';
 import 'package:localsend_app/model/state/send/send_session_state.dart';
 import 'package:localsend_app/model/state/send/sending_file.dart';
 import 'package:localsend_app/model/state/server/receive_session_state.dart';
@@ -11,21 +13,26 @@ import 'package:localsend_app/provider/file_transfer_provider.dart';
 import 'package:localsend_app/provider/network/send_provider.dart';
 import 'package:localsend_app/provider/network/server/server_provider.dart';
 import 'package:localsend_app/provider/settings_provider.dart';
+import 'package:localsend_app/provider/transfer_session_commands_provider.dart';
+import 'package:localsend_app/util/message_preview.dart';
 import 'package:localsend_app/util/native/directories.dart';
-import 'package:localsend_app/util/native/open_file.dart';
-import 'package:localsend_app/util/native/open_folder.dart';
 import 'package:localsend_app/util/native/platform_check.dart';
 import 'package:localsend_app/util/native/taskbar_helper.dart';
-import 'package:localsend_app/util/notification_strings.dart';
-import 'package:localsend_app/widget/animations/kaze_motion.dart';
+import 'package:localsend_app/util/ui/open_file.dart';
+import 'package:localsend_app/util/ui/transfer_feedback.dart';
 import 'package:localsend_app/widget/dialogs/error_dialog.dart';
+import 'package:localsend_app/widget/dialogs/transfer_steps.dart';
 import 'package:localsend_app/widget/file_thumbnail.dart';
+import 'package:localsend_app/widget/kaze_list_item.dart';
+import 'package:localsend_app/widget/transfer_actions.dart';
 import 'package:localsend_app/widget/transfer_controls.dart';
+import 'package:localsend_app/widget/transfer_estimate.dart';
+import 'package:localsend_app/widget/transfer_notice.dart';
+import 'package:localsend_app/widget/workspace_surface.dart';
 import 'package:localsend_isolates/model/file_status.dart';
 import 'package:localsend_isolates/model/file_type.dart';
 import 'package:localsend_isolates/model/session_status.dart';
 import 'package:localsend_isolates/util/file_size_helper.dart';
-import 'package:localsend_isolates/util/file_speed_helper.dart';
 import 'package:material_symbols_icons/symbols.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as p;
@@ -33,8 +40,10 @@ import 'package:refena_flutter/refena_flutter.dart';
 import 'package:routerino/routerino.dart';
 import 'package:wakelock_plus/wakelock_plus.dart';
 
-ReceiveSessionState? workspaceReceiveSession(BuildContext context) {
-  final server = context.watch(serverProvider);
+export 'package:localsend_app/feature/transfer/session_commands.dart' show canDismissSend;
+
+ReceiveSessionState? workspaceReceiveSession(BuildContext context, {bool listen = true}) {
+  final server = listen ? context.watch(serverProvider) : context.read(serverProvider);
   final session = server?.session;
   if (server == null || server.webUpload || session == null || session.message != null || session.status == SessionStatus.waiting) return null;
   return session;
@@ -42,11 +51,8 @@ ReceiveSessionState? workspaceReceiveSession(BuildContext context) {
 
 enum TransferCompletionPlacement { header, sectionEnd, external }
 
-bool canDismissSend(SendSessionState? send) => send != null && send.status != SessionStatus.waiting && send.status != SessionStatus.sending;
-
 void _closeCompletedSend(BuildContext context, SendSessionState send) {
-  if (!canDismissSend(send) || context.read(sendProvider)[send.sessionId]?.status != send.status) return;
-  context.notifier(sendProvider).closeSession(send.sessionId);
+  context.read(transferSessionCommandsProvider).retireOutgoing(send);
 }
 
 /// A session-scoped completion action, outside the scrolling file list when possible.
@@ -62,7 +68,7 @@ class TransferCompletionButton extends StatelessWidget {
       child: FilledButton(
         style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(52)),
         onPressed: () => _closeCompletedSend(context, send),
-        child: Text(t.general.done),
+        child: Text(send.status == SessionStatus.finished ? t.general.done : t.general.close),
       ),
     );
     // Match the phone's full-width send action and the tablet's bounded,
@@ -98,36 +104,46 @@ class TransferSection extends StatelessWidget {
     final files = incoming?.files.values.toList(growable: false);
     final sent = outgoing?.files.values.toList(growable: false);
     final count = files?.length ?? sent!.length;
+    final SessionState session = incoming ?? outgoing!;
+    final summary = TransferSummary(
+      send: outgoing,
+      receive: incoming,
+      showCompletionAction: completionPlacement == TransferCompletionPlacement.header,
+      onCancel: onCancel,
+    );
+    final pin =
+        (session.status == SessionStatus.sending || completionPlacement == TransferCompletionPlacement.header) &&
+        count > 1 &&
+        !TransferSteps.inSheetOf(context) &&
+        MediaQuery.sizeOf(context).height >= 600 &&
+        !WorkspaceSurface.hasLargeText(context);
     return SliverPadding(
       padding: const EdgeInsets.only(bottom: 16),
       sliver: SliverMainAxisGroup(
         slivers: [
           if (showSummary)
-            SliverToBoxAdapter(
-              child: TransferSummary(
-                send: outgoing,
-                receive: incoming,
-                showCompletionAction: completionPlacement == TransferCompletionPlacement.header,
-                onCancel: onCancel,
-              ),
-            ),
+            if (pin)
+              PinnedHeaderSliver(
+                child: Material(
+                  color: WorkspaceSurface.isCompact(context)
+                      ? Theme.of(context).colorScheme.surface
+                      : WorkspaceSurface.panel(Theme.of(context).colorScheme),
+                  child: summary,
+                ),
+              )
+            else
+              SliverToBoxAdapter(child: summary),
           SliverList.builder(
             itemCount: count,
-            itemBuilder: (context, i) => Padding(
-              padding: EdgeInsets.only(top: i == 0 ? 0 : 2),
-              child: Material(
-                color: Theme.of(context).colorScheme.surfaceContainerLow,
-                borderRadius: BorderRadius.vertical(
-                  top: Radius.circular(i == 0 ? 16 : 4),
-                  bottom: Radius.circular(i == count - 1 ? 16 : 4),
-                ),
-                clipBehavior: Clip.antiAlias,
-                child: _FileRow(
-                  id: incoming?.sessionId ?? outgoing!.sessionId,
-                  receive: files?[i],
-                  send: sent?[i],
-                  status: incoming?.status ?? outgoing!.status,
-                ),
+            itemBuilder: (context, i) => KazeListItem(
+              index: i,
+              count: count,
+              child: _FileRow(
+                id: incoming?.sessionId ?? outgoing!.sessionId,
+                showIssue: count > 1,
+                receive: files?[i],
+                send: sent?[i],
+                session: session,
               ),
             ),
           ),
@@ -152,44 +168,33 @@ class TransferSummary extends StatelessWidget {
   final ReceiveSessionState? receive;
   final VoidCallback? onCancel;
 
-  Future<void> _stop(BuildContext context) async {
-    final id = receive?.sessionId ?? send!.sessionId;
-    final status = receive?.status ?? send!.status;
-    if (status == SessionStatus.sending) {
-      final cancel = await showDialog<bool>(
-        context: context,
-        animationStyle: KazeMotion.modal(context),
-        builder: (context) => AlertDialog(
-          title: Text(t.dialogs.cancelSession.title),
-          content: Text(t.dialogs.cancelSession.content),
-          actions: [
-            TextButton(onPressed: () => Navigator.pop(context, false), child: Text(t.general.continueStr)),
-            FilledButton(onPressed: () => Navigator.pop(context, true), child: Text(t.general.cancel)),
-          ],
+  Future<void> _stop(BuildContext context, String name) async {
+    final SessionState snapshot = receive ?? send!;
+    if (snapshot.status == SessionStatus.sending) {
+      final cancel = await TransferSteps.open<bool>(
+        context,
+        Builder(
+          builder: (context) => TransferForm(
+            title: Text(t.dialogs.cancelSession.title),
+            content: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              spacing: 8,
+              children: [
+                Text(name, maxLines: 2, overflow: TextOverflow.ellipsis, style: Theme.of(context).textTheme.titleMediumEmphasized),
+                Text(t.dialogs.cancelSession.content),
+              ],
+            ),
+            actions: [
+              TextButton(onPressed: () => TransferSteps.finish(context, false), child: Text(t.general.continueStr)),
+              FilledButton(onPressed: () => TransferSteps.finish(context, true), child: Text(t.general.stop)),
+            ],
+          ),
         ),
       );
       if (!context.mounted || cancel != true) return;
     }
-    final active = status == SessionStatus.waiting || status == SessionStatus.sending;
-    if (receive != null) {
-      final current = context.read(serverProvider)?.session;
-      if (current?.sessionId != id || current?.status != status) return;
-      final server = context.notifier(serverProvider);
-      if (active) {
-        server.cancelSession();
-      } else {
-        server.closeSession();
-      }
-    } else {
-      if (context.read(sendProvider)[id]?.status != status) return;
-      final sender = context.notifier(sendProvider);
-      if (active) {
-        onCancel?.call();
-        sender.cancelSession(id);
-      } else {
-        _closeCompletedSend(context, send!);
-      }
-    }
+    context.read(transferSessionCommandsProvider).stopFromSummary(snapshot, onCancelOutgoing: onCancel);
   }
 
   @override
@@ -204,6 +209,14 @@ class TransferSummary extends StatelessWidget {
     final status = session.status;
     final active = status == SessionStatus.sending || status == SessionStatus.waiting;
     final hashing = status == SessionStatus.waiting && outgoing != null && outgoing.hashedFileCount < outgoing.files.length;
+    final singleError = incoming?.files.values.singleOrNull?.errorMessage ?? outgoing?.files.values.singleOrNull?.errorMessage;
+    final problem = status == SessionStatus.finishedWithErrors
+        ? (outgoing?.issue ??
+                  (singleError == null
+                      ? null
+                      : TransferIssue.identify(singleError, fallback: incoming == null ? TransferIssue.send : TransferIssue.receive)))
+              ?.feedback
+        : null;
     final title = switch (status) {
       SessionStatus.waiting when hashing => t.sendPage.calculatingChecksum(curr: outgoing.hashedFileCount, n: outgoing.files.length),
       SessionStatus.waiting => t.sendPage.waiting,
@@ -214,11 +227,12 @@ class TransferSummary extends StatelessWidget {
       SessionStatus.tooManyAttempts => t.sendPage.tooManyAttempts,
       SessionStatus.canceledBySender => t.progressPage.total.title.canceledSender,
       SessionStatus.canceledByReceiver => t.progressPage.total.title.canceledReceiver,
-      SessionStatus.finishedWithErrors => outgoing?.errorMessage != null ? t.general.error : t.progressPage.total.title.finishedError,
+      SessionStatus.finishedWithErrors => problem?.title ?? t.failures.summary,
     };
     final files = incoming?.files.values.map((f) => f.file) ?? outgoing!.files.values.map((f) => f.file);
     final transfer = context.read(fileTransferProvider);
     final selected = files.where((f) => transfer.getStatus(sessionId: id, fileId: f.id) != FileStatus.skipped).toList(growable: false);
+    final fileCount = !active && outgoing != null && selected.isEmpty ? outgoing.files.length : selected.length;
     final size = selected.fold<int>(0, (total, f) => total + f.size);
     final showFolder =
         incoming != null &&
@@ -238,9 +252,12 @@ class TransferSummary extends StatelessWidget {
             title: title,
             actions: [
               if (active)
-                TextButton(onPressed: () => _stop(context), child: Text(t.general.cancel))
+                TextButton(onPressed: () => _stop(context, name), child: Text(t.general.cancel))
               else if (incoming != null || showCompletionAction)
-                FilledButton.tonal(onPressed: () => _stop(context), child: Text(t.general.done)),
+                FilledButton.tonal(
+                  onPressed: () => _stop(context, name),
+                  child: Text(status == SessionStatus.finished ? t.general.done : t.general.close),
+                ),
             ],
           ),
           ListTile(
@@ -250,39 +267,36 @@ class TransferSummary extends StatelessWidget {
             titleAlignment: ListTileTitleAlignment.center,
             leading: CircleAvatar(child: Icon(incoming == null ? Symbols.north_east_rounded : Symbols.south_west_rounded)),
             title: Text(name, maxLines: 1, overflow: TextOverflow.ellipsis),
-            subtitle: Row(
-              mainAxisSize: MainAxisSize.min,
+            subtitle: Wrap(
+              spacing: 12,
+              runSpacing: 4,
+              crossAxisAlignment: WrapCrossAlignment.center,
               children: [
-                Flexible(
-                  flex: showFolder ? 2 : 1,
-                  child: Text(
-                    [t.progressPage.fileCount(n: selected.length), if (!showProgress && selected.length > 1) size.asReadableFileSize].join(' · '),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                ),
-                if (showFolder) ...[
-                  const SizedBox(width: 12),
-                  Icon(Symbols.folder_open_rounded, size: 18, color: theme.colorScheme.primary, semanticLabel: t.receiveHistoryPage.openFolder),
-                  const SizedBox(width: 4),
-                  Flexible(
-                    flex: 3,
-                    child: Tooltip(
-                      message: destinationLabel(incoming.destinationDirectory),
-                      child: Text(
-                        theme.platform.isKazeMobile && !incoming.destinationDirectory.startsWith('content://')
-                            ? p.posix.basename(incoming.destinationDirectory)
-                            : destinationLabel(incoming.destinationDirectory),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(color: theme.colorScheme.primary),
-                      ),
+                Text([t.progressPage.fileCount(n: fileCount), if (!showProgress && selected.length > 1) size.asReadableFileSize].join(' · ')),
+                if (showFolder)
+                  Tooltip(
+                    message: destinationLabel(incoming.destinationDirectory),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      spacing: 4,
+                      children: [
+                        Icon(Symbols.folder_open_rounded, size: 18, color: theme.colorScheme.primary, semanticLabel: t.receiveHistoryPage.openFolder),
+                        Flexible(
+                          child: Text(
+                            theme.platform.isKazeMobile && !incoming.destinationDirectory.startsWith('content://')
+                                ? p.posix.basename(incoming.destinationDirectory)
+                                : destinationLabel(incoming.destinationDirectory),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(color: theme.colorScheme.primary),
+                          ),
+                        ),
+                      ],
                     ),
                   ),
-                ],
               ],
             ),
-            onTap: showFolder ? () => openFolder(folderPath: incoming.destinationDirectory) : null,
+            onTap: showFolder ? () => openTransferFolder(context, incoming.destinationDirectory) : null,
             trailing: status == SessionStatus.waiting && device.https && device.fingerprint.isNotEmpty
                 ? IconButton(
                     tooltip: t.verifyPage.title,
@@ -291,8 +305,11 @@ class TransferSummary extends StatelessWidget {
                   )
                 : null,
           ),
-          if (outgoing?.errorMessage case final String error)
-            SelectableText(error, style: theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.error)),
+          if (problem != null || status == SessionStatus.tooManyAttempts)
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              child: TransferNotice(message: problem?.hint ?? t.failures.pinLimit),
+            ),
           if (showProgress)
             Consumer(
               builder: (context, ref) {
@@ -307,24 +324,27 @@ class TransferSummary extends StatelessWidget {
                     bytes += (notifier.getProgress(sessionId: id, fileId: file.id) * file.size).round();
                   }
                 }
-                final speed = measureSpeed(startTime: session.startTime, endTime: session.endTime, bytes: bytes);
-                final remaining = speed == null || speed <= 0 || size <= bytes
-                    ? null
-                    : getRemainingTime(bytesPerSeconds: speed, remainingBytes: size - bytes, strings: notificationStrings);
                 return Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     const SizedBox(height: 8),
                     LinearProgressIndicator(value: size > 0 ? (bytes / size).clamp(0, 1) : null, semanticsLabel: title),
                     const SizedBox(height: 8),
-                    Text(
-                      [
-                        if (selected.length > 1 && !hashing) '$finished / ${selected.length}',
-                        '${bytes.asReadableFileSize} / ${size.asReadableFileSize}',
-                        if (speed != null && speed > 0) '${speed.asReadableFileSize}/s',
-                        if (remaining != null && remaining.isNotEmpty) remaining,
-                      ].join(' · '),
-                      style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+                    TransferEstimate(
+                      sessionId: id,
+                      session: session,
+                      progress: notifier,
+                      bytes: bytes,
+                      totalBytes: size,
+                      builder: (speed, remaining) => Text(
+                        [
+                          if (selected.length > 1 && !hashing) '$finished / ${selected.length}',
+                          '${bytes.asReadableFileSize} / ${size.asReadableFileSize}',
+                          if (speed != null && speed > 0) '${speed.asReadableFileSize}/s',
+                          if (remaining != null && remaining.isNotEmpty) remaining,
+                        ].join(' · '),
+                        style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+                      ),
                     ),
                   ],
                 );
@@ -337,9 +357,10 @@ class TransferSummary extends StatelessWidget {
 }
 
 class _FileRow extends StatelessWidget {
-  const _FileRow({required this.id, required this.status, required this.send, required this.receive});
+  const _FileRow({required this.id, required this.session, required this.send, required this.receive, required this.showIssue});
   final String id;
-  final SessionStatus status;
+  final bool showIssue;
+  final SessionState session;
   final SendingFile? send;
   final ReceivingFile? receive;
 
@@ -348,7 +369,10 @@ class _FileRow extends StatelessWidget {
     final file = receive?.file ?? send!.file;
     final notifier = context.watch(fileTransferProvider);
     final state = notifier.getStatus(sessionId: id, fileId: file.id);
+    final status = session.status;
+    final retry = transferFileRetryButton(context, session: session, fileId: file.id, fileStatus: state);
     final name = receive?.desiredName ?? file.fileName;
+    final message = file.fileType == FileType.text ? send?.bytes : null;
     final gallery = receive?.savedToGallery == true;
     final path = state == FileStatus.finished ? receive?.path : null;
     final error = receive?.errorMessage ?? send?.errorMessage;
@@ -357,7 +381,7 @@ class _FileRow extends StatelessWidget {
     final label = switch (state) {
       FileStatus.skipped => t.general.skipped,
       FileStatus.finished when gallery => t.progressPage.savedToGallery,
-      FileStatus.failed => t.general.error,
+      FileStatus.failed => send != null ? t.failures.notSent : t.failures.notReceived,
       FileStatus.canceled =>
         status == SessionStatus.canceledByReceiver ? t.progressPage.total.title.canceledReceiver : t.progressPage.total.title.canceledSender,
       FileStatus.sending when running => '${(notifier.getProgress(sessionId: id, fileId: file.id) * 100).floor()}%',
@@ -368,7 +392,9 @@ class _FileRow extends StatelessWidget {
       contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
       titleAlignment: ListTileTitleAlignment.center,
       leading: SmartFileThumbnail(bytes: send?.thumbnail, asset: send?.asset, path: path ?? send?.path, fileType: file.fileType),
-      title: TransferFileName(name),
+      title: message == null
+          ? TransferFileName(ReceivedContent.publishedName(name, gallery ? null : path))
+          : transferItemTitle(createMessageLabel(message), style: null, isMessage: true),
       subtitle: Text(
         transferFileDetails(name, [file.size.asReadableFileSize, ?label].join(' · ')),
         maxLines: 1,
@@ -376,26 +402,13 @@ class _FileRow extends StatelessWidget {
         style: failed ? TextStyle(color: Theme.of(context).colorScheme.error) : null,
       ),
       onTap: path == null ? null : () => openFile(context, file.fileType, path, fileName: name),
-      trailing: failed && (send != null || error != null)
+      trailing: failed && ((showIssue && error != null) || retry != null)
           ? Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                if (error != null)
-                  IconButton(
-                    tooltip: t.general.error,
-                    onPressed: () => showDialog<void>(
-                      context: context,
-                      animationStyle: KazeMotion.modal(context),
-                      builder: (_) => ErrorDialog(error: error),
-                    ),
-                    icon: const Icon(Symbols.info_rounded),
-                  ),
-                if (send?.token != null && (running || status == SessionStatus.finishedWithErrors))
-                  IconButton(
-                    tooltip: t.progressPage.retry,
-                    onPressed: () => context.notifier(sendProvider).sendFile(sessionId: id, file: send!, isRetry: true),
-                    icon: const Icon(Symbols.refresh_rounded),
-                  ),
+                if (showIssue && error != null)
+                  ErrorInfoButton(issue: TransferIssue.identify(error, fallback: send != null ? TransferIssue.send : TransferIssue.receive)),
+                ?retry,
               ],
             )
           : state == FileStatus.finished
@@ -415,7 +428,7 @@ class TransferMonitor extends StatefulWidget {
 }
 
 class _TransferMonitorState extends State<TransferMonitor> {
-  final _timers = <String, Timer>{};
+  final _timers = Map<SessionState, Timer>.identity();
   bool _awake = false;
   SessionStatus? _lastStatus;
 
@@ -448,27 +461,21 @@ class _TransferMonitorState extends State<TransferMonitor> {
       for (final s in outgoing) s.sessionId: s,
     };
     final autoFinish = sessions.isNotEmpty && context.watch(settingsProvider.select((s) => s.autoFinish));
-    _timers.removeWhere((id, timer) {
-      if (autoFinish && sessions[id]?.status == SessionStatus.finished) return false;
+    final finished = Set<SessionState>.identity();
+    if (autoFinish) finished.addAll(sessions.values.where((session) => session.status == SessionStatus.finished));
+    _timers.removeWhere((session, timer) {
+      if (finished.contains(session)) return false;
       timer.cancel();
       return true;
     });
-    if (autoFinish) {
-      for (final MapEntry(:key, :value) in sessions.entries) {
-        if (value.status != SessionStatus.finished) continue;
-        _timers.putIfAbsent(
-          key,
-          () => Timer(const Duration(seconds: 3), () {
-            _timers.remove(key);
-            if (value is ReceiveSessionState) {
-              final current = context.read(serverProvider)?.session;
-              if (current?.sessionId == key && current?.status == SessionStatus.finished) context.notifier(serverProvider).closeSession();
-            } else if (context.read(sendProvider)[key]?.status == SessionStatus.finished) {
-              context.notifier(sendProvider).closeSession(key);
-            }
-          }),
-        );
-      }
+    for (final session in finished) {
+      _timers.putIfAbsent(
+        session,
+        () => Timer(const Duration(seconds: 3), () {
+          _timers.remove(session);
+          context.read(transferSessionCommandsProvider).stopFromSummary(session);
+        }),
+      );
     }
     final active = sessions.values.where((s) => s.status == SessionStatus.sending);
     unawaited(_setAwake(active.isNotEmpty));

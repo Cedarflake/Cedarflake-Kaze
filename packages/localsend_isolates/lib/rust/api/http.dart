@@ -12,7 +12,7 @@ import 'package:localsend_isolates/rust/frb_generated.dart';
 
 part 'http.freezed.dart';
 
-// These functions are ignored because they are not marked as `pub`: `resolve_file_content`
+// These functions are ignored because they are not marked as `pub`: `open_clipboard_source`, `resolve_file_content`
 // These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `clone`, `clone`, `from`
 
 /// Creates an HTTP client.
@@ -49,6 +49,10 @@ abstract class RsHttpClient implements RustOpaqueInterface {
     required RsCancellationToken cancelToken,
   });
 
+  /// Read the advertised V2 identity without announcing this device. Use a
+  /// pinned client for HTTPS. The deadline includes the response body.
+  Future<String?> probeInfo({required ProtocolType protocol, required String ip, required int port});
+
   Future<ResultWithPublicKeyRegisterResponseDto> register({
     required ProtocolType protocol,
     required String ip,
@@ -73,6 +77,7 @@ abstract class RsHttpClient implements RustOpaqueInterface {
     Dart2RustStreamReceiver? binary,
     String? path,
     int? fileDescriptor,
+    RsClipboardSource? clipboardSource,
     required BigInt contentLength,
     required RsCancellationToken cancelToken,
   });
@@ -129,6 +134,31 @@ class ResultWithPublicKeyRegisterResponseDto {
           body == other.body;
 }
 
+/// Local selection metadata. Never added to an HTTP request.
+class RsClipboardSource {
+  final String? modified;
+  final PlatformInt64? cachedModifiedMs;
+  final String? identity;
+
+  const RsClipboardSource({
+    this.modified,
+    this.cachedModifiedMs,
+    this.identity,
+  });
+
+  @override
+  int get hashCode => modified.hashCode ^ cachedModifiedMs.hashCode ^ identity.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is RsClipboardSource &&
+          runtimeType == other.runtimeType &&
+          modified == other.modified &&
+          cachedModifiedMs == other.cachedModifiedMs &&
+          identity == other.identity;
+}
+
 @freezed
 sealed class RsHttpClientError with _$RsHttpClientError implements FrbException {
   const RsHttpClientError._();
@@ -159,6 +189,14 @@ sealed class RsHttpClientError with _$RsHttpClientError implements FrbException 
   const factory RsHttpClientError.other(
     String field0,
   ) = RsHttpClientError_Other;
+
+  /// Parsed invalid response with a usable exact peer session ID. The
+  /// independently bounded cancellation may not have been acknowledged.
+  const factory RsHttpClientError.invalidPrepareResponse({
+    required int status,
+    required String remoteSessionId,
+    required bool cancellationAcknowledged,
+  }) = RsHttpClientError_InvalidPrepareResponse;
 }
 
 @freezed

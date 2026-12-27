@@ -8,10 +8,11 @@ import 'package:localsend_app/provider/device_info_provider.dart';
 import 'package:localsend_app/provider/favorites_provider.dart';
 import 'package:localsend_app/provider/file_transfer_provider.dart';
 import 'package:localsend_app/provider/network/send_provider.dart';
+import 'package:localsend_app/provider/transfer_session_commands_provider.dart';
 import 'package:localsend_app/util/native/taskbar_helper.dart';
+import 'package:localsend_app/util/ui/transfer_feedback.dart';
 import 'package:localsend_app/widget/animations/initial_fade_transition.dart';
 import 'package:localsend_app/widget/animations/initial_slide_transition.dart';
-import 'package:localsend_app/widget/dialogs/error_dialog.dart';
 import 'package:localsend_app/widget/list_tile/device_list_tile.dart';
 import 'package:localsend_app/widget/responsive_list_view.dart';
 import 'package:localsend_isolates/model/device.dart';
@@ -72,7 +73,7 @@ class _SendPageState extends State<SendPage> with Refena {
       _myDevice = myDevice;
       _targetDevice = sendState.target;
     });
-    ref.notifier(sendProvider).cancelSession(widget.sessionId);
+    ref.read(transferSessionCommandsProvider).cancelOutgoing(widget.sessionId);
   }
 
   @override
@@ -216,23 +217,9 @@ class _SendPageState extends State<SendPage> with Refena {
                               ),
                               SessionStatus.finishedWithErrors => Padding(
                                 padding: const EdgeInsets.only(bottom: 20),
-                                child: Row(
-                                  mainAxisAlignment: MainAxisAlignment.center,
-                                  children: [
-                                    Text(t.general.error, style: TextStyle(color: Theme.of(context).colorScheme.warning)),
-                                    if (sendState.errorMessage != null)
-                                      TextButton(
-                                        style: TextButton.styleFrom(
-                                          foregroundColor: Theme.of(context).colorScheme.warning,
-                                          iconSize: 24,
-                                        ),
-                                        onPressed: () async => showDialog(
-                                          context: context,
-                                          builder: (_) => ErrorDialog(error: sendState.errorMessage!),
-                                        ),
-                                        child: const Icon(Symbols.info_rounded),
-                                      ),
-                                  ],
+                                child: Text(
+                                  (sendState.issue ?? TransferIssue.send).description,
+                                  textAlign: TextAlign.center,
                                 ),
                               ),
                               _ => const SizedBox(),

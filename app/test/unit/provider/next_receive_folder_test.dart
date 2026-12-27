@@ -16,8 +16,8 @@ void main() {
   setUp(() async {
     ref = RefenaContainer();
     folder = ref.notifier(nextReceiveFolderProvider);
-    expect(await folder.choose(Directory.current.path), isTrue);
-    path = ref.read(nextReceiveFolderProvider)!;
+    addTearDown(ref.disposeContainer);
+    path = (await folder.choose(Directory.current.path)).path!;
   });
 
   String? request(String id, {FileDto item = file, String? sender = 'device'}) {
@@ -29,27 +29,45 @@ void main() {
     expect(request('anonymous', sender: null), isNull);
     expect(request('declined'), path);
     expect(request('accepted'), path);
-    folder.accepted(sessionId: 'declined', directory: path);
-    expect(ref.read(nextReceiveFolderProvider), path);
-    folder.accepted(sessionId: 'accepted', directory: path);
+    folder.consumeForRequest(sessionId: 'declined', directory: path);
+    expect(ref.read(nextReceiveFolderProvider)?.path, path);
+    folder.consumeForRequest(sessionId: 'accepted', directory: path);
     expect(ref.read(nextReceiveFolderProvider), isNull);
     expect(request('second'), isNull);
   });
 
   test('a pending offer cannot consume a later choice, even if the path is the same', () async {
     expect(request('old'), path);
-    expect(await folder.choose(Directory.current.path), isTrue);
-    folder.accepted(sessionId: 'old', directory: path);
+    final first = await folder.choose(Directory.current.path);
+    final second = await folder.choose(Directory.current.path);
+    expect(folder.isCurrent(first), isFalse);
+    expect(folder.isCurrent(second), isTrue);
+    folder.consumeForRequest(sessionId: 'old', directory: path);
     expect(request('new'), path);
-    folder.accepted(sessionId: 'new', directory: 'different');
-    expect(ref.read(nextReceiveFolderProvider), path);
-    folder.clear();
+    folder.consumeForRequest(sessionId: 'new', directory: 'different');
+    expect(ref.read(nextReceiveFolderProvider)?.path, path);
+    folder.undo(first);
+    expect(ref.read(nextReceiveFolderProvider), second);
+    folder.undo(second);
     expect(request('canceled'), isNull);
   });
 
+  test('undo applies to the displayed choice without discarding a newer lookup', () async {
+    final older = folder.choose(Directory.current.parent.path);
+    final newest = folder.choose(Directory.current.path);
+    expect(folder.isCurrent(await older), isFalse);
+    expect(folder.isCurrent(await newest), isTrue);
+    expect(request('current'), path);
+    final pending = folder.choose(Directory.current.parent.path);
+    folder.undo(ref.read(nextReceiveFolderProvider)!);
+    expect(request('after-cancel'), isNull);
+    expect(folder.isCurrent(await pending), isTrue);
+    expect(request('after-pending'), isNotNull);
+  });
+
   test('rejects a relative path and a file without overwriting the previous choice', () async {
-    expect(await folder.choose('relative'), isFalse);
-    expect(await folder.choose(File('pubspec.yaml').absolute.path), isFalse);
+    expect((await folder.choose('relative')).path, isNull);
+    expect((await folder.choose(File('pubspec.yaml').absolute.path)).path, isNull);
     expect(request('valid'), path);
   });
 }

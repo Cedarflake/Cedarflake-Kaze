@@ -1,14 +1,31 @@
-import 'package:localsend_app/util/native/file_picker.dart';
+import 'dart:math' as math;
+
+import 'package:localsend_app/gen/strings.g.dart';
+import 'package:localsend_app/model/received_content.dart';
+import 'package:localsend_app/util/ui/file_picker.dart';
+import 'package:localsend_app/widget/animations/kaze_motion.dart';
+import 'package:localsend_app/widget/workspace_surface.dart';
 import 'package:material_symbols_icons/symbols.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as p;
 
 const transferTileShape = RoundedRectangleBorder(borderRadius: BorderRadius.all(Radius.circular(16)));
 
-class TransferPlaceholder extends StatelessWidget {
-  const TransferPlaceholder({required this.icon, required this.title, required this.hint});
+const transferPaneHeaderPadding = EdgeInsets.symmetric(horizontal: 20, vertical: 12);
+const transferDetailPadding = EdgeInsets.all(16);
+const transferWideDetailPadding = EdgeInsets.all(24);
+const transferEditorConstraints = BoxConstraints(maxWidth: 448);
+const transferEditorInsets = EdgeInsets.all(24);
 
-  final IconData icon;
+/// Keep icons and tap targets in the same columns even with desktop tap sizing.
+class TransferTileSlot extends SizedBox {
+  const TransferTileSlot({required super.child, super.key}) : super.square(dimension: kMinInteractiveDimension);
+}
+
+class TransferPlaceholder extends StatelessWidget {
+  const TransferPlaceholder({required this.title, required this.hint, this.icon});
+
+  final IconData? icon;
   final String title;
   final String hint;
 
@@ -19,13 +36,15 @@ class TransferPlaceholder extends StatelessWidget {
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        CircleAvatar(
-          radius: 32,
-          backgroundColor: colors.surfaceContainerHigh,
-          foregroundColor: colors.onSurfaceVariant,
-          child: Icon(icon, size: 30),
-        ),
-        const SizedBox(height: 16),
+        if (icon != null) ...[
+          CircleAvatar(
+            radius: 32,
+            backgroundColor: colors.surfaceContainerHigh,
+            foregroundColor: colors.onSurfaceVariant,
+            child: Icon(icon, size: 30),
+          ),
+          const SizedBox(height: 16),
+        ],
         Text(title, textAlign: TextAlign.center, style: theme.textTheme.titleMedium),
         const SizedBox(height: 8),
         Text(
@@ -43,47 +62,63 @@ class TransferPlaceholder extends StatelessWidget {
 String transferFileDetails(String name, String details, {bool isMessage = false}) {
   if (isMessage) return details;
   final separator = name.lastIndexOf('/');
-  return separator <= 0 ? details : '$details · ${name.substring(0, separator)}';
+  return separator <= 0 ? details : '$details · ${ReceivedContent.displayName(name.substring(0, separator))}';
 }
 
 Widget transferItemTitle(String name, {required TextStyle? style, bool isMessage = false, bool tooltip = false}) {
-  if (!isMessage && name.contains('/')) return TransferFileName(name, style: style);
-  final title = Text(name, maxLines: 1, overflow: TextOverflow.ellipsis, style: style);
-  return tooltip ? Tooltip(message: name, child: title) : title;
+  if (!isMessage && (name.contains('/') || tooltip)) return TransferFileName(name, style: style, wholeIfFits: !name.contains('/'));
+  final label = isMessage ? name : ReceivedContent.displayName(name);
+  final title = Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: style);
+  return tooltip ? Tooltip(message: label, child: title) : title;
 }
 
 class TransferFileName extends StatelessWidget {
-  const TransferFileName(this.name, {this.style, super.key});
+  const TransferFileName(this.name, {this.style, this.wholeIfFits = false, super.key});
+
+  final bool wholeIfFits;
 
   final String name;
   final TextStyle? style;
 
   @override
   Widget build(BuildContext context) {
-    final filename = p.posix.basename(name);
+    final label = ReceivedContent.displayName(name);
+    final filename = p.posix.basename(label);
     final extension = p.posix.extension(filename);
     final stem = filename.substring(0, filename.length - extension.length);
     return Tooltip(
-      message: name,
+      message: label,
       excludeFromSemantics: true,
       child: Semantics(
-        label: name,
+        label: label,
         excludeSemantics: true,
         child: extension.isEmpty || stem.isEmpty
             ? Text(filename, style: style, maxLines: 1, overflow: TextOverflow.ellipsis)
             : LayoutBuilder(
-                builder: (context, constraints) => Row(
-                  children: [
-                    Flexible(
-                      child: Text(stem, style: style, maxLines: 1, overflow: TextOverflow.ellipsis, textWidthBasis: TextWidthBasis.longestLine),
-                    ),
-                    // A long suffix must leave room for the name, even at large text scales.
-                    ConstrainedBox(
-                      constraints: BoxConstraints(maxWidth: constraints.maxWidth * .5),
-                      child: Text(extension, style: style, textDirection: TextDirection.ltr, maxLines: 1, overflow: TextOverflow.ellipsis),
-                    ),
-                  ],
-                ),
+                builder: (context, constraints) {
+                  if (wholeIfFits &&
+                      TextPainter.computeWidth(
+                            text: TextSpan(text: filename, style: DefaultTextStyle.of(context).style.merge(style)),
+                            textDirection: Directionality.of(context),
+                            textScaler: MediaQuery.textScalerOf(context),
+                            locale: Localizations.maybeLocaleOf(context),
+                          ) <=
+                          constraints.maxWidth) {
+                    return Text(filename, style: style, maxLines: 1, overflow: TextOverflow.ellipsis);
+                  }
+                  return Row(
+                    children: [
+                      Flexible(
+                        child: Text(stem, style: style, maxLines: 1, overflow: TextOverflow.ellipsis, textWidthBasis: TextWidthBasis.longestLine),
+                      ),
+                      // A long suffix must leave room for the name, even at large text scales.
+                      ConstrainedBox(
+                        constraints: BoxConstraints(maxWidth: constraints.maxWidth * .5),
+                        child: Text(extension, style: style, textDirection: TextDirection.ltr, maxLines: 1, overflow: TextOverflow.ellipsis),
+                      ),
+                    ],
+                  );
+                },
               ),
       ),
     );
@@ -112,30 +147,72 @@ class TransferSectionHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final heading = Text(
-      title,
-      style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w600),
-      maxLines: titleMaxLines,
-      overflow: titleMaxLines == null ? null : TextOverflow.ellipsis,
+    final heading = Semantics(
+      header: true,
+      child: Text(
+        title,
+        style: WorkspaceSurface.hasCompactHeight(context) || MediaQuery.textScalerOf(context).scale(16) > 20
+            ? theme.textTheme.titleMediumEmphasized
+            : theme.textTheme.titleLargeEmphasized?.copyWith(fontWeight: FontWeight.w600),
+        maxLines: titleMaxLines,
+        overflow: titleMaxLines == null ? null : TextOverflow.ellipsis,
+      ),
     );
-    return ConstrainedBox(
+    final summary = detail == null ? null : Text(detail!, style: theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant));
+    final stacked = summary != null && actions.isNotEmpty && WorkspaceSurface.hasLargeText(context);
+    final row = ConstrainedBox(
       constraints: const BoxConstraints(minHeight: 48),
       child: Row(
         children: [
           Expanded(
-            child: detail == null
+            child: summary == null || stacked
                 ? heading
                 : Wrap(
-                    spacing: 10,
+                    spacing: 12,
                     crossAxisAlignment: WrapCrossAlignment.center,
-                    children: [
-                      heading,
-                      Text(detail!, style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
-                    ],
+                    children: [heading, summary],
                   ),
           ),
           ...actions,
         ],
+      ),
+    );
+    if (!stacked) return row;
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [row, summary]);
+  }
+}
+
+/// Device identity and drop targets use the same Material shape vocabulary.
+class TransferEmblem extends StatelessWidget {
+  const TransferEmblem({required this.icon, this.active = false, this.size = 40, this.offline = false, super.key});
+
+  final IconData icon;
+  final bool active;
+  final double size;
+  final bool offline;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    return SizedBox.square(
+      dimension: size,
+      child: Material(
+        animationDuration: KazeMotion.reduced(context) ? Duration.zero : Durations.short4,
+        shape: MaterialShapeBorder(shape: active ? MaterialShapes.cookie12Sided : MaterialShapes.circle),
+        color: offline
+            ? colors.errorContainer
+            : active
+            ? colors.primary
+            : colors.secondaryContainer,
+        child: Icon(
+          icon,
+          size: size * .52,
+          color: offline
+              ? colors.onErrorContainer
+              : active
+              ? colors.onPrimary
+              : colors.onSecondaryContainer,
+        ),
       ),
     );
   }
@@ -144,17 +221,15 @@ class TransferSectionHeader extends StatelessWidget {
 class TransferBanner extends StatelessWidget {
   const TransferBanner({
     required this.title,
+    required this.icon,
     required this.onTap,
     this.subtitle,
-    this.offline = false,
     this.compact = false,
-    this.tonal = false,
     super.key,
   });
 
   final bool compact;
-  final bool offline;
-  final bool tonal;
+  final IconData icon;
   final String title;
   final Widget? subtitle;
   final VoidCallback onTap;
@@ -163,36 +238,30 @@ class TransferBanner extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
+    final largeText = compact && WorkspaceSurface.hasLargeText(context);
     return Material(
-      color: tonal ? colors.secondaryContainer : colors.surfaceContainerLow,
-      borderRadius: BorderRadius.circular(16),
+      color: colors.primaryContainer,
+      borderRadius: BorderRadius.circular(28),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: onTap,
         child: CustomPaint(
-          painter: _Breeze(colors.primary),
+          painter: largeText ? null : _Breeze(colors.onPrimaryContainer),
           child: Padding(
-            padding: compact ? const EdgeInsets.symmetric(horizontal: 16, vertical: 8) : const EdgeInsets.fromLTRB(16, 28, 16, 24),
+            padding: EdgeInsets.symmetric(horizontal: 16, vertical: compact ? 12 : 24),
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                if (offline)
-                  Icon(Symbols.wifi_off_rounded, color: colors.error, size: 48)
-                else
-                  Transform.rotate(angle: -0.55, child: Icon(Symbols.send_rounded, fill: 1, color: colors.primary, size: 48)),
-                SizedBox(
-                  height: compact
-                      ? 6
-                      : subtitle == null
-                      ? 16
-                      : 12,
-                ),
+                TransferEmblem(icon: icon, active: true, size: compact ? 48 : 64),
+                SizedBox(height: compact ? 8 : 16),
                 Text(
                   title,
-                  style: theme.textTheme.titleMedium?.copyWith(
-                    color: tonal ? colors.onSecondaryContainer : colors.onSurface,
+                  style: (largeText ? theme.textTheme.titleMediumEmphasized : theme.textTheme.titleLargeEmphasized)?.copyWith(
+                    color: colors.onPrimaryContainer,
                     fontWeight: FontWeight.w600,
                   ),
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
                   textAlign: TextAlign.center,
                 ),
                 if (subtitle != null) ...[const SizedBox(height: 4), subtitle!],
@@ -234,13 +303,57 @@ class _Breeze extends CustomPainter {
   bool shouldRepaint(_Breeze oldDelegate) => oldDelegate.color != color;
 }
 
+class TransferSourceGroup extends StatelessWidget {
+  const TransferSourceGroup.media({required this.options, required this.onPick, super.key}) : _media = true;
+  const TransferSourceGroup.files({required this.options, required this.onPick, super.key}) : _media = false;
+
+  final bool _media;
+  final List<FilePickerOption> options;
+  final ValueChanged<FilePickerOption> onPick;
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, constraints) {
+      final scale = MediaQuery.textScalerOf(context).scale(14) / 14;
+      final short = WorkspaceSurface.hasCompactHeight(context);
+      final minWidth = (_media ? 94 : 120) * math.max(1.0, scale);
+      const gap = 8.0;
+      final available = ((constraints.maxWidth + gap) / (minWidth + gap)).floor();
+      final columns = _media
+          ? available.clamp(1, 3)
+          : available >= 4
+          ? 4
+          : available.clamp(1, 2);
+      return Column(
+        mainAxisSize: MainAxisSize.min,
+        spacing: short ? 0 : 4,
+        children: [
+          for (var i = 0; i < options.length; i += columns)
+            Row(
+              spacing: gap,
+              children: [
+                for (final option in options.skip(i).take(columns))
+                  Expanded(
+                    child: TransferSourceButton(
+                      option: option,
+                      primary: option == FilePickerOption.file,
+                      compact: short || constraints.maxWidth / columns < 122,
+                      onPick: onPick,
+                    ),
+                  ),
+              ],
+            ),
+        ],
+      );
+    },
+  );
+}
+
 class TransferSourceButton extends StatelessWidget {
   const TransferSourceButton({
     required this.option,
     required this.onPick,
     this.primary = false,
-    this.label,
-    this.icon,
     this.compact = false,
     super.key,
   });
@@ -249,32 +362,18 @@ class TransferSourceButton extends StatelessWidget {
   final ValueChanged<FilePickerOption> onPick;
   final bool primary;
   final bool compact;
-  final String? label;
-  final IconData? icon;
 
   @override
   Widget build(BuildContext context) {
-    final colors = Theme.of(context).colorScheme;
-    final padding = compact ? const EdgeInsets.symmetric(horizontal: 2) : null;
-    final glyph = Icon(icon ?? option.icon, size: primary && !compact ? null : 18);
-    final text = Text(label ?? option.label, textAlign: TextAlign.center);
-    if (primary) {
-      return FilledButton.icon(
-        onPressed: () => onPick(option),
-        style: compact ? FilledButton.styleFrom(padding: padding) : null,
-        icon: glyph,
-        label: text,
-      );
-    }
-    return FilledButton.tonalIcon(
-      onPressed: () => onPick(option),
-      style: FilledButton.styleFrom(
-        backgroundColor: colors.surfaceContainerHigh,
-        foregroundColor: colors.onSurface,
-        padding: padding ?? const EdgeInsets.symmetric(horizontal: 14),
-      ),
-      icon: glyph,
-      label: text,
+    final style = FilledButton.styleFrom(
+      shapeVariant: primary ? ButtonShapeVariant.round : ButtonShapeVariant.square,
+      sizeVariant: compact ? ButtonSizeVariant.small : ButtonSizeVariant.medium,
+      padding: EdgeInsets.symmetric(horizontal: compact ? 4 : 8),
     );
+    final glyph = Icon(option.icon);
+    final text = Text(option == FilePickerOption.file ? t.sendTab.selectFiles : option.label, textAlign: TextAlign.center);
+    return primary
+        ? FilledButton.icon(onPressed: () => onPick(option), style: style, icon: glyph, label: text)
+        : FilledButton.tonalIcon(onPressed: () => onPick(option), style: style, icon: glyph, label: text);
   }
 }

@@ -14,7 +14,7 @@ use localsend::discovery::{
     DiscoveryEvent, DiscoveryHandle, HttpChannel, Outbound,
 };
 use localsend::http::server::web::WebConfig;
-use localsend::http::server::{start_with_port, ServerConfigV2, TlsConfig};
+use localsend::http::server::{start_loopback, start_with_port, ServerConfigV2, TlsConfig};
 use localsend::http::state::ClientInfo;
 use localsend::model::discovery::{DeviceType, ProtocolType, PROTOCOL_VERSION_V2};
 use localsend::multicast::MulticastDevice;
@@ -53,6 +53,15 @@ async fn start_register_server(
     fingerprint: &str,
     tls: Option<TlsConfig>,
 ) -> (u16, oneshot::Sender<()>) {
+    start_peer(alias, fingerprint, tls, false).await
+}
+
+async fn start_peer(
+    alias: &str,
+    fingerprint: &str,
+    tls: Option<TlsConfig>,
+    announce_on_lan: bool,
+) -> (u16, oneshot::Sender<()>) {
     let _ = tracing_subscriber::fmt().with_test_writer().try_init();
 
     // The receiver is dropped: the register endpoint responds either way.
@@ -60,26 +69,24 @@ async fn start_register_server(
     let (stop_tx, stop_rx) = oneshot::channel();
 
     // Port 0 lets the OS pick a free port, avoiding collisions between tests.
-    let handle = start_with_port(
-        0,
-        tls,
-        ClientInfo {
-            alias: alias.to_string(),
-            version: PROTOCOL_VERSION_V2.to_string(),
-            device_model: Some("Rust".to_string()),
-            device_type: Some(DeviceType::Headless),
-            token: fingerprint.to_string(),
-        },
-        None,
-        Some(ServerConfigV2 {
-            pin: None,
-            verify_checksums: true,
-            event_tx,
-        }),
-        WebConfig::default(),
-        stop_rx,
-    )
-    .await
+    let info = ClientInfo {
+        alias: alias.to_string(),
+        version: PROTOCOL_VERSION_V2.to_string(),
+        device_model: Some("Rust".to_string()),
+        device_type: Some(DeviceType::Headless),
+        token: fingerprint.to_string(),
+    };
+    let config = Some(ServerConfigV2 {
+        pin: None,
+        verify_checksums: true,
+        event_tx,
+        receive_timeouts: Default::default(),
+    });
+    let handle = if announce_on_lan {
+        start_with_port(0, tls, info, None, config, WebConfig::default(), stop_rx).await
+    } else {
+        start_loopback(0, tls, info, None, config, WebConfig::default(), stop_rx).await
+    }
     .expect("Failed to start server");
 
     (handle.port(), stop_tx)
@@ -296,13 +303,14 @@ async fn test_subnet_scan_finds_device_on_loopback() {
     let (server_port, _server_stop) =
         start_register_server("ScanTarget", "scan-fingerprint", None).await;
 
-    let Some(mut instance) = start_instance("Scanner", multicast_port, announce_port()).await else {
+    let Some(mut instance) = start_instance("Scanner", multicast_port, announce_port()).await
+    else {
         return skip("no network interface available for multicast");
     };
 
     // The scan probes 127.0.0.0/24 except the interface address itself.
-    // Loopback routes the whole subnet to this host, so depending on the OS
-    // the server is found on one or many of the addresses.
+    // Only 127.0.0.1 should answer. A wildcard listener here would consume
+    // the whole process budget and starve unrelated concurrent fixtures.
     let found = instance
         .handle
         .scan_subnet(
@@ -446,12 +454,13 @@ async fn test_announcement_is_answered_and_device_stored() {
 
     // The receiver answers the announcement with a register request to the
     // announcer's HTTP server, so the announcer needs a real one.
-    let Some(mut receiver) = start_instance("Receiver", multicast_port, announce_port()).await else {
+    let Some(mut receiver) = start_instance("Receiver", multicast_port, announce_port()).await
+    else {
         return skip("no network interface available for multicast");
     };
     let announcer_cert = generate_self_signed().expect("Failed to generate an identity");
     let (announcer_port, _server_stop) =
-        start_register_server("Announcer", &announcer_cert.fingerprint, None).await;
+        start_peer("Announcer", &announcer_cert.fingerprint, None, true).await;
     let Some(announcer) =
         start_instance_with_cert("Announcer", multicast_port, announcer_port, announcer_cert).await
     else {

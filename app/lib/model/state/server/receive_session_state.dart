@@ -7,6 +7,8 @@ import 'package:localsend_isolates/model/session_status.dart';
 part 'receive_session_state.mapper.dart';
 
 abstract class SessionState {
+  /// Stable across file progress, replaced when a failed batch starts a retry.
+  String get attemptId;
   SessionStatus get status;
   int? get startTime;
   int? get endTime;
@@ -15,6 +17,11 @@ abstract class SessionState {
 @MappableClass()
 class ReceiveSessionState with ReceiveSessionStateMappable implements SessionState {
   final String sessionId;
+
+  /// Local history identity stays fixed when a failed file is retried.
+  final String batchId;
+  @override
+  final String attemptId;
 
   @override
   final SessionStatus status;
@@ -35,6 +42,7 @@ class ReceiveSessionState with ReceiveSessionStateMappable implements SessionSta
   final String destinationDirectory;
   final String cacheDirectory;
   final bool saveToGallery;
+  final bool syncClipboard;
 
   /// On Android, we need to manually create missing directories.
   /// To improve performance, we cache the created directories so we don't need to check them again.
@@ -43,6 +51,8 @@ class ReceiveSessionState with ReceiveSessionStateMappable implements SessionSta
 
   const ReceiveSessionState({
     required this.sessionId,
+    String? batchId,
+    String? attemptId,
     required this.status,
     required this.sender,
     required this.senderAlias,
@@ -52,8 +62,10 @@ class ReceiveSessionState with ReceiveSessionStateMappable implements SessionSta
     required this.destinationDirectory,
     required this.cacheDirectory,
     required this.saveToGallery,
+    this.syncClipboard = false,
     required this.createdDirectories,
-  });
+  }) : batchId = batchId ?? attemptId ?? sessionId,
+       attemptId = attemptId ?? sessionId;
 
   /// Returns the message of this request if this is a "message request".
   /// Message requests must contain a single small text file with preview included.

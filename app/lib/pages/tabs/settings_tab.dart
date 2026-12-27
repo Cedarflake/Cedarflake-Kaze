@@ -16,15 +16,14 @@ import 'package:localsend_app/util/alias_generator.dart';
 import 'package:localsend_app/util/native/device_info_helper.dart';
 import 'package:localsend_app/util/native/directories.dart';
 import 'package:localsend_app/util/native/macos_channel.dart';
-import 'package:localsend_app/util/native/pick_directory_path.dart';
 import 'package:localsend_app/util/native/platform_check.dart';
-import 'package:localsend_app/widget/animations/kaze_motion.dart';
-import 'package:localsend_app/widget/dialogs/encryption_disabled_notice.dart';
+import 'package:localsend_app/util/ui/directory_picker.dart';
+import 'package:localsend_app/util/ui/snackbar.dart';
 import 'package:localsend_app/widget/dialogs/pin_dialog.dart';
-import 'package:localsend_app/widget/dialogs/quick_save_from_favorites_notice.dart';
-import 'package:localsend_app/widget/dialogs/quick_save_notice.dart';
 import 'package:localsend_app/widget/dialogs/text_field_with_actions.dart';
+import 'package:localsend_app/widget/dialogs/transfer_sheet.dart';
 import 'package:localsend_app/widget/settings_section.dart';
+import 'package:localsend_app/widget/transfer_actions.dart';
 import 'package:localsend_app/widget/workspace_surface.dart';
 import 'package:localsend_isolates/constants.dart';
 import 'package:localsend_isolates/model/device.dart';
@@ -73,6 +72,9 @@ class _SettingsSections extends StatelessWidget {
         final ref = context.ref;
         final settings = ref.notifier(settingsProvider);
         final server = vm.serverState;
+        final receiverChange = context.watch(receiverChangeProvider);
+        final changingReceiver = receiverChange?.pending == true;
+        final confirmStop = server == null && receiverChange?.awaitingStopConfirmation == true;
         final nextFolder = context.watch(nextReceiveFolderProvider);
         final hasDesktopOptions = checkPlatformIsDesktop() && (checkPlatformIsNotWaylandDesktop() || checkPlatform([TargetPlatform.linux]));
         final quickSave = vm.settings.quickSave
@@ -82,6 +84,15 @@ class _SettingsSections extends StatelessWidget {
             : QuickSaveMode.off;
         final needsRestart =
             server != null && (server.alias != vm.settings.alias || server.port != vm.settings.port || server.https != vm.settings.https);
+        Future<void> restartIfRunning() async {
+          if (ref.container.disposed || ref.read(serverProvider) == null) return;
+          try {
+            await ref.notifier(serverProvider).restartServerFromSettings();
+          } catch (_) {
+            if (context.mounted) context.showSnackBar(t.failures.receiver);
+          }
+        }
+
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -119,43 +130,10 @@ class _SettingsSections extends StatelessWidget {
                   name: t.settingsTab.network.alias,
                   controller: vm.aliasController,
                   allowEmpty: false,
-                  onSubmitted: (confirmedAlias) async {
-                    final alias = confirmedAlias.trim();
-                    vm.aliasController.text = alias;
-                    await settings.setAlias(alias);
-                  },
-                  actions: [
-                    Tooltip(
-                      message: t.settingsTab.network.generateRandomAlias,
-                      child: IconButton(
-                        onPressed: () {
-                          final randomAlias = generateRandomAlias();
-                          vm.aliasController.text = randomAlias;
-                        },
-                        icon: const Icon(Symbols.casino_rounded),
-                      ),
-                    ),
-                    Builder(
-                      builder: (dialogContext) => Tooltip(
-                        message: t.settingsTab.network.useSystemName,
-                        child: IconButton(
-                          onPressed: () async {
-                            final systemName = await getDeviceName();
-                            if (systemName == null || !dialogContext.mounted) {
-                              return;
-                            }
-
-                            final isDialogOpen = ModalRoute.of(dialogContext)?.isCurrent ?? false;
-                            if (!isDialogOpen) {
-                              return;
-                            }
-
-                            vm.aliasController.text = systemName;
-                          },
-                          icon: const Icon(Symbols.desktop_windows_rounded),
-                        ),
-                      ),
-                    ),
+                  onSubmitted: settings.setAlias,
+                  suggestions: [
+                    (label: t.settingsTab.network.generateRandomAlias, icon: Symbols.casino_rounded, read: generateRandomAlias),
+                    (label: t.settingsTab.network.useSystemName, icon: Symbols.desktop_windows_rounded, read: getDeviceName),
                   ],
                 ),
                 if (checkPlatformIsDesktop()) ...[
@@ -209,90 +187,71 @@ class _SettingsSections extends StatelessWidget {
               title: t.settingsTab.receive.title,
               children: [
                 if (checkPlatformWithFileSystem())
-                  SettingsRow(
-                    icon: Symbols.folder_rounded,
+                  DestinationFolderSetting(
                     label: t.settingsTab.receive.destination,
                     description: vm.settings.destination == null ? t.settingsTab.receive.downloads : destinationLabel(vm.settings.destination!),
-                    trailing: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        if (vm.settings.destination != null)
-                          IconButton(
-                            tooltip: t.general.reset,
-                            icon: const Icon(Symbols.restore_rounded),
-                            onPressed: () async {
-                              await settings.setDestination(null);
-                              if (defaultTargetPlatform == TargetPlatform.macOS) await removeExistingDestinationAccess();
-                            },
-                          ),
-                        const Icon(Symbols.chevron_right_rounded),
-                      ],
-                    ),
-                    onTap: () async {
-                      final directory = await pickDirectoryPath();
-                      if (directory == null) return;
+                    onReset: vm.settings.destination == null
+                        ? null
+                        : () async {
+                            await settings.setDestination(null);
+                            if (defaultTargetPlatform == TargetPlatform.macOS) await removeExistingDestinationAccess();
+                          },
+                    onChoose: () async {
+                      final directory = await pickDirectoryForApp(context.ref);
+                      if (directory == null || !context.mounted || ModalRoute.isCurrentOf(context) != true) return;
                       if (defaultTargetPlatform == TargetPlatform.macOS) await persistDestinationFolderAccess(directory);
-                      await settings.setDestination(directory);
+                      if (!settings.disposed) await settings.setDestination(directory);
                     },
                   ),
-                if (nextFolder != null && checkPlatformIsDesktop())
+                if (nextFolder case (path: final path?, revision: _) when checkPlatformIsDesktop())
                   SettingsRow(
                     icon: Symbols.folder_open_rounded,
                     label: t.sendTab.nextBatch,
-                    description: destinationLabel(nextFolder),
+                    description: destinationLabel(path),
                     trailing: IconButton(
-                      tooltip: t.general.cancel,
-                      onPressed: () => context.notifier(nextReceiveFolderProvider).clear(),
-                      icon: const Icon(Symbols.close_rounded),
+                      tooltip: t.sendTab.restoreFolder,
+                      onPressed: () => context.notifier(nextReceiveFolderProvider).undo(nextFolder),
+                      icon: const Icon(Symbols.undo_rounded),
                     ),
                   ),
                 SettingsChoice<QuickSaveMode>(
                   icon: Symbols.download_for_offline_rounded,
                   label: t.settingsTab.receive.quickSave,
                   value: quickSave,
+                  description: switch (quickSave) {
+                    QuickSaveMode.off => null,
+                    QuickSaveMode.paired => t.dialogs.quickSaveFromFavoritesNotice.content.join('\n'),
+                    QuickSaveMode.on => t.dialogs.quickSaveNotice.content,
+                  },
                   options: {
                     QuickSaveMode.off: t.receiveTab.quickSave.off,
                     QuickSaveMode.paired: t.receiveTab.quickSave.favorites,
                     QuickSaveMode.on: t.receiveTab.quickSave.on,
                   },
                   onChanged: (mode) async {
-                    if (mode == quickSave) return;
-                    await settings.setQuickSaveMode(mode);
-                    if (!context.mounted) return;
-                    if (mode == QuickSaveMode.on) {
-                      await QuickSaveNotice.open(context);
-                    } else if (mode == QuickSaveMode.paired) {
-                      await QuickSaveFromFavoritesNotice.open(context);
-                    }
+                    if (mode != quickSave) await settings.setQuickSaveMode(mode);
                   },
                 ),
                 SettingsSwitch(
                   icon: Symbols.password_rounded,
                   label: t.settingsTab.receive.requirePin,
                   value: vm.settings.receivePin != null,
-                  onChanged: (b) async {
-                    final currentPIN = vm.settings.receivePin;
-                    if (currentPIN != null) {
-                      await settings.setReceivePin(null);
-                    } else {
-                      final String? newPin = await showDialog<String>(
-                        context: context,
-                        animationStyle: KazeMotion.modal(context),
-                        builder: (_) => const PinDialog(
-                          obscureText: false,
-                          generateRandom: false,
-                        ),
-                      );
+                  onChanged: changingReceiver
+                      ? null
+                      : (b) async {
+                          final currentPIN = vm.settings.receivePin;
+                          if (currentPIN != null) {
+                            await settings.setReceivePin(null);
+                          } else {
+                            final newPin = await openTransferPanel<String>(context, const PinDialog(obscureText: false));
 
-                      if (newPin == null || newPin.isEmpty) return;
-                      await settings.setReceivePin(newPin);
-                    }
+                            if (!context.mounted || newPin == null || newPin.isEmpty) return;
+                            await settings.setReceivePin(newPin);
+                          }
 
-                    // The pin is enforced by the Rust server, so it needs a restart.
-                    if (ref.read(serverProvider) != null) {
-                      await ref.notifier(serverProvider).restartServerFromSettings();
-                    }
-                  },
+                          // The pin is enforced by the Rust server, so it needs a restart.
+                          await restartIfRunning();
+                        },
                 ),
                 if (checkPlatformWithGallery())
                   SettingsSwitch(
@@ -325,29 +284,44 @@ class _SettingsSections extends StatelessWidget {
               title: t.settingsTab.network.title,
               children: [
                 SettingsRow(
-                  icon: server == null ? Symbols.wifi_off_rounded : Symbols.wifi_rounded,
-                  label: t.settingsTab.network.server,
-                  description: needsRestart
-                      ? t.settingsTab.network.needRestart
+                  icon: confirmStop
+                      ? Symbols.mobile_alert_rounded
                       : server == null
-                      ? t.general.offline
-                      : t.sendTab.ready,
+                      ? Symbols.wifi_off_rounded
+                      : Symbols.wifi_rounded,
+                  label: t.settingsTab.network.server,
+                  description: switch (receiverChange) {
+                    ReceiverChange.starting => t.sendTab.startingReceiver,
+                    ReceiverChange.stopping => t.sendTab.mobile.stoppingReceiver,
+                    ReceiverChange.stopped when server == null => t.sendTab.mobile.receiverOff,
+                    _ when confirmStop => t.sendTab.mobile.receiverStopFailed,
+                    _ when needsRestart => t.settingsTab.network.needRestart,
+                    _ => server == null ? t.general.offline : t.sendTab.ready,
+                  },
                   trailing: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      if (server == null)
+                      if (confirmStop)
+                        transferRetryButton(
+                          onPressed: changingReceiver ? null : () => ref.notifier(serverProvider).setReceiving(enabled: false, expected: null),
+                        )
+                      else if (server == null)
                         IconButton(
                           tooltip: t.general.start,
-                          onPressed: () => vm.onTapStartServer(context),
+                          onPressed: changingReceiver ? null : () => vm.onTapStartServer(context),
                           icon: const Icon(Symbols.play_arrow_rounded),
                         )
                       else ...[
                         IconButton(
                           tooltip: t.general.restart,
-                          onPressed: () => vm.onTapRestartServer(context),
+                          onPressed: changingReceiver ? null : () => vm.onTapRestartServer(context),
                           icon: const Icon(Symbols.restart_alt_rounded),
                         ),
-                        IconButton(tooltip: t.general.stop, onPressed: vm.onTapStopServer, icon: const Icon(Symbols.stop_circle_rounded)),
+                        IconButton(
+                          tooltip: t.general.stop,
+                          onPressed: changingReceiver ? null : vm.onTapStopServer,
+                          icon: const Icon(Symbols.stop_circle_rounded),
+                        ),
                       ],
                     ],
                   ),
@@ -385,6 +359,7 @@ class _SettingsSections extends StatelessWidget {
                       icon: Symbols.lan_rounded,
                       name: t.settingsTab.network.port,
                       controller: vm.portController,
+                      keyboardType: TextInputType.number,
                       validationMessage: t.dialogs.favoriteEditDialog.invalidPort,
                       validate: (text) {
                         final value = int.tryParse(text);
@@ -409,6 +384,7 @@ class _SettingsSections extends StatelessWidget {
                       icon: Symbols.timer_rounded,
                       name: t.settingsTab.network.discoveryTimeout,
                       controller: vm.timeoutController,
+                      keyboardType: TextInputType.number,
                       validationMessage: t.settingsTab.network.invalidTimeout,
                       validate: (text) {
                         final value = int.tryParse(text);
@@ -420,13 +396,8 @@ class _SettingsSections extends StatelessWidget {
                       icon: Symbols.lock_rounded,
                       label: t.settingsTab.network.encryption,
                       value: vm.settings.https,
-                      onChanged: (b) async {
-                        final old = vm.settings.https;
-                        await settings.setHttps(b);
-                        if (old && !b && context.mounted) {
-                          await EncryptionDisabledNotice.open(context);
-                        }
-                      },
+                      description: vm.settings.https ? null : t.dialogs.encryptionDisabledNotice.content,
+                      onChanged: settings.setHttps,
                     ),
                     TextFieldWithActions(
                       icon: Symbols.hub_rounded,
@@ -448,9 +419,7 @@ class _SettingsSections extends StatelessWidget {
                             await settings.setVerifyChecksums(b);
 
                             // The checksums are verified by the Rust server, so it needs a restart.
-                            if (ref.read(serverProvider) != null) {
-                              await ref.notifier(serverProvider).restartServerFromSettings();
-                            }
+                            await restartIfRunning();
                           },
                         ),
                       ],

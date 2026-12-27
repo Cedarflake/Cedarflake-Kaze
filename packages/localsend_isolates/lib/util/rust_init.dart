@@ -4,7 +4,13 @@ import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 import 'package:localsend_isolates/rust/frb_generated.dart';
 import 'package:path/path.dart' as p;
 
-Future<void> initRustLib() async {
+/// Initialize the native bridge. Integration fixtures can select their own
+/// built library without exposing FRB's loader to application callers.
+Future<void> initRustLib({String? nativeLibraryPath}) async {
+  if (nativeLibraryPath != null) {
+    await RustLib.init(externalLibrary: ExternalLibrary.open(nativeLibraryPath));
+    return;
+  }
   final config = RustLib.kDefaultExternalLibraryLoaderConfig;
   var ioDirectory = config.ioDirectory;
 

@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:localsend_app/provider/logging/discovery_logs_provider.dart';
 import 'package:localsend_app/provider/network/nearby_devices_provider.dart';
 import 'package:localsend_app/provider/persistence_provider.dart';
+import 'package:localsend_app/service/network/peer_presence.dart';
 import 'package:localsend_isolates/isolate.dart';
 import 'package:localsend_isolates/model/device.dart';
 import 'package:localsend_isolates/model/discovery_event.dart';
@@ -56,6 +57,78 @@ void main() {
     gate.complete();
     await scan;
     expect(ref.read(nearbyDevicesProvider).devices.values, [first, added]);
+    final late = devices.dispatchAsync(RegisterDeviceAction(missing));
+    await Future.microtask(() => devices.dispatch(InvalidateNetworkDevices()));
+    await late;
+    expect(ref.read(nearbyDevicesProvider).devices, isEmpty);
+  });
+
+  testWidgets('background replies and single misses cannot evict a live device, repeated misses can', (tester) async {
+    final ref = createContainer([]);
+    addTearDown(ref.disposeContainer);
+    final devices = ref.redux(nearbyDevicesProvider);
+    final peer = _createDevice(fingerprint: 'same');
+    final old = Completer<bool>();
+    var checks = 0;
+    devices.notifier.monitorPeers((_, address) async {
+      checks++;
+      if (checks == 1) return old.future;
+      return checks == 3;
+    });
+    await devices.dispatchAsync(RegisterDeviceAction(peer));
+    await tester.pump(PeerPresence.interval);
+    expect(checks, 1);
+    devices.notifier.setVisible(false);
+    old.complete(false);
+    await tester.pump(PeerPresence.interval * 3);
+    expect(checks, 1);
+    expect(ref.read(nearbyDevicesProvider).devices['same'], same(peer));
+    devices.notifier.setVisible(true);
+    await tester.pump();
+    await tester.pump(PeerPresence.retryDelay);
+    expect(checks, 3);
+    expect(ref.read(nearbyDevicesProvider).devices['same'], same(peer));
+
+    await tester.pump(PeerPresence.interval - PeerPresence.retryDelay);
+    expect(checks, 4);
+    await devices.dispatchAsync(RegisterDeviceAction(peer));
+    await tester.pump(PeerPresence.retryDelay);
+    expect(checks, 4);
+    expect(ref.read(nearbyDevicesProvider).devices['same'], same(peer));
+    await tester.pump(PeerPresence.interval);
+    await tester.pump(PeerPresence.retryDelay);
+    expect(ref.read(nearbyDevicesProvider).devices, isEmpty);
+    devices.notifier.setVisible(false);
+  });
+
+  testWidgets('a verified alternate address survives and late replies cannot cross network changes', (tester) async {
+    final ref = createContainer([]);
+    addTearDown(ref.disposeContainer);
+    final devices = ref.redux(nearbyDevicesProvider);
+    final peer = _createDevice(fingerprint: 'same');
+    final alternative = HttpChannel(host: '192.168.1.3', port: peer.port, https: true);
+    final stale = Completer<bool>();
+    final visited = <String>[];
+    devices.notifier.monitorPeers((id, address) async {
+      visited.add(address.host);
+      if (visited.length > 3) return stale.future;
+      return id == peer.fingerprint && address.host == alternative.host;
+    });
+    final announced = peer.copyWith(channels: [...peer.channels, alternative.copyWith(https: false), alternative]);
+    await devices.dispatchAsync(RegisterDeviceAction(announced));
+    await tester.pump(PeerPresence.interval);
+    await tester.pump(PeerPresence.retryDelay);
+    expect(visited, [peer.ip, peer.ip, alternative.host]);
+    expect(ref.read(nearbyDevicesProvider).devices['same']?.ip, alternative.host);
+    expect(ref.read(nearbyDevicesProvider).devices['same']?.https, isTrue);
+    await tester.pump(PeerPresence.interval);
+    devices.dispatch(InvalidateNetworkDevices());
+    await devices.dispatchAsync(RegisterDeviceAction(peer));
+    stale.complete(false);
+    await tester.pump(PeerPresence.retryDelay);
+    expect(visited.length, 4);
+    expect(ref.read(nearbyDevicesProvider).devices['same'], same(peer));
+    devices.notifier.setVisible(false);
   });
 
   test('failed refresh leaves the previous result intact and permits retry', () async {
@@ -77,6 +150,18 @@ void main() {
 
     expect(ref.read(nearbyDevicesProvider).devices, {'111': device});
     expect(ref.read(discoveryLoggerProvider).map((e) => e.log), ['[DISCOVER] Nice Banana (192.168.1.2, model: Pixel)']);
+  });
+
+  test('discovery diagnostics rotate and keep each peer observation on one line', () {
+    final ref = createContainer([]);
+    addTearDown(ref.disposeContainer);
+    final logs = ref.notifier(discoveryLoggerProvider);
+    for (var i = 0; i < 201; i++) {
+      logs.addLog('device\r\n$i');
+    }
+    expect(ref.read(discoveryLoggerProvider), hasLength(200));
+    expect(ref.read(discoveryLoggerProvider).first.log, 'device 1');
+    expect(ref.read(discoveryLoggerProvider).last.log, 'device 200');
   });
 
   test('Should replace a device by its updated state', () async {

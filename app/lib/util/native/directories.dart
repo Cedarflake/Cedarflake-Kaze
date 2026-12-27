@@ -5,11 +5,17 @@ import 'package:flutter/foundation.dart';
 import 'package:localsend_app/gen/strings.g.dart';
 import 'package:localsend_app/util/native/channel/android_channel.dart';
 import 'package:localsend_isolates/util/content_uri_helper.dart';
+import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart' as path;
 
 String destinationLabel(String destination) {
   if (ContentUriHelper.isDownloadsCollection(destination)) return t.settingsTab.receive.downloads;
-  if (!destination.startsWith('content://')) return destination;
+  if (!destination.startsWith('content://')) {
+    if (defaultTargetPlatform == TargetPlatform.windows && p.windows.isAbsolute(destination)) {
+      return destination.replaceAll('/', '\\');
+    }
+    return destination;
+  }
   final tree = ContentUriHelper.getPathFromTreeUri(destination);
   return tree == null ? destination : ContentUriHelper.getEntityNameFromPath(tree) ?? destination;
 }
@@ -46,4 +52,10 @@ Future<String> getCacheDirectory() async {
   final dir = await path.getTemporaryDirectory();
   await dir.create(recursive: true);
   return dir.path;
+}
+
+/// Validate a user-supplied local folder without creating or deleting it.
+Future<String?> existingAbsoluteDirectory(String path) async {
+  if (!p.isAbsolute(path) || !await Directory(path).exists()) return null;
+  return p.normalize(path).replaceAll('\\', '/');
 }

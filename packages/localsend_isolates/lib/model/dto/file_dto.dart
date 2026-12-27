@@ -15,9 +15,13 @@ class FileMetadata with FileMetadataMappable {
   @MappableField(key: 'accessed')
   final String? lastAccessed;
 
+  /// A request only. The receiver authorizes the authenticated TLS peer.
+  final bool? kazeClipboard;
+
   const FileMetadata({
     required this.lastModified,
     required this.lastAccessed,
+    this.kazeClipboard,
   });
 }
 
@@ -123,7 +127,8 @@ FileType decodeFromMime(String mime) {
     return FileType.video;
   } else if (mime == 'application/pdf') {
     return FileType.pdf;
-  } else if (mime.startsWith('text/')) {
+  } else if (mime == 'text' || mime.startsWith('text/')) {
+    // Legacy peers may send the exact text enum instead of a MIME string.
     return FileType.text;
   } else if (mime == 'application/vnd.android.package-archive') {
     return FileType.apk;

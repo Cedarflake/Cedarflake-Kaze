@@ -1,6 +1,7 @@
 use bytes::Bytes;
 use futures_util::stream::{Stream, StreamExt};
 use serde::{Deserialize, Serialize};
+use std::collections::HashMap;
 use std::path::PathBuf;
 use std::pin::Pin;
 use tokio::sync::mpsc;
@@ -33,6 +34,9 @@ pub enum FileContent {
 
     /// A path to a regular file the content is read from.
     Path(PathBuf),
+
+    /// A source whose metadata was verified on this exact handle before upload.
+    Opened(tokio::fs::File),
 
     /// A raw file descriptor the content is read from (Android only).
     #[cfg(target_os = "android")]
@@ -79,18 +83,21 @@ impl FileContent {
                 });
                 Box::pin(ReceiverStream::new(rx))
             }
+            FileContent::Opened(file) => {
+                let (tx, rx) = mpsc::channel(FILE_CHANNEL_CAPACITY);
+                tokio::spawn(read_file_into_sender(file, tx));
+                Box::pin(ReceiverStream::new(rx))
+            }
             #[cfg(target_os = "android")]
             FileContent::Fd(fd) => {
                 use std::os::fd::FromRawFd;
 
                 tracing::info!("Reading file content from file descriptor: {fd}");
-                let (tx, rx) = mpsc::channel(FILE_CHANNEL_CAPACITY);
                 // SAFETY: the descriptor is owned by this transfer; wrapping it in
                 // a File transfers that ownership so it is closed once reading finishes.
                 let std_file = unsafe { std::fs::File::from_raw_fd(fd) };
                 let file = tokio::fs::File::from_std(std_file);
-                tokio::spawn(read_file_into_sender(file, tx));
-                Box::pin(ReceiverStream::new(rx))
+                FileContent::Opened(file).into_stream()
             }
         }
     }
@@ -146,12 +153,34 @@ pub struct FileDto {
     pub metadata: Option<FileMetadata>,
 }
 
+/// Maximum UTF-8 bytes carried entirely within a text preview.
+/// Keep aligned with the app's message preview limit.
+pub const MAX_INLINE_MESSAGE_BYTES: usize = 16 * 1024;
+
+/// Returns the entire message only when exactly one offered file is text
+/// and its bounded preview accounts for every declared UTF-8 byte.
+/// Other previews are advisory; they cannot replace a file transfer.
+pub fn complete_inline_message(files: &HashMap<String, FileDto>) -> Option<&str> {
+    if files.len() != 1 {
+        return None;
+    }
+    let file = files.values().next()?;
+    if file.file_type != "text" && !file.file_type.starts_with("text/") {
+        return None;
+    }
+    let preview = file.preview.as_deref()?;
+    (preview.len() <= MAX_INLINE_MESSAGE_BYTES && preview.len() as u64 == file.size)
+        .then_some(preview)
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct FileMetadata {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub modified: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub accessed: Option<String>,
+    #[serde(rename = "kazeClipboard", skip_serializing_if = "Option::is_none")]
+    pub kaze_clipboard: Option<bool>,
 }
 
 #[cfg(feature = "http")]
@@ -169,7 +198,11 @@ impl FileMetadata {
         if modified.is_none() && accessed.is_none() {
             return None;
         }
-        Some(Self { modified, accessed })
+        Some(Self {
+            modified,
+            accessed,
+            kaze_clipboard: None,
+        })
     }
 
     /// The `modified` timestamp parsed as a [`std::time::SystemTime`],
@@ -219,6 +252,7 @@ mod tests {
         FileMetadata {
             modified: Some(modified.to_string()),
             accessed: None,
+            kaze_clipboard: None,
         }
     }
 
@@ -258,8 +292,36 @@ mod tests {
     fn formats_nanosecond_timestamp() {
         let time = SystemTime::UNIX_EPOCH + Duration::from_nanos(123_456_789);
         let formatted = format_timestamp(time).unwrap();
-        assert_eq!(formatted, "1970-01-01T00:00:00.123456789Z");
+        // Windows SystemTime stores FILETIME's 100 ns ticks; the fixture's
+        // last 89 ns are already truncated before the formatter sees them.
+        #[cfg(windows)]
+        {
+            assert_eq!(
+                time.duration_since(SystemTime::UNIX_EPOCH)
+                    .unwrap()
+                    .subsec_nanos(),
+                123_456_700
+            );
+            assert_eq!(formatted, "1970-01-01T00:00:00.1234567Z");
+        }
+        #[cfg(not(windows))]
+        {
+            assert_eq!(
+                time.duration_since(SystemTime::UNIX_EPOCH)
+                    .unwrap()
+                    .subsec_nanos(),
+                123_456_789
+            );
+            assert_eq!(formatted, "1970-01-01T00:00:00.123456789Z");
+        }
         assert_eq!(parse_timestamp(&formatted), Some(time));
+
+        // A representation exactly supported by both platforms must format
+        // identically and round-trip without losing any representable ticks.
+        let aligned = SystemTime::UNIX_EPOCH + Duration::from_nanos(123_456_700);
+        let formatted = format_timestamp(aligned).unwrap();
+        assert_eq!(formatted, "1970-01-01T00:00:00.1234567Z");
+        assert_eq!(parse_timestamp(&formatted), Some(aligned));
     }
 
     #[test]
@@ -297,6 +359,7 @@ mod tests {
         let metadata = FileMetadata {
             modified: None,
             accessed: None,
+            kaze_clipboard: None,
         };
         assert_eq!(metadata.modified_time(), None);
         assert_eq!(metadata.accessed_time(), None);

@@ -1,37 +1,34 @@
-import 'dart:convert';
-
 import 'package:localsend_app/gen/strings.g.dart';
-import 'package:localsend_app/model/cross_file.dart';
 import 'package:localsend_app/model/recipient_selection.dart';
 import 'package:localsend_app/model/send_mode.dart';
-import 'package:localsend_app/pages/home_page.dart';
-import 'package:localsend_app/pages/home_page_controller.dart';
+import 'package:localsend_app/model/workspace/home_tab.dart';
 import 'package:localsend_app/pages/tabs/mobile_transfer.dart';
+import 'package:localsend_app/pages/tabs/pending_file_list.dart';
 import 'package:localsend_app/pages/tabs/send_tab_vm.dart';
 import 'package:localsend_app/pages/tabs/transfer_device_pane.dart';
 import 'package:localsend_app/provider/network/send_provider.dart';
-import 'package:localsend_app/provider/next_receive_folder_provider.dart';
 import 'package:localsend_app/provider/receive_history_provider.dart';
 import 'package:localsend_app/provider/selection/desktop_recipient_provider.dart';
 import 'package:localsend_app/provider/selection/selected_sending_files_provider.dart';
+import 'package:localsend_app/provider/workspace_provider.dart';
 import 'package:localsend_app/util/file_type_ext.dart';
-import 'package:localsend_app/util/message_preview.dart';
-import 'package:localsend_app/util/native/file_picker.dart';
 import 'package:localsend_app/util/native/open_folder.dart';
 import 'package:localsend_app/util/native/platform_check.dart';
+import 'package:localsend_app/util/ui/file_picker.dart';
+import 'package:localsend_app/util/ui/history_entry_presentation.dart';
+import 'package:localsend_app/util/ui/open_file.dart';
 import 'package:localsend_app/widget/animations/kaze_motion.dart';
-import 'package:localsend_app/widget/dialogs/message_input_dialog.dart';
 import 'package:localsend_app/widget/dialogs/recipient_picker.dart';
-import 'package:localsend_app/widget/file_thumbnail.dart';
+import 'package:localsend_app/widget/transfer_actions.dart';
 import 'package:localsend_app/widget/transfer_activity.dart';
 import 'package:localsend_app/widget/transfer_controls.dart';
+import 'package:localsend_app/widget/transfer_file_tile.dart';
+import 'package:localsend_app/widget/transfer_menu_button.dart';
 import 'package:localsend_app/widget/workspace_surface.dart';
 import 'package:localsend_isolates/model/device.dart';
-import 'package:localsend_isolates/model/file_type.dart';
 import 'package:localsend_isolates/util/file_size_helper.dart';
 import 'package:material_symbols_icons/symbols.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:path/path.dart' as p;
 import 'package:refena_flutter/refena_flutter.dart';
 
 class TransferWorkspace extends StatelessWidget {
@@ -56,75 +53,87 @@ class TransferWorkspace extends StatelessWidget {
     if (Theme.of(context).platform.isKazeMobile) {
       return MobileDevicesPage(vm: vm, scanButton: scanButton);
     }
-    final nextFolder = context.watch(nextReceiveFolderProvider);
     final selected = vm.selectedFiles.isNotEmpty;
     final receiving = workspaceReceiveSession(context);
     final sending = context.watch(sendProvider).values;
     final busy = receiving != null || sending.isNotEmpty;
-    final picker = FileSources(
-      showDropArea: !selected,
-      onPick: (option) => context.global.dispatchAsync(PickFileAction(option: option, context: context)),
-    );
-    final pickContent = Column(
+    final files = vm.selectedFiles;
+    final batch = context.watch(currentReceiveBatchProvider);
+    void pick(FilePickerOption option) => context.global.dispatchAsync(PickFileAction(option: option, context: context));
+    final content = Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        TransferSectionHeader(
-          title: selected ? t.sendTab.selection.pending : t.sendTab.chooseContent,
-          actions: [
-            if (selected) ...[
-              IconButton(
-                tooltip: t.sendTab.sendModes.link,
-                onPressed: () => vm.onTapSendMode(context, SendMode.link),
-                icon: const Icon(Symbols.link_rounded),
-              ),
-              const SizedBox(width: 8),
-              _DesktopSendButton(vm, recipients, onSend: () => _send(context)),
-            ],
-          ],
-        ),
-        const SizedBox(height: 12),
-        picker,
-      ],
-    );
-    final content = CustomScrollView(
-      key: busy ? ValueKey((receiving?.sessionId, sending.firstOrNull?.sessionId)) : const ValueKey('transfer-content'),
-      slivers: [
-        SliverPadding(
-          padding: const EdgeInsets.fromLTRB(20, 12, 20, 20),
-          sliver: SliverMainAxisGroup(
-            slivers: [
-              if (nextFolder != null)
-                SliverToBoxAdapter(
-                  child: Padding(
-                    padding: const EdgeInsets.only(bottom: 12),
-                    child: Material(
-                      color: Theme.of(context).colorScheme.secondaryContainer,
-                      shape: transferTileShape,
-                      child: ListTile(
-                        key: const ValueKey('next-receive-folder'),
-                        contentPadding: const EdgeInsetsDirectional.fromSTEB(12, 0, 12, 0),
-                        titleAlignment: ListTileTitleAlignment.center,
-                        leading: const Icon(Symbols.folder_open_rounded),
-                        title: Text(t.sendTab.nextBatch),
-                        subtitle: Text(nextFolder),
-                        trailing: IconButton(
-                          tooltip: t.general.cancel,
-                          onPressed: () => context.notifier(nextReceiveFolderProvider).clear(),
-                          icon: const Icon(Symbols.close_rounded),
-                        ),
-                      ),
+        if (!busy)
+          Padding(
+            padding: transferPaneHeaderPadding,
+            child: TransferSectionHeader(
+              title: selected ? t.sendTab.selection.pending : t.sendTab.chooseContent,
+              actions: [
+                if (selected)
+                  Flexible(
+                    flex: 2,
+                    fit: FlexFit.tight,
+                    child: OverflowBar(
+                      alignment: MainAxisAlignment.end,
+                      overflowAlignment: OverflowBarAlignment.end,
+                      children: [
+                        _ReplaceContentButton(onPick: pick),
+                        if (files.length > 1)
+                          TextButton(
+                            onPressed: () => context.redux(selectedSendingFilesProvider).dispatch(ClearSelectionAction()),
+                            child: Text(t.sendTab.selection.clear),
+                          ),
+                      ],
                     ),
                   ),
-                ),
-              if (receiving != null) TransferSection(key: ValueKey(receiving.sessionId), receive: receiving),
-              for (final session in sending) TransferSection(key: ValueKey(session.sessionId), send: session),
-              if (!busy) ...[
-                SliverToBoxAdapter(child: pickContent),
-                if (selected) PendingFileList(files: vm.selectedFiles) else const _DesktopActivity(),
               ],
+            ),
+          ),
+        Expanded(
+          child: CustomScrollView(
+            key: busy ? ValueKey((receiving?.sessionId, sending.firstOrNull?.sessionId)) : const ValueKey('transfer-content'),
+            slivers: [
+              SliverPadding(
+                padding: EdgeInsets.fromLTRB(20, busy ? 12 : 0, 20, 16),
+                sliver: SliverMainAxisGroup(
+                  slivers: [
+                    if (receiving != null) TransferSection(key: ValueKey(receiving.sessionId), receive: receiving),
+                    for (final session in sending) TransferSection(key: ValueKey(session.sessionId), send: session),
+                    if (!busy) ...[
+                      SliverToBoxAdapter(
+                        child: FileSources(showDropArea: !selected, hasReceipts: batch.isNotEmpty, onPick: pick),
+                      ),
+                      if (selected) PendingFileList(files: files) else if (batch.isNotEmpty) const _DesktopActivity(),
+                    ],
+                  ],
+                ),
+              ),
             ],
           ),
         ),
+        if (selected && !busy)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(20, 12, 20, 16),
+            child: Row(
+              spacing: 12,
+              children: [
+                Expanded(
+                  child: Text(
+                    transferSelectionSummary(files),
+                    style: Theme.of(context).textTheme.titleSmallEmphasized,
+                  ),
+                ),
+                Flexible(
+                  flex: 2,
+                  child: TransferActions(
+                    recipientLabel: recipients.isEmpty ? null : sendLabel(vm, recipients),
+                    onSubmit: () => _send(context),
+                    onLink: () => vm.onTapSendMode(context, SendMode.link),
+                  ),
+                ),
+              ],
+            ),
+          ),
       ],
     );
 
@@ -142,198 +151,74 @@ class TransferWorkspace extends StatelessWidget {
   }
 }
 
-class FileSources extends StatelessWidget {
-  final bool showDropArea;
+const _sources = [FilePickerOption.file, FilePickerOption.folder, FilePickerOption.text, FilePickerOption.clipboard];
+
+class _ReplaceContentButton extends StatelessWidget {
+  const _ReplaceContentButton({required this.onPick});
   final ValueChanged<FilePickerOption> onPick;
 
-  const FileSources({required this.onPick, this.showDropArea = true});
-
   @override
-  Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        SpringProgress(
-          active: showDropArea,
-          builder: (context, value, child) {
-            if (value <= 0) return const SizedBox.shrink();
-            return SizeTransition(
-              alignment: Alignment.topCenter,
-              sizeFactor: AlwaysStoppedAnimation(value.clamp(0, 1)),
-              child: ExcludeFocus(
-                excluding: !showDropArea,
-                child: IgnorePointer(ignoring: !showDropArea, child: child),
-              ),
-            );
-          },
-          child: Padding(
-            padding: const EdgeInsets.only(bottom: 12),
-            child: SizedBox(
-              width: double.infinity,
-              child: TransferBanner(title: t.sendTab.dropHere, onTap: () => onPick(FilePickerOption.file)),
-            ),
-          ),
+  Widget build(BuildContext context) => TransferMenuButton(
+    label: t.sendTab.replaceContent,
+    menuChildren: [
+      for (final option in _sources)
+        MenuItemButton(
+          onPressed: () => onPick(option),
+          leadingIcon: Icon(option.icon),
+          child: Text(option.label),
         ),
-        Wrap(
-          spacing: 8,
-          runSpacing: 4,
-          children: [
-            TransferSourceButton(
-              option: FilePickerOption.file,
-              primary: showDropArea,
-              icon: Symbols.file_open_rounded,
-              label: t.sendTab.selectFiles,
-              onPick: onPick,
-            ),
-            for (final option in [FilePickerOption.folder, FilePickerOption.text, FilePickerOption.clipboard])
-              TransferSourceButton(option: option, onPick: onPick),
-          ],
-        ),
-      ],
-    );
-  }
+    ],
+    button: (focus, toggle, _) => TextButton.icon(
+      focusNode: focus,
+      onPressed: toggle,
+      icon: const Icon(Symbols.swap_horiz_rounded),
+      label: Text(t.sendTab.replaceContent),
+    ),
+  );
 }
 
-class PendingFileList extends StatelessWidget {
-  const PendingFileList({required this.files, super.key});
+class FileSources extends StatelessWidget {
+  final bool showDropArea;
+  final bool hasReceipts;
+  final ValueChanged<FilePickerOption> onPick;
 
-  final List<CrossFile> files;
-
-  String _name(CrossFile file) {
-    final bytes = file.bytes;
-    if (file.fileType == FileType.text && bytes != null) return createMessageLabel(bytes).replaceAll('\n', ' ');
-    return file.name;
-  }
-
-  Future<void> _edit(BuildContext context, CrossFile file) async {
-    final text = await showDialog<String>(
-      context: context,
-      animationStyle: KazeMotion.modal(context),
-      builder: (_) => MessageInputDialog(initialText: utf8.decode(file.bytes!, allowMalformed: true)),
-    );
-    if (text == null || !context.mounted) return;
-    final index = context.read(selectedSendingFilesProvider).indexWhere((candidate) => identical(candidate, file));
-    if (index != -1) context.redux(selectedSendingFilesProvider).dispatch(UpdateMessageAction(message: text, index: index));
-  }
+  const FileSources({required this.onPick, this.showDropArea = true, this.hasReceipts = false});
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final colors = theme.colorScheme;
-    final labels = t.sendTab.selection;
-    final numberStyle = theme.textTheme.labelLarge!.copyWith(
-      color: colors.onSurfaceVariant,
-      fontWeight: MediaQuery.boldTextOf(context) ? FontWeight.bold : null,
-      fontFeatures: const [FontFeature.tabularFigures()],
-    );
-    final numberWidth = TextPainter.computeWidth(
-      text: TextSpan(text: files.length.toString(), style: numberStyle),
-      textDirection: Directionality.of(context),
-      locale: Localizations.maybeLocaleOf(context),
-      textScaler: MediaQuery.textScalerOf(context),
-    ).ceilToDouble();
-    return SliverMainAxisGroup(
-      slivers: [
-        SliverToBoxAdapter(
-          child: files.length == 1
-              ? const SizedBox(height: 16)
-              : Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 8),
-                  child: Row(
-                    children: [
-                      Expanded(
-                        child: Text(
-                          '${labels.files(files: files.length)} · ${files.fold<int>(0, (n, file) => n + file.size).asReadableFileSize}',
-                          style: theme.textTheme.titleSmall,
-                        ),
-                      ),
-                      TextButton(
-                        onPressed: () {
-                          context.redux(selectedSendingFilesProvider).dispatch(ClearSelectionAction());
-                        },
-                        child: Text(labels.clear),
-                      ),
-                    ],
-                  ),
-                ),
-        ),
-        SliverList.builder(
-          itemCount: files.length,
-          itemBuilder: (context, index) {
-            final file = files[index];
-            final message = file.fileType == FileType.text && file.bytes != null;
-            final name = _name(file);
-            return Padding(
-              padding: EdgeInsets.only(top: index == 0 ? 0 : 2),
-              child: Material(
-                color: colors.surfaceContainerLow,
-                borderRadius: BorderRadius.vertical(
-                  top: Radius.circular(index == 0 ? 16 : 4),
-                  bottom: Radius.circular(index == files.length - 1 ? 16 : 4),
-                ),
-                clipBehavior: Clip.antiAlias,
-                child: ListTile(
-                  contentPadding: const EdgeInsetsDirectional.fromSTEB(16, 4, 8, 4),
-                  titleAlignment: ListTileTitleAlignment.center,
-                  leading: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    spacing: 12,
-                    children: [
-                      SizedBox(
-                        width: numberWidth,
-                        child: Text('${index + 1}', style: numberStyle, textAlign: TextAlign.end, maxLines: 1),
-                      ),
-                      SmartFileThumbnail.fromCrossFile(file),
-                    ],
-                  ),
-                  title: transferItemTitle(name, style: theme.textTheme.titleMedium, isMessage: message, tooltip: true),
-                  subtitle: Text(
-                    transferFileDetails(file.name, file.size.asReadableFileSize),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: theme.textTheme.bodyMedium?.copyWith(color: colors.onSurfaceVariant),
-                  ),
-                  trailing: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      if (message) IconButton(tooltip: t.general.edit, icon: const Icon(Symbols.edit_rounded), onPressed: () => _edit(context, file)),
-                      IconButton(
-                        tooltip: labels.remove,
-                        icon: const Icon(Symbols.close_rounded),
-                        onPressed: () {
-                          context.redux(selectedSendingFilesProvider).dispatch(RemoveSelectedFileAction(index));
-                        },
-                      ),
-                    ],
-                  ),
-                ),
+    return SpringProgress(
+      active: showDropArea,
+      builder: (context, value, child) {
+        if (value <= 0) return const SizedBox.shrink();
+        return SizeTransition(
+          alignment: Alignment.topCenter,
+          sizeFactor: AlwaysStoppedAnimation(value.clamp(0, 1)),
+          child: ExcludeFocus(
+            excluding: !showDropArea,
+            child: IgnorePointer(ignoring: !showDropArea, child: child),
+          ),
+        );
+      },
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          ConstrainedBox(
+            constraints: BoxConstraints(minHeight: hasReceipts ? 168 : (MediaQuery.sizeOf(context).height * .4).clamp(220.0, 400.0)),
+            child: TransferBanner(
+              title: t.sendTab.dropHere,
+              icon: Symbols.upload_file_rounded,
+              subtitle: Text(
+                t.sendTab.selection.pasteHint(shortcut: theme.platform == TargetPlatform.macOS ? '⌘ V' : 'Ctrl + V'),
+                style: theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.onPrimaryContainer),
+                textAlign: TextAlign.center,
               ),
-            );
-          },
-        ),
-      ],
-    );
-  }
-}
-
-class _DesktopSendButton extends StatelessWidget {
-  const _DesktopSendButton(this.vm, this.targets, {required this.onSend});
-  final SendTabVm vm;
-  final List<Device> targets;
-  final VoidCallback onSend;
-
-  @override
-  Widget build(BuildContext context) {
-    final label = targets.isEmpty ? t.sendTab.title : sendLabel(vm, targets);
-    return Tooltip(
-      message: targets.isEmpty ? t.sendTab.chooseDevice : targets.map(vm.displayName).join('\n'),
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 252),
-        child: FilledButton.icon(
-          onPressed: onSend,
-          icon: const Icon(Symbols.send_rounded, size: 18, fill: 1),
-          label: Text(label, overflow: TextOverflow.ellipsis, maxLines: 1),
-        ),
+              onTap: () => onPick(FilePickerOption.file),
+            ),
+          ),
+          const SizedBox(height: 16),
+          TransferSourceGroup.files(options: _sources, onPick: onPick),
+        ],
       ),
     );
   }
@@ -346,27 +231,12 @@ class _DesktopActivity extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final batch = context.watch(currentReceiveBatchProvider);
-    if (batch.isEmpty) {
-      return SliverFillRemaining(
-        hasScrollBody: false,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: 24),
-          child: Center(
-            child: TransferPlaceholder(
-              icon: Symbols.outbox_rounded,
-              title: t.sendTab.selection.empty,
-              hint: t.sendTab.selection.pasteHint,
-            ),
-          ),
-        ),
-      );
-    }
     return SliverToBoxAdapter(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           const SizedBox(height: 20),
-          Text(t.sendTab.currentBatch, style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w600)),
+          Text(t.sendTab.currentBatch, style: theme.textTheme.titleMediumEmphasized),
           for (final entry in batch)
             ListTile(
               shape: transferTileShape,
@@ -375,20 +245,21 @@ class _DesktopActivity extends StatelessWidget {
               contentPadding: const EdgeInsetsDirectional.fromSTEB(12, 0, 8, 0),
               titleAlignment: ListTileTitleAlignment.center,
               leading: Icon(entry.fileType.icon, color: theme.colorScheme.primary),
-              title: transferItemTitle(entry.fileName, style: theme.textTheme.bodyLarge, isMessage: entry.isMessage),
+              title: transferItemTitle(entry.itemName, style: theme.textTheme.bodyLarge, isMessage: entry.isMessage),
               subtitle: Text(
                 transferFileDetails(entry.fileName, '${entry.senderAlias} · ${entry.fileSize.asReadableFileSize}', isMessage: entry.isMessage),
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
               ),
               onTap: () => context.read(homePageControllerProvider).changeTab(HomeTab.history),
-              trailing: entry.path == null
-                  ? null
-                  : IconButton(
-                      tooltip: t.receiveHistoryPage.entryActions.showInFolder,
-                      icon: const Icon(Symbols.folder_open_rounded),
-                      onPressed: () => openFolder(folderPath: p.dirname(entry.path!), fileName: p.basename(entry.path!)),
-                    ),
+              trailing: switch (StoredFileRevealTarget.fromPath(entry.path)) {
+                final target? => IconButton(
+                  tooltip: t.receiveHistoryPage.entryActions.showInFolder,
+                  icon: const Icon(Symbols.folder_open_rounded),
+                  onPressed: () => revealTransferFile(context, target),
+                ),
+                null => null,
+              },
             ),
         ],
       ),

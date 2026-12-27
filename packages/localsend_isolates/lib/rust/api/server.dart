@@ -6,12 +6,13 @@
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 import 'package:freezed_annotation/freezed_annotation.dart' hide protected;
 import 'package:localsend_isolates/rust/api/model.dart';
+import 'package:localsend_isolates/rust/api/receive_journal.dart';
 import 'package:localsend_isolates/rust/frb_generated.dart';
 
 part 'server.freezed.dart';
 
-// These functions are ignored because they are not marked as `pub`: `handle_server_event`, `handle_web_event`, `recv_opt`, `resolve_file_content`, `resolve_upload_target`, `stop`
-// These types are ignored because they are neither used by any `pub` functions nor (for structs and enums) marked `#[frb(unignore)]`: `ServerInstance`
+// These functions are ignored because they are not marked as `pub`: `clear_pending_decision`, `handle_server_event`, `handle_web_event`, `listen_with`, `reconcile_active`, `reconcile_matching_active`, `reconcile_matching_prepare`, `reconcile_prepare`, `recv_opt`, `resolve_file_content`, `resolve_upload_target`, `stop`, `wait_active_outcome`, `wait_prepare_outcome`
+// These types are ignored because they are neither used by any `pub` functions nor (for structs and enums) marked `#[frb(unignore)]`: `ObservedActive`, `ObservedPrepare`, `ServerInstance`
 
 /// Starts the HTTP server on the given port (IPv4 and IPv6).
 /// The server runs until [RsHttpServer::stop] is called.
@@ -38,6 +39,7 @@ Future<RsHttpServer> startServer({
   required bool verifyChecksums,
   required WebParams web,
   String? showToken,
+  bool? loopbackOnly,
 }) => RustLib.instance.api.crateApiServerStartServer(
   port: port,
   tls: tls,
@@ -50,15 +52,21 @@ Future<RsHttpServer> startServer({
   verifyChecksums: verifyChecksums,
   web: web,
   showToken: showToken,
+  loopbackOnly: loopbackOnly,
 );
 
 // Rust type: RustOpaqueMoi<flutter_rust_bridge::for_generated::RustAutoOpaqueInner<RsHttpServer>>
 abstract class RsHttpServer implements RustOpaqueInterface {
+  /// Reports the actual result of publication for the exact granted attempt.
+  /// Passing None as error means the destination has been published.
+  /// A stale, duplicate or expired ack cannot complete another attempt.
+  Future<void> ackFilePublication({required String sessionId, required String fileId, required String attemptId, String? error});
+
   /// Cancels the active upload session, e.g. because the user aborted the
   /// transfer on the receiving side.
   ///
-  /// Uploads that are already in progress still run to completion, but new
-  /// upload requests fail and a new session can be created.
+  /// In-flight uploads are signalled to stop; new uploads fail and
+  /// a new session can be created.
   /// No [RsServerEvent::SessionEnd] is emitted: the application initiated
   /// the cancellation itself.
   Future<void> cancelSession({required String sessionId});
@@ -75,7 +83,7 @@ abstract class RsHttpServer implements RustOpaqueInterface {
   ///
   /// The upload request fails with an error response and the file is marked
   /// as failed. Does nothing if the upload was already answered.
-  Future<void> failFileUpload({required String sessionId, required String fileId});
+  Future<void> failFileUpload({required String sessionId, required String fileId, required String attemptId});
 
   /// Emits server events until the server is stopped.
   /// Can only be listened to once.
@@ -95,7 +103,9 @@ abstract class RsHttpServer implements RustOpaqueInterface {
 
   /// Answers the pending [RsServerEvent::FileUpload] event with the target
   /// the file should be saved to (either a path or a file descriptor)
-  /// and waits until the file has been received completely.
+  /// and waits until the validated write has been granted publication.
+  /// The app must then publish its target and call [RsHttpServer::ack_file_publication].
+  /// A successful write stream is not a successful HTTP upload response.
   ///
   /// The progress (fraction of [file_size]) is emitted on [sink]
   /// while the file is being received. Failures are emitted on [sink] as
@@ -105,18 +115,26 @@ abstract class RsHttpServer implements RustOpaqueInterface {
   ///
   /// Timestamps provided in the sender's file metadata are applied to the
   /// written file by the server.
-  Stream<double> respondFileUpload({required String sessionId, required String fileId, String? path, int? fileDescriptor, required BigInt fileSize});
+  Stream<double> respondFileUpload({
+    required String sessionId,
+    required String fileId,
+    required String attemptId,
+    String? path,
+    int? fileDescriptor,
+    JournalStage? journal,
+    required BigInt fileSize,
+  });
 
   /// Answers the pending [RsServerEvent::WebPrepareDownload] event.
   ///
   /// Passing `true` accepts the download request, `false` declines it.
   Future<void> respondPrepareDownload({required String sessionId, required bool accept});
 
-  /// Answers the pending [RsServerEvent::PrepareUpload] event.
+  /// Answers the pending [RsServerEvent::PrepareUpload] event for this session only.
   ///
   /// Passing the accepted file IDs (a subset of the offered files) accepts the request.
   /// Passing `None` declines the request.
-  Future<void> respondPrepareUpload({List<String>? acceptedFileIds});
+  Future<void> respondPrepareUpload({required String sessionId, List<String>? acceptedFileIds});
 
   /// Stops the server.
   /// Returns after the listeners are closed, so the port can be bound again.
@@ -191,12 +209,7 @@ sealed class RsServerEvent with _$RsServerEvent {
     required String ip,
     required RegisterDtoV2 info,
 
-    /// The fingerprint identifying the sender. Use this instead of
-    /// `info.fingerprint`, which is self-reported.
-    /// On TLS, the fingerprint of the verified client certificate, so it
-    /// cannot be spoofed. Without TLS, the self-reported `info.fingerprint`.
-    /// `None` when the sender presented no client certificate on TLS (e.g. a
-    /// browser on the receive-via-link page): the sender is anonymous.
+    /// Verified client certificate identity. Absent on plain HTTP or anonymous TLS.
     String? senderFingerprint,
     required Map<String, FileDto> files,
   }) = RsServerEvent_PrepareUpload;
@@ -205,6 +218,7 @@ sealed class RsServerEvent with _$RsServerEvent {
   const factory RsServerEvent.fileUpload({
     required String sessionId,
     required String fileId,
+    required String attemptId,
     required FileDto file,
   }) = RsServerEvent_FileUpload;
 
@@ -240,6 +254,11 @@ sealed class RsServerEvent with _$RsServerEvent {
     String? userAgent,
   }) = RsServerEvent_WebPrepareDownload;
 
+  /// The browser is no longer waiting for this decision.
+  const factory RsServerEvent.webPrepareDownloadAborted({
+    required String sessionId,
+  }) = RsServerEvent_WebPrepareDownloadAborted;
+
   /// A web client downloads an offered file via `GET /api/localsend/v2/download`.
   ///
   /// Must be answered with [RsHttpServer::respond_file_download].
@@ -269,6 +288,7 @@ sealed class RsServerEvent with _$RsServerEvent {
 enum SessionEndReasonV2 {
   finished,
   cancelled,
+  expired,
 }
 
 class TlsConfig {
@@ -405,6 +425,9 @@ class WebParams {
   /// What is served at `/` and which browser-facing API is active.
   final WebMode mode;
 
+  /// Memory-only sources keyed by offered file ID. Never sent as metadata.
+  final Map<String, Uint8List>? inlineDownloads;
+
   /// Translations for the web pages, served via `/i18n.json`.
   final WebI18n i18N;
 
@@ -414,15 +437,21 @@ class WebParams {
 
   const WebParams({
     required this.mode,
+    this.inlineDownloads,
     required this.i18N,
     required this.pages,
   });
 
   @override
-  int get hashCode => mode.hashCode ^ i18N.hashCode ^ pages.hashCode;
+  int get hashCode => mode.hashCode ^ inlineDownloads.hashCode ^ i18N.hashCode ^ pages.hashCode;
 
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
-      other is WebParams && runtimeType == other.runtimeType && mode == other.mode && i18N == other.i18N && pages == other.pages;
+      other is WebParams &&
+          runtimeType == other.runtimeType &&
+          mode == other.mode &&
+          inlineDownloads == other.inlineDownloads &&
+          i18N == other.i18N &&
+          pages == other.pages;
 }

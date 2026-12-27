@@ -1,14 +1,14 @@
 import 'dart:async';
 import 'dart:math' as math;
 
+import 'package:localsend_app/feature/workspace/share_transfer_coordinator.dart';
 import 'package:localsend_app/gen/strings.g.dart';
 import 'package:localsend_app/model/cross_file.dart';
 import 'package:localsend_app/model/recipient_selection.dart';
 import 'package:localsend_app/model/state/send/send_session_state.dart';
 import 'package:localsend_app/pages/device_details_page.dart';
 import 'package:localsend_app/pages/home_page.dart';
-import 'package:localsend_app/pages/home_page_controller.dart';
-import 'package:localsend_app/pages/tabs/receive_tab.dart';
+import 'package:localsend_app/pages/tabs/pending_file_list.dart';
 import 'package:localsend_app/pages/tabs/send_tab_vm.dart';
 import 'package:localsend_app/pages/tabs/transfer_device_pane.dart';
 import 'package:localsend_app/pages/troubleshoot_page.dart';
@@ -18,28 +18,28 @@ import 'package:localsend_app/provider/network/scan_facade.dart';
 import 'package:localsend_app/provider/network/send_provider.dart';
 import 'package:localsend_app/provider/selection/desktop_recipient_provider.dart';
 import 'package:localsend_app/provider/selection/selected_sending_files_provider.dart';
+import 'package:localsend_app/provider/share_transfer_provider.dart';
+import 'package:localsend_app/provider/workspace_provider.dart';
 import 'package:localsend_app/util/favorites.dart';
-import 'package:localsend_app/util/message_preview.dart';
-import 'package:localsend_app/util/native/channel/android_channel.dart' show AndroidShare;
-import 'package:localsend_app/util/native/file_picker.dart';
+import 'package:localsend_app/util/ui/file_picker.dart';
 import 'package:localsend_app/util/ui/snackbar.dart';
-import 'package:localsend_app/widget/animations/kaze_motion.dart';
 import 'package:localsend_app/widget/dialogs/address_input_dialog.dart';
 import 'package:localsend_app/widget/dialogs/favorite_dialog.dart';
 import 'package:localsend_app/widget/dialogs/recipient_picker.dart';
 import 'package:localsend_app/widget/dialogs/transfer_sheet.dart';
+import 'package:localsend_app/widget/dialogs/transfer_steps.dart';
 import 'package:localsend_app/widget/file_thumbnail.dart';
 import 'package:localsend_app/widget/list_tile/device_list_tile.dart';
-import 'package:localsend_app/widget/loading_content.dart';
+import 'package:localsend_app/widget/nearby_devices_empty.dart';
+import 'package:localsend_app/widget/picker_feedback.dart';
 import 'package:localsend_app/widget/recipient_strip.dart';
+import 'package:localsend_app/widget/transfer_actions.dart';
 import 'package:localsend_app/widget/transfer_activity.dart';
 import 'package:localsend_app/widget/transfer_controls.dart';
+import 'package:localsend_app/widget/transfer_file_tile.dart';
+import 'package:localsend_app/widget/transfer_notice.dart';
 import 'package:localsend_app/widget/workspace_surface.dart';
 import 'package:localsend_isolates/model/device.dart';
-import 'package:localsend_isolates/model/file_type.dart';
-import 'package:localsend_isolates/model/session_status.dart';
-import 'package:localsend_isolates/util/file_size_helper.dart';
-import 'package:localsend_isolates/util/foreground_service.dart';
 import 'package:material_symbols_icons/symbols.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:refena_flutter/refena_flutter.dart';
@@ -49,13 +49,6 @@ part 'mobile_devices.dart';
 part 'mobile_share.dart';
 
 const _fileRowHeight = 72.0;
-
-String _summary(List<CrossFile> files) {
-  final size = files.fold<int>(0, (total, f) => total + f.size);
-  return '${t.sendTab.mobile.selected(n: files.length)} · ${size.asReadableFileSize}';
-}
-
-String _fileLabel(CrossFile file) => file.fileType == FileType.text && file.bytes != null ? createMessageLabel(file.bytes!) : file.name;
 
 Future<void> _pick(BuildContext context, FilePickerOption option) => context.global.dispatchAsync(PickFileAction(option: option, context: context));
 
@@ -131,15 +124,18 @@ class _MobileDevicesPageState extends State<MobileDevicesPage> {
       unawaited(subscription.cancel());
     }
     if (!mounted || !_ownsShare(files)) return;
-    if (Theme.of(context).platform == TargetPlatform.android) {
-      // A committed Android send has already completed the native handoff.
-      if (startedTransfer != true && !Navigator.of(context, rootNavigator: true).canPop()) {
-        await AndroidShare.returnToSource();
-      }
-      if (!mounted || !_ownsShare(files)) return;
-    }
+    final coordinator = context.read(shareTransferCoordinatorProvider);
+    final result = coordinator.dismissSheet(
+      draft: files,
+      android: Theme.of(context).platform == TargetPlatform.android,
+      startedTransfer: startedTransfer,
+      rootCanPop: Navigator.of(context, rootNavigator: true).canPop(),
+      presentationActive: () => mounted,
+    );
+    final ended = result is Future<bool> ? await result : result;
+    if (!mounted || !ended || !coordinator.owns(files)) return;
     _presented = null;
-    context.read(homePageControllerProvider).changeTab(HomeTab.send);
+    coordinator.completePresentation(files);
   }
 
   // A dialog can outlive the tablet pane when the window switches to one column.
@@ -151,10 +147,11 @@ class _MobileDevicesPageState extends State<MobileDevicesPage> {
   }
 
   Future<void> _openPicker() async {
+    if (_pickerOpen || _busy) return;
     _pickerOpen = true;
     bool? confirmed;
     try {
-      confirmed = await showTransferSheet<bool>(context, _ContentSheet(targets: _targets));
+      confirmed = await showTransferSheet<bool>(context, PickerFeedbackArea(child: _ContentSheet(targets: _targets)));
     } finally {
       _pickerOpen = false;
     }
@@ -164,7 +161,7 @@ class _MobileDevicesPageState extends State<MobileDevicesPage> {
     } else if (context.read(sendTabVmProvider).selectedFiles.isEmpty) {
       _targets.reset();
     } else {
-      _targets.syncRemembered(context.read(desktopRecipientProvider), context.read(sendTabVmProvider).nearbyDevices);
+      _targets.syncLive(context.read(desktopRecipientProvider), context.read(sendTabVmProvider).nearbyDevices);
     }
   }
 
@@ -178,7 +175,7 @@ class _MobileDevicesPageState extends State<MobileDevicesPage> {
     final labels = t.sendTab.mobile;
     context.showSnackBar(
       labels.cleared,
-      margin: EdgeInsets.fromLTRB(16, 0, 16, WorkspaceSurface.isCompact(context) ? 80 : 16),
+      margin: const EdgeInsets.fromLTRB(16, 0, 16, 16),
       action: SnackBarAction(
         label: labels.undo,
         onPressed: () {
@@ -193,9 +190,8 @@ class _MobileDevicesPageState extends State<MobileDevicesPage> {
   Future<void> _send() async {
     final files = context.read(sendTabVmProvider).selectedFiles;
     if (_busy || files.isEmpty) return;
-    _targets.syncRemembered(context.read(desktopRecipientProvider), context.read(sendTabVmProvider).nearbyDevices);
+    if (!_targets.syncLive(context.read(desktopRecipientProvider), context.read(sendTabVmProvider).nearbyDevices)) return;
     if (_targets.value.isEmpty) {
-      if (!WorkspaceSurface.usesTwoPanes(context)) return;
       final picked = await chooseRecipients(context, files: files, scanButton: widget.scanButton);
       if (!mounted || picked == null || _busy || !identical(context.read(sendTabVmProvider).selectedFiles, files)) return;
       _targets.value = picked;
@@ -226,22 +222,22 @@ class _MobileDevicesPageState extends State<MobileDevicesPage> {
     final sending = context.watch(sendProvider).values;
     final idle = receiving == null && sending.isEmpty;
     final files = incoming == null && idle ? widget.vm.selectedFiles : const <CrossFile>[];
+    final split = WorkspaceSurface.usesTwoPanes(context);
     context.watch(desktopRecipientProvider);
-    if (files.isNotEmpty && !_pickerOpen && !_busy) {
+    if (incoming == null && idle && (split || files.isNotEmpty) && !_pickerOpen && !_busy) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (!mounted ||
             _pickerOpen ||
             _busy ||
             context.read(homePageControllerProvider).sharedFiles != null ||
-            context.read(sendTabVmProvider).selectedFiles.isEmpty) {
+            (!split && context.read(sendTabVmProvider).selectedFiles.isEmpty)) {
           return;
         }
-        _targets.syncRemembered(context.read(desktopRecipientProvider), context.read(sendTabVmProvider).nearbyDevices);
+        _targets.syncLive(context.read(desktopRecipientProvider), context.read(sendTabVmProvider).nearbyDevices);
       });
     }
     if (incoming != null && Theme.of(context).platform == TargetPlatform.android) return const SizedBox.expand();
     final compact = WorkspaceSurface.isCompact(context);
-    final split = WorkspaceSurface.usesTwoPanes(context);
     final usableWidth = MediaQuery.sizeOf(context).width - MediaQuery.paddingOf(context).horizontal - 32;
     // Keep each summary attached to its file list if several sessions are visible.
     final paired = CompactTransferColumns.fits(context, usableWidth) && sending.length + (receiving == null ? 0 : 1) <= 1;
@@ -257,13 +253,13 @@ class _MobileDevicesPageState extends State<MobileDevicesPage> {
       targets: _targets,
       vm: widget.vm,
       onPick: files.isEmpty ? _openPicker : null,
+      scanButton: files.isEmpty ? widget.scanButton : null,
       enabled: idle && !_busy,
     );
     final header = _DraftHeader(files: files, onAdd: _openPicker, onClear: _clearDraft);
     final draft = files.isNotEmpty;
-    final showSources = !compact && idle && !draft;
     final listTop = compact ? 8.0 : 12.0;
-    final scroll = RefreshIndicator(
+    Widget fileScroll({bool includeHeader = false}) => RefreshIndicator(
       onRefresh: () => _scan(context),
       child: CustomScrollView(
         key: idle ? PageStorageKey(('transfer-content', draft)) : ValueKey((receiving?.sessionId, sending.firstOrNull?.sessionId)),
@@ -281,20 +277,15 @@ class _MobileDevicesPageState extends State<MobileDevicesPage> {
                     showSummary: sideProgress == null,
                     completionPlacement: completionPlacement,
                   ),
-                if (paired && draft) SliverToBoxAdapter(child: header),
-                if (idle && paired && !draft)
-                  SliverFillRemaining(
-                    hasScrollBody: false,
-                    child: ReceiverStatusButton(compactBanner: true, onSettings: () => home.changeTab(HomeTab.settings)),
-                  ),
+                if (draft && (paired || includeHeader)) SliverToBoxAdapter(child: header),
+                if (idle && paired && !draft) SliverFillRemaining(hasScrollBody: false, child: _ChooseContentBanner(onTap: _openPicker)),
                 if (!paired && !draft && idle)
                   SliverList.list(
                     children: [
                       if (compact) ...[
-                        ReceiverStatusButton(onSettings: () => home.changeTab(HomeTab.settings)),
+                        _ChooseContentBanner(onTap: _openPicker),
                         const SizedBox(height: 16),
-                      ],
-                      if (showSources) ...[
+                      ] else ...[
                         TransferSectionHeader(title: t.sendTab.chooseContent, actions: const []),
                         const SizedBox(height: 12),
                         const _ContentSources(),
@@ -303,46 +294,22 @@ class _MobileDevicesPageState extends State<MobileDevicesPage> {
                       if (!split) devices,
                     ],
                   ),
-                if (draft)
-                  SliverList.builder(
-                    itemCount: files.length,
-                    itemBuilder: (context, index) => _SelectionRow(
-                      key: ObjectKey(files[index]),
-                      file: files[index],
-                      checked: true,
-                      onChanged: (_) => context.redux(selectedSendingFilesProvider).dispatch(RemoveSelectedFileAction(index)),
-                    ),
-                  ),
+                if (draft) PendingFileList(files: files),
               ],
             ),
           ),
         ],
       ),
     );
-    final actions = draft
-        ? _SendActions(vm: widget.vm, targets: _targets, files: files, pickOnSend: split, onSend: _busy ? null : _send)
-        : FilledButton.icon(
-            icon: const Icon(Symbols.attach_file_rounded),
-            style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(56)),
-            label: Text(t.sendTab.mobile.chooseContent),
-            onPressed: _openPicker,
-          );
+    final actions = draft ? _SendActions(vm: widget.vm, targets: _targets, files: files, pickOnSend: true, onSend: _busy ? null : _send) : completion;
     final content = paired
         ? Padding(
             padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
             child: CompactTransferColumns(
-              start: draft || !idle
-                  ? scroll
-                  : Column(
-                      children: [
-                        Expanded(child: scroll),
-                        const SizedBox(height: 12),
-                        actions,
-                      ],
-                    ),
+              start: fileScroll(),
               end: _RecipientColumn(
                 devices: sideProgress ?? devices,
-                actions: draft ? actions : completion,
+                actions: actions,
                 onRefresh: () => _scan(context),
               ),
             ),
@@ -357,48 +324,56 @@ class _MobileDevicesPageState extends State<MobileDevicesPage> {
                           // Reserve room for a file and a wrapping header or empty-device hint.
                           final scale = MediaQuery.textScalerOf(context).scale(16) / 16;
                           final constrained = remaining < kMinInteractiveDimension + 2 * _fileRowHeight * scale;
-                          final draftBody = Column(
+                          return Column(
                             children: [
-                              Padding(padding: const EdgeInsets.symmetric(horizontal: 16), child: header),
-                              if (constrained)
-                                SizedBox(height: math.max(remaining - kMinInteractiveDimension, _fileRowHeight), child: scroll)
-                              else
-                                Expanded(child: scroll),
-                              if (!split) Padding(padding: const EdgeInsets.symmetric(horizontal: 16), child: devices),
+                              if (!constrained) Padding(padding: const EdgeInsets.symmetric(horizontal: 16), child: header),
+                              Expanded(child: fileScroll(includeHeader: constrained)),
+                              if (!split)
+                                ConstrainedBox(
+                                  constraints: BoxConstraints(maxHeight: bounds.maxHeight * .55),
+                                  child: SingleChildScrollView(
+                                    primary: false,
+                                    padding: const EdgeInsets.symmetric(horizontal: 16),
+                                    child: devices,
+                                  ),
+                                ),
                             ],
                           );
-                          if (!constrained) return draftBody;
-                          return SingleChildScrollView(reverse: true, primary: false, child: draftBody);
                         },
                       )
-                    : scroll,
+                    : fileScroll(),
               ),
-              if (completion != null || (idle && (draft || compact)))
+              if (actions != null)
                 Padding(
                   padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
-                  child: completion ?? actions,
+                  child: actions,
                 ),
             ],
           );
-    final dismissDraft = idle && draft && !_busy && incoming == null && home.currentTab == HomeTab.send;
-    final dismissTerminalSend =
-        receiving == null && sending.isNotEmpty && sending.every(canDismissSend) && incoming == null && home.currentTab == HomeTab.send;
-    final backgroundActiveTransfer =
-        Theme.of(context).platform == TargetPlatform.android &&
-        home.currentTab == HomeTab.send &&
-        incoming == null &&
-        (sending.any((session) => session.status == SessionStatus.waiting || session.status == SessionStatus.sending) ||
-            receiving?.status == SessionStatus.sending);
+    final backIntent = mobileBackIntent(
+      idle: idle,
+      hasDraft: draft,
+      busy: _busy,
+      hasIncoming: incoming != null,
+      sendTab: home.currentTab == HomeTab.send,
+      android: Theme.of(context).platform == TargetPlatform.android,
+      sending: sending,
+      receiving: receiving?.status,
+    );
     return PopScope<Object?>(
-      canPop: !dismissDraft && !dismissTerminalSend && !backgroundActiveTransfer,
+      canPop: backIntent == MobileBackIntent.none,
       onPopInvokedWithResult: (didPop, _) {
         if (didPop || !mounted) return;
-        if (dismissDraft) {
-          _clearDraft();
-        } else if (dismissTerminalSend) {
-          context.notifier(sendProvider).archiveCompletedSessions();
-        } else if (backgroundActiveTransfer) {
-          unawaited(AndroidShare.backgroundTransfer());
+        final coordinator = context.read(shareTransferCoordinatorProvider);
+        switch (backIntent) {
+          case MobileBackIntent.dismissDraft:
+            _clearDraft();
+          case MobileBackIntent.archiveTerminalSends:
+            coordinator.archiveTerminalSends();
+          case MobileBackIntent.backgroundTransfer:
+            unawaited(coordinator.backgroundActiveTransfer());
+          case MobileBackIntent.none:
+            break;
         }
       },
       child: Column(

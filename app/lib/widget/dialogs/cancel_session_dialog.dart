@@ -18,10 +18,10 @@ class CancelSessionDialog extends StatelessWidget {
             onPressed: () => context.pop(false),
             child: Text(t.general.continueStr),
           ),
-          ElevatedButton.icon(
+          FilledButton.icon(
             onPressed: () => context.pop(true),
             icon: const Icon(Icons.close),
-            label: Text(t.general.cancel),
+            label: Text(t.general.stop),
           ),
         ],
       ),

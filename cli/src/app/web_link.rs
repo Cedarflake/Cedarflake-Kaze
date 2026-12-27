@@ -49,7 +49,7 @@ impl App {
             }
             None => {}
         }
-        if self.pending.is_some() || self.receive.is_some() {
+        if self.pending.is_some() || self.receive.active.is_some() {
             self.ui.log(
                 Category::Send,
                 "Share via link: not while a receive is active (the server would restart)",
@@ -78,7 +78,7 @@ impl App {
             }
             None => {}
         }
-        if self.pending.is_some() || self.receive.is_some() {
+        if self.pending.is_some() || self.receive.active.is_some() {
             self.ui.log(
                 Category::Receive,
                 "Receive via link: not while a receive is active (the server would restart)",
@@ -211,6 +211,7 @@ impl App {
                 pin: None,
                 verify_checksums: true,
                 event_tx: self.server_tx.clone(),
+                receive_timeouts: Default::default(),
             }),
             WebConfig {
                 mode: web_mode,
@@ -242,11 +243,12 @@ impl App {
                     &format!("Web: {ip} opened the shared link{agent}"),
                 );
             }
+            WebDownloadEvent::PrepareDownloadAborted { .. } => {}
             WebDownloadEvent::FileDownload {
-                session_id,
                 file_id,
                 file,
                 content_tx,
+                ..
             } => {
                 let path = match &self.web {
                     Some(WebMode::Share { paths }) => paths.get(&file_id),
@@ -259,7 +261,7 @@ impl App {
                 let _ = content_tx.send(FileContent::Path(path.clone()));
                 self.ui.log(
                     Category::Send,
-                    &format!("Web: {session_id} downloads {}", file.file_name),
+                    &format!("Web: downloading {}", file.file_name),
                 );
             }
         }

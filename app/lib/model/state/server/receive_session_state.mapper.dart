@@ -29,6 +29,18 @@ class ReceiveSessionStateMapper extends ClassMapperBase<ReceiveSessionState> {
     'sessionId',
     _$sessionId,
   );
+  static String _$batchId(ReceiveSessionState v) => v.batchId;
+  static const Field<ReceiveSessionState, String> _f$batchId = Field(
+    'batchId',
+    _$batchId,
+    opt: true,
+  );
+  static String _$attemptId(ReceiveSessionState v) => v.attemptId;
+  static const Field<ReceiveSessionState, String> _f$attemptId = Field(
+    'attemptId',
+    _$attemptId,
+    opt: true,
+  );
   static SessionStatus _$status(ReceiveSessionState v) => v.status;
   static const Field<ReceiveSessionState, SessionStatus> _f$status = Field(
     'status',
@@ -71,6 +83,13 @@ class ReceiveSessionStateMapper extends ClassMapperBase<ReceiveSessionState> {
     'saveToGallery',
     _$saveToGallery,
   );
+  static bool _$syncClipboard(ReceiveSessionState v) => v.syncClipboard;
+  static const Field<ReceiveSessionState, bool> _f$syncClipboard = Field(
+    'syncClipboard',
+    _$syncClipboard,
+    opt: true,
+    def: false,
+  );
   static Set<String> _$createdDirectories(ReceiveSessionState v) =>
       v.createdDirectories;
   static const Field<ReceiveSessionState, Set<String>> _f$createdDirectories =
@@ -79,6 +98,8 @@ class ReceiveSessionStateMapper extends ClassMapperBase<ReceiveSessionState> {
   @override
   final MappableFields<ReceiveSessionState> fields = const {
     #sessionId: _f$sessionId,
+    #batchId: _f$batchId,
+    #attemptId: _f$attemptId,
     #status: _f$status,
     #sender: _f$sender,
     #senderAlias: _f$senderAlias,
@@ -88,12 +109,15 @@ class ReceiveSessionStateMapper extends ClassMapperBase<ReceiveSessionState> {
     #destinationDirectory: _f$destinationDirectory,
     #cacheDirectory: _f$cacheDirectory,
     #saveToGallery: _f$saveToGallery,
+    #syncClipboard: _f$syncClipboard,
     #createdDirectories: _f$createdDirectories,
   };
 
   static ReceiveSessionState _instantiate(DecodingData data) {
     return ReceiveSessionState(
       sessionId: data.dec(_f$sessionId),
+      batchId: data.dec(_f$batchId),
+      attemptId: data.dec(_f$attemptId),
       status: data.dec(_f$status),
       sender: data.dec(_f$sender),
       senderAlias: data.dec(_f$senderAlias),
@@ -103,6 +127,7 @@ class ReceiveSessionStateMapper extends ClassMapperBase<ReceiveSessionState> {
       destinationDirectory: data.dec(_f$destinationDirectory),
       cacheDirectory: data.dec(_f$cacheDirectory),
       saveToGallery: data.dec(_f$saveToGallery),
+      syncClipboard: data.dec(_f$syncClipboard),
       createdDirectories: data.dec(_f$createdDirectories),
     );
   }
@@ -187,6 +212,8 @@ abstract class ReceiveSessionStateCopyWith<
   get files;
   $R call({
     String? sessionId,
+    String? batchId,
+    String? attemptId,
     SessionStatus? status,
     Device? sender,
     String? senderAlias,
@@ -196,6 +223,7 @@ abstract class ReceiveSessionStateCopyWith<
     String? destinationDirectory,
     String? cacheDirectory,
     bool? saveToGallery,
+    bool? syncClipboard,
     Set<String>? createdDirectories,
   });
   ReceiveSessionStateCopyWith<$R2, $In, $Out2> $chain<$R2, $Out2>(
@@ -229,6 +257,8 @@ class _ReceiveSessionStateCopyWithImpl<$R, $Out>
   @override
   $R call({
     String? sessionId,
+    Object? batchId = $none,
+    Object? attemptId = $none,
     SessionStatus? status,
     Device? sender,
     String? senderAlias,
@@ -238,10 +268,13 @@ class _ReceiveSessionStateCopyWithImpl<$R, $Out>
     String? destinationDirectory,
     String? cacheDirectory,
     bool? saveToGallery,
+    bool? syncClipboard,
     Set<String>? createdDirectories,
   }) => $apply(
     FieldCopyWithData({
       if (sessionId != null) #sessionId: sessionId,
+      if (batchId != $none) #batchId: batchId,
+      if (attemptId != $none) #attemptId: attemptId,
       if (status != null) #status: status,
       if (sender != null) #sender: sender,
       if (senderAlias != null) #senderAlias: senderAlias,
@@ -252,12 +285,15 @@ class _ReceiveSessionStateCopyWithImpl<$R, $Out>
         #destinationDirectory: destinationDirectory,
       if (cacheDirectory != null) #cacheDirectory: cacheDirectory,
       if (saveToGallery != null) #saveToGallery: saveToGallery,
+      if (syncClipboard != null) #syncClipboard: syncClipboard,
       if (createdDirectories != null) #createdDirectories: createdDirectories,
     }),
   );
   @override
   ReceiveSessionState $make(CopyWithData data) => ReceiveSessionState(
     sessionId: data.get(#sessionId, or: $value.sessionId),
+    batchId: data.get(#batchId, or: $value.batchId),
+    attemptId: data.get(#attemptId, or: $value.attemptId),
     status: data.get(#status, or: $value.status),
     sender: data.get(#sender, or: $value.sender),
     senderAlias: data.get(#senderAlias, or: $value.senderAlias),
@@ -270,6 +306,7 @@ class _ReceiveSessionStateCopyWithImpl<$R, $Out>
     ),
     cacheDirectory: data.get(#cacheDirectory, or: $value.cacheDirectory),
     saveToGallery: data.get(#saveToGallery, or: $value.saveToGallery),
+    syncClipboard: data.get(#syncClipboard, or: $value.syncClipboard),
     createdDirectories: data.get(
       #createdDirectories,
       or: $value.createdDirectories,

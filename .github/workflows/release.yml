@@ -343,8 +343,8 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         with:
           upload_url: ${{ steps.draft_release.outputs.upload_url }}
-          asset_path: cli-linux-x86-64-result/LocalSend-CLI-${{ steps.get_version.outputs.version }}-linux-x86-64.tar.gz
-          asset_name: LocalSend-CLI-${{ steps.get_version.outputs.version }}-linux-x86-64.tar.gz
+          asset_path: cli-linux-x86-64-result/Cedarflake-Kaze-CLI-${{ steps.get_version.outputs.version }}-linux-x86-64.tar.gz
+          asset_name: Cedarflake-Kaze-CLI-${{ steps.get_version.outputs.version }}-linux-x86-64.tar.gz
           asset_content_type: application/gzip
 
       # LINUX CLI (arm_64)
@@ -360,8 +360,8 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         with:
           upload_url: ${{ steps.draft_release.outputs.upload_url }}
-          asset_path: cli-linux-arm-64-result/LocalSend-CLI-${{ steps.get_version.outputs.version }}-linux-arm-64.tar.gz
-          asset_name: LocalSend-CLI-${{ steps.get_version.outputs.version }}-linux-arm-64.tar.gz
+          asset_path: cli-linux-arm-64-result/Cedarflake-Kaze-CLI-${{ steps.get_version.outputs.version }}-linux-arm-64.tar.gz
+          asset_name: Cedarflake-Kaze-CLI-${{ steps.get_version.outputs.version }}-linux-arm-64.tar.gz
           asset_content_type: application/gzip
 
       # LINUX CLI MUSL (x86_64)
@@ -377,8 +377,8 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         with:
           upload_url: ${{ steps.draft_release.outputs.upload_url }}
-          asset_path: cli-linux-x86-64-musl-result/LocalSend-CLI-${{ steps.get_version.outputs.version }}-linux-x86-64-musl.tar.gz
-          asset_name: LocalSend-CLI-${{ steps.get_version.outputs.version }}-linux-x86-64-musl.tar.gz
+          asset_path: cli-linux-x86-64-musl-result/Cedarflake-Kaze-CLI-${{ steps.get_version.outputs.version }}-linux-x86-64-musl.tar.gz
+          asset_name: Cedarflake-Kaze-CLI-${{ steps.get_version.outputs.version }}-linux-x86-64-musl.tar.gz
           asset_content_type: application/gzip
 
       # LINUX CLI MUSL (arm_64)
@@ -394,8 +394,8 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         with:
           upload_url: ${{ steps.draft_release.outputs.upload_url }}
-          asset_path: cli-linux-arm-64-musl-result/LocalSend-CLI-${{ steps.get_version.outputs.version }}-linux-arm-64-musl.tar.gz
-          asset_name: LocalSend-CLI-${{ steps.get_version.outputs.version }}-linux-arm-64-musl.tar.gz
+          asset_path: cli-linux-arm-64-musl-result/Cedarflake-Kaze-CLI-${{ steps.get_version.outputs.version }}-linux-arm-64-musl.tar.gz
+          asset_name: Cedarflake-Kaze-CLI-${{ steps.get_version.outputs.version }}-linux-arm-64-musl.tar.gz
           asset_content_type: application/gzip
 
       # WINDOWS CLI EXE (x86_64)
@@ -415,7 +415,7 @@ jobs:
         with:
           upload_url: ${{ steps.draft_release.outputs.upload_url }}
           asset_path: result-cli.exe
-          asset_name: LocalSend-CLI-${{ steps.get_version.outputs.version }}-windows-x86-64.exe
+          asset_name: Cedarflake-Kaze-CLI-${{ steps.get_version.outputs.version }}-windows-x86-64.exe
           asset_content_type: application/vnd.microsoft.portable-executable
 
       # WINDOWS CLI EXE (arm_64)
@@ -435,5 +435,5 @@ jobs:
         with:
           upload_url: ${{ steps.draft_release.outputs.upload_url }}
           asset_path: result-cli.exe
-          asset_name: LocalSend-CLI-${{ steps.get_version.outputs.version }}-windows-arm-64.exe
+          asset_name: Cedarflake-Kaze-CLI-${{ steps.get_version.outputs.version }}-windows-arm-64.exe
           asset_content_type: application/vnd.microsoft.portable-executable

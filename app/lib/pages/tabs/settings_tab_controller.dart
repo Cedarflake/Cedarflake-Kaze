@@ -1,9 +1,11 @@
 import 'package:localsend_app/config/theme.dart';
+import 'package:localsend_app/feature/network/restart_configured_server.dart';
+import 'package:localsend_app/gen/strings.g.dart';
 import 'package:localsend_app/model/persistence/color_mode.dart';
+import 'package:localsend_app/model/state/server/server_state.dart';
 import 'package:localsend_app/pages/language_page.dart';
 import 'package:localsend_app/pages/tabs/settings_tab_vm.dart';
 import 'package:localsend_app/provider/device_info_provider.dart';
-import 'package:localsend_app/provider/local_ip_provider.dart';
 import 'package:localsend_app/provider/network/server/server_provider.dart';
 import 'package:localsend_app/provider/settings_provider.dart';
 import 'package:localsend_app/util/native/autostart_helper.dart';
@@ -13,9 +15,9 @@ import 'package:localsend_app/util/ui/dynamic_colors.dart';
 import 'package:localsend_app/util/ui/snackbar.dart';
 import 'package:localsend_app/widget/animations/kaze_motion.dart';
 import 'package:localsend_app/widget/dialogs/custom_color_dialog.dart';
-import 'package:localsend_isolates/isolate.dart';
 import 'package:localsend_isolates/model/device_info_result.dart';
 import 'package:localsend_isolates/util/sleep.dart';
+import 'package:logging/logging.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:refena_flutter/refena_flutter.dart';
 import 'package:routerino/routerino.dart';
@@ -23,16 +25,13 @@ import 'package:routerino/routerino.dart';
 final settingsTabControllerProvider = ReduxProvider<SettingsTabController, SettingsTabVm>((ref) {
   final settings = ref.notifier(settingsProvider);
   final server = ref.notifier(serverProvider);
-  final isolateController = ref.notifier(parentIsolateProvider);
-  final localIpService = ref.notifier(localIpProvider);
   final initialDeviceInfo = ref.read(deviceInfoProvider);
   final supportsDynamicColors = ref.read(dynamicColorsProvider) != null;
 
   return SettingsTabController(
     settingsService: settings,
     serverNotifier: server,
-    isolateController: isolateController,
-    localIpService: localIpService,
+    restartServer: (onBound) => restartConfiguredServer(ref, onBound: onBound),
     initialDeviceInfo: initialDeviceInfo,
     supportsDynamicColors: supportsDynamicColors,
   );
@@ -41,16 +40,14 @@ final settingsTabControllerProvider = ReduxProvider<SettingsTabController, Setti
 class SettingsTabController extends ReduxNotifier<SettingsTabVm> {
   final SettingsService _settingsService;
   final ServerService _serverService;
-  final IsolateController _isolateController;
-  final LocalIpService _localIpService;
+  final Future<void> Function(void Function(ServerState)) _restartServer;
   final DeviceInfoResult _initialDeviceInfo;
   final bool _supportsDynamicColors;
 
   SettingsTabController({
     required this._settingsService,
     required ServerService serverNotifier,
-    required this._isolateController,
-    required this._localIpService,
+    required this._restartServer,
     required this._initialDeviceInfo,
     required this._supportsDynamicColors,
   }) : _serverService = serverNotifier;
@@ -100,76 +97,55 @@ class SettingsTabController extends ReduxNotifier<SettingsTabVm> {
       onTapLanguage: (context) async {
         await context.push(() => const LanguagePage());
       },
-      onToggleAutoStart: (context) async {
-        final bool success;
-        if (state.autoStart) {
-          success = await disableAutoStart();
-        } else {
-          success = await enableAutoStart(startHidden: state.autoStartLaunchHidden);
-        }
-
-        if (success) {
-          redux.dispatch(_SetAutoStartAction(!state.autoStart));
-        }
+      onToggleAutoStart: (_) {
+        final enabled = !state.autoStart;
+        return _saveDesktopSetting(
+          enabled ? enableAutoStart(startHidden: state.autoStartLaunchHidden) : disableAutoStart(),
+          _SetAutoStartAction(enabled),
+        );
       },
-      onToggleAutoStartLaunchHidden: (context) async {
-        if (state.autoStart) {
-          final success = await enableAutoStart(startHidden: !state.autoStartLaunchHidden);
-          if (success) {
-            redux.dispatch(_SetAutoStartLaunchHiddenAction(!state.autoStartLaunchHidden));
-          }
-        }
+      onToggleAutoStartLaunchHidden: (_) async {
+        if (!state.autoStart) return;
+        final enabled = !state.autoStartLaunchHidden;
+        await _saveDesktopSetting(enableAutoStart(startHidden: enabled), _SetAutoStartLaunchHiddenAction(enabled));
       },
-      onToggleShowInContextMenu: (context) async {
-        final bool success;
-        if (state.showInContextMenu) {
-          success = await disableContextMenu();
-        } else {
-          success = await enableContextMenu();
-        }
-        if (success) {
-          redux.dispatch(_SetShowInContextMenuAction(!state.showInContextMenu));
-        }
+      onToggleShowInContextMenu: (_) {
+        final enabled = !state.showInContextMenu;
+        return _saveDesktopSetting(enabled ? enableContextMenu() : disableContextMenu(), _SetShowInContextMenuAction(enabled));
       },
-      onToggleSoftwareRendering: (context) async {
+      onToggleSoftwareRendering: (_) {
         final enabled = !state.softwareRendering;
-        if (await setSoftwareRenderingEnabled(enabled)) {
-          redux.dispatch(_SetSoftwareRenderingAction(enabled));
-        }
+        return _saveDesktopSetting(setSoftwareRenderingEnabled(enabled), _SetSoftwareRenderingAction(enabled));
       },
       onTapRestartServer: (context) async {
         try {
-          final newServerState = await _serverService.restartServer(
-            alias: _settingsService.state.alias,
-            port: _settingsService.state.port,
-            https: _settingsService.state.https,
+          await _restartServer(
+            (newServerState) {
+              state.aliasController.text = newServerState.alias;
+              state.portController.text = newServerState.port.toString();
+            },
           );
-
-          if (newServerState != null) {
-            // the new state is always valid, so we can "repair" user's setting
-            state.aliasController.text = newServerState.alias;
-            state.portController.text = newServerState.port.toString();
-            await _settingsService.setAlias(newServerState.alias);
-            await _settingsService.setPort(newServerState.port);
-            external(_isolateController).dispatch(IsolateDiscoveryRestartAction());
-            external(_localIpService).dispatchAsync(FetchLocalIpAction()); // ignore: unawaited_futures
-          }
-        } catch (e) {
-          // ignore: use_build_context_synchronously
-          context.showSnackBar(e.toString());
+        } catch (e, stack) {
+          Logger('ReceiveSettings').warning('Could not start the receiver', e, stack);
+          if (context.mounted) context.showSnackBar(t.failures.receiver);
         }
       },
       onTapStartServer: (context) async {
         try {
           await _serverService.startServerFromSettings();
-        } catch (e) {
-          // ignore: use_build_context_synchronously
-          context.showSnackBar(e.toString());
+        } catch (e, stack) {
+          Logger('ReceiveSettings').warning('Could not start the receiver', e, stack);
+          if (context.mounted) context.showSnackBar(t.failures.receiver);
         }
       },
       onTapStopServer: () async => await _serverService.stopServer(),
       onTapAdvanced: (advanced) => redux.dispatch(SetAdvancedAction(advanced)),
     );
+  }
+
+  Future<void> _saveDesktopSetting(Future<bool> saved, ReduxAction<SettingsTabController, SettingsTabVm> action) async {
+    if (!await saved) throw StateError('The system did not apply the setting.');
+    if (!disposed) redux.dispatch(action);
   }
 
   @override

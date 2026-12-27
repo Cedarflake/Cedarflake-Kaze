@@ -16,11 +16,11 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
-import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart' show ExternalLibrary;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:localsend_isolates/rust/api/server.dart';
-import 'package:localsend_isolates/rust/frb_generated.dart';
 import 'package:localsend_isolates/util/future_queue.dart';
+
+import '../../native_library.dart';
 
 const _port = 40901;
 
@@ -34,22 +34,12 @@ class _ReceiveSession {
 
 void main() {
   test('new session works after receiver-side cancel during transfer', () async {
-    // Modified by Cedarflake for Kaze: exercise the native library of this host.
-    final name = Platform.isWindows
-        ? 'rust_lib_localsend_app.dll'
-        : Platform.isLinux
-        ? 'librust_lib_localsend_app.so'
-        : 'librust_lib_localsend_app.dylib';
-    final dylib = File('${Directory.current.path}/../../target/debug/$name');
-    if (!dylib.existsSync()) {
-      markTestSkipped('Rust dylib not built (cargo build -p rust_lib_localsend_app)');
-      return;
-    }
-    await RustLib.init(externalLibrary: ExternalLibrary.open(dylib.path));
+    if (!await initNativeTestLibrary()) return;
 
     final tempDir = await Directory.systemTemp.createTemp('cancel_repro');
 
     final server = await startServer(
+      loopbackOnly: true,
       port: _port,
       tls: null,
       alias: 'Receiver',
@@ -103,10 +93,10 @@ void main() {
             unawaited(
               Future(() async {
                 session = _ReceiveSession(sessionId, files.keys.toSet());
-                await server.respondPrepareUpload(acceptedFileIds: files.keys.toList());
+                await server.respondPrepareUpload(sessionId: sessionId, acceptedFileIds: files.keys.toList());
               }),
             );
-          case RsServerEvent_FileUpload(:final sessionId, :final fileId, :final file):
+          case RsServerEvent_FileUpload(:final sessionId, :final fileId, :final attemptId, :final file):
             final s = session;
             if (s == null || s.sessionId != sessionId || !s.acceptedIds.contains(fileId)) {
               // Same as server_isolate.dart: reject by cancelling.
@@ -119,6 +109,7 @@ void main() {
                 final progressStream = server.respondFileUpload(
                   sessionId: sessionId,
                   fileId: fileId,
+                  attemptId: attemptId,
                   path: '${tempDir.path}/$fileId',
                   fileDescriptor: null,
                   fileSize: file.size,
@@ -129,6 +120,7 @@ void main() {
                     triggerReceiverCancel(sessionId);
                   }
                 }
+                await server.ackFilePublication(sessionId: sessionId, fileId: fileId, attemptId: attemptId, error: null);
               } catch (e) {
                 // Mirrors _handleFileUpload: the failure surfaces on the
                 // progress stream and the file is marked as failed.
