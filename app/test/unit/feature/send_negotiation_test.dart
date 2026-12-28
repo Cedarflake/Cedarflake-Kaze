@@ -40,7 +40,7 @@ void main() {
     },
   );
 
-  for (final action in ['retry', 'revoke', 'cancel', 'dismiss']) {
+  for (final action in ['retry', 'revoke', 'cancel', 'dispose', 'dismiss']) {
     test('PIN prompt keeps the same offer and rechecks the session and consent on $action', () async {
       final client = _PinPeer();
       final token = _Cancellation();
@@ -81,10 +81,14 @@ void main() {
         },
       );
       await opened.future.timeout(const Duration(seconds: 1));
-      if (action == 'cancel') {
+      if (action == 'cancel' || action == 'dispose') {
         current = SessionStatus.canceledBySender;
         retirement.abandonPrepare('A');
-        workflow.cancel('A');
+        if (action == 'dispose') {
+          workflow.cancelAll();
+        } else {
+          workflow.cancel('A');
+        }
         // A's prompt may be queued behind an unrelated recipient. No reply
         // is in flight and B must not wait for that dialog to be dismissed.
         try {
@@ -115,7 +119,7 @@ void main() {
         expect(prompts, [('A', false)]);
         expect(client.attempts, [(offer, null, token)]);
       }
-      expect(token.canceled, action == 'cancel');
+      expect(token.canceled, action == 'cancel' || action == 'dispose');
       expect(results, [if (action == 'dismiss') SessionStatus.canceledBySender]);
       expect(reports, List.filled(client.attempts.length, peer));
     });

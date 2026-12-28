@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:localsend_isolates/model/device.dart';
 import 'package:logging/logging.dart';
+import 'package:meta/meta.dart';
 
 final _logger = Logger('RemoteSendRetirement');
 
@@ -22,7 +23,8 @@ class _Preparing {
 typedef _RemoteKey = (String, String);
 
 class _Retirement {
-  _Retirement(this.peer, this.remoteId);
+  _Retirement(this.peer, this.remoteId, this.keepAcknowledgement);
+  bool keepAcknowledgement;
   final Device peer;
   final String remoteId;
   Future<bool>? writing;
@@ -42,6 +44,19 @@ class RemoteSendRetirement {
   final _retiring = <_RemoteKey, _Retirement>{};
   final _acknowledged = <_RemoteKey>{};
 
+  @visibleForTesting
+  int get acknowledgedCount => _acknowledged.length;
+
+  /// A live error can be dismissed after a replacement has already canceled
+  /// its remote slot. Once the local owner leaves, no duplicate can follow.
+  /// An unanswered cancellation still blocks a new prepare to that peer.
+  void release(String localId, String? remoteId) {
+    if (remoteId == null) return;
+    final key = (localId, remoteId);
+    _acknowledged.remove(key);
+    _retiring[key]?.keepAcknowledgement = false;
+  }
+
   void _claimPrepare(String localId, Device peer) {
     if (_preparing.containsKey(localId)) throw StateError('Outgoing prepare already running');
     _preparing[localId] = _Preparing(peer);
@@ -58,7 +73,7 @@ class RemoteSendRetirement {
     _preparing.remove(localId)?.done.complete();
   }
 
-  Future<bool> retire({required String localId, required Device peer, required String remoteId}) {
+  Future<bool> retire({required String localId, required Device peer, required String remoteId, bool detached = false}) {
     if (remoteId.trim().isEmpty) return Future.value(false);
     final key = (localId, remoteId);
     if (_acknowledged.contains(key)) return Future.value(true);
@@ -67,7 +82,7 @@ class RemoteSendRetirement {
     // new prepare, rather than a duplicate abandonment notification, decides
     // when to retry an unsuccessful acknowledgement.
     if (existing != null) return existing.writing ?? Future.value(false);
-    final request = _Retirement(peer, remoteId);
+    final request = _Retirement(peer, remoteId, !detached);
     _retiring[key] = request;
     return _request(key, request, peer);
   }
@@ -154,7 +169,7 @@ class RemoteSendRetirement {
   Future<bool> _send(_RemoteKey key, _Retirement request, Device endpoint) async {
     try {
       await Future<void>.sync(() => cancelRemote(endpoint, request.remoteId)).timeout(timeout);
-      _acknowledged.add(key);
+      if (request.keepAcknowledgement) _acknowledged.add(key);
       if (identical(_retiring[key], request)) _retiring.remove(key);
       return true;
     } catch (e, st) {

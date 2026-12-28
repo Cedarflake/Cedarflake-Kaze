@@ -148,6 +148,11 @@ mixin OutgoingTransferWorkflow implements OutgoingSessions {
       cancel();
     }
     _cancelWaits.clear();
+    _negotiation.cancelAll();
+    for (final token in _hashCancelTokens.values.toList()) {
+      token.cancel();
+    }
+    _hashCancelTokens.clear();
     for (final batch in _historyBatches.values) {
       batch.retire();
     }
@@ -783,6 +788,7 @@ mixin OutgoingTransferWorkflow implements OutgoingSessions {
     _recordTerminal(sessionState);
     _abandonTerminalRemote(sessionState);
     fileProgress.removeSession(sessionId);
+    _remoteRetirement.release(sessionId, sessionState.remoteSessionId);
     forgetOutgoing(sessionId);
     _historyBatches.remove(sessionId)?.retire();
     sourcesInUse.releaseSession(sessionId);

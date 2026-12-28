@@ -31,6 +31,12 @@ class SendNegotiation {
 
   void cancel(String id) => _requests.remove(id)?.call();
 
+  void cancelAll() {
+    for (final id in _requests.keys.toList()) {
+      cancel(id);
+    }
+  }
+
   Future<void> prepare({
     required String sessionId,
     required Device target,
@@ -43,7 +49,7 @@ class SendNegotiation {
     bool waiting() => _status(sessionId) == SessionStatus.waiting;
     void retire(String remoteId) {
       if (remoteId.trim().isEmpty) return;
-      unawaited(_retirement.retire(localId: sessionId, peer: target, remoteId: remoteId));
+      unawaited(_retirement.retire(localId: sessionId, peer: target, remoteId: remoteId, detached: true));
     }
 
     if (!waiting()) return;
