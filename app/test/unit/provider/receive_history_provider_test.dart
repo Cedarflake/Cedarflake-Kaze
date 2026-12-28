@@ -390,6 +390,39 @@ void main() {
     expect(attempts, 2);
   });
 
+  test('eviction and clear reject late outgoing results but allow a later retry of the remaining file', () async {
+    final service = ReduxNotifier.test(redux: ReceiveHistoryService(persistenceService));
+    final start = DateTime.utc(2026);
+    final sent = _createEntry('a').copyWith(batchId: 'first', outgoingStatus: 'finishedWithErrors', outgoingFileStatus: 'finished', timestamp: start);
+    final failed = sent.copyWith(id: 'b', outgoingFileStatus: 'failed');
+    await service.dispatchAsync(AddOutgoingHistoryBatchAction([sent, failed]));
+    await service.dispatchAsync(RemoveHistoryEntryAction(sent.id, batchId: sent.batchId));
+    for (var i = 1; i <= maxHistoryBatches; i++) {
+      final newer = sent.copyWith(
+        batchId: 'new-$i',
+        timestamp: start.add(Duration(seconds: i)),
+      );
+      await service.dispatchAsync(AddOutgoingHistoryBatchAction([newer]));
+    }
+    expect(service.state, hasLength(maxHistoryBatches));
+    expect(service.state.any((item) => item.batchId == 'first'), isFalse);
+    await service.dispatchAsync(RemoveAllHistoryEntriesAction());
+    clearInteractions(persistenceService);
+    await service.dispatchAsync(AddOutgoingHistoryBatchAction([sent, failed]));
+    expect(service.state, isEmpty);
+    verifyNever(persistenceService.setReceiveHistory(any));
+
+    final retryTime = start.add(const Duration(minutes: 1));
+    final retried = failed.copyWith(timestamp: retryTime, outgoingStatus: 'finished', outgoingFileStatus: 'finished');
+    await service.dispatchAsync(
+      AddOutgoingHistoryBatchAction(
+        [sent.copyWith(timestamp: retryTime, outgoingStatus: 'finished'), retried],
+        retryFileIds: {failed.id},
+      ),
+    );
+    expect(service.state, [retried]);
+  });
+
   test('exhausted outgoing persistence keeps last committed state and allows exact replay', () async {
     final service = ReduxNotifier.test(redux: ReceiveHistoryService(persistenceService));
     final original = _createEntry('old').copyWith(batchId: 'old-batch', outgoingStatus: 'finished', outgoingFileStatus: 'finished');

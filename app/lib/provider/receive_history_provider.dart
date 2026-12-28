@@ -2,6 +2,7 @@
 import 'dart:async';
 
 import 'package:collection/collection.dart';
+import 'package:localsend_app/feature/history/domain/outgoing_history_generation.dart';
 import 'package:localsend_app/model/persistence/receive_history_entry.dart';
 import 'package:localsend_app/provider/persistence_provider.dart';
 import 'package:localsend_isolates/model/file_type.dart';
@@ -92,11 +93,11 @@ class ReceiveHistoryService extends ReduxNotifier<List<ReceiveHistoryEntry>> {
   // Only generation stamps and file IDs are retained, not receipt contents.
   // The IDs are local UUIDs; keeping the fence for this process prevents
   // eviction or user deletion of a history row from making it replayable.
-  final _outgoing = <String, _OutgoingHistoryGeneration>{};
+  final _outgoing = <String, OutgoingHistoryGeneration>{};
 
-  _OutgoingHistoryGeneration _outgoingFor(String batchId, List<ReceiveHistoryEntry> visible) {
-    final generation = _outgoing.putIfAbsent(batchId, _OutgoingHistoryGeneration.new);
-    if (visible.isNotEmpty) generation.observeCommitted(visible);
+  OutgoingHistoryGeneration _outgoingFor(String batchId, List<ReceiveHistoryEntry> visible) {
+    final generation = _outgoing.putIfAbsent(batchId, OutgoingHistoryGeneration.new);
+    if (visible.isNotEmpty) generation.observeCommitted(_latestTimestamp(visible), visible.map((entry) => entry.id));
     return generation;
   }
 
@@ -118,65 +119,6 @@ class ReceiveHistoryService extends ReduxNotifier<List<ReceiveHistoryEntry>> {
 }
 
 DateTime _latestTimestamp(List<ReceiveHistoryEntry> batch) => batch.map((entry) => entry.timestamp).reduce((a, b) => a.isAfter(b) ? a : b);
-
-/// The terminal timestamp is also the SendNotifier's per-batch generation
-/// stamp: _nextEndTime advances it monotonically for actual retry terminals.
-/// No wall-clock cutoff is used for clear/delete. All observations and
-/// deletion intents occur in the same serialized history mutation queue.
-class _OutgoingHistoryGeneration {
-  DateTime? _latestObserved;
-  DateTime? _settled;
-  final _observedFiles = <String>{};
-  final _hiddenUntilRetry = <String>{};
-  final _explicitlyDeleted = <String>{};
-
-  bool isSettled(DateTime generation) =>
-      (_settled != null && !generation.isAfter(_settled!)) || (_latestObserved != null && generation.isBefore(_latestObserved!));
-
-  bool admit(DateTime generation, Iterable<String> fileIds, Set<String> retryFileIds) {
-    if (isSettled(generation)) {
-      return false;
-    }
-    if (_latestObserved == null || generation.isAfter(_latestObserved!)) {
-      _latestObserved = generation;
-      _observedFiles
-        ..clear()
-        ..addAll(fileIds);
-      // A clear or disabled recording hides old results. Only files actually
-      // retried in a later terminal can be recorded again. An explicit
-      // per-file deletion remains a tombstone for this batch's lifetime.
-      _hiddenUntilRetry.removeAll(retryFileIds);
-    }
-    return true;
-  }
-
-  void observeCommitted(List<ReceiveHistoryEntry> entries) {
-    final generation = _latestTimestamp(entries);
-    if (_latestObserved == null || generation.isAfter(_latestObserved!)) {
-      _latestObserved = generation;
-      _observedFiles
-        ..clear()
-        ..addAll(entries.map((entry) => entry.id));
-    }
-    settle(generation);
-  }
-
-  void settle(DateTime generation) {
-    if (_settled == null || generation.isAfter(_settled!)) _settled = generation;
-  }
-
-  void suppressCurrent() {
-    _hiddenUntilRetry.addAll(_observedFiles);
-    final generation = _latestObserved;
-    if (generation != null) settle(generation);
-  }
-
-  void clearVisible(Iterable<String> fileIds) => _hiddenUntilRetry.addAll(fileIds);
-
-  void deleteFile(String fileId) => _explicitlyDeleted.add(fileId);
-
-  bool includes(String fileId) => !_hiddenUntilRetry.contains(fileId) && !_explicitlyDeleted.contains(fileId);
-}
 
 /// Concurrent file completions must read the previous committed state. Refena
 /// runs after() once the state is committed, including on write failure.
