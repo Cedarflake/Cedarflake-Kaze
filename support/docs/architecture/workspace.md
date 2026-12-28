@@ -42,7 +42,9 @@ resolve metadata, clipboard input, dropped paths and directory contents.
 [draft edit](../../../app/lib/feature/selection/domain/draft_order.dart) before the first
 asynchronous read. Only a successful, nonempty replacement clears the receipt preview.
 Desktop replacements respect the order of successful picks. Mobile appends combine
-across categories. A clear, edit, removal or replacement invalidates older pending reads.
+across categories. Pasting the same path refreshes a clipboard item's file
+identity in place and leaves ordinary picks unchanged. A clear, edit, removal
+or replacement invalidates older pending reads.
 An empty folder or failed handoff leaves the draft intact. A drop or launch
 with missing paths selects the available files and reports the omission.
 A paste shortcut changes tabs only when its import succeeds on the originating page.
@@ -115,6 +117,8 @@ Back clears an idle mobile draft with Undo until replacement.
   snapshot across recipients, with at most four concurrent sends. Full success
   clears the matching draft. Active transfers and results take precedence over
   draft rows in the [transfer section](../../../app/lib/widget/transfer_activity.dart).
+  Active uploads contribute to native progress and wake locks even when the
+  batch owns their completion.
 
 ## Mobile sharing
 
@@ -122,7 +126,11 @@ Back clears an idle mobile draft with Undo until replacement.
 mobile subscription for one engine. The [binding](../../../app/lib/provider/share_intake_provider.dart)
 closes it on disposal. A remount retires pending reads and waits for cancellation
 before replacing the subscription. iOS subscribes during initial media lookup
-and processes that payload ahead of live events.
+and processes that payload ahead of live events. A new share retires the
+previous external selection before reading attachments. Readable items keep
+their order. A partially readable batch reports omissions inside the share
+sheet. Android TV appends the available files to its draft and reports omissions
+in the workspace.
 The [share coordinator](../../../app/lib/feature/share/application/share_transfer_coordinator.dart)
 tracks each external draft, its sessions and host reservation independently of
 the in-app draft. Only the mounted sheet generation can claim and acknowledge

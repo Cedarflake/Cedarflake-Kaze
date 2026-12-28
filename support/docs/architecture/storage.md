@@ -10,7 +10,9 @@ HTTPS sender sets `metadata.kazeClipboard` only for an entirely marked batch
 and an enabled peer. The receiver requires a matching authenticated client,
 local permission and a complete inline message or eligible file list. Ordinary
 messages, mixed selections and browser shares cannot write to the clipboard.
-Senders snapshot the sync decision before fan-out. Each recipient can stop
+Each uninterrupted opt-in has a local identity. Senders capture it before
+fan-out and receivers at preparation. Disabling sync invalidates queued sends
+and writes for that peer, even after re-enabling. Each recipient can stop
 waiting for shared file checks independently. Ordinary and mixed sends also
 revalidate clipboard sources before the offer and before queuing uploads.
 Each attempt checks the open file or Android descriptor before sending. Local
@@ -29,9 +31,10 @@ receive folders and gallery destinations remain available for ordinary transfers
 [Retention receipts](../../../packages/localsend_isolates/rust/src/api/receive_journal/clipboard_cache.rs)
 bind the local batch, directory, file identity, size and change time. Expiry is
 24 hours from publication. The [queue](../../../app/lib/feature/clipboard/application/clipboard_retention.dart)
-loads receipts on startup and schedules the next deadline. Busy entries retry
-once after 30 minutes, then wait for a supported clipboard change event or next
-startup. History removal never deletes files. Expiry clears only the reference
+loads receipts on startup and retries a failed load on resume. Busy entries
+retry after 30 minutes, then wait for a clipboard change, resume or restart.
+The queue subscribes before the retry and coalesces releases during the check.
+History removal never deletes files. Expiry clears only the reference
 to a confirmed retired copy. Startup can reclaim an empty reservation only
 with a matching signed directory identity and an exclusive publisher lease.
 

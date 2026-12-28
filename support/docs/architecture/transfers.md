@@ -31,7 +31,9 @@ network response can still contain an accepted session ID. The
 keeps the next offer to that peer waiting until the exact remote cancellation
 has been registered and acknowledged. Retiring the local session releases the
 acknowledgement. Unanswered cancellation requests still block the affected peer.
-Other peers can continue.
+Other peers can continue. A receiver cancellation revokes outstanding retries
+without changing the recorded failure. An early cancellation applies only to
+offers already waiting for a response from that address.
 
 ## Incoming transfers
 
@@ -46,8 +48,11 @@ refreshing discovery.
 The [receive rules](../../../app/lib/feature/transfer/domain/receive_decision.dart)
 check whether files require review and validate the selected IDs at both the
 prompt and the listener. The [receive workflow](../../../app/lib/feature/transfer/application/incoming_receive_workflow.dart)
-retains skipped entries in live progress. Desktop quick-save notifications
-count only published files when choosing between opening a file and its folder.
+retains skipped entries in live progress. Receive edits change only the final
+filename. Automatic extension handling preserves the original case and ignores
+dots in folder names and the leading dot of hidden files. Desktop quick-save
+notifications count only published files when choosing between opening a file
+and its folder.
 
 The phone's receiver switch changes the current listener without changing startup
 preferences. Its pending operation survives sheet dismissal. Before stopping, the
