@@ -2,13 +2,13 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 import 'package:localsend_app/feature/transfer/clipboard_sync.dart';
+import 'package:localsend_app/feature/transfer/domain/receive_decision.dart';
 import 'package:localsend_app/feature/transfer/receive_prompt.dart';
 import 'package:localsend_app/feature/transfer/server_session_owner.dart';
 import 'package:localsend_app/feature/transfer/transfer_history_recorder.dart';
 import 'package:localsend_app/feature/transfer/transfer_presentation.dart';
 import 'package:localsend_app/feature/transfer/transfer_progress_reporter.dart';
 import 'package:localsend_app/model/persistence/receive_history_entry.dart';
-import 'package:localsend_app/model/received_content.dart';
 import 'package:localsend_app/model/state/server/receive_session_state.dart';
 import 'package:localsend_app/model/state/server/receiving_file.dart';
 import 'package:localsend_app/model/state/settings_state.dart';
@@ -265,15 +265,13 @@ class IncomingReceiveWorkflow {
     }
     _deps.fileTransfer().beginReceive(sessionId: sessionId, fileIds: files.keys);
 
-    final canAutoAccept =
-        _owner.receiveSession?.isMessageRequest == false &&
-        (syncClipboard ||
-            settings.quickSave ||
-            (settings.quickSaveFromFavorites && senderFavorite) ||
-            (_owner.webUpload && settings.receiveViaLinkAutoAccept)) &&
-        !files.values.any((file) => ReceivedContent.needsReview(file.fileName, file.fileType));
+    final automatic =
+        syncClipboard ||
+        settings.quickSave ||
+        (settings.quickSaveFromFavorites && senderFavorite) ||
+        (_owner.webUpload && settings.receiveViaLinkAutoAccept);
 
-    if (canAutoAccept) {
+    if (automatic && canReceiveWithoutReview(files.values)) {
       if (!_inWorkspace) {
         _presentation.showQuickReceiveProgress(sessionId);
       }
@@ -447,12 +445,12 @@ class IncomingReceiveWorkflow {
 
       _deps.progress().reportReceive(session);
 
-      final statuses = _deps.fileTransfer().getStatuses(session.sessionId);
-      if (allowedStates.contains(session.status) && statuses.isFinishedOrError && !statuses.contains(FileStatus.canceled)) {
+      final result = receiveResult(_deps.fileTransfer().getStatuses(session.sessionId));
+      if (allowedStates.contains(session.status) && result != null) {
         // The transfer is over, the process no longer needs to be kept alive for it.
         _deps.notifications().stop(session.sessionId);
 
-        final hasError = statuses.any((status) => status == FileStatus.failed);
+        final hasError = result.hasError;
         _owner.finishReceive(
           session.sessionId,
           status: hasError ? SessionStatus.finishedWithErrors : SessionStatus.finished,
@@ -488,7 +486,7 @@ class IncomingReceiveWorkflow {
                 sessionId: session.sessionId,
                 inline: inline,
                 senderAlias: session.senderAlias,
-                fileCount: session.files.length,
+                fileCount: result.published,
                 destinationDirectory: session.destinationDirectory,
                 filePath: filePath,
                 fileName: fileName,

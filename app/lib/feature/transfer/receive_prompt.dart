@@ -1,19 +1,8 @@
+import 'package:localsend_app/feature/transfer/domain/receive_decision.dart';
 import 'package:localsend_app/model/received_content.dart';
 import 'package:localsend_isolates/model/device.dart';
 import 'package:localsend_isolates/model/dto/file_dto.dart';
 import 'package:localsend_isolates/model/session_status.dart';
-
-/// Empty acceptance is valid only for a complete inline message. Ordinary
-/// uploads require a non-empty subset of the exact offered IDs.
-bool isValidReceiveSelection({
-  required Iterable<String> offeredIds,
-  required Map<String, String> selection,
-  required bool inline,
-}) {
-  if (selection.isEmpty) return inline;
-  final ids = offeredIds.toSet();
-  return selection.keys.every(ids.contains);
-}
 
 typedef ReceiveFolderOverride = ({String path, Future<void> Function() restore});
 
