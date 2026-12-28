@@ -94,52 +94,30 @@ class _TabletDevices extends StatelessWidget {
   );
 }
 
-class _ChooseRecipients extends StatefulWidget {
-  const _ChooseRecipients({required this.initial});
-  final List<Device> initial;
-
-  @override
-  State<_ChooseRecipients> createState() => _ChooseRecipientsState();
+Future<void> _connectDevice(BuildContext context, ValueChanged<Device> select, {bool addressOnly = false}) async {
+  final match = addressOnly ? await AddressInputDialog.open(context) : await _newDevice(context);
+  final result = match?.device;
+  if (!context.mounted || result == null) return;
+  context.redux(nearbyDevicesProvider).dispatch(RegisterDeviceAction(result));
+  if (context.mounted) select(result);
 }
 
-class _ChooseRecipientsState extends State<_ChooseRecipients> {
-  late final _pending = _Recipients()..value = RecipientDraft.selected(widget.initial);
+class _AddDeviceButton extends StatelessWidget {
+  const _AddDeviceButton({required this.onSelect});
+  final ValueChanged<Device>? onSelect;
 
   @override
-  void dispose() {
-    _pending.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final vm = context.watch(sendTabVmProvider);
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        spacing: 12,
-        children: [
-          Flexible(
-            child: SingleChildScrollView(
-              primary: false,
-              child: _DeviceChoices(vm: vm, targets: _pending),
-            ),
-          ),
-          FilledButton(
-            onPressed: () => TransferSteps.finish(context, _pending.value),
-            child: Text(t.general.done),
-          ),
-        ],
-      ),
-    );
-  }
+  Widget build(BuildContext context) => IconButton(
+    tooltip: t.sendTab.mobile.newDevice,
+    onPressed: onSelect == null ? null : () => _connectDevice(context, onSelect!),
+    icon: const Icon(Symbols.add_rounded),
+  );
 }
 
 class _DeviceChoices extends StatelessWidget {
-  const _DeviceChoices({required this.vm, required this.targets, this.onPick, this.scanButton, this.enabled = true});
+  const _DeviceChoices({required this.vm, required this.targets, this.onPick, this.scanButton, this.enabled = true, this.showHeader = true});
   final bool enabled;
+  final bool showHeader;
   final SendTabVm vm;
   final _Recipients targets;
   final VoidCallback? onPick;
@@ -174,33 +152,24 @@ class _DeviceChoices extends StatelessWidget {
           isFavorite: vm.favoriteDevices.containsDevice(device),
           onDetailsTap: () => _deviceDetails(context, device),
         );
-        Future<void> connect({_DeviceAction? action}) async {
-          final match = action == null ? await _newDevice(context) : await AddressInputDialog.open(context);
-          final result = match?.device;
-          if (!context.mounted || result == null) return;
-          context.redux(nearbyDevicesProvider).dispatch(RegisterDeviceAction(result));
-          if (context.mounted) select(result);
-        }
-
-        final add = IconButton(
-          tooltip: labels.newDevice,
-          onPressed: enabled ? connect : null,
-          icon: const Icon(Symbols.add_rounded),
-        );
         return Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            TransferSectionHeader(
-              title: composing ? t.sendTab.nearbyDevices : labels.to,
-              titleMaxLines: !composing && WorkspaceSurface.hasCompactHeight(context) ? 1 : null,
-              actions: [?scanButton, add],
-            ),
+            if (showHeader)
+              TransferSectionHeader(
+                title: composing ? t.sendTab.nearbyDevices : labels.to,
+                titleMaxLines: !composing && WorkspaceSurface.hasCompactHeight(context) ? 1 : null,
+                actions: [
+                  ?scanButton,
+                  _AddDeviceButton(onSelect: enabled ? select : null),
+                ],
+              ),
             if (devices.isEmpty && unavailable.isEmpty)
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 12),
                 child: NearbyDevicesEmpty(
-                  onConnect: composing && enabled ? () => connect(action: _DeviceAction.address) : null,
+                  onConnect: composing && enabled ? () => _connectDevice(context, select, addressOnly: true) : null,
                   showHint: composing,
                 ),
               )

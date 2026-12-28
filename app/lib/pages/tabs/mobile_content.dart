@@ -68,90 +68,188 @@ class _DraftHeader extends StatelessWidget {
 
 typedef _ContentSubmission = ({List<CrossFile> files, RecipientDraft recipients, List<Device> presented});
 
-class _ContentSheet extends StatelessWidget {
+class _ContentSheet extends StatefulWidget {
   const _ContentSheet({required this.targets});
   final _Recipients targets;
 
   @override
+  State<_ContentSheet> createState() => _ContentSheetState();
+}
+
+class _ContentSheetState extends State<_ContentSheet> {
+  final _pending = _Recipients();
+  LocalHistoryEntry? _choice;
+
+  void _toggleRecipients() {
+    if (!TransferSteps.isCurrent(context)) return;
+    if (_choice case final entry?) {
+      entry.remove();
+      return;
+    }
+    // Keep Back local to the disclosure. Only Done commits the pending choice.
+    _pending.value = RecipientDraft.selected(widget.targets.value.devices);
+    final entry = LocalHistoryEntry(
+      impliesAppBarDismissal: false,
+      onRemove: () {
+        if (mounted && _choice != null) setState(() => _choice = null);
+      },
+    );
+    ModalRoute.of(context)!.addLocalHistoryEntry(entry);
+    setState(() => _choice = entry);
+  }
+
+  void _confirm() {
+    if (_choice == null || !TransferSteps.isCurrent(context)) return;
+    widget.targets.value = _pending.value;
+    _choice?.remove();
+  }
+
+  @override
+  void dispose() {
+    final entry = _choice;
+    _choice = null;
+    entry?.remove();
+    _pending.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
     final vm = context.watch(sendTabVmProvider);
-    final files = vm.selectedFiles;
-    final labels = t.sendTab.mobile;
-    final theme = Theme.of(context);
+    final editing = _choice != null;
     return ValueListenableBuilder(
-      valueListenable: targets,
+      valueListenable: widget.targets,
       builder: (context, draft, _) {
-        final selected = draft.devices;
-        final directed = selected.isNotEmpty;
         final active = draft.selection.resolve(vm.nearbyDevices);
-        final heading = directed ? sendLabel(vm, active) : labels.chooseContent;
-        return Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Flexible(
-              child: SingleChildScrollView(
-                padding: const EdgeInsets.symmetric(horizontal: 16),
-                child: _ContentSources(
-                  heading: directed
-                      ? Align(
-                          alignment: AlignmentDirectional.centerStart,
-                          child: TextButton.icon(
-                            style: TextButton.styleFrom(padding: const EdgeInsetsDirectional.only(end: 8)),
-                            iconAlignment: IconAlignment.end,
-                            onPressed: () async {
-                              final choice = await TransferSteps.open<RecipientDraft>(context, _ChooseRecipients(initial: selected));
-                              if (!context.mounted || choice == null || !TransferSteps.isCurrent(context)) return;
-                              targets.value = choice;
-                            },
-                            label: Text(
-                              heading,
-                              style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w600),
-                              maxLines: 2,
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                            icon: const Icon(Symbols.edit_rounded),
-                          ),
-                        )
-                      : Padding(
-                          padding: const EdgeInsets.only(bottom: 8),
-                          child: TransferSectionHeader(title: heading, actions: const []),
+        return Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              if (draft.devices.isNotEmpty || editing)
+                ValueListenableBuilder(
+                  valueListenable: _pending,
+                  builder: (context, pending, _) => _RecipientHeading(
+                    label: sendLabel(vm, editing ? pending.selection.resolve(vm.nearbyDevices) : active),
+                    expanded: editing,
+                    onToggle: _toggleRecipients,
+                    onAdd: (device) => _pending.value = _pending.value.select(device),
+                  ),
+                )
+              else
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 8),
+                  child: TransferSectionHeader(title: t.sendTab.mobile.chooseContent, actions: const []),
+                ),
+              Flexible(
+                child: TransferSheetSwitch(
+                  expanded: editing,
+                  content: _ContentOptions(files: vm.selectedFiles, recipients: draft, active: active),
+                  choices: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Flexible(
+                        child: SingleChildScrollView(
+                          primary: false,
+                          child: _DeviceChoices(vm: vm, targets: _pending, showHeader: false),
                         ),
-                ),
-              ),
-            ),
-            if (files.isNotEmpty)
-              Padding(
-                padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: Align(
-                        alignment: AlignmentDirectional.centerStart,
-                        child: Text(transferSelectionSummary(files), style: theme.textTheme.bodySmall),
                       ),
-                    ),
-                    const SizedBox(width: 8),
-                    FilledButton(
-                      key: SendActionKey(files, active),
-                      onPressed: directed && active.isEmpty
-                          ? null
-                          : () => Navigator.pop<_ContentSubmission>(context, directed ? (files: files, recipients: draft, presented: active) : null),
-                      child: Text(directed ? t.sendTab.title : t.general.done),
-                    ),
-                  ],
+                      Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 12),
+                        child: FilledButton(onPressed: _confirm, child: Text(t.general.done)),
+                      ),
+                    ],
+                  ),
                 ),
               ),
-          ],
+            ],
+          ),
         );
       },
     );
   }
 }
 
-class _ContentSources extends StatelessWidget {
-  const _ContentSources({this.heading});
+class _RecipientHeading extends StatelessWidget {
+  const _RecipientHeading({required this.label, required this.expanded, required this.onToggle, required this.onAdd});
 
-  final Widget? heading;
+  final String label;
+  final bool expanded;
+  final VoidCallback onToggle;
+  final ValueChanged<Device> onAdd;
+
+  @override
+  Widget build(BuildContext context) {
+    final short = WorkspaceSurface.hasCompactHeight(context);
+    return Row(
+      children: [
+        Expanded(
+          child: Align(
+            alignment: AlignmentDirectional.centerStart,
+            child: Semantics(
+              expanded: expanded,
+              child: TextButton.icon(
+                style: TextButton.styleFrom(padding: const EdgeInsetsDirectional.only(end: 8)),
+                iconAlignment: IconAlignment.end,
+                onPressed: onToggle,
+                label: Text(
+                  label,
+                  style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w600),
+                  maxLines: short ? 1 : 2,
+                  overflow: TextOverflow.ellipsis,
+                ),
+                icon: DisclosureArrow(expanded: expanded, size: 20),
+              ),
+            ),
+          ),
+        ),
+        TransferTileSlot(child: expanded ? _AddDeviceButton(onSelect: onAdd) : null),
+      ],
+    );
+  }
+}
+
+class _ContentOptions extends StatelessWidget {
+  const _ContentOptions({required this.files, required this.recipients, required this.active});
+  final List<CrossFile> files;
+  final RecipientDraft recipients;
+  final List<Device> active;
+
+  @override
+  Widget build(BuildContext context) {
+    final directed = recipients.devices.isNotEmpty;
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        const Flexible(
+          child: SingleChildScrollView(key: PageStorageKey('content-sources'), primary: false, child: _ContentSources()),
+        ),
+        if (files.isNotEmpty)
+          Padding(
+            padding: const EdgeInsets.only(top: 8, bottom: 12),
+            child: Row(
+              children: [
+                Expanded(child: Text(transferSelectionSummary(files), style: Theme.of(context).textTheme.bodySmall)),
+                const SizedBox(width: 8),
+                FilledButton(
+                  key: SendActionKey(files, active),
+                  onPressed: directed && active.isEmpty
+                      ? null
+                      : () => Navigator.pop<_ContentSubmission>(context, directed ? (files: files, recipients: recipients, presented: active) : null),
+                  child: Text(directed ? t.sendTab.title : t.general.done),
+                ),
+              ],
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+class _ContentSources extends StatelessWidget {
+  const _ContentSources();
 
   @override
   Widget build(BuildContext context) {
@@ -172,7 +270,6 @@ class _ContentSources extends StatelessWidget {
     final storage = Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        ?heading,
         browse(FilePickerOption.otherFiles, labels.browse, labels.browseHint),
         browse(FilePickerOption.folder, labels.folder, labels.folderHint),
       ],

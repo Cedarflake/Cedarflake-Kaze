@@ -55,6 +55,11 @@ Back clears an idle mobile draft with Undo until replacement.
   place the banner beside the device list. Tablets retain their source groups.
 - On a single pane, a device row opens details. The draft and system share show
   recipient avatars. System shares keep their own selection and require an explicit send.
+- In the mobile [content sheet](../../../app/lib/pages/tabs/mobile_content.dart),
+  the recipient heading stays mounted as the controls below it change. Done
+  applies the pending choice. Back or collapsing the heading discards it.
+  Editing recipients never submits a batch. With reduced motion the controls
+  switch immediately.
 - In the [two-pane device list](../../../app/lib/pages/tabs/transfer_device_pane.dart),
   the row and checkbox toggle selection. Star and Info act independently.
   Favorites stay in saved order. An unavailable favorite can reconnect from

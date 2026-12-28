@@ -23,6 +23,7 @@ import 'package:localsend_app/provider/workspace_provider.dart';
 import 'package:localsend_app/util/favorites.dart';
 import 'package:localsend_app/util/ui/file_picker.dart';
 import 'package:localsend_app/util/ui/snackbar.dart';
+import 'package:localsend_app/widget/animations/kaze_motion.dart';
 import 'package:localsend_app/widget/dialogs/address_input_dialog.dart';
 import 'package:localsend_app/widget/dialogs/recipient_picker.dart';
 import 'package:localsend_app/widget/dialogs/transfer_sheet.dart';

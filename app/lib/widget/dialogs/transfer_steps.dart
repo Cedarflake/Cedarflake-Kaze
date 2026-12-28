@@ -138,6 +138,66 @@ class _TransferStepsState extends State<TransferSteps> {
   }
 }
 
+/// A shared heading stays above this switch. Only the visible controls may
+/// accept input, even when Back reverses the transition on its first frame.
+class TransferSheetSwitch extends StatefulWidget {
+  const TransferSheetSwitch({required this.expanded, required this.content, required this.choices, super.key});
+
+  final bool expanded;
+  final Widget content;
+  final Widget choices;
+
+  @override
+  State<TransferSheetSwitch> createState() => _TransferSheetSwitchState();
+}
+
+class _TransferSheetSwitchState extends State<TransferSheetSwitch> {
+  bool _moving = false;
+  bool _reduced = false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _reduced = KazeMotion.reduced(context);
+    if (_reduced) _moving = false;
+  }
+
+  @override
+  void didUpdateWidget(TransferSheetSwitch oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.expanded != oldWidget.expanded) _moving = !_reduced;
+  }
+
+  void _settle() {
+    // Reversing at zero can complete synchronously while the parent builds.
+    final expanded = widget.expanded;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted && _moving && widget.expanded == expanded) setState(() => _moving = false);
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (_reduced) return widget.expanded ? widget.choices : widget.content;
+    return AbsorbPointer(
+      absorbing: _moving,
+      child: ExcludeFocus(
+        excluding: _moving,
+        child: AnimatedCrossFade(
+          crossFadeState: widget.expanded ? CrossFadeState.showSecond : CrossFadeState.showFirst,
+          duration: Durations.medium2,
+          sizeCurve: Easing.standard,
+          firstCurve: const Interval(0, .32, curve: Easing.standardAccelerate),
+          secondCurve: const Interval(.40, 1, curve: Easing.standardDecelerate),
+          onEnd: _settle,
+          firstChild: !widget.expanded || _moving ? widget.content : const SizedBox.shrink(),
+          secondChild: widget.expanded || _moving ? widget.choices : const SizedBox.shrink(),
+        ),
+      ),
+    );
+  }
+}
+
 class _StepPage extends StatelessWidget {
   const _StepPage(this.step);
   final _Step step;

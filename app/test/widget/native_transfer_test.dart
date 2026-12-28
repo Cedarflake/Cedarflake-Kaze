@@ -4605,8 +4605,27 @@ void main() {
       of: sheet,
       matching: find.text(t.sendTab.sendTo(device: _peer.alias)),
     );
-    await tester.tap(selected);
+    final heading = find.ancestor(of: selected, matching: find.bySubtype<TextButton>());
+    final arrow = find.descendant(of: heading, matching: find.byType(DisclosureArrow));
+    expect(tester.widget<DisclosureArrow>(arrow).expanded, isFalse);
+    final initialHeading = tester.element(selected);
+    final start = tester.getCenter(selected);
+    final submit = find.descendant(of: sheet, matching: find.widgetWithText(FilledButton, t.sendTab.title));
+    // Back before the first rendered frame must not leave input blocked.
+    await tester.tap(arrow);
+    await tester.binding.handlePopRoute();
     await tester.pumpAndSettle();
+    expect(submit.hitTestable(), findsOneWidget);
+    await tester.tap(arrow);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 80));
+    final during = tester.getCenter(selected);
+    expect(tester.element(selected), same(initialHeading));
+    expect(submit.hitTestable(), findsNothing);
+    await tester.pumpAndSettle();
+    expect(tester.widget<DisclosureArrow>(arrow).expanded, isTrue);
+    expect(during.dy, inExclusiveRange(start.dy, tester.getCenter(selected).dy));
+    expect(during.dx, closeTo(start.dx, .5));
     expect(sheet, findsOneWidget);
     expect(find.descendant(of: sheet, matching: find.text(_peer.alias)), findsOneWidget);
     await tester.tap(find.descendant(of: sheet, matching: find.text(second.alias)));
@@ -4614,6 +4633,8 @@ void main() {
     await tester.binding.handlePopRoute();
     await tester.pumpAndSettle();
     expect(selected.hitTestable(), findsOneWidget);
+    expect(tester.element(selected), same(initialHeading));
+    expect(tester.getCenter(selected), start);
     await tester.tap(find.text(t.sendTab.picker.text).hitTestable());
     await tester.pumpAndSettle();
     tester.view.viewInsets = const FakeViewPadding(bottom: 268);
@@ -4626,8 +4647,12 @@ void main() {
     await tester.pumpAndSettle();
     expect(selected.hitTestable(), findsOneWidget);
     expect(ref.read(selectedSendingFilesProvider), hasLength(1));
-    await tester.tap(selected);
+    addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
+    tester.platformDispatcher.accessibilityFeaturesTestValue = const FakeAccessibilityFeatures(reduceMotion: true);
     await tester.pumpAndSettle();
+    await tester.tap(selected);
+    await tester.pump();
+    expect(find.descendant(of: sheet, matching: find.byType(AnimatedCrossFade)), findsNothing);
     await tester.tap(find.descendant(of: sheet, matching: find.text(second.alias)));
     await tester.pumpAndSettle();
     await tester.tap(find.descendant(of: sheet, matching: find.text(t.general.done)));
