@@ -127,7 +127,10 @@ mixin OutgoingTransferWorkflow implements OutgoingSessions {
   final _earlyReceiverCancels = <(String, String), ({DateTime receivedAt, Set<String> waiting})>{};
 
   @override
-  bool syncsClipboard(Device target, List<CrossFile> files) => files.isNotEmpty && files.first.fromClipboard && clipboard.shouldMark(target, files);
+  ClipboardGrant? clipboardGrant(Device target, List<CrossFile> files) {
+    if (files.isEmpty || !files.first.fromClipboard || !clipboard.shouldMark(target, files)) return null;
+    return clipboard.grantFor(target.fingerprint);
+  }
 
   // Platform reads can outlive a transfer. Let each recipient stop waiting
   // independently even when another recipient still needs the same check.
@@ -173,7 +176,7 @@ mixin OutgoingTransferWorkflow implements OutgoingSessions {
     final hasClipboardPaths = files.any((item) => item.fromClipboard && item.path != null);
     if (hasClipboardPaths && outgoing.values.any((s) => s.status == SessionStatus.waiting && sameTransferPeer(s.target, target))) return;
     // Capture the user's choice and publish the waiting session before any source I/O.
-    final clipboard = syncsClipboard(target, files);
+    final grant = clipboardGrant(target, files);
     // Pinned to the device the user picked, so the request is not sent at all
     // if someone else answers on that address.
     final transport = peers;
@@ -182,7 +185,7 @@ mixin OutgoingTransferWorkflow implements OutgoingSessions {
     final createChecksums = checksumsEnabled;
     if (!background) _drafts[sessionId] = files;
 
-    final staged = stageSendFiles(files, clipboard: clipboard);
+    final staged = stageSendFiles(files, clipboard: grant != null);
     _updateSession(
       sessionId: sessionId,
       state: (_) => SendSessionState(
@@ -219,7 +222,7 @@ mixin OutgoingTransferWorkflow implements OutgoingSessions {
         _failMissingSource(sessionId);
         return;
       }
-      if (clipboard && !_clipboardAllowed(target, files)) {
+      if (grant != null && !_clipboardAllowed(grant, target, files)) {
         cancelSession(sessionId);
         return;
       }
@@ -286,17 +289,18 @@ mixin OutgoingTransferWorkflow implements OutgoingSessions {
       offer: requestDto,
       createCancellation: transport.createCancellation,
       authorize: () {
-        if (!clipboard || _clipboardAllowed(target, files)) return true;
+        if (grant == null || _clipboardAllowed(grant, target, files)) return true;
         cancelSession(sessionId);
         return false;
       },
-      onResponse: (outcome) => _applyPrepareResponse(requestState, outcome, background: background, onDelivered: onDelivered),
+      onResponse: (outcome) => _applyPrepareResponse(requestState, outcome, grant: grant, background: background, onDelivered: onDelivered),
     );
   }
 
   Future<void> _applyPrepareResponse(
     SendSessionState requestState,
     PrepareUploadOutcome outcome, {
+    required ClipboardGrant? grant,
     required bool background,
     required void Function(String sessionId)? onDelivered,
   }) async {
@@ -387,7 +391,7 @@ mixin OutgoingTransferWorkflow implements OutgoingSessions {
     );
 
     _startNotification(sessionId);
-    if (await _sendLoop(sessionId, sendingFiles)) onDelivered?.call(sessionId);
+    if (await _sendLoop(sessionId, sendingFiles, grant)) onDelivered?.call(sessionId);
   }
 
   // Start while the app is still in the foreground, including explicit retries.
@@ -421,7 +425,7 @@ mixin OutgoingTransferWorkflow implements OutgoingSessions {
     }
   }
 
-  Future<bool> _sendLoop(String sessionId, Map<String, SendingFile> files) async {
+  Future<bool> _sendLoop(String sessionId, Map<String, SendingFile> files, ClipboardGrant? grant) async {
     _updateSession(
       sessionId: sessionId,
       state: (s) => s?.copyWith(startTime: DateTime.now().millisecondsSinceEpoch),
@@ -430,6 +434,7 @@ mixin OutgoingTransferWorkflow implements OutgoingSessions {
     await _sendFiles(
       sessionId: sessionId,
       files: files.values.toList(),
+      grant: grant,
     );
 
     return !disposed && _finish(sessionId: sessionId);
@@ -523,7 +528,10 @@ mixin OutgoingTransferWorkflow implements OutgoingSessions {
     final status = progress.getStatus(sessionId: sessionId, fileId: id);
     if (!identical(current.retryableFile(id, status), file)) return;
 
-    if (file.file.metadata?.kazeClipboard == true && !_clipboardAllowed(current.target, [?file.clipboardSource])) return;
+    final sync = file.file.metadata?.kazeClipboard == true;
+    final sources = [?file.clipboardSource];
+    final grant = sync ? clipboardGrant(current.target, sources) : null;
+    if (sync && !_clipboardAllowed(grant, current.target, sources)) return;
 
     final attempt = current.copyWith(
       attemptId: _uuid.v4(),
@@ -537,16 +545,17 @@ mixin OutgoingTransferWorkflow implements OutgoingSessions {
       ..setStatus(sessionId: sessionId, fileId: id, status: FileStatus.queue)
       ..setProgress(sessionId: sessionId, fileId: id, progress: 0);
     _startNotification(sessionId);
-    await _sendFiles(sessionId: sessionId, files: [file], retry: true);
+    await _sendFiles(sessionId: sessionId, files: [file], grant: grant, retry: true);
     final result = disposed ? null : outgoing[sessionId];
     if (result == null || !attempt.ownsUpload(result) || (result.sendingTasks?.isNotEmpty ?? false)) return;
     if (progress.getStatus(sessionId: sessionId, fileId: id) == FileStatus.queue && !identical(result.files, attempt.files)) return;
     _finish(sessionId: sessionId);
   }
 
-  bool _clipboardAllowed(Device target, List<CrossFile> sources) {
-    if (syncsClipboard(target, sources)) return true;
-    sendFeedback.showClipboardRevoked();
+  bool _clipboardAllowed(ClipboardGrant? grant, Device target, List<CrossFile> sources) {
+    final current = clipboardGrant(target, sources);
+    if (current != null && identical(grant, current)) return true;
+    sendFeedback.showClipboardRevoked(reenabled: current != null);
     return false;
   }
 
@@ -562,6 +571,7 @@ mixin OutgoingTransferWorkflow implements OutgoingSessions {
   Future<void> _sendFiles({
     required String sessionId,
     required List<SendingFile> files,
+    required ClipboardGrant? grant,
     bool retry = false,
   }) async {
     final sessionState = outgoing[sessionId];
@@ -589,7 +599,7 @@ mixin OutgoingTransferWorkflow implements OutgoingSessions {
       // permission and the original file. Check only sources with a token.
       final sources = attempt.clipboardSources;
       bool authorized() {
-        if (!attempt.requiresClipboardConsent || _clipboardAllowed(sessionState.target, sources)) return true;
+        if (!attempt.requiresClipboardConsent || _clipboardAllowed(grant, sessionState.target, sources)) return true;
         if (!retry) cancelSession(sessionId);
         return false;
       }

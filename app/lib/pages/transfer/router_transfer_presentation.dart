@@ -44,8 +44,8 @@ class RouterTransferPresentation implements TransferPresentation {
   }
 
   @override
-  void showClipboardRevoked() {
-    Routerino.navigatorKey.currentContext?.showSnackBar(t.failures.clipboardRevoked);
+  void showClipboardRevoked({required bool reenabled}) {
+    Routerino.navigatorKey.currentContext?.showSnackBar(reenabled ? t.failures.sendHint : t.failures.clipboardRevoked);
   }
 
   @override

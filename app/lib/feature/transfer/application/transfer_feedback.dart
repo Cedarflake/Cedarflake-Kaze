@@ -13,7 +13,7 @@ abstract interface class ReceiveFeedback {
 
 abstract interface class SendFeedback {
   void showMissingClipboardFile();
-  void showClipboardRevoked();
+  void showClipboardRevoked({required bool reenabled});
   void showSendWaiting(String sessionId);
   Future<String?> promptSendPin({required String sessionId, required bool showInvalidPin});
   void returnToSendHome(String sessionId);

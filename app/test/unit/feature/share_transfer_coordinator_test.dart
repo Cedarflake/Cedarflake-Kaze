@@ -2,9 +2,11 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:localsend_app/feature/clipboard/application/clipboard_sync.dart';
 import 'package:localsend_app/feature/share/application/share_transfer_coordinator.dart';
 import 'package:localsend_app/feature/transfer/application/outgoing_sessions.dart';
 import 'package:localsend_app/feature/transfer/application/send_batch_workflow.dart';
+import 'package:localsend_app/model/clipboard_host.dart';
 import 'package:localsend_app/model/cross_file.dart';
 import 'package:localsend_app/model/share/share_handoff_port.dart';
 import 'package:localsend_app/model/state/send/send_session_state.dart';
@@ -25,6 +27,8 @@ const _file = CrossFile(
 );
 
 final _device = Device.empty.copyWith(fingerprint: 'peer', ip: '192.0.2.2');
+
+class _ClipboardHost extends Fake implements ClipboardHost {}
 
 class _Host extends Fake implements ShareHandoffPort {
   final events = <String>[];
@@ -75,12 +79,13 @@ class _Sender extends Fake implements OutgoingSessions {
   final started = <(Device, List<CrossFile>, bool)>[];
   final states = <String, SendSessionState>{};
   final syncedPeers = <String>{};
+  late final sync = ClipboardSync(host: _ClipboardHost(), enabled: syncedPeers.contains);
   Completer<void>? gate;
   final created = Completer<void>();
   int nextId = 1;
 
   @override
-  bool syncsClipboard(Device target, List<CrossFile> files) => files.every((file) => file.fromClipboard) && syncedPeers.contains(target.fingerprint);
+  ClipboardGrant? clipboardGrant(Device target, List<CrossFile> files) => sync.shouldMark(target, files) ? sync.grantFor(target.fingerprint) : null;
 
   @override
   Future<void> startSession({
@@ -198,9 +203,9 @@ void main() {
 
   test('queued recipients keep the original clipboard decision while unrelated sends continue', () async {
     final fixture = _Fixture();
-    final peers = [for (var i = 0; i < 7; i++) _device.copyWith(fingerprint: 'peer-$i', https: true, ip: '192.0.2.${i + 1}')];
+    final peers = [for (var i = 0; i < 8; i++) _device.copyWith(fingerprint: 'peer-$i', https: true, ip: '192.0.2.${i + 1}')];
     fixture.live = peers;
-    fixture.sender.syncedPeers.add('peer-4');
+    fixture.sender.syncedPeers.addAll(['peer-4', 'peer-6']);
     fixture.sender.gate = Completer<void>();
     final draft = [_file.copyWith(fromClipboard: true)];
     final workflow = SendBatchWorkflow(
@@ -215,6 +220,7 @@ void main() {
     fixture.sender.syncedPeers
       ..remove('peer-4')
       ..add('peer-5');
+    fixture.sender.sync.revoke('peer-6');
     fixture.sender.gate!.complete();
     expect(await sending, isFalse);
     expect(fixture.sender.started.map((entry) => entry.$1), [...peers.take(4), peers.last]);

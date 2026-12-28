@@ -90,6 +90,7 @@ class IncomingReceiveWorkflow {
   int _viewEpoch = 0;
   bool _hasReceiveGeneration = false;
   String? _activeLocalBatchId;
+  ClipboardGrant? _clipboardGrant;
 
   IncomingReceiveWorkflow({
     required this._owner,
@@ -114,6 +115,7 @@ class IncomingReceiveWorkflow {
     _invalidatePendingDecision();
     _viewEpoch++;
     _activeLocalBatchId = null;
+    _clipboardGrant = null;
   }
 
   ReceiveFeedback get _presentation => _deps.presentation();
@@ -154,6 +156,7 @@ class IncomingReceiveWorkflow {
     final viewEpoch = ++_viewEpoch;
     _hasReceiveGeneration = true;
     _activeLocalBatchId = null;
+    _clipboardGrant = null;
     final settings = _deps.settings();
     final files = event.files;
     final message = extractMessagePreview(files.values);
@@ -167,6 +170,7 @@ class IncomingReceiveWorkflow {
         files.isNotEmpty &&
         files.values.first.metadata?.kazeClipboard == true &&
         _deps.clipboard().accepts(senderFingerprint, files.values);
+    final grant = syncClipboard ? _deps.clipboard().grantFor(senderFingerprint) : null;
     final String? nextFolder;
     final String destinationDir;
     final String cacheDir;
@@ -188,13 +192,15 @@ class IncomingReceiveWorkflow {
         if (!_isPending(sessionId, epoch)) return;
         if (syncClipboard) {
           nextFolder = null;
-          destinationDir = await _deps.clipboard().host.reserve(localId);
+          final sync = _deps.clipboard();
+          final reserved = sync.valid(grant) ? await sync.host.reserve(localId) : null;
           if (!_isPending(sessionId, epoch)) return;
-          if (!_deps.clipboard().accepts(senderFingerprint, files.values)) {
+          if (reserved == null || !sync.valid(grant) || !sync.accepts(senderFingerprint, files.values)) {
             _pendingPrepareId = null;
             _rejectPrepare(sessionId);
             return;
           }
+          destinationDir = reserved;
         } else {
           nextFolder = _deps.nextFolder().forRequest(
             sessionId: sessionId,
@@ -217,6 +223,7 @@ class IncomingReceiveWorkflow {
 
     _logger.info('Received an offer for ${files.length} items');
 
+    _clipboardGrant = grant;
     _owner.beginReceive(
       ReceiveSessionState(
         sessionId: sessionId,
@@ -504,7 +511,9 @@ class IncomingReceiveWorkflow {
       _presentation.showClipboardUnavailable();
       return;
     }
-    final result = await _deps.clipboard().files(session.sender.fingerprint, receipts);
+    final sync = _deps.clipboard();
+    if (!sync.valid(_clipboardGrant)) return;
+    final result = await sync.files(session.sender.fingerprint, receipts);
     if (!identical(_owner.receiveSession, session)) return;
     if (result == ClipboardDelivery.unavailable) _presentation.showClipboardUnavailable();
     if (result == ClipboardDelivery.copied) closeSession(session.sessionId);
@@ -512,7 +521,7 @@ class IncomingReceiveWorkflow {
 
   Future<void> _showDeliveredMessage(ReceiveSessionState session) async {
     final epoch = _viewEpoch;
-    if (session.syncClipboard) {
+    if (session.syncClipboard && _deps.clipboard().valid(_clipboardGrant)) {
       final result = await _deps.clipboard().text(session.sender.fingerprint, session.message!);
       if (_viewEpoch != epoch || !identical(_owner.receiveSession, session)) return;
       if (result == ClipboardDelivery.copied) {

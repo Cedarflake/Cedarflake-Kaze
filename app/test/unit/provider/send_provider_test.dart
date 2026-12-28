@@ -110,10 +110,14 @@ class _ClipboardReader extends Fake implements ClipboardHost {
 class _ClipboardFeedback extends Fake implements TransferPresentation {
   int missing = 0;
   int revoked = 0;
+  bool? syncReenabled;
   @override
   void showMissingClipboardFile() => missing++;
   @override
-  void showClipboardRevoked() => revoked++;
+  void showClipboardRevoked({required bool reenabled}) {
+    revoked++;
+    syncReenabled = reenabled;
+  }
 }
 
 class _RetryWorker extends Fake implements UploadTransport {
@@ -1460,6 +1464,24 @@ void main() {
       expect(host.checks, [source]);
       expect(client.prepares, 0);
       expect(feedback.revoked, 1);
+      expect(feedback.syncReenabled, isFalse);
+      expect(ref.read(sendProvider), isEmpty);
+    });
+
+    test('turning sync back on while awaiting acceptance cannot restore the original offer', () async {
+      final pending = send();
+      await client.firstPrepare.future.timeout(const Duration(seconds: 2));
+      final control = ref.notifier(clipboardPeersProvider);
+      await control.setEnabled('peer', false);
+      await control.setEnabled('peer', true);
+      expect(ref.read(clipboardPeersProvider).enabled, contains('peer'));
+      client.cancelGate.complete();
+      client.firstResponse.complete();
+      await pending;
+      expect(worker.queued, isEmpty);
+      expect(client.canceled, ['remote-1']);
+      expect(feedback.revoked, 1);
+      expect(feedback.syncReenabled, isTrue);
       expect(ref.read(sendProvider), isEmpty);
     });
 

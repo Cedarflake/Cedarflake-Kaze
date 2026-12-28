@@ -667,6 +667,7 @@ void main() {
     final persistence = MockPersistenceService();
     when(persistence.isSaveToHistory()).thenReturn(true);
     when(persistence.getClipboardPeers()).thenReturn({'known'});
+    when(persistence.setClipboardPeers(any)).thenAnswer((_) async {});
     final presentation = _RecordingPresentation();
     final observer = _DecisionObserver();
     final ref = RefenaContainer(
@@ -687,10 +688,21 @@ void main() {
     );
     addTearDown(ref.disposeContainer);
     ServerState? state = const ServerState(alias: 'Kaze', port: 53317, https: true, session: null, web: null);
+    final control = ref.notifier(clipboardPeersProvider);
+    Future<void> renewGrant() async {
+      await control.setEnabled('known', false);
+      await control.setEnabled('known', true);
+      expect(ref.read(clipboardPeersProvider).enabled, contains('known'));
+    }
+
+    var toggleDuringLookup = false;
     final workflow = bindIncomingReceiveWorkflow(
       ref,
       owner: ServerSessionStateOwner(readState: () => state, writeState: (v) => state = v),
-      resolveCacheDirectory: () async => '/cache',
+      resolveCacheDirectory: () async {
+        if (toggleDuringLookup) await renewGrant();
+        return '/cache';
+      },
       resolveDestinationDirectory: () async => throw StateError('Unexpected ordinary destination'),
     );
     final next = await ref.notifier(nextReceiveFolderProvider).choose(Directory.current.path);
@@ -736,6 +748,11 @@ void main() {
       for (final id in ['a', 'b'])
         id: FileDto(id: id, fileName: '$id.pdf', size: 23, fileType: FileType.other, hash: null, preview: null, metadata: metadata),
     };
+    toggleDuringLookup = true;
+    await workflow.onPrepareUpload(offer(files));
+    expect(observer.decisions.last.config, isNull);
+    expect(host.reservations, isEmpty);
+    toggleDuringLookup = false;
     await workflow.onPrepareUpload(offer(files));
     final cfg = observer.decisions.last.config!;
     expect(cfg.clipboardFiles, isTrue);
@@ -780,6 +797,26 @@ void main() {
     expect(history.singleWhere((e) => e.id == 'b').path, paths.last);
     expect(ref.read(currentReceiveBatchProvider).singleWhere((e) => e.id == 'a').path, isNull);
     expect(history.where((e) => e.clipboardFile && e.received), hasLength(2));
+
+    // A new opt-in before the old receipt arrives cannot authorize the old message.
+    await workflow.onPrepareUpload(
+      offer({
+        'm': const FileDto(id: 'm', fileName: 'note.txt', size: 4, fileType: FileType.text, hash: null, preview: 'late', metadata: metadata),
+      }),
+    );
+    final lateMessage = observer.decisions.last.config!;
+    await renewGrant();
+    workflow.onSessionEnd(
+      HttpServerSessionEndEvent(
+        sessionId: 'same',
+        localBatchId: lateMessage.localBatchId,
+        reason: ServerSessionEndReason.finished,
+        inlineReceipt: (message: 'late', senderAlias: 'Sender'),
+      ),
+    );
+    await Future<void>.delayed(Duration.zero);
+    expect(host.writes, ['text', paths]);
+    expect(presentation.prompts, hasLength(1));
   });
 
   for (final (label, mime, size, preview, expectedType, expectedMessage) in <(String, String, int, String, FileType, String?)>[

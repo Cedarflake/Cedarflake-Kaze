@@ -35,6 +35,7 @@ class ClipboardPeers extends Notifier<ClipboardPeerState> {
       updated.add(fingerprint);
     } else {
       updated.remove(fingerprint);
+      _sync?.revoke(fingerprint);
     }
     // Disable immediately, even when the persistent store is unavailable.
     // New permission takes effect only after a successful save.

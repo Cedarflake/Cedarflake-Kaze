@@ -13,6 +13,14 @@ final _log = Logger('ClipboardSync');
 
 enum ClipboardDelivery { copied, skipped, unavailable }
 
+/// A single uninterrupted opt-in for one peer. Turning sync back on
+/// grants new work permission without reviving previously queued work.
+final class ClipboardGrant {
+  ClipboardGrant._(this.peer);
+
+  final String peer;
+}
+
 /// Local opt-in is keyed by certificate identity. Neither a discovery alias
 /// nor an ordinary text/file request conveys clipboard authority.
 class ClipboardSync {
@@ -22,9 +30,26 @@ class ClipboardSync {
   final bool Function(String fingerprint) enabled;
   bool _disposed = false;
   bool _writing = false;
-  ({String peer, Future<ClipboardDelivery> Function() write, Completer<ClipboardDelivery> result})? _next;
+  int _submission = 0;
+  final _grants = <String, ClipboardGrant>{};
+  ({ClipboardGrant grant, Future<ClipboardDelivery> Function() write, Completer<ClipboardDelivery> result})? _next;
 
   bool _allows(String? peer) => !_disposed && peer != null && peer.trim().isNotEmpty && enabled(peer);
+
+  ClipboardGrant? grantFor(String? peer) {
+    if (peer == null || !_allows(peer)) return null;
+    return _grants.putIfAbsent(peer, () => ClipboardGrant._(peer));
+  }
+
+  bool valid(ClipboardGrant? grant) => grant != null && _allows(grant.peer) && identical(_grants[grant.peer], grant);
+
+  void revoke(String peer) {
+    _grants.remove(peer);
+    if (_next?.grant.peer == peer) {
+      _next!.result.complete(ClipboardDelivery.skipped);
+      _next = null;
+    }
+  }
 
   bool shouldMark(Device device, List<CrossFile> items) =>
       device.https && items.isNotEmpty && items.every((file) => file.fromClipboard) && _allows(device.fingerprint);
@@ -80,17 +105,20 @@ class ClipboardSync {
     return missing;
   }
 
-  Future<ClipboardDelivery> text(String peer, String value) => _submit(peer, () async {
+  Future<ClipboardDelivery> text(String peer, String value) => _submit(peer, (_) async {
     await host.writeText(value);
     return ClipboardDelivery.copied;
   });
 
   Future<ClipboardDelivery> files(String peer, Map<String, String> receipts) {
     final batch = Map<String, String>.unmodifiable(receipts);
-    return _submit(peer, () async {
+    return _submit(peer, (grant) async {
+      // A newer write can itself be revoked while the lease is pending.
+      // Supersession survives removal of that write from the queue.
+      final submission = _submission;
       final release = await host.holdFiles(batch);
       try {
-        if (!_allows(peer) || _next != null) return ClipboardDelivery.skipped;
+        if (!valid(grant) || submission != _submission) return ClipboardDelivery.skipped;
         await host.writeFiles(List.unmodifiable(batch.values));
         return ClipboardDelivery.copied;
       } finally {
@@ -101,11 +129,13 @@ class ClipboardSync {
 
   // The native clipboard is a single slot. Keep at most one pending write,
   // and recheck permission after the previous write finishes.
-  Future<ClipboardDelivery> _submit(String peer, Future<ClipboardDelivery> Function() write) {
-    if (!_allows(peer)) return Future.value(ClipboardDelivery.skipped);
+  Future<ClipboardDelivery> _submit(String peer, Future<ClipboardDelivery> Function(ClipboardGrant) write) {
+    final grant = grantFor(peer);
+    if (grant == null) return Future.value(ClipboardDelivery.skipped);
+    _submission++;
     final result = Completer<ClipboardDelivery>();
     _next?.result.complete(ClipboardDelivery.skipped);
-    _next = (peer: peer, write: write, result: result);
+    _next = (grant: grant, write: () => write(grant), result: result);
     if (!_writing) unawaited(_drain());
     return result.future;
   }
@@ -117,7 +147,7 @@ class ClipboardSync {
         final action = _next!;
         _next = null;
         try {
-          if (!_allows(action.peer)) {
+          if (!valid(action.grant)) {
             action.result.complete(ClipboardDelivery.skipped);
             continue;
           }
@@ -134,6 +164,7 @@ class ClipboardSync {
 
   void dispose() {
     _disposed = true;
+    _grants.clear();
     _next?.result.complete(ClipboardDelivery.skipped);
     _next = null;
   }

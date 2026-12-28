@@ -131,6 +131,47 @@ void main() {
     expect(host.calls, isEmpty);
   });
 
+  test('turning sync back on never revives previous clipboard text or file writes', () async {
+    final host = _Host();
+    final storage = MockPersistenceService();
+    when(storage.getClipboardPeers()).thenReturn({'one', 'two'});
+    when(storage.setClipboardPeers(any)).thenAnswer((_) async {});
+    final ref = RefenaContainer(overrides: [persistenceProvider.overrideWithValue(storage), clipboardHostProvider.overrideWithValue(host)]);
+    addTearDown(ref.disposeContainer);
+    final control = ref.notifier(clipboardPeersProvider);
+    Future<void> toggle() async {
+      await control.setEnabled('one', false);
+      await control.setEnabled('one', true);
+    }
+
+    final first = control.sync.text('two', 'in progress');
+    final queued = control.sync.text('one', 'superseded');
+    await toggle();
+    host.first.complete();
+    expect(await first, ClipboardDelivery.copied);
+    expect(await queued, ClipboardDelivery.skipped);
+    final checking = control.sync.files('one', const {'id': '/cache/old'});
+    await toggle();
+    host.checked.complete();
+    expect(await checking, ClipboardDelivery.skipped);
+    expect(host.releases, 1);
+    expect(await control.sync.text('one', 'new'), ClipboardDelivery.copied);
+    expect(host.calls, ['in progress', 'new']);
+  });
+
+  test('revoking a queued peer cannot reinstate files superseded while their lease was pending', () async {
+    final host = _Host();
+    final sync = ClipboardSync(host: host, enabled: (_) => true);
+    final earlier = sync.files('one', const {'id': '/cache/old'});
+    final later = sync.text('two', 'newer');
+    sync.revoke('two');
+    host.checked.complete();
+    expect(await earlier, ClipboardDelivery.skipped);
+    expect(await later, ClipboardDelivery.skipped);
+    expect(host.calls, isEmpty);
+    expect(host.releases, 1);
+  });
+
   test('busy clipboard coalesces writes and rechecks revocation without replay', () async {
     final host = _Host();
     final peers = {'one', 'two'};
