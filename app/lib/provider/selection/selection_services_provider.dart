@@ -1,4 +1,4 @@
-import 'package:localsend_app/feature/selection/source_references.dart';
+import 'package:localsend_app/feature/selection/application/source_references.dart';
 import 'package:localsend_app/feature/selection/workspace_selection_coordinator.dart';
 import 'package:localsend_app/model/selection_source.dart';
 import 'package:localsend_app/provider/clipboard_provider.dart';

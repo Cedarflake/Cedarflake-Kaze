@@ -2,7 +2,7 @@ import 'dart:io';
 
 import 'package:file_selector/file_selector.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:localsend_app/feature/selection/source_references.dart';
+import 'package:localsend_app/feature/selection/application/source_references.dart';
 import 'package:localsend_app/feature/selection/workspace_selection_coordinator.dart';
 import 'package:localsend_app/model/cross_file.dart';
 import 'package:localsend_app/model/selection_source.dart';

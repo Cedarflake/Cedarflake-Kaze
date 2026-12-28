@@ -1,4 +1,4 @@
-import 'package:localsend_app/feature/selection/source_references.dart';
+import 'package:localsend_app/feature/selection/application/source_references.dart';
 import 'package:localsend_app/model/cross_file.dart';
 
 /// Application workspace decisions about commits and the other pane's
