@@ -30,9 +30,8 @@ class _MobileHomeState extends State<MobileHome> {
     final colors = Theme.of(context).colorScheme;
     final background = transparent ? Colors.transparent : (rail ? WorkspaceSurface.background(colors) : colors.surface);
 
-    MaterialPage<void> destination(HomeTab tab, Widget child) => MaterialPage<void>(
-      key: ValueKey(tab),
-      child: Scaffold(
+    MaterialPage<void> destination(HomeTab tab, Widget child) {
+      final page = Scaffold(
         backgroundColor: background,
         body: SafeArea(
           top: rail,
@@ -58,8 +57,18 @@ class _MobileHomeState extends State<MobileHome> {
             ],
           ),
         ),
-      ),
-    );
+      );
+      return MaterialPage<void>(
+        key: ValueKey(tab),
+        // Editors live in separate sheet routes. Keep the covered workspace
+        // out of their keyboard animation without hiding insets from the editor.
+        child: tab == HomeTab.send
+            ? Builder(
+                builder: (context) => MediaQuery.removeViewInsets(context: context, removeBottom: true, child: page),
+              )
+            : page,
+      );
+    }
 
     final home = NavigatorPopHandler<Object?>(
       enabled: !preparing,

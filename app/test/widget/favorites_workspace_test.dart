@@ -883,6 +883,38 @@ void main() {
     expect(transport.sender.recipients, isEmpty);
   }, variant: desktop);
 
+  testWidgets('the IP sheet follows each keyboard frame without resizing the transfer workspace', (tester) async {
+    await _mount(tester, const Size(412, 900), _Peers(), animations: true);
+    final workspace = find.byType(TransferWorkspace);
+    final initialSize = tester.getSize(workspace);
+    await _tap(tester, find.byTooltip(t.sendTab.mobile.newDevice));
+    final sheet = find.byType(BottomSheet);
+    final menuTop = tester.getTopLeft(sheet).dy;
+    await _tap(tester, find.text(t.sendTab.connectByIp));
+    final field = find.byType(TextFormField).first;
+    final formTop = tester.getTopLeft(sheet).dy;
+    await tester.enterText(field, _extra.ip!);
+    await tester.pumpAndSettle();
+    final input = tester.widget<EditableText>(find.byType(EditableText).first);
+    for (final inset in [48.0, 125.0, 218.0, 310.0]) {
+      tester.view.viewInsets = FakeViewPadding(bottom: inset);
+      await tester.pump(const Duration(milliseconds: 16));
+      expect(tester.getTopLeft(sheet).dy, closeTo(formTop - inset, .5));
+      expect(tester.getSize(workspace), initialSize);
+      expect(input.focusNode.hasFocus, isTrue);
+      expect(input.controller.text, _extra.ip);
+    }
+    await tester.tap(find.text(t.general.cancel));
+    await tester.pumpAndSettle();
+    expect(tester.getTopLeft(sheet).dy, closeTo(menuTop - 310, .5));
+    for (final inset in [190.0, 64.0, 0.0]) {
+      tester.view.viewInsets = FakeViewPadding(bottom: inset);
+      await tester.pump(const Duration(milliseconds: 16));
+      expect(tester.getTopLeft(sheet).dy, closeTo(menuTop - inset, .5));
+    }
+    expect(find.text(t.sendTab.connectByIp).hitTestable(), findsOneWidget);
+  }, variant: mobile);
+
   testWidgets('direct IP controls stay reachable on landscape phones with the keyboard open', (tester) async {
     final transport = _Peers()..reply = _extra;
     final ref = await _mount(tester, const Size(812, 375), transport, scale: 1.3, draft: true, brightness: Brightness.light);

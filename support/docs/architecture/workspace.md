@@ -82,8 +82,9 @@ Back clears an idle mobile draft with Undo until replacement.
   Concurrent [PIN requests](../../../app/lib/pages/transfer/router_transfer_presentation.dart)
   use the outgoing session ID, display the recipient and wait for the previous
   panel to close. Retired sessions leave the queue without requesting a PIN.
-  Keyboard and orientation changes resize the form without replacing its active
-  editor. [Receive editors](../../../app/lib/util/ui/transfer_prompt_routes.dart)
+  Mobile sheets apply keyboard insets outside the step animation. The transfer
+  workspace keeps its size and the editor retains focus as the keyboard moves.
+  [Receive editors](../../../app/lib/util/ui/transfer_prompt_routes.dart)
   register their route with the original request before the first frame. A new
   request reusing a session ID cannot inherit or dismiss another editor.
 - [Settings fields](../../../app/lib/widget/dialogs/text_field_with_actions.dart)

@@ -127,7 +127,14 @@ class _TransferStepsState extends State<TransferSteps> {
       ],
     );
     if (!widget.inSheet) return stack;
-    return KazeAnimatedSize(alignment: Alignment.bottomCenter, child: stack);
+    // The IME supplies its own animation. Only animate changes between steps.
+    final panel = KazeAnimatedSize(alignment: Alignment.bottomCenter, child: stack);
+    return Builder(
+      builder: (context) => Padding(
+        padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
+        child: panel,
+      ),
+    );
   }
 }
 
@@ -223,44 +230,47 @@ class TransferForm extends StatelessWidget {
       spacing: 8,
       children: actions,
     );
+    // Inside the vertical viewport only width changes can rearrange the fields.
+    final fields = LayoutBuilder(
+      builder: (context, space) {
+        final paired = description != null && CompactTransferColumns.fits(context, space.maxWidth);
+        return Flex(
+          direction: paired ? Axis.horizontal : Axis.vertical,
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: paired ? CrossAxisAlignment.start : CrossAxisAlignment.stretch,
+          spacing: paired
+              ? CompactTransferColumns.gap
+              : short
+              ? 8
+              : 16,
+          children: [
+            for (final part in [header, content]) Expanded(flex: paired ? 1 : 0, child: part),
+          ],
+        );
+      },
+    );
+    final form = Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: short ? 8 : 12,
+      children: [
+        Flexible(child: SingleChildScrollView(primary: false, child: fields)),
+        footer,
+      ],
+    );
+    final minPinnedHeight = 64 + MediaQuery.textScalerOf(context).scale(64);
     return Padding(
-      padding: EdgeInsets.fromLTRB(16, 8, 16, MediaQuery.viewInsetsOf(context).bottom + 12),
+      padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
       child: LayoutBuilder(
-        builder: (context, space) {
-          final paired = description != null && CompactTransferColumns.fits(context, space.maxWidth);
-          final fields = Flex(
-            direction: paired ? Axis.horizontal : Axis.vertical,
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: paired ? CrossAxisAlignment.start : CrossAxisAlignment.stretch,
-            spacing: paired
-                ? CompactTransferColumns.gap
-                : short
-                ? 8
-                : 16,
-            children: [
-              for (final part in [header, content]) Expanded(flex: paired ? 1 : 0, child: part),
-            ],
-          );
-          // Let the entire form scroll when the keyboard leaves less than a field and its actions.
-          final pinActions = space.maxHeight >= 64 + MediaQuery.textScalerOf(context).scale(64);
-          // Change the height limit without replacing the focused input or
-          // disconnecting its IME while the keyboard resizes the sheet.
-          return SingleChildScrollView(
-            primary: false,
-            child: ConstrainedBox(
-              constraints: BoxConstraints(maxHeight: pinActions ? space.maxHeight : double.infinity),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                spacing: short ? 8 : 12,
-                children: [
-                  Flexible(child: SingleChildScrollView(primary: false, child: fields)),
-                  footer,
-                ],
-              ),
-            ),
-          );
-        },
+        builder: (context, space) => SingleChildScrollView(
+          primary: false,
+          // Scroll the whole form only if the keyboard leaves too little room
+          // for a field and the actions. Keep the editor mounted in both cases.
+          child: ConstrainedBox(
+            constraints: BoxConstraints(maxHeight: space.maxHeight >= minPinnedHeight ? space.maxHeight : double.infinity),
+            child: form,
+          ),
+        ),
       ),
     );
   }
