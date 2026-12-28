@@ -1,7 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
-import 'package:localsend_app/feature/transfer/send_batch_workflow.dart';
+import 'package:localsend_app/feature/transfer/application/send_batch_workflow.dart';
 import 'package:localsend_app/model/cross_file.dart';
 import 'package:localsend_app/model/share/share_handoff_port.dart';
 import 'package:localsend_app/model/state/send/send_session_state.dart';

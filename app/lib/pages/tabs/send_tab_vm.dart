@@ -169,7 +169,7 @@ final sendTabVmProvider = ViewProvider((ref) {
         if (!useTransferWorkspace(context) && await openExistingForPeer(context, device)) return;
         if (!context.mounted) return;
         await ref
-            .notifier(sendProvider)
+            .read(outgoingSessionsProvider)
             .startSession(
               target: device,
               files: files,
@@ -195,7 +195,7 @@ final sendTabVmProvider = ViewProvider((ref) {
         }
 
         await ref
-            .notifier(sendProvider)
+            .read(outgoingSessionsProvider)
             .startSession(
               target: device,
               files: files,
@@ -236,7 +236,7 @@ final sendTabVmProvider = ViewProvider((ref) {
       if (!context.mounted) return;
 
       await ref
-          .notifier(sendProvider)
+          .read(outgoingSessionsProvider)
           .startSession(
             target: device,
             files: files,
@@ -266,7 +266,7 @@ final sendTabVmProvider = ViewProvider((ref) {
       }
 
       await ref
-          .notifier(sendProvider)
+          .read(outgoingSessionsProvider)
           .startSession(
             target: device,
             files: files,

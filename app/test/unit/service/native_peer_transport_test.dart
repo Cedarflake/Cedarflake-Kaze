@@ -6,7 +6,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:localsend_app/feature/transfer/remote_send_retirement.dart';
+import 'package:localsend_app/feature/transfer/application/remote_send_retirement.dart';
 import 'package:localsend_app/model/transport/peer_transport.dart';
 import 'package:localsend_app/service/transport/native_peer_transport.dart';
 import 'package:localsend_isolates/model/device.dart';

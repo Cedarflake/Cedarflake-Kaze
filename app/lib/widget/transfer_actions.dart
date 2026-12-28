@@ -1,10 +1,10 @@
+import 'package:localsend_app/feature/transfer/application/upload_attempt.dart';
 import 'package:localsend_app/gen/strings.g.dart';
 import 'package:localsend_app/model/state/send/send_session_state.dart';
 import 'package:localsend_app/model/state/server/receive_session_state.dart';
 import 'package:localsend_app/provider/network/send_provider.dart';
 import 'package:localsend_app/widget/workspace_surface.dart';
 import 'package:localsend_isolates/model/file_status.dart';
-import 'package:localsend_isolates/model/session_status.dart';
 import 'package:material_symbols_icons/symbols.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:refena_flutter/refena_flutter.dart';
@@ -17,16 +17,11 @@ IconButton transferRetryButton({required VoidCallback? onPressed}) => IconButton
 
 /// The sender keeps a token only if this file can still use the original request.
 Widget? transferFileRetryButton(BuildContext context, {required SessionState session, required String fileId, required FileStatus fileStatus}) {
-  if (fileStatus != FileStatus.failed ||
-      session is! SendSessionState ||
-      session.status != SessionStatus.finishedWithErrors ||
-      session.sendingTasks?.isNotEmpty == true) {
-    return null;
-  }
-  final file = session.files[fileId];
-  if (file == null || file.token == null) return null;
+  if (session is! SendSessionState) return null;
+  final file = session.retryableFile(fileId, fileStatus);
+  if (file == null) return null;
   return transferRetryButton(
-    onPressed: () => context.notifier(sendProvider).retryFile(sessionId: session.sessionId, file: file),
+    onPressed: () => context.read(outgoingSessionsProvider).retryFile(sessionId: session.sessionId, file: file),
   );
 }
 

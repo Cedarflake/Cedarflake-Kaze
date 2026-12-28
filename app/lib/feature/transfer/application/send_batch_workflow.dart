@@ -1,9 +1,8 @@
 import 'dart:math' as math;
 
-import 'package:flutter/foundation.dart';
+import 'package:localsend_app/feature/transfer/application/outgoing_sessions.dart';
 import 'package:localsend_app/model/cross_file.dart';
 import 'package:localsend_app/model/recipient_selection.dart';
-import 'package:localsend_app/provider/network/send_provider.dart';
 import 'package:localsend_isolates/model/device.dart';
 
 /// Application owns the bounded fan-out, immutable source snapshot and
@@ -11,7 +10,7 @@ import 'package:localsend_isolates/model/device.dart';
 class SendBatchWorkflow {
   SendBatchWorkflow({required this._sender, required this._liveDevices, required this._currentDraft, required this._clearDraft});
   final Iterable<Device> Function() _liveDevices;
-  final SendNotifier Function() _sender;
+  final OutgoingSessions Function() _sender;
   final List<CrossFile> Function() _currentDraft;
   final void Function() _clearDraft;
 
@@ -19,8 +18,8 @@ class SendBatchWorkflow {
     List<CrossFile> files,
     List<Device> targets, {
     required bool Function() presentationActive,
-    ValueChanged<String>? onCreated,
-    ValueChanged<String>? onDelivered,
+    void Function(String sessionId)? onCreated,
+    void Function(String sessionId)? onDelivered,
     bool background = true,
   }) async {
     final sender = _sender();
