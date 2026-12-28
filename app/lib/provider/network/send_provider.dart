@@ -7,6 +7,7 @@ import 'package:localsend_app/feature/transfer/application/outgoing_sessions.dar
 import 'package:localsend_app/feature/transfer/application/remote_send_retirement.dart';
 import 'package:localsend_app/feature/transfer/application/send_negotiation.dart';
 import 'package:localsend_app/feature/transfer/application/send_offer.dart';
+import 'package:localsend_app/feature/transfer/application/track_upload.dart';
 import 'package:localsend_app/feature/transfer/application/upload_attempt.dart';
 import 'package:localsend_app/feature/transfer/domain/prepare_upload_outcome.dart';
 import 'package:localsend_app/feature/transfer/domain/send_result.dart';
@@ -31,11 +32,9 @@ import 'package:localsend_app/provider/transfer_services_provider.dart';
 import 'package:localsend_app/provider/transport_provider.dart';
 import 'package:localsend_app/provider/tv_provider.dart';
 import 'package:localsend_app/util/native/platform_check.dart';
-import 'package:localsend_app/util/upload_watchdog.dart';
 import 'package:localsend_isolates/model/device.dart';
 import 'package:localsend_isolates/model/file_status.dart';
 import 'package:localsend_isolates/model/session_status.dart';
-import 'package:localsend_isolates/upload_events.dart';
 import 'package:localsend_isolates/util/sleep.dart';
 import 'package:logging/logging.dart';
 import 'package:refena_flutter/refena_flutter.dart';
@@ -618,62 +617,25 @@ class SendNotifier extends Notifier<Map<String, SendSessionState>> implements Ou
         ),
       );
 
-      await for (final event in watchUploadEvents(
-        result.events,
-        bodyIdleTimeout: uploadIdleTimeout,
+      await trackUpload(
+        sessionId: sessionId,
+        files: attempt.files,
+        run: result,
+        idleTimeout: uploadIdleTimeout,
         publicationTimeout: uploadPublicationTimeout,
-        stopWaiting: stop.future,
-      )) {
-        // A late event from a canceled or dismissed session must not recreate
-        // its progress map or change its terminal status back to failure.
-        if (!ownsAttempt()) break;
-        switch (event) {
-          case HttpUploadFileStartedEvent():
-            _logger.info('File upload started');
-            final file = sessionState.files[event.fileId];
-            if (file == null) continue;
-            ref.notifier(fileTransferProvider).beginFile(sessionId: sessionId, fileId: event.fileId, size: file.file.size);
-            ref.read(transferProgressReporterProvider).reportSend(state[sessionId]);
-          case HttpUploadFileProgressEvent():
-            ref
-                .notifier(fileTransferProvider)
-                .setProgress(
-                  sessionId: sessionId,
-                  fileId: event.fileId,
-                  progress: event.progress,
-                );
-            ref.read(transferProgressReporterProvider).reportSend(state[sessionId]);
-          case HttpUploadFileFinishedEvent():
-            // set progress to 100% when successfully finished
-            ref
-                .notifier(fileTransferProvider)
-                .setProgress(
-                  sessionId: sessionId,
-                  fileId: event.fileId,
-                  progress: 1,
-                );
-            ref.read(transferProgressReporterProvider).reportSend(state[sessionId]);
-            ref.notifier(fileTransferProvider).setStatus(sessionId: sessionId, fileId: event.fileId, status: FileStatus.finished);
-          case HttpUploadReceiverCanceledEvent():
-            _logger.info('Receiver cancelled the active upload through its HTTP response.');
-            cancelSessionByReceiver(sessionId);
-          case HttpUploadFileFailedEvent():
-            _logger.warning('File upload failed');
-            ref.notifier(fileTransferProvider).setStatus(sessionId: sessionId, fileId: event.fileId, status: FileStatus.failed);
-            state = state.updateSession(
-              sessionId: sessionId,
-              state: (s) => s?.withFileError(event.fileId, event.error, canRetry: event.canRetry),
-            );
-        }
-      }
-      if (ownsAttempt() &&
-          attempt.files.any(
-            (file) => const {FileStatus.queue, FileStatus.sending}.contains(
-              ref.read(fileTransferProvider).getStatus(sessionId: sessionId, fileId: file.fileId),
-            ),
-          )) {
-        throw StateError('Upload worker ended before all files completed');
-      }
+        stop: stop.future,
+        active: ownsAttempt,
+        progress: ref.read(fileTransferProvider),
+        report: () => ref.read(transferProgressReporterProvider).reportSend(state[sessionId]),
+        canceled: () => cancelSessionByReceiver(sessionId),
+        fail: (event) {
+          _logger.warning('File upload failed');
+          state = state.updateSession(
+            sessionId: sessionId,
+            state: (s) => s?.withFileError(event.fileId, event.error, canRetry: event.canRetry),
+          );
+        },
+      );
     } catch (e, st) {
       if (!ownsAttempt()) return;
       final current = state[sessionId]!;

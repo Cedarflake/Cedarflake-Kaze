@@ -1614,6 +1614,8 @@ void main() {
           await finishOther.future;
           yield HttpUploadFileFinishedEvent(fileId: completeId);
         } else {
+          // A late event for a sibling is outside this single-file attempt.
+          yield HttpUploadFileFailedEvent(fileId: completeId, error: 'stale sibling');
           yield HttpUploadFileFinishedEvent(fileId: retryId);
         }
       }
@@ -1689,6 +1691,7 @@ void main() {
       await sender.retryFile(sessionId: id, file: beforeRetry.files[retryId]!);
       await Future<void>.delayed(Duration.zero);
       expect(queued, 2);
+      expect(ref.read(fileTransferProvider).getStatus(sessionId: id, fileId: completeId), FileStatus.finished);
       expect(ref.read(sendProvider)[id]?.status, SessionStatus.finished);
       expect(ref.read(sendProvider)[id]!.endTime!, greaterThan(beforeRetry.endTime!));
       expect(ref.read(sendProvider)[id]!.attemptId, isNot(beforeRetry.attemptId));
