@@ -8,7 +8,6 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:localsend_app/config/init.dart';
 import 'package:localsend_app/config/theme.dart';
-import 'package:localsend_app/feature/network/restart_configured_server.dart';
 import 'package:localsend_app/feature/selection/domain/recipient_selection.dart';
 import 'package:localsend_app/feature/transfer/application/server_session_owner.dart';
 import 'package:localsend_app/gen/strings.g.dart';
@@ -53,6 +52,7 @@ import 'package:localsend_app/provider/local_ip_provider.dart';
 import 'package:localsend_app/provider/logging/discovery_logs_provider.dart';
 import 'package:localsend_app/provider/network/nearby_devices_provider.dart';
 import 'package:localsend_app/provider/network/send_provider.dart';
+import 'package:localsend_app/provider/network/server/restart_configured_server.dart';
 import 'package:localsend_app/provider/network/server/server_provider.dart';
 import 'package:localsend_app/provider/next_receive_folder_provider.dart';
 import 'package:localsend_app/provider/persistence_provider.dart';
@@ -287,6 +287,9 @@ class _Server extends ServerService {
       ),
     );
   }
+
+  @override
+  bool ownsListener(ServerState bound) => identical(state, bound);
 
   @override
   Future<ServerState?> restartServer({required String alias, required int port, required bool https, WebShareState? web}) async {

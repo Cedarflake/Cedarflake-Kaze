@@ -1,9 +1,9 @@
 // Modified by Cedarflake to keep the last normal Kaze window frame.
 import 'dart:async';
 
-import 'package:localsend_app/feature/window/tray_window_controller.dart';
 import 'package:localsend_app/provider/animation_provider.dart';
 import 'package:localsend_app/provider/settings_provider.dart';
+import 'package:localsend_app/provider/tray_window_controller.dart';
 import 'package:localsend_app/provider/window_dimensions_provider.dart';
 import 'package:localsend_app/util/native/exit_helper.dart';
 import 'package:localsend_app/util/native/platform_check.dart';

@@ -2,7 +2,6 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 import 'package:localsend_app/feature/share/application/share_intake.dart';
-import 'package:localsend_app/feature/window/tray_window_controller.dart';
 import 'package:localsend_app/model/share/android_channel.dart';
 import 'package:localsend_app/model/share/share_intake_port.dart';
 import 'package:localsend_app/model/workspace/home_tab.dart';
@@ -11,6 +10,7 @@ import 'package:localsend_app/provider/network/send_provider.dart';
 import 'package:localsend_app/provider/network/server/server_provider.dart';
 import 'package:localsend_app/provider/selection/picker_workflow_provider.dart';
 import 'package:localsend_app/provider/selection/selected_sending_files_provider.dart';
+import 'package:localsend_app/provider/tray_window_controller.dart';
 import 'package:localsend_app/provider/tv_provider.dart';
 import 'package:localsend_app/provider/workspace_provider.dart';
 import 'package:localsend_app/util/native/cross_file_converters.dart';

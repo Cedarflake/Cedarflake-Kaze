@@ -1,7 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/services.dart';
-import 'package:flutter_displaymode/flutter_displaymode.dart';
+import 'package:localsend_app/feature/workspace/application/workspace_startup.dart';
 import 'package:localsend_app/gen/assets.gen.dart';
 import 'package:localsend_app/provider/clipboard_provider.dart';
 import 'package:localsend_app/provider/http_provider.dart';
@@ -24,62 +24,44 @@ import 'package:refena_flutter/refena_flutter.dart';
 
 final _logger = Logger('Init');
 
-/// Effects belonging to the mounted workspace rather than startup business
-/// work. The presentation decides whether its context is still mounted.
-abstract interface class WorkspaceLifecycleEffects {
-  Future<void> updateSystemOverlay();
-  Future<void> showLocalNetworkPermissionDenied();
-  void showServerStartError(Object error);
-  void showShareFailed();
+Future<void> initializeWorkspace(Ref ref, {required bool appStart, required WorkspaceLifecycleEffects effects}) {
+  bool active() => !ref.container.disposed;
+  return startWorkspace(
+    effects: effects,
+    active: active,
+    prepareNetwork: checkPlatform([TargetPlatform.android]) ? () => prepareAndroidNetwork(tv: ref.read(tvProvider), active: active) : null,
+    startRetention: () => unawaited(
+      ref
+          .notifier(clipboardPeersProvider)
+          .startRetention(
+            () => {
+              ...ref.read(sourceReferencesProvider).retainedPaths,
+              if (ref.read(serverProvider)?.webDownloadState case final web?)
+                for (final file in web.files.values) ?file.path,
+            },
+          ),
+    ),
+    startReceiver: () => ref.notifier(serverProvider).startServerFromSettings(),
+    startDiscovery: () => _startDiscovery(ref),
+    attachShares: () => ref.read(workspaceShareIntakeProvider).start(appStart: appStart, onShareFailed: effects.showShareFailed),
+    checkRelease: () => checkInstalledRelease(ref, rootBundle),
+  );
 }
 
-/// Runs when the workspace is initialized, preserving first-launch and
-/// subsequent-mount distinctions. Listener and share owners remain app-scoped.
-Future<void> initializeWorkspace(Ref ref, {required bool appStart, required WorkspaceLifecycleEffects effects}) async {
-  await effects.updateSystemOverlay();
-
-  if (checkPlatform([TargetPlatform.android])) {
-    // On some TVs, requesting a high refresh rate can trigger HDMI resync and blank the display when entering or leaving the app.
-    // https://github.com/localsend/localsend/issues/3452
-    if (!ref.read(tvProvider)) {
-      try {
-        await FlutterDisplayMode.setHighRefreshRate();
-      } catch (e) {
-        _logger.warning('Setting high refresh rate failed', e);
-      }
-    }
-
-    // Android 17+ blocks multicast discovery and LAN connections until this permission is granted,
-    // so ask before the server and discovery start.
-    final localNetworkGranted = await requestLocalNetworkPermissionAndroid();
-    if (!localNetworkGranted) {
-      _logger.warning('Local network permission denied. Discovery and transfers may not work.');
-      await effects.showLocalNetworkPermissionDenied();
-    }
-  }
-
-  unawaited(
-    ref
-        .notifier(clipboardPeersProvider)
-        .startRetention(
-          () => {
-            ...ref.read(sourceReferencesProvider).retainedPaths,
-            if (ref.read(serverProvider)?.webDownloadState case final web?)
-              for (final file in web.files.values) ?file.path,
-          },
-        ),
-  );
-
-  try {
-    await ref.notifier(serverProvider).startServerFromSettings();
-  } catch (e) {
-    effects.showServerStartError(e);
-  }
-
+void _startDiscovery(Ref ref) {
   try {
     final discovery = ref.redux(nearbyDevicesProvider);
     discovery.notifier.monitorPeers((fingerprint, channel) => ref.read(httpProvider).isReachable(fingerprint, channel));
-    unawaited(discovery.dispatchAsync(StartDiscoveryListener()));
+    unawaited(
+      discovery
+          .dispatchAsync(StartDiscoveryListener())
+          .then<void>(
+            (_) {},
+            onError: (Object error, StackTrace stack) {
+              _logger.warning('Discovery listener stopped', error, stack);
+            },
+          ),
+    );
   } catch (e) {
     _logger.warning('Starting discovery listener failed', e);
   }
@@ -95,9 +77,6 @@ Future<void> initializeWorkspace(Ref ref, {required bool appStart, required Work
   if (webRTCEnabled) {
     ref.redux(signalingProvider).dispatch(SetupSignalingConnection());
   }
-
-  await ref.read(workspaceShareIntakeProvider).start(appStart: appStart, onShareFailed: effects.showShareFailed);
-  await checkInstalledRelease(ref, rootBundle);
 }
 
 Future<void> checkInstalledRelease(Ref ref, AssetBundle bundle) async {
@@ -122,6 +101,6 @@ Future<void> _firstTransferScan(Ref ref) async {
   } catch (error) {
     _logger.warning('Initial discovery failed', error);
   } finally {
-    ref.notifier(transferStartupProvider).setState((_) => TransferStartup.ready);
+    if (!ref.container.disposed) ref.notifier(transferStartupProvider).setState((_) => TransferStartup.ready);
   }
 }

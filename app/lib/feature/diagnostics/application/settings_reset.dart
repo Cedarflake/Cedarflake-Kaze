@@ -1,6 +1,4 @@
-/// A local diagnostic reset is an explicit confirmed intent. The actual
-/// persistence implementation is injected; the independent running-state
-/// reconciliation and durability audit remain follow-up work.
+/// Clearing local settings requires explicit confirmation.
 class SettingsReset {
   SettingsReset({required this._clearSettings});
   final Future<void> Function() _clearSettings;

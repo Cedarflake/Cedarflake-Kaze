@@ -1,5 +1,6 @@
 // Modified by Cedarflake for Kaze: source-aware Android sharing and audio selection.
 import 'package:flutter/services.dart';
+import 'package:flutter_displaymode/flutter_displaymode.dart';
 import 'package:localsend_app/model/share/android_channel.dart';
 import 'package:logging/logging.dart';
 import 'package:permission_handler/permission_handler.dart' show openAppSettings;
@@ -52,6 +53,18 @@ Future<void> openDownloadsAndroid() => _methodChannel.invokeMethod<void>('openDo
 
 Future<bool> getSystemAnimationsStatusAndroid() async {
   return await _methodChannel.invokeMethod('isAnimationsEnabled') ?? true;
+}
+
+/// TVs can lose their HDMI signal while switching display modes.
+Future<bool> prepareAndroidNetwork({required bool tv, required bool Function() active}) async {
+  if (!tv) {
+    try {
+      await FlutterDisplayMode.setHighRefreshRate();
+    } catch (error) {
+      _logger.warning('Setting high refresh rate failed', error);
+    }
+  }
+  return active() && await requestLocalNetworkPermissionAndroid();
 }
 
 /// Requests the "Nearby devices" permission gating local network access on Android 17+.

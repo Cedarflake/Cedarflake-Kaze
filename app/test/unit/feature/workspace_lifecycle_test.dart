@@ -3,7 +3,7 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:localsend_app/feature/workspace/workspace_lifecycle.dart';
+import 'package:localsend_app/feature/workspace/application/workspace_startup.dart';
 import 'package:localsend_app/gen/assets.gen.dart';
 import 'package:localsend_app/model/state/server/server_state.dart';
 import 'package:localsend_app/model/transport/discovery_transport.dart';
@@ -18,6 +18,7 @@ import 'package:localsend_app/provider/share_intake_provider.dart';
 import 'package:localsend_app/provider/tv_provider.dart';
 import 'package:localsend_app/provider/version_provider.dart';
 import 'package:localsend_app/provider/whats_new_provider.dart';
+import 'package:localsend_app/provider/workspace_lifecycle_provider.dart';
 import 'package:localsend_app/provider/workspace_provider.dart';
 import 'package:localsend_app/util/native/channel/android_channel.dart';
 import 'package:localsend_app/util/native/share_intake.dart';
@@ -51,7 +52,8 @@ class _Server extends ServerService {
 }
 
 class _Effects implements WorkspaceLifecycleEffects {
-  _Effects(this.events, this.permissionAck);
+  _Effects(this.events, this.permissionAck, {this.closed = false});
+  final bool closed;
   final List<String> events;
   final Completer<void> permissionAck;
 
@@ -60,6 +62,7 @@ class _Effects implements WorkspaceLifecycleEffects {
 
   @override
   Future<void> showLocalNetworkPermissionDenied() async {
+    if (closed) fail('permission dialog after container disposal');
     events.add('permission-dialog');
     await permissionAck.future;
   }
@@ -131,6 +134,25 @@ void main() {
     ref.notifier(whatsNewBannerProvider).setState((_) => null);
     await checkInstalledRelease(ref, notes);
     expect(ref.read(whatsNewBannerProvider), isNull);
+  });
+
+  test('a permission reply cannot start services or show feedback after the workspace container closes', () async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.android;
+    final events = <String>[];
+    final requested = Completer<void>();
+    final reply = Completer<bool>();
+    messenger.setMockMethodCallHandler(android, (call) async {
+      expect(call.method, 'requestLocalNetworkPermission');
+      requested.complete();
+      return reply.future;
+    });
+    final ref = RefenaContainer(overrides: [tvProvider.overrideWithValue(true)]);
+    final starting = initializeWorkspace(ref, appStart: true, effects: _Effects(events, Completer<void>()..complete(), closed: true));
+    await requested.future;
+    ref.disposeContainer();
+    reply.complete(false);
+    await starting;
+    expect(events, ['overlay']);
   });
 
   test('startup awaits Android permission before listener; feedback does not suppress discovery, scan or share intake', () async {

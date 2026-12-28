@@ -1,5 +1,6 @@
-import 'package:localsend_app/feature/diagnostics/troubleshoot_actions.dart';
+import 'package:localsend_app/feature/diagnostics/application/troubleshoot_action.dart';
 import 'package:localsend_app/gen/strings.g.dart';
+import 'package:localsend_app/provider/diagnostics_provider.dart';
 import 'package:localsend_app/provider/settings_provider.dart';
 import 'package:localsend_app/util/native/platform_check.dart';
 import 'package:localsend_app/widget/loading_content.dart';

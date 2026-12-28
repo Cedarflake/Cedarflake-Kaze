@@ -351,11 +351,15 @@ void main() {
     final first = f.service.startServer(alias: 'A', port: 53317, https: true);
     await f.transport.startSlots[0].future;
     f.transport.streams[0].add(HttpServerStartedEvent());
-    await first;
+    final original = (await first)!;
+    expect(f.service.ownsListener(original), isTrue);
     final replacement = f.service.restartServer(alias: 'B', port: 53318, https: true);
     await f.transport.startSlots[1].future;
     f.transport.streams[1].add(HttpServerStartedEvent());
-    await replacement;
+    final current = (await replacement)!;
+    expect(f.service.ownsListener(original), isFalse);
+    expect(f.service.ownsListener(current), isTrue);
+    expect(f.service.ownsListener(current.copyWith(alias: current.alias)), isFalse);
     // Even if the last accepted preview still belongs to A, a retired-generation receipt is history-only.
     f.ref.notifier(currentReceiveBatchProvider).beginSession(sessionId: 'late-A', localBatchId: 'late-A');
     final committed = f.ref.stream(receiveHistoryProvider).firstWhere((e) => e.next.any((entry) => entry.batchId == 'late-A'));

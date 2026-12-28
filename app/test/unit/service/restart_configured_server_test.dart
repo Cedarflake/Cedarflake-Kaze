@@ -1,9 +1,11 @@
+import 'dart:async';
+
 import 'package:flutter_test/flutter_test.dart';
-import 'package:localsend_app/feature/network/restart_configured_server.dart';
 import 'package:localsend_app/model/state/server/server_state.dart';
 import 'package:localsend_app/model/state/server/web_share_state.dart';
 import 'package:localsend_app/model/state/settings_state.dart';
 import 'package:localsend_app/provider/local_ip_provider.dart';
+import 'package:localsend_app/provider/network/server/restart_configured_server.dart';
 import 'package:localsend_app/provider/network/server/server_provider.dart';
 import 'package:localsend_app/provider/settings_provider.dart';
 import 'package:localsend_isolates/isolate.dart';
@@ -42,12 +44,18 @@ class _Server extends ServerService {
   _Server(this.events, this.bound);
   final List<String> events;
   final ServerState? bound;
+  ServerState? active;
 
   @override
   Future<ServerState?> restartServer({required String alias, required int port, required bool https, WebShareState? web}) async {
     events.add('restart:$alias:$port:$https');
-    return bound;
+    return active = bound;
   }
+
+  void unbind() => active = null;
+
+  @override
+  bool ownsListener(ServerState bound) => identical(active, bound);
 }
 
 class _Ips extends LocalIpService {
@@ -106,6 +114,16 @@ void main() {
     );
     await Future<void>.delayed(Duration.zero);
     expect(events, ['restart:requested:1234:true', 'form', 'persist-alias:bound', 'persist-port:5678', 'rediscover', 'refresh-ips']);
+  });
+
+  test('a retired listener cannot overwrite the port or refresh discovery after a pending alias write', () async {
+    final events = <String>[];
+    final ref = fixture(events, bound);
+    addTearDown(ref.disposeContainer);
+    final server = ref.notifier(serverProvider) as _Server;
+    await restartConfiguredServer(ref, onBound: (_) => scheduleMicrotask(server.unbind));
+    await Future<void>.delayed(Duration.zero);
+    expect(events, ['restart:requested:1234:true', 'persist-alias:bound']);
   });
 
   test('no listener result does not repair settings or start discovery', () async {

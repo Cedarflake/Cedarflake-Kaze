@@ -3,7 +3,7 @@ import 'package:localsend_app/util/native/tray_helper.dart';
 import 'package:refena_flutter/refena_flutter.dart';
 
 void _setSleeping(Ref ref, bool sleeping) {
-  ref.notifier(sleepProvider).setState((_) => sleeping);
+  if (!ref.container.disposed) ref.notifier(sleepProvider).setState((_) => sleeping);
 }
 
 /// Native window operations report their completed visibility change; this

@@ -10,7 +10,6 @@ import 'package:localsend_app/feature/transfer/application/server_session_owner.
 import 'package:localsend_app/feature/transfer/application/session_commands.dart';
 import 'package:localsend_app/feature/transfer/application/web_download_workflow.dart';
 import 'package:localsend_app/feature/transfer/domain/receive_decision.dart';
-import 'package:localsend_app/feature/window/tray_window_controller.dart';
 import 'package:localsend_app/gen/strings.g.dart';
 import 'package:localsend_app/model/cross_file.dart';
 import 'package:localsend_app/model/state/server/server_state.dart';
@@ -33,6 +32,7 @@ import 'package:localsend_app/provider/settings_provider.dart';
 import 'package:localsend_app/provider/transfer_presentation_provider.dart';
 import 'package:localsend_app/provider/transfer_services_provider.dart';
 import 'package:localsend_app/provider/transport_provider.dart';
+import 'package:localsend_app/provider/tray_window_controller.dart';
 import 'package:localsend_app/provider/tv_provider.dart';
 import 'package:localsend_app/provider/workspace_provider.dart';
 import 'package:localsend_app/util/alias_generator.dart';
@@ -139,6 +139,12 @@ class ServerService extends Notifier<ServerState?> {
   );
 
   _ServerGeneration? _generation;
+
+  bool ownsListener(ServerState bound) {
+    final generation = _generation;
+    return !disposed && generation != null && generation.ready && !generation.stopping && identical(generation.config, bound);
+  }
+
   Future<void> _lifecycleTail = Future.value();
   final Duration startupTimeout;
   final Duration stopTimeout;
