@@ -51,6 +51,8 @@ class TranslationsHe extends Translations with BaseTranslations<AppLocale, Trans
   @override
   late final _Translations$receiveTab$he receiveTab = _Translations$receiveTab$he._(_root);
   @override
+  late final _Translations$favoriteDevices$he favoriteDevices = _Translations$favoriteDevices$he._(_root);
+  @override
   late final _Translations$sendTab$he sendTab = _Translations$sendTab$he._(_root);
   @override
   late final _Translations$settingsTab$he settingsTab = _Translations$settingsTab$he._(_root);
@@ -338,6 +340,55 @@ class _Translations$receiveTab$he extends Translations$receiveTab$en {
   late final _Translations$receiveTab$quickSave$he quickSave = _Translations$receiveTab$quickSave$he._(_root);
   @override
   String get link => 'קבלה באמצעות קישור';
+}
+
+// Path: favoriteDevices
+class _Translations$favoriteDevices$he extends Translations$favoriteDevices$en {
+  _Translations$favoriteDevices$he._(TranslationsHe root) : this._root = root, super.internal(root);
+
+  final TranslationsHe _root; // ignore: unused_field
+
+  // Translations
+  @override
+  String get section => 'מכשירים מועדפים';
+  @override
+  String get other => 'מכשירים אחרים';
+  @override
+  String get missing => 'לא נמצא';
+  @override
+  String offlineGroup({required Object n}) => 'מועדפים לא זמינים (${n})';
+  @override
+  String get reconnect => 'חיבור מחדש';
+  @override
+  String get refresh => 'חיפוש חוזר של מועדפים לא זמינים';
+  @override
+  String get remembered => 'המכשיר ייבחר שוב כשיתחבר מחדש.';
+  @override
+  String get connect => 'חיבור';
+  @override
+  String get save => 'הוספה גם למועדפים';
+  @override
+  String get update => 'עדכון הכתובת ובחירה';
+  @override
+  String get removeFavorite => 'הסרה מהמועדפים';
+  @override
+  String get ipRequired => 'יש להזין כתובת IP.';
+  @override
+  String get sticky => 'בחיבור מחדש נבדקת זהות המכשיר. שינוי הכתובת לא יחליף את המכשיר שבמועדפים.';
+  @override
+  String get fullAddress => 'הזנת כתובת IP מלאה';
+  @override
+  String get shortAddress => 'הזנת החלק האחרון של כתובת ה-IP בלבד';
+  @override
+  String get editAddress => 'עריכת הכתובת';
+  @override
+  String get saveAndSelect => 'הוספה למועדפים ובחירה';
+  @override
+  String get check => 'בדיקת המכשיר';
+  @override
+  String get checkHint => 'לפני ההוספה למועדפים, יש לבדוק את שם המכשיר ואת הכתובת שלו.';
+  @override
+  String get updateHint => 'המכשיר כבר במועדפים. עדכון הכתובת לא ישנה את הכינוי שלו.';
 }
 
 // Path: sendTab
@@ -1709,7 +1760,7 @@ class _Translations$dialogs$addressInput$he extends Translations$dialogs$address
 
   // Translations
   @override
-  String get title => 'הכנס כתובת';
+  String get title => 'חיבור למכשיר';
   @override
   String get hashtag => 'סולמית';
   @override
@@ -1793,7 +1844,7 @@ class _Translations$dialogs$favoriteDeleteDialog$he extends Translations$dialogs
   @override
   String get title => 'הסרה מהמועדפים';
   @override
-  String content({required Object name}) => 'האם אתה באמת רוצה להסיר מהמועדפים "${name}"?';
+  String content({required Object name}) => 'להסיר את ״${name}״ מהמועדפים?';
 }
 
 // Path: dialogs.favoriteEditDialog

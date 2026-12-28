@@ -9,26 +9,16 @@ class _Recipients extends ValueNotifier<RecipientDraft> {
 
   void reset() => value = const RecipientDraft();
 
-  bool syncLive(RecipientSelection memory, Iterable<Device> live) {
-    final refresh = value.refresh(memory, live);
-    value = refresh.draft;
-    return refresh.confirmed;
-  }
-
-  List<Device> available(SendTabVm vm) {
-    final nearby = vm.nearbyDevices;
-    return {
-      for (final device in nearby.where(vm.favoriteDevices.containsDevice)) device.fingerprint: device,
-      for (final device in nearby) device.fingerprint: device,
-    }.values.toList();
+  void syncLive(RecipientSelection memory, SendTabVm vm) {
+    value = value.refresh(memory, vm.nearbyDevices, vm.favoriteDevices.map((entry) => entry.fingerprint).toSet());
   }
 }
 
-enum _DeviceAction { favorite, address, refresh, help }
+enum _DeviceAction { address, refresh, help }
 
-Future<Device?> _newDevice(BuildContext context) {
+Future<AddressMatch?> _newDevice(BuildContext context) {
   const actions = _DeviceActions();
-  return openTransferPanel<Device>(context, actions);
+  return openTransferPanel<AddressMatch>(context, actions);
 }
 
 class _DeviceActions extends StatelessWidget {
@@ -45,8 +35,8 @@ class _DeviceActions extends StatelessWidget {
       await Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const TroubleshootPage()));
       return;
     }
-    final device = await _deviceAction(context, action);
-    if (context.mounted && device != null) TransferSteps.finish(context, device);
+    final match = await AddressInputDialog.open(context);
+    if (context.mounted && match != null) TransferSteps.finish(context, match);
   }
 
   @override
@@ -56,7 +46,6 @@ class _DeviceActions extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       children: [
         for (final (action, icon, text) in [
-          (_DeviceAction.favorite, Symbols.star_rounded, t.dialogs.favoriteDialog.title),
           (_DeviceAction.address, Symbols.lan_rounded, t.sendTab.connectByIp),
           (_DeviceAction.refresh, Symbols.refresh_rounded, t.sendTab.scan),
           (_DeviceAction.help, Symbols.help_rounded, t.troubleshootPage.title),
@@ -66,9 +55,6 @@ class _DeviceActions extends StatelessWidget {
     ),
   );
 }
-
-Future<Device?> _deviceAction(BuildContext context, _DeviceAction choice) =>
-    openTransferPanel<Device>(context, choice == _DeviceAction.favorite ? const FavoritesDialog() : const AddressInputDialog(preferIp: true));
 
 void _deviceDetails(BuildContext context, Device device) {
   unawaited(Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => DeviceDetailsPage(device: device))));
@@ -81,19 +67,18 @@ class _TabletDevices extends StatelessWidget {
   final _Recipients targets;
   final bool busy;
   final Widget scanButton;
-  final ValueChanged<_DeviceAction> onConnect;
+  final VoidCallback onConnect;
 
   @override
   Widget build(BuildContext context) => ValueListenableBuilder(
     valueListenable: targets,
     builder: (context, _, _) => TransferDevicePane(
       vm: vm,
-      devices: targets.available(vm),
       busy: busy,
       scanButton: scanButton,
       onRefresh: () => _scan(context),
-      onFavorites: () => onConnect(_DeviceAction.favorite),
-      onAddress: () => onConnect(_DeviceAction.address),
+      wasSelected: (id) => targets.value.devices.any((device) => device.https && device.fingerprint == id),
+      onAddress: onConnect,
       deviceTile: (device) => DeviceListTile(
         device: device,
         nameOverride: deviceLabel(device, vm.nicknames[device.fingerprint]),
@@ -143,7 +128,7 @@ class _ChooseRecipientsState extends State<_ChooseRecipients> {
             ),
           ),
           FilledButton(
-            onPressed: () => TransferSteps.finish(context, RecipientSelection.fromDevices(_pending.value.devices)),
+            onPressed: () => TransferSteps.finish(context, _pending.value),
             child: Text(t.general.done),
           ),
         ],
@@ -176,9 +161,22 @@ class _DeviceChoices extends StatelessWidget {
     return ValueListenableBuilder(
       valueListenable: targets,
       builder: (context, selected, _) {
-        final devices = targets.available(vm);
+        final groups = FavoriteGroups(vm.favoriteDevices, vm.nearbyDevices);
+        final devices = groups.available;
+        final unavailable = groups.unavailable;
+        Widget liveRow(Device device) => DeviceListTile(
+          key: ValueKey(device.fingerprint),
+          device: device,
+          nameOverride: vm.displayName(device),
+          flat: true,
+          compact: true,
+          showAddress: groups.favorites.isNotEmpty,
+          isFavorite: vm.favoriteDevices.containsDevice(device),
+          onDetailsTap: () => _deviceDetails(context, device),
+        );
         Future<void> connect({_DeviceAction? action}) async {
-          final result = action == null ? await _newDevice(context) : await _deviceAction(context, action);
+          final match = action == null ? await _newDevice(context) : await AddressInputDialog.open(context);
+          final result = match?.device;
           if (!context.mounted || result == null) return;
           context.redux(nearbyDevicesProvider).dispatch(RegisterDeviceAction(result));
           if (context.mounted) select(result);
@@ -198,7 +196,7 @@ class _DeviceChoices extends StatelessWidget {
               titleMaxLines: !composing && WorkspaceSurface.hasCompactHeight(context) ? 1 : null,
               actions: [?scanButton, add],
             ),
-            if (devices.isEmpty)
+            if (devices.isEmpty && unavailable.isEmpty)
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 12),
                 child: NearbyDevicesEmpty(
@@ -206,24 +204,35 @@ class _DeviceChoices extends StatelessWidget {
                   showHint: composing,
                 ),
               )
-            else if (composing)
-              for (final device in devices)
-                DeviceListTile(
-                  device: device,
-                  nameOverride: vm.displayName(device),
-                  flat: true,
-                  compact: true,
-                  isFavorite: vm.favoriteDevices.containsDevice(device),
-                  onDetailsTap: () => _deviceDetails(context, device),
-                )
-            else
-              RecipientStrip(
-                devices: devices,
-                displayName: vm.displayName,
-                isSelected: targets.value.contains,
-                onToggle: (device) => targets.value = targets.value.toggle(device),
-                onDetails: (device) => _deviceDetails(context, device),
-              ),
+            else if (composing) ...[
+              if (groups.favorites.isNotEmpty) ...[
+                DeviceGroupLabel(t.favoriteDevices.section),
+                for (final row in groups.favorites)
+                  FavoritePresence(
+                    online: row.live != null,
+                    key: ValueKey('saved-${row.saved.id}'),
+                    child: row.live != null ? liveRow(row.live!) : SavedDeviceRow(favorite: row.saved, compact: true, enabled: enabled),
+                  ),
+                if (groups.others.isNotEmpty) DeviceGroupLabel(t.favoriteDevices.other),
+              ],
+              for (final device in groups.others) liveRow(device),
+            ] else ...[
+              if (devices.isNotEmpty)
+                RecipientStrip(
+                  devices: devices,
+                  displayName: vm.displayName,
+                  isSelected: targets.value.contains,
+                  onToggle: (device) => targets.value = targets.value.toggle(device),
+                  onDetails: (device) => _deviceDetails(context, device),
+                ),
+              if (unavailable.isNotEmpty)
+                UnavailableFavorites(
+                  favorites: unavailable,
+                  enabled: enabled,
+                  initiallyExpanded: devices.isEmpty,
+                  wasSelected: selected.selection.fingerprints.contains,
+                ),
+            ],
           ],
         );
       },
@@ -263,7 +272,7 @@ class _SendActions extends StatelessWidget {
   final SendTabVm vm;
   final _Recipients targets;
   final List<CrossFile> files;
-  final VoidCallback? onSend;
+  final ValueChanged<List<Device>>? onSend;
   final bool pickOnSend;
 
   @override
@@ -271,10 +280,12 @@ class _SendActions extends StatelessWidget {
     valueListenable: targets,
     builder: (context, selected, _) {
       final enabled = files.isNotEmpty && onSend != null;
+      final active = selected.selection.resolve(vm.nearbyDevices);
       return TransferActions(
-        recipientLabel: selected.devices.isEmpty ? null : sendLabel(vm, selected.devices),
-        allowPicker: pickOnSend,
-        onSubmit: enabled ? onSend : null,
+        submitKey: SendActionKey(files, active),
+        recipientLabel: active.isEmpty ? null : sendLabel(vm, active),
+        allowPicker: pickOnSend && selected.devices.isEmpty,
+        onSubmit: enabled ? () => onSend!(active) : null,
         onLink: enabled ? () => WebSharePage.open(context, files) : null,
       );
     },

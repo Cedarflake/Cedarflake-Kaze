@@ -51,6 +51,8 @@ class TranslationsId extends Translations with BaseTranslations<AppLocale, Trans
   @override
   late final _Translations$receiveTab$id receiveTab = _Translations$receiveTab$id._(_root);
   @override
+  late final _Translations$favoriteDevices$id favoriteDevices = _Translations$favoriteDevices$id._(_root);
+  @override
   late final _Translations$sendTab$id sendTab = _Translations$sendTab$id._(_root);
   @override
   late final _Translations$settingsTab$id settingsTab = _Translations$settingsTab$id._(_root);
@@ -339,6 +341,55 @@ class _Translations$receiveTab$id extends Translations$receiveTab$en {
   late final _Translations$receiveTab$quickSave$id quickSave = _Translations$receiveTab$quickSave$id._(_root);
   @override
   String get link => 'Terima melalui tautan';
+}
+
+// Path: favoriteDevices
+class _Translations$favoriteDevices$id extends Translations$favoriteDevices$en {
+  _Translations$favoriteDevices$id._(TranslationsId root) : this._root = root, super.internal(root);
+
+  final TranslationsId _root; // ignore: unused_field
+
+  // Translations
+  @override
+  String get section => 'Favorit';
+  @override
+  String get other => 'Perangkat lain';
+  @override
+  String get missing => 'Tidak ditemukan';
+  @override
+  String offlineGroup({required Object n}) => 'Favorit tidak tersedia (${n})';
+  @override
+  String get reconnect => 'Hubungkan lagi';
+  @override
+  String get refresh => 'Cari lagi perangkat favorit yang tidak tersedia';
+  @override
+  String get remembered => 'Perangkat akan dipilih kembali saat terhubung lagi';
+  @override
+  String get connect => 'Hubungkan';
+  @override
+  String get save => 'Tambahkan juga ke favorit';
+  @override
+  String get update => 'Perbarui dan pilih';
+  @override
+  String get removeFavorite => 'Hapus dari favorit';
+  @override
+  String get ipRequired => 'Masukkan alamat IP.';
+  @override
+  String get sticky => 'Saat menyambung kembali, Kaze memastikan perangkatnya tetap sama meski Anda mengubah alamatnya.';
+  @override
+  String get fullAddress => 'Masukkan alamat IP lengkap';
+  @override
+  String get shortAddress => 'Gunakan oktet terakhir saja';
+  @override
+  String get editAddress => 'Edit alamat';
+  @override
+  String get saveAndSelect => 'Simpan dan pilih';
+  @override
+  String get check => 'Periksa perangkat';
+  @override
+  String get checkHint => 'Periksa nama dan alamat perangkat sebelum menambahkannya ke favorit.';
+  @override
+  String get updateHint => 'Perangkat ini sudah ada di favorit. Nama panggilannya tetap sama saat alamat diperbarui.';
 }
 
 // Path: sendTab
@@ -1710,7 +1761,7 @@ class _Translations$dialogs$addressInput$id extends Translations$dialogs$address
 
   // Translations
   @override
-  String get title => 'Masukkan Alamat';
+  String get title => 'Hubungkan ke perangkat';
   @override
   String get hashtag => 'Tagar';
   @override
@@ -1792,7 +1843,7 @@ class _Translations$dialogs$favoriteDeleteDialog$id extends Translations$dialogs
 
   // Translations
   @override
-  String get title => 'Hapus dari daftar favorit';
+  String get title => 'Hapus dari favorit';
   @override
   String content({required Object name}) => 'Hapus “${name}” dari favorit?';
 }

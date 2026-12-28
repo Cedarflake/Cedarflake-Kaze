@@ -1,10 +1,12 @@
 // Modified by Cedarflake for Kaze: device details, favorites and recipient selection.
 import 'package:localsend_app/gen/strings.g.dart';
 import 'package:localsend_app/util/device_type_ext.dart';
+import 'package:localsend_app/util/favorites.dart';
 import 'package:localsend_app/util/native/platform_check.dart';
 import 'package:localsend_app/widget/device_bage.dart';
 import 'package:localsend_app/widget/list_tile/custom_list_tile.dart';
 import 'package:localsend_app/widget/transfer_controls.dart';
+import 'package:localsend_isolates/constants.dart';
 import 'package:localsend_isolates/model/device.dart';
 import 'package:material_symbols_icons/symbols.dart';
 import 'package:material_ui/material_ui.dart';
@@ -13,11 +15,13 @@ String deviceLabel(Device device, String? nickname) =>
     nickname == null || nickname == device.alias ? device.alias : t.deviceDetailsPage.nameWithNickname(nickname: nickname, name: device.alias);
 
 class DeviceFavoriteButton extends StatelessWidget {
-  const DeviceFavoriteButton({required this.device, required this.isFavorite, required this.onTap, this.style, super.key});
+  const DeviceFavoriteButton({required this._device, required this.isFavorite, required this.onTap, this.style, super.key});
 
-  final Device device;
+  const DeviceFavoriteButton.saved({required this.onTap, this.style, super.key}) : _device = null, isFavorite = true;
+
+  final Device? _device;
   final bool isFavorite;
-  final VoidCallback onTap;
+  final VoidCallback? onTap;
   final ButtonStyle? style;
 
   @override
@@ -28,7 +32,7 @@ class DeviceFavoriteButton extends StatelessWidget {
     iconSize: 28,
     icon: const Icon(Symbols.star_rounded),
     selectedIcon: const Icon(Symbols.star_rounded, fill: 1),
-    onPressed: device.fingerprint.trim().isEmpty || (!isFavorite && device.ip == null) ? null : onTap,
+    onPressed: _device != null && (_device.fingerprint.trim().isEmpty || (!isFavorite && _device.ip == null)) ? null : onTap,
   );
 }
 
@@ -46,6 +50,7 @@ class DeviceListTile extends StatelessWidget {
   final bool isFavorite;
   final bool flat;
   final bool compact;
+  final bool showAddress;
   final bool selectOnTap;
   final VoidCallback? onFavoriteTap;
   final bool? checked;
@@ -60,7 +65,9 @@ class DeviceListTile extends StatelessWidget {
 
   const DeviceListTile({
     required this.device,
+    super.key,
     this.isFavorite = false,
+    this.showAddress = false,
     this.flat = false,
     this.compact = false,
     this.selectOnTap = false,
@@ -77,7 +84,8 @@ class DeviceListTile extends StatelessWidget {
   Widget build(BuildContext context) {
     if (flat) {
       final colors = Theme.of(context).colorScheme;
-      final details = selectOnTap ? device.ip : info ?? device.ip ?? device.deviceModel ?? 'WebRTC';
+      final address = device.ip == null ? null : deviceAddress(device.ip!, device.port, defaultPort);
+      final details = selectOnTap ? address : info ?? address ?? device.deviceModel ?? 'WebRTC';
       final avatar = DeviceAvatar(device: device, selected: checked == true);
       final label = nameOverride ?? device.alias;
       final desktop = selectOnTap && Theme.of(context).platform.isKazeDesktop;
@@ -126,7 +134,7 @@ class DeviceListTile extends StatelessWidget {
                   ),
               ],
             );
-      final subtitle = compact || details == null || details.isEmpty
+      final subtitle = (compact && !showAddress) || details == null || details.isEmpty
           ? null
           : progress == null
           ? Text(
@@ -144,7 +152,11 @@ class DeviceListTile extends StatelessWidget {
           selectedColor: colors.onPrimaryContainer,
           onTap: selectOnTap ? onTap : onDetailsTap,
           shape: transferTileShape,
-          minTileHeight: selectOnTap ? 72 : null,
+          minTileHeight: selectOnTap
+              ? 72
+              : showAddress
+              ? 64
+              : null,
           titleAlignment: stacked
               ? ListTileTitleAlignment.top
               : selectOnTap

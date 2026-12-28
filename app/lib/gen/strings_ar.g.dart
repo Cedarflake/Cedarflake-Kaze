@@ -51,6 +51,8 @@ class TranslationsAr extends Translations with BaseTranslations<AppLocale, Trans
   @override
   late final _Translations$receiveTab$ar receiveTab = _Translations$receiveTab$ar._(_root);
   @override
+  late final _Translations$favoriteDevices$ar favoriteDevices = _Translations$favoriteDevices$ar._(_root);
+  @override
   late final _Translations$sendTab$ar sendTab = _Translations$sendTab$ar._(_root);
   @override
   late final _Translations$settingsTab$ar settingsTab = _Translations$settingsTab$ar._(_root);
@@ -340,6 +342,55 @@ class _Translations$receiveTab$ar extends Translations$receiveTab$en {
   late final _Translations$receiveTab$quickSave$ar quickSave = _Translations$receiveTab$quickSave$ar._(_root);
   @override
   String get link => 'الاستلام عبر رابط';
+}
+
+// Path: favoriteDevices
+class _Translations$favoriteDevices$ar extends Translations$favoriteDevices$en {
+  _Translations$favoriteDevices$ar._(TranslationsAr root) : this._root = root, super.internal(root);
+
+  final TranslationsAr _root; // ignore: unused_field
+
+  // Translations
+  @override
+  String get section => 'الأجهزة المفضلة';
+  @override
+  String get other => 'أجهزة أخرى';
+  @override
+  String get missing => 'غير موجود';
+  @override
+  String offlineGroup({required Object n}) => 'المفضلات غير المتاحة (${n})';
+  @override
+  String get reconnect => 'إعادة الاتصال';
+  @override
+  String get refresh => 'إعادة البحث عن الأجهزة المفضلة غير المتاحة';
+  @override
+  String get remembered => 'سيُحدَّد هذا الجهاز مجددًا عند إعادة الاتصال به.';
+  @override
+  String get connect => 'اتصال';
+  @override
+  String get save => 'إضافة إلى المفضلات أيضًا';
+  @override
+  String get update => 'تحديث العنوان والتحديد';
+  @override
+  String get removeFavorite => 'إزالة من المفضلات';
+  @override
+  String get ipRequired => 'أدخل عنوان IP.';
+  @override
+  String get sticky => 'يتحقق Kaze من هوية الجهاز عند إعادة الاتصال. تغيير العنوان لا يستبدل الجهاز المحفوظ في المفضلات.';
+  @override
+  String get fullAddress => 'إدخال عنوان IP كاملًا';
+  @override
+  String get shortAddress => 'إدخال الجزء الأخير فقط من عنوان IP';
+  @override
+  String get editAddress => 'تعديل العنوان';
+  @override
+  String get saveAndSelect => 'إضافة الجهاز للمفضلات وتحديده';
+  @override
+  String get check => 'مراجعة الجهاز';
+  @override
+  String get checkHint => 'تحقق من اسم الجهاز وعنوانه قبل إضافته إلى المفضلات.';
+  @override
+  String get updateHint => 'هذا الجهاز ضمن المفضلات. سيبقى اسمه المستعار كما هو عند تحديث العنوان.';
 }
 
 // Path: sendTab
@@ -1805,7 +1856,7 @@ class _Translations$dialogs$addressInput$ar extends Translations$dialogs$address
 
   // Translations
   @override
-  String get title => 'أدخل العنوان';
+  String get title => 'الاتصال بجهاز';
   @override
   String get hashtag => 'رابطة هاشتاق';
   @override
@@ -1887,9 +1938,9 @@ class _Translations$dialogs$favoriteDeleteDialog$ar extends Translations$dialogs
 
   // Translations
   @override
-  String get title => 'احذف من المفضلات';
+  String get title => 'إزالة من المفضلات';
   @override
-  String content({required Object name}) => 'أترغب حقًا في حذف "${name}" من المفضلات؟';
+  String content({required Object name}) => 'هل تريد إزالة «${name}» من المفضلات؟';
 }
 
 // Path: dialogs.favoriteEditDialog

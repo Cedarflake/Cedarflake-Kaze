@@ -118,6 +118,28 @@
     },
     "link": "透過連結接收"
   },
+  "favoriteDevices": {
+    "section": "已收藏裝置",
+    "other": "其他裝置",
+    "missing": "未搵到",
+    "offlineGroup": "未搵到嘅收藏裝置（{n}）",
+    "reconnect": "重新連接",
+    "refresh": "重新搜尋未搵到嘅收藏裝置",
+    "remembered": "已記住你嘅選擇，重新連接後會自動揀返呢部裝置。",
+    "connect": "連接",
+    "save": "同時收藏",
+    "update": "更新地址並揀選",
+    "removeFavorite": "取消收藏",
+    "ipRequired": "請輸入 IP 地址。",
+    "sticky": "重新連接時會核對係咪同一部裝置。更改地址唔會換走已收藏嘅裝置。",
+    "fullAddress": "輸入完整 IP 地址",
+    "shortAddress": "只輸入 IP 地址最後一段",
+    "editAddress": "更改地址",
+    "saveAndSelect": "收藏並揀選",
+    "check": "核對裝置",
+    "checkHint": "收藏呢部裝置前，請先核對名稱同地址。",
+    "updateHint": "你已經收藏咗呢部裝置。更新連接地址後，會保留原本嘅備註名稱。"
+  },
   "sendTab": {
     "storageFull": "空間唔夠，加入唔到所選內容。請騰出本機儲存空間，再試一次。",
     "readFailed": "讀取唔到所選內容。請確認內容仲喺度，再揀一次。",
@@ -641,7 +663,7 @@
       "content": "你係咪要開啟接收咗嘅檔案？"
     },
     "addressInput": {
-      "title": "輸入地址",
+      "title": "連接裝置",
       "hashtag": "標籤",
       "ip": "IP 地址",
       "recentlyUsed": "輸入記錄："

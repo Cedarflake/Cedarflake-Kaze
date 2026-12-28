@@ -51,6 +51,8 @@ class TranslationsKm extends Translations with BaseTranslations<AppLocale, Trans
   @override
   late final _Translations$receiveTab$km receiveTab = _Translations$receiveTab$km._(_root);
   @override
+  late final _Translations$favoriteDevices$km favoriteDevices = _Translations$favoriteDevices$km._(_root);
+  @override
   late final _Translations$sendTab$km sendTab = _Translations$sendTab$km._(_root);
   @override
   late final _Translations$settingsTab$km settingsTab = _Translations$settingsTab$km._(_root);
@@ -340,6 +342,55 @@ class _Translations$receiveTab$km extends Translations$receiveTab$en {
   late final _Translations$receiveTab$quickSave$km quickSave = _Translations$receiveTab$quickSave$km._(_root);
   @override
   String get link => 'ទទួលតាមតំណ';
+}
+
+// Path: favoriteDevices
+class _Translations$favoriteDevices$km extends Translations$favoriteDevices$en {
+  _Translations$favoriteDevices$km._(TranslationsKm root) : this._root = root, super.internal(root);
+
+  final TranslationsKm _root; // ignore: unused_field
+
+  // Translations
+  @override
+  String get section => 'ឧបករណ៍សំណព្វ';
+  @override
+  String get other => 'ឧបករណ៍ផ្សេងទៀត';
+  @override
+  String get missing => 'រកមិនឃើញ';
+  @override
+  String offlineGroup({required Object n}) => 'ឧបករណ៍សំណព្វដែលរកមិនឃើញ (${n})';
+  @override
+  String get reconnect => 'ភ្ជាប់ឡើងវិញ';
+  @override
+  String get refresh => 'ស្វែងរកឧបករណ៍សំណព្វដែលរកមិនឃើញម្ដងទៀត';
+  @override
+  String get remembered => 'ពេលភ្ជាប់ឡើងវិញ ឧបករណ៍នេះនឹងត្រូវបានជ្រើសរើសម្ដងទៀតដោយស្វ័យប្រវត្តិ។';
+  @override
+  String get connect => 'ភ្ជាប់';
+  @override
+  String get save => 'បន្ថែមទៅបញ្ជីសំណព្វផងដែរ';
+  @override
+  String get update => 'ប្ដូរអាសយដ្ឋាន ហើយជ្រើសរើស';
+  @override
+  String get removeFavorite => 'ដកចេញពីបញ្ជីសំណព្វ';
+  @override
+  String get ipRequired => 'សូមបញ្ចូលអាសយដ្ឋាន IP។';
+  @override
+  String get sticky => 'ពេលភ្ជាប់ឡើងវិញ Kaze នឹងផ្ទៀងផ្ទាត់ថាជាឧបករណ៍ដើម។ ការប្ដូរអាសយដ្ឋានមិនប្ដូរឧបករណ៍ក្នុងបញ្ជីសំណព្វទេ។';
+  @override
+  String get fullAddress => 'បញ្ចូលអាសយដ្ឋាន IP ពេញលេញ';
+  @override
+  String get shortAddress => 'បញ្ចូលតែក្រុមលេខចុងក្រោយនៃ IP';
+  @override
+  String get editAddress => 'កែអាសយដ្ឋាន';
+  @override
+  String get saveAndSelect => 'បន្ថែមទៅបញ្ជីសំណព្វ ហើយជ្រើសរើស';
+  @override
+  String get check => 'ពិនិត្យឧបករណ៍';
+  @override
+  String get checkHint => 'ពិនិត្យឈ្មោះ និងអាសយដ្ឋានឧបករណ៍ មុននឹងបន្ថែមទៅបញ្ជីសំណព្វ។';
+  @override
+  String get updateHint => 'ឧបករណ៍នេះមានក្នុងបញ្ជីសំណព្វរួចហើយ។ ការធ្វើបច្ចុប្បន្នភាពអាសយដ្ឋាននឹងរក្សាឈ្មោះហៅក្រៅដដែល។';
 }
 
 // Path: sendTab
@@ -1791,7 +1842,7 @@ class _Translations$dialogs$addressInput$km extends Translations$dialogs$address
 
   // Translations
   @override
-  String get title => 'បញ្ចូលអាសយដ្ឋាន';
+  String get title => 'ភ្ជាប់ទៅឧបករណ៍';
   @override
   String get hashtag => 'ហាសថេក';
   @override

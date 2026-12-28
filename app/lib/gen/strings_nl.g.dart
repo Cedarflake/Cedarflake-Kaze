@@ -51,6 +51,8 @@ class TranslationsNl extends Translations with BaseTranslations<AppLocale, Trans
   @override
   late final _Translations$receiveTab$nl receiveTab = _Translations$receiveTab$nl._(_root);
   @override
+  late final _Translations$favoriteDevices$nl favoriteDevices = _Translations$favoriteDevices$nl._(_root);
+  @override
   late final _Translations$sendTab$nl sendTab = _Translations$sendTab$nl._(_root);
   @override
   late final _Translations$settingsTab$nl settingsTab = _Translations$settingsTab$nl._(_root);
@@ -340,6 +342,55 @@ class _Translations$receiveTab$nl extends Translations$receiveTab$en {
   late final _Translations$receiveTab$quickSave$nl quickSave = _Translations$receiveTab$quickSave$nl._(_root);
   @override
   String get link => 'Ontvangen via link';
+}
+
+// Path: favoriteDevices
+class _Translations$favoriteDevices$nl extends Translations$favoriteDevices$en {
+  _Translations$favoriteDevices$nl._(TranslationsNl root) : this._root = root, super.internal(root);
+
+  final TranslationsNl _root; // ignore: unused_field
+
+  // Translations
+  @override
+  String get section => 'Favorieten';
+  @override
+  String get other => 'Andere apparaten';
+  @override
+  String get missing => 'Niet gevonden';
+  @override
+  String offlineGroup({required Object n}) => 'Onbereikbare favorieten (${n})';
+  @override
+  String get reconnect => 'Opnieuw verbinden';
+  @override
+  String get refresh => 'Opnieuw zoeken naar onbereikbare favorieten';
+  @override
+  String get remembered => 'Het apparaat wordt opnieuw geselecteerd zodra de verbinding is hersteld';
+  @override
+  String get connect => 'Verbinden';
+  @override
+  String get save => 'Ook als favoriet';
+  @override
+  String get update => 'Bijwerken en kiezen';
+  @override
+  String get removeFavorite => 'Verwijderen uit favorieten';
+  @override
+  String get ipRequired => 'Voer een IP-adres in.';
+  @override
+  String get sticky => 'Bij het opnieuw verbinden controleert Kaze of het om hetzelfde apparaat gaat, ook als het adres is gewijzigd.';
+  @override
+  String get fullAddress => 'Volledig IP-adres invoeren';
+  @override
+  String get shortAddress => 'Alleen het laatste getal invoeren';
+  @override
+  String get editAddress => 'Adres bewerken';
+  @override
+  String get saveAndSelect => 'Opslaan en kiezen';
+  @override
+  String get check => 'Apparaat controleren';
+  @override
+  String get checkHint => 'Controleer de naam en het adres voordat je dit apparaat aan je favorieten toevoegt.';
+  @override
+  String get updateHint => 'Dit apparaat staat al in je favorieten. De bijnaam blijft behouden als je het adres bijwerkt.';
 }
 
 // Path: sendTab
@@ -1711,7 +1762,7 @@ class _Translations$dialogs$addressInput$nl extends Translations$dialogs$address
 
   // Translations
   @override
-  String get title => 'Adres invoeren';
+  String get title => 'Verbinden met een apparaat';
   @override
   String get hashtag => 'Hashtag';
   @override

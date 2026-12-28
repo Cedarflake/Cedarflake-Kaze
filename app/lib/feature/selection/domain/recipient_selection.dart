@@ -33,6 +33,15 @@ class RecipientSelection {
 
   List<Device> resolve(Iterable<Device> devices) => devices.where(contains).toList(growable: false);
 
+  int get count => fingerprints.length + temporary.length;
+
+  /// Never include a device that reconnected after the user confirmed
+  /// a particular set of active recipients.
+  List<Device> recheck(Iterable<Device> presented, Iterable<Device> live) {
+    final shown = RecipientSelection.fromDevices(presented);
+    return live.where((device) => contains(device) && shown.contains(device)).toList(growable: false);
+  }
+
   RecipientSelection withDevice(Device device, {required bool selected}) {
     if (contains(device) == selected) return this;
     if (!_rememberable(device)) {
@@ -75,16 +84,25 @@ final class RecipientDraft {
   RecipientDraft toggle(Device device) =>
       contains(device) ? RecipientDraft.selected(devices.where((current) => !RecipientSelection.sameDevice(current, device))) : select(device);
 
-  ({RecipientDraft draft, bool confirmed}) refresh(RecipientSelection memory, Iterable<Device> live) {
-    final selected = RecipientSelection.fromDevices(devices);
+  RecipientSelection get selection => RecipientSelection.fromDevices(devices);
+
+  RecipientDraft refresh(RecipientSelection memory, Iterable<Device> live, Set<String> favorites) {
     final requested = _automatic
         ? (memory.fingerprints.length == 1 ? RecipientSelection(memory.fingerprints) : const RecipientSelection({}))
-        : selected;
-    final next = requested.resolve(live);
-    final confirmed = next.length == devices.length && next.every(selected.contains);
-    if (confirmed && next.indexed.every((entry) => identical(entry.$2, devices[entry.$1]))) {
-      return (draft: this, confirmed: true);
-    }
-    return (draft: RecipientDraft._(List.unmodifiable(next), _automatic), confirmed: confirmed);
+        : selection;
+    final resolved = requested.resolve(live);
+    // Only an authenticated favorite previously seen in this draft leaves a
+    // remembered check. Dispatch always resolves against the live list.
+    final next = [
+      ...resolved,
+      for (final previous in devices)
+        if (previous.https &&
+            favorites.contains(previous.fingerprint) &&
+            requested.contains(previous) &&
+            RecipientSelection.resolveOne(previous, resolved) == null)
+          previous,
+    ];
+    if (next.length == devices.length && next.indexed.every((item) => identical(item.$2, devices[item.$1]))) return this;
+    return RecipientDraft._(List.unmodifiable(next), _automatic);
   }
 }

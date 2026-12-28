@@ -51,6 +51,8 @@ class TranslationsMl extends Translations with BaseTranslations<AppLocale, Trans
   @override
   late final _Translations$receiveTab$ml receiveTab = _Translations$receiveTab$ml._(_root);
   @override
+  late final _Translations$favoriteDevices$ml favoriteDevices = _Translations$favoriteDevices$ml._(_root);
+  @override
   late final _Translations$sendTab$ml sendTab = _Translations$sendTab$ml._(_root);
   @override
   late final _Translations$settingsTab$ml settingsTab = _Translations$settingsTab$ml._(_root);
@@ -338,6 +340,55 @@ class _Translations$receiveTab$ml extends Translations$receiveTab$en {
   late final _Translations$receiveTab$quickSave$ml quickSave = _Translations$receiveTab$quickSave$ml._(_root);
   @override
   String get link => 'ലിങ്ക് വഴി സ്വീകരിക്കുക';
+}
+
+// Path: favoriteDevices
+class _Translations$favoriteDevices$ml extends Translations$favoriteDevices$en {
+  _Translations$favoriteDevices$ml._(TranslationsMl root) : this._root = root, super.internal(root);
+
+  final TranslationsMl _root; // ignore: unused_field
+
+  // Translations
+  @override
+  String get section => 'പ്രിയപ്പെട്ട ഉപകരണങ്ങൾ';
+  @override
+  String get other => 'മറ്റ് ഉപകരണങ്ങൾ';
+  @override
+  String get missing => 'കണ്ടെത്തിയില്ല';
+  @override
+  String offlineGroup({required Object n}) => 'കണ്ടെത്താത്ത പ്രിയപ്പെട്ടവ (${n})';
+  @override
+  String get reconnect => 'വീണ്ടും ബന്ധിപ്പിക്കുക';
+  @override
+  String get refresh => 'കണ്ടെത്താത്ത പ്രിയപ്പെട്ട ഉപകരണങ്ങൾ വീണ്ടും തിരയുക';
+  @override
+  String get remembered => 'വീണ്ടും ബന്ധിപ്പിക്കുമ്പോൾ ഈ ഉപകരണം തനിയെ തിരഞ്ഞെടുക്കപ്പെടും.';
+  @override
+  String get connect => 'ബന്ധിപ്പിക്കുക';
+  @override
+  String get save => 'പ്രിയപ്പെട്ടവയിലും ചേർക്കുക';
+  @override
+  String get update => 'വിലാസം പുതുക്കി തിരഞ്ഞെടുക്കുക';
+  @override
+  String get removeFavorite => 'പ്രിയപ്പെട്ടവയിൽ നിന്ന് നീക്കുക';
+  @override
+  String get ipRequired => 'IP വിലാസം നൽകുക.';
+  @override
+  String get sticky => 'വീണ്ടും ബന്ധിപ്പിക്കുമ്പോൾ അതേ ഉപകരണമാണോ എന്ന് പരിശോധിക്കും. വിലാസം മാറ്റിയാലും പ്രിയപ്പെട്ടവയിലെ ഉപകരണം മാറില്ല.';
+  @override
+  String get fullAddress => 'പൂർണ്ണ IP വിലാസം നൽകുക';
+  @override
+  String get shortAddress => 'IP വിലാസത്തിന്റെ അവസാന ഭാഗം മാത്രം നൽകുക';
+  @override
+  String get editAddress => 'വിലാസം തിരുത്തുക';
+  @override
+  String get saveAndSelect => 'പ്രിയപ്പെട്ടവയിൽ ചേർത്ത് തിരഞ്ഞെടുക്കുക';
+  @override
+  String get check => 'ഉപകരണം പരിശോധിക്കുക';
+  @override
+  String get checkHint => 'പ്രിയപ്പെട്ടവയിൽ ചേർക്കുന്നതിന് മുമ്പ് ഉപകരണത്തിന്റെ പേരും വിലാസവും പരിശോധിക്കുക.';
+  @override
+  String get updateHint => 'ഈ ഉപകരണം പ്രിയപ്പെട്ടവയിൽ ഉണ്ട്. വിലാസം പുതുക്കിയാലും വിളിപ്പേര് മാറില്ല.';
 }
 
 // Path: sendTab
@@ -1711,7 +1762,7 @@ class _Translations$dialogs$addressInput$ml extends Translations$dialogs$address
 
   // Translations
   @override
-  String get title => 'വിലാസം എഴുതുക';
+  String get title => 'ഉപകരണവുമായി ബന്ധിപ്പിക്കുക';
   @override
   String get hashtag => 'ഹാഷ്ടാഗ്';
   @override

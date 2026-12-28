@@ -51,6 +51,8 @@ class TranslationsSv extends Translations with BaseTranslations<AppLocale, Trans
   @override
   late final _Translations$receiveTab$sv receiveTab = _Translations$receiveTab$sv._(_root);
   @override
+  late final _Translations$favoriteDevices$sv favoriteDevices = _Translations$favoriteDevices$sv._(_root);
+  @override
   late final _Translations$sendTab$sv sendTab = _Translations$sendTab$sv._(_root);
   @override
   late final _Translations$settingsTab$sv settingsTab = _Translations$settingsTab$sv._(_root);
@@ -340,6 +342,55 @@ class _Translations$receiveTab$sv extends Translations$receiveTab$en {
   late final _Translations$receiveTab$quickSave$sv quickSave = _Translations$receiveTab$quickSave$sv._(_root);
   @override
   String get link => 'Ta emot via länk';
+}
+
+// Path: favoriteDevices
+class _Translations$favoriteDevices$sv extends Translations$favoriteDevices$en {
+  _Translations$favoriteDevices$sv._(TranslationsSv root) : this._root = root, super.internal(root);
+
+  final TranslationsSv _root; // ignore: unused_field
+
+  // Translations
+  @override
+  String get section => 'Favoriter';
+  @override
+  String get other => 'Andra enheter';
+  @override
+  String get missing => 'Hittades inte';
+  @override
+  String offlineGroup({required Object n}) => 'Otillgängliga favoriter (${n})';
+  @override
+  String get reconnect => 'Anslut igen';
+  @override
+  String get refresh => 'Sök efter otillgängliga favoriter igen';
+  @override
+  String get remembered => 'Enheten väljs igen när anslutningen återupprättas';
+  @override
+  String get connect => 'Anslut';
+  @override
+  String get save => 'Lägg även till i favoriter';
+  @override
+  String get update => 'Uppdatera och välj';
+  @override
+  String get removeFavorite => 'Ta bort från favoriter';
+  @override
+  String get ipRequired => 'Ange en IP-adress.';
+  @override
+  String get sticky => 'När du ansluter igen kontrollerar Kaze att det är samma enhet, även om adressen har ändrats.';
+  @override
+  String get fullAddress => 'Ange hela IP-adressen';
+  @override
+  String get shortAddress => 'Ange bara det sista talet';
+  @override
+  String get editAddress => 'Redigera adress';
+  @override
+  String get saveAndSelect => 'Spara och välj';
+  @override
+  String get check => 'Kontrollera enhet';
+  @override
+  String get checkHint => 'Kontrollera namnet och adressen innan du lägger till enheten i favoriter.';
+  @override
+  String get updateHint => 'Enheten finns redan bland favoriterna. Smeknamnet finns kvar när du uppdaterar adressen.';
 }
 
 // Path: sendTab
@@ -1792,7 +1843,7 @@ class _Translations$dialogs$addressInput$sv extends Translations$dialogs$address
 
   // Translations
   @override
-  String get title => 'Ange adress';
+  String get title => 'Anslut till en enhet';
   @override
   String get hashtag => 'Hashtagg';
   @override

@@ -51,6 +51,8 @@ class TranslationsMn extends Translations with BaseTranslations<AppLocale, Trans
   @override
   late final _Translations$receiveTab$mn receiveTab = _Translations$receiveTab$mn._(_root);
   @override
+  late final _Translations$favoriteDevices$mn favoriteDevices = _Translations$favoriteDevices$mn._(_root);
+  @override
   late final _Translations$sendTab$mn sendTab = _Translations$sendTab$mn._(_root);
   @override
   late final _Translations$settingsTab$mn settingsTab = _Translations$settingsTab$mn._(_root);
@@ -338,6 +340,55 @@ class _Translations$receiveTab$mn extends Translations$receiveTab$en {
   late final _Translations$receiveTab$quickSave$mn quickSave = _Translations$receiveTab$quickSave$mn._(_root);
   @override
   String get link => 'Холбоосоор хүлээн авах';
+}
+
+// Path: favoriteDevices
+class _Translations$favoriteDevices$mn extends Translations$favoriteDevices$en {
+  _Translations$favoriteDevices$mn._(TranslationsMn root) : this._root = root, super.internal(root);
+
+  final TranslationsMn _root; // ignore: unused_field
+
+  // Translations
+  @override
+  String get section => 'Дуртай төхөөрөмжүүд';
+  @override
+  String get other => 'Бусад төхөөрөмж';
+  @override
+  String get missing => 'Олдсонгүй';
+  @override
+  String offlineGroup({required Object n}) => 'Олдоогүй дуртай төхөөрөмжүүд (${n})';
+  @override
+  String get reconnect => 'Дахин холбогдох';
+  @override
+  String get refresh => 'Олдоогүй дуртай төхөөрөмжүүдийг дахин хайх';
+  @override
+  String get remembered => 'Дахин холбогдоход энэ төхөөрөмжийн сонголт сэргэнэ.';
+  @override
+  String get connect => 'Холбогдох';
+  @override
+  String get save => 'Дуртайд бас нэмэх';
+  @override
+  String get update => 'Хаягийг шинэчлээд сонгох';
+  @override
+  String get removeFavorite => 'Дуртайгаас хасах';
+  @override
+  String get ipRequired => 'IP хаяг оруулна уу.';
+  @override
+  String get sticky => 'Дахин холбогдох үед Kaze анхны төхөөрөмж мөн эсэхийг шалгана. Хаягийг өөрчилсөн ч дуртай төхөөрөмж солигдохгүй.';
+  @override
+  String get fullAddress => 'IP хаягийг бүтнээр нь оруулах';
+  @override
+  String get shortAddress => 'IP хаягийн сүүлийн хэсгийг л оруулах';
+  @override
+  String get editAddress => 'Хаягийг засах';
+  @override
+  String get saveAndSelect => 'Дуртайд нэмээд сонгох';
+  @override
+  String get check => 'Төхөөрөмжийг шалгах';
+  @override
+  String get checkHint => 'Дуртайд нэмэхээсээ өмнө төхөөрөмжийн нэр, хаягийг шалгана уу.';
+  @override
+  String get updateHint => 'Энэ төхөөрөмжийг дуртайд нэмсэн байна. Хаягийг шинэчилсэн ч хоч нэр хэвээр үлдэнэ.';
 }
 
 // Path: sendTab
@@ -1710,7 +1761,7 @@ class _Translations$dialogs$addressInput$mn extends Translations$dialogs$address
 
   // Translations
   @override
-  String get title => 'Хаяг оруулах';
+  String get title => 'Төхөөрөмжтэй холбогдох';
   @override
   String get hashtag => 'Хаштаг';
   @override
@@ -1792,9 +1843,9 @@ class _Translations$dialogs$favoriteDeleteDialog$mn extends Translations$dialogs
 
   // Translations
   @override
-  String get title => 'Дуртайгаас устгах';
+  String get title => 'Дуртайгаас хасах';
   @override
-  String content({required Object name}) => 'Та "${name}"-г дуртайгаас үнэхээр устгах уу?';
+  String content({required Object name}) => '«${name}»-г дуртайгаас хасах уу?';
 }
 
 // Path: dialogs.favoriteEditDialog

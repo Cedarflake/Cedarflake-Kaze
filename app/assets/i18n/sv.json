@@ -118,6 +118,28 @@
     },
     "link": "Ta emot via länk"
   },
+  "favoriteDevices": {
+    "section": "Favoriter",
+    "other": "Andra enheter",
+    "missing": "Hittades inte",
+    "offlineGroup": "Otillgängliga favoriter ({n})",
+    "reconnect": "Anslut igen",
+    "refresh": "Sök efter otillgängliga favoriter igen",
+    "remembered": "Enheten väljs igen när anslutningen återupprättas",
+    "connect": "Anslut",
+    "save": "Lägg även till i favoriter",
+    "update": "Uppdatera och välj",
+    "removeFavorite": "Ta bort från favoriter",
+    "ipRequired": "Ange en IP-adress.",
+    "sticky": "När du ansluter igen kontrollerar Kaze att det är samma enhet, även om adressen har ändrats.",
+    "fullAddress": "Ange hela IP-adressen",
+    "shortAddress": "Ange bara det sista talet",
+    "editAddress": "Redigera adress",
+    "saveAndSelect": "Spara och välj",
+    "check": "Kontrollera enhet",
+    "checkHint": "Kontrollera namnet och adressen innan du lägger till enheten i favoriter.",
+    "updateHint": "Enheten finns redan bland favoriterna. Smeknamnet finns kvar när du uppdaterar adressen."
+  },
   "sendTab": {
     "storageFull": "Det finns inte plats för de valda objekten. Frigör utrymme på enheten och försök igen.",
     "readFailed": "Det gick inte att läsa de valda objekten. Kontrollera att de finns kvar och välj dem igen.",
@@ -711,7 +733,7 @@
       "content": "Vill du öppna den mottagna filen?"
     },
     "addressInput": {
-      "title": "Ange adress",
+      "title": "Anslut till en enhet",
       "hashtag": "Hashtagg",
       "ip": "IP-adress",
       "recentlyUsed": "Senast använda: "

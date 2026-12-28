@@ -107,14 +107,28 @@ class RefreshFavoriteNames extends _FavoriteMutation {
 /// Updates a favorite device.
 class UpdateFavoriteAction extends _FavoriteMutation {
   final FavoriteDevice device;
+  final FavoriteDevice? _original;
 
-  UpdateFavoriteAction(this.device);
+  UpdateFavoriteAction(this.device) : _original = null;
+
+  UpdateFavoriteAction.address(FavoriteDevice original, {required String ip, required int port})
+    : _original = original,
+      device = original.copyWith(ip: ip, port: port);
 
   @override
   Future<List<FavoriteDevice>> reduce() async {
     final index = state.indexWhere((entry) => entry.id == device.id && entry.fingerprint == device.fingerprint);
-    if (index == -1) return state;
-    return _persist([...state]..[index] = device);
+    final original = _original;
+    if (original == null) {
+      if (index == -1) return state;
+      return _persist([...state]..[index] = device);
+    }
+    if (index == -1) throw StateError('Favorite no longer exists');
+    final current = state[index];
+    if (current.ip == device.ip && current.port == device.port) return state;
+    if (current.ip != original.ip || current.port != original.port) throw StateError('Favorite address changed');
+    // Discovery may have updated the reported name while this edit was queued.
+    return _persist([...state]..[index] = current.copyWith(ip: device.ip, port: device.port));
   }
 }
 

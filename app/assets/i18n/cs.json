@@ -118,6 +118,28 @@
     },
     "link": "Přijmout přes odkaz"
   },
+  "favoriteDevices": {
+    "section": "Oblíbené",
+    "other": "Ostatní zařízení",
+    "missing": "Nenalezeno",
+    "offlineGroup": "Nedostupná oblíbená zařízení ({n})",
+    "reconnect": "Znovu připojit",
+    "refresh": "Znovu vyhledat nedostupná oblíbená zařízení",
+    "remembered": "Po opětovném připojení se zařízení znovu vybere",
+    "connect": "Připojit",
+    "save": "Přidat i k oblíbeným",
+    "update": "Aktualizovat a vybrat",
+    "removeFavorite": "Odebrat z oblíbených",
+    "ipRequired": "Zadejte IP adresu.",
+    "sticky": "Při každém připojení Kaze ověří, že jde o stejné zařízení, i když změníte adresu.",
+    "fullAddress": "Zadat celou IP adresu",
+    "shortAddress": "Použít jen poslední oktet",
+    "editAddress": "Upravit adresu",
+    "saveAndSelect": "Uložit a vybrat",
+    "check": "Zkontrolovat zařízení",
+    "checkHint": "Než zařízení přidáte k oblíbeným, zkontrolujte jeho název a adresu.",
+    "updateHint": "Zařízení už je v oblíbených. Při změně adresy se přezdívka zachová."
+  },
   "sendTab": {
     "storageFull": "Na přidání těchto položek není dost místa. Uvolněte místo v tomto zařízení a zkuste to znovu.",
     "readFailed": "Vybrané položky nelze přečíst. Ověřte, že jsou stále dostupné, a vyberte je znovu.",
@@ -651,7 +673,7 @@
       "content": "Chcete otevřít přijatý soubor?"
     },
     "addressInput": {
-      "title": "Zadat adresu",
+      "title": "Připojit se k zařízení",
       "hashtag": "Kód #",
       "ip": "IP adresa",
       "recentlyUsed": "Nedávno použité: "

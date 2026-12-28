@@ -51,6 +51,8 @@ class TranslationsTr extends Translations with BaseTranslations<AppLocale, Trans
   @override
   late final _Translations$receiveTab$tr receiveTab = _Translations$receiveTab$tr._(_root);
   @override
+  late final _Translations$favoriteDevices$tr favoriteDevices = _Translations$favoriteDevices$tr._(_root);
+  @override
   late final _Translations$sendTab$tr sendTab = _Translations$sendTab$tr._(_root);
   @override
   late final _Translations$settingsTab$tr settingsTab = _Translations$settingsTab$tr._(_root);
@@ -340,6 +342,55 @@ class _Translations$receiveTab$tr extends Translations$receiveTab$en {
   late final _Translations$receiveTab$quickSave$tr quickSave = _Translations$receiveTab$quickSave$tr._(_root);
   @override
   String get link => 'Bağlantıyla al';
+}
+
+// Path: favoriteDevices
+class _Translations$favoriteDevices$tr extends Translations$favoriteDevices$en {
+  _Translations$favoriteDevices$tr._(TranslationsTr root) : this._root = root, super.internal(root);
+
+  final TranslationsTr _root; // ignore: unused_field
+
+  // Translations
+  @override
+  String get section => 'Favoriler';
+  @override
+  String get other => 'Diğer cihazlar';
+  @override
+  String get missing => 'Bulunamadı';
+  @override
+  String offlineGroup({required Object n}) => 'Ulaşılamayan favoriler (${n})';
+  @override
+  String get reconnect => 'Yeniden bağlan';
+  @override
+  String get refresh => 'Ulaşılamayan favorileri yeniden ara';
+  @override
+  String get remembered => 'Bağlantı yeniden kurulduğunda bu cihaz tekrar seçilir';
+  @override
+  String get connect => 'Bağlan';
+  @override
+  String get save => 'Favorilere de ekle';
+  @override
+  String get update => 'Güncelle ve seç';
+  @override
+  String get removeFavorite => 'Favorilerden çıkar';
+  @override
+  String get ipRequired => 'Bir IP adresi girin.';
+  @override
+  String get sticky => 'Yeniden bağlanırken adres değişmiş olsa bile Kaze aynı cihaza bağlandığınızı doğrular.';
+  @override
+  String get fullAddress => 'IP adresinin tamamını gir';
+  @override
+  String get shortAddress => 'Yalnızca son sayıyı gir';
+  @override
+  String get editAddress => 'Adresi düzenle';
+  @override
+  String get saveAndSelect => 'Kaydet ve seç';
+  @override
+  String get check => 'Cihazı kontrol et';
+  @override
+  String get checkHint => 'Cihazı favorilere eklemeden önce adını ve adresini kontrol edin.';
+  @override
+  String get updateHint => 'Bu cihaz zaten favorilerde. Adresi güncellediğinizde cihazın takma adı korunur.';
 }
 
 // Path: sendTab
@@ -1791,7 +1842,7 @@ class _Translations$dialogs$addressInput$tr extends Translations$dialogs$address
 
   // Translations
   @override
-  String get title => 'Adres girin';
+  String get title => 'Cihaza bağlan';
   @override
   String get hashtag => 'Hashtag';
   @override
@@ -1874,9 +1925,9 @@ class _Translations$dialogs$favoriteDeleteDialog$tr extends Translations$dialogs
 
   // Translations
   @override
-  String get title => 'Favorilerden sil';
+  String get title => 'Favorilerden çıkar';
   @override
-  String content({required Object name}) => '"${name}" cihazını favorilerden silmek istediğinizden emin misiniz?';
+  String content({required Object name}) => '“${name}” cihazı favorilerden çıkarılsın mı?';
 }
 
 // Path: dialogs.favoriteEditDialog

@@ -118,6 +118,28 @@
     },
     "link": "Primește prin link"
   },
+  "favoriteDevices": {
+    "section": "Favorite",
+    "other": "Alte dispozitive",
+    "missing": "Negăsit",
+    "offlineGroup": "Favorite indisponibile ({n})",
+    "reconnect": "Reconectează",
+    "refresh": "Caută din nou favoritele indisponibile",
+    "remembered": "Dispozitivul va fi selectat din nou la reconectare",
+    "connect": "Conectează",
+    "save": "Adaugă și la favorite",
+    "update": "Actualizează și selectează",
+    "removeFavorite": "Elimină din favorite",
+    "ipRequired": "Introdu o adresă IP.",
+    "sticky": "La reconectare, Kaze verifică dacă este același dispozitiv, chiar dacă îi schimbi adresa.",
+    "fullAddress": "Introdu adresa IP completă",
+    "shortAddress": "Folosește doar ultimul octet",
+    "editAddress": "Editează adresa",
+    "saveAndSelect": "Salvează și selectează",
+    "check": "Verifică dispozitivul",
+    "checkHint": "Verifică numele și adresa dispozitivului înainte de a-l adăuga la favorite.",
+    "updateHint": "Acest dispozitiv este deja în favorite. Numele local se păstrează când actualizezi adresa."
+  },
   "sendTab": {
     "storageFull": "Nu este suficient spațiu pentru a adăuga aceste elemente. Eliberează spațiu pe acest dispozitiv și încearcă din nou.",
     "readFailed": "Nu s-au putut citi elementele selectate. Verifică dacă mai sunt disponibile, apoi selectează-le din nou.",
@@ -714,7 +736,7 @@
       "content": "Vrei să deschizi fișierul primit?"
     },
     "addressInput": {
-      "title": "Introdu adresa",
+      "title": "Conectare la un dispozitiv",
       "hashtag": "Cod #",
       "ip": "Adresă IP",
       "recentlyUsed": "Folosit recent: "

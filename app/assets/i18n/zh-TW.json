@@ -118,6 +118,28 @@
     },
     "link": "透過連結接收"
   },
+  "favoriteDevices": {
+    "section": "最愛裝置",
+    "other": "其他裝置",
+    "missing": "找不到裝置",
+    "offlineGroup": "找不到的最愛裝置（{n}）",
+    "reconnect": "重新連線",
+    "refresh": "重新搜尋找不到的最愛裝置",
+    "remembered": "已記住選取項目，重新連線後會自動選取此裝置。",
+    "connect": "連線",
+    "save": "同時加入最愛",
+    "update": "更新位址並選取",
+    "removeFavorite": "從最愛移除",
+    "ipRequired": "請輸入 IP 位址。",
+    "sticky": "重新連線時會確認是否為同一部裝置。變更位址不會替換最愛中的裝置。",
+    "fullAddress": "輸入完整 IP 位址",
+    "shortAddress": "只輸入 IP 位址的最後一段",
+    "editAddress": "編輯位址",
+    "saveAndSelect": "加入最愛並選取",
+    "check": "確認裝置",
+    "checkHint": "加入最愛前，請先確認裝置名稱和位址。",
+    "updateHint": "這部裝置已加入最愛。更新連線位址後，原本的備註名稱會保留。"
+  },
   "sendTab": {
     "storageFull": "空間不足，無法加入所選內容。請釋出本機儲存空間後再試。",
     "readFailed": "無法讀取所選內容，請確認內容仍可用後重新選取。",
@@ -640,7 +662,7 @@
       "content": "您想開啟接收到的檔案嗎？"
     },
     "addressInput": {
-      "title": "輸入位址",
+      "title": "連線至裝置",
       "hashtag": "雜湊標記",
       "ip": "IP 位址",
       "recentlyUsed": "最近使用： "
@@ -666,8 +688,8 @@
       "addFavorite": "新增"
     },
     "favoriteDeleteDialog": {
-      "title": "從最愛中刪除",
-      "content": "您確定要從最愛中刪除「{name}」嗎？"
+      "title": "從最愛移除",
+      "content": "要將「{name}」從最愛移除嗎？"
     },
     "favoriteEditDialog": {
       "alreadySaved": "這台裝置已加入我的最愛。儲存後會更新原有的裝置資訊。",

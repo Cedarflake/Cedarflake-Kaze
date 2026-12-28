@@ -51,6 +51,8 @@ class TranslationsEnIn extends Translations with BaseTranslations<AppLocale, Tra
   @override
   late final _Translations$receiveTab$en_IN receiveTab = _Translations$receiveTab$en_IN._(_root);
   @override
+  late final _Translations$favoriteDevices$en_IN favoriteDevices = _Translations$favoriteDevices$en_IN._(_root);
+  @override
   late final _Translations$sendTab$en_IN sendTab = _Translations$sendTab$en_IN._(_root);
   @override
   late final _Translations$settingsTab$en_IN settingsTab = _Translations$settingsTab$en_IN._(_root);
@@ -340,6 +342,55 @@ class _Translations$receiveTab$en_IN extends Translations$receiveTab$en {
   late final _Translations$receiveTab$quickSave$en_IN quickSave = _Translations$receiveTab$quickSave$en_IN._(_root);
   @override
   String get link => 'Receive via link';
+}
+
+// Path: favoriteDevices
+class _Translations$favoriteDevices$en_IN extends Translations$favoriteDevices$en {
+  _Translations$favoriteDevices$en_IN._(TranslationsEnIn root) : this._root = root, super.internal(root);
+
+  final TranslationsEnIn _root; // ignore: unused_field
+
+  // Translations
+  @override
+  String get section => 'Favourites';
+  @override
+  String get other => 'Other devices';
+  @override
+  String get missing => 'Not found';
+  @override
+  String offlineGroup({required Object n}) => 'Unavailable favourites (${n})';
+  @override
+  String get reconnect => 'Reconnect';
+  @override
+  String get refresh => 'Refresh unavailable favourites';
+  @override
+  String get remembered => 'This device will be selected again when it reconnects';
+  @override
+  String get connect => 'Connect';
+  @override
+  String get save => 'Also add to favourites';
+  @override
+  String get update => 'Update and select';
+  @override
+  String get removeFavorite => 'Remove from favourites';
+  @override
+  String get ipRequired => 'Enter an IP address.';
+  @override
+  String get sticky => 'When reconnecting, Kaze checks that it’s the same device even if the address has changed.';
+  @override
+  String get fullAddress => 'Enter the full IP address';
+  @override
+  String get shortAddress => 'Enter only the last octet';
+  @override
+  String get editAddress => 'Edit address';
+  @override
+  String get saveAndSelect => 'Save and select';
+  @override
+  String get check => 'Review device';
+  @override
+  String get checkHint => 'Check the name and address before adding this device to your favourites.';
+  @override
+  String get updateHint => 'This device is already in your favourites. Updating the address keeps the device’s nickname.';
 }
 
 // Path: sendTab
@@ -1795,7 +1846,7 @@ class _Translations$dialogs$addressInput$en_IN extends Translations$dialogs$addr
 
   // Translations
   @override
-  String get title => 'Enter address';
+  String get title => 'Connect to a device';
   @override
   String get hashtag => 'Hashtag';
   @override
@@ -1877,9 +1928,9 @@ class _Translations$dialogs$favoriteDeleteDialog$en_IN extends Translations$dial
 
   // Translations
   @override
-  String get title => 'Delete from favourites';
+  String get title => 'Remove from favourites';
   @override
-  String content({required Object name}) => 'Do you really want to delete from favourites "${name}"?';
+  String content({required Object name}) => 'Remove “${name}” from your favourites?';
 }
 
 // Path: dialogs.favoriteEditDialog

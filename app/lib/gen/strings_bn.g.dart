@@ -51,6 +51,8 @@ class TranslationsBn extends Translations with BaseTranslations<AppLocale, Trans
   @override
   late final _Translations$receiveTab$bn receiveTab = _Translations$receiveTab$bn._(_root);
   @override
+  late final _Translations$favoriteDevices$bn favoriteDevices = _Translations$favoriteDevices$bn._(_root);
+  @override
   late final _Translations$sendTab$bn sendTab = _Translations$sendTab$bn._(_root);
   @override
   late final _Translations$settingsTab$bn settingsTab = _Translations$settingsTab$bn._(_root);
@@ -340,6 +342,55 @@ class _Translations$receiveTab$bn extends Translations$receiveTab$en {
   late final _Translations$receiveTab$quickSave$bn quickSave = _Translations$receiveTab$quickSave$bn._(_root);
   @override
   String get link => 'লিঙ্কের মাধ্যমে গ্রহণ করুন';
+}
+
+// Path: favoriteDevices
+class _Translations$favoriteDevices$bn extends Translations$favoriteDevices$en {
+  _Translations$favoriteDevices$bn._(TranslationsBn root) : this._root = root, super.internal(root);
+
+  final TranslationsBn _root; // ignore: unused_field
+
+  // Translations
+  @override
+  String get section => 'পছন্দের ডিভাইস';
+  @override
+  String get other => 'অন্যান্য ডিভাইস';
+  @override
+  String get missing => 'পাওয়া যায়নি';
+  @override
+  String offlineGroup({required Object n}) => 'পছন্দের অনুপলব্ধ ডিভাইস (${n})';
+  @override
+  String get reconnect => 'আবার সংযোগ করুন';
+  @override
+  String get refresh => 'পাওয়া যায়নি এমন পছন্দের ডিভাইস আবার খুঁজুন';
+  @override
+  String get remembered => 'আবার সংযোগ হলে এই ডিভাইসটি নিজে থেকেই নির্বাচিত হবে।';
+  @override
+  String get connect => 'সংযোগ করুন';
+  @override
+  String get save => 'পছন্দের তালিকাতেও যোগ করুন';
+  @override
+  String get update => 'ঠিকানা আপডেট করে বেছে নিন';
+  @override
+  String get removeFavorite => 'পছন্দের তালিকা থেকে সরান';
+  @override
+  String get ipRequired => 'IP ঠিকানা লিখুন।';
+  @override
+  String get sticky => 'আবার সংযোগ করার সময় ডিভাইসের পরিচয় যাচাই করা হয়। ঠিকানা বদলালেও পছন্দের তালিকায় থাকা ডিভাইসটি বদলাবে না।';
+  @override
+  String get fullAddress => 'পুরো IP ঠিকানা লিখুন';
+  @override
+  String get shortAddress => 'শুধু IP ঠিকানার শেষ অংশ লিখুন';
+  @override
+  String get editAddress => 'ঠিকানা বদলান';
+  @override
+  String get saveAndSelect => 'পছন্দের তালিকায় যোগ করে বেছে নিন';
+  @override
+  String get check => 'ডিভাইস যাচাই করুন';
+  @override
+  String get checkHint => 'পছন্দের তালিকায় যোগ করার আগে ডিভাইসের নাম ও ঠিকানা মিলিয়ে নিন।';
+  @override
+  String get updateHint => 'ডিভাইসটি আগেই পছন্দের তালিকায় যোগ করা হয়েছে। ঠিকানা আপডেট করলেও ডাকনাম বদলাবে না।';
 }
 
 // Path: sendTab
@@ -1791,7 +1842,7 @@ class _Translations$dialogs$addressInput$bn extends Translations$dialogs$address
 
   // Translations
   @override
-  String get title => 'ঠিকানা লিখুন';
+  String get title => 'ডিভাইসে সংযোগ করুন';
   @override
   String get hashtag => 'হ্যাশট্যাগ';
   @override

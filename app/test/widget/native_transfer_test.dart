@@ -55,6 +55,7 @@ import 'package:localsend_app/provider/network/send_provider.dart';
 import 'package:localsend_app/provider/network/server/restart_configured_server.dart';
 import 'package:localsend_app/provider/network/server/server_provider.dart';
 import 'package:localsend_app/provider/next_receive_folder_provider.dart';
+import 'package:localsend_app/provider/peer_registration_provider.dart';
 import 'package:localsend_app/provider/persistence_provider.dart';
 import 'package:localsend_app/provider/receive_history_provider.dart';
 import 'package:localsend_app/provider/selection/desktop_recipient_provider.dart';
@@ -63,6 +64,7 @@ import 'package:localsend_app/provider/settings_provider.dart';
 import 'package:localsend_app/provider/transfer_presentation_provider.dart';
 import 'package:localsend_app/provider/transport_provider.dart';
 import 'package:localsend_app/provider/tv_provider.dart';
+import 'package:localsend_app/service/network/peer_registration.dart';
 import 'package:localsend_app/util/i18n.dart';
 import 'package:localsend_app/util/native/channel/android_channel.dart';
 import 'package:localsend_app/util/native/cross_file_converters.dart';
@@ -440,6 +442,7 @@ Widget workspaceFixture(
   StateProvider<List<Device>>? changingPeers,
   MockPersistenceService? preferences,
   DiscoveryTransport? observations,
+  PeerRegistrationService? registration,
   SendNotifier? sender,
   Future<void> Function(BuildContext, Device)? onSend,
   List<ReceiveHistoryEntry> history = const [],
@@ -466,15 +469,17 @@ Widget workspaceFixture(
       localIpProvider.overrideWithNotifier((ref) => _Ips(ref.notifier(settingsProvider), localIps)),
       settingsTabControllerProvider.overrideWithNotifier((ref) => _SettingsController(ref)),
       nearbyDevicesProvider.overrideWithNotifier((ref) => _Nearby(ref.notifier(favoritesProvider), peers ?? [_peer])),
-      sendTabVmProvider.overrideWithBuilder(
-        (ref) => _viewModel(
-          liveSelection ? ref.watch(selectedSendingFilesProvider) : files,
-          onSend,
-          changingPeers == null ? peers : ref.watch(changingPeers),
-          ref.watch(deviceNicknamesProvider),
-          ref.watch(favoritesProvider),
+      if (registration != null) peerRegistrationProvider.overrideWithValue(registration),
+      if (registration == null)
+        sendTabVmProvider.overrideWithBuilder(
+          (ref) => _viewModel(
+            liveSelection ? ref.watch(selectedSendingFilesProvider) : files,
+            onSend,
+            changingPeers == null ? peers : ref.watch(changingPeers),
+            ref.watch(deviceNicknamesProvider),
+            ref.watch(favoritesProvider),
+          ),
         ),
-      ),
     ],
     child: TranslationProvider(
       child: MaterialApp(
@@ -3242,7 +3247,7 @@ void main() {
     await tester.tap(find.byTooltip(t.sendTab.mobile.newDevice));
     await tester.pumpAndSettle();
     expect(find.text(t.sendTab.connectByIp), findsOneWidget);
-    expect(find.text(t.dialogs.favoriteDialog.title), findsOneWidget);
+    expect(find.text(t.dialogs.favoriteDialog.title), findsNothing);
     await tester.tap(find.text(t.sendTab.connectByIp));
     await tester.pumpAndSettle();
     expect(find.byType(BottomSheet), findsOneWidget);
@@ -3523,7 +3528,7 @@ void main() {
     final star = find.descendant(of: pane, matching: find.byTooltip(t.deviceDetailsPage.favorite));
     final checks = find.descendant(of: pane, matching: find.byType(Checkbox));
     final favorites = find.descendant(of: pane, matching: find.byTooltip(t.dialogs.favoriteDialog.title));
-    expect(favorites.hitTestable(), findsOneWidget);
+    expect(favorites, findsNothing);
     expect(find.descendant(of: pane, matching: find.byTooltip(t.sendTab.scan)).hitTestable(), findsOneWidget);
     await tester.tap(star.last);
     await tester.pumpAndSettle();
@@ -3534,32 +3539,22 @@ void main() {
     final saved = FavoriteDevice.fromValues(fingerprint: _peer.fingerprint, ip: _peer.ip!, port: _peer.port, alias: _peer.alias);
     await ref.redux(favoritesProvider).dispatchAsync(AddFavoriteAction(saved));
     await tester.pumpAndSettle();
-    expect(tester.getTopLeft(find.text(t.dialogs.favoriteDialog.title)).dy, lessThan(tester.getTopLeft(find.text(_peer.alias)).dy));
+    expect(tester.getTopLeft(find.text(t.favoriteDevices.section)).dy, lessThan(tester.getTopLeft(find.text(_peer.alias)).dy));
     expect(tester.getTopLeft(find.text(_peer.alias)).dy, lessThan(tester.getTopLeft(find.text(other.alias)).dy));
-    for (var i = 0; i < 2; i++) {
-      await tester.tap(favorites);
-      await tester.pumpAndSettle();
-      final dialog = find.byType(FavoritesDialog);
-      expect(dialog, findsOneWidget);
-      if (i == 0) {
-        tester.view.physicalSize = const Size(680, 840);
-        await tester.pumpAndSettle();
-      }
-      Navigator.of(tester.element(dialog)).pop(_peer);
-      await tester.pumpAndSettle();
-      if (i == 0) {
-        expect(find.text(t.sendTab.sendTo(device: _peer.alias)), findsOneWidget);
-        tester.view.physicalSize = const Size(840, 680);
-        await tester.pumpAndSettle();
-      }
-      expect(tester.widget<Checkbox>(checks.first).value, isTrue);
-      expect(tester.widget<Checkbox>(checks.last).value, isFalse);
-      expect(find.text(t.sendTab.sendTo(device: _peer.alias)), findsOneWidget);
-      expect(sent, isEmpty);
-    }
+    await tester.tap(find.text(_peer.alias));
+    await tester.pumpAndSettle();
+    expect(find.byType(FavoritesDialog), findsNothing);
+    tester.view.physicalSize = const Size(680, 840);
+    await tester.pumpAndSettle();
+    expect(find.text(t.sendTab.sendTo(device: _peer.alias)), findsOneWidget);
+    tester.view.physicalSize = const Size(840, 680);
+    await tester.pumpAndSettle();
+    expect(tester.widget<Checkbox>(checks.first).value, isTrue);
+    expect(tester.widget<Checkbox>(checks.last).value, isFalse);
+    expect(sent, isEmpty);
     await tester.tap(star.first);
     await tester.pumpAndSettle();
-    await tester.tap(find.text(t.general.delete));
+    await tester.tap(find.widgetWithText(FilledButton, t.favoriteDevices.removeFavorite));
     await tester.pumpAndSettle();
     expect(ref.read(favoritesProvider), isEmpty);
     expect(tester.widget<Checkbox>(checks.last).value, isTrue);

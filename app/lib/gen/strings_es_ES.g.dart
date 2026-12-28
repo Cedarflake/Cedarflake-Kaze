@@ -51,6 +51,8 @@ class TranslationsEsEs extends Translations with BaseTranslations<AppLocale, Tra
   @override
   late final _Translations$receiveTab$es_ES receiveTab = _Translations$receiveTab$es_ES._(_root);
   @override
+  late final _Translations$favoriteDevices$es_ES favoriteDevices = _Translations$favoriteDevices$es_ES._(_root);
+  @override
   late final _Translations$sendTab$es_ES sendTab = _Translations$sendTab$es_ES._(_root);
   @override
   late final _Translations$settingsTab$es_ES settingsTab = _Translations$settingsTab$es_ES._(_root);
@@ -340,6 +342,55 @@ class _Translations$receiveTab$es_ES extends Translations$receiveTab$en {
   late final _Translations$receiveTab$quickSave$es_ES quickSave = _Translations$receiveTab$quickSave$es_ES._(_root);
   @override
   String get link => 'Recibir mediante enlace';
+}
+
+// Path: favoriteDevices
+class _Translations$favoriteDevices$es_ES extends Translations$favoriteDevices$en {
+  _Translations$favoriteDevices$es_ES._(TranslationsEsEs root) : this._root = root, super.internal(root);
+
+  final TranslationsEsEs _root; // ignore: unused_field
+
+  // Translations
+  @override
+  String get section => 'Favoritos';
+  @override
+  String get other => 'Otros dispositivos';
+  @override
+  String get missing => 'No encontrado';
+  @override
+  String offlineGroup({required Object n}) => 'Favoritos no disponibles (${n})';
+  @override
+  String get reconnect => 'Reconectar';
+  @override
+  String get refresh => 'Volver a buscar los favoritos no disponibles';
+  @override
+  String get remembered => 'El dispositivo volverá a seleccionarse cuando se reconecte';
+  @override
+  String get connect => 'Conectar';
+  @override
+  String get save => 'También a favoritos';
+  @override
+  String get update => 'Actualizar y seleccionar';
+  @override
+  String get removeFavorite => 'Quitar de favoritos';
+  @override
+  String get ipRequired => 'Introduce una dirección IP.';
+  @override
+  String get sticky => 'Al reconectar, Kaze comprueba que sea el mismo dispositivo aunque cambies la dirección.';
+  @override
+  String get fullAddress => 'Introducir la IP completa';
+  @override
+  String get shortAddress => 'Usar solo el último octeto';
+  @override
+  String get editAddress => 'Editar dirección';
+  @override
+  String get saveAndSelect => 'Guardar y seleccionar';
+  @override
+  String get check => 'Revisar dispositivo';
+  @override
+  String get checkHint => 'Comprueba el nombre y la dirección antes de añadir el dispositivo a favoritos.';
+  @override
+  String get updateHint => 'Este dispositivo ya está en favoritos. Al actualizar la dirección se conserva el alias.';
 }
 
 // Path: sendTab
@@ -1716,7 +1767,7 @@ class _Translations$dialogs$addressInput$es_ES extends Translations$dialogs$addr
 
   // Translations
   @override
-  String get title => 'Introducir dirección';
+  String get title => 'Conectar a un dispositivo';
   @override
   String get hashtag => 'Etiqueta';
   @override

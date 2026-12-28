@@ -56,13 +56,23 @@ Back clears an idle mobile draft with Undo until replacement.
 - On a single pane, a device row opens details. The draft and system share show
   recipient avatars. System shares keep their own selection and require an explicit send.
 - In the [two-pane device list](../../../app/lib/pages/tabs/transfer_device_pane.dart),
-  the row and checkbox toggle selection. Star and Info act independently. The
-  favorites picker adds a device.
+  the row and checkbox toggle selection. Star and Info act independently.
+  Favorites stay in saved order. An unavailable favorite can reconnect from
+  its row or the recipient strip. Group refresh checks at most three addresses
+  at a time. A network change invalidates outstanding registration results.
+- [Connect by IP](../../../app/lib/widget/dialogs/address_input_dialog.dart) selects a peer
+  without adding a favorite by default. The optional star enables review and
+  identity verification before saving a new device or changing its address.
+  A saved address belongs to one device. Updating it preserves the nickname
+  and any newer name reported by the device.
 - An in-app draft without a recipient opens the [recipient picker](../../../app/lib/widget/dialogs/recipient_picker.dart)
   in a desktop dialog or mobile sheet. Only confirmation commits the choice and sends.
   A replacement draft, system share or active transfer invalidates the picker.
-  Content pickers return the committed selection. Confirmation rechecks the draft
-  and recipients after dismissal, including changes during the exit animation.
+  Keep remembered checks separate from the online recipients shown on Send.
+  Disable Send when all checked favorites are unavailable. A change to the draft
+  or recipient identities cancels a pending press. Confirmation rechecks the
+  draft and intersects the displayed recipients with live identities after
+  dismissal. A later reconnection restores the check without resending.
 - [Transfer panels](../../../app/lib/widget/dialogs/transfer_sheet.dart) present the same editor
   in a desktop dialog or a mobile bottom sheet, including on wide tablets.
   [Transfer steps](../../../app/lib/widget/dialogs/transfer_steps.dart) keep text input, IP entry,

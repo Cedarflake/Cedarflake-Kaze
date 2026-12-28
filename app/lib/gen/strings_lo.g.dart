@@ -51,6 +51,8 @@ class TranslationsLo extends Translations with BaseTranslations<AppLocale, Trans
   @override
   late final _Translations$receiveTab$lo receiveTab = _Translations$receiveTab$lo._(_root);
   @override
+  late final _Translations$favoriteDevices$lo favoriteDevices = _Translations$favoriteDevices$lo._(_root);
+  @override
   late final _Translations$sendTab$lo sendTab = _Translations$sendTab$lo._(_root);
   @override
   late final _Translations$settingsTab$lo settingsTab = _Translations$settingsTab$lo._(_root);
@@ -340,6 +342,55 @@ class _Translations$receiveTab$lo extends Translations$receiveTab$en {
   late final _Translations$receiveTab$quickSave$lo quickSave = _Translations$receiveTab$quickSave$lo._(_root);
   @override
   String get link => 'ຮັບຜ່ານລິ້ງ';
+}
+
+// Path: favoriteDevices
+class _Translations$favoriteDevices$lo extends Translations$favoriteDevices$en {
+  _Translations$favoriteDevices$lo._(TranslationsLo root) : this._root = root, super.internal(root);
+
+  final TranslationsLo _root; // ignore: unused_field
+
+  // Translations
+  @override
+  String get section => 'ອຸປະກອນໂປດ';
+  @override
+  String get other => 'ອຸປະກອນອື່ນ';
+  @override
+  String get missing => 'ບໍ່ພົບ';
+  @override
+  String offlineGroup({required Object n}) => 'ອຸປະກອນໂປດທີ່ບໍ່ພົບ (${n})';
+  @override
+  String get reconnect => 'ເຊື່ອມຕໍ່ຄືນ';
+  @override
+  String get refresh => 'ຄົ້ນຫາອຸປະກອນໂປດທີ່ບໍ່ພົບອີກຄັ້ງ';
+  @override
+  String get remembered => 'ເມື່ອເຊື່ອມຕໍ່ຄືນ ລະບົບຈະເລືອກອຸປະກອນນີ້ໃຫ້ອີກຄັ້ງ.';
+  @override
+  String get connect => 'ເຊື່ອມຕໍ່';
+  @override
+  String get save => 'ເພີ່ມໃສ່ລາຍການໂປດນຳ';
+  @override
+  String get update => 'ອັບເດດທີ່ຢູ່ແລ້ວເລືອກ';
+  @override
+  String get removeFavorite => 'ເອົາອອກຈາກລາຍການໂປດ';
+  @override
+  String get ipRequired => 'ກະລຸນາໃສ່ທີ່ຢູ່ IP.';
+  @override
+  String get sticky => 'ເມື່ອເຊື່ອມຕໍ່ຄືນ Kaze ຈະກວດສອບວ່າແມ່ນອຸປະກອນເດີມ. ການປ່ຽນທີ່ຢູ່ຈະບໍ່ປ່ຽນອຸປະກອນໃນລາຍການໂປດ.';
+  @override
+  String get fullAddress => 'ໃສ່ທີ່ຢູ່ IP ເຕັມ';
+  @override
+  String get shortAddress => 'ໃສ່ສະເພາະເລກຊຸດສຸດທ້າຍຂອງ IP';
+  @override
+  String get editAddress => 'ແກ້ໄຂທີ່ຢູ່';
+  @override
+  String get saveAndSelect => 'ເພີ່ມໃສ່ລາຍການໂປດແລ້ວເລືອກ';
+  @override
+  String get check => 'ກວດສອບອຸປະກອນ';
+  @override
+  String get checkHint => 'ກວດສອບຊື່ ແລະ ທີ່ຢູ່ອຸປະກອນກ່ອນເພີ່ມໃສ່ລາຍການໂປດ.';
+  @override
+  String get updateHint => 'ອຸປະກອນນີ້ຢູ່ໃນລາຍການໂປດແລ້ວ. ຊື່ຫຼິ້ນຈະຍັງຄືເກົ່າເມື່ອອັບເດດທີ່ຢູ່.';
 }
 
 // Path: sendTab
@@ -1787,7 +1838,7 @@ class _Translations$dialogs$addressInput$lo extends Translations$dialogs$address
 
   // Translations
   @override
-  String get title => 'ໃສ່ທີ່ຢູ່';
+  String get title => 'ເຊື່ອມຕໍ່ຫາອຸປະກອນ';
   @override
   String get hashtag => 'ແຮັຊແທັກ';
   @override
@@ -1869,9 +1920,9 @@ class _Translations$dialogs$favoriteDeleteDialog$lo extends Translations$dialogs
 
   // Translations
   @override
-  String get title => 'ລຶບອອກຈາກລາຍການໂປດ';
+  String get title => 'ເອົາອອກຈາກລາຍການໂປດ';
   @override
-  String content({required Object name}) => 'ລຶບ “${name}” ອອກຈາກລາຍການໂປດບໍ?';
+  String content({required Object name}) => 'ເອົາ “${name}” ອອກຈາກລາຍການໂປດບໍ?';
 }
 
 // Path: dialogs.favoriteEditDialog

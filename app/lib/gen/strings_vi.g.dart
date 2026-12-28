@@ -51,6 +51,8 @@ class TranslationsVi extends Translations with BaseTranslations<AppLocale, Trans
   @override
   late final _Translations$receiveTab$vi receiveTab = _Translations$receiveTab$vi._(_root);
   @override
+  late final _Translations$favoriteDevices$vi favoriteDevices = _Translations$favoriteDevices$vi._(_root);
+  @override
   late final _Translations$sendTab$vi sendTab = _Translations$sendTab$vi._(_root);
   @override
   late final _Translations$settingsTab$vi settingsTab = _Translations$settingsTab$vi._(_root);
@@ -338,6 +340,55 @@ class _Translations$receiveTab$vi extends Translations$receiveTab$en {
   late final _Translations$receiveTab$quickSave$vi quickSave = _Translations$receiveTab$quickSave$vi._(_root);
   @override
   String get link => 'Nhận qua liên kết';
+}
+
+// Path: favoriteDevices
+class _Translations$favoriteDevices$vi extends Translations$favoriteDevices$en {
+  _Translations$favoriteDevices$vi._(TranslationsVi root) : this._root = root, super.internal(root);
+
+  final TranslationsVi _root; // ignore: unused_field
+
+  // Translations
+  @override
+  String get section => 'Yêu thích';
+  @override
+  String get other => 'Thiết bị khác';
+  @override
+  String get missing => 'Không tìm thấy';
+  @override
+  String offlineGroup({required Object n}) => 'Thiết bị yêu thích chưa tìm thấy (${n})';
+  @override
+  String get reconnect => 'Kết nối lại';
+  @override
+  String get refresh => 'Tìm lại các thiết bị yêu thích chưa tìm thấy';
+  @override
+  String get remembered => 'Thiết bị sẽ được chọn lại khi kết nối được khôi phục';
+  @override
+  String get connect => 'Kết nối';
+  @override
+  String get save => 'Cũng thêm vào yêu thích';
+  @override
+  String get update => 'Cập nhật và chọn';
+  @override
+  String get removeFavorite => 'Bỏ khỏi mục yêu thích';
+  @override
+  String get ipRequired => 'Nhập địa chỉ IP.';
+  @override
+  String get sticky => 'Khi kết nối lại, Kaze vẫn kiểm tra danh tính thiết bị gốc dù bạn đã đổi địa chỉ.';
+  @override
+  String get fullAddress => 'Nhập đầy đủ địa chỉ IP';
+  @override
+  String get shortAddress => 'Chỉ nhập nhóm số cuối của IP';
+  @override
+  String get editAddress => 'Sửa địa chỉ';
+  @override
+  String get saveAndSelect => 'Lưu và chọn';
+  @override
+  String get check => 'Kiểm tra thiết bị';
+  @override
+  String get checkHint => 'Kiểm tra tên và địa chỉ thiết bị trước khi thêm vào mục yêu thích.';
+  @override
+  String get updateHint => 'Thiết bị này đã có trong mục yêu thích. Khi bạn cập nhật địa chỉ, biệt danh sẽ được giữ nguyên.';
 }
 
 // Path: sendTab
@@ -1707,7 +1758,7 @@ class _Translations$dialogs$addressInput$vi extends Translations$dialogs$address
 
   // Translations
   @override
-  String get title => 'Nhập địa chỉ';
+  String get title => 'Kết nối với thiết bị';
   @override
   String get hashtag => 'Hashtag';
   @override
@@ -1789,9 +1840,9 @@ class _Translations$dialogs$favoriteDeleteDialog$vi extends Translations$dialogs
 
   // Translations
   @override
-  String get title => 'Xoá khỏi yêu thích';
+  String get title => 'Bỏ khỏi mục yêu thích';
   @override
-  String content({required Object name}) => 'Bạn có chắc chắn muốn xoá "${name}" khỏi yêu thích?';
+  String content({required Object name}) => 'Bỏ “${name}” khỏi mục yêu thích?';
 }
 
 // Path: dialogs.favoriteEditDialog

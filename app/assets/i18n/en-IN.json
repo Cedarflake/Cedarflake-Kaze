@@ -118,6 +118,28 @@
     },
     "link": "Receive via link"
   },
+  "favoriteDevices": {
+    "section": "Favourites",
+    "other": "Other devices",
+    "missing": "Not found",
+    "offlineGroup": "Unavailable favourites ({n})",
+    "reconnect": "Reconnect",
+    "refresh": "Refresh unavailable favourites",
+    "remembered": "This device will be selected again when it reconnects",
+    "connect": "Connect",
+    "save": "Also add to favourites",
+    "update": "Update and select",
+    "removeFavorite": "Remove from favourites",
+    "ipRequired": "Enter an IP address.",
+    "sticky": "When reconnecting, Kaze checks that it’s the same device even if the address has changed.",
+    "fullAddress": "Enter the full IP address",
+    "shortAddress": "Enter only the last octet",
+    "editAddress": "Edit address",
+    "saveAndSelect": "Save and select",
+    "check": "Review device",
+    "checkHint": "Check the name and address before adding this device to your favourites.",
+    "updateHint": "This device is already in your favourites. Updating the address keeps the device’s nickname."
+  },
   "sendTab": {
     "storageFull": "Not enough space to add these items. Free up space on this device and try again.",
     "readFailed": "Couldn’t read the selected items. Check that they’re still available and select them again.",
@@ -711,7 +733,7 @@
       "content": "Do you want to open the received file?"
     },
     "addressInput": {
-      "title": "Enter address",
+      "title": "Connect to a device",
       "hashtag": "Hashtag",
       "ip": "IP Address",
       "recentlyUsed": "Recently used: "
@@ -737,8 +759,8 @@
       "addFavorite": "Add"
     },
     "favoriteDeleteDialog": {
-      "title": "Delete from favourites",
-      "content": "Do you really want to delete from favourites \"{name}\"?"
+      "title": "Remove from favourites",
+      "content": "Remove “{name}” from your favourites?"
     },
     "favoriteEditDialog": {
       "alreadySaved": "This device is already in favourites. Save to update its details.",

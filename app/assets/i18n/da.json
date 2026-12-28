@@ -118,6 +118,28 @@
     },
     "link": "Modtag via link"
   },
+  "favoriteDevices": {
+    "section": "Favoritter",
+    "other": "Andre enheder",
+    "missing": "Ikke fundet",
+    "offlineGroup": "Utilgængelige favoritter ({n})",
+    "reconnect": "Forbind igen",
+    "refresh": "Søg igen efter utilgængelige favoritter",
+    "remembered": "Enheden vælges igen, når forbindelsen er genoprettet",
+    "connect": "Forbind",
+    "save": "Også som favorit",
+    "update": "Opdater og vælg",
+    "removeFavorite": "Fjern fra favoritter",
+    "ipRequired": "Indtast en IP-adresse.",
+    "sticky": "Når du forbinder igen, tjekker Kaze, at det er samme enhed, selvom adressen er ændret.",
+    "fullAddress": "Indtast hele IP-adressen",
+    "shortAddress": "Indtast kun det sidste tal",
+    "editAddress": "Rediger adresse",
+    "saveAndSelect": "Gem og vælg",
+    "check": "Tjek enhed",
+    "checkHint": "Tjek navn og adresse, før du føjer enheden til favoritter.",
+    "updateHint": "Enheden er allerede en favorit. Kaldenavnet bevares, når du opdaterer adressen."
+  },
   "sendTab": {
     "storageFull": "Der er ikke plads til at tilføje disse elementer. Frigør plads på enheden, og prøv igen.",
     "readFailed": "De valgte elementer kunne ikke læses. Kontrollér, at de stadig er tilgængelige, og vælg dem igen.",
@@ -641,7 +663,7 @@
       "content": "Vil du åbne den modtagne fil?"
     },
     "addressInput": {
-      "title": "Indtast adresse",
+      "title": "Opret forbindelse til en enhed",
       "hashtag": "Hashtag",
       "ip": "IP-adresse",
       "recentlyUsed": "Senest brugt: "

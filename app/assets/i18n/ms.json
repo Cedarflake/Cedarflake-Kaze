@@ -118,6 +118,28 @@
     },
     "link": "Terima melalui pautan"
   },
+  "favoriteDevices": {
+    "section": "Kegemaran",
+    "other": "Peranti lain",
+    "missing": "Tidak ditemui",
+    "offlineGroup": "Kegemaran tidak tersedia ({n})",
+    "reconnect": "Sambung semula",
+    "refresh": "Cari semula peranti kegemaran yang tidak tersedia",
+    "remembered": "Peranti akan dipilih semula apabila sambungan pulih",
+    "connect": "Sambung",
+    "save": "Tambah juga ke kegemaran",
+    "update": "Kemas kini dan pilih",
+    "removeFavorite": "Alih keluar daripada kegemaran",
+    "ipRequired": "Masukkan alamat IP.",
+    "sticky": "Apabila menyambung semula, Kaze memastikan peranti itu masih sama walaupun anda menukar alamatnya.",
+    "fullAddress": "Masukkan alamat IP penuh",
+    "shortAddress": "Gunakan oktet terakhir sahaja",
+    "editAddress": "Sunting alamat",
+    "saveAndSelect": "Simpan dan pilih",
+    "check": "Semak peranti",
+    "checkHint": "Semak nama dan alamat peranti sebelum menambahkannya ke kegemaran.",
+    "updateHint": "Peranti ini sudah ada dalam kegemaran. Nama panggilannya kekal apabila alamat dikemas kini."
+  },
   "sendTab": {
     "storageFull": "Ruang tidak mencukupi untuk menambah item ini. Kosongkan ruang pada peranti ini dan cuba lagi.",
     "readFailed": "Item yang dipilih tidak dapat dibaca. Pastikan item masih tersedia dan pilih semula.",
@@ -708,7 +730,7 @@
       "content": "Buka fail yang diterima?"
     },
     "addressInput": {
-      "title": "Masukkan alamat",
+      "title": "Sambung ke peranti",
       "hashtag": "Tanda pagar",
       "ip": "Alamat IP",
       "recentlyUsed": "Digunakan baru-baru ini: "
@@ -734,7 +756,7 @@
       "addFavorite": "Tambah"
     },
     "favoriteDeleteDialog": {
-      "title": "Padam dari kegemaran",
+      "title": "Alih keluar daripada kegemaran",
       "content": "Alih keluar “{name}” daripada kegemaran?"
     },
     "favoriteEditDialog": {

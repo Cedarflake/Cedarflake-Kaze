@@ -51,6 +51,8 @@ class TranslationsKy extends Translations with BaseTranslations<AppLocale, Trans
   @override
   late final _Translations$receiveTab$ky receiveTab = _Translations$receiveTab$ky._(_root);
   @override
+  late final _Translations$favoriteDevices$ky favoriteDevices = _Translations$favoriteDevices$ky._(_root);
+  @override
   late final _Translations$sendTab$ky sendTab = _Translations$sendTab$ky._(_root);
   @override
   late final _Translations$settingsTab$ky settingsTab = _Translations$settingsTab$ky._(_root);
@@ -340,6 +342,55 @@ class _Translations$receiveTab$ky extends Translations$receiveTab$en {
   late final _Translations$receiveTab$quickSave$ky quickSave = _Translations$receiveTab$quickSave$ky._(_root);
   @override
   String get link => 'Шилтеме аркылуу кабыл алуу';
+}
+
+// Path: favoriteDevices
+class _Translations$favoriteDevices$ky extends Translations$favoriteDevices$en {
+  _Translations$favoriteDevices$ky._(TranslationsKy root) : this._root = root, super.internal(root);
+
+  final TranslationsKy _root; // ignore: unused_field
+
+  // Translations
+  @override
+  String get section => 'Тандалмалар';
+  @override
+  String get other => 'Башка түзмөктөр';
+  @override
+  String get missing => 'Табылган жок';
+  @override
+  String offlineGroup({required Object n}) => 'Жеткиликсиз тандалмалар (${n})';
+  @override
+  String get reconnect => 'Кайра туташуу';
+  @override
+  String get refresh => 'Жеткиликсиз тандалма түзмөктөрдү кайра издөө';
+  @override
+  String get remembered => 'Байланыш калыбына келгенде бул түзмөк кайра тандалат';
+  @override
+  String get connect => 'Туташуу';
+  @override
+  String get save => 'Тандалмаларга да кошуу';
+  @override
+  String get update => 'Жаңыртуу жана тандоо';
+  @override
+  String get removeFavorite => 'Тандалмалардан чыгаруу';
+  @override
+  String get ipRequired => 'IP-даректи киргизиңиз.';
+  @override
+  String get sticky => 'Кайра туташканда дарек өзгөрсө да, Kaze бул ошол эле түзмөк экенин текшерет.';
+  @override
+  String get fullAddress => 'IP-даректи толук киргизүү';
+  @override
+  String get shortAddress => 'Акыркы санды гана киргизүү';
+  @override
+  String get editAddress => 'Даректи өзгөртүү';
+  @override
+  String get saveAndSelect => 'Сактоо жана тандоо';
+  @override
+  String get check => 'Түзмөктү текшерүү';
+  @override
+  String get checkHint => 'Түзмөктү тандалмаларга кошуудан мурун анын атын жана дарегин текшериңиз.';
+  @override
+  String get updateHint => 'Бул түзмөк тандалмаларда бар. Даректи жаңыртканда түзмөктүн кошумча аты сакталат.';
 }
 
 // Path: sendTab
@@ -1792,7 +1843,7 @@ class _Translations$dialogs$addressInput$ky extends Translations$dialogs$address
 
   // Translations
   @override
-  String get title => 'Даректи киргизиңиз';
+  String get title => 'Түзмөккө туташуу';
   @override
   String get hashtag => 'Хэштег';
   @override
@@ -1874,9 +1925,9 @@ class _Translations$dialogs$favoriteDeleteDialog$ky extends Translations$dialogs
 
   // Translations
   @override
-  String get title => 'Тандалмалардан өчүрүү';
+  String get title => 'Тандалмалардан чыгаруу';
   @override
-  String content({required Object name}) => '"${name}" түзмөгүн тандалмалардан өчүрүүнү каалайсызбы?';
+  String content({required Object name}) => '«${name}» түзмөгүн тандалмалардан чыгарасызбы?';
 }
 
 // Path: dialogs.favoriteEditDialog

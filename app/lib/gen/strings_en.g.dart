@@ -50,6 +50,7 @@ class Translations with BaseTranslations<AppLocale, Translations> {
   late final Translations$failures$en failures = Translations$failures$en.internal(_root);
   late final Translations$general$en general = Translations$general$en.internal(_root);
   late final Translations$receiveTab$en receiveTab = Translations$receiveTab$en.internal(_root);
+  late final Translations$favoriteDevices$en favoriteDevices = Translations$favoriteDevices$en.internal(_root);
   late final Translations$sendTab$en sendTab = Translations$sendTab$en.internal(_root);
   late final Translations$settingsTab$en settingsTab = Translations$settingsTab$en.internal(_root);
   late final Translations$troubleshootPage$en troubleshootPage = Translations$troubleshootPage$en.internal(_root);
@@ -414,6 +415,75 @@ class Translations$receiveTab$en {
 
   /// en: 'Receive via link'
   String get link => 'Receive via link';
+}
+
+// Path: favoriteDevices
+class Translations$favoriteDevices$en {
+  Translations$favoriteDevices$en.internal(this._root);
+
+  final Translations _root; // ignore: unused_field
+
+  // Translations
+
+  /// en: 'Favorites'
+  String get section => 'Favorites';
+
+  /// en: 'Other devices'
+  String get other => 'Other devices';
+
+  /// en: 'Not found'
+  String get missing => 'Not found';
+
+  /// en: 'Unavailable favorites ({n})'
+  String offlineGroup({required Object n}) => 'Unavailable favorites (${n})';
+
+  /// en: 'Reconnect'
+  String get reconnect => 'Reconnect';
+
+  /// en: 'Refresh unavailable favorites'
+  String get refresh => 'Refresh unavailable favorites';
+
+  /// en: 'Selection remembered until this device reconnects'
+  String get remembered => 'Selection remembered until this device reconnects';
+
+  /// en: 'Connect'
+  String get connect => 'Connect';
+
+  /// en: 'Add to favorites'
+  String get save => 'Add to favorites';
+
+  /// en: 'Update and select'
+  String get update => 'Update and select';
+
+  /// en: 'Remove from favorites'
+  String get removeFavorite => 'Remove from favorites';
+
+  /// en: 'Enter an IP address.'
+  String get ipRequired => 'Enter an IP address.';
+
+  /// en: 'This address is saved for reconnecting. Only the original device can reconnect.'
+  String get sticky => 'This address is saved for reconnecting. Only the original device can reconnect.';
+
+  /// en: 'Enter the full IP address'
+  String get fullAddress => 'Enter the full IP address';
+
+  /// en: 'Use the last octet'
+  String get shortAddress => 'Use the last octet';
+
+  /// en: 'Edit address'
+  String get editAddress => 'Edit address';
+
+  /// en: 'Save and select'
+  String get saveAndSelect => 'Save and select';
+
+  /// en: 'Review device'
+  String get check => 'Review device';
+
+  /// en: 'Check the name and address before adding this device to favorites.'
+  String get checkHint => 'Check the name and address before adding this device to favorites.';
+
+  /// en: 'This device is in your favorites. Updating its address keeps your nickname.'
+  String get updateHint => 'This device is in your favorites. Updating its address keeps your nickname.';
 }
 
 // Path: sendTab
@@ -2145,8 +2215,8 @@ class Translations$dialogs$addressInput$en {
 
   // Translations
 
-  /// en: 'Enter address'
-  String get title => 'Enter address';
+  /// en: 'Connect to a device'
+  String get title => 'Connect to a device';
 
   /// en: 'Hashtag'
   String get hashtag => 'Hashtag';
@@ -2241,11 +2311,11 @@ class Translations$dialogs$favoriteDeleteDialog$en {
 
   // Translations
 
-  /// en: 'Delete from favorites'
-  String get title => 'Delete from favorites';
+  /// en: 'Remove from favorites'
+  String get title => 'Remove from favorites';
 
-  /// en: 'Do you really want to delete from favorites "{name}"?'
-  String content({required Object name}) => 'Do you really want to delete from favorites "${name}"?';
+  /// en: 'Remove “{name}” from favorites?'
+  String content({required Object name}) => 'Remove “${name}” from favorites?';
 }
 
 // Path: dialogs.favoriteEditDialog

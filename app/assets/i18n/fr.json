@@ -118,6 +118,28 @@
     },
     "link": "Recevoir via un lien"
   },
+  "favoriteDevices": {
+    "section": "Favoris",
+    "other": "Autres appareils",
+    "missing": "Introuvable",
+    "offlineGroup": "Favoris indisponibles ({n})",
+    "reconnect": "Reconnecter",
+    "refresh": "Rechercher à nouveau les favoris indisponibles",
+    "remembered": "L’appareil sera de nouveau sélectionné à la reconnexion",
+    "connect": "Se connecter",
+    "save": "Ajouter aussi aux favoris",
+    "update": "Mettre à jour et sélectionner",
+    "removeFavorite": "Retirer des favoris",
+    "ipRequired": "Saisissez une adresse IP.",
+    "sticky": "Même si l’adresse change, Kaze vérifie à la reconnexion qu’il s’agit bien du même appareil.",
+    "fullAddress": "Saisir l’adresse IP complète",
+    "shortAddress": "Utiliser uniquement le dernier octet",
+    "editAddress": "Modifier l’adresse",
+    "saveAndSelect": "Enregistrer et sélectionner",
+    "check": "Vérifier l’appareil",
+    "checkHint": "Vérifiez le nom et l’adresse de l’appareil avant de l’ajouter aux favoris.",
+    "updateHint": "Cet appareil figure déjà dans vos favoris. Si vous modifiez l’adresse, son surnom reste inchangé."
+  },
   "sendTab": {
     "storageFull": "Espace insuffisant pour ajouter ces éléments. Libérez de l’espace sur cet appareil et réessayez.",
     "readFailed": "Impossible de lire les éléments choisis. Vérifiez leur disponibilité, puis sélectionnez-les à nouveau.",
@@ -641,7 +663,7 @@
       "content": "Ouvrir le fichier reçu ?"
     },
     "addressInput": {
-      "title": "Saisir une adresse",
+      "title": "Se connecter à un appareil",
       "hashtag": "Hashtag",
       "ip": "Adresse IP",
       "recentlyUsed": "Récemment utilisé : "

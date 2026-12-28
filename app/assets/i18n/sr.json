@@ -118,6 +118,28 @@
     },
     "link": "Primi putem linka"
   },
+  "favoriteDevices": {
+    "section": "Omiljeni uređaji",
+    "other": "Ostali uređaji",
+    "missing": "Nije pronađen",
+    "offlineGroup": "Nedostupni omiljeni uređaji ({n})",
+    "reconnect": "Poveži se ponovo",
+    "refresh": "Ponovo potraži nedostupne omiljene uređaje",
+    "remembered": "Uređaj će ponovo biti izabran kada se veza uspostavi",
+    "connect": "Poveži se",
+    "save": "Dodaj i u omiljene",
+    "update": "Ažuriraj i izaberi",
+    "removeFavorite": "Ukloni iz omiljenih",
+    "ipRequired": "Unesite IP adresu.",
+    "sticky": "Pri ponovnom povezivanju Kaze proverava da li je to isti uređaj, čak i ako se adresa promenila.",
+    "fullAddress": "Unesi celu IP adresu",
+    "shortAddress": "Unesi samo poslednji broj",
+    "editAddress": "Izmeni adresu",
+    "saveAndSelect": "Sačuvaj i izaberi",
+    "check": "Proveri uređaj",
+    "checkHint": "Proverite naziv i adresu uređaja pre nego što ga dodate u omiljene.",
+    "updateHint": "Uređaj je već među omiljenima. Nadimak se čuva i kada ažurirate adresu."
+  },
   "sendTab": {
     "storageFull": "Nema dovoljno prostora za izabrane stavke. Oslobodite prostor na ovom uređaju i pokušajte ponovo.",
     "readFailed": "Nije moguće pročitati izabrane stavke. Proverite da li su još dostupne i izaberite ih ponovo.",
@@ -715,7 +737,7 @@
       "content": "Želite li da otvorite primljeni fajl?"
     },
     "addressInput": {
-      "title": "Unesite adresu",
+      "title": "Poveži se sa uređajem",
       "hashtag": "Heš-oznaka",
       "ip": "IP adresa",
       "recentlyUsed": "Nedavno korišćeno: "
@@ -741,8 +763,8 @@
       "addFavorite": "Dodaj"
     },
     "favoriteDeleteDialog": {
-      "title": "Izbriši iz omiljenih",
-      "content": "Želite li zaista da izbrišete „{name}“ iz omiljenih?"
+      "title": "Ukloni iz omiljenih",
+      "content": "Želite li da uklonite „{name}“ iz omiljenih?"
     },
     "favoriteEditDialog": {
       "alreadySaved": "Uređaj je već među omiljenima. Sačuvajte izmene da ažurirate njegove podatke.",

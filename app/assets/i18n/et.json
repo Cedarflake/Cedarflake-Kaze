@@ -118,6 +118,28 @@
     },
     "link": "Võta vastu lingi kaudu"
   },
+  "favoriteDevices": {
+    "section": "Lemmikud",
+    "other": "Muud seadmed",
+    "missing": "Ei leitud",
+    "offlineGroup": "Kättesaamatud lemmikud ({n})",
+    "reconnect": "Ühenda uuesti",
+    "refresh": "Otsi kättesaamatuid lemmikuid uuesti",
+    "remembered": "Ühenduse taastumisel valitakse see seade uuesti",
+    "connect": "Ühenda",
+    "save": "Lisa ka lemmikutesse",
+    "update": "Uuenda ja vali",
+    "removeFavorite": "Eemalda lemmikutest",
+    "ipRequired": "Sisesta IP-aadress.",
+    "sticky": "Kui ühendad uuesti, kontrollib Kaze, kas tegu on sama seadmega, isegi kui aadress on muutunud.",
+    "fullAddress": "Sisesta kogu IP-aadress",
+    "shortAddress": "Sisesta ainult viimane arv",
+    "editAddress": "Muuda aadressi",
+    "saveAndSelect": "Salvesta ja vali",
+    "check": "Kontrolli seadet",
+    "checkHint": "Enne seadme lisamist lemmikutesse kontrolli selle nime ja aadressi.",
+    "updateHint": "See seade on juba lemmikute hulgas. Aadressi uuendamisel jääb hüüdnimi alles."
+  },
   "sendTab": {
     "storageFull": "Nende üksuste lisamiseks pole piisavalt ruumi. Vabasta seadmes ruumi ja proovi uuesti.",
     "readFailed": "Valitud üksusi ei õnnestunud lugeda. Veendu, et need on alles, ja vali need uuesti.",
@@ -641,7 +663,7 @@
       "content": "Kas avada vastuvõetud fail?"
     },
     "addressInput": {
-      "title": "Sisesta aadress",
+      "title": "Ühenda seadmega",
       "hashtag": "Teemaviide",
       "ip": "IP-aadress",
       "recentlyUsed": "Hiljuti kasutatud: "

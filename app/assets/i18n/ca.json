@@ -118,6 +118,28 @@
     },
     "link": "Rep mitjançant un enllaç"
   },
+  "favoriteDevices": {
+    "section": "Preferits",
+    "other": "Altres dispositius",
+    "missing": "No s'ha trobat",
+    "offlineGroup": "Preferits no disponibles ({n})",
+    "reconnect": "Torna a connectar",
+    "refresh": "Torna a cercar els preferits no disponibles",
+    "remembered": "El dispositiu es tornarà a seleccionar quan es reconnecti",
+    "connect": "Connecta",
+    "save": "També als preferits",
+    "update": "Actualitza i selecciona",
+    "removeFavorite": "Treu dels preferits",
+    "ipRequired": "Introduïu una adreça IP.",
+    "sticky": "En reconnectar, el Kaze comprova que sigui el mateix dispositiu, encara que en canvieu l'adreça.",
+    "fullAddress": "Introdueix l'adreça IP completa",
+    "shortAddress": "Fes servir només l'últim octet",
+    "editAddress": "Edita l'adreça",
+    "saveAndSelect": "Desa i selecciona",
+    "check": "Revisa el dispositiu",
+    "checkHint": "Comproveu el nom i l'adreça abans d'afegir el dispositiu als preferits.",
+    "updateHint": "Aquest dispositiu ja és als preferits. Si n'actualitzeu l'adreça, es conservarà l'àlies."
+  },
   "sendTab": {
     "storageFull": "No hi ha prou espai per afegir aquests elements. Allibereu espai al dispositiu i torneu-ho a provar.",
     "readFailed": "No s'han pogut llegir els elements seleccionats. Comproveu que encara estiguin disponibles i torneu-los a seleccionar.",
@@ -711,7 +733,7 @@
       "content": "Voleu obrir el fitxer rebut?"
     },
     "addressInput": {
-      "title": "Introduïu l'adreça",
+      "title": "Connecta amb un dispositiu",
       "hashtag": "Etiqueta",
       "ip": "Adreça IP",
       "recentlyUsed": "Utilitzades recentment: "
@@ -737,8 +759,8 @@
       "addFavorite": "Afegeix"
     },
     "favoriteDeleteDialog": {
-      "title": "Elimina dels preferits",
-      "content": "Voleu eliminar «{name}» dels preferits?"
+      "title": "Treu dels preferits",
+      "content": "Voleu treure «{name}» dels preferits?"
     },
     "favoriteEditDialog": {
       "alreadySaved": "Aquest dispositiu ja és als preferits. Deseu els canvis per actualitzar-ne les dades.",

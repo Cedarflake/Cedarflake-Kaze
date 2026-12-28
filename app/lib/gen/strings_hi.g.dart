@@ -51,6 +51,8 @@ class TranslationsHi extends Translations with BaseTranslations<AppLocale, Trans
   @override
   late final _Translations$receiveTab$hi receiveTab = _Translations$receiveTab$hi._(_root);
   @override
+  late final _Translations$favoriteDevices$hi favoriteDevices = _Translations$favoriteDevices$hi._(_root);
+  @override
   late final _Translations$sendTab$hi sendTab = _Translations$sendTab$hi._(_root);
   @override
   late final _Translations$settingsTab$hi settingsTab = _Translations$settingsTab$hi._(_root);
@@ -340,6 +342,55 @@ class _Translations$receiveTab$hi extends Translations$receiveTab$en {
   late final _Translations$receiveTab$quickSave$hi quickSave = _Translations$receiveTab$quickSave$hi._(_root);
   @override
   String get link => 'लिंक से पाएँ';
+}
+
+// Path: favoriteDevices
+class _Translations$favoriteDevices$hi extends Translations$favoriteDevices$en {
+  _Translations$favoriteDevices$hi._(TranslationsHi root) : this._root = root, super.internal(root);
+
+  final TranslationsHi _root; // ignore: unused_field
+
+  // Translations
+  @override
+  String get section => 'पसंदीदा डिवाइस';
+  @override
+  String get other => 'अन्य डिवाइस';
+  @override
+  String get missing => 'नहीं मिला';
+  @override
+  String offlineGroup({required Object n}) => 'अनुपलब्ध पसंदीदा डिवाइस (${n})';
+  @override
+  String get reconnect => 'फिर से कनेक्ट करें';
+  @override
+  String get refresh => 'जो पसंदीदा डिवाइस नहीं मिले, उन्हें फिर से खोजें';
+  @override
+  String get remembered => 'दोबारा कनेक्ट होने पर यह डिवाइस अपने आप चुन लिया जाएगा।';
+  @override
+  String get connect => 'कनेक्ट करें';
+  @override
+  String get save => 'पसंदीदा में भी जोड़ें';
+  @override
+  String get update => 'पता अपडेट करके चुनें';
+  @override
+  String get removeFavorite => 'पसंदीदा से हटाएँ';
+  @override
+  String get ipRequired => 'IP पता दर्ज करें।';
+  @override
+  String get sticky => 'दोबारा कनेक्ट करते समय डिवाइस की पहचान जाँची जाती है। पता बदलने से पसंदीदा सूची का डिवाइस नहीं बदलेगा।';
+  @override
+  String get fullAddress => 'पूरा IP पता दर्ज करें';
+  @override
+  String get shortAddress => 'IP पते का सिर्फ़ आखिरी भाग दर्ज करें';
+  @override
+  String get editAddress => 'पता बदलें';
+  @override
+  String get saveAndSelect => 'पसंदीदा में जोड़कर चुनें';
+  @override
+  String get check => 'डिवाइस जाँचें';
+  @override
+  String get checkHint => 'पसंदीदा में जोड़ने से पहले डिवाइस का नाम और पता जाँच लें।';
+  @override
+  String get updateHint => 'यह डिवाइस पहले से पसंदीदा सूची में है। पता अपडेट करने पर इसका उपनाम नहीं बदलेगा।';
 }
 
 // Path: sendTab
@@ -1794,7 +1845,7 @@ class _Translations$dialogs$addressInput$hi extends Translations$dialogs$address
 
   // Translations
   @override
-  String get title => 'पता दर्ज करें';
+  String get title => 'डिवाइस से कनेक्ट करें';
   @override
   String get hashtag => 'हैशटैग';
   @override
@@ -1878,7 +1929,7 @@ class _Translations$dialogs$favoriteDeleteDialog$hi extends Translations$dialogs
   @override
   String get title => 'पसंदीदा से हटाएँ';
   @override
-  String content({required Object name}) => 'क्या आप वास्तव में "${name}" को पसंदीदा से हटाना चाहते हैं?';
+  String content({required Object name}) => '“${name}” को पसंदीदा से हटाएँ?';
 }
 
 // Path: dialogs.favoriteEditDialog

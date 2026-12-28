@@ -51,6 +51,8 @@ class TranslationsFi extends Translations with BaseTranslations<AppLocale, Trans
   @override
   late final _Translations$receiveTab$fi receiveTab = _Translations$receiveTab$fi._(_root);
   @override
+  late final _Translations$favoriteDevices$fi favoriteDevices = _Translations$favoriteDevices$fi._(_root);
+  @override
   late final _Translations$sendTab$fi sendTab = _Translations$sendTab$fi._(_root);
   @override
   late final _Translations$settingsTab$fi settingsTab = _Translations$settingsTab$fi._(_root);
@@ -341,6 +343,55 @@ class _Translations$receiveTab$fi extends Translations$receiveTab$en {
   late final _Translations$receiveTab$quickSave$fi quickSave = _Translations$receiveTab$quickSave$fi._(_root);
   @override
   String get link => 'Vastaanota linkin kautta';
+}
+
+// Path: favoriteDevices
+class _Translations$favoriteDevices$fi extends Translations$favoriteDevices$en {
+  _Translations$favoriteDevices$fi._(TranslationsFi root) : this._root = root, super.internal(root);
+
+  final TranslationsFi _root; // ignore: unused_field
+
+  // Translations
+  @override
+  String get section => 'Suosikit';
+  @override
+  String get other => 'Muut laitteet';
+  @override
+  String get missing => 'Ei löytynyt';
+  @override
+  String offlineGroup({required Object n}) => 'Tavoittamattomat suosikit (${n})';
+  @override
+  String get reconnect => 'Yhdistä uudelleen';
+  @override
+  String get refresh => 'Hae tavoittamattomia suosikkeja uudelleen';
+  @override
+  String get remembered => 'Laite valitaan uudelleen, kun yhteys palautuu';
+  @override
+  String get connect => 'Yhdistä';
+  @override
+  String get save => 'Lisää myös suosikkeihin';
+  @override
+  String get update => 'Päivitä ja valitse';
+  @override
+  String get removeFavorite => 'Poista suosikeista';
+  @override
+  String get ipRequired => 'Anna IP-osoite.';
+  @override
+  String get sticky => 'Kun yhteys muodostetaan uudelleen, Kaze tarkistaa, että laite on sama, vaikka osoite olisi vaihtunut.';
+  @override
+  String get fullAddress => 'Anna koko IP-osoite';
+  @override
+  String get shortAddress => 'Anna vain viimeinen luku';
+  @override
+  String get editAddress => 'Muokkaa osoitetta';
+  @override
+  String get saveAndSelect => 'Tallenna ja valitse';
+  @override
+  String get check => 'Tarkista laite';
+  @override
+  String get checkHint => 'Tarkista laitteen nimi ja osoite ennen kuin lisäät sen suosikkeihin.';
+  @override
+  String get updateHint => 'Laite on jo suosikeissa. Lempinimi säilyy, kun päivität osoitteen.';
 }
 
 // Path: sendTab
@@ -1802,7 +1853,7 @@ class _Translations$dialogs$addressInput$fi extends Translations$dialogs$address
 
   // Translations
   @override
-  String get title => 'Anna osoite';
+  String get title => 'Yhdistä laitteeseen';
   @override
   String get hashtag => 'Aihetunniste';
   @override

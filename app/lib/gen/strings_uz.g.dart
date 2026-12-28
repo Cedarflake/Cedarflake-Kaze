@@ -51,6 +51,8 @@ class TranslationsUz extends Translations with BaseTranslations<AppLocale, Trans
   @override
   late final _Translations$receiveTab$uz receiveTab = _Translations$receiveTab$uz._(_root);
   @override
+  late final _Translations$favoriteDevices$uz favoriteDevices = _Translations$favoriteDevices$uz._(_root);
+  @override
   late final _Translations$sendTab$uz sendTab = _Translations$sendTab$uz._(_root);
   @override
   late final _Translations$settingsTab$uz settingsTab = _Translations$settingsTab$uz._(_root);
@@ -339,6 +341,55 @@ class _Translations$receiveTab$uz extends Translations$receiveTab$en {
   late final _Translations$receiveTab$quickSave$uz quickSave = _Translations$receiveTab$quickSave$uz._(_root);
   @override
   String get link => 'Havola orqali qabul qilish';
+}
+
+// Path: favoriteDevices
+class _Translations$favoriteDevices$uz extends Translations$favoriteDevices$en {
+  _Translations$favoriteDevices$uz._(TranslationsUz root) : this._root = root, super.internal(root);
+
+  final TranslationsUz _root; // ignore: unused_field
+
+  // Translations
+  @override
+  String get section => 'Sevimlilar';
+  @override
+  String get other => 'Boshqa qurilmalar';
+  @override
+  String get missing => 'Topilmadi';
+  @override
+  String offlineGroup({required Object n}) => 'Ulanib boʻlmagan sevimlilar (${n})';
+  @override
+  String get reconnect => 'Qayta ulanish';
+  @override
+  String get refresh => 'Ulanib boʻlmagan sevimli qurilmalarni qayta izlash';
+  @override
+  String get remembered => 'Aloqa tiklanganda bu qurilma qayta tanlanadi';
+  @override
+  String get connect => 'Ulanish';
+  @override
+  String get save => 'Sevimlilarga ham qoʻshish';
+  @override
+  String get update => 'Yangilash va tanlash';
+  @override
+  String get removeFavorite => 'Sevimlilardan chiqarish';
+  @override
+  String get ipRequired => 'IP manzilini kiriting.';
+  @override
+  String get sticky => 'Qayta ulanishda manzil oʻzgargan boʻlsa ham, Kaze aynan oʻsha qurilmaga ulanayotganingizni tekshiradi.';
+  @override
+  String get fullAddress => 'IP manzilini toʻliq kiritish';
+  @override
+  String get shortAddress => 'Faqat oxirgi sonni kiritish';
+  @override
+  String get editAddress => 'Manzilni tahrirlash';
+  @override
+  String get saveAndSelect => 'Saqlash va tanlash';
+  @override
+  String get check => 'Qurilmani tekshirish';
+  @override
+  String get checkHint => 'Qurilmani sevimlilarga qoʻshishdan oldin uning nomi va manzilini tekshiring.';
+  @override
+  String get updateHint => 'Bu qurilma allaqachon sevimlilar roʻyxatida. Manzilni yangilasangiz, qurilmaning taxallusi saqlanadi.';
 }
 
 // Path: sendTab
@@ -1708,7 +1759,7 @@ class _Translations$dialogs$addressInput$uz extends Translations$dialogs$address
 
   // Translations
   @override
-  String get title => 'Manzilni kiriting';
+  String get title => 'Qurilmaga ulanish';
   @override
   String get hashtag => 'Hashtag';
   @override
@@ -1790,9 +1841,9 @@ class _Translations$dialogs$favoriteDeleteDialog$uz extends Translations$dialogs
 
   // Translations
   @override
-  String get title => 'Sevimlilardan oʻchirish';
+  String get title => 'Sevimlilardan chiqarish';
   @override
-  String content({required Object name}) => '"${name}"ni sevimlilardan haqiqatan ham oʻchirmoqchimisiz?';
+  String content({required Object name}) => '“${name}” qurilmasi sevimlilardan chiqarilsinmi?';
 }
 
 // Path: dialogs.favoriteEditDialog

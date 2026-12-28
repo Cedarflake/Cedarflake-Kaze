@@ -5,10 +5,26 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:localsend_app/model/persistence/quick_save_mode.dart';
 import 'package:localsend_app/model/persistence/receive_history_entry.dart';
+import 'package:localsend_app/provider/favorites_provider.dart';
 import 'package:localsend_app/provider/persistence_provider.dart';
 import 'package:localsend_isolates/model/file_type.dart';
 import 'package:refena_flutter/refena_flutter.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:shared_preferences_platform_interface/shared_preferences_platform_interface.dart';
+
+class _RejectingStore extends InMemorySharedPreferencesStore {
+  _RejectingStore() : super.empty();
+
+  bool reject = true;
+  int attempts = 0;
+
+  @override
+  Future<bool> setValue(String valueType, String key, Object value) async {
+    attempts++;
+    if (reject) return false;
+    return super.setValue(valueType, key, value);
+  }
+}
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -28,6 +44,26 @@ void main() {
     });
     return PersistenceService.initialize(supportsDynamicColors: false);
   }
+
+  test('a rejected nickname write stays retryable and rejected recipient memory does not interrupt the send', () async {
+    final service = await load({'ls_version': 4});
+    final previous = SharedPreferencesStorePlatform.instance;
+    final store = _RejectingStore();
+    SharedPreferencesStorePlatform.instance = store;
+    addTearDown(() => SharedPreferencesStorePlatform.instance = previous);
+    final ref = RefenaContainer(overrides: [persistenceProvider.overrideWithValue(service)]);
+    addTearDown(ref.disposeContainer);
+    final names = ref.notifier(deviceNicknamesProvider);
+    await expectLater(names.rename('peer', 'Study'), throwsStateError);
+    expect(ref.read(deviceNicknamesProvider), isEmpty);
+    await service.setDesktopRecipients(['peer']);
+    expect(await store.getAll(), isEmpty);
+    store.reject = false;
+    await names.rename('peer', 'Study');
+    expect(ref.read(deviceNicknamesProvider), {'peer': 'Study'});
+    expect(await store.getAll(), containsPair('flutter.kaze_device_nicknames', '{"peer":"Study"}'));
+    expect(store.attempts, 3);
+  });
 
   test('version two migration preserves paired semantics and upgrades HTTPS', () async {
     final service = await load({

@@ -118,6 +118,28 @@
     },
     "link": "Faigh trí nasc"
   },
+  "favoriteDevices": {
+    "section": "Ceanáin",
+    "other": "Gléasanna eile",
+    "missing": "Níor aimsíodh é",
+    "offlineGroup": "Ceanáin nach bhfuil ar fáil ({n})",
+    "reconnect": "Athcheangail",
+    "refresh": "Cuardaigh arís na ceanáin nach bhfuil ar fáil",
+    "remembered": "Roghnófar an gléas arís nuair a athcheanglóidh sé",
+    "connect": "Ceangail",
+    "save": "Cuir leis na ceanáin freisin",
+    "update": "Nuashonraigh agus roghnaigh",
+    "removeFavorite": "Bain de na ceanáin",
+    "ipRequired": "Iontráil seoladh IP.",
+    "sticky": "Nuair a athcheanglaíonn tú, seiceálann Kaze gurb é an gléas céanna é, fiú má tá an seoladh athraithe.",
+    "fullAddress": "Iontráil an seoladh IP iomlán",
+    "shortAddress": "Iontráil an uimhir dheireanach amháin",
+    "editAddress": "Cuir an seoladh in eagar",
+    "saveAndSelect": "Sábháil agus roghnaigh",
+    "check": "Seiceáil an gléas",
+    "checkHint": "Seiceáil an t-ainm agus an seoladh sula gcuirfidh tú an gléas leis na ceanáin.",
+    "updateHint": "Tá an gléas seo sna ceanáin cheana. Coinneofar an leasainm nuair a nuashonróidh tú an seoladh."
+  },
   "sendTab": {
     "storageFull": "Níl dóthain spáis ann chun na míreanna seo a chur leis. Cuir spás ar fáil ar an ngléas agus bain triail eile as.",
     "readFailed": "Níorbh fhéidir na míreanna roghnaithe a léamh. Seiceáil go bhfuil siad ar fáil fós agus roghnaigh arís iad.",
@@ -726,7 +748,7 @@
       "content": "Ar mhaith leat an comhad a fuarthas a oscailt?"
     },
     "addressInput": {
-      "title": "Iontráil seoladh",
+      "title": "Ceangail le gléas",
       "hashtag": "Haischlib",
       "ip": "Seoladh IP",
       "recentlyUsed": "Úsáidte le déanaí: "

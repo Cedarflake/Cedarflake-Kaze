@@ -118,6 +118,28 @@
     },
     "link": "Vastaanota linkin kautta"
   },
+  "favoriteDevices": {
+    "section": "Suosikit",
+    "other": "Muut laitteet",
+    "missing": "Ei löytynyt",
+    "offlineGroup": "Tavoittamattomat suosikit ({n})",
+    "reconnect": "Yhdistä uudelleen",
+    "refresh": "Hae tavoittamattomia suosikkeja uudelleen",
+    "remembered": "Laite valitaan uudelleen, kun yhteys palautuu",
+    "connect": "Yhdistä",
+    "save": "Lisää myös suosikkeihin",
+    "update": "Päivitä ja valitse",
+    "removeFavorite": "Poista suosikeista",
+    "ipRequired": "Anna IP-osoite.",
+    "sticky": "Kun yhteys muodostetaan uudelleen, Kaze tarkistaa, että laite on sama, vaikka osoite olisi vaihtunut.",
+    "fullAddress": "Anna koko IP-osoite",
+    "shortAddress": "Anna vain viimeinen luku",
+    "editAddress": "Muokkaa osoitetta",
+    "saveAndSelect": "Tallenna ja valitse",
+    "check": "Tarkista laite",
+    "checkHint": "Tarkista laitteen nimi ja osoite ennen kuin lisäät sen suosikkeihin.",
+    "updateHint": "Laite on jo suosikeissa. Lempinimi säilyy, kun päivität osoitteen."
+  },
   "sendTab": {
     "storageFull": "Tila ei riitä näiden kohteiden lisäämiseen. Vapauta laitteesta tilaa ja yritä uudelleen.",
     "readFailed": "Valittuja kohteita ei voitu lukea. Tarkista, että ne ovat yhä saatavilla, ja valitse ne uudelleen.",
@@ -718,7 +740,7 @@
       "content": "Haluatko avata vastaanotetun tiedoston?"
     },
     "addressInput": {
-      "title": "Anna osoite",
+      "title": "Yhdistä laitteeseen",
       "hashtag": "Aihetunniste",
       "ip": "IP-osoite",
       "recentlyUsed": "Äskettäin käytetty: "

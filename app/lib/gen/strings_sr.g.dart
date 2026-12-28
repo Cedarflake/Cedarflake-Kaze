@@ -51,6 +51,8 @@ class TranslationsSr extends Translations with BaseTranslations<AppLocale, Trans
   @override
   late final Translations$receiveTab$sr receiveTab = Translations$receiveTab$sr.internal(_root);
   @override
+  late final Translations$favoriteDevices$sr favoriteDevices = Translations$favoriteDevices$sr.internal(_root);
+  @override
   late final Translations$sendTab$sr sendTab = Translations$sendTab$sr.internal(_root);
   @override
   late final Translations$settingsTab$sr settingsTab = Translations$settingsTab$sr.internal(_root);
@@ -340,6 +342,55 @@ class Translations$receiveTab$sr extends Translations$receiveTab$en {
   late final Translations$receiveTab$quickSave$sr quickSave = Translations$receiveTab$quickSave$sr.internal(_root);
   @override
   String get link => 'Primi putem linka';
+}
+
+// Path: favoriteDevices
+class Translations$favoriteDevices$sr extends Translations$favoriteDevices$en {
+  Translations$favoriteDevices$sr.internal(TranslationsSr root) : this._root = root, super.internal(root);
+
+  final TranslationsSr _root; // ignore: unused_field
+
+  // Translations
+  @override
+  String get section => 'Omiljeni uređaji';
+  @override
+  String get other => 'Ostali uređaji';
+  @override
+  String get missing => 'Nije pronađen';
+  @override
+  String offlineGroup({required Object n}) => 'Nedostupni omiljeni uređaji (${n})';
+  @override
+  String get reconnect => 'Poveži se ponovo';
+  @override
+  String get refresh => 'Ponovo potraži nedostupne omiljene uređaje';
+  @override
+  String get remembered => 'Uređaj će ponovo biti izabran kada se veza uspostavi';
+  @override
+  String get connect => 'Poveži se';
+  @override
+  String get save => 'Dodaj i u omiljene';
+  @override
+  String get update => 'Ažuriraj i izaberi';
+  @override
+  String get removeFavorite => 'Ukloni iz omiljenih';
+  @override
+  String get ipRequired => 'Unesite IP adresu.';
+  @override
+  String get sticky => 'Pri ponovnom povezivanju Kaze proverava da li je to isti uređaj, čak i ako se adresa promenila.';
+  @override
+  String get fullAddress => 'Unesi celu IP adresu';
+  @override
+  String get shortAddress => 'Unesi samo poslednji broj';
+  @override
+  String get editAddress => 'Izmeni adresu';
+  @override
+  String get saveAndSelect => 'Sačuvaj i izaberi';
+  @override
+  String get check => 'Proveri uređaj';
+  @override
+  String get checkHint => 'Proverite naziv i adresu uređaja pre nego što ga dodate u omiljene.';
+  @override
+  String get updateHint => 'Uređaj je već među omiljenima. Nadimak se čuva i kada ažurirate adresu.';
 }
 
 // Path: sendTab
@@ -1803,7 +1854,7 @@ class Translations$dialogs$addressInput$sr extends Translations$dialogs$addressI
 
   // Translations
   @override
-  String get title => 'Unesite adresu';
+  String get title => 'Poveži se sa uređajem';
   @override
   String get hashtag => 'Heš-oznaka';
   @override
@@ -1885,9 +1936,9 @@ class Translations$dialogs$favoriteDeleteDialog$sr extends Translations$dialogs$
 
   // Translations
   @override
-  String get title => 'Izbriši iz omiljenih';
+  String get title => 'Ukloni iz omiljenih';
   @override
-  String content({required Object name}) => 'Želite li zaista da izbrišete „${name}“ iz omiljenih?';
+  String content({required Object name}) => 'Želite li da uklonite „${name}“ iz omiljenih?';
 }
 
 // Path: dialogs.favoriteEditDialog

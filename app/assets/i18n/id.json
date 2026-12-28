@@ -118,6 +118,28 @@
     },
     "link": "Terima melalui tautan"
   },
+  "favoriteDevices": {
+    "section": "Favorit",
+    "other": "Perangkat lain",
+    "missing": "Tidak ditemukan",
+    "offlineGroup": "Favorit tidak tersedia ({n})",
+    "reconnect": "Hubungkan lagi",
+    "refresh": "Cari lagi perangkat favorit yang tidak tersedia",
+    "remembered": "Perangkat akan dipilih kembali saat terhubung lagi",
+    "connect": "Hubungkan",
+    "save": "Tambahkan juga ke favorit",
+    "update": "Perbarui dan pilih",
+    "removeFavorite": "Hapus dari favorit",
+    "ipRequired": "Masukkan alamat IP.",
+    "sticky": "Saat menyambung kembali, Kaze memastikan perangkatnya tetap sama meski Anda mengubah alamatnya.",
+    "fullAddress": "Masukkan alamat IP lengkap",
+    "shortAddress": "Gunakan oktet terakhir saja",
+    "editAddress": "Edit alamat",
+    "saveAndSelect": "Simpan dan pilih",
+    "check": "Periksa perangkat",
+    "checkHint": "Periksa nama dan alamat perangkat sebelum menambahkannya ke favorit.",
+    "updateHint": "Perangkat ini sudah ada di favorit. Nama panggilannya tetap sama saat alamat diperbarui."
+  },
   "sendTab": {
     "storageFull": "Ruang tidak cukup untuk menambahkan item ini. Kosongkan ruang di perangkat lalu coba lagi.",
     "readFailed": "Item yang dipilih tidak dapat dibaca. Pastikan item masih tersedia lalu pilih lagi.",
@@ -641,7 +663,7 @@
       "content": "Anda ingin membuka berkas yang diterima?"
     },
     "addressInput": {
-      "title": "Masukkan Alamat",
+      "title": "Hubungkan ke perangkat",
       "hashtag": "Tagar",
       "ip": "Alamat IP",
       "recentlyUsed": "Baru saja digunakan: "
@@ -667,7 +689,7 @@
       "addFavorite": "Tambah"
     },
     "favoriteDeleteDialog": {
-      "title": "Hapus dari daftar favorit",
+      "title": "Hapus dari favorit",
       "content": "Hapus “{name}” dari favorit?"
     },
     "favoriteEditDialog": {

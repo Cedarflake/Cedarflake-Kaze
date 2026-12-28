@@ -12,6 +12,7 @@ class _SharePanel extends StatefulWidget {
 class _SharePanelState extends State<_SharePanel> {
   final _targets = _Recipients();
   final _excluded = <int>{};
+  List<CrossFile>? _checkedFiles;
   ShareTransferAttempt? _observedAttempt;
   SharePresentation? _observedPresentation;
   Widget? _progress;
@@ -36,6 +37,8 @@ class _SharePanelState extends State<_SharePanel> {
     final next = context.read(shareTransferCoordinatorProvider).forDraft(widget.files);
     if (identical(next, _observedAttempt)) return;
     _detachAttempt();
+    _excluded.clear();
+    _checkedFiles = null;
     _failed = false;
     _progress = null;
     _observedAttempt = next;
@@ -61,15 +64,16 @@ class _SharePanelState extends State<_SharePanel> {
     super.dispose();
   }
 
-  Future<void> _send(List<CrossFile> files) async {
-    if (!_targets.syncLive(context.read(desktopRecipientProvider), context.read(sendTabVmProvider).nearbyDevices)) return;
+  Future<void> _send(List<CrossFile> files, List<Device> presented) async {
+    final activePeers = _targets.value.selection.recheck(presented, context.read(sendTabVmProvider).nearbyDevices);
+    if (activePeers.isEmpty) return;
     if (_failed) setState(() => _failed = false);
     final attempt = _attempt;
     final presentation = _presentation;
     bool active() => mounted && identical(_observedPresentation, presentation);
     final result = await attempt.send(
       files,
-      _targets.value.devices,
+      activePeers,
       android: Theme.of(context).platform == TargetPlatform.android,
       presentationActive: active,
     );
@@ -103,7 +107,7 @@ class _SharePanelState extends State<_SharePanel> {
     if (!_attempt.sending && !_attempt.returning && _attempt.sessionIds.isEmpty) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (!mounted || _attempt.sending || _attempt.returning || _attempt.sessionIds.isNotEmpty) return;
-        _targets.syncLive(context.read(desktopRecipientProvider), context.read(sendTabVmProvider).nearbyDevices);
+        _targets.syncLive(context.read(desktopRecipientProvider), context.read(sendTabVmProvider));
       });
     }
     final android = Theme.of(context).platform == TargetPlatform.android;
@@ -135,7 +139,7 @@ class _SharePanelState extends State<_SharePanel> {
     if ((_attempt.sending || _attempt.returning) && progress != null) return progress;
     _progress = null;
     final previewHeight = MediaQuery.sizeOf(context).height * .30;
-    final selected = [
+    final selected = _checkedFiles ??= [
       for (final (index, file) in widget.files.indexed)
         if (!_excluded.contains(index)) file,
     ];
@@ -148,7 +152,12 @@ class _SharePanelState extends State<_SharePanel> {
         if (_failed) TransferNotice(message: t.failures.share),
       ],
     );
-    final actions = _SendActions(vm: vm, targets: _targets, files: selected, onSend: _attempt.sending ? null : () => _send(selected));
+    final actions = _SendActions(
+      vm: vm,
+      targets: _targets,
+      files: selected,
+      onSend: _attempt.sending ? null : (presented) => _send(selected, presented),
+    );
 
     Widget fileList({bool withHeading = false, bool shrinkWrap = false}) => ListView.builder(
       key: const PageStorageKey('shared-file-list'),
@@ -166,6 +175,7 @@ class _SharePanelState extends State<_SharePanel> {
           onChanged: _attempt.sending
               ? null
               : (checked) => setState(() {
+                  _checkedFiles = null;
                   if (checked == true) {
                     _excluded.remove(i);
                   } else {

@@ -51,6 +51,8 @@ class TranslationsUr extends Translations with BaseTranslations<AppLocale, Trans
   @override
   late final _Translations$receiveTab$ur receiveTab = _Translations$receiveTab$ur._(_root);
   @override
+  late final _Translations$favoriteDevices$ur favoriteDevices = _Translations$favoriteDevices$ur._(_root);
+  @override
   late final _Translations$sendTab$ur sendTab = _Translations$sendTab$ur._(_root);
   @override
   late final _Translations$settingsTab$ur settingsTab = _Translations$settingsTab$ur._(_root);
@@ -338,6 +340,55 @@ class _Translations$receiveTab$ur extends Translations$receiveTab$en {
   late final _Translations$receiveTab$quickSave$ur quickSave = _Translations$receiveTab$quickSave$ur._(_root);
   @override
   String get link => 'لنک کے ذریعے وصول کریں';
+}
+
+// Path: favoriteDevices
+class _Translations$favoriteDevices$ur extends Translations$favoriteDevices$en {
+  _Translations$favoriteDevices$ur._(TranslationsUr root) : this._root = root, super.internal(root);
+
+  final TranslationsUr _root; // ignore: unused_field
+
+  // Translations
+  @override
+  String get section => 'پسندیدہ آلات';
+  @override
+  String get other => 'دیگر آلات';
+  @override
+  String get missing => 'نہیں ملا';
+  @override
+  String offlineGroup({required Object n}) => 'غیر دستیاب پسندیدہ آلات (${n})';
+  @override
+  String get reconnect => 'دوبارہ رابطہ کریں';
+  @override
+  String get refresh => 'غیر دستیاب پسندیدہ آلات دوبارہ تلاش کریں';
+  @override
+  String get remembered => 'رابطہ بحال ہونے پر یہ آلہ خود بخود دوبارہ منتخب ہو جائے گا۔';
+  @override
+  String get connect => 'رابطہ کریں';
+  @override
+  String get save => 'پسندیدہ میں بھی شامل کریں';
+  @override
+  String get update => 'پتہ بدل کر منتخب کریں';
+  @override
+  String get removeFavorite => 'پسندیدہ فہرست سے ہٹائیں';
+  @override
+  String get ipRequired => 'آئی پی پتہ درج کریں۔';
+  @override
+  String get sticky => 'دوبارہ رابطے پر آلے کی شناخت کی تصدیق ہوتی ہے۔ پتہ بدلنے سے پسندیدہ فہرست میں موجود آلہ نہیں بدلے گا۔';
+  @override
+  String get fullAddress => 'مکمل آئی پی پتہ درج کریں';
+  @override
+  String get shortAddress => 'آئی پی کا صرف آخری حصہ درج کریں';
+  @override
+  String get editAddress => 'پتہ بدلیں';
+  @override
+  String get saveAndSelect => 'پسندیدہ میں شامل کر کے منتخب کریں';
+  @override
+  String get check => 'آلہ چیک کریں';
+  @override
+  String get checkHint => 'پسندیدہ فہرست میں شامل کرنے سے پہلے آلے کا نام اور پتہ چیک کریں۔';
+  @override
+  String get updateHint => 'یہ آلہ پہلے ہی پسندیدہ فہرست میں ہے۔ پتہ بدلنے سے اس کا عرفی نام نہیں بدلے گا۔';
 }
 
 // Path: sendTab
@@ -1708,7 +1759,7 @@ class _Translations$dialogs$addressInput$ur extends Translations$dialogs$address
 
   // Translations
   @override
-  String get title => 'پتہ درج کریں';
+  String get title => 'آلے سے رابطہ کریں';
   @override
   String get hashtag => 'ہیش ٹیگ';
   @override

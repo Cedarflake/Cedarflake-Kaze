@@ -118,6 +118,28 @@
     },
     "link": "Havola orqali qabul qilish"
   },
+  "favoriteDevices": {
+    "section": "Sevimlilar",
+    "other": "Boshqa qurilmalar",
+    "missing": "Topilmadi",
+    "offlineGroup": "Ulanib boʻlmagan sevimlilar ({n})",
+    "reconnect": "Qayta ulanish",
+    "refresh": "Ulanib boʻlmagan sevimli qurilmalarni qayta izlash",
+    "remembered": "Aloqa tiklanganda bu qurilma qayta tanlanadi",
+    "connect": "Ulanish",
+    "save": "Sevimlilarga ham qoʻshish",
+    "update": "Yangilash va tanlash",
+    "removeFavorite": "Sevimlilardan chiqarish",
+    "ipRequired": "IP manzilini kiriting.",
+    "sticky": "Qayta ulanishda manzil oʻzgargan boʻlsa ham, Kaze aynan oʻsha qurilmaga ulanayotganingizni tekshiradi.",
+    "fullAddress": "IP manzilini toʻliq kiritish",
+    "shortAddress": "Faqat oxirgi sonni kiritish",
+    "editAddress": "Manzilni tahrirlash",
+    "saveAndSelect": "Saqlash va tanlash",
+    "check": "Qurilmani tekshirish",
+    "checkHint": "Qurilmani sevimlilarga qoʻshishdan oldin uning nomi va manzilini tekshiring.",
+    "updateHint": "Bu qurilma allaqachon sevimlilar roʻyxatida. Manzilni yangilasangiz, qurilmaning taxallusi saqlanadi."
+  },
   "sendTab": {
     "storageFull": "Bu elementlarni qoʻshish uchun joy yetarli emas. Qurilmada joy boʻshatib, qayta urining.",
     "readFailed": "Tanlangan elementlar oʻqilmadi. Hali mavjudligini tekshirib, ularni qayta tanlang.",
@@ -635,7 +657,7 @@
       "content": "Qabul qilingan faylni ochmoqchimisiz?"
     },
     "addressInput": {
-      "title": "Manzilni kiriting",
+      "title": "Qurilmaga ulanish",
       "hashtag": "Hashtag",
       "ip": "IP manzil",
       "recentlyUsed": "Yaqinda ishlatilgan: "
@@ -661,8 +683,8 @@
       "addFavorite": "Qoʻshish"
     },
     "favoriteDeleteDialog": {
-      "title": "Sevimlilardan oʻchirish",
-      "content": "\"{name}\"ni sevimlilardan haqiqatan ham oʻchirmoqchimisiz?"
+      "title": "Sevimlilardan chiqarish",
+      "content": "“{name}” qurilmasi sevimlilardan chiqarilsinmi?"
     },
     "favoriteEditDialog": {
       "alreadySaved": "Bu qurilma allaqachon saralangan. Tafsilotlarni yangilash uchun saqlang.",

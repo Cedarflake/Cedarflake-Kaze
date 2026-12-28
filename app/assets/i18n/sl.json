@@ -118,6 +118,28 @@
     },
     "link": "Prejmi prek povezave"
   },
+  "favoriteDevices": {
+    "section": "Priljubljene naprave",
+    "other": "Druge naprave",
+    "missing": "Ni najdena",
+    "offlineGroup": "Nedosegljive priljubljene naprave ({n})",
+    "reconnect": "Znova poveži",
+    "refresh": "Znova poišči nedosegljive priljubljene naprave",
+    "remembered": "Ob ponovni povezavi bo naprava znova izbrana",
+    "connect": "Poveži",
+    "save": "Dodaj tudi med priljubljene",
+    "update": "Posodobi in izberi",
+    "removeFavorite": "Odstrani iz priljubljenih",
+    "ipRequired": "Vnesite naslov IP.",
+    "sticky": "Ob ponovni povezavi Kaze preveri, ali gre za isto napravo, tudi če spremenite naslov.",
+    "fullAddress": "Vnesi celoten naslov IP",
+    "shortAddress": "Uporabi le zadnji oktet",
+    "editAddress": "Uredi naslov",
+    "saveAndSelect": "Shrani in izberi",
+    "check": "Preveri napravo",
+    "checkHint": "Preden napravo dodate med priljubljene, preverite njeno ime in naslov.",
+    "updateHint": "Ta naprava je že med priljubljenimi. Ob posodobitvi naslova se vzdevek ohrani."
+  },
   "sendTab": {
     "storageFull": "Za dodajanje teh elementov ni dovolj prostora. Sprostite prostor v tej napravi in poskusite znova.",
     "readFailed": "Izbranih elementov ni mogoče prebrati. Preverite, ali so še na voljo, in jih znova izberite.",
@@ -721,7 +743,7 @@
       "content": "Ali želite odpreti prejeto datoteko?"
     },
     "addressInput": {
-      "title": "Vnesite naslov",
+      "title": "Poveži se z napravo",
       "hashtag": "Koda #",
       "ip": "Naslov IP",
       "recentlyUsed": "Nedavno uporabljeno: "

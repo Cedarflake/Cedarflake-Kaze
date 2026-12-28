@@ -118,6 +118,28 @@
     },
     "link": "Tumanggap gamit ang link"
   },
+  "favoriteDevices": {
+    "section": "Mga paborito",
+    "other": "Iba pang device",
+    "missing": "Hindi nakita",
+    "offlineGroup": "Mga paboritong hindi mahanap ({n})",
+    "reconnect": "Kumonekta ulit",
+    "refresh": "Hanapin muli ang mga paboritong hindi mahanap",
+    "remembered": "Pipiliin ulit ang device kapag nakakonekta na ito",
+    "connect": "Kumonekta",
+    "save": "Idagdag din sa mga paborito",
+    "update": "I-update at piliin",
+    "removeFavorite": "Alisin sa mga paborito",
+    "ipRequired": "Maglagay ng IP address.",
+    "sticky": "Kapag kumonekta ulit, tinitiyak ng Kaze na ito pa rin ang dating device kahit palitan mo ang address.",
+    "fullAddress": "Ilagay ang buong IP address",
+    "shortAddress": "Gamitin lang ang huling bahagi ng IP",
+    "editAddress": "Baguhin ang address",
+    "saveAndSelect": "I-save at piliin",
+    "check": "Suriin ang device",
+    "checkHint": "Tingnan kung tama ang pangalan at address bago idagdag ang device sa mga paborito.",
+    "updateHint": "Nasa mga paborito na ang device na ito. Mananatili ang palayaw nito kapag binago mo ang address."
+  },
   "sendTab": {
     "storageFull": "Kulang ang espasyo para idagdag ang mga item na ito. Magbakante ng espasyo sa device at subukan ulit.",
     "readFailed": "Hindi mabasa ang mga napili. Tiyaking available pa ang mga ito, saka piliin ulit.",
@@ -711,7 +733,7 @@
       "content": "Gusto mo bang buksan ang natanggap na file?"
     },
     "addressInput": {
-      "title": "Ilagay ang address",
+      "title": "Kumonekta sa device",
       "hashtag": "Hashtag",
       "ip": "IP address",
       "recentlyUsed": "Huling ginamit:"

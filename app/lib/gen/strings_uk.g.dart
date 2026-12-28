@@ -51,6 +51,8 @@ class TranslationsUk extends Translations with BaseTranslations<AppLocale, Trans
   @override
   late final _Translations$receiveTab$uk receiveTab = _Translations$receiveTab$uk._(_root);
   @override
+  late final _Translations$favoriteDevices$uk favoriteDevices = _Translations$favoriteDevices$uk._(_root);
+  @override
   late final _Translations$sendTab$uk sendTab = _Translations$sendTab$uk._(_root);
   @override
   late final _Translations$settingsTab$uk settingsTab = _Translations$settingsTab$uk._(_root);
@@ -339,6 +341,55 @@ class _Translations$receiveTab$uk extends Translations$receiveTab$en {
   late final _Translations$receiveTab$quickSave$uk quickSave = _Translations$receiveTab$quickSave$uk._(_root);
   @override
   String get link => 'Отримати за посиланням';
+}
+
+// Path: favoriteDevices
+class _Translations$favoriteDevices$uk extends Translations$favoriteDevices$en {
+  _Translations$favoriteDevices$uk._(TranslationsUk root) : this._root = root, super.internal(root);
+
+  final TranslationsUk _root; // ignore: unused_field
+
+  // Translations
+  @override
+  String get section => 'Улюблені';
+  @override
+  String get other => 'Інші пристрої';
+  @override
+  String get missing => 'Не знайдено';
+  @override
+  String offlineGroup({required Object n}) => 'Недоступні улюблені пристрої (${n})';
+  @override
+  String get reconnect => 'Підключитися знову';
+  @override
+  String get refresh => 'Повторити пошук недоступних улюблених пристроїв';
+  @override
+  String get remembered => 'Коли зв’язок відновиться, пристрій знову буде вибрано';
+  @override
+  String get connect => 'Підключитися';
+  @override
+  String get save => 'Також додати до улюблених';
+  @override
+  String get update => 'Оновити й вибрати';
+  @override
+  String get removeFavorite => 'Прибрати з улюблених';
+  @override
+  String get ipRequired => 'Введіть IP-адресу.';
+  @override
+  String get sticky => 'Під час повторного підключення Kaze перевіряє, чи це той самий пристрій, навіть якщо адреса змінилася.';
+  @override
+  String get fullAddress => 'Ввести повну IP-адресу';
+  @override
+  String get shortAddress => 'Ввести лише останнє число';
+  @override
+  String get editAddress => 'Змінити адресу';
+  @override
+  String get saveAndSelect => 'Зберегти й вибрати';
+  @override
+  String get check => 'Перевірити пристрій';
+  @override
+  String get checkHint => 'Перш ніж додати пристрій до улюблених, перевірте його назву й адресу.';
+  @override
+  String get updateHint => 'Пристрій уже в улюблених. Після оновлення адреси його псевдонім збережеться.';
 }
 
 // Path: sendTab
@@ -1721,7 +1772,7 @@ class _Translations$dialogs$addressInput$uk extends Translations$dialogs$address
 
   // Translations
   @override
-  String get title => 'Введіть адресу';
+  String get title => 'Підключитися до пристрою';
   @override
   String get hashtag => 'Хештег';
   @override
@@ -1803,9 +1854,9 @@ class _Translations$dialogs$favoriteDeleteDialog$uk extends Translations$dialogs
 
   // Translations
   @override
-  String get title => 'Видалити з улюблених';
+  String get title => 'Прибрати з улюблених';
   @override
-  String content({required Object name}) => 'Ви справді хочете видалити з улюблених «${name}»?';
+  String content({required Object name}) => 'Прибрати «${name}» з улюблених?';
 }
 
 // Path: dialogs.favoriteEditDialog

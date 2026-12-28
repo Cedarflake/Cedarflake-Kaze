@@ -51,6 +51,8 @@ class TranslationsGa extends Translations with BaseTranslations<AppLocale, Trans
   @override
   late final _Translations$receiveTab$ga receiveTab = _Translations$receiveTab$ga._(_root);
   @override
+  late final _Translations$favoriteDevices$ga favoriteDevices = _Translations$favoriteDevices$ga._(_root);
+  @override
   late final _Translations$sendTab$ga sendTab = _Translations$sendTab$ga._(_root);
   @override
   late final _Translations$settingsTab$ga settingsTab = _Translations$settingsTab$ga._(_root);
@@ -341,6 +343,55 @@ class _Translations$receiveTab$ga extends Translations$receiveTab$en {
   late final _Translations$receiveTab$quickSave$ga quickSave = _Translations$receiveTab$quickSave$ga._(_root);
   @override
   String get link => 'Faigh trí nasc';
+}
+
+// Path: favoriteDevices
+class _Translations$favoriteDevices$ga extends Translations$favoriteDevices$en {
+  _Translations$favoriteDevices$ga._(TranslationsGa root) : this._root = root, super.internal(root);
+
+  final TranslationsGa _root; // ignore: unused_field
+
+  // Translations
+  @override
+  String get section => 'Ceanáin';
+  @override
+  String get other => 'Gléasanna eile';
+  @override
+  String get missing => 'Níor aimsíodh é';
+  @override
+  String offlineGroup({required Object n}) => 'Ceanáin nach bhfuil ar fáil (${n})';
+  @override
+  String get reconnect => 'Athcheangail';
+  @override
+  String get refresh => 'Cuardaigh arís na ceanáin nach bhfuil ar fáil';
+  @override
+  String get remembered => 'Roghnófar an gléas arís nuair a athcheanglóidh sé';
+  @override
+  String get connect => 'Ceangail';
+  @override
+  String get save => 'Cuir leis na ceanáin freisin';
+  @override
+  String get update => 'Nuashonraigh agus roghnaigh';
+  @override
+  String get removeFavorite => 'Bain de na ceanáin';
+  @override
+  String get ipRequired => 'Iontráil seoladh IP.';
+  @override
+  String get sticky => 'Nuair a athcheanglaíonn tú, seiceálann Kaze gurb é an gléas céanna é, fiú má tá an seoladh athraithe.';
+  @override
+  String get fullAddress => 'Iontráil an seoladh IP iomlán';
+  @override
+  String get shortAddress => 'Iontráil an uimhir dheireanach amháin';
+  @override
+  String get editAddress => 'Cuir an seoladh in eagar';
+  @override
+  String get saveAndSelect => 'Sábháil agus roghnaigh';
+  @override
+  String get check => 'Seiceáil an gléas';
+  @override
+  String get checkHint => 'Seiceáil an t-ainm agus an seoladh sula gcuirfidh tú an gléas leis na ceanáin.';
+  @override
+  String get updateHint => 'Tá an gléas seo sna ceanáin cheana. Coinneofar an leasainm nuair a nuashonróidh tú an seoladh.';
 }
 
 // Path: sendTab
@@ -1811,7 +1862,7 @@ class _Translations$dialogs$addressInput$ga extends Translations$dialogs$address
 
   // Translations
   @override
-  String get title => 'Iontráil seoladh';
+  String get title => 'Ceangail le gléas';
   @override
   String get hashtag => 'Haischlib';
   @override

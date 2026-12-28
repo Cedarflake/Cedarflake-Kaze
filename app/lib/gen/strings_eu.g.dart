@@ -51,6 +51,8 @@ class TranslationsEu extends Translations with BaseTranslations<AppLocale, Trans
   @override
   late final _Translations$receiveTab$eu receiveTab = _Translations$receiveTab$eu._(_root);
   @override
+  late final _Translations$favoriteDevices$eu favoriteDevices = _Translations$favoriteDevices$eu._(_root);
+  @override
   late final _Translations$sendTab$eu sendTab = _Translations$sendTab$eu._(_root);
   @override
   late final _Translations$settingsTab$eu settingsTab = _Translations$settingsTab$eu._(_root);
@@ -339,6 +341,55 @@ class _Translations$receiveTab$eu extends Translations$receiveTab$en {
   late final _Translations$receiveTab$quickSave$eu quickSave = _Translations$receiveTab$quickSave$eu._(_root);
   @override
   String get link => 'Jaso esteka bidez';
+}
+
+// Path: favoriteDevices
+class _Translations$favoriteDevices$eu extends Translations$favoriteDevices$en {
+  _Translations$favoriteDevices$eu._(TranslationsEu root) : this._root = root, super.internal(root);
+
+  final TranslationsEu _root; // ignore: unused_field
+
+  // Translations
+  @override
+  String get section => 'Gogokoak';
+  @override
+  String get other => 'Beste gailu batzuk';
+  @override
+  String get missing => 'Ez da aurkitu';
+  @override
+  String offlineGroup({required Object n}) => 'Erabilgarri ez dauden gogokoak (${n})';
+  @override
+  String get reconnect => 'Berriro konektatu';
+  @override
+  String get refresh => 'Bilatu berriro erabilgarri ez dauden gogokoak';
+  @override
+  String get remembered => 'Gailua berriro hautatuko da konektatzen denean';
+  @override
+  String get connect => 'Konektatu';
+  @override
+  String get save => 'Gehitu gogokoetara ere';
+  @override
+  String get update => 'Eguneratu eta hautatu';
+  @override
+  String get removeFavorite => 'Kendu gogokoetatik';
+  @override
+  String get ipRequired => 'Sartu IP helbide bat.';
+  @override
+  String get sticky => 'Helbidea aldatu arren, berriro konektatzean Kazek gailu bera dela egiaztatzen du.';
+  @override
+  String get fullAddress => 'Sartu IP helbide osoa';
+  @override
+  String get shortAddress => 'Erabili azken bytea soilik';
+  @override
+  String get editAddress => 'Editatu helbidea';
+  @override
+  String get saveAndSelect => 'Gorde eta hautatu';
+  @override
+  String get check => 'Berrikusi gailua';
+  @override
+  String get checkHint => 'Egiaztatu izena eta helbidea gailua gogokoetara gehitu aurretik.';
+  @override
+  String get updateHint => 'Gailua gogokoetan dago jada. Helbidea eguneratzean, goitizena mantenduko da.';
 }
 
 // Path: sendTab
@@ -1711,7 +1762,7 @@ class _Translations$dialogs$addressInput$eu extends Translations$dialogs$address
 
   // Translations
   @override
-  String get title => 'Sartu helbidea';
+  String get title => 'Konektatu gailu batera';
   @override
   String get hashtag => 'Gailu-zenbakia';
   @override

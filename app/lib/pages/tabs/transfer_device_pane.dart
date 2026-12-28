@@ -2,6 +2,7 @@ import 'package:localsend_app/gen/strings.g.dart';
 import 'package:localsend_app/pages/tabs/send_tab_vm.dart';
 import 'package:localsend_app/pages/troubleshoot_page.dart';
 import 'package:localsend_app/util/favorites.dart';
+import 'package:localsend_app/widget/favorite_devices.dart';
 import 'package:localsend_app/widget/nearby_devices_empty.dart';
 import 'package:localsend_app/widget/transfer_controls.dart';
 import 'package:localsend_isolates/model/device.dart';
@@ -15,9 +16,8 @@ class TransferDevicePane extends StatelessWidget {
     required this.busy,
     required this.deviceTile,
     required this.scanButton,
-    required this.onFavorites,
+    required this.wasSelected,
     required this.onAddress,
-    this.devices,
     this.onRefresh,
     super.key,
   });
@@ -26,26 +26,15 @@ class TransferDevicePane extends StatelessWidget {
   final bool busy;
   final Widget Function(Device) deviceTile;
   final Widget scanButton;
-  final VoidCallback onFavorites;
+  final bool Function(String fingerprint) wasSelected;
   final VoidCallback onAddress;
-  final Iterable<Device>? devices;
   final RefreshCallback? onRefresh;
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final favorites = <Device>[];
-    final others = <Device>[];
-    for (final device in devices ?? vm.nearbyDevices) {
-      (vm.favoriteDevices.containsDevice(device) ? favorites : others).add(device);
-    }
-    Widget rows(List<Device> group) => SliverList.builder(
-      itemCount: group.length,
-      itemBuilder: (context, index) => KeyedSubtree(
-        key: ValueKey(group[index].fingerprint),
-        child: deviceTile(group[index]),
-      ),
-    );
+    final groups = FavoriteGroups(vm.favoriteDevices, vm.nearbyDevices);
+    final favorites = groups.favorites;
+    final others = groups.others;
     final list = CustomScrollView(
       primary: false,
       physics: onRefresh == null ? null : const AlwaysScrollableScrollPhysics(),
@@ -55,19 +44,34 @@ class TransferDevicePane extends StatelessWidget {
           sliver: SliverMainAxisGroup(
             slivers: [
               if (favorites.isNotEmpty) ...[
-                SliverToBoxAdapter(
-                  child: Padding(
-                    padding: const EdgeInsets.fromLTRB(12, 8, 12, 6),
-                    child: Text(t.dialogs.favoriteDialog.title, style: theme.textTheme.labelLarge?.copyWith(color: theme.colorScheme.primary)),
+                SliverToBoxAdapter(child: DeviceGroupLabel(t.favoriteDevices.section)),
+                SliverList.builder(
+                  itemCount: favorites.length,
+                  itemBuilder: (context, index) {
+                    final row = favorites[index];
+                    return FavoritePresence(
+                      online: row.live != null,
+                      key: ValueKey('saved-${row.saved.id}'),
+                      child: row.live != null
+                          ? deviceTile(row.live!)
+                          : SavedDeviceRow(
+                              favorite: row.saved,
+                              enabled: !busy,
+                              remembered: wasSelected(row.saved.fingerprint),
+                            ),
+                    );
+                  },
+                ),
+                if (others.isNotEmpty) SliverToBoxAdapter(child: DeviceGroupLabel(t.favoriteDevices.other)),
+              ],
+              if (others.isNotEmpty)
+                SliverList.builder(
+                  itemCount: others.length,
+                  itemBuilder: (context, index) => KeyedSubtree(
+                    key: ValueKey(others[index].fingerprint),
+                    child: deviceTile(others[index]),
                   ),
                 ),
-                rows(favorites),
-                if (others.isNotEmpty)
-                  const SliverToBoxAdapter(
-                    child: Padding(padding: EdgeInsets.symmetric(horizontal: 12, vertical: 8), child: Divider(height: 1)),
-                  ),
-              ],
-              if (others.isNotEmpty) rows(others),
               if (favorites.isEmpty && others.isEmpty)
                 const SliverToBoxAdapter(
                   child: Padding(padding: EdgeInsets.fromLTRB(12, 48, 12, 16), child: NearbyDevicesEmpty(showIcon: true)),
@@ -83,14 +87,7 @@ class TransferDevicePane extends StatelessWidget {
           padding: transferPaneHeaderPadding,
           child: TransferSectionHeader(
             title: t.sendTab.nearbyDevices,
-            actions: [
-              IconButton(
-                tooltip: t.dialogs.favoriteDialog.title,
-                icon: const Icon(Symbols.star_rounded),
-                onPressed: busy ? null : onFavorites,
-              ),
-              scanButton,
-            ],
+            actions: [scanButton],
           ),
         ),
         Expanded(

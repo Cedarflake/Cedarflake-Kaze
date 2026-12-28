@@ -51,6 +51,8 @@ class TranslationsEl extends Translations with BaseTranslations<AppLocale, Trans
   @override
   late final _Translations$receiveTab$el receiveTab = _Translations$receiveTab$el._(_root);
   @override
+  late final _Translations$favoriteDevices$el favoriteDevices = _Translations$favoriteDevices$el._(_root);
+  @override
   late final _Translations$sendTab$el sendTab = _Translations$sendTab$el._(_root);
   @override
   late final _Translations$settingsTab$el settingsTab = _Translations$settingsTab$el._(_root);
@@ -340,6 +342,55 @@ class _Translations$receiveTab$el extends Translations$receiveTab$en {
   late final _Translations$receiveTab$quickSave$el quickSave = _Translations$receiveTab$quickSave$el._(_root);
   @override
   String get link => 'Λήψη μέσω συνδέσμου';
+}
+
+// Path: favoriteDevices
+class _Translations$favoriteDevices$el extends Translations$favoriteDevices$en {
+  _Translations$favoriteDevices$el._(TranslationsEl root) : this._root = root, super.internal(root);
+
+  final TranslationsEl _root; // ignore: unused_field
+
+  // Translations
+  @override
+  String get section => 'Αγαπημένα';
+  @override
+  String get other => 'Άλλες συσκευές';
+  @override
+  String get missing => 'Δεν βρέθηκε';
+  @override
+  String offlineGroup({required Object n}) => 'Μη διαθέσιμα αγαπημένα (${n})';
+  @override
+  String get reconnect => 'Επανασύνδεση';
+  @override
+  String get refresh => 'Νέα αναζήτηση για μη διαθέσιμα αγαπημένα';
+  @override
+  String get remembered => 'Η συσκευή θα επιλεγεί ξανά μόλις επανασυνδεθεί';
+  @override
+  String get connect => 'Σύνδεση';
+  @override
+  String get save => 'Και στα αγαπημένα';
+  @override
+  String get update => 'Ενημέρωση και επιλογή';
+  @override
+  String get removeFavorite => 'Αφαίρεση από τα αγαπημένα';
+  @override
+  String get ipRequired => 'Εισαγάγετε μια διεύθυνση IP.';
+  @override
+  String get sticky => 'Σε κάθε επανασύνδεση, το Kaze ελέγχει ότι πρόκειται για την ίδια συσκευή, ακόμα κι αν αλλάξετε τη διεύθυνση.';
+  @override
+  String get fullAddress => 'Εισαγωγή πλήρους διεύθυνσης IP';
+  @override
+  String get shortAddress => 'Χρήση μόνο της τελευταίας οκτάδας';
+  @override
+  String get editAddress => 'Επεξεργασία διεύθυνσης';
+  @override
+  String get saveAndSelect => 'Αποθήκευση και επιλογή';
+  @override
+  String get check => 'Έλεγχος συσκευής';
+  @override
+  String get checkHint => 'Ελέγξτε το όνομα και τη διεύθυνση της συσκευής πριν την προσθέσετε στα αγαπημένα.';
+  @override
+  String get updateHint => 'Η συσκευή είναι ήδη στα αγαπημένα. Το ψευδώνυμο διατηρείται αν αλλάξετε τη διεύθυνση.';
 }
 
 // Path: sendTab
@@ -1793,7 +1844,7 @@ class _Translations$dialogs$addressInput$el extends Translations$dialogs$address
 
   // Translations
   @override
-  String get title => 'Εισαγωγή διεύθυνσης';
+  String get title => 'Σύνδεση σε συσκευή';
   @override
   String get hashtag => 'Χάσταγκ';
   @override

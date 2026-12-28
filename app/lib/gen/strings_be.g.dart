@@ -51,6 +51,8 @@ class TranslationsBe extends Translations with BaseTranslations<AppLocale, Trans
   @override
   late final _Translations$receiveTab$be receiveTab = _Translations$receiveTab$be._(_root);
   @override
+  late final _Translations$favoriteDevices$be favoriteDevices = _Translations$favoriteDevices$be._(_root);
+  @override
   late final _Translations$sendTab$be sendTab = _Translations$sendTab$be._(_root);
   @override
   late final _Translations$settingsTab$be settingsTab = _Translations$settingsTab$be._(_root);
@@ -339,6 +341,55 @@ class _Translations$receiveTab$be extends Translations$receiveTab$en {
   late final _Translations$receiveTab$quickSave$be quickSave = _Translations$receiveTab$quickSave$be._(_root);
   @override
   String get link => 'Атрымаць праз спасылку';
+}
+
+// Path: favoriteDevices
+class _Translations$favoriteDevices$be extends Translations$favoriteDevices$en {
+  _Translations$favoriteDevices$be._(TranslationsBe root) : this._root = root, super.internal(root);
+
+  final TranslationsBe _root; // ignore: unused_field
+
+  // Translations
+  @override
+  String get section => 'Абраныя';
+  @override
+  String get other => 'Іншыя прылады';
+  @override
+  String get missing => 'Не знойдзена';
+  @override
+  String offlineGroup({required Object n}) => 'Недаступныя абраныя прылады (${n})';
+  @override
+  String get reconnect => 'Падключыцца зноў';
+  @override
+  String get refresh => 'Паўтарыць пошук недаступных абраных прылад';
+  @override
+  String get remembered => 'Калі злучэнне адновіцца, прылада зноў будзе выбрана';
+  @override
+  String get connect => 'Падключыцца';
+  @override
+  String get save => 'Таксама дадаць у абраныя';
+  @override
+  String get update => 'Абнавіць і выбраць';
+  @override
+  String get removeFavorite => 'Прыбраць з абраных';
+  @override
+  String get ipRequired => 'Увядзіце IP-адрас.';
+  @override
+  String get sticky => 'Пры паўторным падключэнні Kaze правярае, ці гэта тая ж прылада, нават калі адрас змяніўся.';
+  @override
+  String get fullAddress => 'Увесці поўны IP-адрас';
+  @override
+  String get shortAddress => 'Увесці толькі апошні лік';
+  @override
+  String get editAddress => 'Змяніць адрас';
+  @override
+  String get saveAndSelect => 'Захаваць і выбраць';
+  @override
+  String get check => 'Праверыць прыладу';
+  @override
+  String get checkHint => 'Праверце назву і адрас прылады, перш чым дадаць яе ў абраныя.';
+  @override
+  String get updateHint => 'Гэта прылада ўжо ў абраных. Пасля абнаўлення адраса яе псеўданім захаваецца.';
 }
 
 // Path: sendTab
@@ -1722,7 +1773,7 @@ class _Translations$dialogs$addressInput$be extends Translations$dialogs$address
 
   // Translations
   @override
-  String get title => 'Увядзіце адрас';
+  String get title => 'Падключыцца да прылады';
   @override
   String get hashtag => 'Хэштэг';
   @override
@@ -1804,9 +1855,9 @@ class _Translations$dialogs$favoriteDeleteDialog$be extends Translations$dialogs
 
   // Translations
   @override
-  String get title => 'Выдаліць з абраных';
+  String get title => 'Прыбраць з абраных';
   @override
-  String content({required Object name}) => 'Вы сапраўды хочаце выдаліць з абраных «${name}»?';
+  String content({required Object name}) => 'Прыбраць «${name}» з абраных?';
 }
 
 // Path: dialogs.favoriteEditDialog

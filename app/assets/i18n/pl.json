@@ -118,6 +118,28 @@
     },
     "link": "Odbierz przez link"
   },
+  "favoriteDevices": {
+    "section": "Ulubione",
+    "other": "Inne urządzenia",
+    "missing": "Nie znaleziono",
+    "offlineGroup": "Niedostępne ulubione ({n})",
+    "reconnect": "Połącz ponownie",
+    "refresh": "Wyszukaj ponownie niedostępne urządzenia z ulubionych",
+    "remembered": "Po ponownym połączeniu urządzenie zostanie znów wybrane",
+    "connect": "Połącz",
+    "save": "Dodaj też do ulubionych",
+    "update": "Zaktualizuj i wybierz",
+    "removeFavorite": "Usuń z ulubionych",
+    "ipRequired": "Wpisz adres IP.",
+    "sticky": "Nawet po zmianie adresu Kaze sprawdza, czy ponownie łączy się z tym samym urządzeniem.",
+    "fullAddress": "Wpisz pełny adres IP",
+    "shortAddress": "Użyj tylko ostatniego oktetu",
+    "editAddress": "Edytuj adres",
+    "saveAndSelect": "Zapisz i wybierz",
+    "check": "Sprawdź urządzenie",
+    "checkHint": "Sprawdź nazwę i adres urządzenia przed dodaniem go do ulubionych.",
+    "updateHint": "To urządzenie jest już w ulubionych. Po aktualizacji adresu nazwa własna pozostanie bez zmian."
+  },
   "sendTab": {
     "storageFull": "Za mało miejsca, aby dodać te elementy. Zwolnij miejsce na tym urządzeniu i spróbuj ponownie.",
     "readFailed": "Nie można odczytać wybranych elementów. Sprawdź, czy nadal są dostępne, i wybierz je ponownie.",
@@ -651,7 +673,7 @@
       "content": "Czy chcesz otworzyć odebrany plik?"
     },
     "addressInput": {
-      "title": "Wpisz adres",
+      "title": "Połącz z urządzeniem",
       "hashtag": "Kod #",
       "ip": "Adres IP",
       "recentlyUsed": "Ostatnio używane: "

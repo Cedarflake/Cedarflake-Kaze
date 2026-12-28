@@ -51,6 +51,8 @@ class TranslationsEt extends Translations with BaseTranslations<AppLocale, Trans
   @override
   late final _Translations$receiveTab$et receiveTab = _Translations$receiveTab$et._(_root);
   @override
+  late final _Translations$favoriteDevices$et favoriteDevices = _Translations$favoriteDevices$et._(_root);
+  @override
   late final _Translations$sendTab$et sendTab = _Translations$sendTab$et._(_root);
   @override
   late final _Translations$settingsTab$et settingsTab = _Translations$settingsTab$et._(_root);
@@ -338,6 +340,55 @@ class _Translations$receiveTab$et extends Translations$receiveTab$en {
   late final _Translations$receiveTab$quickSave$et quickSave = _Translations$receiveTab$quickSave$et._(_root);
   @override
   String get link => 'Võta vastu lingi kaudu';
+}
+
+// Path: favoriteDevices
+class _Translations$favoriteDevices$et extends Translations$favoriteDevices$en {
+  _Translations$favoriteDevices$et._(TranslationsEt root) : this._root = root, super.internal(root);
+
+  final TranslationsEt _root; // ignore: unused_field
+
+  // Translations
+  @override
+  String get section => 'Lemmikud';
+  @override
+  String get other => 'Muud seadmed';
+  @override
+  String get missing => 'Ei leitud';
+  @override
+  String offlineGroup({required Object n}) => 'Kättesaamatud lemmikud (${n})';
+  @override
+  String get reconnect => 'Ühenda uuesti';
+  @override
+  String get refresh => 'Otsi kättesaamatuid lemmikuid uuesti';
+  @override
+  String get remembered => 'Ühenduse taastumisel valitakse see seade uuesti';
+  @override
+  String get connect => 'Ühenda';
+  @override
+  String get save => 'Lisa ka lemmikutesse';
+  @override
+  String get update => 'Uuenda ja vali';
+  @override
+  String get removeFavorite => 'Eemalda lemmikutest';
+  @override
+  String get ipRequired => 'Sisesta IP-aadress.';
+  @override
+  String get sticky => 'Kui ühendad uuesti, kontrollib Kaze, kas tegu on sama seadmega, isegi kui aadress on muutunud.';
+  @override
+  String get fullAddress => 'Sisesta kogu IP-aadress';
+  @override
+  String get shortAddress => 'Sisesta ainult viimane arv';
+  @override
+  String get editAddress => 'Muuda aadressi';
+  @override
+  String get saveAndSelect => 'Salvesta ja vali';
+  @override
+  String get check => 'Kontrolli seadet';
+  @override
+  String get checkHint => 'Enne seadme lisamist lemmikutesse kontrolli selle nime ja aadressi.';
+  @override
+  String get updateHint => 'See seade on juba lemmikute hulgas. Aadressi uuendamisel jääb hüüdnimi alles.';
 }
 
 // Path: sendTab
@@ -1708,7 +1759,7 @@ class _Translations$dialogs$addressInput$et extends Translations$dialogs$address
 
   // Translations
   @override
-  String get title => 'Sisesta aadress';
+  String get title => 'Ühenda seadmega';
   @override
   String get hashtag => 'Teemaviide';
   @override

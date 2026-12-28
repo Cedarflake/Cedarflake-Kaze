@@ -51,6 +51,8 @@ class TranslationsJa extends Translations with BaseTranslations<AppLocale, Trans
   @override
   late final _Translations$receiveTab$ja receiveTab = _Translations$receiveTab$ja._(_root);
   @override
+  late final _Translations$favoriteDevices$ja favoriteDevices = _Translations$favoriteDevices$ja._(_root);
+  @override
   late final _Translations$sendTab$ja sendTab = _Translations$sendTab$ja._(_root);
   @override
   late final _Translations$settingsTab$ja settingsTab = _Translations$settingsTab$ja._(_root);
@@ -338,6 +340,55 @@ class _Translations$receiveTab$ja extends Translations$receiveTab$en {
   late final _Translations$receiveTab$quickSave$ja quickSave = _Translations$receiveTab$quickSave$ja._(_root);
   @override
   String get link => 'リンクで受信';
+}
+
+// Path: favoriteDevices
+class _Translations$favoriteDevices$ja extends Translations$favoriteDevices$en {
+  _Translations$favoriteDevices$ja._(TranslationsJa root) : this._root = root, super.internal(root);
+
+  final TranslationsJa _root; // ignore: unused_field
+
+  // Translations
+  @override
+  String get section => 'お気に入り';
+  @override
+  String get other => 'その他のデバイス';
+  @override
+  String get missing => '未検出';
+  @override
+  String offlineGroup({required Object n}) => '未検出のお気に入り（${n}）';
+  @override
+  String get reconnect => '再接続';
+  @override
+  String get refresh => '未検出のお気に入りを再検索';
+  @override
+  String get remembered => '再接続時にこのデバイスの選択を復元します';
+  @override
+  String get connect => '接続';
+  @override
+  String get save => 'お気に入りにも追加';
+  @override
+  String get update => 'アドレスを更新して選択';
+  @override
+  String get removeFavorite => 'お気に入りから外す';
+  @override
+  String get ipRequired => 'IP アドレスを入力してください。';
+  @override
+  String get sticky => '再接続時に同じデバイスかどうかを確認します。アドレスを変更しても、お気に入りのデバイスは変わりません。';
+  @override
+  String get fullAddress => 'IP アドレスをすべて入力';
+  @override
+  String get shortAddress => 'IP アドレスの末尾の数値だけを入力';
+  @override
+  String get editAddress => 'アドレスを編集';
+  @override
+  String get saveAndSelect => 'お気に入りに追加して選択';
+  @override
+  String get check => 'デバイスを確認';
+  @override
+  String get checkHint => 'お気に入りに追加する前に、デバイス名とアドレスを確認してください。';
+  @override
+  String get updateHint => 'このデバイスはすでにお気に入りに登録されています。アドレスを更新してもニックネームは変わりません。';
 }
 
 // Path: sendTab
@@ -1697,7 +1748,7 @@ class _Translations$dialogs$addressInput$ja extends Translations$dialogs$address
 
   // Translations
   @override
-  String get title => 'アドレスを入力';
+  String get title => 'デバイスに接続';
   @override
   String get hashtag => 'ハッシュタグ';
   @override
@@ -1779,9 +1830,9 @@ class _Translations$dialogs$favoriteDeleteDialog$ja extends Translations$dialogs
 
   // Translations
   @override
-  String get title => 'お気に入りから削除';
+  String get title => 'お気に入りから外す';
   @override
-  String content({required Object name}) => '「${name}」をお気に入りから削除しますか？';
+  String content({required Object name}) => '「${name}」をお気に入りから外しますか？';
 }
 
 // Path: dialogs.favoriteEditDialog

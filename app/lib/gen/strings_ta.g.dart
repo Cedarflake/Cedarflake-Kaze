@@ -51,6 +51,8 @@ class TranslationsTa extends Translations with BaseTranslations<AppLocale, Trans
   @override
   late final _Translations$receiveTab$ta receiveTab = _Translations$receiveTab$ta._(_root);
   @override
+  late final _Translations$favoriteDevices$ta favoriteDevices = _Translations$favoriteDevices$ta._(_root);
+  @override
   late final _Translations$sendTab$ta sendTab = _Translations$sendTab$ta._(_root);
   @override
   late final _Translations$settingsTab$ta settingsTab = _Translations$settingsTab$ta._(_root);
@@ -343,6 +345,55 @@ class _Translations$receiveTab$ta extends Translations$receiveTab$en {
   late final _Translations$receiveTab$quickSave$ta quickSave = _Translations$receiveTab$quickSave$ta._(_root);
   @override
   String get link => 'இணைப்பு வழியாகப் பெறு';
+}
+
+// Path: favoriteDevices
+class _Translations$favoriteDevices$ta extends Translations$favoriteDevices$en {
+  _Translations$favoriteDevices$ta._(TranslationsTa root) : this._root = root, super.internal(root);
+
+  final TranslationsTa _root; // ignore: unused_field
+
+  // Translations
+  @override
+  String get section => 'பிடித்த சாதனங்கள்';
+  @override
+  String get other => 'பிற சாதனங்கள்';
+  @override
+  String get missing => 'கிடைக்கவில்லை';
+  @override
+  String offlineGroup({required Object n}) => 'கிடைக்காத பிடித்த சாதனங்கள் (${n})';
+  @override
+  String get reconnect => 'மீண்டும் இணை';
+  @override
+  String get refresh => 'கிடைக்காத பிடித்த சாதனங்களை மீண்டும் தேடு';
+  @override
+  String get remembered => 'மீண்டும் இணைக்கும்போது இந்தச் சாதனம் தானாகவே தேர்ந்தெடுக்கப்படும்.';
+  @override
+  String get connect => 'இணை';
+  @override
+  String get save => 'பிடித்தவையிலும் சேர்';
+  @override
+  String get update => 'முகவரியைப் புதுப்பித்துத் தேர்ந்தெடு';
+  @override
+  String get removeFavorite => 'பிடித்தவையிலிருந்து அகற்று';
+  @override
+  String get ipRequired => 'IP முகவரியை உள்ளிடவும்.';
+  @override
+  String get sticky => 'மீண்டும் இணைக்கும்போது அதே சாதனம்தானா எனச் சரிபார்க்கப்படும். முகவரியை மாற்றினாலும் பிடித்தவையில் உள்ள சாதனம் மாறாது.';
+  @override
+  String get fullAddress => 'முழு IP முகவரியை உள்ளிடு';
+  @override
+  String get shortAddress => 'IP முகவரியின் கடைசிப் பகுதியை மட்டும் உள்ளிடு';
+  @override
+  String get editAddress => 'முகவரியைத் திருத்து';
+  @override
+  String get saveAndSelect => 'பிடித்தவையில் சேர்த்துத் தேர்ந்தெடு';
+  @override
+  String get check => 'சாதனத்தைச் சரிபார்';
+  @override
+  String get checkHint => 'பிடித்தவையில் சேர்க்கும் முன் சாதனத்தின் பெயரையும் முகவரியையும் சரிபார்க்கவும்.';
+  @override
+  String get updateHint => 'இந்தச் சாதனம் ஏற்கெனவே பிடித்தவையில் உள்ளது. முகவரியைப் புதுப்பித்தாலும் புனைப்பெயர் மாறாது.';
 }
 
 // Path: sendTab
@@ -1800,7 +1851,7 @@ class _Translations$dialogs$addressInput$ta extends Translations$dialogs$address
 
   // Translations
   @override
-  String get title => 'முகவரியை உள்ளிடு';
+  String get title => 'சாதனத்துடன் இணை';
   @override
   String get hashtag => 'ஹாஷ்டேக்';
   @override

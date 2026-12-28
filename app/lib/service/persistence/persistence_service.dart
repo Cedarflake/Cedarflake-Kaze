@@ -185,10 +185,15 @@ class PersistenceService {
 
     final service = PersistenceService._(prefs, isFirstAppStart);
     if (!prefs.containsKey(_nicknames) && prefs.containsKey(_favorites)) {
-      await service.setDeviceNicknames({
+      final nicknames = {
         for (final favorite in service.getFavorites())
           if (favorite.customAlias && favorite.fingerprint.isNotEmpty) favorite.fingerprint: favorite.alias,
-      });
+      };
+      try {
+        await service.setDeviceNicknames(nicknames);
+      } catch (error) {
+        _logger.warning('Could not migrate saved nicknames (${error.runtimeType})');
+      }
     }
     return service;
   }
@@ -258,7 +263,9 @@ class PersistenceService {
   }
 
   Future<void> setDeviceNicknames(Map<String, String> names) async {
-    await _prefs.setString(_nicknames, jsonEncode(names));
+    if (!await _prefs.setString(_nicknames, jsonEncode(names))) {
+      throw StateError('Could not persist device nicknames');
+    }
   }
 
   List<FavoriteDevice> getFavorites() {
@@ -423,7 +430,14 @@ class PersistenceService {
   List<String> getDesktopRecipients() => _prefs.getStringList(_desktopRecipientsKey) ?? const [];
 
   Future<void> setDesktopRecipients(List<String> fingerprints) async {
-    await _prefs.setStringList(_desktopRecipientsKey, fingerprints);
+    // Remembering a choice is best effort and must never interrupt a send.
+    try {
+      if (!await _prefs.setStringList(_desktopRecipientsKey, fingerprints)) {
+        _logger.warning('Could not remember the selected recipients');
+      }
+    } catch (error) {
+      _logger.warning('Could not remember the selected recipients (${error.runtimeType})');
+    }
   }
 
   Future<void> setDestination(String? destination) async {

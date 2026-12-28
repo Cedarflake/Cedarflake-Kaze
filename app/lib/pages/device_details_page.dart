@@ -8,7 +8,6 @@ import 'package:localsend_app/provider/transport_provider.dart';
 import 'package:localsend_app/util/device_type_ext.dart';
 import 'package:localsend_app/util/favorites.dart';
 import 'package:localsend_app/util/system_date_time_formatter.dart';
-import 'package:localsend_app/util/ui/snackbar.dart';
 import 'package:localsend_app/util/ui/transfer_feedback.dart';
 import 'package:localsend_app/widget/dialogs/favorite_delete_dialog.dart';
 import 'package:localsend_app/widget/dialogs/favorite_edit_dialog.dart';
@@ -37,14 +36,7 @@ Future<void> toggleDeviceFavorite(BuildContext context, Device device) async {
     await openTransferPanel<void>(context, FavoriteEditDialog(prefilledDevice: device));
     return;
   }
-  final remove = await openTransferPanel<bool>(context, FavoriteDeleteDialog(favorite));
-  if (remove != true || !context.mounted || ref.read(favoritesProvider).findDevice(device)?.id != favorite.id) return;
-  try {
-    await ref.redux(favoritesProvider).dispatchAsync(RemoveFavoriteAction(deviceFingerprint: device.fingerprint, deviceId: favorite.id));
-  } catch (e, st) {
-    Logger('DeviceDetails').warning('Could not remove favorite', e, st);
-    if (context.mounted) context.showSnackBar(t.failures.favorite);
-  }
+  await removeDeviceFavorite(context, favorite);
 }
 
 class DeviceDetailsPage extends StatelessWidget {
@@ -127,7 +119,8 @@ class _DeviceIdentity extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final nickname = context.watch(deviceNicknamesProvider.select((names) => names[device.fingerprint]));
-    final favorite = context.watch(favoritesProvider).containsDevice(device);
+    final saved = context.watch(favoritesProvider).findDevice(device);
+    final favorite = saved != null;
     final largeText = WorkspaceSurface.hasLargeText(context);
     final description = [
       if (device.deviceModel?.trim().isNotEmpty == true && device.deviceModel != device.alias) device.deviceModel,
@@ -169,9 +162,12 @@ class _DeviceIdentity extends StatelessWidget {
               if (favorite || (!offline && device.ip != null))
                 DeviceFavoriteButton(device: device, isFavorite: favorite, onTap: () => toggleDeviceFavorite(context, device)),
               TextButton.icon(
-                onPressed: () => openTransferPanel<void>(context, _NicknameEditor(device: device, nickname: nickname)),
+                onPressed: () => openTransferPanel<void>(
+                  context,
+                  saved == null ? _NicknameEditor(device: device, nickname: nickname) : FavoriteEditDialog(favorite: saved),
+                ),
                 icon: const Icon(Symbols.edit_rounded),
-                label: Text(t.deviceDetailsPage.nickname),
+                label: Text(saved == null ? t.deviceDetailsPage.nickname : t.dialogs.favoriteEditDialog.titleEdit),
               ),
             ],
           ),

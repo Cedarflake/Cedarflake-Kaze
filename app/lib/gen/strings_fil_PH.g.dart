@@ -51,6 +51,8 @@ class TranslationsFilPh extends Translations with BaseTranslations<AppLocale, Tr
   @override
   late final _Translations$receiveTab$fil_PH receiveTab = _Translations$receiveTab$fil_PH._(_root);
   @override
+  late final _Translations$favoriteDevices$fil_PH favoriteDevices = _Translations$favoriteDevices$fil_PH._(_root);
+  @override
   late final _Translations$sendTab$fil_PH sendTab = _Translations$sendTab$fil_PH._(_root);
   @override
   late final _Translations$settingsTab$fil_PH settingsTab = _Translations$settingsTab$fil_PH._(_root);
@@ -342,6 +344,55 @@ class _Translations$receiveTab$fil_PH extends Translations$receiveTab$en {
   late final _Translations$receiveTab$quickSave$fil_PH quickSave = _Translations$receiveTab$quickSave$fil_PH._(_root);
   @override
   String get link => 'Tumanggap gamit ang link';
+}
+
+// Path: favoriteDevices
+class _Translations$favoriteDevices$fil_PH extends Translations$favoriteDevices$en {
+  _Translations$favoriteDevices$fil_PH._(TranslationsFilPh root) : this._root = root, super.internal(root);
+
+  final TranslationsFilPh _root; // ignore: unused_field
+
+  // Translations
+  @override
+  String get section => 'Mga paborito';
+  @override
+  String get other => 'Iba pang device';
+  @override
+  String get missing => 'Hindi nakita';
+  @override
+  String offlineGroup({required Object n}) => 'Mga paboritong hindi mahanap (${n})';
+  @override
+  String get reconnect => 'Kumonekta ulit';
+  @override
+  String get refresh => 'Hanapin muli ang mga paboritong hindi mahanap';
+  @override
+  String get remembered => 'Pipiliin ulit ang device kapag nakakonekta na ito';
+  @override
+  String get connect => 'Kumonekta';
+  @override
+  String get save => 'Idagdag din sa mga paborito';
+  @override
+  String get update => 'I-update at piliin';
+  @override
+  String get removeFavorite => 'Alisin sa mga paborito';
+  @override
+  String get ipRequired => 'Maglagay ng IP address.';
+  @override
+  String get sticky => 'Kapag kumonekta ulit, tinitiyak ng Kaze na ito pa rin ang dating device kahit palitan mo ang address.';
+  @override
+  String get fullAddress => 'Ilagay ang buong IP address';
+  @override
+  String get shortAddress => 'Gamitin lang ang huling bahagi ng IP';
+  @override
+  String get editAddress => 'Baguhin ang address';
+  @override
+  String get saveAndSelect => 'I-save at piliin';
+  @override
+  String get check => 'Suriin ang device';
+  @override
+  String get checkHint => 'Tingnan kung tama ang pangalan at address bago idagdag ang device sa mga paborito.';
+  @override
+  String get updateHint => 'Nasa mga paborito na ang device na ito. Mananatili ang palayaw nito kapag binago mo ang address.';
 }
 
 // Path: sendTab
@@ -1807,7 +1858,7 @@ class _Translations$dialogs$addressInput$fil_PH extends Translations$dialogs$add
 
   // Translations
   @override
-  String get title => 'Ilagay ang address';
+  String get title => 'Kumonekta sa device';
   @override
   String get hashtag => 'Hashtag';
   @override

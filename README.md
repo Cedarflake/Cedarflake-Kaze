@@ -29,7 +29,7 @@ Tap **Choose content** to take a photo, browse files, select a folder or paste t
 
 On a phone, tap the phone icon beside **History** to check this device’s name, IP addresses and port. You can turn receiving off or back on there while no transfers or browser shares are active. A slash through the icon means receiving is unavailable.
 
-If your tablet shows two panes, tap a device on the left to select it. The star beside a device saves it to **Favorites**. The star above the list opens all your favorites. On a phone or tablet, if you haven't picked a recipient yet, tap **Choose a device**. Select one or more devices in the bottom sheet and confirm to send.
+On a tablet with two panes, tap a device on the left to select it. On a phone or tablet, you can also tap **Choose a device**, select one or more recipients in the bottom sheet and confirm to send.
 
 <p align="center">
   <img src="support/readme/images/en/picker.png" width="32%" alt="Choose content from files, folders, photos or the clipboard">
@@ -41,11 +41,17 @@ If your tablet shows two panes, tap a device on the left to select it. The star 
 
 Drag files or folders into Kaze. Dropping a new selection replaces the current draft. Click **Choose a device**, select one or more devices and confirm to send. You can also select devices in the left pane. When recipients are already selected, the send button starts the transfer immediately. Kaze remembers your choice for the next batch.
 
-Check the IP address under a device name to tell similar devices apart. Click the star to manage favorites or the info button to view details and set a nickname.
+Check the IP address under a device name to tell similar devices apart. Click the info button to view details and set a nickname.
 
 You can also paste copied files, images, text or links with **Ctrl + V**. With the File Explorer menus enabled, right-click your selection and choose **Send to → Kaze**.
 
 On your phone, turn on **Settings → Receive → Save media to gallery** to see incoming photos and videos in your gallery. Media sent inside a folder stays with the folder.
+
+## Reconnect to a favorite
+
+Tap the star beside a device or in its details to save it. Favorites stay at the top of the device list in the order you saved them. To reconnect, tap the unavailable device. In the recipient picker, expand **Unavailable favorites** to tap a single device or use the refresh button to check them all.
+
+A gray check remembers your selection. Only online devices receive the current batch. If all your choices are unavailable, Send stays disabled. When the same device reconnects, its check becomes active again for the next send.
 
 ## Paste on another device
 
@@ -55,7 +61,7 @@ Kaze keeps temporary file copies for 24 hours and waits to remove copies still i
 
 ## Find a transfer
 
-- **Can’t see the other device?** On the receiving device, tap the phone icon or the receiving status in the top bar to find its IP address. Choose **Connect by IP** on your computer or **+ → Connect by IP** on your phone.
+- **Can’t see the other device?** Tap the phone icon or receiving status on that device to find its IP address and port. Choose **Connect by IP** on your computer or **+ → Connect by IP** on your phone. Enter the address and port, then tap **Connect**. To save the device too, turn on the star first and review the device details.
 - **When does Kaze ask for a PIN?** On the receiving device, turn on **Settings → Receive → Require PIN** and set a PIN. Senders enter it when they send to that device. For browser downloads, set a separate PIN from the gear menu in **Share via link**.
 - **Looking for a file?** On your computer, click the folder icon beside a file under **Last received**. With **Save to history** enabled, open **History** and select one of the last 30 transfers to see its files and delivery status.
 - **Which date is kept?** Kaze preserves the original modification time when both devices can read and write it. The creation time may change.

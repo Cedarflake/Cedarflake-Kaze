@@ -118,6 +118,28 @@
     },
     "link": "Ontvangen via link"
   },
+  "favoriteDevices": {
+    "section": "Favorieten",
+    "other": "Andere apparaten",
+    "missing": "Niet gevonden",
+    "offlineGroup": "Onbereikbare favorieten ({n})",
+    "reconnect": "Opnieuw verbinden",
+    "refresh": "Opnieuw zoeken naar onbereikbare favorieten",
+    "remembered": "Het apparaat wordt opnieuw geselecteerd zodra de verbinding is hersteld",
+    "connect": "Verbinden",
+    "save": "Ook als favoriet",
+    "update": "Bijwerken en kiezen",
+    "removeFavorite": "Verwijderen uit favorieten",
+    "ipRequired": "Voer een IP-adres in.",
+    "sticky": "Bij het opnieuw verbinden controleert Kaze of het om hetzelfde apparaat gaat, ook als het adres is gewijzigd.",
+    "fullAddress": "Volledig IP-adres invoeren",
+    "shortAddress": "Alleen het laatste getal invoeren",
+    "editAddress": "Adres bewerken",
+    "saveAndSelect": "Opslaan en kiezen",
+    "check": "Apparaat controleren",
+    "checkHint": "Controleer de naam en het adres voordat je dit apparaat aan je favorieten toevoegt.",
+    "updateHint": "Dit apparaat staat al in je favorieten. De bijnaam blijft behouden als je het adres bijwerkt."
+  },
   "sendTab": {
     "storageFull": "Onvoldoende ruimte voor deze items. Maak ruimte vrij op dit apparaat en probeer het opnieuw.",
     "readFailed": "De geselecteerde items konden niet worden gelezen. Controleer of ze nog beschikbaar zijn en selecteer ze opnieuw.",
@@ -641,7 +663,7 @@
       "content": "Wil je het ontvangen bestand openen?"
     },
     "addressInput": {
-      "title": "Adres invoeren",
+      "title": "Verbinden met een apparaat",
       "hashtag": "Hashtag",
       "ip": "IP-adres",
       "recentlyUsed": "Onlangs gebruikt: "

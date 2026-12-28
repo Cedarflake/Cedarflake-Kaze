@@ -10,6 +10,7 @@ import 'package:localsend_app/util/native/platform_check.dart';
 import 'package:localsend_app/widget/dialogs/address_input_dialog.dart';
 import 'package:localsend_app/widget/dialogs/transfer_sheet.dart';
 import 'package:localsend_app/widget/dialogs/transfer_steps.dart';
+import 'package:localsend_app/widget/favorite_devices.dart';
 import 'package:localsend_app/widget/nearby_devices_empty.dart';
 import 'package:localsend_app/widget/recipient_strip.dart';
 import 'package:localsend_app/widget/transfer_actions.dart';
@@ -20,14 +21,17 @@ import 'package:material_symbols_icons/symbols.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:refena_flutter/refena_flutter.dart';
 
-Future<List<Device>?> chooseRecipients(
+/// Keep the remembered selection separate from the recipients shown on Send.
+typedef RecipientChoice = ({RecipientDraft draft, List<Device> targets});
+
+Future<RecipientChoice?> chooseRecipients(
   BuildContext context, {
   required List<CrossFile> files,
   required Widget scanButton,
 }) async {
   final picker = RecipientPicker(files: files, scanButton: scanButton);
-  final picked = await openTransferPanel<List<Device>>(context, picker);
-  if (!context.mounted || picked == null || picked.isEmpty) return null;
+  final picked = await openTransferPanel<RecipientChoice>(context, picker);
+  if (!context.mounted || picked == null || picked.targets.isEmpty) return null;
   final vm = context.read(sendTabVmProvider);
   if (!identical(vm.selectedFiles, files) ||
       context.read(homePageControllerProvider).sharedFiles != null ||
@@ -35,8 +39,14 @@ Future<List<Device>?> chooseRecipients(
       workspaceReceiveSession(context, listen: false) != null) {
     return null;
   }
-  final resolved = RecipientSelection.fromDevices(picked).resolve(vm.nearbyDevices);
-  return resolved.length == picked.length ? resolved : null;
+  final targets = picked.draft.selection.recheck(picked.targets, vm.nearbyDevices);
+  final draft = picked.draft.refresh(
+    const RecipientSelection({}),
+    vm.nearbyDevices,
+    vm.favoriteDevices.map((entry) => entry.fingerprint).toSet(),
+  );
+  if (draft.devices.isEmpty) return null;
+  return (draft: draft, targets: targets);
 }
 
 class RecipientPicker extends StatefulWidget {
@@ -50,21 +60,17 @@ class RecipientPicker extends StatefulWidget {
 }
 
 class _RecipientPickerState extends State<RecipientPicker> {
-  var _selection = const RecipientSelection({});
+  var _draft = const RecipientDraft();
 
-  void _select(Device device, bool checked) {
-    setState(() => _selection = _selection.withDevice(device, selected: checked));
-  }
-
-  void _close([List<Device>? targets]) {
-    if (mounted) TransferSteps.finish(context, targets);
+  void _close([RecipientChoice? choice]) {
+    if (mounted) TransferSteps.finish(context, choice);
   }
 
   Future<void> _connect() async {
-    final device = await TransferSteps.open<Device>(context, const AddressInputDialog(preferIp: true));
+    final device = (await AddressInputDialog.open(context))?.device;
     if (!mounted || device == null) return;
     context.redux(nearbyDevicesProvider).dispatch(RegisterDeviceAction(device));
-    if (mounted) _select(device, true);
+    if (mounted) setState(() => _draft = _draft.select(device));
   }
 
   @override
@@ -87,27 +93,44 @@ class _RecipientPickerState extends State<RecipientPicker> {
       });
     }
 
-    final devices = [
-      ...vm.nearbyDevices.where(vm.favoriteDevices.containsDevice),
-      ...vm.nearbyDevices.where((d) => !vm.favoriteDevices.containsDevice(d)),
-    ];
-    final targets = _selection.resolve(devices);
+    final groups = FavoriteGroups(vm.favoriteDevices, vm.nearbyDevices);
+    final devices = groups.available;
+    final unavailable = groups.unavailable;
+    final draft = _draft;
+    final selection = draft.selection;
+    final targets = selection.resolve(devices);
     final actions = [
       widget.scanButton,
-      if (devices.isNotEmpty) IconButton(tooltip: t.sendTab.connectByIp, onPressed: _connect, icon: const Icon(Symbols.lan_rounded)),
+      if (devices.isNotEmpty || unavailable.isNotEmpty)
+        IconButton(tooltip: t.sendTab.connectByIp, onPressed: _connect, icon: const Icon(Symbols.lan_rounded)),
     ];
-    final content = devices.isEmpty
-        ? NearbyDevicesEmpty(onConnect: _connect)
-        : RecipientStrip(
+    final content = Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (devices.isEmpty && unavailable.isEmpty)
+          NearbyDevicesEmpty(onConnect: _connect)
+        else if (devices.isNotEmpty)
+          RecipientStrip(
             desktop: desktop,
             devices: devices,
             displayName: vm.displayName,
-            isSelected: _selection.contains,
-            onToggle: (device) => _select(device, !_selection.contains(device)),
-          );
+            isSelected: selection.contains,
+            onToggle: (device) => setState(() => _draft = _draft.toggle(device)),
+          ),
+        if (unavailable.isNotEmpty)
+          UnavailableFavorites(
+            favorites: unavailable,
+            enabled: !interrupted,
+            initiallyExpanded: devices.isEmpty,
+            wasSelected: selection.fingerprints.contains,
+          ),
+      ],
+    );
     final cancel = TextButton(onPressed: _close, child: Text(t.general.cancel));
     final confirm = FilledButton(
-      onPressed: interrupted || targets.isEmpty ? null : () => _close(targets),
+      key: SendActionKey(widget.files, targets),
+      onPressed: interrupted || targets.isEmpty ? null : () => _close((draft: draft, targets: targets)),
       style: desktop ? null : FilledButton.styleFrom(minimumSize: const Size(96, 48)),
       child: TransferActionLabel(label: targets.isEmpty ? t.sendTab.title : sendLabel(vm, targets)),
     );

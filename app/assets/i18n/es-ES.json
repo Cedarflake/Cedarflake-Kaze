@@ -118,6 +118,28 @@
     },
     "link": "Recibir mediante enlace"
   },
+  "favoriteDevices": {
+    "section": "Favoritos",
+    "other": "Otros dispositivos",
+    "missing": "No encontrado",
+    "offlineGroup": "Favoritos no disponibles ({n})",
+    "reconnect": "Reconectar",
+    "refresh": "Volver a buscar los favoritos no disponibles",
+    "remembered": "El dispositivo volverá a seleccionarse cuando se reconecte",
+    "connect": "Conectar",
+    "save": "También a favoritos",
+    "update": "Actualizar y seleccionar",
+    "removeFavorite": "Quitar de favoritos",
+    "ipRequired": "Introduce una dirección IP.",
+    "sticky": "Al reconectar, Kaze comprueba que sea el mismo dispositivo aunque cambies la dirección.",
+    "fullAddress": "Introducir la IP completa",
+    "shortAddress": "Usar solo el último octeto",
+    "editAddress": "Editar dirección",
+    "saveAndSelect": "Guardar y seleccionar",
+    "check": "Revisar dispositivo",
+    "checkHint": "Comprueba el nombre y la dirección antes de añadir el dispositivo a favoritos.",
+    "updateHint": "Este dispositivo ya está en favoritos. Al actualizar la dirección se conserva el alias."
+  },
   "sendTab": {
     "storageFull": "No hay espacio para añadir estos elementos. Libera espacio en el dispositivo e inténtalo de nuevo.",
     "readFailed": "No se han podido leer los elementos seleccionados. Comprueba que sigan disponibles y vuelve a seleccionarlos.",
@@ -641,7 +663,7 @@
       "content": "¿Quieres abrir el archivo recibido?"
     },
     "addressInput": {
-      "title": "Introducir dirección",
+      "title": "Conectar a un dispositivo",
       "hashtag": "Etiqueta",
       "ip": "Dirección IP",
       "recentlyUsed": "Usados recientemente: "

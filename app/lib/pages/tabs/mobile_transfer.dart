@@ -24,10 +24,10 @@ import 'package:localsend_app/util/favorites.dart';
 import 'package:localsend_app/util/ui/file_picker.dart';
 import 'package:localsend_app/util/ui/snackbar.dart';
 import 'package:localsend_app/widget/dialogs/address_input_dialog.dart';
-import 'package:localsend_app/widget/dialogs/favorite_dialog.dart';
 import 'package:localsend_app/widget/dialogs/recipient_picker.dart';
 import 'package:localsend_app/widget/dialogs/transfer_sheet.dart';
 import 'package:localsend_app/widget/dialogs/transfer_steps.dart';
+import 'package:localsend_app/widget/favorite_devices.dart';
 import 'package:localsend_app/widget/file_thumbnail.dart';
 import 'package:localsend_app/widget/list_tile/device_list_tile.dart';
 import 'package:localsend_app/widget/nearby_devices_empty.dart';
@@ -139,8 +139,8 @@ class _MobileDevicesPageState extends State<MobileDevicesPage> {
   }
 
   // A dialog can outlive the tablet pane when the window switches to one column.
-  Future<void> _connect(_DeviceAction action) async {
-    final device = await _deviceAction(context, action);
+  Future<void> _connect() async {
+    final device = (await AddressInputDialog.open(context))?.device;
     if (!mounted || device == null || _busy || context.read(homePageControllerProvider).sharedFiles != null) return;
     context.redux(nearbyDevicesProvider).dispatch(RegisterDeviceAction(device));
     if (mounted && !_busy && context.read(homePageControllerProvider).sharedFiles == null) _targets.value = _targets.value.select(device);
@@ -159,11 +159,11 @@ class _MobileDevicesPageState extends State<MobileDevicesPage> {
     if (confirmed != null) {
       // The sheet waits for its exit animation. Never transfer a selection
       // that arrived after the user pressed Send.
-      if (identical(confirmed.recipients, _targets.value)) await _send(confirmed.files);
+      if (identical(confirmed.recipients, _targets.value)) await _send(confirmed.files, confirmed.presented);
     } else if (context.read(sendTabVmProvider).selectedFiles.isEmpty) {
       _targets.reset();
     } else {
-      _targets.syncLive(context.read(desktopRecipientProvider), context.read(sendTabVmProvider).nearbyDevices);
+      _targets.syncLive(context.read(desktopRecipientProvider), context.read(sendTabVmProvider));
     }
   }
 
@@ -189,7 +189,7 @@ class _MobileDevicesPageState extends State<MobileDevicesPage> {
     );
   }
 
-  Future<void> _send(List<CrossFile> files) async {
+  Future<void> _send(List<CrossFile> files, List<Device> presented) async {
     if (_busy ||
         files.isEmpty ||
         !identical(context.read(sendTabVmProvider).selectedFiles, files) ||
@@ -198,13 +198,15 @@ class _MobileDevicesPageState extends State<MobileDevicesPage> {
         workspaceReceiveSession(context, listen: false) != null) {
       return;
     }
-    if (!_targets.syncLive(context.read(desktopRecipientProvider), context.read(sendTabVmProvider).nearbyDevices)) return;
-    if (_targets.value.devices.isEmpty) {
+    var targets = _targets.value.selection.recheck(presented, context.read(sendTabVmProvider).nearbyDevices);
+    if (targets.isEmpty) {
+      if (presented.isNotEmpty || _targets.value.devices.isNotEmpty) return;
       final picked = await chooseRecipients(context, files: files, scanButton: widget.scanButton);
       if (!mounted || picked == null || _busy || !identical(context.read(sendTabVmProvider).selectedFiles, files)) return;
-      _targets.value = RecipientDraft.selected(picked);
+      _targets.value = picked.draft;
+      targets = picked.targets;
+      if (targets.isEmpty) return;
     }
-    final targets = _targets.value.devices;
     setState(() => _busy = true);
     try {
       if (targets.length == 1) {
@@ -241,7 +243,7 @@ class _MobileDevicesPageState extends State<MobileDevicesPage> {
             (!split && context.read(sendTabVmProvider).selectedFiles.isEmpty)) {
           return;
         }
-        _targets.syncLive(context.read(desktopRecipientProvider), context.read(sendTabVmProvider).nearbyDevices);
+        _targets.syncLive(context.read(desktopRecipientProvider), context.read(sendTabVmProvider));
       });
     }
     if (incoming != null && Theme.of(context).platform == TargetPlatform.android) return const SizedBox.expand();
@@ -310,7 +312,13 @@ class _MobileDevicesPageState extends State<MobileDevicesPage> {
       ),
     );
     final actions = draft
-        ? _SendActions(vm: widget.vm, targets: _targets, files: files, pickOnSend: true, onSend: _busy ? null : () => _send(files))
+        ? _SendActions(
+            vm: widget.vm,
+            targets: _targets,
+            files: files,
+            pickOnSend: true,
+            onSend: _busy ? null : (presented) => _send(files, presented),
+          )
         : completion;
     final content = paired
         ? Padding(
@@ -330,7 +338,8 @@ class _MobileDevicesPageState extends State<MobileDevicesPage> {
                 child: draft
                     ? LayoutBuilder(
                         builder: (context, bounds) {
-                          final remaining = bounds.maxHeight - (split ? 0 : _recipientHeight(context));
+                          final recipientLimit = split ? 0.0 : bounds.maxHeight * .55;
+                          final remaining = bounds.maxHeight - recipientLimit;
                           // Reserve room for a file and a wrapping header or empty-device hint.
                           final scale = MediaQuery.textScalerOf(context).scale(16) / 16;
                           final constrained = remaining < kMinInteractiveDimension + 2 * _fileRowHeight * scale;
@@ -340,7 +349,7 @@ class _MobileDevicesPageState extends State<MobileDevicesPage> {
                               Expanded(child: fileScroll(includeHeader: constrained)),
                               if (!split)
                                 ConstrainedBox(
-                                  constraints: BoxConstraints(maxHeight: bounds.maxHeight * .55),
+                                  constraints: BoxConstraints(maxHeight: recipientLimit),
                                   child: SingleChildScrollView(
                                     primary: false,
                                     padding: const EdgeInsets.symmetric(horizontal: 16),

@@ -2,16 +2,19 @@ import 'package:localsend_app/config/theme.dart';
 import 'package:localsend_app/gen/strings.g.dart';
 import 'package:localsend_app/model/persistence/favorite_device.dart';
 import 'package:localsend_app/provider/favorites_provider.dart';
+import 'package:localsend_app/provider/network/nearby_devices_provider.dart';
 import 'package:localsend_app/provider/peer_registration_provider.dart';
 import 'package:localsend_app/provider/settings_provider.dart';
 import 'package:localsend_app/util/favorites.dart';
 import 'package:localsend_app/util/ui/transfer_feedback.dart';
+import 'package:localsend_app/widget/dialogs/device_address_fields.dart';
 import 'package:localsend_app/widget/dialogs/error_dialog.dart';
 import 'package:localsend_app/widget/dialogs/favorite_delete_dialog.dart';
 import 'package:localsend_app/widget/dialogs/transfer_steps.dart';
 import 'package:localsend_app/widget/loading_content.dart';
 import 'package:localsend_app/widget/transfer_notice.dart';
 import 'package:localsend_isolates/model/device.dart';
+import 'package:material_symbols_icons/symbols.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:refena_flutter/refena_flutter.dart';
 
@@ -36,12 +39,14 @@ class _FavoriteEditDialogState extends State<FavoriteEditDialog> with Refena {
   final _portController = TextEditingController();
   final _aliasController = TextEditingController();
   FavoriteDevice? _matched;
+  FavoriteDevice? _savedAddress;
   bool _nicknameEdited = false;
   _FavoriteOperation? _operation;
   bool get _busy => _operation != null;
   TransferIssue? _error;
-  bool _saveFailed = false;
+  String? _saveFailure;
   String? _portError;
+  String? _ipError;
 
   @override
   void initState() {
@@ -64,20 +69,25 @@ class _FavoriteEditDialogState extends State<FavoriteEditDialog> with Refena {
     super.dispose();
   }
 
-  Future<void> _write(_FavoriteOperation operation, Future<void> Function() persist) async {
+  Future<void> _write(_FavoriteOperation operation, Future<void> Function() persist, {Future<void> Function()? rename}) async {
     setState(() {
       _operation = operation;
-      _saveFailed = false;
+      _saveFailure = null;
       _error = null;
       _portError = null;
     });
+    var updatingNickname = false;
     try {
       await persist();
+      if (rename != null) {
+        updatingNickname = true;
+        await rename();
+      }
     } catch (_) {
       if (!mounted || ModalRoute.of(context)?.isActive != true) return;
       setState(() {
         _operation = null;
-        _saveFailed = true;
+        _saveFailure = updatingNickname ? t.failures.nickname : t.failures.favorite;
       });
       return;
     }
@@ -95,12 +105,20 @@ class _FavoriteEditDialogState extends State<FavoriteEditDialog> with Refena {
       ref.read(favoritesProvider).where((entry) => entry.id == favorite.id && entry.fingerprint == favorite.fingerprint).firstOrNull;
 
   void _addressChanged(String _) {
+    if (_error != null || _portError != null || _ipError != null || _saveFailure != null) {
+      setState(() {
+        _error = null;
+        _portError = null;
+        _ipError = null;
+        _saveFailure = null;
+      });
+    }
     if (_matched == null) return;
     // A nickname filled in for this address must not follow the draft to another device.
     if (!_nicknameEdited && widget.prefilledDevice == null) _aliasController.clear();
     setState(() {
       _matched = null;
-      _saveFailed = false;
+      _saveFailure = null;
     });
   }
 
@@ -120,17 +138,20 @@ class _FavoriteEditDialogState extends State<FavoriteEditDialog> with Refena {
   Future<void> _save(FavoriteDevice? reviewed) async {
     if (_busy || !mounted || !TransferSteps.isCurrent(context) || reviewed != _matched) return;
     final ip = _ipController.text.trim();
-    if (ip.isEmpty) return;
-    final port = int.tryParse(_portController.text);
-    if (port == null || port < 1 || port > 65535) {
+    if (ip.isEmpty) {
+      setState(() => _ipError = t.favoriteDevices.ipRequired);
+      return;
+    }
+    final port = parseDevicePort(_portController.text);
+    if (port == null) {
       setState(() => _portError = t.dialogs.favoriteEditDialog.invalidPort);
       return;
     }
 
     final name = _aliasController.text.trim();
-    final favorites = ref.redux(favoritesProvider);
+    final favorites = ref.notifier(favoritesProvider);
     final names = ref.notifier(deviceNicknamesProvider);
-    final editing = widget.favorite ?? reviewed;
+    final editing = _savedAddress ?? widget.favorite ?? reviewed;
     if (editing != null) {
       final existing = _currentFavorite(editing);
       if (existing == null) {
@@ -138,11 +159,11 @@ class _FavoriteEditDialogState extends State<FavoriteEditDialog> with Refena {
         return;
       }
       await _write(_FavoriteOperation.saving, () async {
-        if (_nicknameEdited) await names.rename(existing.fingerprint, name);
-        if (existing.ip != ip || existing.port != port) {
-          await favorites.dispatchAsync(UpdateFavoriteAction(existing.copyWith(ip: ip, port: port)));
+        if ((editing.ip != ip || editing.port != port) && (existing.ip != ip || existing.port != port)) {
+          await favorites.redux.dispatchAsync(UpdateFavoriteAction.address(editing, ip: ip, port: port));
+          if (widget.favorite != null) _savedAddress = editing.copyWith(ip: ip, port: port);
         }
-      });
+      }, rename: _nicknameEdited ? () => names.rename(existing.fingerprint, name) : null);
       return;
     }
 
@@ -150,9 +171,10 @@ class _FavoriteEditDialogState extends State<FavoriteEditDialog> with Refena {
       _operation = _FavoriteOperation.identifying;
       _portError = null;
       _error = null;
-      _saveFailed = false;
+      _saveFailure = null;
     });
     final Device device;
+    final sameNetwork = ref.notifier(nearbyDevicesProvider).captureNetwork();
     try {
       device = await ref
           .read(peerRegistrationProvider)
@@ -174,10 +196,10 @@ class _FavoriteEditDialogState extends State<FavoriteEditDialog> with Refena {
       setState(() => _operation = null);
       return;
     }
-    if (device.fingerprint.trim().isEmpty) {
+    if (!sameNetwork() || device.fingerprint.trim().isEmpty) {
       setState(() {
         _operation = null;
-        _error = TransferIssue.identity;
+        _error = sameNetwork() ? TransferIssue.identity : TransferIssue.address;
       });
       return;
     }
@@ -194,12 +216,12 @@ class _FavoriteEditDialogState extends State<FavoriteEditDialog> with Refena {
       });
       return;
     }
+    final entry = FavoriteDevice.fromValues(fingerprint: device.fingerprint, ip: ip, port: port, alias: device.alias);
     await _write(_FavoriteOperation.saving, () async {
-      if (name.isNotEmpty || widget.prefilledDevice != null) await names.rename(device.fingerprint, name);
-      await favorites.dispatchAsync(
-        AddFavoriteAction(FavoriteDevice.fromValues(fingerprint: device.fingerprint, ip: ip, port: port, alias: device.alias)),
-      );
-    });
+      await favorites.redux.dispatchAsync(AddFavoriteAction(entry));
+      if (favorites.state.findDevice(device)?.id != entry.id) throw StateError('Favorite changed while saving');
+      _matched = entry;
+    }, rename: _nicknameEdited ? () => names.rename(device.fingerprint, name) : null);
   }
 
   @override
@@ -209,7 +231,9 @@ class _FavoriteEditDialogState extends State<FavoriteEditDialog> with Refena {
     return TransferForm(
       closeWhenCurrent: _operation == _FavoriteOperation.committed,
       constraints: TransferForm.deviceConstraints(context),
-      title: Text(editing != null ? t.dialogs.favoriteEditDialog.titleEdit : t.dialogs.favoriteEditDialog.titleAdd),
+      title: editing == null
+          ? Text(t.dialogs.favoriteEditDialog.titleAdd)
+          : DeviceFormHeading(title: editing.alias, subtitle: t.dialogs.favoriteEditDialog.titleEdit, icon: Symbols.star_rounded),
       content: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -220,37 +244,34 @@ class _FavoriteEditDialogState extends State<FavoriteEditDialog> with Refena {
               message: t.dialogs.favoriteEditDialog.alreadySaved,
               error: false,
             ),
-          Text(t.deviceDetailsPage.nickname),
-          const SizedBox(height: 5),
+          const SizedBox(height: 4),
           TextFormField(
             controller: _aliasController,
-            decoration: InputDecoration(
-              hintText: widget.prefilledDevice?.alias ?? editing?.alias ?? t.dialogs.favoriteEditDialog.auto,
+            decoration: DeviceAddressFields.decoration(
+              context,
+              t.deviceDetailsPage.nickname,
+              hint: widget.prefilledDevice?.alias ?? editing?.alias ?? t.dialogs.favoriteEditDialog.auto,
             ),
             onChanged: (_) => _nicknameEdited = true,
             readOnly: _busy,
           ),
-          const SizedBox(height: 16),
-          Text(t.dialogs.favoriteEditDialog.ip),
-          const SizedBox(height: 5),
-          TextFormField(
-            controller: _ipController,
+          const SizedBox(height: 12),
+          DeviceAddressFields(
+            address: _ipController,
+            port: _portController,
+            busy: _busy,
+            addressError: _ipError,
+            portError: _portError,
             autofocus: widget.favorite == null && widget.prefilledDevice == null,
             onChanged: _addressChanged,
-            readOnly: _busy,
-          ),
-          const SizedBox(height: 16),
-          Text(t.dialogs.favoriteEditDialog.port),
-          const SizedBox(height: 5),
-          TextFormField(
-            controller: _portController,
-            decoration: InputDecoration(errorText: _portError),
-            onChanged: _addressChanged,
-            readOnly: _busy,
-            keyboardType: TextInputType.number,
           ),
           if (widget.favorite case final favorite?) ...[
             const SizedBox(height: 16),
+            Text(
+              t.favoriteDevices.sticky,
+              style: Theme.of(context).textTheme.bodySmall?.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant),
+            ),
+            const SizedBox(height: 4),
             TextButton.icon(
               style: TextButton.styleFrom(
                 foregroundColor: Theme.of(context).colorScheme.warning,
@@ -258,14 +279,14 @@ class _FavoriteEditDialogState extends State<FavoriteEditDialog> with Refena {
               onPressed: _busy ? null : () => _delete(favorite),
               icon: LoadingContent.action(
                 busy: _operation == _FavoriteOperation.deleting,
-                semanticsLabel: t.general.delete,
-                content: const Icon(Icons.delete),
+                semanticsLabel: t.favoriteDevices.removeFavorite,
+                content: const Icon(Symbols.star_rounded),
               ),
-              label: Text(t.general.delete),
+              label: Text(t.favoriteDevices.removeFavorite),
             ),
           ],
           if (_error case final issue?) ConnectionFailureHint(issue: issue),
-          if (_saveFailed) TransferNotice(message: t.failures.favorite),
+          if (_saveFailure case final message?) TransferNotice(message: message),
         ],
       ),
       actions: [
@@ -278,7 +299,7 @@ class _FavoriteEditDialogState extends State<FavoriteEditDialog> with Refena {
           child: LoadingContent.action(
             busy: _operation == _FavoriteOperation.identifying || _operation == _FavoriteOperation.saving,
             semanticsLabel: _operation == _FavoriteOperation.identifying ? t.sendTab.connecting : t.general.save,
-            content: Text(matched == null ? t.general.confirm : t.general.save),
+            content: Text(editing == null ? t.general.confirm : t.general.save),
           ),
         ),
       ],

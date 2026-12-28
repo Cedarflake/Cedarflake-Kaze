@@ -51,6 +51,8 @@ class TranslationsTh extends Translations with BaseTranslations<AppLocale, Trans
   @override
   late final _Translations$receiveTab$th receiveTab = _Translations$receiveTab$th._(_root);
   @override
+  late final _Translations$favoriteDevices$th favoriteDevices = _Translations$favoriteDevices$th._(_root);
+  @override
   late final _Translations$sendTab$th sendTab = _Translations$sendTab$th._(_root);
   @override
   late final _Translations$settingsTab$th settingsTab = _Translations$settingsTab$th._(_root);
@@ -340,6 +342,55 @@ class _Translations$receiveTab$th extends Translations$receiveTab$en {
   late final _Translations$receiveTab$quickSave$th quickSave = _Translations$receiveTab$quickSave$th._(_root);
   @override
   String get link => 'รับผ่านลิงก์';
+}
+
+// Path: favoriteDevices
+class _Translations$favoriteDevices$th extends Translations$favoriteDevices$en {
+  _Translations$favoriteDevices$th._(TranslationsTh root) : this._root = root, super.internal(root);
+
+  final TranslationsTh _root; // ignore: unused_field
+
+  // Translations
+  @override
+  String get section => 'อุปกรณ์โปรด';
+  @override
+  String get other => 'อุปกรณ์อื่น';
+  @override
+  String get missing => 'ไม่พบ';
+  @override
+  String offlineGroup({required Object n}) => 'อุปกรณ์โปรดที่ไม่พบ (${n})';
+  @override
+  String get reconnect => 'เชื่อมต่ออีกครั้ง';
+  @override
+  String get refresh => 'ค้นหาอุปกรณ์โปรดที่ไม่พบอีกครั้ง';
+  @override
+  String get remembered => 'ระบบจะเลือกอุปกรณ์นี้ให้อีกครั้งเมื่อเชื่อมต่อใหม่';
+  @override
+  String get connect => 'เชื่อมต่อ';
+  @override
+  String get save => 'เพิ่มในรายการโปรดด้วย';
+  @override
+  String get update => 'อัปเดตที่อยู่และเลือก';
+  @override
+  String get removeFavorite => 'นำออกจากรายการโปรด';
+  @override
+  String get ipRequired => 'กรุณากรอกที่อยู่ IP';
+  @override
+  String get sticky => 'เมื่อเชื่อมต่ออีกครั้ง Kaze จะตรวจสอบว่าเป็นอุปกรณ์เดิม แม้จะเปลี่ยนที่อยู่ อุปกรณ์ในรายการโปรดก็จะไม่เปลี่ยน';
+  @override
+  String get fullAddress => 'กรอกที่อยู่ IP แบบเต็ม';
+  @override
+  String get shortAddress => 'กรอกเฉพาะเลขชุดสุดท้ายของ IP';
+  @override
+  String get editAddress => 'แก้ไขที่อยู่';
+  @override
+  String get saveAndSelect => 'เพิ่มในรายการโปรดและเลือก';
+  @override
+  String get check => 'ตรวจสอบอุปกรณ์';
+  @override
+  String get checkHint => 'ตรวจสอบชื่อและที่อยู่ของอุปกรณ์ก่อนเพิ่มในรายการโปรด';
+  @override
+  String get updateHint => 'อุปกรณ์นี้อยู่ในรายการโปรดแล้ว เมื่ออัปเดตที่อยู่ ชื่อเล่นจะยังคงเดิม';
 }
 
 // Path: sendTab
@@ -1789,7 +1840,7 @@ class _Translations$dialogs$addressInput$th extends Translations$dialogs$address
 
   // Translations
   @override
-  String get title => 'กรอกที่อยู่';
+  String get title => 'เชื่อมต่อกับอุปกรณ์';
   @override
   String get hashtag => 'แฮชแท็ก';
   @override
@@ -1871,9 +1922,9 @@ class _Translations$dialogs$favoriteDeleteDialog$th extends Translations$dialogs
 
   // Translations
   @override
-  String get title => 'ลบจากรายการโปรด';
+  String get title => 'นำออกจากรายการโปรด';
   @override
-  String content({required Object name}) => 'คุณต้องการลบอุปกรณ์ "${name}" ออกจากรายการโปรดหรือไม่?';
+  String content({required Object name}) => 'นำ “${name}” ออกจากรายการโปรดไหม';
 }
 
 // Path: dialogs.favoriteEditDialog

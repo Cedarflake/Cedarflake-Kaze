@@ -51,6 +51,8 @@ class TranslationsHy extends Translations with BaseTranslations<AppLocale, Trans
   @override
   late final _Translations$receiveTab$hy receiveTab = _Translations$receiveTab$hy._(_root);
   @override
+  late final _Translations$favoriteDevices$hy favoriteDevices = _Translations$favoriteDevices$hy._(_root);
+  @override
   late final _Translations$sendTab$hy sendTab = _Translations$sendTab$hy._(_root);
   @override
   late final _Translations$settingsTab$hy settingsTab = _Translations$settingsTab$hy._(_root);
@@ -341,6 +343,55 @@ class _Translations$receiveTab$hy extends Translations$receiveTab$en {
   late final _Translations$receiveTab$quickSave$hy quickSave = _Translations$receiveTab$quickSave$hy._(_root);
   @override
   String get link => 'Ստանալ հղումով';
+}
+
+// Path: favoriteDevices
+class _Translations$favoriteDevices$hy extends Translations$favoriteDevices$en {
+  _Translations$favoriteDevices$hy._(TranslationsHy root) : this._root = root, super.internal(root);
+
+  final TranslationsHy _root; // ignore: unused_field
+
+  // Translations
+  @override
+  String get section => 'Սիրված սարքեր';
+  @override
+  String get other => 'Այլ սարքեր';
+  @override
+  String get missing => 'Չի գտնվել';
+  @override
+  String offlineGroup({required Object n}) => 'Անհասանելի սիրված սարքեր (${n})';
+  @override
+  String get reconnect => 'Կրկին միանալ';
+  @override
+  String get refresh => 'Կրկին որոնել անհասանելի սիրված սարքերը';
+  @override
+  String get remembered => 'Նորից միանալիս այս սարքը կրկին կընտրվի։';
+  @override
+  String get connect => 'Միանալ';
+  @override
+  String get save => 'Նաև ավելացնել սիրվածներին';
+  @override
+  String get update => 'Թարմացնել հասցեն և ընտրել';
+  @override
+  String get removeFavorite => 'Հեռացնել սիրվածներից';
+  @override
+  String get ipRequired => 'Մուտքագրեք IP հասցեն։';
+  @override
+  String get sticky => 'Կրկին միանալիս Kaze-ն ստուգում է սարքի ինքնությունը։ Հասցեն փոխելիս սիրված սարքը չի փոխարինվում այլ սարքով։';
+  @override
+  String get fullAddress => 'Մուտքագրել ամբողջ IP հասցեն';
+  @override
+  String get shortAddress => 'Մուտքագրել միայն IP հասցեի վերջին մասը';
+  @override
+  String get editAddress => 'Խմբագրել հասցեն';
+  @override
+  String get saveAndSelect => 'Ավելացնել սիրվածներին և ընտրել';
+  @override
+  String get check => 'Ստուգել սարքը';
+  @override
+  String get checkHint => 'Սիրվածներին ավելացնելուց առաջ ստուգեք սարքի անունն ու հասցեն։';
+  @override
+  String get updateHint => 'Այս սարքն արդեն սիրվածների ցանկում է։ Հասցեն թարմացնելիս մականունը կպահպանվի։';
 }
 
 // Path: sendTab
@@ -1793,7 +1844,7 @@ class _Translations$dialogs$addressInput$hy extends Translations$dialogs$address
 
   // Translations
   @override
-  String get title => 'Գրեք հասցեն';
+  String get title => 'Միանալ սարքին';
   @override
   String get hashtag => 'Հեշթեգ';
   @override
@@ -1875,9 +1926,9 @@ class _Translations$dialogs$favoriteDeleteDialog$hy extends Translations$dialogs
 
   // Translations
   @override
-  String get title => 'Ջնջել սիրվածներից';
+  String get title => 'Հեռացնել սիրվածներից';
   @override
-  String content({required Object name}) => 'Հաստա՞տ ուզում եք ջնջել «${name}» սիրվածներից։';
+  String content({required Object name}) => 'Հեռացնե՞լ «${name}»-ը սիրվածներից։';
 }
 
 // Path: dialogs.favoriteEditDialog

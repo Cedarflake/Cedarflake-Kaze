@@ -51,6 +51,8 @@ class TranslationsKo extends Translations with BaseTranslations<AppLocale, Trans
   @override
   late final _Translations$receiveTab$ko receiveTab = _Translations$receiveTab$ko._(_root);
   @override
+  late final _Translations$favoriteDevices$ko favoriteDevices = _Translations$favoriteDevices$ko._(_root);
+  @override
   late final _Translations$sendTab$ko sendTab = _Translations$sendTab$ko._(_root);
   @override
   late final _Translations$settingsTab$ko settingsTab = _Translations$settingsTab$ko._(_root);
@@ -338,6 +340,55 @@ class _Translations$receiveTab$ko extends Translations$receiveTab$en {
   late final _Translations$receiveTab$quickSave$ko quickSave = _Translations$receiveTab$quickSave$ko._(_root);
   @override
   String get link => '링크로 받기';
+}
+
+// Path: favoriteDevices
+class _Translations$favoriteDevices$ko extends Translations$favoriteDevices$en {
+  _Translations$favoriteDevices$ko._(TranslationsKo root) : this._root = root, super.internal(root);
+
+  final TranslationsKo _root; // ignore: unused_field
+
+  // Translations
+  @override
+  String get section => '즐겨찾기';
+  @override
+  String get other => '다른 기기';
+  @override
+  String get missing => '찾을 수 없음';
+  @override
+  String offlineGroup({required Object n}) => '찾지 못한 즐겨찾기 기기(${n})';
+  @override
+  String get reconnect => '다시 연결';
+  @override
+  String get refresh => '찾지 못한 즐겨찾기 기기 다시 검색';
+  @override
+  String get remembered => '선택한 기기가 다시 연결되면 자동으로 선택됩니다.';
+  @override
+  String get connect => '연결';
+  @override
+  String get save => '즐겨찾기에도 추가';
+  @override
+  String get update => '주소 업데이트 후 선택';
+  @override
+  String get removeFavorite => '즐겨찾기에서 제외';
+  @override
+  String get ipRequired => 'IP 주소를 입력하세요.';
+  @override
+  String get sticky => '다시 연결할 때 같은 기기인지 확인합니다. 주소를 바꿔도 즐겨찾기에 등록한 기기는 바뀌지 않습니다.';
+  @override
+  String get fullAddress => '전체 IP 주소 입력';
+  @override
+  String get shortAddress => 'IP 주소 끝부분만 입력';
+  @override
+  String get editAddress => '주소 수정';
+  @override
+  String get saveAndSelect => '즐겨찾기에 추가 후 선택';
+  @override
+  String get check => '기기 확인';
+  @override
+  String get checkHint => '즐겨찾기에 추가하기 전에 기기 이름과 주소를 확인하세요.';
+  @override
+  String get updateHint => '이미 즐겨찾기에 추가한 기기입니다. 주소를 업데이트해도 별명은 그대로 유지됩니다.';
 }
 
 // Path: sendTab
@@ -1697,7 +1748,7 @@ class _Translations$dialogs$addressInput$ko extends Translations$dialogs$address
 
   // Translations
   @override
-  String get title => '주소 입력';
+  String get title => '기기에 연결';
   @override
   String get hashtag => '해시태그';
   @override
@@ -1779,9 +1830,9 @@ class _Translations$dialogs$favoriteDeleteDialog$ko extends Translations$dialogs
 
   // Translations
   @override
-  String get title => '즐겨찾기 삭제';
+  String get title => '즐겨찾기에서 제외';
   @override
-  String content({required Object name}) => '즐겨찾기에서 ‘${name}’ 기기를 삭제할까요?';
+  String content({required Object name}) => '즐겨찾기에서 ‘${name}’ 기기를 제외할까요?';
 }
 
 // Path: dialogs.favoriteEditDialog

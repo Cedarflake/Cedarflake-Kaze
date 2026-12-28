@@ -89,6 +89,18 @@ void main() {
     verify(persistenceService.setFavorites([])).called(1);
   });
 
+  test('a queued address edit preserves the discovered name and rejects later edits to an outdated address', () async {
+    final original = _createDevice('1', alias: 'Old');
+    final service = ReduxNotifier.test(redux: FavoritesService(persistenceService), initialState: [original]);
+    final refresh = service.dispatchAsync(RefreshFavoriteNames({(id: original.id, fingerprint: original.fingerprint): 'New'}));
+    final edit = service.dispatchAsync(UpdateFavoriteAction.address(original, ip: '192.0.2.8', port: 54969));
+    await Future.wait([refresh, edit]);
+    final updated = original.copyWith(alias: 'New', ip: '192.0.2.8', port: 54969);
+    expect(service.state, [updated]);
+    await expectLater(service.dispatchAsync(UpdateFavoriteAction.address(original, ip: '192.0.2.9', port: 53318)), throwsStateError);
+    expect(service.state, [updated]);
+  });
+
   test('Should update a favorite device', () async {
     final initialDevice = _createDevice('1', alias: 'A');
     final service = ReduxNotifier.test(

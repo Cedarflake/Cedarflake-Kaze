@@ -51,6 +51,8 @@ class TranslationsZhHk extends Translations with BaseTranslations<AppLocale, Tra
   @override
   late final Translations$receiveTab$zh_HK receiveTab = Translations$receiveTab$zh_HK.internal(_root);
   @override
+  late final Translations$favoriteDevices$zh_HK favoriteDevices = Translations$favoriteDevices$zh_HK.internal(_root);
+  @override
   late final Translations$sendTab$zh_HK sendTab = Translations$sendTab$zh_HK.internal(_root);
   @override
   late final Translations$settingsTab$zh_HK settingsTab = Translations$settingsTab$zh_HK.internal(_root);
@@ -338,6 +340,55 @@ class Translations$receiveTab$zh_HK extends Translations$receiveTab$en {
   late final Translations$receiveTab$quickSave$zh_HK quickSave = Translations$receiveTab$quickSave$zh_HK.internal(_root);
   @override
   String get link => '透過連結接收';
+}
+
+// Path: favoriteDevices
+class Translations$favoriteDevices$zh_HK extends Translations$favoriteDevices$en {
+  Translations$favoriteDevices$zh_HK.internal(TranslationsZhHk root) : this._root = root, super.internal(root);
+
+  final TranslationsZhHk _root; // ignore: unused_field
+
+  // Translations
+  @override
+  String get section => '已收藏裝置';
+  @override
+  String get other => '其他裝置';
+  @override
+  String get missing => '未搵到';
+  @override
+  String offlineGroup({required Object n}) => '未搵到嘅收藏裝置（${n}）';
+  @override
+  String get reconnect => '重新連接';
+  @override
+  String get refresh => '重新搜尋未搵到嘅收藏裝置';
+  @override
+  String get remembered => '已記住你嘅選擇，重新連接後會自動揀返呢部裝置。';
+  @override
+  String get connect => '連接';
+  @override
+  String get save => '同時收藏';
+  @override
+  String get update => '更新地址並揀選';
+  @override
+  String get removeFavorite => '取消收藏';
+  @override
+  String get ipRequired => '請輸入 IP 地址。';
+  @override
+  String get sticky => '重新連接時會核對係咪同一部裝置。更改地址唔會換走已收藏嘅裝置。';
+  @override
+  String get fullAddress => '輸入完整 IP 地址';
+  @override
+  String get shortAddress => '只輸入 IP 地址最後一段';
+  @override
+  String get editAddress => '更改地址';
+  @override
+  String get saveAndSelect => '收藏並揀選';
+  @override
+  String get check => '核對裝置';
+  @override
+  String get checkHint => '收藏呢部裝置前，請先核對名稱同地址。';
+  @override
+  String get updateHint => '你已經收藏咗呢部裝置。更新連接地址後，會保留原本嘅備註名稱。';
 }
 
 // Path: sendTab
@@ -1703,7 +1754,7 @@ class Translations$dialogs$addressInput$zh_HK extends Translations$dialogs$addre
 
   // Translations
   @override
-  String get title => '輸入地址';
+  String get title => '連接裝置';
   @override
   String get hashtag => '標籤';
   @override

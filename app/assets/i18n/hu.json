@@ -118,6 +118,28 @@
     },
     "link": "Fogadás hivatkozással"
   },
+  "favoriteDevices": {
+    "section": "Kedvencek",
+    "other": "Más eszközök",
+    "missing": "Nem található",
+    "offlineGroup": "Nem elérhető kedvencek ({n})",
+    "reconnect": "Újracsatlakozás",
+    "refresh": "Nem elérhető kedvencek újbóli keresése",
+    "remembered": "Újracsatlakozáskor a Kaze ismét kijelöli az eszközt",
+    "connect": "Csatlakozás",
+    "save": "Kedvencekhez is",
+    "update": "Frissítés és kijelölés",
+    "removeFavorite": "Eltávolítás a kedvencek közül",
+    "ipRequired": "Adjon meg egy IP-címet.",
+    "sticky": "Újracsatlakozáskor a Kaze akkor is ellenőrzi, hogy ugyanarról az eszközről van-e szó, ha a cím megváltozott.",
+    "fullAddress": "Teljes IP-cím megadása",
+    "shortAddress": "Csak az utolsó szám megadása",
+    "editAddress": "Cím szerkesztése",
+    "saveAndSelect": "Mentés és kijelölés",
+    "check": "Eszköz ellenőrzése",
+    "checkHint": "Mielőtt hozzáadja az eszközt a kedvencekhez, ellenőrizze a nevét és a címét.",
+    "updateHint": "Az eszköz már a kedvencek között van. A cím frissítésekor a becenév megmarad."
+  },
   "sendTab": {
     "storageFull": "Nincs elég tárhely az elemek hozzáadásához. Szabadítson fel helyet ezen az eszközön, majd próbálja újra.",
     "readFailed": "A kijelölt elemek nem olvashatók. Ellenőrizze, hogy még elérhetők-e, majd jelölje ki őket újra.",
@@ -641,7 +663,7 @@
       "content": "Meg akarja nyitni a fogadott fájlt?"
     },
     "addressInput": {
-      "title": "Adja meg a címet",
+      "title": "Csatlakozás eszközhöz",
       "hashtag": "Azonosító (#)",
       "ip": "IP-cím",
       "recentlyUsed": "Nemrég használt: "

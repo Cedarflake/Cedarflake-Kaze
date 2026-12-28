@@ -118,6 +118,28 @@
     },
     "link": "Recibir mediante unha ligazón"
   },
+  "favoriteDevices": {
+    "section": "Favoritos",
+    "other": "Outros dispositivos",
+    "missing": "Non se atopou",
+    "offlineGroup": "Favoritos non dispoñibles ({n})",
+    "reconnect": "Volver conectar",
+    "refresh": "Volver buscar os favoritos non dispoñibles",
+    "remembered": "O dispositivo volverá seleccionarse cando se reconecte",
+    "connect": "Conectar",
+    "save": "Engadir tamén a favoritos",
+    "update": "Actualizar e seleccionar",
+    "removeFavorite": "Quitar dos favoritos",
+    "ipRequired": "Introduce un enderezo IP.",
+    "sticky": "Ao volver conectar, Kaze comproba que sexa o mesmo dispositivo aínda que cambies o enderezo.",
+    "fullAddress": "Introducir o enderezo IP completo",
+    "shortAddress": "Usar só o último octeto",
+    "editAddress": "Editar o enderezo",
+    "saveAndSelect": "Gardar e seleccionar",
+    "check": "Revisar o dispositivo",
+    "checkHint": "Comproba o nome e o enderezo antes de engadir o dispositivo aos favoritos.",
+    "updateHint": "Este dispositivo xa está nos favoritos. Ao actualizar o enderezo consérvase o alcume."
+  },
   "sendTab": {
     "storageFull": "Non hai espazo para engadir estes elementos. Libera espazo no dispositivo e téntao de novo.",
     "readFailed": "Non se puideron ler os elementos seleccionados. Comproba que sigan dispoñibles e volve seleccionalos.",
@@ -641,7 +663,7 @@
       "content": "Queres abrir o ficheiro recibido?"
     },
     "addressInput": {
-      "title": "Introduce o enderezo",
+      "title": "Conectar cun dispositivo",
       "hashtag": "Etiqueta",
       "ip": "Enderezo IP",
       "recentlyUsed": "Empregados recentemente: "
@@ -667,7 +689,7 @@
       "addFavorite": "Engadir"
     },
     "favoriteDeleteDialog": {
-      "title": "Eliminar de favoritos",
+      "title": "Quitar dos favoritos",
       "content": "Queres quitar «{name}» dos favoritos?"
     },
     "favoriteEditDialog": {

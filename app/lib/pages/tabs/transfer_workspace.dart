@@ -1,4 +1,3 @@
-import 'package:localsend_app/feature/selection/domain/recipient_selection.dart';
 import 'package:localsend_app/gen/strings.g.dart';
 import 'package:localsend_app/model/send_mode.dart';
 import 'package:localsend_app/model/workspace/home_tab.dart';
@@ -42,10 +41,24 @@ class TransferWorkspace extends StatelessWidget {
   Future<void> _send(BuildContext context) async {
     Future<void> sendTo(List<Device> targets) =>
         targets.length == 1 ? vm.onTapDevice(context, targets.single) : sendBatch(context, vm.selectedFiles, targets);
-    if (recipients.isNotEmpty) return sendTo(recipients);
-    final targets = await chooseRecipients(context, files: vm.selectedFiles, scanButton: scanButton);
-    if (!context.mounted || targets == null) return;
-    await Future.wait([context.notifier(desktopRecipientProvider).replace(RecipientSelection.fromDevices(targets)), sendTo(targets)]);
+    final now = context.read(sendTabVmProvider);
+    final selection = context.read(desktopRecipientProvider);
+    if (!identical(now.selectedFiles, vm.selectedFiles)) return;
+    if (recipients.isNotEmpty) {
+      final active = selection.recheck(recipients, now.nearbyDevices);
+      if (active.isNotEmpty) await sendTo(active);
+      return;
+    }
+    if (selection.resolve(now.nearbyDevices).isNotEmpty ||
+        now.favoriteDevices.any((favorite) => selection.fingerprints.contains(favorite.fingerprint))) {
+      return;
+    }
+    final picked = await chooseRecipients(context, files: vm.selectedFiles, scanButton: scanButton);
+    if (!context.mounted || picked == null) return;
+    await Future.wait([
+      context.notifier(desktopRecipientProvider).replace(picked.draft.selection),
+      if (picked.targets.isNotEmpty) sendTo(picked.targets),
+    ]);
   }
 
   @override
@@ -54,6 +67,8 @@ class TransferWorkspace extends StatelessWidget {
       return MobileDevicesPage(vm: vm, scanButton: scanButton);
     }
     final selected = vm.selectedFiles.isNotEmpty;
+    final selection = context.watch(desktopRecipientProvider);
+    final hasRemembered = vm.favoriteDevices.any((favorite) => selection.fingerprints.contains(favorite.fingerprint));
     final receiving = workspaceReceiveSession(context);
     final sending = context.watch(sendProvider).values;
     final busy = receiving != null || sending.isNotEmpty;
@@ -126,7 +141,9 @@ class TransferWorkspace extends StatelessWidget {
                 Flexible(
                   flex: 2,
                   child: TransferActions(
+                    submitKey: SendActionKey(files, recipients),
                     recipientLabel: recipients.isEmpty ? null : sendLabel(vm, recipients),
+                    allowPicker: !hasRemembered,
                     onSubmit: () => _send(context),
                     onLink: () => vm.onTapSendMode(context, SendMode.link),
                   ),
@@ -143,7 +160,7 @@ class TransferWorkspace extends StatelessWidget {
         busy: busy,
         deviceTile: deviceTile,
         scanButton: scanButton,
-        onFavorites: () => vm.onTapFavorite(context),
+        wasSelected: selection.fingerprints.contains,
         onAddress: () => vm.onTapAddress(context),
       ),
       content: content,

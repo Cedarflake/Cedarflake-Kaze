@@ -51,6 +51,8 @@ class TranslationsCa extends Translations with BaseTranslations<AppLocale, Trans
   @override
   late final _Translations$receiveTab$ca receiveTab = _Translations$receiveTab$ca._(_root);
   @override
+  late final _Translations$favoriteDevices$ca favoriteDevices = _Translations$favoriteDevices$ca._(_root);
+  @override
   late final _Translations$sendTab$ca sendTab = _Translations$sendTab$ca._(_root);
   @override
   late final _Translations$settingsTab$ca settingsTab = _Translations$settingsTab$ca._(_root);
@@ -342,6 +344,55 @@ class _Translations$receiveTab$ca extends Translations$receiveTab$en {
   late final _Translations$receiveTab$quickSave$ca quickSave = _Translations$receiveTab$quickSave$ca._(_root);
   @override
   String get link => 'Rep mitjançant un enllaç';
+}
+
+// Path: favoriteDevices
+class _Translations$favoriteDevices$ca extends Translations$favoriteDevices$en {
+  _Translations$favoriteDevices$ca._(TranslationsCa root) : this._root = root, super.internal(root);
+
+  final TranslationsCa _root; // ignore: unused_field
+
+  // Translations
+  @override
+  String get section => 'Preferits';
+  @override
+  String get other => 'Altres dispositius';
+  @override
+  String get missing => 'No s\'ha trobat';
+  @override
+  String offlineGroup({required Object n}) => 'Preferits no disponibles (${n})';
+  @override
+  String get reconnect => 'Torna a connectar';
+  @override
+  String get refresh => 'Torna a cercar els preferits no disponibles';
+  @override
+  String get remembered => 'El dispositiu es tornarà a seleccionar quan es reconnecti';
+  @override
+  String get connect => 'Connecta';
+  @override
+  String get save => 'També als preferits';
+  @override
+  String get update => 'Actualitza i selecciona';
+  @override
+  String get removeFavorite => 'Treu dels preferits';
+  @override
+  String get ipRequired => 'Introduïu una adreça IP.';
+  @override
+  String get sticky => 'En reconnectar, el Kaze comprova que sigui el mateix dispositiu, encara que en canvieu l\'adreça.';
+  @override
+  String get fullAddress => 'Introdueix l\'adreça IP completa';
+  @override
+  String get shortAddress => 'Fes servir només l\'últim octet';
+  @override
+  String get editAddress => 'Edita l\'adreça';
+  @override
+  String get saveAndSelect => 'Desa i selecciona';
+  @override
+  String get check => 'Revisa el dispositiu';
+  @override
+  String get checkHint => 'Comproveu el nom i l\'adreça abans d\'afegir el dispositiu als preferits.';
+  @override
+  String get updateHint => 'Aquest dispositiu ja és als preferits. Si n\'actualitzeu l\'adreça, es conservarà l\'àlies.';
 }
 
 // Path: sendTab
@@ -1798,7 +1849,7 @@ class _Translations$dialogs$addressInput$ca extends Translations$dialogs$address
 
   // Translations
   @override
-  String get title => 'Introduïu l\'adreça';
+  String get title => 'Connecta amb un dispositiu';
   @override
   String get hashtag => 'Etiqueta';
   @override
@@ -1880,9 +1931,9 @@ class _Translations$dialogs$favoriteDeleteDialog$ca extends Translations$dialogs
 
   // Translations
   @override
-  String get title => 'Elimina dels preferits';
+  String get title => 'Treu dels preferits';
   @override
-  String content({required Object name}) => 'Voleu eliminar «${name}» dels preferits?';
+  String content({required Object name}) => 'Voleu treure «${name}» dels preferits?';
 }
 
 // Path: dialogs.favoriteEditDialog

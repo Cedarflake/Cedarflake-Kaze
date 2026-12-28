@@ -118,6 +118,28 @@
     },
     "link": "Per Link empfangen"
   },
+  "favoriteDevices": {
+    "section": "Favoriten",
+    "other": "Andere Geräte",
+    "missing": "Nicht gefunden",
+    "offlineGroup": "Nicht erreichbare Favoriten ({n})",
+    "reconnect": "Erneut verbinden",
+    "refresh": "Nicht erreichbare Favoriten erneut suchen",
+    "remembered": "Das Gerät wird beim erneuten Verbinden wieder ausgewählt",
+    "connect": "Verbinden",
+    "save": "Auch als Favorit",
+    "update": "Aktualisieren und auswählen",
+    "removeFavorite": "Aus Favoriten entfernen",
+    "ipRequired": "Gib eine IP-Adresse ein.",
+    "sticky": "Beim erneuten Verbinden prüft Kaze, ob es dasselbe Gerät ist, auch wenn sich die Adresse geändert hat.",
+    "fullAddress": "Vollständige IP-Adresse eingeben",
+    "shortAddress": "Nur die letzte Zahl eingeben",
+    "editAddress": "Adresse bearbeiten",
+    "saveAndSelect": "Speichern und auswählen",
+    "check": "Gerät prüfen",
+    "checkHint": "Prüfe Namen und Adresse, bevor du das Gerät zu den Favoriten hinzufügst.",
+    "updateHint": "Dieses Gerät ist bereits in deinen Favoriten. Beim Aktualisieren der Adresse bleibt der Spitzname erhalten."
+  },
   "sendTab": {
     "storageFull": "Zum Hinzufügen reicht der Speicherplatz nicht aus. Gib auf diesem Gerät Speicherplatz frei und versuche es erneut.",
     "readFailed": "Die Auswahl konnte nicht gelesen werden. Prüfe, ob die Elemente noch verfügbar sind, und wähle sie erneut aus.",
@@ -641,7 +663,7 @@
       "content": "Möchtest du die empfangene Datei öffnen?"
     },
     "addressInput": {
-      "title": "Adresse eingeben",
+      "title": "Mit Gerät verbinden",
       "hashtag": "Hashtag",
       "ip": "IP-Adresse",
       "recentlyUsed": "Zuletzt verwendet: "

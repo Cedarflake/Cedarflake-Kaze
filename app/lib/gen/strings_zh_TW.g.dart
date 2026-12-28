@@ -51,6 +51,8 @@ class TranslationsZhTw extends Translations with BaseTranslations<AppLocale, Tra
   @override
   late final Translations$receiveTab$zh_TW receiveTab = Translations$receiveTab$zh_TW.internal(_root);
   @override
+  late final Translations$favoriteDevices$zh_TW favoriteDevices = Translations$favoriteDevices$zh_TW.internal(_root);
+  @override
   late final Translations$sendTab$zh_TW sendTab = Translations$sendTab$zh_TW.internal(_root);
   @override
   late final Translations$settingsTab$zh_TW settingsTab = Translations$settingsTab$zh_TW.internal(_root);
@@ -338,6 +340,55 @@ class Translations$receiveTab$zh_TW extends Translations$receiveTab$en {
   late final Translations$receiveTab$quickSave$zh_TW quickSave = Translations$receiveTab$quickSave$zh_TW.internal(_root);
   @override
   String get link => '透過連結接收';
+}
+
+// Path: favoriteDevices
+class Translations$favoriteDevices$zh_TW extends Translations$favoriteDevices$en {
+  Translations$favoriteDevices$zh_TW.internal(TranslationsZhTw root) : this._root = root, super.internal(root);
+
+  final TranslationsZhTw _root; // ignore: unused_field
+
+  // Translations
+  @override
+  String get section => '最愛裝置';
+  @override
+  String get other => '其他裝置';
+  @override
+  String get missing => '找不到裝置';
+  @override
+  String offlineGroup({required Object n}) => '找不到的最愛裝置（${n}）';
+  @override
+  String get reconnect => '重新連線';
+  @override
+  String get refresh => '重新搜尋找不到的最愛裝置';
+  @override
+  String get remembered => '已記住選取項目，重新連線後會自動選取此裝置。';
+  @override
+  String get connect => '連線';
+  @override
+  String get save => '同時加入最愛';
+  @override
+  String get update => '更新位址並選取';
+  @override
+  String get removeFavorite => '從最愛移除';
+  @override
+  String get ipRequired => '請輸入 IP 位址。';
+  @override
+  String get sticky => '重新連線時會確認是否為同一部裝置。變更位址不會替換最愛中的裝置。';
+  @override
+  String get fullAddress => '輸入完整 IP 位址';
+  @override
+  String get shortAddress => '只輸入 IP 位址的最後一段';
+  @override
+  String get editAddress => '編輯位址';
+  @override
+  String get saveAndSelect => '加入最愛並選取';
+  @override
+  String get check => '確認裝置';
+  @override
+  String get checkHint => '加入最愛前，請先確認裝置名稱和位址。';
+  @override
+  String get updateHint => '這部裝置已加入最愛。更新連線位址後，原本的備註名稱會保留。';
 }
 
 // Path: sendTab
@@ -1703,7 +1754,7 @@ class Translations$dialogs$addressInput$zh_TW extends Translations$dialogs$addre
 
   // Translations
   @override
-  String get title => '輸入位址';
+  String get title => '連線至裝置';
   @override
   String get hashtag => '雜湊標記';
   @override
@@ -1785,9 +1836,9 @@ class Translations$dialogs$favoriteDeleteDialog$zh_TW extends Translations$dialo
 
   // Translations
   @override
-  String get title => '從最愛中刪除';
+  String get title => '從最愛移除';
   @override
-  String content({required Object name}) => '您確定要從最愛中刪除「${name}」嗎？';
+  String content({required Object name}) => '要將「${name}」從最愛移除嗎？';
 }
 
 // Path: dialogs.favoriteEditDialog

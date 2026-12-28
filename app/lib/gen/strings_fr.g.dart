@@ -51,6 +51,8 @@ class TranslationsFr extends Translations with BaseTranslations<AppLocale, Trans
   @override
   late final _Translations$receiveTab$fr receiveTab = _Translations$receiveTab$fr._(_root);
   @override
+  late final _Translations$favoriteDevices$fr favoriteDevices = _Translations$favoriteDevices$fr._(_root);
+  @override
   late final _Translations$sendTab$fr sendTab = _Translations$sendTab$fr._(_root);
   @override
   late final _Translations$settingsTab$fr settingsTab = _Translations$settingsTab$fr._(_root);
@@ -340,6 +342,55 @@ class _Translations$receiveTab$fr extends Translations$receiveTab$en {
   late final _Translations$receiveTab$quickSave$fr quickSave = _Translations$receiveTab$quickSave$fr._(_root);
   @override
   String get link => 'Recevoir via un lien';
+}
+
+// Path: favoriteDevices
+class _Translations$favoriteDevices$fr extends Translations$favoriteDevices$en {
+  _Translations$favoriteDevices$fr._(TranslationsFr root) : this._root = root, super.internal(root);
+
+  final TranslationsFr _root; // ignore: unused_field
+
+  // Translations
+  @override
+  String get section => 'Favoris';
+  @override
+  String get other => 'Autres appareils';
+  @override
+  String get missing => 'Introuvable';
+  @override
+  String offlineGroup({required Object n}) => 'Favoris indisponibles (${n})';
+  @override
+  String get reconnect => 'Reconnecter';
+  @override
+  String get refresh => 'Rechercher à nouveau les favoris indisponibles';
+  @override
+  String get remembered => 'L’appareil sera de nouveau sélectionné à la reconnexion';
+  @override
+  String get connect => 'Se connecter';
+  @override
+  String get save => 'Ajouter aussi aux favoris';
+  @override
+  String get update => 'Mettre à jour et sélectionner';
+  @override
+  String get removeFavorite => 'Retirer des favoris';
+  @override
+  String get ipRequired => 'Saisissez une adresse IP.';
+  @override
+  String get sticky => 'Même si l’adresse change, Kaze vérifie à la reconnexion qu’il s’agit bien du même appareil.';
+  @override
+  String get fullAddress => 'Saisir l’adresse IP complète';
+  @override
+  String get shortAddress => 'Utiliser uniquement le dernier octet';
+  @override
+  String get editAddress => 'Modifier l’adresse';
+  @override
+  String get saveAndSelect => 'Enregistrer et sélectionner';
+  @override
+  String get check => 'Vérifier l’appareil';
+  @override
+  String get checkHint => 'Vérifiez le nom et l’adresse de l’appareil avant de l’ajouter aux favoris.';
+  @override
+  String get updateHint => 'Cet appareil figure déjà dans vos favoris. Si vous modifiez l’adresse, son surnom reste inchangé.';
 }
 
 // Path: sendTab
@@ -1712,7 +1763,7 @@ class _Translations$dialogs$addressInput$fr extends Translations$dialogs$address
 
   // Translations
   @override
-  String get title => 'Saisir une adresse';
+  String get title => 'Se connecter à un appareil';
   @override
   String get hashtag => 'Hashtag';
   @override

@@ -51,6 +51,8 @@ class TranslationsPl extends Translations with BaseTranslations<AppLocale, Trans
   @override
   late final _Translations$receiveTab$pl receiveTab = _Translations$receiveTab$pl._(_root);
   @override
+  late final _Translations$favoriteDevices$pl favoriteDevices = _Translations$favoriteDevices$pl._(_root);
+  @override
   late final _Translations$sendTab$pl sendTab = _Translations$sendTab$pl._(_root);
   @override
   late final _Translations$settingsTab$pl settingsTab = _Translations$settingsTab$pl._(_root);
@@ -339,6 +341,55 @@ class _Translations$receiveTab$pl extends Translations$receiveTab$en {
   late final _Translations$receiveTab$quickSave$pl quickSave = _Translations$receiveTab$quickSave$pl._(_root);
   @override
   String get link => 'Odbierz przez link';
+}
+
+// Path: favoriteDevices
+class _Translations$favoriteDevices$pl extends Translations$favoriteDevices$en {
+  _Translations$favoriteDevices$pl._(TranslationsPl root) : this._root = root, super.internal(root);
+
+  final TranslationsPl _root; // ignore: unused_field
+
+  // Translations
+  @override
+  String get section => 'Ulubione';
+  @override
+  String get other => 'Inne urządzenia';
+  @override
+  String get missing => 'Nie znaleziono';
+  @override
+  String offlineGroup({required Object n}) => 'Niedostępne ulubione (${n})';
+  @override
+  String get reconnect => 'Połącz ponownie';
+  @override
+  String get refresh => 'Wyszukaj ponownie niedostępne urządzenia z ulubionych';
+  @override
+  String get remembered => 'Po ponownym połączeniu urządzenie zostanie znów wybrane';
+  @override
+  String get connect => 'Połącz';
+  @override
+  String get save => 'Dodaj też do ulubionych';
+  @override
+  String get update => 'Zaktualizuj i wybierz';
+  @override
+  String get removeFavorite => 'Usuń z ulubionych';
+  @override
+  String get ipRequired => 'Wpisz adres IP.';
+  @override
+  String get sticky => 'Nawet po zmianie adresu Kaze sprawdza, czy ponownie łączy się z tym samym urządzeniem.';
+  @override
+  String get fullAddress => 'Wpisz pełny adres IP';
+  @override
+  String get shortAddress => 'Użyj tylko ostatniego oktetu';
+  @override
+  String get editAddress => 'Edytuj adres';
+  @override
+  String get saveAndSelect => 'Zapisz i wybierz';
+  @override
+  String get check => 'Sprawdź urządzenie';
+  @override
+  String get checkHint => 'Sprawdź nazwę i adres urządzenia przed dodaniem go do ulubionych.';
+  @override
+  String get updateHint => 'To urządzenie jest już w ulubionych. Po aktualizacji adresu nazwa własna pozostanie bez zmian.';
 }
 
 // Path: sendTab
@@ -1720,7 +1771,7 @@ class _Translations$dialogs$addressInput$pl extends Translations$dialogs$address
 
   // Translations
   @override
-  String get title => 'Wpisz adres';
+  String get title => 'Połącz z urządzeniem';
   @override
   String get hashtag => 'Kod #';
   @override

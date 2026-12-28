@@ -118,6 +118,28 @@
     },
     "link": "Keçid vasitəsilə qəbul et"
   },
+  "favoriteDevices": {
+    "section": "Sevimlilər",
+    "other": "Digər cihazlar",
+    "missing": "Tapılmadı",
+    "offlineGroup": "Əlçatmaz sevimlilər ({n})",
+    "reconnect": "Yenidən qoşul",
+    "refresh": "Əlçatmaz sevimli cihazları yenidən axtar",
+    "remembered": "Əlaqə bərpa olunanda bu cihaz yenidən seçiləcək",
+    "connect": "Qoşul",
+    "save": "Sevimlilərə də əlavə et",
+    "update": "Yenilə və seç",
+    "removeFavorite": "Sevimlilərdən çıxar",
+    "ipRequired": "IP ünvanı daxil edin.",
+    "sticky": "Yenidən qoşularkən ünvan dəyişsə belə, Kaze cihazın eyni olduğunu yoxlayır.",
+    "fullAddress": "Tam IP ünvanını daxil et",
+    "shortAddress": "Yalnız son ədədi daxil et",
+    "editAddress": "Ünvanı dəyiş",
+    "saveAndSelect": "Yadda saxla və seç",
+    "check": "Cihazı yoxla",
+    "checkHint": "Cihazı sevimlilərə əlavə etməzdən əvvəl adını və ünvanını yoxlayın.",
+    "updateHint": "Bu cihaz artıq sevimlilərdədir. Ünvanı yenilədikdə cihazın ləqəbi saxlanılır."
+  },
   "sendTab": {
     "storageFull": "Bu elementləri əlavə etmək üçün kifayət qədər yer yoxdur. Cihazda yer boşaldıb yenidən cəhd edin.",
     "readFailed": "Seçilmiş elementlər oxunmadı. Hələ də əlçatan olduqlarını yoxlayın və yenidən seçin.",
@@ -638,7 +660,7 @@
       "content": "Qəbul edilmiş faylı açmaq istəyirsiniz?"
     },
     "addressInput": {
-      "title": "Ünvanı daxil et",
+      "title": "Cihaza qoşul",
       "hashtag": "Heşteq",
       "ip": "IP ünvan",
       "recentlyUsed": "Son istifadə olunan: "
@@ -664,8 +686,8 @@
       "addFavorite": "Əlavə et"
     },
     "favoriteDeleteDialog": {
-      "title": "Sevimlilərdən sil",
-      "content": "Həqiqətən də \"{name}\" cihazını sevimlilərdən silmək istəyirsiniz?"
+      "title": "Sevimlilərdən çıxar",
+      "content": "“{name}” cihazını sevimlilərdən çıxarmaq istəyirsiniz?"
     },
     "favoriteEditDialog": {
       "alreadySaved": "Cihaz artıq sevimlilərdədir. Məlumatları yeniləmək üçün saxlayın.",

@@ -51,6 +51,8 @@ class TranslationsCs extends Translations with BaseTranslations<AppLocale, Trans
   @override
   late final _Translations$receiveTab$cs receiveTab = _Translations$receiveTab$cs._(_root);
   @override
+  late final _Translations$favoriteDevices$cs favoriteDevices = _Translations$favoriteDevices$cs._(_root);
+  @override
   late final _Translations$sendTab$cs sendTab = _Translations$sendTab$cs._(_root);
   @override
   late final _Translations$settingsTab$cs settingsTab = _Translations$settingsTab$cs._(_root);
@@ -338,6 +340,55 @@ class _Translations$receiveTab$cs extends Translations$receiveTab$en {
   late final _Translations$receiveTab$quickSave$cs quickSave = _Translations$receiveTab$quickSave$cs._(_root);
   @override
   String get link => 'Přijmout přes odkaz';
+}
+
+// Path: favoriteDevices
+class _Translations$favoriteDevices$cs extends Translations$favoriteDevices$en {
+  _Translations$favoriteDevices$cs._(TranslationsCs root) : this._root = root, super.internal(root);
+
+  final TranslationsCs _root; // ignore: unused_field
+
+  // Translations
+  @override
+  String get section => 'Oblíbené';
+  @override
+  String get other => 'Ostatní zařízení';
+  @override
+  String get missing => 'Nenalezeno';
+  @override
+  String offlineGroup({required Object n}) => 'Nedostupná oblíbená zařízení (${n})';
+  @override
+  String get reconnect => 'Znovu připojit';
+  @override
+  String get refresh => 'Znovu vyhledat nedostupná oblíbená zařízení';
+  @override
+  String get remembered => 'Po opětovném připojení se zařízení znovu vybere';
+  @override
+  String get connect => 'Připojit';
+  @override
+  String get save => 'Přidat i k oblíbeným';
+  @override
+  String get update => 'Aktualizovat a vybrat';
+  @override
+  String get removeFavorite => 'Odebrat z oblíbených';
+  @override
+  String get ipRequired => 'Zadejte IP adresu.';
+  @override
+  String get sticky => 'Při každém připojení Kaze ověří, že jde o stejné zařízení, i když změníte adresu.';
+  @override
+  String get fullAddress => 'Zadat celou IP adresu';
+  @override
+  String get shortAddress => 'Použít jen poslední oktet';
+  @override
+  String get editAddress => 'Upravit adresu';
+  @override
+  String get saveAndSelect => 'Uložit a vybrat';
+  @override
+  String get check => 'Zkontrolovat zařízení';
+  @override
+  String get checkHint => 'Než zařízení přidáte k oblíbeným, zkontrolujte jeho název a adresu.';
+  @override
+  String get updateHint => 'Zařízení už je v oblíbených. Při změně adresy se přezdívka zachová.';
 }
 
 // Path: sendTab
@@ -1716,7 +1767,7 @@ class _Translations$dialogs$addressInput$cs extends Translations$dialogs$address
 
   // Translations
   @override
-  String get title => 'Zadat adresu';
+  String get title => 'Připojit se k zařízení';
   @override
   String get hashtag => 'Kód #';
   @override

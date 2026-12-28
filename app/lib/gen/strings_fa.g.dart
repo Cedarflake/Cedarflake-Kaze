@@ -51,6 +51,8 @@ class TranslationsFa extends Translations with BaseTranslations<AppLocale, Trans
   @override
   late final _Translations$receiveTab$fa receiveTab = _Translations$receiveTab$fa._(_root);
   @override
+  late final _Translations$favoriteDevices$fa favoriteDevices = _Translations$favoriteDevices$fa._(_root);
+  @override
   late final _Translations$sendTab$fa sendTab = _Translations$sendTab$fa._(_root);
   @override
   late final _Translations$settingsTab$fa settingsTab = _Translations$settingsTab$fa._(_root);
@@ -340,6 +342,55 @@ class _Translations$receiveTab$fa extends Translations$receiveTab$en {
   late final _Translations$receiveTab$quickSave$fa quickSave = _Translations$receiveTab$quickSave$fa._(_root);
   @override
   String get link => 'دریافت از طریق لینک';
+}
+
+// Path: favoriteDevices
+class _Translations$favoriteDevices$fa extends Translations$favoriteDevices$en {
+  _Translations$favoriteDevices$fa._(TranslationsFa root) : this._root = root, super.internal(root);
+
+  final TranslationsFa _root; // ignore: unused_field
+
+  // Translations
+  @override
+  String get section => 'دستگاه‌های مورد علاقه';
+  @override
+  String get other => 'سایر دستگاه‌ها';
+  @override
+  String get missing => 'پیدا نشد';
+  @override
+  String offlineGroup({required Object n}) => 'علاقه‌مندی‌های یافت‌نشده (${n})';
+  @override
+  String get reconnect => 'اتصال مجدد';
+  @override
+  String get refresh => 'جستجوی دوبارهٔ علاقه‌مندی‌های یافت‌نشده';
+  @override
+  String get remembered => 'با برقراری مجدد اتصال، این دستگاه دوباره انتخاب می‌شود.';
+  @override
+  String get connect => 'اتصال';
+  @override
+  String get save => 'افزودن هم‌زمان به علاقه‌مندی‌ها';
+  @override
+  String get update => 'به‌روزرسانی آدرس و انتخاب';
+  @override
+  String get removeFavorite => 'حذف از علاقه‌مندی‌ها';
+  @override
+  String get ipRequired => 'آدرس آی‌پی را وارد کنید.';
+  @override
+  String get sticky => 'هنگام اتصال دوباره، هویت دستگاه بررسی می‌شود. با تغییر آدرس، دستگاه ذخیره‌شده در علاقه‌مندی‌ها عوض نمی‌شود.';
+  @override
+  String get fullAddress => 'وارد کردن آدرس کامل آی‌پی';
+  @override
+  String get shortAddress => 'وارد کردن فقط بخش آخر آی‌پی';
+  @override
+  String get editAddress => 'ویرایش آدرس';
+  @override
+  String get saveAndSelect => 'افزودن به علاقه‌مندی‌ها و انتخاب';
+  @override
+  String get check => 'بررسی دستگاه';
+  @override
+  String get checkHint => 'پیش از افزودن دستگاه به علاقه‌مندی‌ها، نام و آدرس آن را بررسی کنید.';
+  @override
+  String get updateHint => 'این دستگاه در علاقه‌مندی‌هاست. با به‌روزرسانی آدرس، نام مستعار آن حفظ می‌شود.';
 }
 
 // Path: sendTab
@@ -1790,7 +1841,7 @@ class _Translations$dialogs$addressInput$fa extends Translations$dialogs$address
 
   // Translations
   @override
-  String get title => 'آدرس را وارد کنید';
+  String get title => 'اتصال به دستگاه';
   @override
   String get hashtag => 'هشتگ';
   @override
@@ -1874,7 +1925,7 @@ class _Translations$dialogs$favoriteDeleteDialog$fa extends Translations$dialogs
   @override
   String get title => 'حذف از علاقه‌مندی‌ها';
   @override
-  String content({required Object name}) => 'واقعاً می‌خواهید "${name}" را از علاقه‌مندی‌ها حذف کنید؟';
+  String content({required Object name}) => '«${name}» از علاقه‌مندی‌ها حذف شود؟';
 }
 
 // Path: dialogs.favoriteEditDialog

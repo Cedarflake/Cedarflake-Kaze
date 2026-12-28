@@ -51,6 +51,8 @@ class TranslationsHu extends Translations with BaseTranslations<AppLocale, Trans
   @override
   late final _Translations$receiveTab$hu receiveTab = _Translations$receiveTab$hu._(_root);
   @override
+  late final _Translations$favoriteDevices$hu favoriteDevices = _Translations$favoriteDevices$hu._(_root);
+  @override
   late final _Translations$sendTab$hu sendTab = _Translations$sendTab$hu._(_root);
   @override
   late final _Translations$settingsTab$hu settingsTab = _Translations$settingsTab$hu._(_root);
@@ -339,6 +341,55 @@ class _Translations$receiveTab$hu extends Translations$receiveTab$en {
   late final _Translations$receiveTab$quickSave$hu quickSave = _Translations$receiveTab$quickSave$hu._(_root);
   @override
   String get link => 'Fogadás hivatkozással';
+}
+
+// Path: favoriteDevices
+class _Translations$favoriteDevices$hu extends Translations$favoriteDevices$en {
+  _Translations$favoriteDevices$hu._(TranslationsHu root) : this._root = root, super.internal(root);
+
+  final TranslationsHu _root; // ignore: unused_field
+
+  // Translations
+  @override
+  String get section => 'Kedvencek';
+  @override
+  String get other => 'Más eszközök';
+  @override
+  String get missing => 'Nem található';
+  @override
+  String offlineGroup({required Object n}) => 'Nem elérhető kedvencek (${n})';
+  @override
+  String get reconnect => 'Újracsatlakozás';
+  @override
+  String get refresh => 'Nem elérhető kedvencek újbóli keresése';
+  @override
+  String get remembered => 'Újracsatlakozáskor a Kaze ismét kijelöli az eszközt';
+  @override
+  String get connect => 'Csatlakozás';
+  @override
+  String get save => 'Kedvencekhez is';
+  @override
+  String get update => 'Frissítés és kijelölés';
+  @override
+  String get removeFavorite => 'Eltávolítás a kedvencek közül';
+  @override
+  String get ipRequired => 'Adjon meg egy IP-címet.';
+  @override
+  String get sticky => 'Újracsatlakozáskor a Kaze akkor is ellenőrzi, hogy ugyanarról az eszközről van-e szó, ha a cím megváltozott.';
+  @override
+  String get fullAddress => 'Teljes IP-cím megadása';
+  @override
+  String get shortAddress => 'Csak az utolsó szám megadása';
+  @override
+  String get editAddress => 'Cím szerkesztése';
+  @override
+  String get saveAndSelect => 'Mentés és kijelölés';
+  @override
+  String get check => 'Eszköz ellenőrzése';
+  @override
+  String get checkHint => 'Mielőtt hozzáadja az eszközt a kedvencekhez, ellenőrizze a nevét és a címét.';
+  @override
+  String get updateHint => 'Az eszköz már a kedvencek között van. A cím frissítésekor a becenév megmarad.';
 }
 
 // Path: sendTab
@@ -1713,7 +1764,7 @@ class _Translations$dialogs$addressInput$hu extends Translations$dialogs$address
 
   // Translations
   @override
-  String get title => 'Adja meg a címet';
+  String get title => 'Csatlakozás eszközhöz';
   @override
   String get hashtag => 'Azonosító (#)';
   @override

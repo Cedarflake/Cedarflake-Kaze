@@ -173,9 +173,8 @@ final sendTabVmProvider = ViewProvider((ref) {
 
   Future<void> chooseDevice(BuildContext context, {required bool favorite}) async {
     final selecting = desktop(context);
-    final dialog = favorite ? const FavoritesDialog() : AddressInputDialog(preferIp: selecting);
     if (selecting) {
-      final device = await TransferSteps.open<Device>(context, dialog);
+      final device = favorite ? await TransferSteps.open<Device>(context, const FavoritesDialog()) : (await AddressInputDialog.open(context))?.device;
       if (device != null && context.mounted) await selectRecipient(device);
       return;
     }
@@ -192,8 +191,9 @@ final sendTabVmProvider = ViewProvider((ref) {
       files = picked;
       if (!context.mounted || !current()) return;
     }
-    final device = await TransferSteps.open<Device>(context, dialog);
-    if (device == null || !context.mounted || !current()) return;
+    final sameNetwork = ref.notifier(nearbyDevicesProvider).captureNetwork();
+    final device = await TransferSteps.open<Device>(context, favorite ? const FavoritesDialog() : const AddressInputDialog());
+    if (device == null || !context.mounted || !current() || !sameNetwork()) return;
     if (!useTransferWorkspace(context) && await openExistingForPeer(context, device)) return;
     if (!context.mounted || !current()) return;
     if (files.isEmpty) {
@@ -202,7 +202,7 @@ final sendTabVmProvider = ViewProvider((ref) {
       files = picked;
       if (!context.mounted || !current()) return;
     }
-    await sender.startSession(target: device, files: files, background: false);
+    if (sameNetwork()) await sender.startSession(target: device, files: files, background: false);
   }
 
   return SendTabVm(

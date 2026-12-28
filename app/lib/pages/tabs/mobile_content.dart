@@ -38,21 +38,35 @@ class _DraftHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final largeText = WorkspaceSurface.hasLargeText(context);
-    return TransferSectionHeader(
-      title: largeText ? t.sendTab.title : t.sendTab.selection.pending,
-      detail: transferSelectionSummary(files),
-      actions: [
-        if (largeText)
-          IconButton(tooltip: t.sendTab.mobile.clear, onPressed: onClear, icon: const Icon(Symbols.deselect_rounded))
-        else
-          TextButton(onPressed: onClear, child: Text(t.sendTab.mobile.clear)),
-        IconButton(tooltip: t.general.add, icon: const Icon(Symbols.add_rounded), onPressed: onAdd),
-      ],
+    final clear = t.sendTab.mobile.clear;
+    return LayoutBuilder(
+      builder: (context, bounds) {
+        final scaler = MediaQuery.textScalerOf(context);
+        final clearWidth = TextPainter.computeWidth(
+          text: TextSpan(text: clear, style: Theme.of(context).textTheme.labelLarge),
+          textDirection: Directionality.of(context),
+          textScaler: scaler,
+          locale: Localizations.maybeLocaleOf(context),
+        );
+        // Keep room for the file summary when a translated action is long.
+        final compactClear = largeText || clearWidth + 32 + kMinInteractiveDimension + scaler.scale(128) > bounds.maxWidth;
+        return TransferSectionHeader(
+          title: largeText ? t.sendTab.title : t.sendTab.selection.pending,
+          detail: transferSelectionSummary(files),
+          actions: [
+            if (compactClear)
+              IconButton(tooltip: clear, onPressed: onClear, icon: const Icon(Symbols.deselect_rounded))
+            else
+              TextButton(onPressed: onClear, child: Text(clear)),
+            IconButton(tooltip: t.general.add, icon: const Icon(Symbols.add_rounded), onPressed: onAdd),
+          ],
+        );
+      },
     );
   }
 }
 
-typedef _ContentSubmission = ({List<CrossFile> files, RecipientDraft recipients});
+typedef _ContentSubmission = ({List<CrossFile> files, RecipientDraft recipients, List<Device> presented});
 
 class _ContentSheet extends StatelessWidget {
   const _ContentSheet({required this.targets});
@@ -69,7 +83,8 @@ class _ContentSheet extends StatelessWidget {
       builder: (context, draft, _) {
         final selected = draft.devices;
         final directed = selected.isNotEmpty;
-        final heading = directed ? sendLabel(vm, selected) : labels.chooseContent;
+        final active = draft.selection.resolve(vm.nearbyDevices);
+        final heading = directed ? sendLabel(vm, active) : labels.chooseContent;
         return Column(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -84,9 +99,9 @@ class _ContentSheet extends StatelessWidget {
                             style: TextButton.styleFrom(padding: const EdgeInsetsDirectional.only(end: 8)),
                             iconAlignment: IconAlignment.end,
                             onPressed: () async {
-                              final choice = await TransferSteps.open<RecipientSelection>(context, _ChooseRecipients(initial: selected));
+                              final choice = await TransferSteps.open<RecipientDraft>(context, _ChooseRecipients(initial: selected));
                               if (!context.mounted || choice == null || !TransferSteps.isCurrent(context)) return;
-                              targets.value = RecipientDraft.selected(choice.resolve(context.read(sendTabVmProvider).nearbyDevices));
+                              targets.value = choice;
                             },
                             label: Text(
                               heading,
@@ -117,7 +132,10 @@ class _ContentSheet extends StatelessWidget {
                     ),
                     const SizedBox(width: 8),
                     FilledButton(
-                      onPressed: () => Navigator.pop<_ContentSubmission>(context, directed ? (files: files, recipients: draft) : null),
+                      key: SendActionKey(files, active),
+                      onPressed: directed && active.isEmpty
+                          ? null
+                          : () => Navigator.pop<_ContentSubmission>(context, directed ? (files: files, recipients: draft, presented: active) : null),
                       child: Text(directed ? t.sendTab.title : t.general.done),
                     ),
                   ],

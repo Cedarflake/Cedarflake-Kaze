@@ -118,6 +118,28 @@
     },
     "link": "通过链接接收"
   },
+  "favoriteDevices": {
+    "section": "收藏设备",
+    "other": "其他设备",
+    "missing": "未发现",
+    "offlineGroup": "未发现的收藏设备（{n}）",
+    "reconnect": "重新连接",
+    "refresh": "刷新未发现的收藏设备",
+    "remembered": "已记住选择，重新连接后恢复",
+    "connect": "连接",
+    "save": "同时收藏",
+    "update": "更新地址并选择",
+    "removeFavorite": "取消收藏",
+    "ipRequired": "请输入 IP 地址。",
+    "sticky": "重连时会核对设备身份。更改地址不会替换收藏的设备。",
+    "fullAddress": "输入完整 IP 地址",
+    "shortAddress": "只输入 IP 末段",
+    "editAddress": "修改地址",
+    "saveAndSelect": "收藏并选择",
+    "check": "核对设备",
+    "checkHint": "请核对名称和地址，再收藏这台设备。",
+    "updateHint": "这台设备已收藏。更新连接地址会保留原来的备注名。"
+  },
   "sendTab": {
     "storageFull": "空间不足，无法添加所选内容。请清理本机存储空间后重试。",
     "readFailed": "无法读取所选内容，请确认内容仍可用后重新选择。",
@@ -709,7 +731,7 @@
       "content": "您是否要打开接收的文件？"
     },
     "addressInput": {
-      "title": "输入地址",
+      "title": "连接设备",
       "hashtag": "标签",
       "ip": "IP 地址",
       "recentlyUsed": "最近使用： "
@@ -735,8 +757,8 @@
       "addFavorite": "新建"
     },
     "favoriteDeleteDialog": {
-      "title": "删除收藏",
-      "content": "确定要取消收藏 “{name}” 吗?"
+      "title": "取消收藏",
+      "content": "要取消收藏「{name}」吗？"
     },
     "favoriteEditDialog": {
       "alreadySaved": "这台设备已收藏。保存后将更新已有的设备信息。",

@@ -51,6 +51,8 @@ class TranslationsRo extends Translations with BaseTranslations<AppLocale, Trans
   @override
   late final _Translations$receiveTab$ro receiveTab = _Translations$receiveTab$ro._(_root);
   @override
+  late final _Translations$favoriteDevices$ro favoriteDevices = _Translations$favoriteDevices$ro._(_root);
+  @override
   late final _Translations$sendTab$ro sendTab = _Translations$sendTab$ro._(_root);
   @override
   late final _Translations$settingsTab$ro settingsTab = _Translations$settingsTab$ro._(_root);
@@ -341,6 +343,55 @@ class _Translations$receiveTab$ro extends Translations$receiveTab$en {
   late final _Translations$receiveTab$quickSave$ro quickSave = _Translations$receiveTab$quickSave$ro._(_root);
   @override
   String get link => 'Primește prin link';
+}
+
+// Path: favoriteDevices
+class _Translations$favoriteDevices$ro extends Translations$favoriteDevices$en {
+  _Translations$favoriteDevices$ro._(TranslationsRo root) : this._root = root, super.internal(root);
+
+  final TranslationsRo _root; // ignore: unused_field
+
+  // Translations
+  @override
+  String get section => 'Favorite';
+  @override
+  String get other => 'Alte dispozitive';
+  @override
+  String get missing => 'Negăsit';
+  @override
+  String offlineGroup({required Object n}) => 'Favorite indisponibile (${n})';
+  @override
+  String get reconnect => 'Reconectează';
+  @override
+  String get refresh => 'Caută din nou favoritele indisponibile';
+  @override
+  String get remembered => 'Dispozitivul va fi selectat din nou la reconectare';
+  @override
+  String get connect => 'Conectează';
+  @override
+  String get save => 'Adaugă și la favorite';
+  @override
+  String get update => 'Actualizează și selectează';
+  @override
+  String get removeFavorite => 'Elimină din favorite';
+  @override
+  String get ipRequired => 'Introdu o adresă IP.';
+  @override
+  String get sticky => 'La reconectare, Kaze verifică dacă este același dispozitiv, chiar dacă îi schimbi adresa.';
+  @override
+  String get fullAddress => 'Introdu adresa IP completă';
+  @override
+  String get shortAddress => 'Folosește doar ultimul octet';
+  @override
+  String get editAddress => 'Editează adresa';
+  @override
+  String get saveAndSelect => 'Salvează și selectează';
+  @override
+  String get check => 'Verifică dispozitivul';
+  @override
+  String get checkHint => 'Verifică numele și adresa dispozitivului înainte de a-l adăuga la favorite.';
+  @override
+  String get updateHint => 'Acest dispozitiv este deja în favorite. Numele local se păstrează când actualizezi adresa.';
 }
 
 // Path: sendTab
@@ -1799,7 +1850,7 @@ class _Translations$dialogs$addressInput$ro extends Translations$dialogs$address
 
   // Translations
   @override
-  String get title => 'Introdu adresa';
+  String get title => 'Conectare la un dispozitiv';
   @override
   String get hashtag => 'Cod #';
   @override

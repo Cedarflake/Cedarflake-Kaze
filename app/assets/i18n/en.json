@@ -118,6 +118,28 @@
     },
     "link": "Receive via link"
   },
+  "favoriteDevices": {
+    "section": "Favorites",
+    "other": "Other devices",
+    "missing": "Not found",
+    "offlineGroup": "Unavailable favorites ({n})",
+    "reconnect": "Reconnect",
+    "refresh": "Refresh unavailable favorites",
+    "remembered": "Selection remembered until this device reconnects",
+    "connect": "Connect",
+    "save": "Add to favorites",
+    "update": "Update and select",
+    "removeFavorite": "Remove from favorites",
+    "ipRequired": "Enter an IP address.",
+    "sticky": "This address is saved for reconnecting. Only the original device can reconnect.",
+    "fullAddress": "Enter the full IP address",
+    "shortAddress": "Use the last octet",
+    "editAddress": "Edit address",
+    "saveAndSelect": "Save and select",
+    "check": "Review device",
+    "checkHint": "Check the name and address before adding this device to favorites.",
+    "updateHint": "This device is in your favorites. Updating its address keeps your nickname."
+  },
   "sendTab": {
     "storageFull": "Not enough space to add these items. Free up space on this device and try again.",
     "readFailed": "Couldn’t read the selected items. Check that they’re still available and select them again.",
@@ -659,7 +681,7 @@
       "content": "Do you want to open the received file?"
     },
     "addressInput": {
-      "title": "Enter address",
+      "title": "Connect to a device",
       "hashtag": "Hashtag",
       "ip": "IP Address",
       "recentlyUsed": "Recently used: "
@@ -685,8 +707,8 @@
       "addFavorite": "Add"
     },
     "favoriteDeleteDialog": {
-      "title": "Delete from favorites",
-      "content": "Do you really want to delete from favorites \"{name}\"?"
+      "title": "Remove from favorites",
+      "content": "Remove “{name}” from favorites?"
     },
     "favoriteEditDialog": {
       "alreadySaved": "This device is already in favorites. Save to update its details.",

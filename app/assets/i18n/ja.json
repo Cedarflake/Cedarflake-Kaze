@@ -118,6 +118,28 @@
     },
     "link": "リンクで受信"
   },
+  "favoriteDevices": {
+    "section": "お気に入り",
+    "other": "その他のデバイス",
+    "missing": "未検出",
+    "offlineGroup": "未検出のお気に入り（{n}）",
+    "reconnect": "再接続",
+    "refresh": "未検出のお気に入りを再検索",
+    "remembered": "再接続時にこのデバイスの選択を復元します",
+    "connect": "接続",
+    "save": "お気に入りにも追加",
+    "update": "アドレスを更新して選択",
+    "removeFavorite": "お気に入りから外す",
+    "ipRequired": "IP アドレスを入力してください。",
+    "sticky": "再接続時に同じデバイスかどうかを確認します。アドレスを変更しても、お気に入りのデバイスは変わりません。",
+    "fullAddress": "IP アドレスをすべて入力",
+    "shortAddress": "IP アドレスの末尾の数値だけを入力",
+    "editAddress": "アドレスを編集",
+    "saveAndSelect": "お気に入りに追加して選択",
+    "check": "デバイスを確認",
+    "checkHint": "お気に入りに追加する前に、デバイス名とアドレスを確認してください。",
+    "updateHint": "このデバイスはすでにお気に入りに登録されています。アドレスを更新してもニックネームは変わりません。"
+  },
   "sendTab": {
     "storageFull": "選択した項目を追加する空き容量がありません。このデバイスの空き容量を増やしてからお試しください。",
     "readFailed": "選択した項目を読み取れませんでした。まだ利用できるか確認し、もう一度選択してください。",
@@ -641,7 +663,7 @@
       "content": "受信したファイルを開きますか？"
     },
     "addressInput": {
-      "title": "アドレスを入力",
+      "title": "デバイスに接続",
       "hashtag": "ハッシュタグ",
       "ip": "IPアドレス",
       "recentlyUsed": "最近使用したアドレス: "
@@ -667,8 +689,8 @@
       "addFavorite": "追加"
     },
     "favoriteDeleteDialog": {
-      "title": "お気に入りから削除",
-      "content": "「{name}」をお気に入りから削除しますか？"
+      "title": "お気に入りから外す",
+      "content": "「{name}」をお気に入りから外しますか？"
     },
     "favoriteEditDialog": {
       "alreadySaved": "このデバイスはすでにお気に入りにあります。保存すると登録情報が更新されます。",

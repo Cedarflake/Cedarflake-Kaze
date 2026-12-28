@@ -37,6 +37,13 @@ class NearbyDevicesService extends ReduxNotifier<NearbyDevicesState> {
   FavoriteDevice? _favorite(String id) => _favoriteService.state.firstWhereOrNull((device) => device.fingerprint == id);
   PeerPresence? _presence;
   bool _visible = true;
+  int _networkGeneration = 0;
+
+  /// A manual registration can finish after discovery has switched networks.
+  bool Function() captureNetwork() {
+    final generation = _networkGeneration;
+    return () => !disposed && generation == _networkGeneration;
+  }
 
   NearbyDevicesService({
     required this._discovery,
@@ -98,6 +105,7 @@ class StartDiscoveryListener extends AsyncReduxAction<NearbyDevicesService, Near
 class InvalidateNetworkDevices extends ReduxAction<NearbyDevicesService, NearbyDevicesState> {
   @override
   NearbyDevicesState reduce() {
+    notifier._networkGeneration++;
     notifier._session.invalidate();
     notifier._presence?.invalidate();
     return state.copyWith(devices: {});

@@ -51,6 +51,8 @@ class TranslationsBg extends Translations with BaseTranslations<AppLocale, Trans
   @override
   late final _Translations$receiveTab$bg receiveTab = _Translations$receiveTab$bg._(_root);
   @override
+  late final _Translations$favoriteDevices$bg favoriteDevices = _Translations$favoriteDevices$bg._(_root);
+  @override
   late final _Translations$sendTab$bg sendTab = _Translations$sendTab$bg._(_root);
   @override
   late final _Translations$settingsTab$bg settingsTab = _Translations$settingsTab$bg._(_root);
@@ -340,6 +342,55 @@ class _Translations$receiveTab$bg extends Translations$receiveTab$en {
   late final _Translations$receiveTab$quickSave$bg quickSave = _Translations$receiveTab$quickSave$bg._(_root);
   @override
   String get link => 'Получаване чрез връзка';
+}
+
+// Path: favoriteDevices
+class _Translations$favoriteDevices$bg extends Translations$favoriteDevices$en {
+  _Translations$favoriteDevices$bg._(TranslationsBg root) : this._root = root, super.internal(root);
+
+  final TranslationsBg _root; // ignore: unused_field
+
+  // Translations
+  @override
+  String get section => 'Любими';
+  @override
+  String get other => 'Други устройства';
+  @override
+  String get missing => 'Не е открито';
+  @override
+  String offlineGroup({required Object n}) => 'Недостъпни любими устройства (${n})';
+  @override
+  String get reconnect => 'Свържи отново';
+  @override
+  String get refresh => 'Потърси отново недостъпните любими устройства';
+  @override
+  String get remembered => 'След възстановяване на връзката устройството пак ще е избрано';
+  @override
+  String get connect => 'Свържи';
+  @override
+  String get save => 'Добави и към любими';
+  @override
+  String get update => 'Обнови и избери';
+  @override
+  String get removeFavorite => 'Премахни от любими';
+  @override
+  String get ipRequired => 'Въведете IP адрес.';
+  @override
+  String get sticky => 'При повторно свързване Kaze проверява дали устройството е същото, дори ако адресът е променен.';
+  @override
+  String get fullAddress => 'Въведи целия IP адрес';
+  @override
+  String get shortAddress => 'Въведи само последното число';
+  @override
+  String get editAddress => 'Промени адреса';
+  @override
+  String get saveAndSelect => 'Запази и избери';
+  @override
+  String get check => 'Провери устройството';
+  @override
+  String get checkHint => 'Проверете името и адреса на устройството, преди да го добавите към любими.';
+  @override
+  String get updateHint => 'Устройството вече е в любими. При обновяване на адреса псевдонимът му се запазва.';
 }
 
 // Path: sendTab
@@ -1711,7 +1762,7 @@ class _Translations$dialogs$addressInput$bg extends Translations$dialogs$address
 
   // Translations
   @override
-  String get title => 'Въведете адрес';
+  String get title => 'Свързване с устройство';
   @override
   String get hashtag => 'Хаштаг';
   @override
@@ -1793,9 +1844,9 @@ class _Translations$dialogs$favoriteDeleteDialog$bg extends Translations$dialogs
 
   // Translations
   @override
-  String get title => 'Изтриване от любими';
+  String get title => 'Премахни от любими';
   @override
-  String content({required Object name}) => 'Наистина ли искате да изтриете от любими "${name}"?';
+  String content({required Object name}) => 'Да се премахне ли „${name}“ от любими?';
 }
 
 // Path: dialogs.favoriteEditDialog

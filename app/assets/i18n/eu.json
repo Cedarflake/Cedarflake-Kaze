@@ -118,6 +118,28 @@
     },
     "link": "Jaso esteka bidez"
   },
+  "favoriteDevices": {
+    "section": "Gogokoak",
+    "other": "Beste gailu batzuk",
+    "missing": "Ez da aurkitu",
+    "offlineGroup": "Erabilgarri ez dauden gogokoak ({n})",
+    "reconnect": "Berriro konektatu",
+    "refresh": "Bilatu berriro erabilgarri ez dauden gogokoak",
+    "remembered": "Gailua berriro hautatuko da konektatzen denean",
+    "connect": "Konektatu",
+    "save": "Gehitu gogokoetara ere",
+    "update": "Eguneratu eta hautatu",
+    "removeFavorite": "Kendu gogokoetatik",
+    "ipRequired": "Sartu IP helbide bat.",
+    "sticky": "Helbidea aldatu arren, berriro konektatzean Kazek gailu bera dela egiaztatzen du.",
+    "fullAddress": "Sartu IP helbide osoa",
+    "shortAddress": "Erabili azken bytea soilik",
+    "editAddress": "Editatu helbidea",
+    "saveAndSelect": "Gorde eta hautatu",
+    "check": "Berrikusi gailua",
+    "checkHint": "Egiaztatu izena eta helbidea gailua gogokoetara gehitu aurretik.",
+    "updateHint": "Gailua gogokoetan dago jada. Helbidea eguneratzean, goitizena mantenduko da."
+  },
   "sendTab": {
     "storageFull": "Ez dago leku nahikorik elementu hauek gehitzeko. Egin lekua gailuan eta saiatu berriro.",
     "readFailed": "Ezin izan dira hautatutako elementuak irakurri. Ziurtatu oraindik erabilgarri daudela eta hautatu berriro.",
@@ -641,7 +663,7 @@
       "content": "Jasotako fitxategia ireki nahi duzu?"
     },
     "addressInput": {
-      "title": "Sartu helbidea",
+      "title": "Konektatu gailu batera",
       "hashtag": "Gailu-zenbakia",
       "ip": "IP helbidea",
       "recentlyUsed": "Duela gutxi erabilitakoak: "

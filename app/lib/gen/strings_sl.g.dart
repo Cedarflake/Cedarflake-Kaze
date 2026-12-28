@@ -51,6 +51,8 @@ class TranslationsSl extends Translations with BaseTranslations<AppLocale, Trans
   @override
   late final _Translations$receiveTab$sl receiveTab = _Translations$receiveTab$sl._(_root);
   @override
+  late final _Translations$favoriteDevices$sl favoriteDevices = _Translations$favoriteDevices$sl._(_root);
+  @override
   late final _Translations$sendTab$sl sendTab = _Translations$sendTab$sl._(_root);
   @override
   late final _Translations$settingsTab$sl settingsTab = _Translations$settingsTab$sl._(_root);
@@ -340,6 +342,55 @@ class _Translations$receiveTab$sl extends Translations$receiveTab$en {
   late final _Translations$receiveTab$quickSave$sl quickSave = _Translations$receiveTab$quickSave$sl._(_root);
   @override
   String get link => 'Prejmi prek povezave';
+}
+
+// Path: favoriteDevices
+class _Translations$favoriteDevices$sl extends Translations$favoriteDevices$en {
+  _Translations$favoriteDevices$sl._(TranslationsSl root) : this._root = root, super.internal(root);
+
+  final TranslationsSl _root; // ignore: unused_field
+
+  // Translations
+  @override
+  String get section => 'Priljubljene naprave';
+  @override
+  String get other => 'Druge naprave';
+  @override
+  String get missing => 'Ni najdena';
+  @override
+  String offlineGroup({required Object n}) => 'Nedosegljive priljubljene naprave (${n})';
+  @override
+  String get reconnect => 'Znova poveži';
+  @override
+  String get refresh => 'Znova poišči nedosegljive priljubljene naprave';
+  @override
+  String get remembered => 'Ob ponovni povezavi bo naprava znova izbrana';
+  @override
+  String get connect => 'Poveži';
+  @override
+  String get save => 'Dodaj tudi med priljubljene';
+  @override
+  String get update => 'Posodobi in izberi';
+  @override
+  String get removeFavorite => 'Odstrani iz priljubljenih';
+  @override
+  String get ipRequired => 'Vnesite naslov IP.';
+  @override
+  String get sticky => 'Ob ponovni povezavi Kaze preveri, ali gre za isto napravo, tudi če spremenite naslov.';
+  @override
+  String get fullAddress => 'Vnesi celoten naslov IP';
+  @override
+  String get shortAddress => 'Uporabi le zadnji oktet';
+  @override
+  String get editAddress => 'Uredi naslov';
+  @override
+  String get saveAndSelect => 'Shrani in izberi';
+  @override
+  String get check => 'Preveri napravo';
+  @override
+  String get checkHint => 'Preden napravo dodate med priljubljene, preverite njeno ime in naslov.';
+  @override
+  String get updateHint => 'Ta naprava je že med priljubljenimi. Ob posodobitvi naslova se vzdevek ohrani.';
 }
 
 // Path: sendTab
@@ -1803,7 +1854,7 @@ class _Translations$dialogs$addressInput$sl extends Translations$dialogs$address
 
   // Translations
   @override
-  String get title => 'Vnesite naslov';
+  String get title => 'Poveži se z napravo';
   @override
   String get hashtag => 'Koda #';
   @override

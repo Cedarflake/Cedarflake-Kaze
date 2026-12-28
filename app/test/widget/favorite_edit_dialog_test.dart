@@ -5,6 +5,7 @@ import 'package:localsend_app/gen/strings.g.dart';
 import 'package:localsend_app/model/persistence/favorite_device.dart';
 import 'package:localsend_app/model/state/settings_state.dart';
 import 'package:localsend_app/provider/device_info_provider.dart';
+import 'package:localsend_app/provider/favorites_provider.dart';
 import 'package:localsend_app/provider/http_provider.dart';
 import 'package:localsend_app/provider/last_devices.provider.dart';
 import 'package:localsend_app/provider/local_ip_provider.dart';
@@ -124,7 +125,7 @@ void main() {
         child: MaterialApp(
           home: Builder(
             builder: (context) => TextButton(
-              onPressed: () => TransferSteps.open<void>(context, const FavoriteEditDialog(favorite: _favorite)),
+              onPressed: () => TransferSteps.open<void>(context, FavoriteEditDialog(favorite: context.read(favoritesProvider).single)),
               child: const Text('Edit favorite'),
             ),
           ),
@@ -157,8 +158,8 @@ void main() {
     final route = ModalRoute.of(tester.element(editor));
     await tester.enterText(find.byType(TextFormField).first, 'Unsaved name');
     Future<void> askDelete() async {
-      await tester.ensureVisible(find.text(t.general.delete));
-      await tester.tap(find.text(t.general.delete));
+      await tester.ensureVisible(find.text(t.favoriteDevices.removeFavorite));
+      await tester.tap(find.text(t.favoriteDevices.removeFavorite));
       await tester.pumpAndSettle();
       expect(ModalRoute.of(tester.element(find.byType(FavoriteDeleteDialog))), same(route));
       expect(find.byType(AlertDialog), findsOneWidget);
@@ -170,7 +171,7 @@ void main() {
     expect(find.text('Unsaved name'), findsOneWidget);
     verifyNever(persistence.setFavorites(any));
     await askDelete();
-    await tester.tap(find.widgetWithText(FilledButton, t.general.delete));
+    await tester.tap(find.widgetWithText(FilledButton, t.favoriteDevices.removeFavorite));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 510));
     expect(tester.widget<FilledButton>(find.byType(FilledButton)).onPressed, isNull);
@@ -186,7 +187,7 @@ void main() {
     expect(find.byType(LoadingIndicator), findsNothing);
     when(persistence.setFavorites(any)).thenAnswer((_) async {});
     await askDelete();
-    await tester.tap(find.widgetWithText(FilledButton, t.general.delete));
+    await tester.tap(find.widgetWithText(FilledButton, t.favoriteDevices.removeFavorite));
     await tester.pumpAndSettle();
     verify(persistence.setFavorites([])).called(1);
     verifyNever(persistence.setDeviceNicknames(any));
@@ -246,7 +247,7 @@ void main() {
     await openEditor(tester);
 
     await tester.enterText(find.byType(TextFormField).first, 'Changed');
-    await tester.tap(find.text(t.general.confirm));
+    await tester.tap(find.widgetWithText(FilledButton, t.general.save));
     await tester.pumpAndSettle();
 
     verify(persistence.setDeviceNicknames({_favorite.fingerprint: 'Changed'})).called(1);

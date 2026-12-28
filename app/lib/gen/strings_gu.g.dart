@@ -51,6 +51,8 @@ class TranslationsGu extends Translations with BaseTranslations<AppLocale, Trans
   @override
   late final _Translations$receiveTab$gu receiveTab = _Translations$receiveTab$gu._(_root);
   @override
+  late final _Translations$favoriteDevices$gu favoriteDevices = _Translations$favoriteDevices$gu._(_root);
+  @override
   late final _Translations$sendTab$gu sendTab = _Translations$sendTab$gu._(_root);
   @override
   late final _Translations$settingsTab$gu settingsTab = _Translations$settingsTab$gu._(_root);
@@ -340,6 +342,55 @@ class _Translations$receiveTab$gu extends Translations$receiveTab$en {
   late final _Translations$receiveTab$quickSave$gu quickSave = _Translations$receiveTab$quickSave$gu._(_root);
   @override
   String get link => 'લિંક દ્વારા મેળવો';
+}
+
+// Path: favoriteDevices
+class _Translations$favoriteDevices$gu extends Translations$favoriteDevices$en {
+  _Translations$favoriteDevices$gu._(TranslationsGu root) : this._root = root, super.internal(root);
+
+  final TranslationsGu _root; // ignore: unused_field
+
+  // Translations
+  @override
+  String get section => 'મનપસંદ ઉપકરણો';
+  @override
+  String get other => 'અન્ય ઉપકરણો';
+  @override
+  String get missing => 'મળ્યું નથી';
+  @override
+  String offlineGroup({required Object n}) => 'ન મળેલાં મનપસંદ ઉપકરણો (${n})';
+  @override
+  String get reconnect => 'ફરી જોડાઓ';
+  @override
+  String get refresh => 'ન મળેલાં મનપસંદ ઉપકરણો ફરી શોધો';
+  @override
+  String get remembered => 'ફરી જોડાશો ત્યારે આ ઉપકરણ આપમેળે પસંદ થશે.';
+  @override
+  String get connect => 'જોડાઓ';
+  @override
+  String get save => 'મનપસંદમાં પણ ઉમેરો';
+  @override
+  String get update => 'સરનામું અપડેટ કરીને પસંદ કરો';
+  @override
+  String get removeFavorite => 'મનપસંદમાંથી દૂર કરો';
+  @override
+  String get ipRequired => 'IP સરનામું દાખલ કરો.';
+  @override
+  String get sticky => 'ફરી જોડાતી વખતે ઉપકરણની ઓળખ ચકાસવામાં આવે છે. સરનામું બદલવાથી મનપસંદમાંનું ઉપકરણ બદલાશે નહીં.';
+  @override
+  String get fullAddress => 'આખું IP સરનામું દાખલ કરો';
+  @override
+  String get shortAddress => 'IP સરનામાનો ફક્ત છેલ્લો ભાગ દાખલ કરો';
+  @override
+  String get editAddress => 'સરનામું બદલો';
+  @override
+  String get saveAndSelect => 'મનપસંદમાં ઉમેરીને પસંદ કરો';
+  @override
+  String get check => 'ઉપકરણ ચકાસો';
+  @override
+  String get checkHint => 'મનપસંદમાં ઉમેરતાં પહેલાં ઉપકરણનું નામ અને સરનામું ચકાસો.';
+  @override
+  String get updateHint => 'આ ઉપકરણ પહેલેથી મનપસંદમાં છે. સરનામું અપડેટ કરવાથી તેનું ઉપનામ બદલાશે નહીં.';
 }
 
 // Path: sendTab
@@ -1789,7 +1840,7 @@ class _Translations$dialogs$addressInput$gu extends Translations$dialogs$address
 
   // Translations
   @override
-  String get title => 'સરનામું દાખલ કરો';
+  String get title => 'ઉપકરણ સાથે જોડાઓ';
   @override
   String get hashtag => 'હૅશટૅગ';
   @override
@@ -1871,9 +1922,9 @@ class _Translations$dialogs$favoriteDeleteDialog$gu extends Translations$dialogs
 
   // Translations
   @override
-  String get title => 'મનપસંદમાંથી કાઢો';
+  String get title => 'મનપસંદમાંથી દૂર કરો';
   @override
-  String content({required Object name}) => 'શું તમે ખરેખર "${name}" ને મનપસંદમાંથી કાઢવા માંગો છો?';
+  String content({required Object name}) => '“${name}”ને મનપસંદમાંથી દૂર કરવું છે?';
 }
 
 // Path: dialogs.favoriteEditDialog

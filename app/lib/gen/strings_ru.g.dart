@@ -51,6 +51,8 @@ class TranslationsRu extends Translations with BaseTranslations<AppLocale, Trans
   @override
   late final _Translations$receiveTab$ru receiveTab = _Translations$receiveTab$ru._(_root);
   @override
+  late final _Translations$favoriteDevices$ru favoriteDevices = _Translations$favoriteDevices$ru._(_root);
+  @override
   late final _Translations$sendTab$ru sendTab = _Translations$sendTab$ru._(_root);
   @override
   late final _Translations$settingsTab$ru settingsTab = _Translations$settingsTab$ru._(_root);
@@ -338,6 +340,55 @@ class _Translations$receiveTab$ru extends Translations$receiveTab$en {
   late final _Translations$receiveTab$quickSave$ru quickSave = _Translations$receiveTab$quickSave$ru._(_root);
   @override
   String get link => 'Получить по ссылке';
+}
+
+// Path: favoriteDevices
+class _Translations$favoriteDevices$ru extends Translations$favoriteDevices$en {
+  _Translations$favoriteDevices$ru._(TranslationsRu root) : this._root = root, super.internal(root);
+
+  final TranslationsRu _root; // ignore: unused_field
+
+  // Translations
+  @override
+  String get section => 'Избранное';
+  @override
+  String get other => 'Другие устройства';
+  @override
+  String get missing => 'Не найдено';
+  @override
+  String offlineGroup({required Object n}) => 'Недоступные в избранном (${n})';
+  @override
+  String get reconnect => 'Подключиться снова';
+  @override
+  String get refresh => 'Повторить поиск недоступных устройств из избранного';
+  @override
+  String get remembered => 'При восстановлении связи устройство снова будет выбрано';
+  @override
+  String get connect => 'Подключиться';
+  @override
+  String get save => 'Также в избранное';
+  @override
+  String get update => 'Обновить и выбрать';
+  @override
+  String get removeFavorite => 'Убрать из избранного';
+  @override
+  String get ipRequired => 'Введите IP-адрес.';
+  @override
+  String get sticky => 'При повторном подключении Kaze проверяет, что это то же устройство, даже если адрес изменился.';
+  @override
+  String get fullAddress => 'Ввести полный IP-адрес';
+  @override
+  String get shortAddress => 'Ввести только последнее число';
+  @override
+  String get editAddress => 'Изменить адрес';
+  @override
+  String get saveAndSelect => 'Сохранить и выбрать';
+  @override
+  String get check => 'Проверить устройство';
+  @override
+  String get checkHint => 'Проверьте имя и адрес устройства, прежде чем добавить его в избранное.';
+  @override
+  String get updateHint => 'Устройство уже в избранном. При обновлении адреса его псевдоним сохранится.';
 }
 
 // Path: sendTab
@@ -1721,7 +1772,7 @@ class _Translations$dialogs$addressInput$ru extends Translations$dialogs$address
 
   // Translations
   @override
-  String get title => 'Введите адрес';
+  String get title => 'Подключиться к устройству';
   @override
   String get hashtag => 'Хэштег';
   @override
@@ -1803,9 +1854,9 @@ class _Translations$dialogs$favoriteDeleteDialog$ru extends Translations$dialogs
 
   // Translations
   @override
-  String get title => 'Удалить из избранного';
+  String get title => 'Убрать из избранного';
   @override
-  String content({required Object name}) => 'Удалить «${name}» из избранного?';
+  String content({required Object name}) => 'Убрать «${name}» из избранного?';
 }
 
 // Path: dialogs.favoriteEditDialog

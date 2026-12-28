@@ -184,7 +184,9 @@ class TransferSectionHeader extends StatelessWidget {
 
 /// Keep the device silhouette stable when a recipient is selected.
 class TransferEmblem extends StatelessWidget {
-  const TransferEmblem({required this.icon, this.active = false, this.size = 40, this.offline = false, super.key});
+  const TransferEmblem({required this.icon, this.active = false, this.size = 40, this.offline = false, this.muted = false, super.key});
+
+  final bool muted;
 
   static final _shape = MaterialShapeBorder(shape: MaterialShapes.cookie12Sided);
 
@@ -201,7 +203,9 @@ class TransferEmblem extends StatelessWidget {
       child: Material(
         animationDuration: KazeMotion.reduced(context) ? Duration.zero : Durations.short4,
         shape: _shape,
-        color: offline
+        color: muted
+            ? colors.surfaceContainerHighest
+            : offline
             ? colors.errorContainer
             : active
             ? colors.primary
@@ -209,7 +213,9 @@ class TransferEmblem extends StatelessWidget {
         child: Icon(
           icon,
           size: size * .52,
-          color: offline
+          color: muted
+              ? colors.onSurfaceVariant
+              : offline
               ? colors.onErrorContainer
               : active
               ? colors.onPrimary

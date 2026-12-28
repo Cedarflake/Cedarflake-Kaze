@@ -51,6 +51,8 @@ class TranslationsNe extends Translations with BaseTranslations<AppLocale, Trans
   @override
   late final _Translations$receiveTab$ne receiveTab = _Translations$receiveTab$ne._(_root);
   @override
+  late final _Translations$favoriteDevices$ne favoriteDevices = _Translations$favoriteDevices$ne._(_root);
+  @override
   late final _Translations$sendTab$ne sendTab = _Translations$sendTab$ne._(_root);
   @override
   late final _Translations$settingsTab$ne settingsTab = _Translations$settingsTab$ne._(_root);
@@ -340,6 +342,55 @@ class _Translations$receiveTab$ne extends Translations$receiveTab$en {
   late final _Translations$receiveTab$quickSave$ne quickSave = _Translations$receiveTab$quickSave$ne._(_root);
   @override
   String get link => 'लिङ्कमार्फत प्राप्त गर्नुहोस्';
+}
+
+// Path: favoriteDevices
+class _Translations$favoriteDevices$ne extends Translations$favoriteDevices$en {
+  _Translations$favoriteDevices$ne._(TranslationsNe root) : this._root = root, super.internal(root);
+
+  final TranslationsNe _root; // ignore: unused_field
+
+  // Translations
+  @override
+  String get section => 'मनपर्ने उपकरणहरू';
+  @override
+  String get other => 'अन्य उपकरणहरू';
+  @override
+  String get missing => 'भेटिएन';
+  @override
+  String offlineGroup({required Object n}) => 'नभेटिएका मनपर्ने उपकरणहरू (${n})';
+  @override
+  String get reconnect => 'फेरि जोड्नुहोस्';
+  @override
+  String get refresh => 'नभेटिएका मनपर्ने उपकरणहरू फेरि खोज्नुहोस्';
+  @override
+  String get remembered => 'फेरि जोडिएपछि यो उपकरण स्वतः चयन हुनेछ।';
+  @override
+  String get connect => 'जोड्नुहोस्';
+  @override
+  String get save => 'मनपर्नेमा पनि थप्नुहोस्';
+  @override
+  String get update => 'ठेगाना अद्यावधिक गरी छान्नुहोस्';
+  @override
+  String get removeFavorite => 'मनपर्नेहरूबाट हटाउनुहोस्';
+  @override
+  String get ipRequired => 'IP ठेगाना प्रविष्ट गर्नुहोस्।';
+  @override
+  String get sticky => 'फेरि जोड्दा उपकरणको पहिचान जाँचिन्छ। ठेगाना फेर्दा मनपर्ने सूचीमा रहेको उपकरण फेरिँदैन।';
+  @override
+  String get fullAddress => 'पूरा IP ठेगाना प्रविष्ट गर्नुहोस्';
+  @override
+  String get shortAddress => 'IP ठेगानाको अन्तिम खण्ड मात्र प्रविष्ट गर्नुहोस्';
+  @override
+  String get editAddress => 'ठेगाना फेर्नुहोस्';
+  @override
+  String get saveAndSelect => 'मनपर्नेमा थपेर छान्नुहोस्';
+  @override
+  String get check => 'उपकरण जाँच्नुहोस्';
+  @override
+  String get checkHint => 'मनपर्नेमा थप्नुअघि उपकरणको नाम र ठेगाना जाँच्नुहोस्।';
+  @override
+  String get updateHint => 'यो उपकरण मनपर्ने सूचीमा छ। ठेगाना अद्यावधिक गर्दा यसको उपनाम फेरिँदैन।';
 }
 
 // Path: sendTab
@@ -1791,7 +1842,7 @@ class _Translations$dialogs$addressInput$ne extends Translations$dialogs$address
 
   // Translations
   @override
-  String get title => 'ठेगाना प्रविष्ट गर्नुहोस्';
+  String get title => 'उपकरणसँग जोड्नुहोस्';
   @override
   String get hashtag => 'ह्यासट्याग';
   @override

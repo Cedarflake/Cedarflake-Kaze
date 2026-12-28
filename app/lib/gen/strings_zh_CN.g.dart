@@ -51,6 +51,8 @@ class TranslationsZhCn extends Translations with BaseTranslations<AppLocale, Tra
   @override
   late final Translations$receiveTab$zh_CN receiveTab = Translations$receiveTab$zh_CN.internal(_root);
   @override
+  late final Translations$favoriteDevices$zh_CN favoriteDevices = Translations$favoriteDevices$zh_CN.internal(_root);
+  @override
   late final Translations$sendTab$zh_CN sendTab = Translations$sendTab$zh_CN.internal(_root);
   @override
   late final Translations$settingsTab$zh_CN settingsTab = Translations$settingsTab$zh_CN.internal(_root);
@@ -340,6 +342,55 @@ class Translations$receiveTab$zh_CN extends Translations$receiveTab$en {
   late final Translations$receiveTab$quickSave$zh_CN quickSave = Translations$receiveTab$quickSave$zh_CN.internal(_root);
   @override
   String get link => '通过链接接收';
+}
+
+// Path: favoriteDevices
+class Translations$favoriteDevices$zh_CN extends Translations$favoriteDevices$en {
+  Translations$favoriteDevices$zh_CN.internal(TranslationsZhCn root) : this._root = root, super.internal(root);
+
+  final TranslationsZhCn _root; // ignore: unused_field
+
+  // Translations
+  @override
+  String get section => '收藏设备';
+  @override
+  String get other => '其他设备';
+  @override
+  String get missing => '未发现';
+  @override
+  String offlineGroup({required Object n}) => '未发现的收藏设备（${n}）';
+  @override
+  String get reconnect => '重新连接';
+  @override
+  String get refresh => '刷新未发现的收藏设备';
+  @override
+  String get remembered => '已记住选择，重新连接后恢复';
+  @override
+  String get connect => '连接';
+  @override
+  String get save => '同时收藏';
+  @override
+  String get update => '更新地址并选择';
+  @override
+  String get removeFavorite => '取消收藏';
+  @override
+  String get ipRequired => '请输入 IP 地址。';
+  @override
+  String get sticky => '重连时会核对设备身份。更改地址不会替换收藏的设备。';
+  @override
+  String get fullAddress => '输入完整 IP 地址';
+  @override
+  String get shortAddress => '只输入 IP 末段';
+  @override
+  String get editAddress => '修改地址';
+  @override
+  String get saveAndSelect => '收藏并选择';
+  @override
+  String get check => '核对设备';
+  @override
+  String get checkHint => '请核对名称和地址，再收藏这台设备。';
+  @override
+  String get updateHint => '这台设备已收藏。更新连接地址会保留原来的备注名。';
 }
 
 // Path: sendTab
@@ -1786,7 +1837,7 @@ class Translations$dialogs$addressInput$zh_CN extends Translations$dialogs$addre
 
   // Translations
   @override
-  String get title => '输入地址';
+  String get title => '连接设备';
   @override
   String get hashtag => '标签';
   @override
@@ -1868,9 +1919,9 @@ class Translations$dialogs$favoriteDeleteDialog$zh_CN extends Translations$dialo
 
   // Translations
   @override
-  String get title => '删除收藏';
+  String get title => '取消收藏';
   @override
-  String content({required Object name}) => '确定要取消收藏 “${name}” 吗?';
+  String content({required Object name}) => '要取消收藏「${name}」吗？';
 }
 
 // Path: dialogs.favoriteEditDialog

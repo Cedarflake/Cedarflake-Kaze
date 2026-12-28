@@ -135,6 +135,30 @@ void main() {
     verifyNever(storage.setDeviceNicknames(any));
   });
 
+  testWidgets('retrying a combined edit writes only the changes that still need saving', (tester) async {
+    await openEditor(tester);
+    await tester.enterText(nickname, 'Study PC');
+    await submit(tester);
+    final ref = tester.element(editor).ref;
+    when(storage.setFavorites(any)).thenAnswer((_) async => throw StateError('storage'));
+    await submit(tester);
+    expect(find.text(t.failures.favorite), findsOneWidget);
+    verifyNever(storage.setDeviceNicknames(any));
+    expect(ref.read(favoritesProvider), [_saved]);
+    when(storage.setFavorites(any)).thenAnswer((_) async {});
+    when(storage.setDeviceNicknames(any)).thenAnswer((_) async => throw StateError('storage'));
+    await submit(tester);
+    expect(find.text(t.failures.nickname), findsOneWidget);
+    expect(ref.read(favoritesProvider), [_saved.copyWith(ip: _newIp)]);
+    expect(ref.read(deviceNicknamesProvider)[_saved.fingerprint], 'Study');
+    clearInteractions(storage);
+    when(storage.setDeviceNicknames(any)).thenAnswer((_) async {});
+    await submit(tester);
+    expect(editor, findsNothing);
+    verifyNever(storage.setFavorites(any));
+    verify(storage.setDeviceNicknames({_saved.fingerprint: 'Study PC'})).called(1);
+  });
+
   testWidgets('changing the address invalidates the match and never gives a same-named peer the old nickname', (tester) async {
     await openEditor(tester);
     await submit(tester);

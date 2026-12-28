@@ -118,6 +118,28 @@
     },
     "link": "Nhận qua liên kết"
   },
+  "favoriteDevices": {
+    "section": "Yêu thích",
+    "other": "Thiết bị khác",
+    "missing": "Không tìm thấy",
+    "offlineGroup": "Thiết bị yêu thích chưa tìm thấy ({n})",
+    "reconnect": "Kết nối lại",
+    "refresh": "Tìm lại các thiết bị yêu thích chưa tìm thấy",
+    "remembered": "Thiết bị sẽ được chọn lại khi kết nối được khôi phục",
+    "connect": "Kết nối",
+    "save": "Cũng thêm vào yêu thích",
+    "update": "Cập nhật và chọn",
+    "removeFavorite": "Bỏ khỏi mục yêu thích",
+    "ipRequired": "Nhập địa chỉ IP.",
+    "sticky": "Khi kết nối lại, Kaze vẫn kiểm tra danh tính thiết bị gốc dù bạn đã đổi địa chỉ.",
+    "fullAddress": "Nhập đầy đủ địa chỉ IP",
+    "shortAddress": "Chỉ nhập nhóm số cuối của IP",
+    "editAddress": "Sửa địa chỉ",
+    "saveAndSelect": "Lưu và chọn",
+    "check": "Kiểm tra thiết bị",
+    "checkHint": "Kiểm tra tên và địa chỉ thiết bị trước khi thêm vào mục yêu thích.",
+    "updateHint": "Thiết bị này đã có trong mục yêu thích. Khi bạn cập nhật địa chỉ, biệt danh sẽ được giữ nguyên."
+  },
   "sendTab": {
     "storageFull": "Không đủ dung lượng để thêm các mục này. Hãy giải phóng dung lượng trên thiết bị rồi thử lại.",
     "readFailed": "Không đọc được các mục đã chọn. Kiểm tra xem chúng còn khả dụng không rồi chọn lại.",
@@ -641,7 +663,7 @@
       "content": "Bạn có muốn mở tập tin vừa nhận được không?"
     },
     "addressInput": {
-      "title": "Nhập địa chỉ",
+      "title": "Kết nối với thiết bị",
       "hashtag": "Hashtag",
       "ip": "Địa chỉ IP",
       "recentlyUsed": "Sử dụng gần đây: "
@@ -667,8 +689,8 @@
       "addFavorite": "Thêm"
     },
     "favoriteDeleteDialog": {
-      "title": "Xoá khỏi yêu thích",
-      "content": "Bạn có chắc chắn muốn xoá \"{name}\" khỏi yêu thích?"
+      "title": "Bỏ khỏi mục yêu thích",
+      "content": "Bỏ “{name}” khỏi mục yêu thích?"
     },
     "favoriteEditDialog": {
       "alreadySaved": "Thiết bị này đã có trong mục yêu thích. Nhấn Lưu để cập nhật thông tin.",

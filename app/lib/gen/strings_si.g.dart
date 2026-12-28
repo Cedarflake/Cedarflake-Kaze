@@ -51,6 +51,8 @@ class TranslationsSi extends Translations with BaseTranslations<AppLocale, Trans
   @override
   late final _Translations$receiveTab$si receiveTab = _Translations$receiveTab$si._(_root);
   @override
+  late final _Translations$favoriteDevices$si favoriteDevices = _Translations$favoriteDevices$si._(_root);
+  @override
   late final _Translations$sendTab$si sendTab = _Translations$sendTab$si._(_root);
   @override
   late final _Translations$settingsTab$si settingsTab = _Translations$settingsTab$si._(_root);
@@ -338,6 +340,55 @@ class _Translations$receiveTab$si extends Translations$receiveTab$en {
   late final _Translations$receiveTab$quickSave$si quickSave = _Translations$receiveTab$quickSave$si._(_root);
   @override
   String get link => 'සබැඳිය හරහා ලබාගන්න';
+}
+
+// Path: favoriteDevices
+class _Translations$favoriteDevices$si extends Translations$favoriteDevices$en {
+  _Translations$favoriteDevices$si._(TranslationsSi root) : this._root = root, super.internal(root);
+
+  final TranslationsSi _root; // ignore: unused_field
+
+  // Translations
+  @override
+  String get section => 'ප්‍රියතම උපාංග';
+  @override
+  String get other => 'වෙනත් උපාංග';
+  @override
+  String get missing => 'හමු නොවීය';
+  @override
+  String offlineGroup({required Object n}) => 'හමු නොවූ ප්‍රියතම උපාංග (${n})';
+  @override
+  String get reconnect => 'යළි සම්බන්ධ වන්න';
+  @override
+  String get refresh => 'හමු නොවූ ප්‍රියතම උපාංග යළි සොයන්න';
+  @override
+  String get remembered => 'යළි සම්බන්ධ වූ විට මෙම උපාංගය ස්වයංක්‍රීයව තේරේ.';
+  @override
+  String get connect => 'සම්බන්ධ වන්න';
+  @override
+  String get save => 'ප්‍රියතම වෙතත් එක් කරන්න';
+  @override
+  String get update => 'ලිපිනය යාවත්කාලීන කර තෝරන්න';
+  @override
+  String get removeFavorite => 'ප්‍රියතම ලැයිස්තුවෙන් ඉවත් කරන්න';
+  @override
+  String get ipRequired => 'IP ලිපිනය ඇතුළත් කරන්න.';
+  @override
+  String get sticky => 'යළි සම්බන්ධ වන විට උපාංගයේ අනන්‍යතාව පරීක්ෂා කෙරේ. ලිපිනය වෙනස් කළත් ප්‍රියතම ලැයිස්තුවේ ඇති උපාංගය වෙනස් නොවේ.';
+  @override
+  String get fullAddress => 'සම්පූර්ණ IP ලිපිනය ඇතුළත් කරන්න';
+  @override
+  String get shortAddress => 'IP ලිපිනයේ අවසන් කොටස පමණක් ඇතුළත් කරන්න';
+  @override
+  String get editAddress => 'ලිපිනය වෙනස් කරන්න';
+  @override
+  String get saveAndSelect => 'ප්‍රියතම වෙත එක් කර තෝරන්න';
+  @override
+  String get check => 'උපාංගය පරීක්ෂා කරන්න';
+  @override
+  String get checkHint => 'ප්‍රියතම වෙත එක් කිරීමට පෙර උපාංගයේ නම සහ ලිපිනය පරීක්ෂා කරන්න.';
+  @override
+  String get updateHint => 'මෙම උපාංගය දැනටමත් ප්‍රියතම ලැයිස්තුවේ ඇත. ලිපිනය යාවත්කාලීන කළත් අන්වර්ථ නාමය වෙනස් නොවේ.';
 }
 
 // Path: sendTab
@@ -1706,7 +1757,7 @@ class _Translations$dialogs$addressInput$si extends Translations$dialogs$address
 
   // Translations
   @override
-  String get title => 'ලිපිනය ඇතුළත් කරන්න';
+  String get title => 'උපාංගයකට සම්බන්ධ වන්න';
   @override
   String get hashtag => 'හැශ්ටැග්';
   @override

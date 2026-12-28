@@ -51,6 +51,8 @@ class TranslationsMs extends Translations with BaseTranslations<AppLocale, Trans
   @override
   late final _Translations$receiveTab$ms receiveTab = _Translations$receiveTab$ms._(_root);
   @override
+  late final _Translations$favoriteDevices$ms favoriteDevices = _Translations$favoriteDevices$ms._(_root);
+  @override
   late final _Translations$sendTab$ms sendTab = _Translations$sendTab$ms._(_root);
   @override
   late final _Translations$settingsTab$ms settingsTab = _Translations$settingsTab$ms._(_root);
@@ -341,6 +343,55 @@ class _Translations$receiveTab$ms extends Translations$receiveTab$en {
   late final _Translations$receiveTab$quickSave$ms quickSave = _Translations$receiveTab$quickSave$ms._(_root);
   @override
   String get link => 'Terima melalui pautan';
+}
+
+// Path: favoriteDevices
+class _Translations$favoriteDevices$ms extends Translations$favoriteDevices$en {
+  _Translations$favoriteDevices$ms._(TranslationsMs root) : this._root = root, super.internal(root);
+
+  final TranslationsMs _root; // ignore: unused_field
+
+  // Translations
+  @override
+  String get section => 'Kegemaran';
+  @override
+  String get other => 'Peranti lain';
+  @override
+  String get missing => 'Tidak ditemui';
+  @override
+  String offlineGroup({required Object n}) => 'Kegemaran tidak tersedia (${n})';
+  @override
+  String get reconnect => 'Sambung semula';
+  @override
+  String get refresh => 'Cari semula peranti kegemaran yang tidak tersedia';
+  @override
+  String get remembered => 'Peranti akan dipilih semula apabila sambungan pulih';
+  @override
+  String get connect => 'Sambung';
+  @override
+  String get save => 'Tambah juga ke kegemaran';
+  @override
+  String get update => 'Kemas kini dan pilih';
+  @override
+  String get removeFavorite => 'Alih keluar daripada kegemaran';
+  @override
+  String get ipRequired => 'Masukkan alamat IP.';
+  @override
+  String get sticky => 'Apabila menyambung semula, Kaze memastikan peranti itu masih sama walaupun anda menukar alamatnya.';
+  @override
+  String get fullAddress => 'Masukkan alamat IP penuh';
+  @override
+  String get shortAddress => 'Gunakan oktet terakhir sahaja';
+  @override
+  String get editAddress => 'Sunting alamat';
+  @override
+  String get saveAndSelect => 'Simpan dan pilih';
+  @override
+  String get check => 'Semak peranti';
+  @override
+  String get checkHint => 'Semak nama dan alamat peranti sebelum menambahkannya ke kegemaran.';
+  @override
+  String get updateHint => 'Peranti ini sudah ada dalam kegemaran. Nama panggilannya kekal apabila alamat dikemas kini.';
 }
 
 // Path: sendTab
@@ -1792,7 +1843,7 @@ class _Translations$dialogs$addressInput$ms extends Translations$dialogs$address
 
   // Translations
   @override
-  String get title => 'Masukkan alamat';
+  String get title => 'Sambung ke peranti';
   @override
   String get hashtag => 'Tanda pagar';
   @override
@@ -1874,7 +1925,7 @@ class _Translations$dialogs$favoriteDeleteDialog$ms extends Translations$dialogs
 
   // Translations
   @override
-  String get title => 'Padam dari kegemaran';
+  String get title => 'Alih keluar daripada kegemaran';
   @override
   String content({required Object name}) => 'Alih keluar “${name}” daripada kegemaran?';
 }

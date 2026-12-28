@@ -118,6 +118,28 @@
     },
     "link": "Bağlantıyla al"
   },
+  "favoriteDevices": {
+    "section": "Favoriler",
+    "other": "Diğer cihazlar",
+    "missing": "Bulunamadı",
+    "offlineGroup": "Ulaşılamayan favoriler ({n})",
+    "reconnect": "Yeniden bağlan",
+    "refresh": "Ulaşılamayan favorileri yeniden ara",
+    "remembered": "Bağlantı yeniden kurulduğunda bu cihaz tekrar seçilir",
+    "connect": "Bağlan",
+    "save": "Favorilere de ekle",
+    "update": "Güncelle ve seç",
+    "removeFavorite": "Favorilerden çıkar",
+    "ipRequired": "Bir IP adresi girin.",
+    "sticky": "Yeniden bağlanırken adres değişmiş olsa bile Kaze aynı cihaza bağlandığınızı doğrular.",
+    "fullAddress": "IP adresinin tamamını gir",
+    "shortAddress": "Yalnızca son sayıyı gir",
+    "editAddress": "Adresi düzenle",
+    "saveAndSelect": "Kaydet ve seç",
+    "check": "Cihazı kontrol et",
+    "checkHint": "Cihazı favorilere eklemeden önce adını ve adresini kontrol edin.",
+    "updateHint": "Bu cihaz zaten favorilerde. Adresi güncellediğinizde cihazın takma adı korunur."
+  },
   "sendTab": {
     "storageFull": "Bu öğeleri eklemek için yeterli yer yok. Bu cihazda yer açıp tekrar deneyin.",
     "readFailed": "Seçili öğeler okunamadı. Hâlâ kullanılabilir olduklarını kontrol edin ve tekrar seçin.",
@@ -708,7 +730,7 @@
       "content": "Gelen dosyayı açmak istiyor musunuz?"
     },
     "addressInput": {
-      "title": "Adres girin",
+      "title": "Cihaza bağlan",
       "hashtag": "Hashtag",
       "ip": "IP Adresi",
       "recentlyUsed": "Son kullanılanlar: "
@@ -734,8 +756,8 @@
       "addFavorite": "Ekle"
     },
     "favoriteDeleteDialog": {
-      "title": "Favorilerden sil",
-      "content": "\"{name}\" cihazını favorilerden silmek istediğinizden emin misiniz?"
+      "title": "Favorilerden çıkar",
+      "content": "“{name}” cihazı favorilerden çıkarılsın mı?"
     },
     "favoriteEditDialog": {
       "alreadySaved": "Bu cihaz zaten favorilerde. Bilgilerini güncellemek için kaydedin.",
