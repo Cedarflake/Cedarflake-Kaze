@@ -142,7 +142,11 @@ class _ProgressPageState extends State<ProgressPage> with Refena {
     _exiting = true;
     try {
       if (!plan.keepSession && (plan.displayed?.status == SessionStatus.sending || plan.displayed?.status == SessionStatus.waiting)) {
-        if (await showTransferSheet<bool>(context, const CancelSessionDialog()) != true) return;
+        final stop = await showTransferSheet<bool>(
+          context,
+          CancelSessionGuard(session: plan.displayed!, child: const CancelSessionDialog()),
+        );
+        if (stop != true) return;
       }
       if (!mounted || widget.sessionRef != session || !route.isActive) return;
       if (actions.applyProgressExit(plan)) _closeOwnRoute(route);

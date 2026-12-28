@@ -46,6 +46,19 @@ ProgressSessionSnapshot selectProgressSession(ProgressSessionRef session, Server
 
 bool _active(SessionStatus? status) => status == SessionStatus.waiting || status == SessionStatus.sending;
 
+/// A stop prompt belongs to one live attempt. File progress may replace its
+/// snapshot, but a completed, retried or replaced session needs a new decision.
+bool canConfirmStop(SessionState? current, SessionState displayed) {
+  if (current == null || !_active(displayed.status) || current.status != displayed.status || current.attemptId != displayed.attemptId) {
+    return false;
+  }
+  return switch ((current, displayed)) {
+    (ReceiveSessionState a, ReceiveSessionState b) => a.sessionId == b.sessionId,
+    (SendSessionState a, SendSessionState b) => a.sessionId == b.sessionId,
+    _ => false,
+  };
+}
+
 /// Named application commands and read-only presentation decisions. Native
 /// transfer/state owners remain authoritative, and an exact session/status
 /// is checked for workspace summary and auto-finish actions.
@@ -139,7 +152,7 @@ class TransferSessionCommands {
   bool stopFromSummary(SessionState snapshot, {void Function()? onCancelOutgoing}) {
     if (snapshot is ReceiveSessionState) {
       final current = _serverState()?.session;
-      if (current == null || current.sessionId != snapshot.sessionId || !_matchesAction(current, snapshot)) return false;
+      if (!identical(current, snapshot) && !canConfirmStop(current, snapshot)) return false;
       if (_active(snapshot.status)) {
         _cancelIncoming(snapshot.sessionId);
       } else {
@@ -150,14 +163,11 @@ class TransferSessionCommands {
     if (snapshot is SendSessionState) {
       if (canDismissSend(snapshot)) return retireOutgoing(snapshot);
       final current = _sendStates()[snapshot.sessionId];
-      if (current == null || !_matchesAction(current, snapshot)) return false;
+      if (!canConfirmStop(current, snapshot)) return false;
       onCancelOutgoing?.call();
       _cancelOutgoing(snapshot.sessionId);
       return true;
     }
     return false;
   }
-
-  bool _matchesAction(SessionState current, SessionState displayed) =>
-      identical(current, displayed) || (_active(displayed.status) && current.status == displayed.status && current.attemptId == displayed.attemptId);
 }

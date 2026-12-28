@@ -461,13 +461,38 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byType(CancelSessionDialog), findsOneWidget);
     server.show(_incoming('incoming-B'));
-    await tester.pump();
-    await tester.tap(find.descendant(of: find.byType(CancelSessionDialog), matching: find.text(t.general.stop)));
     await tester.pumpAndSettle();
+    expect(find.byType(CancelSessionDialog), findsNothing);
+    expect(find.byType(ProgressPage), findsNothing);
     expect(server.canceled, isEmpty);
     expect(server.closed, isEmpty);
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets('a retry retires the old stop sheet without dismissing an unrelated route', (tester) async {
+    final original = _outgoing('outgoing-A');
+    final sender = _Sender({'outgoing-A': original});
+    final ref = await _mount(tester, _Server(null), sender, 'outgoing-A', ProgressDirection.outgoing);
+    await tester.tap(find.text(t.general.cancel));
+    await tester.pumpAndSettle();
+    sender.show(original.copyWith(hashedFileCount: 0));
+    await tester.pumpAndSettle();
+    expect(find.byType(CancelSessionDialog), findsOneWidget);
+    final navigator = ref.read(navigationProvider).key.currentState!;
+    navigator.push(MaterialPageRoute<void>(builder: (_) => const Scaffold(body: Text('another route'))));
+    await tester.pumpAndSettle();
+    sender.show(original.copyWith(attemptId: 'retry'));
+    await tester.pumpAndSettle();
+    expect(find.text('another route'), findsOneWidget);
+    navigator.pop();
+    await tester.pumpAndSettle();
+    expect(find.byType(CancelSessionDialog), findsNothing);
+    expect(find.text('outgoing-A.bin'), findsOneWidget);
+    expect(sender.canceled, isEmpty);
+    expect(sender.closed, isEmpty);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('empty live progress never starts a cancellation or auto-finish timer result, and replacement preserves the upper route', (
     tester,
   ) async {

@@ -1238,9 +1238,15 @@ void main() {
     expect(find.text(t.general.cancel).hitTestable(), findsOneWidget);
     expect(find.byType(LinearProgressIndicator).hitTestable(), findsOneWidget);
     expect(tester.getBottomLeft(find.byType(TransferSummary)).dy, lessThanOrEqualTo(tester.getTopLeft(find.text('Note 23')).dy));
+    await tester.tap(find.text(t.general.cancel));
+    await tester.pumpAndSettle();
+    expect(find.text(t.dialogs.cancelSession.title), findsOneWidget);
     sender.respond('peer', SessionStatus.finished);
     await sending;
     await tester.pumpAndSettle();
+    expect(find.text(t.dialogs.cancelSession.title), findsNothing);
+    expect(ref.read(sendProvider)['peer']?.status, SessionStatus.finished);
+    expect(find.text(t.general.done).hitTestable(), findsOneWidget);
     expect(tester.takeException(), isNull);
   }, variant: const TargetPlatformVariant({TargetPlatform.windows, TargetPlatform.android}));
 
@@ -1568,10 +1574,10 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text(t.general.cancel));
     await tester.pumpAndSettle();
+    expect(find.text(t.general.stop), findsOneWidget);
     server.show(_incomingFile(SessionStatus.sending, id: 'next'));
     await tester.pumpAndSettle();
-    await tester.tap(find.descendant(of: find.byType(AlertDialog), matching: find.text(t.general.stop)));
-    await tester.pumpAndSettle();
+    expect(find.text(t.general.stop), findsNothing);
     expect(ref.read(serverProvider)?.session?.sessionId, 'next');
     expect(find.text(t.progressPage.titleReceiving), findsOneWidget);
   });

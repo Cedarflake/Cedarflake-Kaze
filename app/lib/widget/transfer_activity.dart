@@ -20,6 +20,7 @@ import 'package:localsend_app/util/native/platform_check.dart';
 import 'package:localsend_app/util/native/taskbar_helper.dart';
 import 'package:localsend_app/util/ui/open_file.dart';
 import 'package:localsend_app/util/ui/transfer_feedback.dart';
+import 'package:localsend_app/widget/dialogs/cancel_session_dialog.dart';
 import 'package:localsend_app/widget/dialogs/error_dialog.dart';
 import 'package:localsend_app/widget/dialogs/transfer_steps.dart';
 import 'package:localsend_app/widget/file_thumbnail.dart';
@@ -173,22 +174,25 @@ class TransferSummary extends StatelessWidget {
     if (snapshot.status == SessionStatus.sending) {
       final cancel = await TransferSteps.open<bool>(
         context,
-        Builder(
-          builder: (context) => TransferForm(
-            title: Text(t.dialogs.cancelSession.title),
-            content: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              spacing: 8,
-              children: [
-                Text(name, maxLines: 2, overflow: TextOverflow.ellipsis, style: Theme.of(context).textTheme.titleMediumEmphasized),
-                Text(t.dialogs.cancelSession.content),
+        CancelSessionGuard(
+          session: snapshot,
+          child: Builder(
+            builder: (context) => TransferForm(
+              title: Text(t.dialogs.cancelSession.title),
+              content: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                spacing: 8,
+                children: [
+                  Text(name, maxLines: 2, overflow: TextOverflow.ellipsis, style: Theme.of(context).textTheme.titleMediumEmphasized),
+                  Text(t.dialogs.cancelSession.content),
+                ],
+              ),
+              actions: [
+                TextButton(onPressed: () => TransferSteps.finish(context, false), child: Text(t.general.continueStr)),
+                FilledButton(onPressed: () => TransferSteps.finish(context, true), child: Text(t.general.stop)),
               ],
             ),
-            actions: [
-              TextButton(onPressed: () => TransferSteps.finish(context, false), child: Text(t.general.continueStr)),
-              FilledButton(onPressed: () => TransferSteps.finish(context, true), child: Text(t.general.stop)),
-            ],
           ),
         ),
       );
