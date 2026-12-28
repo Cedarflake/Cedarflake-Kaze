@@ -130,6 +130,18 @@ class _Sender extends SendNotifier {
     'A': _session('A', _peerA, _activeFile, SessionStatus.sending),
     'B': _session('B', _peerB, _doneFile, SessionStatus.finished),
   };
+
+  void showPreparation(SessionStatus status, int hashed) {
+    final session = _session('A', _peerA, _activeFile, status);
+    state = {
+      'A': session.copyWith(
+        remoteSessionId: null,
+        hashedFileCount: hashed,
+        files: {_activeFile.id: session.files.values.single.copyWith(token: null)},
+      ),
+    };
+  }
+
   @override
   Future<void> startSession({
     required Device target,
@@ -265,6 +277,24 @@ void main() {
       expect(f.sender.targets, [moved]);
     });
   }
+
+  testWidgets('TV keeps checksum progress separate from a failed or declined offer', (tester) async {
+    final f = await _mount(tester);
+    final progress = f.ref.notifier(fileTransferProvider);
+    progress.setStatus(sessionId: 'A', fileId: _activeFile.id, status: FileStatus.queue);
+    f.sender.showPreparation(SessionStatus.waiting, 0);
+    await tester.pumpAndSettle();
+    expect(tester.widget<DeviceListTile>(_activeTile).info, t.sendPage.calculatingChecksum(curr: 0, n: 1));
+    expect(tester.widget<DeviceListTile>(_activeTile).progress, isNull);
+    f.sender.showPreparation(SessionStatus.finishedWithErrors, 0);
+    await tester.pumpAndSettle();
+    expect(tester.widget<DeviceListTile>(_activeTile).info, t.failures.summary);
+    progress.setProgress(sessionId: 'A', fileId: _activeFile.id, progress: 1);
+    f.sender.showPreparation(SessionStatus.declined, 1);
+    await tester.pumpAndSettle();
+    expect(tester.widget<DeviceListTile>(_activeTile).info, t.sendPage.rejected);
+    expect(tester.widget<DeviceListTile>(_activeTile).progress, isNull);
+  });
 
   testWidgets('TV mode switch retains A visibly with progress and archives only terminal B', (tester) async {
     final f = await _mount(tester);
