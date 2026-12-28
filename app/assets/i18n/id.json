@@ -123,6 +123,7 @@
     "other": "Perangkat lain",
     "missing": "Tidak ditemukan",
     "offlineGroup": "Favorit tidak tersedia ({n})",
+    "reconnectFailed": "Gagal terhubung ke {n} perangkat",
     "reconnect": "Hubungkan lagi",
     "refresh": "Cari lagi perangkat favorit yang tidak tersedia",
     "remembered": "Perangkat akan dipilih kembali saat terhubung lagi",

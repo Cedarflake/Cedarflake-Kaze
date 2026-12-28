@@ -359,6 +359,8 @@ class _Translations$favoriteDevices$hu extends Translations$favoriteDevices$en {
   @override
   String offlineGroup({required Object n}) => 'Nem elérhető kedvencek (${n})';
   @override
+  String reconnectFailed({required Object n}) => 'Nem sikerült ${n} eszközhöz csatlakozni';
+  @override
   String get reconnect => 'Újracsatlakozás';
   @override
   String get refresh => 'Nem elérhető kedvencek újbóli keresése';

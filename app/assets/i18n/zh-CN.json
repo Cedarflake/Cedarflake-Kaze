@@ -123,6 +123,7 @@
     "other": "其他设备",
     "missing": "未发现",
     "offlineGroup": "未发现的收藏设备（{n}）",
+    "reconnectFailed": "未能连接到 {n} 台设备",
     "reconnect": "重新连接",
     "refresh": "刷新未发现的收藏设备",
     "remembered": "已记住选择，重新连接后恢复",

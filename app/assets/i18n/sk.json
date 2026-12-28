@@ -123,6 +123,7 @@
     "other": "Ďalšie zariadenia",
     "missing": "Nenašlo sa",
     "offlineGroup": "Nedostupné obľúbené zariadenia ({n})",
+    "reconnectFailed": "Pripojenie k zariadeniam zlyhalo ({n})",
     "reconnect": "Znova pripojiť",
     "refresh": "Znova vyhľadať nedostupné obľúbené zariadenia",
     "remembered": "Po opätovnom pripojení sa zariadenie znova vyberie",

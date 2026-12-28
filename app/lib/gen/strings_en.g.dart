@@ -437,6 +437,9 @@ class Translations$favoriteDevices$en {
   /// en: 'Unavailable favorites ({n})'
   String offlineGroup({required Object n}) => 'Unavailable favorites (${n})';
 
+  /// en: 'Couldn’t connect to {n} devices'
+  String reconnectFailed({required Object n}) => 'Couldn’t connect to ${n} devices';
+
   /// en: 'Reconnect'
   String get reconnect => 'Reconnect';
 

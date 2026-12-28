@@ -362,6 +362,8 @@ class _Translations$favoriteDevices$fil_PH extends Translations$favoriteDevices$
   @override
   String offlineGroup({required Object n}) => 'Mga paboritong hindi mahanap (${n})';
   @override
+  String reconnectFailed({required Object n}) => 'Hindi makakonekta sa ${n} device';
+  @override
   String get reconnect => 'Kumonekta ulit';
   @override
   String get refresh => 'Hanapin muli ang mga paboritong hindi mahanap';

@@ -16,6 +16,7 @@ import 'package:localsend_app/provider/selection/selected_sending_files_provider
 import 'package:localsend_app/provider/share_intake_provider.dart';
 import 'package:localsend_app/service/network/peer_registration.dart';
 import 'package:localsend_app/util/native/channel/android_channel.dart';
+import 'package:localsend_app/widget/animations/kaze_motion.dart';
 import 'package:localsend_app/widget/dialogs/address_input_dialog.dart';
 import 'package:localsend_app/widget/dialogs/favorite_edit_dialog.dart';
 import 'package:localsend_app/widget/dialogs/recipient_picker.dart';
@@ -159,9 +160,195 @@ Future<void> _tap(WidgetTester tester, Finder target) async {
   await tester.pumpAndSettle();
 }
 
+Finder _notification(String text) => find.descendant(of: find.byType(SnackBar), matching: find.textContaining(text));
+
+Finder get _disclosure => find.byKey(const ValueKey('show-unavailable-favorites'));
+Finder get _refresh => find.byKey(const ValueKey('refresh-unavailable-favorites'));
+Finder _status(String text) => find.descendant(of: _disclosure, matching: find.textContaining(text));
+Finder _details(String text) =>
+    find.descendant(of: _disclosure, matching: find.byWidgetPredicate((widget) => widget is Tooltip && widget.message == text));
+
+Future<void> _settleNotice(WidgetTester tester) async {
+  await tester.pump(const Duration(milliseconds: 500));
+  await tester.pumpAndSettle();
+}
+
+Future<void> _shareText(WidgetTester tester, Ref ref) async {
+  const channel = MethodChannel('org.localsend.localsend_app/localsend');
+  final messenger = tester.binding.defaultBinaryMessenger;
+  messenger.setMockMethodCallHandler(channel, (call) async => call.method == 'beginShareSend' ? true : null);
+  addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
+  await ref.global.dispatchAsync(HandleAndroidShareAction(AndroidShare.fromMap({'text': 'Shared text', 'files': [], 'skipped': 0})));
+  await tester.pumpAndSettle();
+}
+
 void main() {
   const desktop = TargetPlatformVariant({TargetPlatform.windows});
   const mobile = TargetPlatformVariant({TargetPlatform.android});
+
+  testWidgets('reconnect failures merge without moving other favorites or queuing extra notices', (tester) async {
+    final transport = _Peers()..reply = null;
+    final phone = defaultTargetPlatform == TargetPlatform.android;
+    await _mount(tester, phone ? const Size(390, 844) : const Size(1176, 720), transport, live: [_other]);
+    final last = find.byKey(const ValueKey('reconnect-phone'));
+    final top = tester.getTopLeft(last);
+    expect(find.byType(SnackBar), findsNothing);
+    await tester.tap(find.text(_mac.alias));
+    await tester.pump();
+    expect(tester.getTopLeft(last), top);
+    await tester.pump(const Duration(milliseconds: 180));
+    await tester.tap(find.text(_laptop.alias));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 250));
+    expect(find.byType(SnackBar), findsNothing);
+    await _settleNotice(tester);
+    final notice = find.byType(SnackBar);
+    final original = tester.element(notice);
+    expect(_notification(t.favoriteDevices.reconnectFailed(n: 2)), findsOneWidget);
+    expect(tester.getTopLeft(last), top);
+    await _tap(tester, find.text(_laptop.alias));
+    await _settleNotice(tester);
+    expect(tester.element(notice), same(original));
+    expect(_notification(t.favoriteDevices.reconnectFailed(n: 2)), findsOneWidget);
+    await _tap(tester, last);
+    await _settleNotice(tester);
+    expect(tester.element(notice), same(original));
+    expect(_notification(t.favoriteDevices.reconnectFailed(n: 3)), findsOneWidget);
+    await tester.pump(const Duration(seconds: 5));
+    await tester.pumpAndSettle();
+    expect(notice, findsNothing);
+    expect(transport.sender.recipients, isEmpty);
+  }, variant: const TargetPlatformVariant({TargetPlatform.windows, TargetPlatform.android}));
+
+  testWidgets('a mixed refresh reports identity problems in place and keeps the picker usable', (tester) async {
+    final transport = _Peers()..reply = null;
+    transport.answers[_laptop.ip!] = _other;
+    await _mount(tester, const Size(1176, 720), transport, draft: true, live: [_other]);
+    await _tap(tester, find.widgetWithText(FilledButton, t.sendTab.chooseDevice));
+    final picker = find.byType(RecipientPicker);
+    final refresh = find.descendant(of: picker, matching: _refresh);
+    final before = tester.getCenter(refresh);
+    await _tap(tester, refresh);
+    await _settleNotice(tester);
+    expect(transport.calls, hasLength(3));
+    expect(_status(t.failures.identity), findsOneWidget);
+    expect(_details('${t.failures.identity} · ${_laptop.alias}\n${t.failures.identityHint}'), findsOneWidget);
+    expect(find.byType(SnackBar), findsNothing);
+    expect(tester.getCenter(refresh), before);
+    await _tap(tester, find.descendant(of: picker, matching: _disclosure));
+    expect(find.descendant(of: picker, matching: find.byKey(const ValueKey('reconnect-laptop'))), findsOneWidget);
+    expect(picker, findsOneWidget);
+    await _tap(tester, find.descendant(of: picker, matching: find.text(_other.alias)));
+    expect(
+      find.descendant(
+        of: picker,
+        matching: find.text(t.sendTab.sendTo(device: _other.alias)),
+      ),
+      findsOneWidget,
+    );
+    await tester.tapAt(const Offset(24, 24));
+    await tester.pumpAndSettle();
+    expect(find.byType(SnackBar), findsNothing);
+    expect(picker, findsNothing);
+    expect(transport.sender.recipients, isEmpty);
+  }, variant: const TargetPlatformVariant({TargetPlatform.windows, TargetPlatform.android}));
+
+  testWidgets('a system share shows a single failure by nickname and keeps the send action available', (tester) async {
+    final transport = _Peers()..reply = null;
+    final ref = await _mount(tester, const Size(390, 844), transport, live: [_other, _laptop, _mac]);
+    await _shareText(tester, ref);
+    final panel = find.byType(BottomSheet);
+    Finder within(Finder child) => find.descendant(of: panel, matching: child);
+    await _tap(tester, within(find.text(_mac.alias)));
+    final send = within(find.widgetWithText(FilledButton, t.sendTab.sendTo(device: _mac.alias)));
+    final position = tester.getTopLeft(send);
+    final refresh = within(_refresh);
+    final arrow = find.descendant(of: within(_disclosure), matching: find.byType(DisclosureArrow));
+    final before = (tester.getRect(panel), tester.getCenter(refresh), tester.getCenter(arrow));
+    await _tap(tester, refresh);
+    await _settleNotice(tester);
+    expect(_status('我的手机'), findsOneWidget);
+    final explanation = _details('${t.failures.address} · 我的手机\n${t.failures.addressHint}');
+    expect(explanation, findsOneWidget);
+    expect(find.byType(SnackBar), findsNothing);
+    expect((tester.getRect(panel), tester.getCenter(refresh), tester.getCenter(arrow)), before);
+    expect(tester.getTopLeft(send), position);
+    expect(send.hitTestable(), findsOneWidget);
+    expect(transport.sender.recipients, isEmpty);
+    await tester.pump(const Duration(seconds: 5));
+    await tester.pumpAndSettle();
+    expect(explanation, findsNothing);
+    expect(_status(t.favoriteDevices.offlineGroup(n: 1)), findsOneWidget);
+    expect((tester.getRect(panel), tester.getCenter(refresh), tester.getCenter(arrow)), before);
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(find.byType(SnackBar), findsNothing);
+  }, variant: mobile);
+
+  testWidgets('landscape reconnect feedback stays clear of the send controls', (tester) async {
+    final transport = _Peers()..reply = null;
+    await _mount(tester, const Size(844, 390), transport, draft: true, live: [_other]);
+    final button = find.widgetWithText(FilledButton, t.sendTab.chooseDevice);
+    final before = (tester.getRect(_disclosure), tester.getCenter(_refresh), tester.getRect(button));
+    await _tap(tester, _refresh);
+    await _settleNotice(tester);
+    expect(_status(t.favoriteDevices.reconnectFailed(n: 3)), findsOneWidget);
+    expect(find.byType(SnackBar), findsNothing);
+    expect((tester.getRect(_disclosure), tester.getCenter(_refresh), tester.getRect(button)), before);
+    expect(button.hitTestable(), findsOneWidget);
+    await _tap(tester, button);
+    expect(find.byType(RecipientPicker), findsOneWidget);
+    expect(find.byType(SnackBar), findsNothing);
+    expect(transport.sender.recipients, isEmpty);
+  }, variant: mobile);
+
+  testWidgets('recovery and network changes discard delayed reconnect errors', (tester) async {
+    final transport = _Peers()..reply = null;
+    final ref = await _mount(tester, const Size(1216, 768), transport, live: [_other]);
+    await tester.tap(find.text(_laptop.alias));
+    await tester.pump();
+    ref.redux(nearbyDevicesProvider).dispatch(RegisterDeviceAction(_laptop));
+    await _settleNotice(tester);
+    expect(find.byType(SnackBar), findsNothing);
+    await tester.tap(find.text(_mac.alias));
+    await tester.pump();
+    ref.redux(nearbyDevicesProvider).dispatch(InvalidateNetworkDevices());
+    await _settleNotice(tester);
+    expect(find.byType(SnackBar), findsNothing);
+    expect(transport.calls, hasLength(2));
+  }, variant: desktop);
+
+  testWidgets('a pending retry suppresses the old error until the new attempt settles', (tester) async {
+    final transport = _Peers()..reply = null;
+    await _mount(tester, const Size(1176, 720), transport);
+    final row = find.byKey(const ValueKey('reconnect-laptop'));
+    await tester.tap(row);
+    await tester.pump();
+    transport.gate = Completer<void>();
+    await tester.tap(row);
+    await tester.pump(const Duration(milliseconds: 600));
+    expect(transport.calls, hasLength(2));
+    expect(find.byType(SnackBar), findsNothing);
+    transport.gate!.complete();
+    await tester.pump();
+    await _settleNotice(tester);
+    expect(_notification(_laptop.alias), findsOneWidget);
+  }, variant: desktop);
+
+  testWidgets('reconnect feedback never takes away Undo for a cleared draft', (tester) async {
+    final transport = _Peers()..reply = null;
+    final ref = await _mount(tester, const Size(390, 844), transport, draft: true);
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(ref.read(selectedSendingFilesProvider), isEmpty);
+    await _tap(tester, find.byKey(const ValueKey('reconnect-laptop')));
+    await _settleNotice(tester);
+    expect(transport.calls, hasLength(1));
+    expect(find.byType(SnackBar), findsOneWidget);
+    await _tap(tester, find.text(t.sendTab.mobile.undo));
+    expect(ref.read(selectedSendingFilesProvider), _files);
+    expect(transport.sender.recipients, isEmpty);
+  }, variant: mobile);
 
   testWidgets('saved order and remembered checks survive reconnect while only online devices receive', (tester) async {
     final transport = _Peers();
@@ -306,6 +493,7 @@ void main() {
     await tester.pump(const Duration(milliseconds: 520));
     expect(transport.calls, hasLength(3));
     expect(offline, findsNothing);
+    expect(find.byType(SnackBar), findsNothing);
     await ref.redux(favoritesProvider).dispatchAsync(RemoveFavoriteAction(deviceFingerprint: peers[4].fingerprint));
     await tester.pump();
     transport.gate!.complete();
@@ -314,6 +502,9 @@ void main() {
       for (final peer in peers)
         if (peer != peers[4]) (peer.ip, peer.port, peer.fingerprint),
     ]);
+    await _settleNotice(tester);
+    expect(find.byType(SnackBar), findsNothing);
+    expect(_status(t.favoriteDevices.reconnectFailed(n: 6)), findsOneWidget);
     expect(find.text(t.sendTab.sendTo(device: _extra.alias)), findsOneWidget);
     expect(find.textContaining('connection refused'), findsNothing);
     expect(transport.sender.recipients, isEmpty);
@@ -325,12 +516,14 @@ void main() {
     await _tap(tester, find.byKey(const ValueKey('show-unavailable-favorites')));
     final item = find.byKey(const ValueKey('reconnect-laptop'));
     await _tap(tester, item);
-    expect(find.text(t.failures.identity), findsOneWidget);
+    await _settleNotice(tester);
+    expect(_status(t.failures.identity), findsOneWidget);
+    expect(find.byType(SnackBar), findsNothing);
     expect(ref.read(nearbyDevicesProvider).devices.containsKey(_laptop.fingerprint), isFalse);
     expect(transport.calls.single, (_laptop.ip!, _laptop.port, _laptop.fingerprint));
     transport.reply = _laptop;
     await _tap(tester, item);
-    expect(find.text(t.failures.identity), findsNothing);
+    expect(find.byType(SnackBar), findsNothing);
     expect(ref.read(nearbyDevicesProvider).devices.containsKey(_laptop.fingerprint), isTrue);
     expect(transport.sender.recipients, isEmpty);
     expect(ref.read(selectedSendingFilesProvider), hasLength(3));
@@ -582,17 +775,19 @@ void main() {
     expect(transport.sender.recipients, isEmpty);
   }, variant: const TargetPlatformVariant({TargetPlatform.windows, TargetPlatform.android}));
 
-  testWidgets('a different identity at the saved address is rejected inline and retry clears the error', (tester) async {
+  testWidgets('a different identity at the saved address is rejected and retry clears its notice', (tester) async {
     final transport = _Peers()..reply = _other;
     final ref = await _mount(tester, const Size(1176, 720), transport, draft: true, selected: ['laptop']);
     await _tap(tester, find.text(_laptop.alias));
-    expect(find.text(t.failures.identity), findsOneWidget);
+    await _settleNotice(tester);
+    expect(_notification(t.failures.identity), findsOneWidget);
+    expect(_notification(_laptop.alias), findsOneWidget);
     expect(find.byType(AlertDialog), findsNothing);
     expect(tester.widget<FilledButton>(find.widgetWithText(FilledButton, t.sendTab.title)).onPressed, isNull);
 
     transport.reply = _laptop;
     await _tap(tester, find.text(_laptop.alias));
-    expect(find.text(t.failures.identity), findsNothing);
+    expect(find.byType(SnackBar), findsNothing);
     expect(find.text(t.sendTab.sendTo(device: _laptop.alias)), findsOneWidget);
     expect(ref.read(favoritesProvider), hasLength(3));
     expect(transport.sender.recipients, isEmpty);
@@ -681,12 +876,7 @@ void main() {
     final share = defaultTargetPlatform == TargetPlatform.android;
     final ref = await _mount(tester, share ? const Size(390, 844) : const Size(1100, 700), transport, draft: !share);
     if (share) {
-      const channel = MethodChannel('org.localsend.localsend_app/localsend');
-      final messenger = tester.binding.defaultBinaryMessenger;
-      messenger.setMockMethodCallHandler(channel, (call) async => call.method == 'beginShareSend' ? true : null);
-      addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
-      await ref.global.dispatchAsync(HandleAndroidShareAction(AndroidShare.fromMap({'text': 'Shared text', 'files': [], 'skipped': 0})));
-      await tester.pumpAndSettle();
+      await _shareText(tester, ref);
     } else {
       await _tap(tester, find.widgetWithText(FilledButton, t.sendTab.chooseDevice));
     }

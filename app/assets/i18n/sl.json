@@ -123,6 +123,7 @@
     "other": "Druge naprave",
     "missing": "Ni najdena",
     "offlineGroup": "Nedosegljive priljubljene naprave ({n})",
+    "reconnectFailed": "Povezava z napravami ni uspela ({n})",
     "reconnect": "Znova poveži",
     "refresh": "Znova poišči nedosegljive priljubljene naprave",
     "remembered": "Ob ponovni povezavi bo naprava znova izbrana",

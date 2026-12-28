@@ -358,6 +358,8 @@ class _Translations$favoriteDevices$et extends Translations$favoriteDevices$en {
   @override
   String offlineGroup({required Object n}) => 'Kättesaamatud lemmikud (${n})';
   @override
+  String reconnectFailed({required Object n}) => 'Ühendus ${n} seadmega nurjus';
+  @override
   String get reconnect => 'Ühenda uuesti';
   @override
   String get refresh => 'Otsi kättesaamatuid lemmikuid uuesti';

@@ -361,6 +361,8 @@ class _Translations$favoriteDevices$ro extends Translations$favoriteDevices$en {
   @override
   String offlineGroup({required Object n}) => 'Favorite indisponibile (${n})';
   @override
+  String reconnectFailed({required Object n}) => 'Conectare nereușită la dispozitive (${n})';
+  @override
   String get reconnect => 'Reconectează';
   @override
   String get refresh => 'Caută din nou favoritele indisponibile';

@@ -123,6 +123,7 @@
     "other": "Altri dispositivi",
     "missing": "Non trovato",
     "offlineGroup": "Preferiti non disponibili ({n})",
+    "reconnectFailed": "Connessione a {n} dispositivi non riuscita",
     "reconnect": "Riconnetti",
     "refresh": "Cerca di nuovo i preferiti non disponibili",
     "remembered": "Il dispositivo verrà selezionato di nuovo quando si riconnetterà",

@@ -358,6 +358,8 @@ class _Translations$favoriteDevices$ja extends Translations$favoriteDevices$en {
   @override
   String offlineGroup({required Object n}) => '未検出のお気に入り（${n}）';
   @override
+  String reconnectFailed({required Object n}) => '${n} 台のデバイスに接続できませんでした';
+  @override
   String get reconnect => '再接続';
   @override
   String get refresh => '未検出のお気に入りを再検索';

@@ -358,6 +358,8 @@ class _Translations$favoriteDevices$cs extends Translations$favoriteDevices$en {
   @override
   String offlineGroup({required Object n}) => 'Nedostupná oblíbená zařízení (${n})';
   @override
+  String reconnectFailed({required Object n}) => 'Připojení se nezdařilo (${n})';
+  @override
   String get reconnect => 'Znovu připojit';
   @override
   String get refresh => 'Znovu vyhledat nedostupná oblíbená zařízení';

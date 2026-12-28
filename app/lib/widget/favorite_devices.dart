@@ -7,7 +7,6 @@ import 'package:localsend_app/util/favorites.dart';
 import 'package:localsend_app/util/native/platform_check.dart';
 import 'package:localsend_app/util/ui/transfer_feedback.dart';
 import 'package:localsend_app/widget/animations/kaze_motion.dart';
-import 'package:localsend_app/widget/dialogs/error_dialog.dart';
 import 'package:localsend_app/widget/dialogs/favorite_delete_dialog.dart';
 import 'package:localsend_app/widget/dialogs/favorite_edit_dialog.dart';
 import 'package:localsend_app/widget/dialogs/transfer_sheet.dart';
@@ -15,8 +14,8 @@ import 'package:localsend_app/widget/dialogs/transfer_steps.dart';
 import 'package:localsend_app/widget/list_tile/device_list_tile.dart';
 import 'package:localsend_app/widget/loading_content.dart';
 import 'package:localsend_app/widget/recipient_strip.dart';
+import 'package:localsend_app/widget/reconnect_feedback.dart';
 import 'package:localsend_app/widget/transfer_controls.dart';
-import 'package:localsend_app/widget/transfer_notice.dart';
 import 'package:localsend_app/widget/workspace_surface.dart';
 import 'package:localsend_isolates/constants.dart';
 import 'package:material_symbols_icons/symbols.dart';
@@ -109,29 +108,20 @@ class SavedDeviceRow extends StatefulWidget {
 }
 
 class _SavedDeviceRowState extends State<SavedDeviceRow> {
-  TransferIssue? _failure;
   bool _connecting = false;
-
-  @override
-  void didUpdateWidget(SavedDeviceRow oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    if (oldWidget.favorite != widget.favorite) _failure = null;
-  }
 
   Future<void> _connect() async {
     if (_connecting || !widget.enabled || !TransferSteps.isCurrent(context)) return;
     final saved = widget.favorite;
     if (context.read(nearbyDevicesProvider).devices.containsKey(saved.fingerprint)) return;
-    setState(() {
-      _connecting = true;
-      _failure = null;
-    });
+    ReconnectFeedback.retrying(context, [saved]);
+    setState(() => _connecting = true);
     final issue = await _reconnectFavorite(context, saved, () => widget.favorite == saved && widget.enabled);
     if (!mounted) return;
-    setState(() {
-      _connecting = false;
-      if (widget.favorite == saved) _failure = issue;
-    });
+    setState(() => _connecting = false);
+    if (issue != null && widget.enabled && widget.favorite == saved) {
+      ReconnectFeedback.report(context, {saved: issue});
+    }
   }
 
   @override
@@ -192,85 +182,74 @@ class _SavedDeviceRowState extends State<SavedDeviceRow> {
       ],
     );
     final stacked = !widget.compact && WorkspaceSurface.hasLargeText(context);
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Material(
-          color: Colors.transparent,
-          child: ListTile(
-            key: ValueKey('reconnect-${saved.id}'),
-            onTap: enabled ? _connect : null,
-            contentPadding: EdgeInsetsDirectional.only(start: 12, end: widget.compact ? 0 : 8),
-            horizontalTitleGap: widget.compact ? 12 : 8,
-            shape: transferTileShape,
-            minTileHeight: widget.compact ? 64 : 72,
-            titleAlignment: stacked ? ListTileTitleAlignment.top : ListTileTitleAlignment.center,
-            leading: const TransferEmblem(icon: Symbols.devices_off_rounded, muted: true),
-            title: Tooltip(
-              message: [label, address, t.favoriteDevices.reconnect].join('\n'),
-              excludeFromSemantics: true,
-              child: Text(
-                label,
-                style: theme.textTheme.bodyLarge?.copyWith(color: colors.onSurfaceVariant),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-              ),
-            ),
-            subtitle: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                if (remembered && !_connecting)
-                  Text.rich(
-                    TextSpan(
-                      text: '$state · ',
-                      children: [
-                        TextSpan(
-                          text: t.favoriteDevices.reconnect,
-                          style: TextStyle(color: colors.primary),
-                        ),
-                      ],
-                    ),
-                    style: theme.textTheme.bodySmall?.copyWith(color: colors.onSurfaceVariant),
-                    maxLines: stacked ? 2 : 1,
-                    overflow: TextOverflow.ellipsis,
-                  )
-                else if (widget.compact || _connecting)
-                  Text(
-                    state,
-                    style: theme.textTheme.bodySmall?.copyWith(color: colors.onSurfaceVariant),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  )
-                else
-                  LayoutBuilder(
-                    builder: (context, space) {
-                      final style = theme.textTheme.bodySmall?.copyWith(color: colors.onSurfaceVariant);
-                      final caption = '$state · $address';
-                      final painter = TextPainter(
-                        text: TextSpan(text: caption, style: style),
-                        maxLines: 1,
-                        textDirection: Directionality.of(context),
-                        textScaler: MediaQuery.textScalerOf(context),
-                      )..layout(maxWidth: space.maxWidth);
-                      final fits = !painter.didExceedMaxLines;
-                      painter.dispose();
-                      return Text(fits ? caption : state, style: style, maxLines: 1, overflow: TextOverflow.ellipsis);
-                    },
-                  ),
-                if (stacked) Align(alignment: AlignmentDirectional.centerEnd, child: trailing),
-              ],
-            ),
-            trailing: stacked ? null : trailing,
+    return Material(
+      color: Colors.transparent,
+      child: ListTile(
+        key: ValueKey('reconnect-${saved.id}'),
+        onTap: enabled ? _connect : null,
+        contentPadding: EdgeInsetsDirectional.only(start: 12, end: widget.compact ? 0 : 8),
+        horizontalTitleGap: widget.compact ? 12 : 8,
+        shape: transferTileShape,
+        minTileHeight: widget.compact ? 64 : 72,
+        titleAlignment: stacked ? ListTileTitleAlignment.top : ListTileTitleAlignment.center,
+        leading: const TransferEmblem(icon: Symbols.devices_off_rounded, muted: true),
+        title: Tooltip(
+          message: [label, address, t.favoriteDevices.reconnect].join('\n'),
+          excludeFromSemantics: true,
+          child: Text(
+            label,
+            style: theme.textTheme.bodyLarge?.copyWith(color: colors.onSurfaceVariant),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
           ),
         ),
-        if (_failure case final issue?)
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 12),
-            child: ConnectionFailureHint(issue: issue),
-          ),
-      ],
+        subtitle: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            if (remembered && !_connecting)
+              Text.rich(
+                TextSpan(
+                  text: '$state · ',
+                  children: [
+                    TextSpan(
+                      text: t.favoriteDevices.reconnect,
+                      style: TextStyle(color: colors.primary),
+                    ),
+                  ],
+                ),
+                style: theme.textTheme.bodySmall?.copyWith(color: colors.onSurfaceVariant),
+                maxLines: stacked ? 2 : 1,
+                overflow: TextOverflow.ellipsis,
+              )
+            else if (widget.compact || _connecting)
+              Text(
+                state,
+                style: theme.textTheme.bodySmall?.copyWith(color: colors.onSurfaceVariant),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              )
+            else
+              LayoutBuilder(
+                builder: (context, space) {
+                  final style = theme.textTheme.bodySmall?.copyWith(color: colors.onSurfaceVariant);
+                  final caption = '$state · $address';
+                  final painter = TextPainter(
+                    text: TextSpan(text: caption, style: style),
+                    maxLines: 1,
+                    textDirection: Directionality.of(context),
+                    textScaler: MediaQuery.textScalerOf(context),
+                  )..layout(maxWidth: space.maxWidth);
+                  final fits = !painter.didExceedMaxLines;
+                  painter.dispose();
+                  return Text(fits ? caption : state, style: style, maxLines: 1, overflow: TextOverflow.ellipsis);
+                },
+              ),
+            if (stacked) Align(alignment: AlignmentDirectional.centerEnd, child: trailing),
+          ],
+        ),
+        trailing: stacked ? null : trailing,
+      ),
     );
   }
 }
@@ -291,15 +270,15 @@ class _UnavailableFavoritesState extends State<UnavailableFavorites> {
   late bool _expanded = widget.initiallyExpanded;
   bool _busy = false;
   FavoriteDevice? _individual;
-  ({FavoriteDevice device, TransferIssue issue})? _failure;
 
   Future<void> _refresh([FavoriteDevice? target]) async {
     if (_busy || !widget.enabled || !TransferSteps.isCurrent(context)) return;
     final pending = target == null ? widget.favorites : [target];
+    ReconnectFeedback.retrying(context, pending);
+    final failures = <FavoriteDevice, TransferIssue>{};
     setState(() {
       _busy = true;
       _individual = target;
-      _failure = null;
     });
     final sameNetwork = context.notifier(nearbyDevicesProvider).captureNetwork();
     bool current() => mounted && sameNetwork() && widget.enabled && TransferSteps.isCurrent(context);
@@ -315,10 +294,11 @@ class _UnavailableFavoritesState extends State<UnavailableFavorites> {
         if (!current()) return;
         for (final result in results) {
           if (result.issue case final issue?) {
-            if (_failure == null || issue == TransferIssue.identity) _failure = (device: result.device, issue: issue);
+            failures[result.device] = issue;
           }
         }
       }
+      if (mounted && current()) ReconnectFeedback.report(context, failures);
     } finally {
       if (mounted) {
         setState(() {
@@ -335,7 +315,8 @@ class _UnavailableFavoritesState extends State<UnavailableFavorites> {
     final names = context.watch(deviceNicknamesProvider);
     final enabled = widget.enabled && !_busy;
     final labels = t.favoriteDevices;
-    final failure = _failure;
+    final status = ReconnectFeedback.statusOf(context);
+    final summary = labels.offlineGroup(n: widget.favorites.length);
     final desktop = Theme.of(context).platform.isKazeDesktop;
     return Column(
       mainAxisSize: MainAxisSize.min,
@@ -346,13 +327,18 @@ class _UnavailableFavoritesState extends State<UnavailableFavorites> {
             Expanded(
               child: Semantics(
                 expanded: _expanded,
+                liveRegion: status != null,
                 child: TextButton.icon(
                   key: const ValueKey('show-unavailable-favorites'),
-                  style: TextButton.styleFrom(alignment: AlignmentDirectional.centerStart, padding: const EdgeInsets.symmetric(horizontal: 12)),
+                  style: TextButton.styleFrom(
+                    alignment: AlignmentDirectional.centerStart,
+                    padding: const EdgeInsets.symmetric(horizontal: 12),
+                    foregroundColor: status == null ? null : Theme.of(context).colorScheme.error,
+                  ),
                   onPressed: () => setState(() => _expanded = !_expanded),
                   iconAlignment: IconAlignment.end,
                   icon: DisclosureArrow(expanded: _expanded, size: 20),
-                  label: Text(labels.offlineGroup(n: widget.favorites.length)),
+                  label: _ReconnectLabel(summary: summary, status: status),
                 ),
               ),
             ),
@@ -402,12 +388,57 @@ class _UnavailableFavoritesState extends State<UnavailableFavorites> {
                 )
               : const SizedBox(width: double.infinity),
         ),
-        if (!_busy && failure != null && widget.favorites.contains(failure.device))
-          TransferNotice(
-            title: names[failure.device.fingerprint] ?? failure.device.alias,
-            message: failure.issue.feedback.title,
-          ),
       ],
+    );
+  }
+}
+
+class _ReconnectLabel extends StatelessWidget {
+  const _ReconnectLabel({required this.summary, required this.status});
+  final String summary;
+  final ReconnectMessage? status;
+
+  Widget _fit(BuildContext context, BoxConstraints bounds, ReconnectMessage notice) {
+    final painter = TextPainter(
+      text: TextSpan(text: notice.title, style: DefaultTextStyle.of(context).style),
+      textDirection: Directionality.of(context),
+      textScaler: MediaQuery.textScalerOf(context),
+    )..layout(maxWidth: bounds.maxWidth);
+    final fits = painter.height <= bounds.maxHeight + .5;
+    final lines = (bounds.maxHeight / painter.preferredLineHeight).round().clamp(1, 4);
+    final wrap = lines > 1 && painter.height > painter.preferredLineHeight * 1.5;
+    painter.dispose();
+    final text = fits ? notice.title : notice.compact;
+    return Text(wrap ? text.replaceFirst(' · ', '\n') : text, maxLines: lines, overflow: TextOverflow.ellipsis);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final notice = status;
+    final duration = KazeMotion.reduced(context) ? Duration.zero : Durations.short4;
+    final details = notice == null ? '' : '${notice.title}\n${notice.hint}';
+    return Tooltip(
+      message: details,
+      excludeFromSemantics: true,
+      child: Semantics(
+        label: notice == null ? summary : '$details\n$summary',
+        excludeSemantics: true,
+        // Reserve the normal label's size even when the feedback is longer.
+        child: Stack(
+          children: [
+            AnimatedOpacity(opacity: notice == null ? 1 : 0, duration: duration, child: Text(summary)),
+            Positioned.fill(
+              child: AnimatedSwitcher(
+                duration: duration,
+                switchInCurve: KazeMotion.quickEffects,
+                switchOutCurve: KazeMotion.quickEffects.flipped,
+                layoutBuilder: (child, previous) => Stack(alignment: AlignmentDirectional.centerStart, children: [...previous, ?child]),
+                child: notice == null ? null : LayoutBuilder(key: ValueKey(notice), builder: (context, bounds) => _fit(context, bounds, notice)),
+              ),
+            ),
+          ],
+        ),
+      ),
     );
   }
 }

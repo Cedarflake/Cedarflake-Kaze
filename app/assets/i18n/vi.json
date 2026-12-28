@@ -123,6 +123,7 @@
     "other": "Thiết bị khác",
     "missing": "Không tìm thấy",
     "offlineGroup": "Thiết bị yêu thích chưa tìm thấy ({n})",
+    "reconnectFailed": "Không thể kết nối với {n} thiết bị",
     "reconnect": "Kết nối lại",
     "refresh": "Tìm lại các thiết bị yêu thích chưa tìm thấy",
     "remembered": "Thiết bị sẽ được chọn lại khi kết nối được khôi phục",

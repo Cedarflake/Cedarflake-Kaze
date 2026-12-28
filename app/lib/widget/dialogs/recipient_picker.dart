@@ -13,6 +13,7 @@ import 'package:localsend_app/widget/dialogs/transfer_steps.dart';
 import 'package:localsend_app/widget/favorite_devices.dart';
 import 'package:localsend_app/widget/nearby_devices_empty.dart';
 import 'package:localsend_app/widget/recipient_strip.dart';
+import 'package:localsend_app/widget/reconnect_feedback.dart';
 import 'package:localsend_app/widget/transfer_actions.dart';
 import 'package:localsend_app/widget/transfer_activity.dart';
 import 'package:localsend_app/widget/transfer_controls.dart';
@@ -104,7 +105,7 @@ class _RecipientPickerState extends State<RecipientPicker> {
       if (devices.isNotEmpty || unavailable.isNotEmpty)
         IconButton(tooltip: t.sendTab.connectByIp, onPressed: _connect, icon: const Icon(Symbols.lan_rounded)),
     ];
-    final content = Column(
+    final choices = Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -127,6 +128,7 @@ class _RecipientPickerState extends State<RecipientPicker> {
           ),
       ],
     );
+    final content = ReconnectFeedback(enabled: !interrupted, inline: true, child: choices);
     final cancel = TextButton(onPressed: _close, child: Text(t.general.cancel));
     final confirm = FilledButton(
       key: SendActionKey(widget.files, targets),

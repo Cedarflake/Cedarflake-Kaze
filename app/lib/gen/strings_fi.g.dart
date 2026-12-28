@@ -361,6 +361,8 @@ class _Translations$favoriteDevices$fi extends Translations$favoriteDevices$en {
   @override
   String offlineGroup({required Object n}) => 'Tavoittamattomat suosikit (${n})';
   @override
+  String reconnectFailed({required Object n}) => 'Yhteys ${n} laitteeseen epäonnistui';
+  @override
   String get reconnect => 'Yhdistä uudelleen';
   @override
   String get refresh => 'Hae tavoittamattomia suosikkeja uudelleen';

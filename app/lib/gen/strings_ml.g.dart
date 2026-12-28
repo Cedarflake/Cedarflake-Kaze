@@ -358,6 +358,8 @@ class _Translations$favoriteDevices$ml extends Translations$favoriteDevices$en {
   @override
   String offlineGroup({required Object n}) => 'കണ്ടെത്താത്ത പ്രിയപ്പെട്ടവ (${n})';
   @override
+  String reconnectFailed({required Object n}) => '${n} ഉപകരണങ്ങളിലേക്ക് ബന്ധിപ്പിക്കാനായില്ല';
+  @override
   String get reconnect => 'വീണ്ടും ബന്ധിപ്പിക്കുക';
   @override
   String get refresh => 'കണ്ടെത്താത്ത പ്രിയപ്പെട്ട ഉപകരണങ്ങൾ വീണ്ടും തിരയുക';

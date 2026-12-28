@@ -360,6 +360,8 @@ class _Translations$favoriteDevices$ky extends Translations$favoriteDevices$en {
   @override
   String offlineGroup({required Object n}) => 'Жеткиликсиз тандалмалар (${n})';
   @override
+  String reconnectFailed({required Object n}) => '${n} түзмөккө туташуу мүмкүн болгон жок';
+  @override
   String get reconnect => 'Кайра туташуу';
   @override
   String get refresh => 'Жеткиликсиз тандалма түзмөктөрдү кайра издөө';

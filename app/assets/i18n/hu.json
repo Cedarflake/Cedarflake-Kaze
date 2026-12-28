@@ -123,6 +123,7 @@
     "other": "Más eszközök",
     "missing": "Nem található",
     "offlineGroup": "Nem elérhető kedvencek ({n})",
+    "reconnectFailed": "Nem sikerült {n} eszközhöz csatlakozni",
     "reconnect": "Újracsatlakozás",
     "refresh": "Nem elérhető kedvencek újbóli keresése",
     "remembered": "Újracsatlakozáskor a Kaze ismét kijelöli az eszközt",

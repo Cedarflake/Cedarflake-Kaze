@@ -360,6 +360,8 @@ class _Translations$favoriteDevices$gu extends Translations$favoriteDevices$en {
   @override
   String offlineGroup({required Object n}) => 'ન મળેલાં મનપસંદ ઉપકરણો (${n})';
   @override
+  String reconnectFailed({required Object n}) => '${n} ઉપકરણો સાથે જોડાણ ન થઈ શક્યું';
+  @override
   String get reconnect => 'ફરી જોડાઓ';
   @override
   String get refresh => 'ન મળેલાં મનપસંદ ઉપકરણો ફરી શોધો';

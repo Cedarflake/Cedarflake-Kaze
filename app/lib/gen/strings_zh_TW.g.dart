@@ -358,6 +358,8 @@ class Translations$favoriteDevices$zh_TW extends Translations$favoriteDevices$en
   @override
   String offlineGroup({required Object n}) => '找不到的最愛裝置（${n}）';
   @override
+  String reconnectFailed({required Object n}) => '無法連線到 ${n} 台裝置';
+  @override
   String get reconnect => '重新連線';
   @override
   String get refresh => '重新搜尋找不到的最愛裝置';

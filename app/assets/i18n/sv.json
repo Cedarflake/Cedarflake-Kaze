@@ -123,6 +123,7 @@
     "other": "Andra enheter",
     "missing": "Hittades inte",
     "offlineGroup": "Otillgängliga favoriter ({n})",
+    "reconnectFailed": "Kunde inte ansluta till {n} enheter",
     "reconnect": "Anslut igen",
     "refresh": "Sök efter otillgängliga favoriter igen",
     "remembered": "Enheten väljs igen när anslutningen återupprättas",

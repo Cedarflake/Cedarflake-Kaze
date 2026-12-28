@@ -34,6 +34,7 @@ import 'package:localsend_app/widget/list_tile/device_list_tile.dart';
 import 'package:localsend_app/widget/nearby_devices_empty.dart';
 import 'package:localsend_app/widget/picker_feedback.dart';
 import 'package:localsend_app/widget/recipient_strip.dart';
+import 'package:localsend_app/widget/reconnect_feedback.dart';
 import 'package:localsend_app/widget/transfer_actions.dart';
 import 'package:localsend_app/widget/transfer_activity.dart';
 import 'package:localsend_app/widget/transfer_controls.dart';

@@ -123,6 +123,7 @@
     "other": "Alte dispozitive",
     "missing": "Negăsit",
     "offlineGroup": "Favorite indisponibile ({n})",
+    "reconnectFailed": "Conectare nereușită la dispozitive ({n})",
     "reconnect": "Reconectează",
     "refresh": "Caută din nou favoritele indisponibile",
     "remembered": "Dispozitivul va fi selectat din nou la reconectare",

@@ -360,6 +360,8 @@ class _Translations$favoriteDevices$km extends Translations$favoriteDevices$en {
   @override
   String offlineGroup({required Object n}) => 'ឧបករណ៍សំណព្វដែលរកមិនឃើញ (${n})';
   @override
+  String reconnectFailed({required Object n}) => 'មិនអាចភ្ជាប់ទៅឧបករណ៍ចំនួន ${n} បានទេ';
+  @override
   String get reconnect => 'ភ្ជាប់ឡើងវិញ';
   @override
   String get refresh => 'ស្វែងរកឧបករណ៍សំណព្វដែលរកមិនឃើញម្ដងទៀត';

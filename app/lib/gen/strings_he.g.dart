@@ -358,6 +358,8 @@ class _Translations$favoriteDevices$he extends Translations$favoriteDevices$en {
   @override
   String offlineGroup({required Object n}) => 'מועדפים לא זמינים (${n})';
   @override
+  String reconnectFailed({required Object n}) => 'החיבור ל־${n} מכשירים נכשל';
+  @override
   String get reconnect => 'חיבור מחדש';
   @override
   String get refresh => 'חיפוש חוזר של מועדפים לא זמינים';

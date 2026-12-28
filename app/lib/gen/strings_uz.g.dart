@@ -359,6 +359,8 @@ class _Translations$favoriteDevices$uz extends Translations$favoriteDevices$en {
   @override
   String offlineGroup({required Object n}) => 'Ulanib boʻlmagan sevimlilar (${n})';
   @override
+  String reconnectFailed({required Object n}) => '${n} ta qurilmaga ulanib boʻlmadi';
+  @override
   String get reconnect => 'Qayta ulanish';
   @override
   String get refresh => 'Ulanib boʻlmagan sevimli qurilmalarni qayta izlash';

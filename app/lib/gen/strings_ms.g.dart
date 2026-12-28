@@ -361,6 +361,8 @@ class _Translations$favoriteDevices$ms extends Translations$favoriteDevices$en {
   @override
   String offlineGroup({required Object n}) => 'Kegemaran tidak tersedia (${n})';
   @override
+  String reconnectFailed({required Object n}) => 'Gagal menyambung ke ${n} peranti';
+  @override
   String get reconnect => 'Sambung semula';
   @override
   String get refresh => 'Cari semula peranti kegemaran yang tidak tersedia';

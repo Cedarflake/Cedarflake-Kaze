@@ -123,6 +123,7 @@
     "other": "Peranti lain",
     "missing": "Tidak ditemui",
     "offlineGroup": "Kegemaran tidak tersedia ({n})",
+    "reconnectFailed": "Gagal menyambung ke {n} peranti",
     "reconnect": "Sambung semula",
     "refresh": "Cari semula peranti kegemaran yang tidak tersedia",
     "remembered": "Peranti akan dipilih semula apabila sambungan pulih",

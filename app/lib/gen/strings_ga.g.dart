@@ -361,6 +361,8 @@ class _Translations$favoriteDevices$ga extends Translations$favoriteDevices$en {
   @override
   String offlineGroup({required Object n}) => 'Ceanáin nach bhfuil ar fáil (${n})';
   @override
+  String reconnectFailed({required Object n}) => 'Theip ar an gceangal le gléasanna (${n})';
+  @override
   String get reconnect => 'Athcheangail';
   @override
   String get refresh => 'Cuardaigh arís na ceanáin nach bhfuil ar fáil';

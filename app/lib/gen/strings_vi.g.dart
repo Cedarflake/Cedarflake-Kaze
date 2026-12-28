@@ -358,6 +358,8 @@ class _Translations$favoriteDevices$vi extends Translations$favoriteDevices$en {
   @override
   String offlineGroup({required Object n}) => 'Thiết bị yêu thích chưa tìm thấy (${n})';
   @override
+  String reconnectFailed({required Object n}) => 'Không thể kết nối với ${n} thiết bị';
+  @override
   String get reconnect => 'Kết nối lại';
   @override
   String get refresh => 'Tìm lại các thiết bị yêu thích chưa tìm thấy';

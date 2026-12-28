@@ -123,6 +123,7 @@
     "other": "Beste gailu batzuk",
     "missing": "Ez da aurkitu",
     "offlineGroup": "Erabilgarri ez dauden gogokoak ({n})",
+    "reconnectFailed": "Ezin izan da {n} gailurekin konektatu",
     "reconnect": "Berriro konektatu",
     "refresh": "Bilatu berriro erabilgarri ez dauden gogokoak",
     "remembered": "Gailua berriro hautatuko da konektatzen denean",

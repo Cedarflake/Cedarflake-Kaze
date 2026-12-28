@@ -123,6 +123,7 @@
     "other": "Gléasanna eile",
     "missing": "Níor aimsíodh é",
     "offlineGroup": "Ceanáin nach bhfuil ar fáil ({n})",
+    "reconnectFailed": "Theip ar an gceangal le gléasanna ({n})",
     "reconnect": "Athcheangail",
     "refresh": "Cuardaigh arís na ceanáin nach bhfuil ar fáil",
     "remembered": "Roghnófar an gléas arís nuair a athcheanglóidh sé",

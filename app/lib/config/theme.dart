@@ -15,6 +15,8 @@ Widget withKazeSnackBars(BuildContext context, Widget child) {
   return SnackBarTheme(
     data: SnackBarTheme.of(context).copyWith(
       behavior: SnackBarBehavior.floating,
+      elevation: 0,
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.all(Radius.circular(16))),
       width: (MediaQuery.widthOf(context) - 32).clamp(0.0, 480.0),
       insetPadding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
     ),

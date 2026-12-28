@@ -123,6 +123,7 @@
     "other": "Andere apparaten",
     "missing": "Niet gevonden",
     "offlineGroup": "Onbereikbare favorieten ({n})",
+    "reconnectFailed": "Verbinding met {n} apparaten mislukt",
     "reconnect": "Opnieuw verbinden",
     "refresh": "Opnieuw zoeken naar onbereikbare favorieten",
     "remembered": "Het apparaat wordt opnieuw geselecteerd zodra de verbinding is hersteld",

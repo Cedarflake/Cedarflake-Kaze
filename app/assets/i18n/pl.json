@@ -123,6 +123,7 @@
     "other": "Inne urządzenia",
     "missing": "Nie znaleziono",
     "offlineGroup": "Niedostępne ulubione ({n})",
+    "reconnectFailed": "Nie udało się połączyć z urządzeniami ({n})",
     "reconnect": "Połącz ponownie",
     "refresh": "Wyszukaj ponownie niedostępne urządzenia z ulubionych",
     "remembered": "Po ponownym połączeniu urządzenie zostanie znów wybrane",

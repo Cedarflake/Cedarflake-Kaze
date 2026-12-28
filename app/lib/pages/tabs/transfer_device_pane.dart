@@ -4,6 +4,7 @@ import 'package:localsend_app/pages/troubleshoot_page.dart';
 import 'package:localsend_app/util/favorites.dart';
 import 'package:localsend_app/widget/favorite_devices.dart';
 import 'package:localsend_app/widget/nearby_devices_empty.dart';
+import 'package:localsend_app/widget/reconnect_feedback.dart';
 import 'package:localsend_app/widget/transfer_controls.dart';
 import 'package:localsend_isolates/model/device.dart';
 import 'package:material_symbols_icons/symbols.dart';
@@ -91,7 +92,11 @@ class TransferDevicePane extends StatelessWidget {
           ),
         ),
         Expanded(
-          child: onRefresh == null ? list : RefreshIndicator(onRefresh: onRefresh!, child: list),
+          child: ReconnectFeedback(
+            enabled: !busy,
+            aboveActions: vm.selectedFiles.isNotEmpty,
+            child: onRefresh == null ? list : RefreshIndicator(onRefresh: onRefresh!, child: list),
+          ),
         ),
         Padding(
           padding: const EdgeInsets.fromLTRB(8, 0, 20, 12),

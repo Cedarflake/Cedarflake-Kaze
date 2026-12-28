@@ -360,6 +360,8 @@ class _Translations$favoriteDevices$fa extends Translations$favoriteDevices$en {
   @override
   String offlineGroup({required Object n}) => 'علاقه‌مندی‌های یافت‌نشده (${n})';
   @override
+  String reconnectFailed({required Object n}) => 'اتصال به ${n} دستگاه ممکن نشد';
+  @override
   String get reconnect => 'اتصال مجدد';
   @override
   String get refresh => 'جستجوی دوبارهٔ علاقه‌مندی‌های یافت‌نشده';

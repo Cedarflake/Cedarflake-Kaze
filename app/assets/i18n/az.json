@@ -123,6 +123,7 @@
     "other": "Digər cihazlar",
     "missing": "Tapılmadı",
     "offlineGroup": "Əlçatmaz sevimlilər ({n})",
+    "reconnectFailed": "{n} cihaza qoşulmaq mümkün olmadı",
     "reconnect": "Yenidən qoşul",
     "refresh": "Əlçatmaz sevimli cihazları yenidən axtar",
     "remembered": "Əlaqə bərpa olunanda bu cihaz yenidən seçiləcək",

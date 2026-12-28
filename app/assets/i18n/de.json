@@ -123,6 +123,7 @@
     "other": "Andere Geräte",
     "missing": "Nicht gefunden",
     "offlineGroup": "Nicht erreichbare Favoriten ({n})",
+    "reconnectFailed": "Verbindung zu {n} Geräten fehlgeschlagen",
     "reconnect": "Erneut verbinden",
     "refresh": "Nicht erreichbare Favoriten erneut suchen",
     "remembered": "Das Gerät wird beim erneuten Verbinden wieder ausgewählt",

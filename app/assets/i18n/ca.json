@@ -123,6 +123,7 @@
     "other": "Altres dispositius",
     "missing": "No s'ha trobat",
     "offlineGroup": "Preferits no disponibles ({n})",
+    "reconnectFailed": "No s’ha pogut connectar amb {n} dispositius",
     "reconnect": "Torna a connectar",
     "refresh": "Torna a cercar els preferits no disponibles",
     "remembered": "El dispositiu es tornarà a seleccionar quan es reconnecti",

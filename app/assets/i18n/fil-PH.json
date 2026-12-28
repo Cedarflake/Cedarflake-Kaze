@@ -123,6 +123,7 @@
     "other": "Iba pang device",
     "missing": "Hindi nakita",
     "offlineGroup": "Mga paboritong hindi mahanap ({n})",
+    "reconnectFailed": "Hindi makakonekta sa {n} device",
     "reconnect": "Kumonekta ulit",
     "refresh": "Hanapin muli ang mga paboritong hindi mahanap",
     "remembered": "Pipiliin ulit ang device kapag nakakonekta na ito",

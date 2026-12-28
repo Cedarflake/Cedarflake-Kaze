@@ -123,6 +123,7 @@
     "other": "Muud seadmed",
     "missing": "Ei leitud",
     "offlineGroup": "Kättesaamatud lemmikud ({n})",
+    "reconnectFailed": "Ühendus {n} seadmega nurjus",
     "reconnect": "Ühenda uuesti",
     "refresh": "Otsi kättesaamatuid lemmikuid uuesti",
     "remembered": "Ühenduse taastumisel valitakse see seade uuesti",

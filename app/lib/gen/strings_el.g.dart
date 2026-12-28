@@ -360,6 +360,8 @@ class _Translations$favoriteDevices$el extends Translations$favoriteDevices$en {
   @override
   String offlineGroup({required Object n}) => 'Μη διαθέσιμα αγαπημένα (${n})';
   @override
+  String reconnectFailed({required Object n}) => 'Αποτυχία σύνδεσης με ${n} συσκευές';
+  @override
   String get reconnect => 'Επανασύνδεση';
   @override
   String get refresh => 'Νέα αναζήτηση για μη διαθέσιμα αγαπημένα';

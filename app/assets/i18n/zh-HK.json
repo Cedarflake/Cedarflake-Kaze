@@ -123,6 +123,7 @@
     "other": "其他裝置",
     "missing": "未搵到",
     "offlineGroup": "未搵到嘅收藏裝置（{n}）",
+    "reconnectFailed": "連接唔到 {n} 部裝置",
     "reconnect": "重新連接",
     "refresh": "重新搜尋未搵到嘅收藏裝置",
     "remembered": "已記住你嘅選擇，重新連接後會自動揀返呢部裝置。",

@@ -123,6 +123,7 @@
     "other": "Boshqa qurilmalar",
     "missing": "Topilmadi",
     "offlineGroup": "Ulanib boʻlmagan sevimlilar ({n})",
+    "reconnectFailed": "{n} ta qurilmaga ulanib boʻlmadi",
     "reconnect": "Qayta ulanish",
     "refresh": "Ulanib boʻlmagan sevimli qurilmalarni qayta izlash",
     "remembered": "Aloqa tiklanganda bu qurilma qayta tanlanadi",

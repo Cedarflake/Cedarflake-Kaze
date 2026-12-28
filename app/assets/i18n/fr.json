@@ -123,6 +123,7 @@
     "other": "Autres appareils",
     "missing": "Introuvable",
     "offlineGroup": "Favoris indisponibles ({n})",
+    "reconnectFailed": "Connexion impossible à {n} appareils",
     "reconnect": "Reconnecter",
     "refresh": "Rechercher à nouveau les favoris indisponibles",
     "remembered": "L’appareil sera de nouveau sélectionné à la reconnexion",

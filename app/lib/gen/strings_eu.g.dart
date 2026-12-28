@@ -359,6 +359,8 @@ class _Translations$favoriteDevices$eu extends Translations$favoriteDevices$en {
   @override
   String offlineGroup({required Object n}) => 'Erabilgarri ez dauden gogokoak (${n})';
   @override
+  String reconnectFailed({required Object n}) => 'Ezin izan da ${n} gailurekin konektatu';
+  @override
   String get reconnect => 'Berriro konektatu';
   @override
   String get refresh => 'Bilatu berriro erabilgarri ez dauden gogokoak';

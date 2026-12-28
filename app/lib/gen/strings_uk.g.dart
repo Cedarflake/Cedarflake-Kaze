@@ -359,6 +359,8 @@ class _Translations$favoriteDevices$uk extends Translations$favoriteDevices$en {
   @override
   String offlineGroup({required Object n}) => 'Недоступні улюблені пристрої (${n})';
   @override
+  String reconnectFailed({required Object n}) => 'Не вдалося підключитися до пристроїв (${n})';
+  @override
   String get reconnect => 'Підключитися знову';
   @override
   String get refresh => 'Повторити пошук недоступних улюблених пристроїв';

@@ -362,6 +362,8 @@ class Translations$favoriteDevices$pt_PT extends Translations$favoriteDevices$en
   @override
   String offlineGroup({required Object n}) => 'Favoritos indisponíveis (${n})';
   @override
+  String reconnectFailed({required Object n}) => 'Não foi possível ligar a ${n} dispositivos';
+  @override
   String get reconnect => 'Voltar a ligar';
   @override
   String get refresh => 'Procurar de novo os favoritos indisponíveis';

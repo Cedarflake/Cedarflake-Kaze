@@ -123,6 +123,7 @@
     "other": "その他のデバイス",
     "missing": "未検出",
     "offlineGroup": "未検出のお気に入り（{n}）",
+    "reconnectFailed": "{n} 台のデバイスに接続できませんでした",
     "reconnect": "再接続",
     "refresh": "未検出のお気に入りを再検索",
     "remembered": "再接続時にこのデバイスの選択を復元します",

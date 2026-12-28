@@ -358,6 +358,8 @@ class _Translations$favoriteDevices$ko extends Translations$favoriteDevices$en {
   @override
   String offlineGroup({required Object n}) => '찾지 못한 즐겨찾기 기기(${n})';
   @override
+  String reconnectFailed({required Object n}) => '기기 ${n}대에 연결하지 못했습니다';
+  @override
   String get reconnect => '다시 연결';
   @override
   String get refresh => '찾지 못한 즐겨찾기 기기 다시 검색';

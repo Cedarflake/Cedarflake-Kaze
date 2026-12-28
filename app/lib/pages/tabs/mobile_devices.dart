@@ -152,7 +152,7 @@ class _DeviceChoices extends StatelessWidget {
           isFavorite: vm.favoriteDevices.containsDevice(device),
           onDetailsTap: () => _deviceDetails(context, device),
         );
-        return Column(
+        final choices = Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -204,6 +204,7 @@ class _DeviceChoices extends StatelessWidget {
             ],
           ],
         );
+        return ReconnectFeedback(key: ValueKey(composing), enabled: enabled, inline: !composing, child: choices);
       },
     );
   }

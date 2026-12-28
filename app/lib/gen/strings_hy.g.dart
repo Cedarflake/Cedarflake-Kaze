@@ -361,6 +361,8 @@ class _Translations$favoriteDevices$hy extends Translations$favoriteDevices$en {
   @override
   String offlineGroup({required Object n}) => 'Անհասանելի սիրված սարքեր (${n})';
   @override
+  String reconnectFailed({required Object n}) => 'Չհաջողվեց միանալ ${n} սարքի';
+  @override
   String get reconnect => 'Կրկին միանալ';
   @override
   String get refresh => 'Կրկին որոնել անհասանելի սիրված սարքերը';

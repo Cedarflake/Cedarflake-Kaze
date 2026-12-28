@@ -123,6 +123,7 @@
     "other": "Ostali uređaji",
     "missing": "Nije pronađen",
     "offlineGroup": "Nedostupni omiljeni uređaji ({n})",
+    "reconnectFailed": "Povezivanje sa uređajima nije uspelo ({n})",
     "reconnect": "Poveži se ponovo",
     "refresh": "Ponovo potraži nedostupne omiljene uređaje",
     "remembered": "Uređaj će ponovo biti izabran kada se veza uspostavi",

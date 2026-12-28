@@ -360,6 +360,8 @@ class _Translations$favoriteDevices$ne extends Translations$favoriteDevices$en {
   @override
   String offlineGroup({required Object n}) => 'नभेटिएका मनपर्ने उपकरणहरू (${n})';
   @override
+  String reconnectFailed({required Object n}) => '${n} वटा उपकरणमा जडान गर्न सकिएन';
+  @override
   String get reconnect => 'फेरि जोड्नुहोस्';
   @override
   String get refresh => 'नभेटिएका मनपर्ने उपकरणहरू फेरि खोज्नुहोस्';

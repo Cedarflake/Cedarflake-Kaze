@@ -65,6 +65,11 @@ Back clears an idle mobile draft with Undo until replacement.
   Favorites stay in saved order. An unavailable favorite can reconnect from
   its row or the recipient strip. Group refresh checks at most three addresses
   at a time. A network change invalidates outstanding registration results.
+  [Manual reconnect feedback](../../../app/lib/widget/reconnect_feedback.dart)
+  combines failures by saved device. The device list uses a floating message.
+  Recipient pickers temporarily replace the unavailable group label in place.
+  Group refresh reports once at the end. Identity mismatches take priority
+  and passive discovery stays silent.
 - [Connect by IP](../../../app/lib/widget/dialogs/address_input_dialog.dart) selects a peer
   without adding a favorite by default. The optional star enables review and
   identity verification before saving a new device or changing its address.

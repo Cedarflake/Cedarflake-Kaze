@@ -123,6 +123,7 @@
     "other": "Andre enheder",
     "missing": "Ikke fundet",
     "offlineGroup": "Utilgængelige favoritter ({n})",
+    "reconnectFailed": "Kunne ikke oprette forbindelse til {n} enheder",
     "reconnect": "Forbind igen",
     "refresh": "Søg igen efter utilgængelige favoritter",
     "remembered": "Enheden vælges igen, når forbindelsen er genoprettet",

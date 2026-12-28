@@ -360,6 +360,8 @@ class _Translations$favoriteDevices$bn extends Translations$favoriteDevices$en {
   @override
   String offlineGroup({required Object n}) => 'পছন্দের অনুপলব্ধ ডিভাইস (${n})';
   @override
+  String reconnectFailed({required Object n}) => '${n}টি ডিভাইসে সংযোগ করা যায়নি';
+  @override
   String get reconnect => 'আবার সংযোগ করুন';
   @override
   String get refresh => 'পাওয়া যায়নি এমন পছন্দের ডিভাইস আবার খুঁজুন';

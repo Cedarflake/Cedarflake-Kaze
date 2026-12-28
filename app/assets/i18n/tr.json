@@ -123,6 +123,7 @@
     "other": "Diğer cihazlar",
     "missing": "Bulunamadı",
     "offlineGroup": "Ulaşılamayan favoriler ({n})",
+    "reconnectFailed": "{n} cihaza bağlanılamadı",
     "reconnect": "Yeniden bağlan",
     "refresh": "Ulaşılamayan favorileri yeniden ara",
     "remembered": "Bağlantı yeniden kurulduğunda bu cihaz tekrar seçilir",

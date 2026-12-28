@@ -358,6 +358,8 @@ class _Translations$favoriteDevices$da extends Translations$favoriteDevices$en {
   @override
   String offlineGroup({required Object n}) => 'Utilgængelige favoritter (${n})';
   @override
+  String reconnectFailed({required Object n}) => 'Kunne ikke oprette forbindelse til ${n} enheder';
+  @override
   String get reconnect => 'Forbind igen';
   @override
   String get refresh => 'Søg igen efter utilgængelige favoritter';

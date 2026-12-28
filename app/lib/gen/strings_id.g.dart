@@ -359,6 +359,8 @@ class _Translations$favoriteDevices$id extends Translations$favoriteDevices$en {
   @override
   String offlineGroup({required Object n}) => 'Favorit tidak tersedia (${n})';
   @override
+  String reconnectFailed({required Object n}) => 'Gagal terhubung ke ${n} perangkat';
+  @override
   String get reconnect => 'Hubungkan lagi';
   @override
   String get refresh => 'Cari lagi perangkat favorit yang tidak tersedia';

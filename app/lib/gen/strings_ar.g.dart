@@ -360,6 +360,8 @@ class _Translations$favoriteDevices$ar extends Translations$favoriteDevices$en {
   @override
   String offlineGroup({required Object n}) => 'المفضلات غير المتاحة (${n})';
   @override
+  String reconnectFailed({required Object n}) => 'تعذّر الاتصال بالأجهزة (${n})';
+  @override
   String get reconnect => 'إعادة الاتصال';
   @override
   String get refresh => 'إعادة البحث عن الأجهزة المفضلة غير المتاحة';

@@ -360,6 +360,8 @@ class Translations$favoriteDevices$zh_CN extends Translations$favoriteDevices$en
   @override
   String offlineGroup({required Object n}) => '未发现的收藏设备（${n}）';
   @override
+  String reconnectFailed({required Object n}) => '未能连接到 ${n} 台设备';
+  @override
   String get reconnect => '重新连接';
   @override
   String get refresh => '刷新未发现的收藏设备';

@@ -123,6 +123,7 @@
     "other": "다른 기기",
     "missing": "찾을 수 없음",
     "offlineGroup": "찾지 못한 즐겨찾기 기기({n})",
+    "reconnectFailed": "기기 {n}대에 연결하지 못했습니다",
     "reconnect": "다시 연결",
     "refresh": "찾지 못한 즐겨찾기 기기 다시 검색",
     "remembered": "선택한 기기가 다시 연결되면 자동으로 선택됩니다.",

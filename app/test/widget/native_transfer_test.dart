@@ -4477,6 +4477,9 @@ void main() {
     for (final size in [const Size(390, 844), const Size(844, 390), const Size(768, 1024), const Size(1200, 800)]) {
       tester.view.physicalSize = size;
       await tester.pumpAndSettle();
+      final material = tester.widget<Material>(surface);
+      expect(material.elevation, 0);
+      expect(material.shape, const RoundedRectangleBorder(borderRadius: BorderRadius.all(Radius.circular(16))));
       final bounds = tester.getRect(surface);
       expect(bounds.center.dx, closeTo(size.width / 2, .5));
       expect(bounds.width, size.width < 512 ? size.width - 32 : 480);

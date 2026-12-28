@@ -123,6 +123,7 @@
     "other": "Muut laitteet",
     "missing": "Ei löytynyt",
     "offlineGroup": "Tavoittamattomat suosikit ({n})",
+    "reconnectFailed": "Yhteys {n} laitteeseen epäonnistui",
     "reconnect": "Yhdistä uudelleen",
     "refresh": "Hae tavoittamattomia suosikkeja uudelleen",
     "remembered": "Laite valitaan uudelleen, kun yhteys palautuu",

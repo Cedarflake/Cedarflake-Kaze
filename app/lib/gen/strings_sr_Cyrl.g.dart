@@ -361,6 +361,8 @@ class _Translations$favoriteDevices$sr_Cyrl extends Translations$favoriteDevices
   @override
   String offlineGroup({required Object n}) => 'Недоступни омиљени уређаји (${n})';
   @override
+  String reconnectFailed({required Object n}) => 'Повезивање са уређајима није успело (${n})';
+  @override
   String get reconnect => 'Повежи се поново';
   @override
   String get refresh => 'Поново потражи недоступне омиљене уређаје';
