@@ -1,6 +1,7 @@
 // Modified by Cedarflake for Kaze: keep local names independent of favorite status.
 import 'dart:async';
 
+import 'package:localsend_app/feature/discovery/application/discovery_session.dart';
 import 'package:localsend_app/model/persistence/favorite_device.dart';
 import 'package:localsend_app/provider/persistence_provider.dart';
 import 'package:refena_flutter/refena_flutter.dart';
@@ -80,6 +81,26 @@ class AddFavoriteAction extends _FavoriteMutation {
   Future<List<FavoriteDevice>> reduce() async {
     if (device.fingerprint.trim().isEmpty || state.any((entry) => entry.fingerprint == device.fingerprint)) return state;
     return _persist([...state, device]);
+  }
+}
+
+/// Re-read stored addresses after previous mutations. Never restore a
+/// removed favorite or apply the name to a newly saved identity.
+class RefreshFavoriteNames extends _FavoriteMutation {
+  RefreshFavoriteNames(this.names);
+
+  final Map<FavoriteKey, String> names;
+
+  @override
+  Future<List<FavoriteDevice>> reduce() async {
+    List<FavoriteDevice>? updated;
+    for (final (index, item) in state.indexed) {
+      final name = names[(id: item.id, fingerprint: item.fingerprint)];
+      if (name == null || (name == item.alias && !item.customAlias)) continue;
+      (updated ??= [...state])[index] = item.copyWith(alias: name, customAlias: false);
+    }
+    if (updated == null) return state;
+    return _persist(updated);
   }
 }
 

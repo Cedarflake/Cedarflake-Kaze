@@ -4021,7 +4021,7 @@ void main() {
     expect(readSetting().value, isTrue);
     expect(ref.read(clipboardPeersProvider).enabled, {_peer.fingerprint});
     expect(retry, findsNothing);
-    await ref.redux(nearbyDevicesProvider).dispatchAsync(RegisterDeviceAction(_peer.copyWith(https: false)));
+    ref.redux(nearbyDevicesProvider).dispatch(RegisterDeviceAction(_peer.copyWith(https: false)));
     await tester.pumpAndSettle();
     expect(find.text(t.deviceDetailsPage.clipboardUnavailable), findsOneWidget);
     expect(find.text(t.deviceDetailsPage.channels.unencrypted), findsOneWidget);
@@ -4043,7 +4043,7 @@ void main() {
     expect(readSetting().onChanged, isNull);
     expect(readSetting().value, isFalse);
     expect(retry, findsNothing);
-    await ref.redux(nearbyDevicesProvider).dispatchAsync(RegisterDeviceAction(_peer));
+    ref.redux(nearbyDevicesProvider).dispatch(RegisterDeviceAction(_peer));
     await tester.pumpAndSettle();
     expect(readSetting().onChanged, isNotNull);
     ref.redux(nearbyDevicesProvider).dispatch(InvalidateNetworkDevices());
@@ -4074,13 +4074,13 @@ void main() {
     final star = find.byTooltip(t.deviceDetailsPage.favorite);
     expect(find.text('HTTPS · ${original.ip}:53317'), findsOneWidget);
     expect(star, findsOneWidget);
-    await ref.redux(nearbyDevicesProvider).dispatchAsync(RegisterDeviceAction(moved));
+    ref.redux(nearbyDevicesProvider).dispatch(RegisterDeviceAction(moved));
     await tester.pumpAndSettle();
     expect(find.text('HTTPS · ${moved.ip}:53317'), findsOneWidget);
     expect(find.textContaining(original.ip!), findsNothing);
     expect(copy, findsOneWidget);
     ref.redux(nearbyDevicesProvider).dispatch(InvalidateNetworkDevices());
-    await ref.redux(nearbyDevicesProvider).dispatchAsync(RegisterDeviceAction(namesake));
+    ref.redux(nearbyDevicesProvider).dispatch(RegisterDeviceAction(namesake));
     await tester.pumpAndSettle();
     expect(find.textContaining(original.ip!), findsNothing);
     expect(find.textContaining(moved.ip!), findsNothing);
@@ -4088,7 +4088,7 @@ void main() {
     expect(star, findsNothing);
     expect(copy, findsNothing);
     expect(find.text(t.general.offline), findsWidgets);
-    await ref.redux(nearbyDevicesProvider).dispatchAsync(RegisterDeviceAction(moved));
+    ref.redux(nearbyDevicesProvider).dispatch(RegisterDeviceAction(moved));
     await tester.pumpAndSettle();
     expect(star, findsOneWidget);
     expect(find.text('HTTPS · ${moved.ip}:53317'), findsOneWidget);

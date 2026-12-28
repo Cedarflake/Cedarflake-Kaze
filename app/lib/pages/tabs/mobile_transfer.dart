@@ -142,7 +142,7 @@ class _MobileDevicesPageState extends State<MobileDevicesPage> {
   Future<void> _connect(_DeviceAction action) async {
     final device = await _deviceAction(context, action);
     if (!mounted || device == null || _busy || context.read(homePageControllerProvider).sharedFiles != null) return;
-    await context.redux(nearbyDevicesProvider).dispatchAsync(RegisterDeviceAction(device));
+    context.redux(nearbyDevicesProvider).dispatch(RegisterDeviceAction(device));
     if (mounted && !_busy && context.read(homePageControllerProvider).sharedFiles == null) _targets.select(device);
   }
 

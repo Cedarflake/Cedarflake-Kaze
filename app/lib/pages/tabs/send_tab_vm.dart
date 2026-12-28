@@ -140,7 +140,7 @@ final sendTabVmProvider = ViewProvider((ref) {
   }
 
   Future<void> selectRecipient(Device device) async {
-    await ref.redux(nearbyDevicesProvider).dispatchAsync(RegisterDeviceAction(device));
+    ref.redux(nearbyDevicesProvider).dispatch(RegisterDeviceAction(device));
     await ref.notifier(desktopRecipientProvider).select(device);
   }
 

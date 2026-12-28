@@ -214,7 +214,7 @@ class _DeviceChoices extends StatelessWidget {
         Future<void> connect({_DeviceAction? action}) async {
           final result = action == null ? await _newDevice(context) : await _deviceAction(context, action);
           if (!context.mounted || result == null) return;
-          await context.redux(nearbyDevicesProvider).dispatchAsync(RegisterDeviceAction(result));
+          context.redux(nearbyDevicesProvider).dispatch(RegisterDeviceAction(result));
           if (context.mounted) select(result);
         }
 

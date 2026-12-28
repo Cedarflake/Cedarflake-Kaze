@@ -63,7 +63,7 @@ class _RecipientPickerState extends State<RecipientPicker> {
   Future<void> _connect() async {
     final device = await TransferSteps.open<Device>(context, const AddressInputDialog(preferIp: true));
     if (!mounted || device == null) return;
-    await context.redux(nearbyDevicesProvider).dispatchAsync(RegisterDeviceAction(device));
+    context.redux(nearbyDevicesProvider).dispatch(RegisterDeviceAction(device));
     if (mounted) _select(device, true);
   }
 
