@@ -1,3 +1,4 @@
+// Modified by Cedarflake for Kaze: reject queued observations after discovery restarts.
 import 'dart:async';
 
 import 'package:localsend_isolates/model/device.dart';
@@ -30,14 +31,15 @@ class IsolateDiscoveryListenAction extends ReduxActionWithResult<IsolateControll
       throw StateError('discovery is not initialized');
     }
 
-    return (
-      state,
-      connection
-          .sendWrappedTaskAndListenStream(
-            task: DiscoveryListenTask(),
-          )
-          .toEventStream(),
-    );
+    final owner = notifier;
+    // The listen stream survives restarts. Check the marker on delivery, after
+    // any time spent in the isolate port or the task connector's stream buffer.
+    final events = connection
+        .sendWrappedTaskAndListenStream(task: DiscoveryListenTask())
+        .cast<DiscoveryEventResult>()
+        .where((result) => result.restartId == owner.discoveryRestartId)
+        .map((result) => result.event);
+    return (state, events);
   }
 }
 
@@ -190,14 +192,9 @@ class IsolateDiscoveryRestartAction extends ReduxAction<IsolateController, Paren
       throw StateError('discovery is not initialized');
     }
 
-    connection.sendToIsolate(
-      SendToIsolateData(
-        syncState: null,
-        data: IsolateTask(
-          data: DiscoveryRestartTask(),
-        ),
-      ),
-    );
+    final restart = IsolateTask<DiscoveryTask>(data: DiscoveryRestartTask());
+    notifier.discoveryRestartId = restart.id;
+    connection.sendToIsolate(SendToIsolateData(syncState: null, data: restart));
 
     return state;
   }
@@ -604,13 +601,6 @@ class IsolateHttpServerFailFileDownloadAction extends ReduxAction<IsolateControl
     );
 
     return state;
-  }
-}
-
-extension _DiscoveryStreamExt on Stream<DiscoveryResult> {
-  /// Unwraps the [DiscoveryEventResult]s of the listen stream.
-  Stream<DiscoveryEvent> toEventStream() {
-    return map((result) => (result as DiscoveryEventResult).event);
   }
 }
 

@@ -175,6 +175,8 @@ The [discovery adapter](../../../app/lib/service/transport/isolate_discovery_tra
 manages listening, scans, announcements and bounded observations.
 The [discovery session](../../../app/lib/feature/discovery/application/discovery_session.dart)
 subscribes before the first scan. Favorite probes wait for the listener.
+Observations carry the latest discovery restart ID from the worker. The listener
+discards queued events from earlier networks before registering devices.
 A completed refresh removes unconfirmed peers only on the same network.
 Confirmed peers appear immediately. The optional name cache coalesces changes
 by saved device ID and fingerprint, preserving user edits to the address.

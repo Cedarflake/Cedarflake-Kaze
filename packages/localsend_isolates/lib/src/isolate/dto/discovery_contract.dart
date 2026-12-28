@@ -1,3 +1,4 @@
+// Modified by Cedarflake for Kaze: retain the origin of queued discovery events.
 import 'package:localsend_isolates/model/device.dart';
 import 'package:localsend_isolates/model/discovery_event.dart';
 
@@ -11,9 +12,11 @@ sealed class DiscoveryResult {}
 /// stream.
 class DiscoveryEventResult implements DiscoveryResult {
   final DiscoveryEvent event;
+  final int? restartId;
 
   DiscoveryEventResult({
     required this.event,
+    required this.restartId,
   });
 }
 

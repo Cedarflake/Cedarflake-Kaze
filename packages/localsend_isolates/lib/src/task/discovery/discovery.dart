@@ -1,4 +1,4 @@
-// Modified by Cedarflake for Kaze: coordinate the first scan with listener startup.
+// Modified by Cedarflake for Kaze: coordinate startup and identify observations across restarts.
 import 'dart:async';
 
 import 'package:localsend_isolates/constants.dart';
@@ -11,6 +11,8 @@ import 'package:localsend_isolates/util/rust.dart';
 import 'package:logging/logging.dart';
 
 final _logger = Logger('Discovery');
+
+typedef DiscoveryObservation = ({DiscoveryEvent event, int? restartId});
 
 /// Owns the Rust discovery (`core/discovery`): the multicast sockets, the
 /// register requests answering announcements, the subnet scans and the store
@@ -36,6 +38,7 @@ class DiscoveryService {
   /// Whether the current discovery was stopped by [restartListener], as
   /// opposed to stopping itself because the multicast sockets failed.
   bool _restartRequested = false;
+  int? _restartId;
 
   /// Starts the discovery and emits its events on this one stream.
   ///
@@ -44,7 +47,7 @@ class DiscoveryService {
   /// [observeInbound] and outcomes reported via [reportOutbound].
   /// A [DiscoveryUnreachableEvent] carries a device that was only heard
   /// announcing itself and did not answer.
-  Stream<DiscoveryEvent> startListener() {
+  Stream<DiscoveryObservation> startListener() {
     if (_stopping) return const Stream.empty();
     if (_listening) {
       _logger.info('Already listening to discovery');
@@ -53,7 +56,7 @@ class DiscoveryService {
 
     _listening = true;
 
-    final events = StreamController<DiscoveryEvent>();
+    final events = StreamController<DiscoveryObservation>();
     unawaited(_runListener(events));
     return events.stream;
   }
@@ -110,7 +113,7 @@ class DiscoveryService {
     throw StateError('Discovery stopped while binding');
   }
 
-  Future<void> _runListener(StreamController<DiscoveryEvent> events) async {
+  Future<void> _runListener(StreamController<DiscoveryObservation> events) async {
     // Announcements are only answered while the server runs: the answer would
     // advertise an HTTP port that nobody listens on otherwise.
     final syncSubscription = _runningChanges().listen((running) {
@@ -146,7 +149,7 @@ class DiscoveryService {
 
       await for (final event in discovery.listen()) {
         if (!_stopping && !_restartRequested && !events.isClosed) {
-          events.add(event.toDiscoveryEvent());
+          events.add((event: event.toDiscoveryEvent(), restartId: _restartId));
         }
       }
 
@@ -186,8 +189,11 @@ class DiscoveryService {
   }
 
   /// Restarts the discovery, e.g. after the port or the network settings changed.
-  void restartListener() {
+  void restartListener({int? restartId}) {
     if (_stopping) return;
+    // Repeated requests may share one socket rebind, but only the last
+    // request can supply observations to the parent.
+    _restartId = restartId;
     final discovery = _discovery;
     if (discovery != null || _opening != null) {
       if (_restartRequested) return;

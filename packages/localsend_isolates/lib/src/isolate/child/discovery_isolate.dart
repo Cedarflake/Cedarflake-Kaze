@@ -32,11 +32,11 @@ Future<void> setupDiscoveryIsolate(
     handler: (ref, task) async {
       switch (task.data) {
         case DiscoveryListenTask():
-          await for (final event in ref.read(_discoveryProvider).startListener()) {
+          await for (final observation in ref.read(_discoveryProvider).startListener()) {
             sendToMain(
               IsolateTaskStreamResult.event(
                 id: task.id,
-                data: DiscoveryEventResult(event: event),
+                data: DiscoveryEventResult(event: observation.event, restartId: observation.restartId),
               ),
             );
           }
@@ -53,7 +53,7 @@ Future<void> setupDiscoveryIsolate(
           }
           break;
         case DiscoveryRestartTask():
-          ref.read(_discoveryProvider).restartListener();
+          ref.read(_discoveryProvider).restartListener(restartId: task.id);
           break;
         case DiscoverySubnetScanTask data:
           await ref

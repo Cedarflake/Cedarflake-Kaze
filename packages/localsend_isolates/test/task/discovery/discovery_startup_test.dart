@@ -3,13 +3,49 @@ import 'dart:async';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:localsend_isolates/model/device.dart' as app_device;
 import 'package:localsend_isolates/model/device_info_result.dart';
+import 'package:localsend_isolates/model/discovery_event.dart';
 import 'package:localsend_isolates/model/dto/multicast_dto.dart' as config_dto;
 import 'package:localsend_isolates/model/stored_security_context.dart';
 import 'package:localsend_isolates/rust/api/discovery.dart';
 import 'package:localsend_isolates/rust/api/model.dart';
 import 'package:localsend_isolates/src/isolate/dto/discovery_config.dart';
+import 'package:localsend_isolates/src/isolate/dto/discovery_contract.dart';
+import 'package:localsend_isolates/src/isolate/dto/send_to_isolate_data.dart';
 import 'package:localsend_isolates/src/isolate/dto/sync_provider.dart';
+import 'package:localsend_isolates/src/isolate/parent/actions.dart';
+import 'package:localsend_isolates/src/isolate/parent/parent_isolate_provider.dart';
 import 'package:localsend_isolates/src/task/discovery/discovery.dart';
+import 'package:refena_flutter/refena_flutter.dart';
+import 'package:typed_isolates/typed_isolates.dart';
+
+class _SyncState extends Fake implements SyncState {}
+
+class _DiscoveryChannel extends Fake
+    implements IsolateConnector<IsolateTaskStreamResult<DiscoveryResult>, SendToIsolateData<IsolateTask<DiscoveryTask>>> {
+  final events = StreamController<IsolateTaskStreamResult<DiscoveryResult>>.broadcast(sync: true);
+  late int listener;
+  int? restartId;
+
+  @override
+  Stream<IsolateTaskStreamResult<DiscoveryResult>> get receiveFromIsolate => events.stream;
+
+  @override
+  void sendToIsolate(SendToIsolateData<IsolateTask<DiscoveryTask>> message) {
+    final task = message.data!;
+    if (task.data is DiscoveryListenTask) listener = task.id;
+    if (task.data is DiscoveryRestartTask) restartId = task.id;
+  }
+
+  void emit(String ip) {
+    final event = DiscoveryDeviceEvent(device: app_device.Device.empty.copyWith(ip: ip));
+    events.add(
+      IsolateTaskStreamResult.event(
+        id: listener,
+        data: DiscoveryEventResult(event: event, restartId: restartId),
+      ),
+    );
+  }
+}
 
 DiscoveryConfig configuration({bool serverRunning = true, int port = 53317, String alias = 'fixture'}) => DiscoveryConfig(
   securityContext: const StoredSecurityContext(privateKey: '', publicKey: '', certificate: '', certificateHash: 'fixture'),
@@ -78,6 +114,23 @@ class _Discovery extends Fake implements RsDiscovery {
 }
 
 void main() {
+  test('queued observations from previous networks cannot repopulate an invalidated device list', () async {
+    final channel = _DiscoveryChannel();
+    final state = ParentIsolateState(syncState: _SyncState(), discovery: channel, httpUpload: null, httpServer: null);
+    final ref = RefenaContainer(overrides: [parentIsolateProvider.overrideWithNotifier((_) => IsolateController(initialState: state))]);
+    addTearDown(ref.disposeContainer);
+    addTearDown(channel.events.close);
+    final worker = ref.redux(parentIsolateProvider);
+    final results = worker.dispatchTakeResult(IsolateDiscoveryListenAction()).toList();
+    channel.emit('192.168.1.2');
+    worker.dispatch(IsolateDiscoveryRestartAction());
+    channel.emit('192.168.2.2');
+    worker.dispatch(IsolateDiscoveryRestartAction());
+    channel.emit('192.168.3.2');
+    channel.events.add(IsolateTaskStreamResult.done(id: channel.listener));
+    expect((await results).whereType<DiscoveryDeviceEvent>().map((e) => e.device.ip), ['192.168.3.2']);
+  });
+
   late DiscoveryConfig current;
   late StreamController<bool> runningChanges;
   setUp(() {
@@ -295,7 +348,7 @@ void main() {
     });
   }
 
-  test('restart uses a newly supplied immutable config, not an earlier snapshot', () async {
+  test('coalesced restarts use the newest config and mark observations before queuing them', () async {
     final old = _Discovery();
     final next = _Discovery();
     final opened = <DiscoveryConfig>[];
@@ -303,19 +356,33 @@ void main() {
       opened.add(config);
       return opened.length == 1 ? old : next;
     });
-    final listener = service.startListener().drain<void>();
+    const observed = RsDiscoveryEvent.device(
+      RsStoredDevice(
+        alias: 'peer',
+        version: '2.1',
+        fingerprint: 'peer',
+        download: false,
+        channels: [RsStoredChannel(host: '192.168.1.2', port: 53317, protocol: ProtocolType.https, outbound: RsOutbound.reachable)],
+      ),
+    );
+    final ready = Completer<void>();
+    next.events.onListen = ready.complete;
+    final listener = service.startListener().map((observation) => observation.restartId).toList();
     old.bound.complete(null);
     await Future<void>.delayed(Duration.zero);
+    old.events.add(observed);
+    await Future<void>.delayed(Duration.zero);
     current = configuration(port: 53318, alias: 'new');
-    service.restartListener();
+    service.restartListener(restartId: 21);
+    service.restartListener(restartId: 22);
     next.bound.complete(null);
-    for (var i = 0; i < 20 && opened.length < 2; i++) {
-      await Future<void>.delayed(Duration.zero);
-    }
+    await ready.future;
+    next.events.add(observed);
+    await Future<void>.delayed(Duration.zero);
     expect(opened.map((config) => config.port), [53317, 53318]);
     expect(opened.map((config) => config.alias), ['fixture', 'new']);
     await service.stopListener();
-    await listener;
+    expect(await listener, [null, 22]);
     expect(old.stops, 1);
     expect(next.stops, 1);
   });

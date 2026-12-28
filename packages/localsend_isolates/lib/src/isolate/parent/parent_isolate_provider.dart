@@ -1,3 +1,4 @@
+// Modified by Cedarflake for Kaze: scope observations to the current discovery worker.
 import 'package:dart_mappable/dart_mappable.dart';
 import 'package:localsend_isolates/src/isolate/child/discovery_isolate.dart' show setupDiscoveryIsolate;
 import 'package:localsend_isolates/src/isolate/child/main.dart';
@@ -50,6 +51,7 @@ final parentIsolateProvider = ReduxProvider<IsolateController, ParentIsolateStat
 
 class IsolateController extends ReduxNotifier<ParentIsolateState> {
   final ParentIsolateState initialState;
+  int? discoveryRestartId;
 
   IsolateController({
     required this.initialState,
@@ -91,6 +93,7 @@ class IsolateSetupAction extends AsyncReduxAction<IsolateController, ParentIsola
           ),
         );
 
+    notifier.discoveryRestartId = null;
     return state.copyWith(
       discovery: discovery,
       httpUpload: httpUpload,
