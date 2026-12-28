@@ -4,7 +4,6 @@ import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:localsend_app/feature/transfer/transfer_presentation.dart';
 import 'package:localsend_app/model/clipboard_host.dart';
 import 'package:localsend_app/model/cross_file.dart';
 import 'package:localsend_app/model/send_mode.dart';
@@ -26,6 +25,7 @@ import 'package:localsend_app/provider/selection/desktop_recipient_provider.dart
 import 'package:localsend_app/provider/selection/selected_sending_files_provider.dart';
 import 'package:localsend_app/provider/selection/selection_services_provider.dart';
 import 'package:localsend_app/provider/settings_provider.dart';
+import 'package:localsend_app/provider/transfer_presentation_provider.dart';
 import 'package:localsend_app/provider/transfer_services_provider.dart';
 import 'package:localsend_app/provider/transfer_session_commands_provider.dart';
 import 'package:localsend_app/provider/transport_provider.dart';

@@ -4,7 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:localsend_app/feature/diagnostics/settings_reset.dart';
 import 'package:localsend_app/feature/diagnostics/troubleshoot_actions.dart';
-import 'package:localsend_app/feature/transfer/session_commands.dart';
+import 'package:localsend_app/feature/transfer/application/session_commands.dart';
 import 'package:localsend_app/model/send_mode.dart';
 import 'package:localsend_app/model/state/send/send_session_state.dart';
 import 'package:localsend_app/model/state/server/receive_session_state.dart';

@@ -1,5 +1,5 @@
 import 'package:localsend_app/feature/history/application/incoming_history_recorder.dart';
-import 'package:localsend_app/feature/transfer/transfer_progress_reporter.dart';
+import 'package:localsend_app/feature/transfer/application/transfer_progress_reporter.dart';
 import 'package:localsend_app/model/transfer_notifications.dart';
 import 'package:localsend_app/provider/file_transfer_provider.dart';
 import 'package:localsend_app/provider/persistence_provider.dart';

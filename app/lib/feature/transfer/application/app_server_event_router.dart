@@ -1,9 +1,8 @@
 import 'dart:async';
 
-import 'package:localsend_app/feature/transfer/incoming_receive_workflow.dart';
-import 'package:localsend_app/feature/transfer/web_download_workflow.dart';
+import 'package:localsend_app/feature/transfer/application/incoming_receive_workflow.dart';
+import 'package:localsend_app/feature/transfer/application/web_download_workflow.dart';
 import 'package:localsend_app/model/transport/discovery_transport.dart';
-import 'package:localsend_app/util/native/platform_check.dart';
 import 'package:localsend_isolates/server_events.dart';
 import 'package:logging/logging.dart';
 
@@ -21,6 +20,7 @@ class AppServerEventRouter {
     required this._discovery,
     required this._logDiscovery,
     required this._onRemoteCancel,
+    required this._isDesktop,
     required this._showWindow,
     required this._launchArguments,
     required this._restartListener,
@@ -32,6 +32,7 @@ class AppServerEventRouter {
   final DiscoveryTransport Function() _discovery;
   final void Function(String) _logDiscovery;
   final void Function(String sessionId, String ip) _onRemoteCancel;
+  final bool Function() _isDesktop;
   final Future<void> Function() _showWindow;
   final Future<void> Function(List<String>) _launchArguments;
   final Future<void> Function(String error) _restartListener;
@@ -78,7 +79,7 @@ class AppServerEventRouter {
   }
 
   void _onShow(HttpServerShowEvent event) {
-    if (!checkPlatformIsDesktop()) return;
+    if (!_isDesktop()) return;
     unawaited(
       _showWindow().catchError((e) {
         _logger.severe('Failed to show from tray', e);

@@ -1,14 +1,15 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart' show TargetPlatform;
 import 'package:localsend_app/feature/history/application/incoming_history_recorder.dart';
-import 'package:localsend_app/feature/transfer/app_server_event_router.dart';
+import 'package:localsend_app/feature/transfer/application/app_server_event_router.dart';
+import 'package:localsend_app/feature/transfer/application/incoming_receive_workflow.dart';
+import 'package:localsend_app/feature/transfer/application/receive_host.dart';
+import 'package:localsend_app/feature/transfer/application/receive_prompt.dart';
+import 'package:localsend_app/feature/transfer/application/server_session_owner.dart';
+import 'package:localsend_app/feature/transfer/application/session_commands.dart';
+import 'package:localsend_app/feature/transfer/application/web_download_workflow.dart';
 import 'package:localsend_app/feature/transfer/domain/receive_decision.dart';
-import 'package:localsend_app/feature/transfer/incoming_receive_workflow.dart';
-import 'package:localsend_app/feature/transfer/receive_prompt.dart';
-import 'package:localsend_app/feature/transfer/server_session_owner.dart';
-import 'package:localsend_app/feature/transfer/session_commands.dart';
-import 'package:localsend_app/feature/transfer/transfer_presentation.dart';
-import 'package:localsend_app/feature/transfer/web_download_workflow.dart';
 import 'package:localsend_app/feature/window/tray_window_controller.dart';
 import 'package:localsend_app/gen/strings.g.dart';
 import 'package:localsend_app/model/cross_file.dart';
@@ -29,6 +30,7 @@ import 'package:localsend_app/provider/receive_history_provider.dart';
 import 'package:localsend_app/provider/security_provider.dart';
 import 'package:localsend_app/provider/selection/selected_receiving_files_provider.dart';
 import 'package:localsend_app/provider/settings_provider.dart';
+import 'package:localsend_app/provider/transfer_presentation_provider.dart';
 import 'package:localsend_app/provider/transfer_services_provider.dart';
 import 'package:localsend_app/provider/transport_provider.dart';
 import 'package:localsend_app/provider/tv_provider.dart';
@@ -36,6 +38,8 @@ import 'package:localsend_app/provider/workspace_provider.dart';
 import 'package:localsend_app/util/alias_generator.dart';
 import 'package:localsend_app/util/native/directories.dart';
 import 'package:localsend_app/util/native/loopback_probe.dart';
+import 'package:localsend_app/util/native/platform_check.dart';
+import 'package:localsend_app/util/native/storage_permission.dart';
 import 'package:localsend_app/util/native/web_pages_loader.dart';
 import 'package:localsend_isolates/constants.dart';
 import 'package:localsend_isolates/model/device.dart';
@@ -128,6 +132,7 @@ class ServerService extends Notifier<ServerState?> {
     discovery: () => ref.read(discoveryTransportProvider),
     logDiscovery: (message) => ref.notifier(discoveryLoggerProvider).addLog(message),
     onRemoteCancel: (sessionId, ip) => ref.notifier(sendProvider).onRemoteCancel(remoteSessionId: sessionId, ip: ip),
+    isDesktop: checkPlatformIsDesktop,
     showWindow: () => showDesktopWindow(ref),
     launchArguments: (args) => ref.global.dispatchAsync(HandleAppStartArgumentsAction(args: args)),
     restartListener: _restartAfterListenerFailure,
@@ -639,13 +644,27 @@ IncomingReceiveWorkflow bindIncomingReceiveWorkflow(
   owner: owner,
   deps: IncomingReceiveDependencies(
     settings: () => ref.read(settingsProvider),
-    androidSdkInt: () => ref.read(deviceInfoProvider).androidSdkInt,
-    isTv: () => ref.read(tvProvider),
+    host: ReceiveHost(
+      usesWorkspace: () => checkPlatformIsDesktop() || checkPlatform([TargetPlatform.android, TargetPlatform.iOS]) && !ref.read(tvProvider),
+      galleryAvailable: checkPlatformWithGallery,
+      androidSdkInt: () => ref.read(deviceInfoProvider).androidSdkInt,
+      cacheDirectory: resolveCacheDirectory,
+      defaultDirectory: resolveDestinationDirectory,
+      revealWindow: checkPlatformHasTray() ? () => revealDesktopWindowForIncomingRequest(ref) : null,
+      requestLegacyStorage: checkPlatform([TargetPlatform.android])
+          ? () async {
+              await requestLegacyStoragePermission();
+            }
+          : null,
+    ),
     isFavorite: (fingerprint) => ref.read(favoritesProvider).any((e) => e.fingerprint == fingerprint),
     nickname: (fingerprint) => ref.read(deviceNicknamesProvider)[fingerprint],
     clipboard: () => ref.notifier(clipboardPeersProvider).sync,
     trackClipboard: (receipt) => ref.notifier(clipboardPeersProvider).track(receipt),
-    nextFolder: () => ref.notifier(nextReceiveFolderProvider),
+    nextFolder: () {
+      final next = ref.notifier(nextReceiveFolderProvider);
+      return next;
+    },
     beginBatch: (sessionId, localBatchId) => ref.notifier(currentReceiveBatchProvider).beginSession(sessionId: sessionId, localBatchId: localBatchId),
     seedSelection: (files) => ref.notifier(selectedReceivingFilesProvider).setFiles(files),
     fileTransfer: () => ref.read(fileTransferProvider),
@@ -655,11 +674,13 @@ IncomingReceiveWorkflow bindIncomingReceiveWorkflow(
     serverTransport: () => ref.read(serverTransportProvider),
     peerTransport: () => ref.read(httpProvider),
     presentation: () => ref.read(transferPresentationProvider),
-    revealWindow: () => revealDesktopWindowForIncomingRequest(ref),
-    buildPrompt: _receivePrompt,
+    showPrompt: (id, message, inWorkspace, current, folder) => ref
+        .read(transferPresentationProvider)
+        .showReceivePrompt(
+          _receivePrompt(id, message, inWorkspace, current, folder),
+          inWorkspace: inWorkspace(),
+        ),
   ),
-  resolveCacheDirectory: resolveCacheDirectory,
-  resolveDestinationDirectory: resolveDestinationDirectory,
 );
 
 /// One session-bound presentation model; selection and all actions retain

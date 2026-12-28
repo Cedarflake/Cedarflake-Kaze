@@ -7,7 +7,7 @@ import 'package:localsend_app/feature/history/application/incoming_history_recor
 import 'package:localsend_app/feature/history/application/outgoing_history_recorder.dart';
 import 'package:localsend_app/feature/history/domain/history_batches.dart';
 import 'package:localsend_app/feature/history/domain/outgoing_history_generation.dart';
-import 'package:localsend_app/feature/transfer/transfer_progress_reporter.dart';
+import 'package:localsend_app/feature/transfer/application/transfer_progress_reporter.dart';
 import 'package:localsend_app/model/persistence/receive_history_entry.dart';
 import 'package:localsend_app/model/state/send/send_session_state.dart';
 import 'package:localsend_app/model/state/send/sending_file.dart';

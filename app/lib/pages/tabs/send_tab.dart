@@ -1,7 +1,7 @@
 // Modified by Cedarflake for Kaze: reuse device actions in the native transfer workspace.
 import 'package:collection/collection.dart';
 import 'package:localsend_app/config/theme.dart';
-import 'package:localsend_app/feature/transfer/session_commands.dart';
+import 'package:localsend_app/feature/transfer/application/session_commands.dart';
 import 'package:localsend_app/gen/strings.g.dart';
 import 'package:localsend_app/model/send_mode.dart';
 import 'package:localsend_app/pages/device_details_page.dart';

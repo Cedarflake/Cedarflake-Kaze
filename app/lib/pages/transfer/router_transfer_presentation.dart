@@ -1,8 +1,8 @@
 import 'dart:async';
 
-import 'package:localsend_app/feature/transfer/receive_prompt.dart';
-import 'package:localsend_app/feature/transfer/session_commands.dart';
-import 'package:localsend_app/feature/transfer/transfer_presentation.dart';
+import 'package:localsend_app/feature/transfer/application/receive_prompt.dart';
+import 'package:localsend_app/feature/transfer/application/session_commands.dart';
+import 'package:localsend_app/feature/transfer/application/transfer_feedback.dart';
 import 'package:localsend_app/gen/strings.g.dart';
 import 'package:localsend_app/model/workspace/home_tab.dart';
 import 'package:localsend_app/pages/progress_page.dart';
@@ -10,6 +10,7 @@ import 'package:localsend_app/pages/receive_page.dart' hide ReceivePageVm;
 import 'package:localsend_app/pages/send_page.dart';
 import 'package:localsend_app/provider/favorites_provider.dart';
 import 'package:localsend_app/provider/network/send_provider.dart';
+import 'package:localsend_app/provider/transfer_presentation_provider.dart';
 import 'package:localsend_app/provider/workspace_provider.dart';
 import 'package:localsend_app/util/native/platform_check.dart';
 import 'package:localsend_app/util/ui/open_file.dart';

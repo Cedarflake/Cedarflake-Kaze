@@ -3,7 +3,7 @@ import 'dart:async';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:localsend_app/config/theme.dart';
-import 'package:localsend_app/feature/transfer/session_commands.dart';
+import 'package:localsend_app/feature/transfer/application/session_commands.dart';
 import 'package:localsend_app/gen/strings.g.dart';
 import 'package:localsend_app/model/persistence/color_mode.dart';
 import 'package:localsend_app/model/state/server/receive_session_state.dart';

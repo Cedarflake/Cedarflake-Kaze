@@ -1,3 +1,4 @@
+import 'package:localsend_app/feature/transfer/application/receive_host.dart';
 import 'package:localsend_app/util/message_preview.dart';
 import 'package:localsend_app/util/native/directories.dart';
 import 'package:localsend_isolates/model/dto/file_dto.dart';
@@ -11,7 +12,7 @@ typedef ReceiveFolderChoice = ({int revision, String? path});
 
 /// Holds a one-shot destination only in this process. A request is not a transfer
 /// until accepted, and changing the destination must not retarget an active batch.
-class NextReceiveFolder extends Notifier<ReceiveFolderChoice?> {
+class NextReceiveFolder extends Notifier<ReceiveFolderChoice?> implements NextReceiveDestination {
   int _revision = 0;
   String? _pendingSession;
 
@@ -40,12 +41,14 @@ class NextReceiveFolder extends Notifier<ReceiveFolderChoice?> {
     state = null;
   }
 
+  @override
   String? forRequest({required String sessionId, required Iterable<FileDto> files, required String? senderFingerprint}) {
     if (state == null || senderFingerprint == null || senderFingerprint.isEmpty || files.isEmpty || isMessageRequestOf(files)) return null;
     _pendingSession = sessionId;
     return state?.path;
   }
 
+  @override
   void consumeForRequest({required String sessionId, required String directory}) {
     // Accepting or resetting an earlier offer must not cancel a newer Explorer lookup.
     if (_pendingSession == sessionId && directory == state?.path) _consume();

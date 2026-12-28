@@ -1,6 +1,6 @@
 import 'dart:async';
 
-import 'package:localsend_app/feature/transfer/session_commands.dart';
+import 'package:localsend_app/feature/transfer/application/session_commands.dart';
 import 'package:localsend_app/gen/strings.g.dart';
 import 'package:localsend_app/model/received_content.dart';
 import 'package:localsend_app/model/state/send/send_session_state.dart';
@@ -40,7 +40,7 @@ import 'package:refena_flutter/refena_flutter.dart';
 import 'package:routerino/routerino.dart';
 import 'package:wakelock_plus/wakelock_plus.dart';
 
-export 'package:localsend_app/feature/transfer/session_commands.dart' show canDismissSend;
+export 'package:localsend_app/feature/transfer/application/session_commands.dart' show canDismissSend;
 
 ReceiveSessionState? workspaceReceiveSession(BuildContext context, {bool listen = true}) {
   final server = listen ? context.watch(serverProvider) : context.read(serverProvider);

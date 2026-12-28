@@ -1,13 +1,14 @@
 import 'dart:async';
 
-import 'package:flutter/foundation.dart';
+import 'package:localsend_app/feature/clipboard/application/clipboard_sync.dart';
 import 'package:localsend_app/feature/history/application/incoming_history_recorder.dart';
-import 'package:localsend_app/feature/transfer/clipboard_sync.dart';
+import 'package:localsend_app/feature/transfer/application/receive_host.dart';
+import 'package:localsend_app/feature/transfer/application/receive_prompt.dart';
+import 'package:localsend_app/feature/transfer/application/server_session_owner.dart';
+import 'package:localsend_app/feature/transfer/application/transfer_feedback.dart';
+import 'package:localsend_app/feature/transfer/application/transfer_progress.dart';
+import 'package:localsend_app/feature/transfer/application/transfer_progress_reporter.dart';
 import 'package:localsend_app/feature/transfer/domain/receive_decision.dart';
-import 'package:localsend_app/feature/transfer/receive_prompt.dart';
-import 'package:localsend_app/feature/transfer/server_session_owner.dart';
-import 'package:localsend_app/feature/transfer/transfer_presentation.dart';
-import 'package:localsend_app/feature/transfer/transfer_progress_reporter.dart';
 import 'package:localsend_app/model/persistence/receive_history_entry.dart';
 import 'package:localsend_app/model/state/server/receive_session_state.dart';
 import 'package:localsend_app/model/state/server/receiving_file.dart';
@@ -15,18 +16,12 @@ import 'package:localsend_app/model/state/settings_state.dart';
 import 'package:localsend_app/model/transfer_notifications.dart';
 import 'package:localsend_app/model/transport/peer_transport.dart';
 import 'package:localsend_app/model/transport/server_transport.dart';
-import 'package:localsend_app/provider/file_transfer_provider.dart';
-import 'package:localsend_app/provider/next_receive_folder_provider.dart';
 import 'package:localsend_app/util/message_preview.dart';
-import 'package:localsend_app/util/native/directories.dart';
-import 'package:localsend_app/util/native/platform_check.dart';
-import 'package:localsend_app/util/native/storage_permission.dart';
 import 'package:localsend_isolates/model/dto/file_dto.dart';
 import 'package:localsend_isolates/model/file_status.dart';
 import 'package:localsend_isolates/model/session_status.dart';
 import 'package:localsend_isolates/server_events.dart';
 import 'package:logging/logging.dart';
-import 'package:refena_flutter/refena_flutter.dart';
 import 'package:uuid/uuid.dart';
 
 final _logger = Logger('ReceiveController');
@@ -36,8 +31,7 @@ final _logger = Logger('ReceiveController');
 class IncomingReceiveDependencies {
   const IncomingReceiveDependencies({
     required this.settings,
-    required this.androidSdkInt,
-    required this.isTv,
+    required this.host,
     required this.isFavorite,
     required this.nickname,
     required this.clipboard,
@@ -52,36 +46,33 @@ class IncomingReceiveDependencies {
     required this.serverTransport,
     required this.peerTransport,
     required this.presentation,
-    required this.revealWindow,
-    required this.buildPrompt,
+    required this.showPrompt,
   });
 
   final SettingsState Function() settings;
-  final int? Function() androidSdkInt;
-  final bool Function() isTv;
+  final ReceiveHost host;
   final bool Function(String fingerprint) isFavorite;
   final String? Function(String? fingerprint) nickname;
   final ClipboardSync Function() clipboard;
   final void Function(ClipboardRetention receipt) trackClipboard;
-  final NextReceiveFolder Function() nextFolder;
+  final NextReceiveDestination Function() nextFolder;
   final void Function(String sessionId, String localBatchId) beginBatch;
   final void Function(List<FileDto> files) seedSelection;
-  final FileTransferNotifier Function() fileTransfer;
+  final TransferProgressStore Function() fileTransfer;
   final IncomingHistoryRecorder Function() history;
   final TransferProgressReporter Function() progress;
   final TransferNotifications Function() notifications;
   final ServerTransport Function() serverTransport;
   final PeerTransport Function() peerTransport;
-  final TransferPresentation Function() presentation;
-  final Future<void> Function() revealWindow;
-  final ViewProvider<ReceivePageVm> Function(
+  final ReceiveFeedback Function() presentation;
+  final bool Function(
     String sessionId,
     String? message,
     bool Function() inWorkspace,
     bool Function() isCurrentGeneration,
     ReceiveFolderOverride? folder,
   )
-  buildPrompt;
+  showPrompt;
 }
 
 /// Handles incoming transfer workflow and exact pending prepare identity.
@@ -91,8 +82,7 @@ class IncomingReceiveWorkflow {
   final ReceiveSessionOwner _owner;
   final IncomingReceiveDependencies _deps;
 
-  final Future<String> Function() resolveCacheDirectory;
-  final Future<String> Function() resolveDestinationDirectory;
+  ReceiveHost get _host => _deps.host;
   String? _pendingPrepareId;
   int _prepareEpoch = 0;
   int _viewEpoch = 0;
@@ -102,8 +92,6 @@ class IncomingReceiveWorkflow {
   IncomingReceiveWorkflow({
     required this._owner,
     required this._deps,
-    this.resolveCacheDirectory = getCacheDirectory,
-    this.resolveDestinationDirectory = getDefaultDestinationDirectory,
   });
 
   bool get hasPendingPrepare => _pendingPrepareId != null;
@@ -126,10 +114,9 @@ class IncomingReceiveWorkflow {
     _activeLocalBatchId = null;
   }
 
-  TransferPresentation get _presentation => _deps.presentation();
+  ReceiveFeedback get _presentation => _deps.presentation();
 
-  bool get _inWorkspace =>
-      !_owner.webUpload && (checkPlatformIsDesktop() || (checkPlatform([TargetPlatform.android, TargetPlatform.iOS]) && !_deps.isTv()));
+  bool get _inWorkspace => !_owner.webUpload && _host.usesWorkspace();
 
   void _rejectPrepare(String sessionId) {
     try {
@@ -195,7 +182,7 @@ class IncomingReceiveWorkflow {
           _presentation.showInvalidReceiveSelection();
           return;
         }
-        cacheDir = await resolveCacheDirectory();
+        cacheDir = await _host.cacheDirectory();
         if (!_isPending(sessionId, epoch)) return;
         if (syncClipboard) {
           nextFolder = null;
@@ -212,7 +199,7 @@ class IncomingReceiveWorkflow {
             files: files.values,
             senderFingerprint: senderFingerprint,
           );
-          destinationDir = nextFolder ?? settings.destination ?? await resolveDestinationDirectory();
+          destinationDir = nextFolder ?? settings.destination ?? await _host.defaultDirectory();
         }
       } catch (error, stackTrace) {
         if (!_isPending(sessionId, epoch)) return;
@@ -251,7 +238,7 @@ class IncomingReceiveWorkflow {
         endTime: null,
         destinationDirectory: destinationDir,
         cacheDirectory: cacheDir,
-        saveToGallery: !syncClipboard && checkPlatformWithGallery() && settings.saveToGallery && files.values.every((f) => !f.fileName.contains('/')),
+        saveToGallery: !syncClipboard && _host.galleryAvailable() && settings.saveToGallery && files.values.every((f) => !f.fileName.contains('/')),
         createdDirectories: {},
       ),
     );
@@ -281,19 +268,19 @@ class IncomingReceiveWorkflow {
       return;
     }
 
-    if (checkPlatformHasTray()) await _deps.revealWindow();
+    if (_host.revealWindow case final reveal?) await reveal();
 
     if (!_isWaiting(sessionId, epoch)) return;
-    final receiveProvider = _deps.buildPrompt(
+    _deps.seedSelection(files.values.toList());
+    if (!_isWaiting(sessionId, epoch)) return;
+    final shown = _deps.showPrompt(
       sessionId,
       null,
       () => _inWorkspace,
       () => _viewEpoch == viewEpoch,
       nextFolder == null ? null : (path: nextFolder, restore: () => _restoreDefaultFolder(sessionId, epoch, destinationDir)),
     );
-    _deps.seedSelection(files.values.toList());
-
-    if (!_presentation.showReceivePrompt(receiveProvider, inWorkspace: _inWorkspace)) {
+    if (!shown && _isWaiting(sessionId, epoch)) {
       declineFileRequest(sessionId);
     }
   }
@@ -532,10 +519,10 @@ class IncomingReceiveWorkflow {
       }
       if (result == ClipboardDelivery.unavailable) _presentation.showClipboardUnavailable();
     }
-    if (checkPlatformHasTray()) await _deps.revealWindow();
+    if (_host.revealWindow case final reveal?) await reveal();
     if (_viewEpoch != epoch || !identical(_owner.receiveSession, session)) return;
-    final prompt = _deps.buildPrompt(session.sessionId, session.message, () => _inWorkspace, () => _viewEpoch == epoch, null);
-    if (!_presentation.showReceivePrompt(prompt, inWorkspace: _inWorkspace) && _viewEpoch == epoch) closeSession(session.sessionId);
+    final shown = _deps.showPrompt(session.sessionId, session.message, () => _inWorkspace, () => _viewEpoch == epoch, null);
+    if (!shown && _viewEpoch == epoch) closeSession(session.sessionId);
   }
 
   /// An upload session ended on the Rust server.
@@ -662,11 +649,10 @@ class IncomingReceiveWorkflow {
 
     // Only legacy shared paths require the storage permission. MediaStore owns
     // new rows and document trees already carry the user's write grant.
-    final androidSdkInt = _deps.androidSdkInt();
-    if (!session.syncClipboard && checkPlatform([TargetPlatform.android]) && androidSdkInt != null && androidSdkInt < 29) {
+    final androidSdkInt = _host.androidSdkInt();
+    if (!session.syncClipboard && androidSdkInt != null && androidSdkInt < 29 && _host.requestLegacyStorage != null) {
       try {
-        final result = await requestLegacyStoragePermission();
-        _logger.info('storage permission: $result');
+        await _host.requestLegacyStorage!();
       } catch (e) {
         _logger.warning('Could not request storage permission', e);
       }
@@ -719,7 +705,7 @@ class IncomingReceiveWorkflow {
       destinationDirectory: session.destinationDirectory,
       cacheDirectory: session.cacheDirectory,
       saveToGallery: session.saveToGallery,
-      androidSdkInt: _deps.androidSdkInt(),
+      androidSdkInt: _host.androidSdkInt(),
     );
   }
 
@@ -739,7 +725,7 @@ class IncomingReceiveWorkflow {
     if (!ownsOffer()) return;
     final String directory;
     try {
-      directory = _deps.settings().destination ?? await resolveDestinationDirectory();
+      directory = _deps.settings().destination ?? await _host.defaultDirectory();
     } catch (error, stackTrace) {
       if (!ownsOffer()) return;
       _logger.warning('Cannot restore the receive folder', error, stackTrace);

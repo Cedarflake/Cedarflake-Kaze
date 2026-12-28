@@ -10,7 +10,6 @@ import 'package:localsend_app/feature/transfer/application/send_offer.dart';
 import 'package:localsend_app/feature/transfer/application/upload_attempt.dart';
 import 'package:localsend_app/feature/transfer/domain/prepare_upload_outcome.dart';
 import 'package:localsend_app/feature/transfer/domain/send_result.dart';
-import 'package:localsend_app/feature/transfer/transfer_presentation.dart';
 import 'package:localsend_app/model/cross_file.dart';
 import 'package:localsend_app/model/send_mode.dart';
 import 'package:localsend_app/model/state/send/send_session_state.dart';
@@ -27,6 +26,7 @@ import 'package:localsend_app/provider/selection/desktop_recipient_provider.dart
 import 'package:localsend_app/provider/selection/selected_sending_files_provider.dart';
 import 'package:localsend_app/provider/selection/selection_services_provider.dart';
 import 'package:localsend_app/provider/settings_provider.dart';
+import 'package:localsend_app/provider/transfer_presentation_provider.dart';
 import 'package:localsend_app/provider/transfer_services_provider.dart';
 import 'package:localsend_app/provider/transport_provider.dart';
 import 'package:localsend_app/provider/tv_provider.dart';

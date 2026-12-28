@@ -1,7 +1,7 @@
 // Modified by Cedarflake for Kaze: keep link sharing within the transfer workspace.
 
 import 'package:collection/collection.dart';
-import 'package:localsend_app/feature/transfer/session_commands.dart';
+import 'package:localsend_app/feature/transfer/application/session_commands.dart';
 import 'package:localsend_app/gen/strings.g.dart';
 import 'package:localsend_app/model/cross_file.dart';
 import 'package:localsend_app/model/persistence/favorite_device.dart';

@@ -1,4 +1,4 @@
-import 'package:localsend_app/feature/transfer/server_session_owner.dart';
+import 'package:localsend_app/feature/transfer/application/server_session_owner.dart';
 import 'package:localsend_app/model/cross_file.dart';
 import 'package:localsend_app/model/cross_file_message.dart';
 import 'package:localsend_app/model/state/send/web/web_download_file.dart';
