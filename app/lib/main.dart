@@ -14,8 +14,8 @@ import 'package:localsend_app/provider/clipboard_provider.dart';
 import 'package:localsend_app/provider/local_ip_provider.dart';
 import 'package:localsend_app/provider/network/nearby_devices_provider.dart';
 import 'package:localsend_app/provider/network/server/server_provider.dart';
+import 'package:localsend_app/provider/receive_history_provider.dart';
 import 'package:localsend_app/provider/settings_provider.dart';
-import 'package:localsend_app/provider/transfer_services_provider.dart';
 import 'package:localsend_app/provider/transport_provider.dart';
 import 'package:localsend_app/provider/tv_provider.dart';
 import 'package:localsend_app/provider/workspace_provider.dart';
@@ -131,7 +131,7 @@ void handleAppLifecycleState(Ref ref, AppLifecycleState state) {
   switch (state) {
     case AppLifecycleState.resumed:
       if (ref.container.exists(clipboardPeersProvider)) ref.notifier(clipboardPeersProvider).retryReleased();
-      if (ref.container.exists(transferHistoryRecorderProvider)) unawaited(ref.read(transferHistoryRecorderProvider).retryPendingOutgoing());
+      if (ref.container.exists(outgoingHistoryProvider)) unawaited(ref.read(outgoingHistoryProvider).retryPending());
       ref.redux(localIpProvider).dispatch(InitLocalIpAction());
       if (checkPlatform([TargetPlatform.iOS, TargetPlatform.android])) {
         // The OS may silently invalidate sockets when an app is suspended.

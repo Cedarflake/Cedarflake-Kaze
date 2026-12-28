@@ -1,7 +1,8 @@
 import 'package:flutter/widgets.dart';
 import 'package:localsend_app/config/theme.dart';
-import 'package:localsend_app/feature/workspace/workspace_lifecycle.dart';
+import 'package:localsend_app/feature/workspace/application/workspace_startup.dart';
 import 'package:localsend_app/gen/strings.g.dart';
+import 'package:localsend_app/provider/workspace_lifecycle_provider.dart';
 import 'package:localsend_app/util/native/channel/android_channel.dart' show openAppPermissionSettingsAndroid;
 import 'package:localsend_app/util/ui/snackbar.dart';
 import 'package:localsend_app/widget/dialogs/local_network_dialog.dart';

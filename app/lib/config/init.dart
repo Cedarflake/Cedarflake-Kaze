@@ -6,8 +6,6 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:localsend_app/config/refena.dart';
-import 'package:localsend_app/feature/transfer/transfer_presentation.dart';
-import 'package:localsend_app/feature/window/tray_window_controller.dart';
 import 'package:localsend_app/model/workspace/home_tab.dart';
 import 'package:localsend_app/pages/transfer/router_transfer_presentation.dart';
 import 'package:localsend_app/provider/animation_provider.dart';
@@ -16,6 +14,8 @@ import 'package:localsend_app/provider/device_info_provider.dart';
 import 'package:localsend_app/provider/persistence_provider.dart';
 import 'package:localsend_app/provider/selection/selection_services_provider.dart';
 import 'package:localsend_app/provider/settings_provider.dart';
+import 'package:localsend_app/provider/transfer_presentation_provider.dart';
+import 'package:localsend_app/provider/tray_window_controller.dart';
 import 'package:localsend_app/provider/tv_provider.dart';
 import 'package:localsend_app/provider/window_dimensions_provider.dart';
 import 'package:localsend_app/provider/workspace_provider.dart';
@@ -45,7 +45,7 @@ import 'package:refena_flutter/refena_flutter.dart';
 import 'package:routerino/routerino.dart';
 import 'package:window_manager/window_manager.dart';
 
-export 'package:localsend_app/feature/workspace/share_intake.dart' show HandleAndroidShareAction, HandleIosShareAction, handleAndroidShareEvent;
+export 'package:localsend_app/provider/share_intake_provider.dart' show HandleAndroidShareAction, HandleIosShareAction, handleAndroidShareEvent;
 export 'package:localsend_app/util/ui/workspace_mount.dart' show postInit;
 
 final _logger = Logger('Init');

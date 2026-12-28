@@ -3,9 +3,9 @@ import 'dart:io';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:localsend_app/feature/transfer/receive_prompt.dart';
-import 'package:localsend_app/feature/transfer/server_session_owner.dart';
-import 'package:localsend_app/feature/transfer/transfer_presentation.dart';
+import 'package:localsend_app/feature/transfer/application/receive_prompt.dart';
+import 'package:localsend_app/feature/transfer/application/server_session_owner.dart';
+import 'package:localsend_app/feature/transfer/application/transfer_feedback.dart';
 import 'package:localsend_app/model/clipboard_host.dart';
 import 'package:localsend_app/model/persistence/receive_history_entry.dart';
 import 'package:localsend_app/model/state/server/receive_session_state.dart';
@@ -26,6 +26,7 @@ import 'package:localsend_app/provider/persistence_provider.dart';
 import 'package:localsend_app/provider/receive_history_provider.dart';
 import 'package:localsend_app/provider/selection/selected_receiving_files_provider.dart';
 import 'package:localsend_app/provider/settings_provider.dart';
+import 'package:localsend_app/provider/transfer_presentation_provider.dart';
 import 'package:localsend_app/provider/transfer_services_provider.dart';
 import 'package:localsend_app/provider/transport_provider.dart';
 import 'package:localsend_app/provider/tv_provider.dart';
@@ -285,6 +286,35 @@ ReceiveSessionState _receivingFiles(List<String> ids) => ReceiveSessionState(
   saveToGallery: false,
   createdDirectories: {},
 );
+
+({RefenaContainer ref, _DecisionObserver observer, _RecordingPresentation presentation}) _quickSaveFixture(DeviceType deviceType) {
+  final persistence = MockPersistenceService();
+  when(persistence.getFavorites()).thenReturn([]);
+  when(persistence.getDeviceNicknames()).thenReturn({});
+  when(persistence.getReceiveHistory()).thenReturn([]);
+  when(persistence.isSaveToHistory()).thenReturn(true);
+  final observer = _DecisionObserver();
+  final presentation = _RecordingPresentation();
+  final ref = RefenaContainer(
+    observers: [observer],
+    overrides: [
+      persistenceProvider.overrideWithValue(persistence),
+      settingsProvider.overrideWithNotifier((_) => _TestSettings(persistence)),
+      tvProvider.overrideWithValue(false),
+      transferPresentationProvider.overrideWithValue(presentation),
+      transferNotificationsProvider.overrideWithValue(_ExactNotices()),
+      deviceInfoProvider.overrideWithBuilder(
+        (_) => DeviceInfoResult(deviceType: deviceType, deviceModel: 'test', androidSdkInt: deviceType == DeviceType.mobile ? 33 : null),
+      ),
+      parentIsolateProvider.overrideWithReducer(
+        notifier: (_) => IsolateController(initialState: ParentIsolateState.initial(_Sync())),
+        reducer: {IsolateHttpServerPrepareUploadDecisionAction: null},
+      ),
+    ],
+  );
+  addTearDown(ref.disposeContainer);
+  return (ref: ref, observer: observer, presentation: presentation);
+}
 
 void main() {
   setUp(() {
@@ -939,30 +969,52 @@ void main() {
     });
   }
 
+  test('quick save reports the single published file after reviewing a larger offer', () async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.android;
+    final (:ref, :observer, :presentation) = _quickSaveFixture(DeviceType.mobile);
+    ServerState? state = const ServerState(alias: 'receiver', port: 53317, https: false, session: null, web: null);
+    final receiver = bindIncomingReceiveWorkflow(
+      ref,
+      owner: ServerSessionStateOwner(readState: () => state, writeState: (next) => state = next),
+      resolveCacheDirectory: () async => '/cache',
+      resolveDestinationDirectory: () async => '/incoming',
+    );
+    final offer = request('mixed', name: 'photo.jpg.exe', type: FileType.image);
+    const file = FileDto(id: 'kept', fileName: 'notes.pdf', size: 4, fileType: FileType.pdf, hash: null, preview: null, metadata: null);
+    offer.files[file.id] = file;
+    await receiver.onPrepareUpload(offer);
+    expect(presentation.prompts, hasLength(1));
+    expect(observer.decisions, isEmpty);
+    await receiver.acceptFileRequest(offer.sessionId, {file.id: file.fileName});
+    final batch = observer.decisions.single.config!.localBatchId;
+    receiver.onFileUpload(HttpServerFileUploadEvent(sessionId: offer.sessionId, fileId: file.id, file: file, localBatchId: batch));
+    await receiver.onFileUploadResult(
+      HttpServerFileUploadResultEvent(
+        sessionId: offer.sessionId,
+        fileId: file.id,
+        path: '/incoming/notes.pdf',
+        savedToGallery: false,
+        error: null,
+        receipt: HttpServerPublicationReceipt(
+          localBatchId: batch,
+          senderAlias: 'Sender',
+          fileName: file.fileName,
+          fileSize: file.size,
+          fileType: file.fileType,
+          timestamp: DateTime.utc(2026),
+        ),
+      ),
+    );
+    await Future<void>.delayed(Duration.zero);
+    expect(presentation.completions.single.fileCount, 1);
+    expect(presentation.completions.single.filePath, '/incoming/notes.pdf');
+    expect(ref.read(receiveHistoryProvider).single.id, file.id);
+    expect(state?.session, isNull);
+  });
+
   for (final latePublication in [false, true]) {
     test('old incoming result/QuickSave completion cannot claim a replacement same-ID generation (late=$latePublication)', () async {
-      final persistence = MockPersistenceService();
-      when(persistence.getFavorites()).thenReturn([]);
-      when(persistence.getDeviceNicknames()).thenReturn({});
-      when(persistence.getReceiveHistory()).thenReturn([]);
-      when(persistence.isSaveToHistory()).thenReturn(true);
-      final observer = _DecisionObserver();
-      final presentation = _RecordingPresentation();
-      final ref = RefenaContainer(
-        observers: [observer],
-        overrides: [
-          persistenceProvider.overrideWithValue(persistence),
-          settingsProvider.overrideWithNotifier((_) => _TestSettings(persistence)),
-          transferPresentationProvider.overrideWithValue(presentation),
-          transferNotificationsProvider.overrideWithValue(_ExactNotices()),
-          deviceInfoProvider.overrideWithBuilder((_) => DeviceInfoResult(deviceType: DeviceType.desktop, deviceModel: 'test', androidSdkInt: null)),
-          parentIsolateProvider.overrideWithReducer(
-            notifier: (_) => IsolateController(initialState: ParentIsolateState.initial(_Sync())),
-            reducer: {IsolateHttpServerPrepareUploadDecisionAction: null},
-          ),
-        ],
-      );
-      addTearDown(ref.disposeContainer);
+      final (:ref, :observer, :presentation) = _quickSaveFixture(DeviceType.desktop);
       const initial = ServerState(alias: 'A', port: 53317, https: false, session: null, web: null);
       ServerState? state = initial;
       var destinations = 0;

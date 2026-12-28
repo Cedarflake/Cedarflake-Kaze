@@ -1,5 +1,5 @@
-import 'package:localsend_app/feature/transfer/transfer_history_recorder.dart';
-import 'package:localsend_app/feature/transfer/transfer_progress_reporter.dart';
+import 'package:localsend_app/feature/history/application/incoming_history_recorder.dart';
+import 'package:localsend_app/feature/transfer/application/transfer_progress_reporter.dart';
 import 'package:localsend_app/model/transfer_notifications.dart';
 import 'package:localsend_app/provider/file_transfer_provider.dart';
 import 'package:localsend_app/provider/persistence_provider.dart';
@@ -9,15 +9,16 @@ import 'package:refena_flutter/refena_flutter.dart';
 
 final transferNotificationsProvider = Provider<TransferNotifications>((_) => const NativeTransferNotifications());
 
-final transferHistoryRecorderProvider = Provider(
-  (ref) => TransferHistoryRecorder(
-    persist: (action) async {
-      await ref.redux(receiveHistoryProvider).dispatchAsync(action);
+final incomingHistoryProvider = Provider(
+  (ref) => IncomingHistoryRecorder(
+    publish: (session, entry) async {
+      await ref.redux(receiveHistoryProvider).dispatchAsync(AddHistoryEntryAction(entry, sessionId: session));
+    },
+    reportIncomplete: (entries) async {
+      await ref.redux(receiveHistoryProvider).dispatchAsync(AddUnreceivedItemsAction(entries));
     },
     recordingEnabled: () => ref.read(persistenceProvider).isSaveToHistory(),
-    isOutgoingSettled: (batchId, generation) => ref.notifier(receiveHistoryProvider).isOutgoingSettled(batchId, generation),
     beginBatch: (sessionId, localBatchId) => ref.notifier(currentReceiveBatchProvider).beginSession(sessionId: sessionId, localBatchId: localBatchId),
-    progress: () => ref.read(fileTransferProvider),
   ),
 );
 

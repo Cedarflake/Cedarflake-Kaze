@@ -1,7 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:localsend_app/feature/transfer/session_commands.dart';
-import 'package:localsend_app/feature/transfer/transfer_presentation.dart';
+import 'package:localsend_app/feature/transfer/application/session_commands.dart';
+import 'package:localsend_app/feature/transfer/application/transfer_feedback.dart';
 import 'package:localsend_app/gen/strings.g.dart';
 import 'package:localsend_app/model/state/send/send_session_state.dart';
 import 'package:localsend_app/model/state/send/sending_file.dart';

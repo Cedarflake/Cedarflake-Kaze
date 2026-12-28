@@ -2,8 +2,8 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:localsend_app/feature/transfer/clipboard_retention.dart';
-import 'package:localsend_app/feature/transfer/clipboard_sync.dart';
+import 'package:localsend_app/feature/clipboard/application/clipboard_retention.dart';
+import 'package:localsend_app/feature/clipboard/application/clipboard_sync.dart';
 import 'package:localsend_app/model/clipboard_host.dart';
 import 'package:localsend_app/model/cross_file.dart';
 import 'package:localsend_app/model/cross_file_message.dart';

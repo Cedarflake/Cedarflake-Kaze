@@ -4,7 +4,6 @@ import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:localsend_app/feature/transfer/transfer_presentation.dart';
 import 'package:localsend_app/model/clipboard_host.dart';
 import 'package:localsend_app/model/cross_file.dart';
 import 'package:localsend_app/model/send_mode.dart';
@@ -26,6 +25,7 @@ import 'package:localsend_app/provider/selection/desktop_recipient_provider.dart
 import 'package:localsend_app/provider/selection/selected_sending_files_provider.dart';
 import 'package:localsend_app/provider/selection/selection_services_provider.dart';
 import 'package:localsend_app/provider/settings_provider.dart';
+import 'package:localsend_app/provider/transfer_presentation_provider.dart';
 import 'package:localsend_app/provider/transfer_services_provider.dart';
 import 'package:localsend_app/provider/transfer_session_commands_provider.dart';
 import 'package:localsend_app/provider/transport_provider.dart';
@@ -49,18 +49,21 @@ import '../../mocks.mocks.dart';
 class _SyncState extends Fake implements SyncState {}
 
 class _Settings extends Fake implements SettingsState {
+  _Settings({this.createChecksums = false});
+
   @override
-  bool get createChecksums => false;
+  final bool createChecksums;
 
   @override
   SendMode get sendMode => SendMode.single;
 }
 
 class _TestSettingsService extends SettingsService {
-  _TestSettingsService(super.persistence);
+  _TestSettingsService(super.persistence, {this.checksums = false});
+  final bool checksums;
 
   @override
-  SettingsState init() => _Settings();
+  SettingsState init() => _Settings(createChecksums: checksums);
 }
 
 class _ModeSettingsService extends _TestSettingsService {
@@ -144,6 +147,29 @@ class _RetryWorker extends Fake implements UploadTransport {
 class _CancellationToken extends Fake implements RsCancellationToken {
   @override
   void cancel() {}
+}
+
+class _ChecksumPeer extends NativePeerTransport {
+  _ChecksumPeer(_HttpClient client) : super(_HttpClientCollection(client));
+
+  final reading = Completer<void>();
+  final firstDigest = Completer<String>();
+  var reads = 0;
+
+  @override
+  Future<String> hashFile({
+    required String? path,
+    required List<int>? bytes,
+    required TransferCancellation cancellation,
+    void Function(int bytes)? onProgress,
+  }) {
+    onProgress?.call(bytes!.length);
+    if (++reads == 1) {
+      reading.complete();
+      return firstDigest.future;
+    }
+    return Future.value('second-digest');
+  }
 }
 
 class _RustLibApi extends Fake implements RustLibApi {
@@ -344,6 +370,17 @@ void main() {
     RustLib.initMock(api: _RustLibApi());
   });
 
+  test('outgoing commands follow the current session owner after disposal', () {
+    final ref = RefenaContainer();
+    addTearDown(ref.disposeContainer);
+    final original = ref.read(outgoingSessionsProvider);
+    expect(original, same(ref.notifier(sendProvider)));
+    ref.dispose(sendProvider);
+    final replacement = ref.notifier(sendProvider);
+    expect(replacement, isNot(same(original)));
+    expect(ref.read(outgoingSessionsProvider), same(replacement));
+  });
+
   testWidgets('cancel during checksum preparation releases the pending Android read before hashing starts', (tester) async {
     const channel = MethodChannel('org.localsend.localsend_app/localsend');
     final messenger = tester.binding.defaultBinaryMessenger;
@@ -373,6 +410,57 @@ void main() {
     expect(canceled, [await opened.future]);
     await result;
   });
+
+  for (final cancel in [false, true]) {
+    test('a blocked checksum keeps file identity and respects cancellation (cancel=$cancel)', () async {
+      final client = _HttpClient();
+      final transport = _ChecksumPeer(client);
+      final persistence = MockPersistenceService();
+      when(persistence.isSaveToHistory()).thenReturn(false);
+      final ref = RefenaContainer(
+        overrides: [
+          persistenceProvider.overrideWithValue(persistence),
+          settingsProvider.overrideWithNotifier((_) => _TestSettingsService(persistence, checksums: true)),
+          transferNotificationsProvider.overrideWithValue(_ModeNotices()),
+          httpProvider.overrideWithBuilder((_) => transport),
+          deviceFullInfoProvider.overrideWithBuilder((_) => _createDevice(fingerprint: 'self')),
+        ],
+      );
+      addTearDown(ref.disposeContainer);
+      final sender = ref.notifier(sendProvider);
+      final sending = sender.startSession(
+        target: _createDevice(fingerprint: 'peer'),
+        files: [
+          _retireSource,
+          _retireSource.copyWith(name: 'second.bin', bytes: [], size: 0),
+        ],
+        background: true,
+      );
+      await transport.reading.future.timeout(const Duration(seconds: 1));
+      final waiting = ref.read(sendProvider).values.single;
+      expect(waiting.hashedFileCount, 0);
+      expect(transport.reads, 1);
+      if (cancel) {
+        sender.cancelSession(waiting.sessionId);
+        await sending.timeout(const Duration(seconds: 1));
+        transport.firstDigest.complete('late');
+        await Future<void>.delayed(Duration.zero);
+        expect(client.payload, isNull);
+        expect(transport.reads, 1);
+        expect(ref.read(sendProvider), isEmpty);
+        expect(ref.read(fileTransferProvider).getData(), isEmpty);
+      } else {
+        transport.firstDigest.completeError(StateError('Optional hash unavailable'));
+        await client.prepareUploadCalled.future.timeout(const Duration(seconds: 1));
+        expect(client.payload!.files.keys, waiting.files.keys);
+        expect(client.payload!.files.values.map((file) => file.sha256), [null, 'second-digest']);
+        expect(ref.read(sendProvider).values.single.hashedFileCount, 2);
+        client.prepareUploadResponse.complete(const PrepareUploadResult(statusCode: 204, response: null));
+        await sending;
+        expect(ref.read(sendProvider).values.single.status, SessionStatus.declined);
+      }
+    });
+  }
 
   test('Should cancel the remote session when the prepare-upload response arrives after a local cancel', () async {
     final client = _HttpClient();
@@ -697,6 +785,8 @@ void main() {
         await session;
         await Future<void>.delayed(const Duration(milliseconds: 220));
         final history = ref.read(receiveHistoryProvider);
+        final ledger = ref.read(outgoingHistoryProvider).ledger;
+        expect(ledger.length, background ? 0 : 1);
         if (historyIntent == 'disabled') {
           expect(history, isEmpty);
           expect(writes, 0);
@@ -706,6 +796,7 @@ void main() {
           expect(ref.read(receiveHistoryProvider), isEmpty);
           expect(writes, 0);
           expect(utf8.decode(ref.read(selectedSendingFilesProvider).single.bytes!), 'newer draft');
+          expect(ledger.length, 0);
           return;
         }
         expect(history, hasLength(1));
@@ -730,6 +821,7 @@ void main() {
           await Future<void>.delayed(Duration.zero);
           expect(ref.read(receiveHistoryProvider), beforeDone);
           expect(writes, writesBeforeDone);
+          expect(ledger.length, 0);
           if (historyIntent != 'keep') expect(beforeDone, isEmpty);
         }
         expect(utf8.decode(ref.read(selectedSendingFilesProvider).single.bytes!), 'newer draft');
@@ -1442,6 +1534,24 @@ void main() {
       expect(next.files.values.single.token, failed.files.values.single.token);
     });
 
+    test('a stale retry cannot use a later attempt with the same session, file and token', () async {
+      await failFirstUpload();
+      final original = failed.files.values.single;
+      worker.held = Stream.value(HttpUploadFileFailedEvent(fileId: original.file.id, error: 'Still unavailable', canRetry: true));
+      await retry();
+      final next = ref.read(sendProvider).values.single;
+      expect(next.status, SessionStatus.finishedWithErrors);
+      expect(next.files.values.single.token, original.token);
+      expect(next.attemptId, isNot(failed.attemptId));
+      worker.held = null;
+      await retry();
+      expect(worker.queued, hasLength(2));
+      expect(ref.read(sendProvider).values.single, same(next));
+      await sender.retryFile(sessionId: next.sessionId, file: next.files.values.single);
+      expect(worker.queued, hasLength(3));
+      expect(ref.read(sendProvider), isEmpty);
+    });
+
     test('canceling during validation retires the remote and ignores a late source failure', () async {
       await failFirstUpload();
       final gate = Completer<bool>();
@@ -1504,6 +1614,8 @@ void main() {
           await finishOther.future;
           yield HttpUploadFileFinishedEvent(fileId: completeId);
         } else {
+          // A late event for a sibling is outside this single-file attempt.
+          yield HttpUploadFileFailedEvent(fileId: completeId, error: 'stale sibling');
           yield HttpUploadFileFinishedEvent(fileId: retryId);
         }
       }
@@ -1579,6 +1691,7 @@ void main() {
       await sender.retryFile(sessionId: id, file: beforeRetry.files[retryId]!);
       await Future<void>.delayed(Duration.zero);
       expect(queued, 2);
+      expect(ref.read(fileTransferProvider).getStatus(sessionId: id, fileId: completeId), FileStatus.finished);
       expect(ref.read(sendProvider)[id]?.status, SessionStatus.finished);
       expect(ref.read(sendProvider)[id]!.endTime!, greaterThan(beforeRetry.endTime!));
       expect(ref.read(sendProvider)[id]!.attemptId, isNot(beforeRetry.attemptId));
@@ -1647,43 +1760,67 @@ void main() {
     expect(delivered, hasLength(1));
     expect(f.client.canceled, isEmpty);
   });
-  test('a foreground send can finish in place without clearing a replacement draft or incoming progress', () async {
-    final client = _HttpClient();
-    final ref = RefenaContainer(
-      overrides: [
-        tvProvider.overrideWithValue(false),
-        settingsProvider.overrideWithNotifier((ref) => _TestSettingsService(MockPersistenceService())),
-        httpProvider.overrideWithBuilder((_) => NativePeerTransport(_HttpClientCollection(client))),
-        deviceFullInfoProvider.overrideWithBuilder((_) => _createDevice(fingerprint: 'self')),
-        parentIsolateProvider.overrideWithReducer(
-          notifier: (_) => IsolateController(initialState: ParentIsolateState.initial(_SyncState())),
-          reducer: {IsolateDiscoveryReportOutboundAction: null},
-        ),
-      ],
-    );
-    addTearDown(ref.disposeContainer);
-    final sender = ref.notifier(sendProvider);
-    ref.redux(selectedSendingFilesProvider).dispatch(AddMessageAction(message: 'first'));
-    final request = sender.startSession(
-      target: _createDevice(fingerprint: 'target'),
-      files: ref.read(selectedSendingFilesProvider),
-      background: false,
-    );
-    await client.prepareUploadCalled.future;
-    ref.redux(selectedSendingFilesProvider).dispatch(AddMessageAction(message: 'next', replace: true));
-    client.prepareUploadResponse.complete(const PrepareUploadResult(statusCode: 204, response: null));
-    await request;
-    expect(ref.read(sendProvider), isEmpty);
-    expect(utf8.decode(ref.read(selectedSendingFilesProvider).single.bytes!), 'next');
-    final transfer = ref.notifier(fileTransferProvider);
-    transfer.setStatus(sessionId: 'receive', fileId: 'photo', status: FileStatus.sending);
-    sender.archiveModeResults(ref.read(sendProvider).values.toList());
-    expect(transfer.getStatus(sessionId: 'receive', fileId: 'photo'), FileStatus.sending);
-  });
-
-  for (final viaResponse in [false, true]) {
+  for (final reading in [false, true]) {
     test(
-      'receiver cancel (HTTP response: $viaResponse) is neutral, ignores late upload failure, archives on replacement and clears only its canceled draft',
+      reading
+          ? 'finishing a send preserves a replacement import still reading its files'
+          : 'a foreground send can finish in place without clearing a replacement draft or incoming progress',
+      () async {
+        final client = _HttpClient();
+        final ref = RefenaContainer(
+          overrides: [
+            tvProvider.overrideWithValue(false),
+            settingsProvider.overrideWithNotifier((ref) => _TestSettingsService(MockPersistenceService())),
+            httpProvider.overrideWithBuilder((_) => NativePeerTransport(_HttpClientCollection(client))),
+            deviceFullInfoProvider.overrideWithBuilder((_) => _createDevice(fingerprint: 'self')),
+            parentIsolateProvider.overrideWithReducer(
+              notifier: (_) => IsolateController(initialState: ParentIsolateState.initial(_SyncState())),
+              reducer: {IsolateDiscoveryReportOutboundAction: null},
+            ),
+          ],
+        );
+        addTearDown(ref.disposeContainer);
+        final sender = ref.notifier(sendProvider);
+        ref.redux(selectedSendingFilesProvider).dispatch(AddMessageAction(message: 'first'));
+        final request = sender.startSession(
+          target: _createDevice(fingerprint: 'target'),
+          files: ref.read(selectedSendingFilesProvider),
+          background: false,
+        );
+        await client.prepareUploadCalled.future;
+        final gate = Completer<CrossFile>();
+        late final Future<bool> pending;
+        if (reading) {
+          pending = ref.notifier(selectedSendingFilesProvider).beginImport(replace: true).files([() => gate.future]);
+        } else {
+          ref.redux(selectedSendingFilesProvider).dispatch(AddMessageAction(message: 'next', replace: true));
+        }
+        client.prepareUploadResponse.complete(const PrepareUploadResult(statusCode: 204, response: null));
+        await request;
+        expect(ref.read(sendProvider), isEmpty);
+        if (reading) {
+          expect(ref.read(selectedSendingFilesProvider), isEmpty);
+          gate.complete(messageFile('next'));
+          expect(await pending, isTrue);
+        }
+        expect(utf8.decode(ref.read(selectedSendingFilesProvider).single.bytes!), 'next');
+        final transfer = ref.notifier(fileTransferProvider);
+        transfer.setStatus(sessionId: 'receive', fileId: 'photo', status: FileStatus.sending);
+        sender.archiveModeResults(ref.read(sendProvider).values.toList());
+        expect(transfer.getStatus(sessionId: 'receive', fileId: 'photo'), FileStatus.sending);
+      },
+    );
+  }
+
+  for (final (viaResponse, earlierFailure) in [
+    (false, false),
+    (true, false),
+    (true, true),
+  ]) {
+    test(
+      earlierFailure
+          ? 'receiver cancel preserves a previous file failure even when its diagnostic contains the word cancel'
+          : 'receiver cancel (HTTP response: $viaResponse) is neutral, ignores late upload failure, archives on replacement and clears only its canceled draft',
       () async {
         debugDefaultTargetPlatformOverride = TargetPlatform.windows;
         addTearDown(() => debugDefaultTargetPlatformOverride = null);
@@ -1714,6 +1851,11 @@ void main() {
         addTearDown(ref.disposeContainer);
         final sender = ref.notifier(sendProvider);
         ref.redux(selectedSendingFilesProvider).dispatch(AddMessageAction(message: 'draft'));
+        if (earlierFailure) {
+          ref
+              .redux(selectedSendingFilesProvider)
+              .dispatch(AddBinaryAction(bytes: Uint8List.fromList([1]), fileType: FileType.other, fileName: 'other.bin'));
+        }
         final request = sender.startSession(
           target: _createDevice(fingerprint: 'target'),
           files: ref.read(selectedSendingFilesProvider),
@@ -1721,14 +1863,19 @@ void main() {
         );
         await client.prepareUploadCalled.future;
         final id = ref.read(sendProvider).keys.single;
-        final fileId = client.payload!.files.keys.single;
+        final ids = client.payload!.files.keys;
+        final fileId = ids.first;
         client.prepareUploadResponse.complete(
           PrepareUploadResult(
             statusCode: 200,
-            response: PrepareUploadResponseDto(sessionId: 'remote', files: {fileId: 'token'}),
+            response: PrepareUploadResponseDto(sessionId: 'remote', files: {for (final id in ids) id: 'token-$id'}),
           ),
         );
         await started.future;
+        if (earlierFailure) {
+          expect(ids, hasLength(2));
+          events.add(HttpUploadFileFailedEvent(fileId: ids.last, error: '[500] Failed to save cancel.txt'));
+        }
         events.add(HttpUploadFileStartedEvent(fileId: fileId));
         await Future<void>.delayed(Duration.zero);
         expect(ref.read(fileTransferProvider).getStatus(sessionId: id, fileId: fileId), FileStatus.sending);
@@ -1744,13 +1891,18 @@ void main() {
         expect(ref.read(sendProvider)[id]?.files[fileId]?.errorMessage, isNull);
         expect(ref.read(fileTransferProvider).getStatus(sessionId: id, fileId: fileId), FileStatus.canceled);
         await Future<void>.delayed(Duration.zero);
-        expect(ref.read(receiveHistoryProvider).single.outgoingFileStatus, 'canceled');
+        if (earlierFailure) {
+          expect(ref.read(fileTransferProvider).getStatus(sessionId: id, fileId: ids.last), FileStatus.failed);
+          expect(ref.read(sendProvider)[id]!.files[ids.last]!.errorMessage, '[500] Failed to save cancel.txt');
+          expect(ref.read(receiveHistoryProvider).singleWhere((entry) => entry.id == ids.last).outgoingFileStatus, 'failed');
+        }
+        expect(ref.read(receiveHistoryProvider).singleWhere((entry) => entry.id == fileId).outgoingFileStatus, 'canceled');
         sender.archiveCompletedSessions();
         await Future<void>.delayed(Duration.zero);
         expect(ref.read(sendProvider), isEmpty);
         expect(ref.read(fileTransferProvider).getData(), isEmpty);
         expect(ref.read(selectedSendingFilesProvider), isEmpty);
-        final archived = ref.read(receiveHistoryProvider).single;
+        final archived = ref.read(receiveHistoryProvider).singleWhere((entry) => entry.id == fileId);
         expect(archived.batchId, id);
         expect(archived.outgoingStatus, 'canceledByReceiver');
         expect(archived.outgoingFileStatus, 'canceled');

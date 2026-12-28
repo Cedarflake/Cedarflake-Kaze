@@ -22,7 +22,7 @@ Translation and documentation corrections remain in scope.
 | Task | Reference |
 | --- | --- |
 | Product scope, platform differences and startup | [Product overview](README.md) and [local setup](support/docs/README.md#run-kaze) |
-| UI, state, transfers, discovery, persistence and native APIs | [Architecture](support/docs/architecture.md) and the relevant implementation |
+| Module ownership, transfer behavior and migrations | [Architecture](support/docs/architecture.md) and the relevant implementation |
 | Toolchains, code generation, tests and verification | [Development and verification](support/docs/verification.md) |
 | Flutter, Rust, bridge or host threading changes | [Upgrade checks](support/docs/verification.md#upgrade-checks) |
 
@@ -54,7 +54,7 @@ Use summaries, memory and plans only to locate those records.
 - Assign each async operation an owner, lifetime, cancellation path and terminal state. Bound concurrency, queues and
   memory. Keep synchronous traversal, large reads and network streams off the UI isolate. Fix failures at their source
   and preserve error and retry states.
-- Read only selected sources and write only to approved [destinations](support/docs/architecture.md#files-and-profiles).
+- Read only selected sources and write only to approved [destinations](support/docs/architecture/storage.md#destinations-and-ownership).
   Respect collision, retry, partial file and permission rules. Verify physical paths, ownership and links before cleanup.
   Resets, tests and migrations must leave LocalSend data intact.
 - Check existing code and packages before adding dependencies. Review maintenance, licensing, notices, platform support,

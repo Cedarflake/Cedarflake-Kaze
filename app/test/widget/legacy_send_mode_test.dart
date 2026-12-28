@@ -13,6 +13,7 @@ import 'package:localsend_app/model/transport/discovery_transport.dart';
 import 'package:localsend_app/model/transport/worker_configuration.dart';
 import 'package:localsend_app/pages/progress_page.dart';
 import 'package:localsend_app/pages/tabs/send_tab.dart';
+import 'package:localsend_app/pages/tabs/send_tab_vm.dart';
 import 'package:localsend_app/provider/favorites_provider.dart';
 import 'package:localsend_app/provider/file_transfer_provider.dart';
 import 'package:localsend_app/provider/local_ip_provider.dart';
@@ -122,6 +123,7 @@ class _Ips extends LocalIpService {
 
 class _Sender extends SendNotifier {
   final starts = <String>[];
+  final targets = <Device>[];
   final canceled = <String>[];
   @override
   Map<String, SendSessionState> init() => {
@@ -137,6 +139,7 @@ class _Sender extends SendNotifier {
     ValueChanged<String>? onDelivered,
   }) async {
     starts.add(target.fingerprint);
+    targets.add(target);
   }
 
   @override
@@ -208,6 +211,40 @@ Future<void> _switchSingle(WidgetTester tester) async {
 }
 
 void main() {
+  for (final multi in [false, true]) {
+    testWidgets('a pending ${multi ? "background" : "foreground"} send rechecks the draft and live recipient after inspection', (tester) async {
+      final f = await _mount(tester);
+      final peers = f.ref.redux(nearbyDevicesProvider);
+      final peer = _peerA.copyWith(fingerprint: 'pending', alias: 'Pending', ip: '192.0.2.3');
+      final verified = peer.copyWith(https: true);
+      final moved = verified.copyWith(ip: '192.0.2.4');
+      Future<void> tap(Device device) {
+        peers.dispatch(RegisterDeviceAction(device));
+        final vm = f.ref.read(sendTabVmProvider);
+        final context = tester.element(find.byType(SendTab));
+        return multi ? vm.onTapDeviceMultiSend(context, device) : vm.onTapDevice(context, device);
+      }
+
+      final unverified = tap(peer);
+      peers.dispatch(RegisterDeviceAction(peer.copyWith(alias: 'Replacement')));
+      await unverified;
+      expect(f.sender.targets, isEmpty);
+
+      await tester.pumpAndSettle();
+      final replaced = tap(verified);
+      f.ref.redux(selectedSendingFilesProvider).dispatch(AddMessageAction(message: 'replacement', replace: true));
+      await replaced;
+      expect(f.sender.targets, isEmpty);
+
+      await tester.pumpAndSettle();
+      expect(f.ref.read(sendTabVmProvider).selectedFiles, same(f.ref.read(selectedSendingFilesProvider)));
+      final sending = tap(verified);
+      peers.dispatch(RegisterDeviceAction(moved));
+      await sending;
+      expect(f.sender.targets, [moved]);
+    });
+  }
+
   testWidgets('TV mode switch retains A visibly with progress and archives only terminal B', (tester) async {
     final f = await _mount(tester);
     expect(tester.widget<DeviceListTile>(_activeTile).progress, .5);

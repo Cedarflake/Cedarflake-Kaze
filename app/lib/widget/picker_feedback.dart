@@ -1,4 +1,4 @@
-import 'package:localsend_app/feature/selection/selection_picker_workflow.dart';
+import 'package:localsend_app/feature/selection/application/selection_picker_workflow.dart';
 import 'package:localsend_app/gen/strings.g.dart';
 import 'package:localsend_app/widget/loading_content.dart';
 import 'package:localsend_app/widget/transfer_notice.dart';

@@ -1,14 +1,16 @@
 import 'dart:async';
 
-import 'package:localsend_app/feature/transfer/app_server_event_router.dart';
-import 'package:localsend_app/feature/transfer/incoming_receive_workflow.dart';
-import 'package:localsend_app/feature/transfer/receive_prompt.dart';
-import 'package:localsend_app/feature/transfer/server_session_owner.dart';
-import 'package:localsend_app/feature/transfer/session_commands.dart';
-import 'package:localsend_app/feature/transfer/transfer_history_recorder.dart';
-import 'package:localsend_app/feature/transfer/transfer_presentation.dart';
-import 'package:localsend_app/feature/transfer/web_download_workflow.dart';
-import 'package:localsend_app/feature/window/tray_window_controller.dart';
+import 'package:flutter/foundation.dart' show TargetPlatform;
+import 'package:localsend_app/feature/history/application/incoming_history_recorder.dart';
+import 'package:localsend_app/feature/history/domain/incoming_history_ledger.dart';
+import 'package:localsend_app/feature/transfer/application/app_server_event_router.dart';
+import 'package:localsend_app/feature/transfer/application/incoming_receive_workflow.dart';
+import 'package:localsend_app/feature/transfer/application/receive_host.dart';
+import 'package:localsend_app/feature/transfer/application/receive_prompt.dart';
+import 'package:localsend_app/feature/transfer/application/server_session_owner.dart';
+import 'package:localsend_app/feature/transfer/application/session_commands.dart';
+import 'package:localsend_app/feature/transfer/application/web_download_workflow.dart';
+import 'package:localsend_app/feature/transfer/domain/receive_decision.dart';
 import 'package:localsend_app/gen/strings.g.dart';
 import 'package:localsend_app/model/cross_file.dart';
 import 'package:localsend_app/model/state/server/server_state.dart';
@@ -28,13 +30,17 @@ import 'package:localsend_app/provider/receive_history_provider.dart';
 import 'package:localsend_app/provider/security_provider.dart';
 import 'package:localsend_app/provider/selection/selected_receiving_files_provider.dart';
 import 'package:localsend_app/provider/settings_provider.dart';
+import 'package:localsend_app/provider/transfer_presentation_provider.dart';
 import 'package:localsend_app/provider/transfer_services_provider.dart';
 import 'package:localsend_app/provider/transport_provider.dart';
+import 'package:localsend_app/provider/tray_window_controller.dart';
 import 'package:localsend_app/provider/tv_provider.dart';
 import 'package:localsend_app/provider/workspace_provider.dart';
 import 'package:localsend_app/util/alias_generator.dart';
 import 'package:localsend_app/util/native/directories.dart';
 import 'package:localsend_app/util/native/loopback_probe.dart';
+import 'package:localsend_app/util/native/platform_check.dart';
+import 'package:localsend_app/util/native/storage_permission.dart';
 import 'package:localsend_app/util/native/web_pages_loader.dart';
 import 'package:localsend_isolates/constants.dart';
 import 'package:localsend_isolates/model/device.dart';
@@ -99,7 +105,8 @@ final serverProvider = NotifierProvider<ServerService, ServerState?>(
 /// deliver verified publication receipts while retiring, but no retired
 /// generation may write the live server/receive state or restart its successor.
 class _ServerGeneration {
-  _ServerGeneration(this.config);
+  _ServerGeneration(this.config, this.history);
+  final IncomingHistoryListener history;
   final ServerState config;
   final started = Completer<void>();
   StreamSubscription<HttpServerEvent>? subscription;
@@ -113,7 +120,12 @@ class _ServerGeneration {
 
 class ServerService extends Notifier<ServerState?> {
   late final _sessions = ServerSessionStateOwner(readState: () => state, writeState: (next) => state = next);
-  late final _receiveController = bindIncomingReceiveWorkflow(ref, owner: _sessions, resolveCacheDirectory: _resolveCacheDirectory);
+  late final _receiveController = bindIncomingReceiveWorkflow(
+    ref,
+    owner: _sessions,
+    resolveCacheDirectory: _resolveCacheDirectory,
+    trackPublication: (id) => _generation?.history.accept(id),
+  );
   late final _sendController = WebDownloadWorkflow(
     owner: _sessions,
     transport: () => ref.read(serverTransportProvider),
@@ -127,12 +139,19 @@ class ServerService extends Notifier<ServerState?> {
     discovery: () => ref.read(discoveryTransportProvider),
     logDiscovery: (message) => ref.notifier(discoveryLoggerProvider).addLog(message),
     onRemoteCancel: (sessionId, ip) => ref.notifier(sendProvider).onRemoteCancel(remoteSessionId: sessionId, ip: ip),
+    isDesktop: checkPlatformIsDesktop,
     showWindow: () => showDesktopWindow(ref),
     launchArguments: (args) => ref.global.dispatchAsync(HandleAppStartArgumentsAction(args: args)),
     restartListener: _restartAfterListenerFailure,
   );
 
   _ServerGeneration? _generation;
+
+  bool ownsListener(ServerState bound) {
+    final generation = _generation;
+    return !disposed && generation != null && generation.ready && !generation.stopping && identical(generation.config, bound);
+  }
+
   Future<void> _lifecycleTail = Future.value();
   final Duration startupTimeout;
   final Duration stopTimeout;
@@ -224,7 +243,10 @@ class ServerService extends Notifier<ServerState?> {
     }
 
     _logger.info('Starting server...');
-    final generation = _ServerGeneration(ServerState(alias: alias, port: port, https: https, session: null, web: web));
+    final generation = _ServerGeneration(
+      ServerState(alias: alias, port: port, https: https, session: null, web: web),
+      ref.read(incomingHistoryLedgerProvider).openListener(),
+    );
     _generation = generation;
 
     try {
@@ -281,6 +303,7 @@ class ServerService extends Notifier<ServerState?> {
         (event) => _onGenerationEvent(generation, event),
         onError: (Object error, StackTrace stack) => _onGenerationFailure(generation, error, stack),
         onDone: () {
+          generation.history.close();
           generation.subscription = null;
           _onGenerationFailure(generation, StateError('Server event stream closed'));
         },
@@ -304,16 +327,31 @@ class ServerService extends Notifier<ServerState?> {
   }
 
   void _onGenerationEvent(_ServerGeneration generation, HttpServerEvent event) {
+    // Retiring a listener releases its port before all granted file writes
+    // finish. Match starts and results on the original stream, including
+    // events delivered after stop. Queue the receipt before releasing it.
+    final history = generation.history;
+    if (event is HttpServerPrepareUploadEvent) history.endCurrent();
+    if (event is HttpServerFileUploadEvent) history.started(event.localBatchId, event.fileId);
+    try {
+      _dispatchGenerationEvent(generation, event);
+    } finally {
+      if (event is HttpServerFileUploadResultEvent) history.finished(event.localBatchId, event.fileId);
+      if (event is HttpServerSessionEndEvent) history.ended(event.localBatchId);
+    }
+  }
+
+  void _dispatchGenerationEvent(_ServerGeneration generation, HttpServerEvent event) {
     if (!identical(_generation, generation) || generation.stopping) {
       if (event is HttpServerFileUploadResultEvent) {
         final receipt = ReceivedFileHistory.fromReceipt(event);
         if (receipt != null) {
           final retained = event.receipt?.clipboard;
           if (retained != null) ref.notifier(clipboardPeersProvider).track(retained);
-          unawaited(ref.read(transferHistoryRecorderProvider).recordRetiredPublication(receipt));
+          unawaited(ref.read(incomingHistoryProvider).recordRetiredPublication(receipt));
         }
       } else if (event is HttpServerSessionEndEvent && event.inlineReceipt != null) {
-        unawaited(ref.read(transferHistoryRecorderProvider).recordDeliveredMessage(event, includePreview: false));
+        unawaited(ref.read(incomingHistoryProvider).recordDeliveredMessage(event, includePreview: false));
       }
       return;
     }
@@ -632,33 +670,51 @@ class ServerService extends Notifier<ServerState?> {
 IncomingReceiveWorkflow bindIncomingReceiveWorkflow(
   Ref ref, {
   required ReceiveSessionOwner owner,
+  void Function(String localBatchId)? trackPublication,
   Future<String> Function() resolveCacheDirectory = getCacheDirectory,
   Future<String> Function() resolveDestinationDirectory = getDefaultDestinationDirectory,
 }) => IncomingReceiveWorkflow(
   owner: owner,
   deps: IncomingReceiveDependencies(
     settings: () => ref.read(settingsProvider),
-    androidSdkInt: () => ref.read(deviceInfoProvider).androidSdkInt,
-    isTv: () => ref.read(tvProvider),
+    host: ReceiveHost(
+      usesWorkspace: () => checkPlatformIsDesktop() || checkPlatform([TargetPlatform.android, TargetPlatform.iOS]) && !ref.read(tvProvider),
+      galleryAvailable: checkPlatformWithGallery,
+      androidSdkInt: () => ref.read(deviceInfoProvider).androidSdkInt,
+      cacheDirectory: resolveCacheDirectory,
+      defaultDirectory: resolveDestinationDirectory,
+      revealWindow: checkPlatformHasTray() ? () => revealDesktopWindowForIncomingRequest(ref) : null,
+      requestLegacyStorage: checkPlatform([TargetPlatform.android])
+          ? () async {
+              await requestLegacyStoragePermission();
+            }
+          : null,
+    ),
     isFavorite: (fingerprint) => ref.read(favoritesProvider).any((e) => e.fingerprint == fingerprint),
     nickname: (fingerprint) => ref.read(deviceNicknamesProvider)[fingerprint],
     clipboard: () => ref.notifier(clipboardPeersProvider).sync,
     trackClipboard: (receipt) => ref.notifier(clipboardPeersProvider).track(receipt),
-    nextFolder: () => ref.notifier(nextReceiveFolderProvider),
+    nextFolder: () {
+      final next = ref.notifier(nextReceiveFolderProvider);
+      return next;
+    },
     beginBatch: (sessionId, localBatchId) => ref.notifier(currentReceiveBatchProvider).beginSession(sessionId: sessionId, localBatchId: localBatchId),
+    trackPublication: trackPublication,
     seedSelection: (files) => ref.notifier(selectedReceivingFilesProvider).setFiles(files),
     fileTransfer: () => ref.read(fileTransferProvider),
-    history: () => ref.read(transferHistoryRecorderProvider),
+    history: () => ref.read(incomingHistoryProvider),
     progress: () => ref.read(transferProgressReporterProvider),
     notifications: () => ref.read(transferNotificationsProvider),
     serverTransport: () => ref.read(serverTransportProvider),
     peerTransport: () => ref.read(httpProvider),
     presentation: () => ref.read(transferPresentationProvider),
-    revealWindow: () => revealDesktopWindowForIncomingRequest(ref),
-    buildPrompt: _receivePrompt,
+    showPrompt: (id, message, inWorkspace, current, folder) => ref
+        .read(transferPresentationProvider)
+        .showReceivePrompt(
+          _receivePrompt(id, message, inWorkspace, current, folder),
+          inWorkspace: inWorkspace(),
+        ),
   ),
-  resolveCacheDirectory: resolveCacheDirectory,
-  resolveDestinationDirectory: resolveDestinationDirectory,
 );
 
 /// One session-bound presentation model; selection and all actions retain

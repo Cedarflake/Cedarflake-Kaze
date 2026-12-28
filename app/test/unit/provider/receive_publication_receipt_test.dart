@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:localsend_app/feature/transfer/server_session_owner.dart';
+import 'package:localsend_app/feature/transfer/application/server_session_owner.dart';
 import 'package:localsend_app/model/state/server/receive_session_state.dart';
 import 'package:localsend_app/model/state/server/server_state.dart';
 import 'package:localsend_app/provider/network/server/server_provider.dart';
@@ -139,7 +139,7 @@ void main() {
     );
     ref.notifier(currentReceiveBatchProvider).beginSession(sessionId: 'session-a', localBatchId: 'batch-a');
     await receiver.onFileUploadResult(receipt('session-a', 'batch-a', 'original-a.png'));
-    await ref.read(transferHistoryRecorderProvider).recordInlineMessage(sessionId: 'message-b', message: 'hello', senderAlias: 'B');
+    await ref.read(incomingHistoryProvider).recordInlineMessage(sessionId: 'message-b', message: 'hello', senderAlias: 'B');
     final message = ref.read(currentReceiveBatchProvider).single;
     expect(message.isMessage, true);
     expect(message.fileName, 'hello');
@@ -168,7 +168,7 @@ void main() {
     await receiver.onFileUploadResult(receipt('session-a', 'batch-a', 'original-a.png'));
     final previous = ref.read(currentReceiveBatchProvider).single;
     when(persistence.setReceiveHistory(any)).thenThrow(StateError('storage unavailable'));
-    await ref.read(transferHistoryRecorderProvider).recordInlineMessage(sessionId: 'message-b', message: 'received', senderAlias: 'B');
+    await ref.read(incomingHistoryProvider).recordInlineMessage(sessionId: 'message-b', message: 'received', senderAlias: 'B');
     verify(persistence.setReceiveHistory(any)).called(4);
     when(persistence.setReceiveHistory(any)).thenAnswer((_) async {});
     await receiver.onFileUploadResult(receipt('session-a', 'batch-a', 'late-a.png'));

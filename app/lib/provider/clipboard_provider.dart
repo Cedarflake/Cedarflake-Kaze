@@ -1,11 +1,11 @@
-import 'package:localsend_app/feature/transfer/clipboard_retention.dart';
-import 'package:localsend_app/feature/transfer/clipboard_sync.dart';
-import 'package:localsend_app/feature/transfer/transfer_presentation.dart';
+import 'package:localsend_app/feature/clipboard/application/clipboard_retention.dart';
+import 'package:localsend_app/feature/clipboard/application/clipboard_sync.dart';
 import 'package:localsend_app/model/clipboard_host.dart';
 import 'package:localsend_app/model/cross_file.dart';
 import 'package:localsend_app/provider/persistence_provider.dart';
 import 'package:localsend_app/provider/receive_history_provider.dart';
 import 'package:localsend_app/provider/selection/selected_sending_files_provider.dart';
+import 'package:localsend_app/provider/transfer_presentation_provider.dart';
 import 'package:localsend_app/util/native/clipboard_host.dart';
 import 'package:localsend_isolates/server_events.dart' show ClipboardRetention;
 import 'package:logging/logging.dart';

@@ -2,12 +2,12 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:localsend_app/feature/transfer/send_batch_workflow.dart';
-import 'package:localsend_app/feature/workspace/share_transfer_coordinator.dart';
+import 'package:localsend_app/feature/share/application/share_transfer_coordinator.dart';
+import 'package:localsend_app/feature/transfer/application/outgoing_sessions.dart';
+import 'package:localsend_app/feature/transfer/application/send_batch_workflow.dart';
 import 'package:localsend_app/model/cross_file.dart';
 import 'package:localsend_app/model/share/share_handoff_port.dart';
 import 'package:localsend_app/model/state/send/send_session_state.dart';
-import 'package:localsend_app/provider/network/send_provider.dart';
 import 'package:localsend_isolates/model/device.dart';
 import 'package:localsend_isolates/model/file_type.dart';
 import 'package:localsend_isolates/model/session_status.dart';
@@ -71,7 +71,7 @@ class _Host extends Fake implements ShareHandoffPort {
   }
 }
 
-class _Sender extends SendNotifier {
+class _Sender extends Fake implements OutgoingSessions {
   final started = <(Device, List<CrossFile>, bool)>[];
   final states = <String, SendSessionState>{};
   final syncedPeers = <String>{};
@@ -159,6 +159,22 @@ void main() {
     expect(fixture.archived, 0);
   });
 
+  test('failed Android promotion releases the reservation and allows retry on the same draft', () async {
+    final fixture = _Fixture();
+    final attempt = fixture.coordinator.forDraft(fixture.draft);
+    fixture.host.promoteGate = Completer<bool>();
+    final sending = attempt.send(fixture.draft, [_device], android: true, presentationActive: () => true);
+    await Future<void>.delayed(Duration.zero);
+    fixture.host.promoteGate!.completeError(Exception('host unavailable'));
+    expect(await sending, ShareSendResult.failed);
+    expect(fixture.host.events, ['reserve', 'promote', 'release']);
+    expect(attempt.sending, isFalse);
+    expect(fixture.sender.started, isEmpty);
+    fixture.host.promoteGate = null;
+    expect(await attempt.send(fixture.draft, [_device], android: true, presentationActive: () => true), ShareSendResult.sent);
+    expect(fixture.sender.started, hasLength(1));
+  });
+
   test('handoff and queued sends resolve live verified identities without reusing an HTTP address', () async {
     final fixture = _Fixture();
     final recipients = [for (var i = 0; i < 5; i++) _device.copyWith(fingerprint: 'peer-$i', https: i != 4, ip: '192.0.2.${i + 1}')];
@@ -202,6 +218,50 @@ void main() {
     fixture.sender.gate!.complete();
     expect(await sending, isFalse);
     expect(fixture.sender.started.map((entry) => entry.$1), [...peers.take(4), peers.last]);
+  });
+
+  test('a batch keeps one source snapshot and cannot clear an equal replacement draft', () async {
+    final fixture = _Fixture();
+    final peers = [for (var i = 0; i < 5; i++) _device.copyWith(fingerprint: 'peer-$i', https: true)];
+    final draft = fixture.draft;
+    var current = draft;
+    fixture.sender.gate = Completer<void>();
+    final workflow = SendBatchWorkflow(
+      sender: () => fixture.sender,
+      liveDevices: () => peers,
+      currentDraft: () => current,
+      clearDraft: () => fail('the replacement belongs to another send'),
+    );
+    final pending = workflow.send(draft, peers, presentationActive: () => true);
+    await fixture.sender.created.future;
+    final snapshot = fixture.sender.started.first.$2;
+    expect(snapshot, isNot(same(draft)));
+    expect(() => snapshot.clear(), throwsUnsupportedError);
+    current = List.of(draft);
+    fixture.sender.gate!.complete();
+    expect(await pending, isTrue);
+    expect(fixture.sender.started, hasLength(5));
+    expect(fixture.sender.started.map((entry) => entry.$2), everyElement(same(snapshot)));
+  });
+
+  test('Android continues queued recipients after the originating share sheet has closed', () async {
+    final fixture = _Fixture();
+    final peers = [for (var i = 0; i < 5; i++) _device.copyWith(fingerprint: 'peer-$i', https: true)];
+    fixture.live = peers;
+    fixture.sender.gate = Completer<void>();
+    final attempt = fixture.coordinator.forDraft(fixture.draft);
+    var mounted = true;
+    final pending = attempt.send(fixture.draft, peers, android: true, presentationActive: () => mounted);
+    await fixture.sender.created.future;
+    expect(fixture.sender.started, hasLength(4));
+    mounted = false;
+    fixture.coordinator.completePresentation(fixture.draft);
+    fixture.sender.gate!.complete();
+    expect(await pending, ShareSendResult.sent);
+    expect(fixture.sender.started.map((entry) => entry.$1), peers);
+    expect(fixture.sender.started.map((entry) => entry.$3), everyElement(isFalse));
+    expect(fixture.host.events, ['reserve', 'promote']);
+    expect(fixture.cleared, 1);
   });
 
   test('Android C promotion returns workspace on session creation before delivery and leaves active transfer alive', () async {

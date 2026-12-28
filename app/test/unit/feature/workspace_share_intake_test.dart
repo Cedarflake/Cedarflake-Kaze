@@ -2,8 +2,8 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:localsend_app/feature/workspace/share_intake.dart';
 import 'package:localsend_app/provider/app_arguments_provider.dart';
+import 'package:localsend_app/provider/share_intake_provider.dart';
 import 'package:localsend_app/provider/tv_provider.dart';
 import 'package:localsend_app/provider/workspace_provider.dart';
 import 'package:localsend_app/util/native/channel/android_channel.dart';
@@ -12,7 +12,8 @@ import 'package:refena_flutter/refena_flutter.dart';
 import 'package:share_handler/share_handler.dart';
 
 class _Ios extends Fake implements ShareHandlerPlatform {
-  _Ios(this.initial, this.events, this.calls);
+  _Ios(this.initial, this.events, this.calls, {this.initialGate});
+  final Completer<void>? initialGate;
   final SharedMedia? initial;
   final Stream<SharedMedia> events;
   final List<String> calls;
@@ -20,6 +21,7 @@ class _Ios extends Fake implements ShareHandlerPlatform {
   @override
   Future<SharedMedia?> getInitialSharedMedia() async {
     calls.add('initial');
+    if (initialGate != null) await initialGate!.future;
     return initial;
   }
 
@@ -122,7 +124,7 @@ void main() {
       onCancel: () => events.add('cancel-second'),
     );
     int streams = 0;
-    final intake = WorkspaceShareIntake(
+    final intake = bindShareIntake(
       ref,
       restoreCamera: (_) async {
         events.add('camera');
@@ -184,7 +186,7 @@ void main() {
     final ref = fixture(events);
     addTearDown(ref.disposeContainer);
     final controller = StreamController<AndroidShareEvent>(onListen: () => events.add('listen'));
-    final intake = WorkspaceShareIntake(
+    final intake = bindShareIntake(
       ref,
       restoreCamera: (_) async {
         events.add('camera recovered');
@@ -215,7 +217,7 @@ void main() {
       onCancel: () => events.add('cancel'),
     );
     final handler = _Ios(SharedMedia(content: 'first'), controller.stream, events);
-    final intake = WorkspaceShareIntake(
+    final intake = bindShareIntake(
       ref,
       intake: NativeShareIntake(iosHandler: () => handler),
       dispatchIos: (payload) async {
@@ -229,17 +231,44 @@ void main() {
       await controller.close();
     });
     await intake.start(appStart: true, onShareFailed: () => fail('Unexpected failure'));
-    expect(events, ['args', 'initial', 'read:first', 'listen']);
+    expect(events, ['args', 'initial', 'listen', 'read:first']);
     expect(ref.read(openingShareProvider), true);
     controller.add(SharedMedia(content: 'next'));
     await Future<void>.delayed(Duration.zero);
-    expect(events, ['args', 'initial', 'read:first', 'listen']);
+    expect(events, ['args', 'initial', 'listen', 'read:first']);
     initialDone.complete();
     await until(() => events.contains('read:next') && !ref.read(openingShareProvider));
     expect(events.last, 'read:next');
 
     await intake.start(appStart: false, onShareFailed: () => fail('Unexpected failure'));
-    expect(events, ['args', 'initial', 'read:first', 'listen', 'read:next', 'cancel', 'listen']);
+    expect(events, ['args', 'initial', 'listen', 'read:first', 'read:next', 'cancel', 'listen']);
+  });
+
+  test('iOS retains a live share arriving while the plugin resolves its initial payload', () async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
+    final calls = <String>[];
+    final ref = fixture(calls);
+    addTearDown(ref.disposeContainer);
+    final gate = Completer<void>();
+    final source = StreamController<SharedMedia>.broadcast();
+    final handler = _Ios(SharedMedia(content: 'initial payload'), source.stream, calls, initialGate: gate);
+    final intake = bindShareIntake(
+      ref,
+      intake: NativeShareIntake(iosHandler: () => handler),
+      dispatchIos: (payload) async => calls.add('read:${payload.content}'),
+    );
+    addTearDown(() async {
+      await intake.close();
+      await source.close();
+    });
+    final starting = intake.start(appStart: true, onShareFailed: () => fail('unexpected share error'));
+    await until(() => calls.contains('initial'));
+    source.add(SharedMedia(content: 'later payload'));
+    gate.complete();
+    await starting;
+    await Future<void>.delayed(Duration.zero);
+    expect(calls.where((event) => event.startsWith('read:')), ['read:initial payload', 'read:later payload']);
+    expect(ref.read(openingShareProvider), isFalse);
   });
 
   test('iOS checks for the initial attachment only on first mount', () async {
@@ -248,7 +277,7 @@ void main() {
     final ref = fixture(events);
     addTearDown(ref.disposeContainer);
     final controller = StreamController<SharedMedia>.broadcast(onListen: () => events.add('listen'), onCancel: () => events.add('cancel'));
-    final intake = WorkspaceShareIntake(ref, intake: NativeShareIntake(iosHandler: () => _Ios(null, controller.stream, events)));
+    final intake = bindShareIntake(ref, intake: NativeShareIntake(iosHandler: () => _Ios(null, controller.stream, events)));
     addTearDown(() async {
       await intake.close();
       await controller.close();
@@ -257,6 +286,67 @@ void main() {
     expect(events, ['args', 'initial', 'listen']);
     await intake.start(appStart: false, onShareFailed: () => fail('Unexpected failure'));
     expect(events, ['args', 'initial', 'listen', 'cancel', 'listen']);
+  });
+
+  test('a retired iOS read cannot finish loading or report a failure for the next share in the same container', () async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
+    final events = <String>[];
+    final ref = fixture(events);
+    addTearDown(ref.disposeContainer);
+    final source = StreamController<SharedMedia>.broadcast();
+    final old = Completer<void>();
+    final current = Completer<void>();
+    final intake = bindShareIntake(
+      ref,
+      intake: NativeShareIntake(iosHandler: () => _Ios(SharedMedia(content: 'old'), source.stream, events)),
+      dispatchIos: (payload) {
+        events.add('read:${payload.content}');
+        return payload.content == 'old' ? old.future : current.future;
+      },
+    );
+    addTearDown(() async {
+      if (!old.isCompleted) old.complete();
+      if (!current.isCompleted) current.complete();
+      await intake.close();
+      await source.close();
+    });
+    await intake.start(appStart: true, onShareFailed: () => events.add('old-error'));
+    await intake.start(appStart: false, onShareFailed: () => events.add('current-error'));
+    source.add(SharedMedia(content: 'current'));
+    await until(() => events.contains('read:current'));
+    old.completeError(StateError('retired'));
+    await Future<void>.delayed(Duration.zero);
+    expect(ref.read(openingShareProvider), isTrue);
+    expect(events.where((event) => event.endsWith('-error')), isEmpty);
+    current.complete();
+    await until(() => !ref.read(openingShareProvider));
+  });
+
+  test('closing while the camera is recovering prevents a late Android subscription', () async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.android;
+    final events = <String>[];
+    final ref = fixture(events);
+    addTearDown(ref.disposeContainer);
+    final camera = Completer<bool>();
+    final feed = StreamController<AndroidShareEvent>.broadcast();
+    final intake = bindShareIntake(
+      ref,
+      intake: NativeShareIntake(listenAndroid: () => feed.stream),
+      restoreCamera: (_) {
+        events.add('camera');
+        return camera.future;
+      },
+    );
+    addTearDown(() async {
+      await intake.close();
+      await feed.close();
+    });
+    final start = intake.start(appStart: true, onShareFailed: () => fail('unexpected share error'));
+    await until(() => events.contains('camera'));
+    await intake.close();
+    camera.complete(false);
+    await start;
+    expect(feed.hasListener, isFalse);
   });
 
   test('late iOS completion from the retiring owner updates only its own container', () async {
@@ -272,12 +362,12 @@ void main() {
     final newController = StreamController<SharedMedia>.broadcast();
     final oldFinish = Completer<void>();
     final newFinish = Completer<void>();
-    final oldIntake = WorkspaceShareIntake(
+    final oldIntake = bindShareIntake(
       oldRef,
       intake: NativeShareIntake(iosHandler: () => _Ios(SharedMedia(content: 'old'), oldController.stream, oldEvents)),
       dispatchIos: (_) => oldFinish.future,
     );
-    final newIntake = WorkspaceShareIntake(
+    final newIntake = bindShareIntake(
       newRef,
       intake: NativeShareIntake(iosHandler: () => _Ios(SharedMedia(content: 'new'), newController.stream, newEvents)),
       dispatchIos: (_) => newFinish.future,

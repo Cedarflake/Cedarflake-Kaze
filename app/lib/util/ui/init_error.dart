@@ -1,8 +1,8 @@
 // Modified by Cedarflake to identify Kaze in startup diagnostics.
 import 'package:localsend_app/config/theme.dart';
-import 'package:localsend_app/feature/window/tray_window_controller.dart';
 import 'package:localsend_app/gen/strings.g.dart';
 import 'package:localsend_app/model/persistence/color_mode.dart';
+import 'package:localsend_app/provider/tray_window_controller.dart';
 import 'package:localsend_app/util/native/platform_check.dart';
 import 'package:localsend_app/widget/transfer_controls.dart';
 import 'package:logging/logging.dart';

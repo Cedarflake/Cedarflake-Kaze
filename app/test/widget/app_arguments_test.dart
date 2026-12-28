@@ -3,11 +3,11 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:localsend_app/feature/transfer/transfer_presentation.dart';
 import 'package:localsend_app/pages/home_page.dart';
 import 'package:localsend_app/pages/home_page_controller.dart';
 import 'package:localsend_app/pages/transfer/router_transfer_presentation.dart';
 import 'package:localsend_app/provider/app_arguments_provider.dart';
+import 'package:localsend_app/provider/transfer_presentation_provider.dart';
 import 'package:localsend_app/widget/dialogs/loading_dialog.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:refena_flutter/addons.dart';

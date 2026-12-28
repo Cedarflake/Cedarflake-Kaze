@@ -1,5 +1,5 @@
+import 'package:localsend_app/feature/selection/domain/recipient_selection.dart';
 import 'package:localsend_app/gen/strings.g.dart';
-import 'package:localsend_app/model/recipient_selection.dart';
 import 'package:localsend_app/model/send_mode.dart';
 import 'package:localsend_app/model/workspace/home_tab.dart';
 import 'package:localsend_app/pages/tabs/mobile_transfer.dart';

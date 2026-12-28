@@ -1,9 +1,9 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:localsend_app/feature/transfer/app_server_event_router.dart';
-import 'package:localsend_app/feature/transfer/incoming_receive_workflow.dart';
-import 'package:localsend_app/feature/transfer/server_session_owner.dart';
-import 'package:localsend_app/feature/transfer/web_download_workflow.dart';
+import 'package:localsend_app/feature/transfer/application/app_server_event_router.dart';
+import 'package:localsend_app/feature/transfer/application/incoming_receive_workflow.dart';
+import 'package:localsend_app/feature/transfer/application/server_session_owner.dart';
+import 'package:localsend_app/feature/transfer/application/web_download_workflow.dart';
 import 'package:localsend_app/model/state/send/web/web_download_session.dart';
 import 'package:localsend_app/model/state/send/web/web_download_state.dart';
 import 'package:localsend_app/model/state/server/receive_session_state.dart';
@@ -11,6 +11,7 @@ import 'package:localsend_app/model/state/server/receiving_file.dart';
 import 'package:localsend_app/model/state/server/server_state.dart';
 import 'package:localsend_app/model/state/server/web_share_state.dart';
 import 'package:localsend_app/model/transport/discovery_transport.dart';
+import 'package:localsend_app/util/native/platform_check.dart';
 import 'package:localsend_isolates/model/device.dart';
 import 'package:localsend_isolates/model/dto/file_dto.dart';
 import 'package:localsend_isolates/model/file_type.dart';
@@ -189,6 +190,7 @@ void main() {
       discovery: () => discovery,
       logDiscovery: logs.add,
       onRemoteCancel: (id, ip) => outgoingCancels.add((id, ip)),
+      isDesktop: checkPlatformIsDesktop,
       showWindow: () async {
         shown.add('window');
       },

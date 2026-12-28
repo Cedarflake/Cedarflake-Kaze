@@ -8,9 +8,8 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:localsend_app/config/init.dart';
 import 'package:localsend_app/config/theme.dart';
-import 'package:localsend_app/feature/network/restart_configured_server.dart';
-import 'package:localsend_app/feature/transfer/server_session_owner.dart';
-import 'package:localsend_app/feature/transfer/transfer_presentation.dart';
+import 'package:localsend_app/feature/selection/domain/recipient_selection.dart';
+import 'package:localsend_app/feature/transfer/application/server_session_owner.dart';
 import 'package:localsend_app/gen/strings.g.dart';
 import 'package:localsend_app/main.dart' show prepareMobileFirstFrame;
 import 'package:localsend_app/model/cross_file.dart';
@@ -18,7 +17,6 @@ import 'package:localsend_app/model/persistence/color_mode.dart';
 import 'package:localsend_app/model/persistence/favorite_device.dart';
 import 'package:localsend_app/model/persistence/quick_save_mode.dart';
 import 'package:localsend_app/model/persistence/receive_history_entry.dart';
-import 'package:localsend_app/model/recipient_selection.dart';
 import 'package:localsend_app/model/send_mode.dart';
 import 'package:localsend_app/model/share/share_intake_port.dart';
 import 'package:localsend_app/model/state/nearby_devices_state.dart';
@@ -54,6 +52,7 @@ import 'package:localsend_app/provider/local_ip_provider.dart';
 import 'package:localsend_app/provider/logging/discovery_logs_provider.dart';
 import 'package:localsend_app/provider/network/nearby_devices_provider.dart';
 import 'package:localsend_app/provider/network/send_provider.dart';
+import 'package:localsend_app/provider/network/server/restart_configured_server.dart';
 import 'package:localsend_app/provider/network/server/server_provider.dart';
 import 'package:localsend_app/provider/next_receive_folder_provider.dart';
 import 'package:localsend_app/provider/persistence_provider.dart';
@@ -61,6 +60,7 @@ import 'package:localsend_app/provider/receive_history_provider.dart';
 import 'package:localsend_app/provider/selection/desktop_recipient_provider.dart';
 import 'package:localsend_app/provider/selection/selected_sending_files_provider.dart';
 import 'package:localsend_app/provider/settings_provider.dart';
+import 'package:localsend_app/provider/transfer_presentation_provider.dart';
 import 'package:localsend_app/provider/transport_provider.dart';
 import 'package:localsend_app/provider/tv_provider.dart';
 import 'package:localsend_app/util/i18n.dart';
@@ -287,6 +287,9 @@ class _Server extends ServerService {
       ),
     );
   }
+
+  @override
+  bool ownsListener(ServerState bound) => identical(state, bound);
 
   @override
   Future<ServerState?> restartServer({required String alias, required int port, required bool https, WebShareState? web}) async {
@@ -1511,14 +1514,9 @@ void main() {
     await tester.pumpWidget(workspaceFixture(defaultTargetPlatform, [], liveSelection: true, peers: [_peer, second], sender: sender));
     final ref = tester.element(find.byType(TransferWorkspace)).ref;
     const name = 'Project/Part A/plan.pdf';
-    await ref
-        .redux(selectedSendingFilesProvider)
-        .dispatchAsync(
-          AddFilesAction<String>(
-            files: const [name],
-            converter: (name) => CrossFileConverters.convertFileInfo(FileInfo(name: name, size: 1024, uri: 'content://plan', lastModified: null)),
-          ),
-        );
+    await ref.notifier(selectedSendingFilesProvider).beginImport(replace: false).files([
+      () => CrossFileConverters.convertFileInfo(FileInfo(name: name, size: 1024, uri: 'content://plan', lastModified: null)),
+    ]);
     await tester.pumpAndSettle();
     await tester.tap(find.text(_peer.alias));
     await tester.tap(find.text(second.alias));
@@ -2385,16 +2383,18 @@ void main() {
           .redux(receiveHistoryProvider)
           .dispatchAsync(
             AddHistoryEntryAction(
+              ReceiveHistoryEntry(
+                id: name,
+                fileName: name,
+                fileType: FileType.other,
+                path: 'C:\\Test\\Kaze\\${savedAs ?? name}',
+                savedToGallery: false,
+                isMessage: false,
+                fileSize: 120,
+                senderAlias: 'Pixel',
+                timestamp: DateTime.utc(2025),
+              ),
               sessionId: session,
-              entryId: name,
-              fileName: name,
-              fileType: FileType.other,
-              path: 'C:\\Test\\Kaze\\${savedAs ?? name}',
-              savedToGallery: false,
-              isMessage: false,
-              fileSize: 120,
-              senderAlias: 'Pixel',
-              timestamp: DateTime.utc(2025),
             ),
           );
       await tester.pumpAndSettle();
@@ -2459,15 +2459,12 @@ void main() {
 
   test('a new desktop pick replaces the previous batch atomically, including overlapping files', () async {
     final ref = RefenaContainer();
-    final selection = ref.redux(selectedSendingFilesProvider);
+    final selection = ref.notifier(selectedSendingFilesProvider);
     Future<void> pick(List<String> names) async {
-      await selection.dispatchAsync(
-        AddFilesAction<String>(
-          replace: true,
-          files: names,
-          converter: (name) => CrossFileConverters.convertFileInfo(FileInfo(name: name, size: 10, uri: 'content://$name', lastModified: null)),
-        ),
-      );
+      await selection.beginImport(replace: true).files([
+        for (final name in names)
+          () => CrossFileConverters.convertFileInfo(FileInfo(name: name, size: 10, uri: 'content://$name', lastModified: null)),
+      ]);
     }
 
     List<String> names() => ref.read(selectedSendingFilesProvider).map((file) => file.name).toList();
@@ -2477,13 +2474,11 @@ void main() {
     await pick(['b', 'c', 'b']);
     expect(names(), ['b', 'c']);
     await expectLater(
-      selection.dispatchAsync(
-        AddFilesAction<String>(files: ['bad'], replace: true, converter: (_) async => throw const FileSystemException('failed')),
-      ),
+      selection.beginImport(replace: true).files([() async => throw const FileSystemException('failed')]),
       throwsA(isA<FileSystemException>()),
     );
     expect(names(), ['b', 'c']);
-    await selection.dispatchAsyncTakeResult(LoadSelectionFromArgsAction(['--text', 'first', '--text', 'second'], replace: true));
+    await selection.beginImport(replace: true).arguments(['--text', 'first', '--text', 'second']);
     expect(ref.read(selectedSendingFilesProvider).map((f) => String.fromCharCodes(f.bytes!)), ['first', 'second']);
   });
 
@@ -2493,14 +2488,10 @@ void main() {
     addTearDown(tester.view.reset);
     await tester.pumpWidget(workspaceFixture(TargetPlatform.windows, [], liveSelection: true));
     final context = tester.element(find.byType(TransferWorkspace));
-    final selected = context.redux(selectedSendingFilesProvider);
-    await selected.dispatchAsync(
-      AddFilesAction<String>(
-        replace: true,
-        files: List.generate(17, (i) => 'note-$i.txt'),
-        converter: (name) => CrossFileConverters.convertFileInfo(FileInfo(name: name, size: 1024, uri: 'content://$name', lastModified: null)),
-      ),
-    );
+    await context.ref.notifier(selectedSendingFilesProvider).beginImport(replace: true).files([
+      for (var i = 0; i < 17; i++)
+        () => CrossFileConverters.convertFileInfo(FileInfo(name: 'note-$i.txt', size: 1024, uri: 'content://note-$i.txt', lastModified: null)),
+    ]);
     await tester.pumpAndSettle();
     expect(find.byType(TextField), findsNothing);
     expect(find.text(t.sendTab.selection.empty), findsNothing);
@@ -2786,7 +2777,15 @@ void main() {
     expect(selection[1].lastModified, _timestamp);
     expect(selection[2].lastModified, isNull);
     expect(FileMetadata(lastModified: selection[1].lastModified, lastAccessed: null).toJson(), {'modified': _timestamp});
-    await ref.redux(selectedSendingFilesProvider).dispatchAsync(AddFilesAction(files: batch.files, converter: CrossFileConverters.convertFileInfo));
+    await ref
+        .notifier(selectedSendingFilesProvider)
+        .beginImport(replace: false)
+        .files(
+          batch.files.map(
+            (file) =>
+                () => CrossFileConverters.convertFileInfo(file),
+          ),
+        );
     expect(ref.read(selectedSendingFilesProvider), hasLength(2));
   });
 
@@ -4025,7 +4024,7 @@ void main() {
     expect(readSetting().value, isTrue);
     expect(ref.read(clipboardPeersProvider).enabled, {_peer.fingerprint});
     expect(retry, findsNothing);
-    await ref.redux(nearbyDevicesProvider).dispatchAsync(RegisterDeviceAction(_peer.copyWith(https: false)));
+    ref.redux(nearbyDevicesProvider).dispatch(RegisterDeviceAction(_peer.copyWith(https: false)));
     await tester.pumpAndSettle();
     expect(find.text(t.deviceDetailsPage.clipboardUnavailable), findsOneWidget);
     expect(find.text(t.deviceDetailsPage.channels.unencrypted), findsOneWidget);
@@ -4047,7 +4046,7 @@ void main() {
     expect(readSetting().onChanged, isNull);
     expect(readSetting().value, isFalse);
     expect(retry, findsNothing);
-    await ref.redux(nearbyDevicesProvider).dispatchAsync(RegisterDeviceAction(_peer));
+    ref.redux(nearbyDevicesProvider).dispatch(RegisterDeviceAction(_peer));
     await tester.pumpAndSettle();
     expect(readSetting().onChanged, isNotNull);
     ref.redux(nearbyDevicesProvider).dispatch(InvalidateNetworkDevices());
@@ -4078,13 +4077,13 @@ void main() {
     final star = find.byTooltip(t.deviceDetailsPage.favorite);
     expect(find.text('HTTPS · ${original.ip}:53317'), findsOneWidget);
     expect(star, findsOneWidget);
-    await ref.redux(nearbyDevicesProvider).dispatchAsync(RegisterDeviceAction(moved));
+    ref.redux(nearbyDevicesProvider).dispatch(RegisterDeviceAction(moved));
     await tester.pumpAndSettle();
     expect(find.text('HTTPS · ${moved.ip}:53317'), findsOneWidget);
     expect(find.textContaining(original.ip!), findsNothing);
     expect(copy, findsOneWidget);
     ref.redux(nearbyDevicesProvider).dispatch(InvalidateNetworkDevices());
-    await ref.redux(nearbyDevicesProvider).dispatchAsync(RegisterDeviceAction(namesake));
+    ref.redux(nearbyDevicesProvider).dispatch(RegisterDeviceAction(namesake));
     await tester.pumpAndSettle();
     expect(find.textContaining(original.ip!), findsNothing);
     expect(find.textContaining(moved.ip!), findsNothing);
@@ -4092,7 +4091,7 @@ void main() {
     expect(star, findsNothing);
     expect(copy, findsNothing);
     expect(find.text(t.general.offline), findsWidgets);
-    await ref.redux(nearbyDevicesProvider).dispatchAsync(RegisterDeviceAction(moved));
+    ref.redux(nearbyDevicesProvider).dispatch(RegisterDeviceAction(moved));
     await tester.pumpAndSettle();
     expect(star, findsOneWidget);
     expect(find.text('HTTPS · ${moved.ip}:53317'), findsOneWidget);

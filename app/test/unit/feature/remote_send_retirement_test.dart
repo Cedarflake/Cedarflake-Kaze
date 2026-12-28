@@ -1,7 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:localsend_app/feature/transfer/remote_send_retirement.dart';
+import 'package:localsend_app/feature/transfer/application/remote_send_retirement.dart';
 import 'package:localsend_isolates/model/device.dart';
 
 Device peer(String fingerprint, {String ip = '127.0.0.1'}) => Device.empty.copyWith(
@@ -12,6 +12,37 @@ Device peer(String fingerprint, {String ip = '127.0.0.1'}) => Device.empty.copyW
 );
 
 void main() {
+  test('retiring a local owner releases only acknowledged cancellations, including late acknowledgements', () async {
+    final target = peer('p');
+    final gate = Completer<void>();
+    var attempts = 0;
+    final control = RemoteSendRetirement(
+      timeout: const Duration(seconds: 2),
+      cancelRemote: (_, id) async {
+        attempts++;
+        if (id == 'late') await gate.future;
+        if (id == 'unanswered') throw StateError('offline');
+      },
+    );
+    Future<bool> cancel(String id) => control.retire(localId: 'local-$id', peer: target, remoteId: id);
+    expect(await cancel('live'), isTrue);
+    expect(await cancel('live'), isTrue);
+    expect(attempts, 1);
+    expect(control.acknowledgedCount, 1);
+    final waiting = cancel('late');
+    control.release('local-late', 'late');
+    gate.complete();
+    expect(await waiting, isTrue);
+    expect(control.acknowledgedCount, 1);
+    control.release('local-live', 'live');
+    expect(await control.retire(localId: 'gone', peer: target, remoteId: 'orphan', detached: true), isTrue);
+    expect(control.acknowledgedCount, 0);
+    expect(await cancel('unanswered'), isFalse);
+    control.release('local-unanswered', 'unanswered');
+    expect(await control.beginPrepareWhenReady('new', target), isFalse);
+    expect(control.acknowledgedCount, 0);
+  });
+
   test('old canceled prepare deadline fails closed, later exact retirement allows new work', () async {
     final old = peer('a');
     final gate = Completer<void>();

@@ -1,7 +1,8 @@
 // Modified by Cedarflake for Kaze: keep link sharing within the transfer workspace.
 
 import 'package:collection/collection.dart';
-import 'package:localsend_app/feature/transfer/session_commands.dart';
+import 'package:localsend_app/feature/transfer/application/outgoing_sessions.dart';
+import 'package:localsend_app/feature/transfer/application/session_commands.dart';
 import 'package:localsend_app/gen/strings.g.dart';
 import 'package:localsend_app/model/cross_file.dart';
 import 'package:localsend_app/model/persistence/favorite_device.dart';
@@ -140,8 +141,34 @@ final sendTabVmProvider = ViewProvider((ref) {
   }
 
   Future<void> selectRecipient(Device device) async {
-    await ref.redux(nearbyDevicesProvider).dispatchAsync(RegisterDeviceAction(device));
+    ref.redux(nearbyDevicesProvider).dispatch(RegisterDeviceAction(device));
     await ref.notifier(desktopRecipientProvider).select(device);
+  }
+
+  Future<void> sendDiscovered(BuildContext context, Device device, {required bool background}) async {
+    if (!context.mounted) return;
+    final inspect = background || !useTransferWorkspace(context);
+    final sender = ref.read(outgoingSessionsProvider);
+    var files = selectedFiles;
+    var pending = files.isEmpty ? null : PendingRecipient(device, sender, files);
+    if (inspect && await openExistingForPeer(context, device)) return;
+    if (!context.mounted || !identical(ref.read(selectedSendingFilesProvider), files)) return;
+    final previous = background ? ref.read(sendProvider).values.firstWhereOrNull((s) => matchesSendPeer(s.target, device)) : null;
+    if (files.isEmpty) {
+      if (!await AddFileDialog.open(context: context, options: pickerOptions) || !context.mounted) return;
+      files = ref.read(selectedSendingFilesProvider);
+      if (files.isEmpty) return;
+      pending = PendingRecipient(device, sender, files);
+    }
+
+    if (inspect && await openExistingForPeer(context, device)) return;
+    if (!context.mounted || !identical(ref.read(selectedSendingFilesProvider), files) || !identical(ref.read(outgoingSessionsProvider), sender)) {
+      return;
+    }
+    final target = pending?.resolve(ref.read(nearbyDevicesProvider).allDevices.values, sender, files);
+    if (target == null) return;
+    if (previous != null && !ref.read(transferSessionCommandsProvider).retireOutgoing(previous)) return;
+    await sender.startSession(target: target, files: files, background: background);
   }
 
   return SendTabVm(
@@ -169,7 +196,7 @@ final sendTabVmProvider = ViewProvider((ref) {
         if (!useTransferWorkspace(context) && await openExistingForPeer(context, device)) return;
         if (!context.mounted) return;
         await ref
-            .notifier(sendProvider)
+            .read(outgoingSessionsProvider)
             .startSession(
               target: device,
               files: files,
@@ -195,7 +222,7 @@ final sendTabVmProvider = ViewProvider((ref) {
         }
 
         await ref
-            .notifier(sendProvider)
+            .read(outgoingSessionsProvider)
             .startSession(
               target: device,
               files: files,
@@ -221,58 +248,8 @@ final sendTabVmProvider = ViewProvider((ref) {
 
       await ref.read(transferSessionCommandsProvider).selectSendMode(mode);
     },
-    onTapDevice: (context, device) async {
-      if (!useTransferWorkspace(context) && await openExistingForPeer(context, device)) return;
-      if (!context.mounted) return;
-      var files = selectedFiles;
-      if (files.isEmpty) {
-        if (!await AddFileDialog.open(context: context, options: pickerOptions)) return;
-      }
-
-      files = ref.read(selectedSendingFilesProvider);
-
-      if (files.isEmpty || !context.mounted) return;
-      if (!useTransferWorkspace(context) && await openExistingForPeer(context, device)) return;
-      if (!context.mounted) return;
-
-      await ref
-          .notifier(sendProvider)
-          .startSession(
-            target: device,
-            files: files,
-            background: false,
-          );
-    },
-    onTapDeviceMultiSend: (context, device) async {
-      if (await openExistingForPeer(context, device)) return;
-      if (!context.mounted) return;
-      final session = ref.read(sendProvider).values.firstWhereOrNull((s) => matchesSendPeer(s.target, device));
-      var files = ref.read(selectedSendingFilesProvider);
-
-      if (files.isEmpty) {
-        if (!await AddFileDialog.open(context: context, options: pickerOptions)) return;
-      }
-
-      files = ref.read(selectedSendingFilesProvider);
-
-      if (files.isEmpty) {
-        return;
-      }
-
-      if (!context.mounted || await openExistingForPeer(context, device)) return;
-      if (session != null) {
-        // close old session
-        if (!ref.read(transferSessionCommandsProvider).retireOutgoing(session)) return;
-      }
-
-      await ref
-          .notifier(sendProvider)
-          .startSession(
-            target: device,
-            files: files,
-            background: true,
-          );
-    },
+    onTapDevice: (context, device) => sendDiscovered(context, device, background: false),
+    onTapDeviceMultiSend: (context, device) => sendDiscovered(context, device, background: true),
   );
 });
 

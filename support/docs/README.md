@@ -1,9 +1,13 @@
 # Kaze development
 
-- [Architecture](architecture.md#dependency-direction-and-responsibilities) — module boundaries, state ownership and public contracts
-- [Transfer lifecycle](architecture.md#transfer-boundaries) — session identity, protocol and storage
-- [Verification](verification.md) — toolchains, tests, integration and packaging
-- [Repository guidelines](../../AGENTS.md) — engineering and delivery conventions
+| Topic | Guide |
+| --- | --- |
+| Ownership and dependency rules | [Architecture](architecture.md) · [Feature migration](architecture/migration.md) |
+| Layout, file selection and system sharing | [App and host](architecture/workspace.md) |
+| Sessions, workers, discovery and the protocol | [Transfer boundaries](architecture/transfers.md) |
+| Clipboard, destinations, history and settings | [Files and profiles](architecture/storage.md) |
+| Toolchains, tests and packaging | [Verification](verification.md) |
+| Engineering and delivery conventions | [Repository guidelines](../../AGENTS.md) |
 
 ## Run Kaze
 

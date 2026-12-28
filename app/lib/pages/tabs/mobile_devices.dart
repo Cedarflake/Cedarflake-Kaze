@@ -4,49 +4,15 @@ Future<void> _scan(BuildContext context) async {
   await context.redux(nearbyDevicesProvider).dispatchAsync(RefreshDevicesAction(StartSmartScan()));
 }
 
-class _Recipients extends ValueNotifier<List<Device>> {
-  _Recipients() : super(const []);
-  bool _automatic = true;
+class _Recipients extends ValueNotifier<RecipientDraft> {
+  _Recipients() : super(const RecipientDraft());
 
-  @override
-  set value(List<Device> next) {
-    // A deliberate selection or deselection must not be overridden by discovery.
-    _automatic = false;
-    super.value = next;
-  }
+  void reset() => value = const RecipientDraft();
 
-  void reset() {
-    _automatic = true;
-    super.value = const [];
-  }
-
-  // A send tap only confirms the recipients visible before the refresh.
   bool syncLive(RecipientSelection memory, Iterable<Device> live) {
-    final selected = RecipientSelection.fromDevices(value);
-    final requested = _automatic
-        ? (memory.fingerprints.length == 1 ? RecipientSelection(memory.fingerprints) : const RecipientSelection({}))
-        : selected;
-    final next = requested.resolve(live);
-    final unchanged = next.length == value.length && next.every(selected.contains);
-    if (!unchanged || next.indexed.any((entry) => !identical(entry.$2, value[entry.$1]))) {
-      super.value = next;
-    }
-    return unchanged;
-  }
-
-  bool _same(Device a, Device b) => RecipientSelection.fromDevices([a]).contains(b);
-
-  bool contains(Device device) => value.any((other) => _same(other, device));
-
-  void toggle(Device device) {
-    value = contains(device) ? value.where((d) => !_same(d, device)).toList() : [...value, device];
-  }
-
-  void select(Device device) {
-    value = [
-      for (final current in value) _same(current, device) ? device : current,
-      if (!contains(device)) device,
-    ];
+    final refresh = value.refresh(memory, live);
+    value = refresh.draft;
+    return refresh.confirmed;
   }
 
   List<Device> available(SendTabVm vm) {
@@ -135,8 +101,8 @@ class _TabletDevices extends StatelessWidget {
         selectOnTap: true,
         isFavorite: vm.favoriteDevices.containsDevice(device),
         onFavoriteTap: () => toggleDeviceFavorite(context, device),
-        checked: targets.contains(device),
-        onTap: busy ? null : () => targets.toggle(device),
+        checked: targets.value.contains(device),
+        onTap: busy ? null : () => targets.value = targets.value.toggle(device),
         onDetailsTap: () => _deviceDetails(context, device),
       ),
     ),
@@ -152,7 +118,7 @@ class _ChooseRecipients extends StatefulWidget {
 }
 
 class _ChooseRecipientsState extends State<_ChooseRecipients> {
-  late final _pending = _Recipients()..value = widget.initial;
+  late final _pending = _Recipients()..value = RecipientDraft.selected(widget.initial);
 
   @override
   void dispose() {
@@ -177,7 +143,7 @@ class _ChooseRecipientsState extends State<_ChooseRecipients> {
             ),
           ),
           FilledButton(
-            onPressed: () => TransferSteps.finish(context, RecipientSelection.fromDevices(_pending.value)),
+            onPressed: () => TransferSteps.finish(context, RecipientSelection.fromDevices(_pending.value.devices)),
             child: Text(t.general.done),
           ),
         ],
@@ -200,10 +166,10 @@ class _DeviceChoices extends StatelessWidget {
     final composing = onPick != null;
     void select(Device device) {
       if (composing) {
-        targets.value = [device];
+        targets.value = RecipientDraft.selected([device]);
         onPick!();
       } else {
-        targets.select(device);
+        targets.value = targets.value.select(device);
       }
     }
 
@@ -214,7 +180,7 @@ class _DeviceChoices extends StatelessWidget {
         Future<void> connect({_DeviceAction? action}) async {
           final result = action == null ? await _newDevice(context) : await _deviceAction(context, action);
           if (!context.mounted || result == null) return;
-          await context.redux(nearbyDevicesProvider).dispatchAsync(RegisterDeviceAction(result));
+          context.redux(nearbyDevicesProvider).dispatch(RegisterDeviceAction(result));
           if (context.mounted) select(result);
         }
 
@@ -254,8 +220,8 @@ class _DeviceChoices extends StatelessWidget {
               RecipientStrip(
                 devices: devices,
                 displayName: vm.displayName,
-                isSelected: targets.contains,
-                onToggle: targets.toggle,
+                isSelected: targets.value.contains,
+                onToggle: (device) => targets.value = targets.value.toggle(device),
                 onDetails: (device) => _deviceDetails(context, device),
               ),
           ],
@@ -306,7 +272,7 @@ class _SendActions extends StatelessWidget {
     builder: (context, selected, _) {
       final enabled = files.isNotEmpty && onSend != null;
       return TransferActions(
-        recipientLabel: selected.isEmpty ? null : sendLabel(vm, selected),
+        recipientLabel: selected.devices.isEmpty ? null : sendLabel(vm, selected.devices),
         allowPicker: pickOnSend,
         onSubmit: enabled ? onSend : null,
         onLink: enabled ? () => WebSharePage.open(context, files) : null,

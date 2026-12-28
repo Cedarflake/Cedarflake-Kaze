@@ -1,7 +1,7 @@
 // Modified by Cedarflake for Kaze: source prompts and presentation only.
 
 import 'package:flutter/foundation.dart';
-import 'package:localsend_app/feature/selection/selection_picker_workflow.dart';
+import 'package:localsend_app/feature/selection/application/selection_picker_workflow.dart';
 import 'package:localsend_app/gen/strings.g.dart';
 import 'package:localsend_app/model/selection_picker.dart';
 import 'package:localsend_app/pages/apk_picker_page.dart';

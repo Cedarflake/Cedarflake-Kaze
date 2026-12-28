@@ -1,5 +1,5 @@
 // Modified by Cedarflake for Kaze: keep a single source of truth for the visible tab.
-import 'package:localsend_app/feature/selection/source_references.dart';
+import 'package:localsend_app/feature/selection/application/source_references.dart';
 import 'package:localsend_app/model/cross_file.dart';
 import 'package:localsend_app/model/workspace/home_tab.dart';
 import 'package:localsend_app/provider/selection/selection_services_provider.dart';

@@ -1,3 +1,4 @@
+import 'package:localsend_app/feature/transfer/application/transfer_progress.dart';
 import 'package:localsend_isolates/model/file_status.dart';
 import 'package:refena_flutter/refena_flutter.dart';
 
@@ -19,7 +20,7 @@ class FileTransfer {
   String toString() => '($status, $progress)';
 }
 
-class FileTransferNotifier extends ChangeNotifier {
+class FileTransferNotifier extends ChangeNotifier implements TransferProgressStore {
   FileTransferNotifier({this._elapsedMilliseconds});
 
   static final _clock = Stopwatch()..start();
@@ -28,6 +29,7 @@ class FileTransferNotifier extends ChangeNotifier {
   final _lastAdvance = <String, FileTransfer>{};
   final _sessionMap = <String, Map<String, FileTransfer>>{}; // session id -> (file id -> live transfer state)
 
+  @override
   Duration? timeSinceProgress(String sessionId) {
     final last = _lastAdvance[sessionId]?._advancedAt;
     return last == null ? null : Duration(milliseconds: _now - last);
@@ -35,6 +37,7 @@ class FileTransferNotifier extends ChangeNotifier {
 
   // A checksum retry can start directly from 100% without a failed event.
   // Hashing and empty files never contribute to transfer speed.
+  @override
   void beginFile({required String sessionId, required String fileId, required int size}) {
     final files = _sessionMap.putIfAbsent(sessionId, () => {});
     final previous = files[fileId];
@@ -50,6 +53,7 @@ class FileTransferNotifier extends ChangeNotifier {
     notifyListeners();
   }
 
+  @override
   void setStatus({required String sessionId, required String fileId, required FileStatus status}) {
     final file = _sessionMap.putIfAbsent(sessionId, () => {}).putIfAbsent(fileId, () => FileTransfer(status));
     if (file.status == FileStatus.failed && status == FileStatus.queue) _lastAdvance.remove(sessionId);
@@ -58,6 +62,7 @@ class FileTransferNotifier extends ChangeNotifier {
   }
 
   /// Replace any progress from a retired session, even if the wire ID recurs.
+  @override
   void beginReceive({required String sessionId, required Iterable<String> fileIds}) {
     _lastAdvance.remove(sessionId);
     _sessionMap[sessionId] = {for (final id in fileIds) id: FileTransfer(FileStatus.queue)};
@@ -65,6 +70,7 @@ class FileTransferNotifier extends ChangeNotifier {
   }
 
   /// Sets the status of multiple files at once, notifying listeners only once.
+  @override
   void setStatuses({required String sessionId, required Map<String, FileStatus> statuses}) {
     final files = _sessionMap.putIfAbsent(sessionId, () => {});
     for (final entry in statuses.entries) {
@@ -73,6 +79,7 @@ class FileTransferNotifier extends ChangeNotifier {
     notifyListeners();
   }
 
+  @override
   void setProgress({required String sessionId, required String fileId, required double progress}) {
     final file = _sessionMap.putIfAbsent(sessionId, () => {}).putIfAbsent(fileId, () => FileTransfer(FileStatus.queue));
     if (file._size > 0 && progress > 0 && progress <= 1) {
@@ -87,18 +94,22 @@ class FileTransferNotifier extends ChangeNotifier {
     notifyListeners();
   }
 
+  @override
   FileStatus getStatus({required String sessionId, required String fileId}) {
     return _sessionMap[sessionId]?[fileId]?.status ?? FileStatus.queue;
   }
 
+  @override
   Iterable<FileStatus> getStatuses(String sessionId) {
     return _sessionMap[sessionId]?.values.map((file) => file.status) ?? const [];
   }
 
+  @override
   double getProgress({required String sessionId, required String fileId}) {
     return _sessionMap[sessionId]?[fileId]?.progress ?? 0.0;
   }
 
+  @override
   void removeSession(String sessionId) {
     _lastAdvance.remove(sessionId);
     _sessionMap.remove(sessionId);

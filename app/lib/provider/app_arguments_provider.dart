@@ -1,8 +1,8 @@
 // Modified by Cedarflake for Kaze: separate Explorer receive actions from outgoing files.
-import 'package:localsend_app/feature/transfer/transfer_presentation.dart';
 import 'package:localsend_app/model/receive_here_intent.dart';
 import 'package:localsend_app/provider/next_receive_folder_provider.dart' hide receiveHereFlag;
 import 'package:localsend_app/provider/selection/selected_sending_files_provider.dart';
+import 'package:localsend_app/provider/transfer_presentation_provider.dart';
 import 'package:localsend_app/util/native/platform_check.dart';
 import 'package:refena_flutter/refena_flutter.dart';
 
@@ -15,17 +15,18 @@ final appArgumentsProvider = Provider(
 class HandleAppStartArgumentsAction extends AsyncGlobalAction {
   final List<String> args;
 
-  HandleAppStartArgumentsAction({required this.args});
+  final bool Function()? whileActive;
+  HandleAppStartArgumentsAction({required this.args, this.whileActive});
 
   @override
   Future<void> reduce() async {
-    if (args.isEmpty) {
+    if (args.isEmpty || whileActive?.call() == false) {
       return;
     }
     if (args.first == receiveHereFlag) {
       final folder = ref.notifier(nextReceiveFolderProvider);
       final choice = await folder.choose(args.length == 2 ? args[1] : null);
-      if (!folder.isCurrent(choice)) return;
+      if (!folder.isCurrent(choice) || whileActive?.call() == false) return;
       final presentation = ref.read(transferPresentationProvider);
       if (choice.path case final selected?) {
         presentation.showNextReceiveFolder(selected, onCancel: () => folder.undo(choice));
@@ -37,9 +38,9 @@ class HandleAppStartArgumentsAction extends AsyncGlobalAction {
 
     final presentation = ref.read(transferPresentationProvider);
     final filesAdded = await presentation.withSelectionLoading(
-      () => ref.redux(selectedSendingFilesProvider).dispatchAsyncTakeResult(LoadSelectionFromArgsAction(args, replace: checkPlatformIsDesktop())),
+      () => ref.notifier(selectedSendingFilesProvider).beginImport(replace: checkPlatformIsDesktop(), whileActive: whileActive).arguments(args),
     );
-    if (filesAdded) {
+    if (filesAdded && whileActive?.call() != false) {
       presentation.selectSendWorkspace();
     }
   }

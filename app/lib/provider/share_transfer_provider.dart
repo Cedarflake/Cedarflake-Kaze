@@ -1,4 +1,4 @@
-import 'package:localsend_app/feature/workspace/share_transfer_coordinator.dart';
+import 'package:localsend_app/feature/share/application/share_transfer_coordinator.dart';
 import 'package:localsend_app/model/share/share_handoff_port.dart';
 import 'package:localsend_app/model/workspace/home_tab.dart';
 import 'package:localsend_app/provider/network/send_batch_provider.dart';

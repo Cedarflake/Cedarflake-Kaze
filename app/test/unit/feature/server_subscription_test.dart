@@ -2,17 +2,24 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:localsend_app/feature/history/domain/history_batches.dart';
+import 'package:localsend_app/model/persistence/receive_history_entry.dart';
 import 'package:localsend_app/model/state/server/web_share_state.dart';
 import 'package:localsend_app/model/state/settings_state.dart';
+import 'package:localsend_app/model/transfer_notifications.dart';
 import 'package:localsend_app/model/transport/server_transport.dart';
 import 'package:localsend_app/model/transport/worker_configuration.dart';
+import 'package:localsend_app/provider/device_info_provider.dart';
 import 'package:localsend_app/provider/logging/http_logs_provider.dart';
 import 'package:localsend_app/provider/network/server/server_provider.dart';
 import 'package:localsend_app/provider/persistence_provider.dart';
 import 'package:localsend_app/provider/receive_history_provider.dart';
 import 'package:localsend_app/provider/settings_provider.dart';
+import 'package:localsend_app/provider/transfer_services_provider.dart';
 import 'package:localsend_app/provider/transport_provider.dart';
+import 'package:localsend_app/provider/tv_provider.dart';
 import 'package:localsend_isolates/model/device.dart';
+import 'package:localsend_isolates/model/device_info_result.dart';
 import 'package:localsend_isolates/model/dto/file_dto.dart';
 import 'package:localsend_isolates/model/file_type.dart';
 import 'package:localsend_isolates/server_events.dart';
@@ -41,6 +48,23 @@ class _Settings extends Fake implements SettingsState {
   bool get verifyChecksums => true;
   @override
   String get showToken => 'fixture-show';
+  @override
+  String get destination => 'fixture';
+  @override
+  bool get quickSave => true;
+  @override
+  bool get quickSaveFromFavorites => false;
+  @override
+  bool get saveToGallery => false;
+}
+
+class _Notifications extends Fake implements TransferNotifications {
+  @override
+  bool get shouldUpdate => false;
+  @override
+  void start({required String sessionId, required bool receiving}) {}
+  @override
+  void stop(String sessionId) {}
 }
 
 class _SettingsService extends SettingsService {
@@ -98,6 +122,13 @@ class _LifecycleTransport extends Fake implements ServerTransport {
   final streams = <StreamController<HttpServerEvent>>[];
   final startSlots = List.generate(4, (_) => Completer<void>());
   final stopRequested = Completer<void>();
+  final accepted = Completer<HttpServerReceiveConfig>();
+
+  @override
+  void decideUpload(String sessionId, HttpServerReceiveConfig? config) {
+    if (config != null) accepted.complete(config);
+  }
+
   Completer<void>? stopGate;
   int stops = 0;
   bool failStop = false;
@@ -143,11 +174,15 @@ class _LifecycleTransport extends Fake implements ServerTransport {
   final transport = _LifecycleTransport();
   final persistence = MockPersistenceService();
   when(persistence.getReceiveHistory()).thenReturn([]);
+  when(persistence.getDeviceNicknames()).thenReturn({});
   when(persistence.isSaveToHistory()).thenReturn(true);
   final ref = RefenaContainer(
     observers: [_Observer()],
     overrides: [
       workerConfigurationProvider.overrideWithBuilder((_) => _Config([])),
+      deviceInfoProvider.overrideWithBuilder((_) => DeviceInfoResult(deviceType: DeviceType.mobile, deviceModel: 'test', androidSdkInt: 33)),
+      tvProvider.overrideWithValue(false),
+      transferNotificationsProvider.overrideWithValue(_Notifications()),
       serverTransportProvider.overrideWithBuilder((_) => transport),
       settingsProvider.overrideWithNotifier((_) => _SettingsService()),
       persistenceProvider.overrideWithValue(persistence),
@@ -171,8 +206,8 @@ class _LifecycleTransport extends Fake implements ServerTransport {
   return (ref: ref, service: ref.notifier(serverProvider), transport: transport);
 }
 
-HttpServerFileUploadResultEvent _lateReceipt(String id) => HttpServerFileUploadResultEvent(
-  sessionId: id,
+HttpServerFileUploadResultEvent _lateReceipt(String id, {String? sessionId}) => HttpServerFileUploadResultEvent(
+  sessionId: sessionId ?? id,
   fileId: 'fixture-file',
   path: 'synthetic-published-path',
   savedToGallery: false,
@@ -325,6 +360,73 @@ void main() {
     expect(f.ref.read(serverProvider), isNull);
   });
 
+  for (final removal in ['delete', 'clear', 'evict']) {
+    test('a late receipt cannot restore removed history ($removal)', () async {
+      final f = _lifecycleFixture();
+      final start = f.service.startServerFromSettings();
+      await f.transport.startSlots.first.future;
+      final stream = f.transport.streams.single;
+      stream.add(HttpServerStartedEvent());
+      await start;
+
+      final inline = removal == 'clear';
+      final file = FileDto(
+        id: 'fixture-file',
+        fileName: 'fixture.bin',
+        size: 1,
+        fileType: inline ? FileType.text : FileType.other,
+        hash: null,
+        preview: inline ? 'x' : null,
+        metadata: null,
+      );
+      stream.add(
+        HttpServerPrepareUploadEvent(sessionId: 'sender', ip: '192.0.2.1', info: Device.empty, senderFingerprint: null, files: {file.id: file}),
+      );
+      final batch = (await f.transport.accepted.future.timeout(const Duration(seconds: 1))).localBatchId;
+      if (!inline) stream.add(HttpServerFileUploadEvent(sessionId: 'sender', localBatchId: batch, fileId: file.id, file: file));
+      final recorded = f.ref.stream(receiveHistoryProvider).firstWhere((e) => e.next.firstOrNull?.batchId == batch);
+      await f.service.stopServer();
+      await recorded.timeout(const Duration(seconds: 1));
+      final history = f.ref.redux(receiveHistoryProvider);
+      final pending = f.ref.read(receiveHistoryProvider).single;
+      expect(pending.incomingOutcome, ReceiveOutcome.interrupted);
+      switch (removal) {
+        case 'delete':
+          await history.dispatchAsync(RemoveHistoryEntryAction(pending.id, batchId: pending.batchId));
+        case 'clear':
+          await history.dispatchAsync(RemoveAllHistoryEntriesAction());
+        case 'evict':
+          for (var i = 0; i < maxHistoryBatches; i++) {
+            await history.dispatchAsync(AddUnreceivedItemsAction([pending.copyWith(batchId: 'new-$i')]));
+          }
+      }
+      expect(f.ref.read(receiveHistoryProvider).any((entry) => entry.batchId == batch), isFalse);
+      final ledger = f.ref.read(incomingHistoryLedgerProvider);
+      expect(ledger.length, 1);
+      if (!inline) {
+        stream.add(HttpServerSessionEndEvent(sessionId: 'sender', localBatchId: batch, reason: ServerSessionEndReason.expired));
+      }
+      final barrier = f.ref.stream(receiveHistoryProvider).firstWhere((e) => e.next.firstOrNull?.batchId == 'other');
+      stream.add(
+        inline
+            ? HttpServerSessionEndEvent(
+                sessionId: 'sender',
+                localBatchId: batch,
+                reason: ServerSessionEndReason.finished,
+                inlineReceipt: (message: 'x', senderAlias: 'synthetic sender'),
+              )
+            : _lateReceipt(batch, sessionId: 'sender'),
+      );
+      stream.add(_lateReceipt('other'));
+      await barrier.timeout(const Duration(seconds: 1));
+      expect(ledger.length, 0);
+      final committed = f.ref.read(receiveHistoryProvider);
+      expect(committed.any((entry) => entry.batchId == batch), isFalse);
+      expect(committed.last.batchId, removal == 'evict' ? 'new-1' : 'other');
+      expect(f.ref.read(currentReceiveBatchProvider), isEmpty);
+    });
+  }
+
   test('stop retains late granted receipt until native retirement acknowledges', () async {
     final f = _lifecycleFixture();
     final start = f.service.startServer(alias: 'A', port: 53317, https: true);
@@ -351,11 +453,15 @@ void main() {
     final first = f.service.startServer(alias: 'A', port: 53317, https: true);
     await f.transport.startSlots[0].future;
     f.transport.streams[0].add(HttpServerStartedEvent());
-    await first;
+    final original = (await first)!;
+    expect(f.service.ownsListener(original), isTrue);
     final replacement = f.service.restartServer(alias: 'B', port: 53318, https: true);
     await f.transport.startSlots[1].future;
     f.transport.streams[1].add(HttpServerStartedEvent());
-    await replacement;
+    final current = (await replacement)!;
+    expect(f.service.ownsListener(original), isFalse);
+    expect(f.service.ownsListener(current), isTrue);
+    expect(f.service.ownsListener(current.copyWith(alias: current.alias)), isFalse);
     // Even if the last accepted preview still belongs to A, a retired-generation receipt is history-only.
     f.ref.notifier(currentReceiveBatchProvider).beginSession(sessionId: 'late-A', localBatchId: 'late-A');
     final committed = f.ref.stream(receiveHistoryProvider).firstWhere((e) => e.next.any((entry) => entry.batchId == 'late-A'));

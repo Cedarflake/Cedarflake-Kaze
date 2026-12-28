@@ -2,22 +2,18 @@
 import 'dart:async';
 
 import 'package:collection/collection.dart';
+import 'package:localsend_app/feature/discovery/application/discovery_session.dart';
+import 'package:localsend_app/feature/discovery/application/peer_presence.dart';
 import 'package:localsend_app/model/persistence/favorite_device.dart';
 import 'package:localsend_app/model/state/nearby_devices_state.dart';
 import 'package:localsend_app/model/transport/discovery_transport.dart';
 import 'package:localsend_app/provider/favorites_provider.dart';
 import 'package:localsend_app/provider/logging/discovery_logs_provider.dart';
 import 'package:localsend_app/provider/transport_provider.dart';
-import 'package:localsend_app/service/network/peer_presence.dart';
 import 'package:localsend_isolates/model/device.dart';
-import 'package:localsend_isolates/model/discovery_event.dart';
 import 'package:refena_flutter/refena_flutter.dart';
 
-/// This provider is responsible for:
-/// - Scanning the network for other LocalSend instances
-/// - Keeping track of all found devices (they are only stored in RAM)
-///
-/// Use [scanProvider] to have a high-level API to perform discovery operations.
+/// Owns the live LAN and signaling lists. Saved peers are managed separately.
 final nearbyDevicesProvider = ReduxProvider<NearbyDevicesService, NearbyDevicesState>((ref) {
   return NearbyDevicesService(
     discovery: ref.read(discoveryTransportProvider),
@@ -30,8 +26,15 @@ class NearbyDevicesService extends ReduxNotifier<NearbyDevicesState> {
   final DiscoveryTransport _discovery;
   final FavoritesService _favoriteService;
   final DiscoveryLogger _discoveryLogger;
-  Set<String>? _unconfirmed;
-  int _networkGeneration = 0;
+  late final _session = DiscoverySession(
+    listen: _discovery.listen,
+    register: (device) => redux.dispatch(RegisterDeviceAction(device)),
+    log: _discoveryLogger.addLog,
+    favorite: _favorite,
+    saveNames: (names) => _favoriteService.redux.dispatchAsync(RefreshFavoriteNames(names)),
+  );
+
+  FavoriteDevice? _favorite(String id) => _favoriteService.state.firstWhereOrNull((device) => device.fingerprint == id);
   PeerPresence? _presence;
   bool _visible = true;
 
@@ -44,8 +47,8 @@ class NearbyDevicesService extends ReduxNotifier<NearbyDevicesState> {
   void monitorPeers(CheckAddress check) {
     _presence ??= PeerPresence(
       devices: () => state.devices,
-      scanning: () => _unconfirmed != null || state.runningFavoriteScan || state.runningIps.isNotEmpty,
-      favorite: (id) => _favoriteService.state.firstWhereOrNull((device) => device.fingerprint == id),
+      scanning: () => _session.refreshing || state.runningFavoriteScan || state.runningIps.isNotEmpty,
+      favorite: _favorite,
       check: check,
       update: (peer, replacement) => redux.dispatch(_UpdatePresence(peer, replacement)),
     );
@@ -60,6 +63,7 @@ class NearbyDevicesService extends ReduxNotifier<NearbyDevicesState> {
   @override
   void dispose() {
     setVisible(false);
+    _session.dispose();
     super.dispose();
   }
 
@@ -84,16 +88,7 @@ class NearbyDevicesService extends ReduxNotifier<NearbyDevicesState> {
 class StartDiscoveryListener extends AsyncReduxAction<NearbyDevicesService, NearbyDevicesState> {
   @override
   Future<NearbyDevicesState> reduce() async {
-    final stream = notifier._discovery.listen();
-    await for (final event in stream) {
-      switch (event) {
-        case DiscoveryDeviceEvent(:final device):
-          await dispatchAsync(RegisterDeviceAction(device));
-          notifier._discoveryLogger.addLog('[DISCOVER] ${device.alias} (${device.ip}, model: ${device.deviceModel})');
-        case DiscoveryUnreachableEvent(:final device, :final error):
-          notifier._discoveryLogger.addLog('[UNREACHABLE] ${device.alias} (${device.ip}:${device.port}): $error');
-      }
-    }
+    await notifier._session.listen();
     return state;
   }
 }
@@ -103,7 +98,7 @@ class StartDiscoveryListener extends AsyncReduxAction<NearbyDevicesService, Near
 class InvalidateNetworkDevices extends ReduxAction<NearbyDevicesService, NearbyDevicesState> {
   @override
   NearbyDevicesState reduce() {
-    notifier._networkGeneration++;
+    notifier._session.invalidate();
     notifier._presence?.invalidate();
     return state.copyWith(devices: {});
   }
@@ -118,23 +113,32 @@ class RefreshDevicesAction extends AsyncReduxAction<NearbyDevicesService, Nearby
 
   @override
   Future<NearbyDevicesState> reduce() async {
-    if (notifier._unconfirmed != null || state.runningFavoriteScan || state.runningIps.isNotEmpty) return state;
-    final pending = notifier._unconfirmed = state.devices.keys.toSet();
-    try {
-      await notifier.global.dispatchAsync(scan);
-      if (pending.isEmpty) return state;
-      return state.copyWith(devices: {...state.devices}..removeWhere((id, _) => pending.contains(id)));
-    } finally {
-      notifier._unconfirmed = null;
+    if (state.runningFavoriteScan || state.runningIps.isNotEmpty) {
+      await Future<void>.value();
+      return state;
     }
+    await notifier._session.refresh(
+      state.devices.keys,
+      () => notifier.global.dispatchAsync(scan),
+      (missing) => dispatch(_RemoveUnconfirmed(missing)),
+    );
+    return state;
   }
+}
+
+class _RemoveUnconfirmed extends ReduxAction<NearbyDevicesService, NearbyDevicesState> {
+  _RemoveUnconfirmed(this.missing);
+  final Set<String> missing;
+
+  @override
+  NearbyDevicesState reduce() => state.copyWith(devices: {...state.devices}..removeWhere((id, _) => missing.contains(id)));
 }
 
 /// Registers a device in the state.
 /// It will override any existing device with the same fingerprint: the
 /// incoming device is the merged store state, so it already carries every
 /// address the device was confirmed on.
-class RegisterDeviceAction extends AsyncReduxAction<NearbyDevicesService, NearbyDevicesState> {
+class RegisterDeviceAction extends ReduxAction<NearbyDevicesService, NearbyDevicesState> {
   final Device device;
 
   RegisterDeviceAction(this.device);
@@ -143,20 +147,10 @@ class RegisterDeviceAction extends AsyncReduxAction<NearbyDevicesService, Nearby
   bool get trackOrigin => false;
 
   @override
-  Future<NearbyDevicesState> reduce() async {
+  NearbyDevicesState reduce() {
     assert(device.ip?.isNotEmpty ?? false, 'IP must not be empty');
-    final generation = notifier._networkGeneration;
-    notifier._unconfirmed?.remove(device.fingerprint);
+    notifier._session.observed(device);
     notifier._presence?.observed(device.fingerprint);
-
-    final favoriteDevice = notifier._favoriteService.state.firstWhereOrNull((e) => e.fingerprint == device.fingerprint);
-    if (favoriteDevice != null && (favoriteDevice.customAlias || favoriteDevice.alias != device.alias)) {
-      // Cache the last reported name for offline favorites. Nicknames are kept separately.
-      await external(notifier._favoriteService).dispatchAsync(UpdateFavoriteAction(favoriteDevice.copyWith(alias: device.alias, customAlias: false)));
-    } else {
-      await Future.microtask(() {});
-    }
-    if (generation != notifier._networkGeneration) return state;
     return state.copyWith(devices: {...state.devices, device.fingerprint: device});
   }
 }

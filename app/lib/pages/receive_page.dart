@@ -3,7 +3,7 @@ import 'dart:async';
 
 import 'package:flutter/services.dart';
 import 'package:localsend_app/config/theme.dart';
-import 'package:localsend_app/feature/transfer/receive_prompt.dart';
+import 'package:localsend_app/feature/transfer/application/receive_prompt.dart';
 import 'package:localsend_app/gen/strings.g.dart';
 import 'package:localsend_app/model/persistence/color_mode.dart';
 import 'package:localsend_app/model/received_content.dart';
@@ -39,7 +39,7 @@ import 'package:path/path.dart' as p;
 import 'package:refena_flutter/refena_flutter.dart';
 import 'package:url_launcher/url_launcher.dart';
 
-export 'package:localsend_app/feature/transfer/receive_prompt.dart';
+export 'package:localsend_app/feature/transfer/application/receive_prompt.dart';
 
 part 'receive_request.dart';
 

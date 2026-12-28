@@ -35,15 +35,15 @@ class _SharePanelState extends State<_SharePanel> {
     final next = context.read(shareTransferCoordinatorProvider).forDraft(widget.files);
     if (identical(next, _observedAttempt)) return;
     _detachAttempt();
+    _failed = false;
+    _progress = null;
     _observedAttempt = next;
-    _observedPresentation = next.attachPresentation();
-    next.addListener(_attemptChanged);
+    _observedPresentation = next.attachPresentation(onChanged: _attemptChanged);
   }
 
   void _detachAttempt() {
     final attempt = _observedAttempt;
     if (attempt == null) return;
-    attempt.removeListener(_attemptChanged);
     attempt.detachPresentation(_presentation);
     _observedAttempt = null;
     _observedPresentation = null;
@@ -63,13 +63,16 @@ class _SharePanelState extends State<_SharePanel> {
   Future<void> _send(List<CrossFile> files) async {
     if (!_targets.syncLive(context.read(desktopRecipientProvider), context.read(sendTabVmProvider).nearbyDevices)) return;
     if (_failed) setState(() => _failed = false);
-    final result = await _attempt.send(
+    final attempt = _attempt;
+    final presentation = _presentation;
+    bool active() => mounted && identical(_observedPresentation, presentation);
+    final result = await attempt.send(
       files,
-      _targets.value,
+      _targets.value.devices,
       android: Theme.of(context).platform == TargetPlatform.android,
-      presentationActive: () => mounted,
+      presentationActive: active,
     );
-    if (result == ShareSendResult.failed && mounted && _attempt.isCurrentDraft) setState(() => _failed = true);
+    if (result == ShareSendResult.failed && active() && attempt.isCurrentDraft) setState(() => _failed = true);
   }
 
   void _applyReturn(ShareTransferAttempt attempt, SharePresentation presentation, ShareReturnClaim claim, ShareReturnEffect effect) {

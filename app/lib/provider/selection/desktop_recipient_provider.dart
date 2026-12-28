@@ -1,4 +1,4 @@
-import 'package:localsend_app/model/recipient_selection.dart';
+import 'package:localsend_app/feature/selection/domain/recipient_selection.dart';
 import 'package:localsend_app/provider/persistence_provider.dart';
 import 'package:localsend_isolates/model/device.dart';
 import 'package:refena_flutter/refena_flutter.dart';
