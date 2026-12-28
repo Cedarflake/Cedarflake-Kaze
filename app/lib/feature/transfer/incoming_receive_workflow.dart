@@ -1,11 +1,11 @@
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
+import 'package:localsend_app/feature/history/application/incoming_history_recorder.dart';
 import 'package:localsend_app/feature/transfer/clipboard_sync.dart';
 import 'package:localsend_app/feature/transfer/domain/receive_decision.dart';
 import 'package:localsend_app/feature/transfer/receive_prompt.dart';
 import 'package:localsend_app/feature/transfer/server_session_owner.dart';
-import 'package:localsend_app/feature/transfer/transfer_history_recorder.dart';
 import 'package:localsend_app/feature/transfer/transfer_presentation.dart';
 import 'package:localsend_app/feature/transfer/transfer_progress_reporter.dart';
 import 'package:localsend_app/model/persistence/receive_history_entry.dart';
@@ -67,7 +67,7 @@ class IncomingReceiveDependencies {
   final void Function(String sessionId, String localBatchId) beginBatch;
   final void Function(List<FileDto> files) seedSelection;
   final FileTransferNotifier Function() fileTransfer;
-  final TransferHistoryRecorder Function() history;
+  final IncomingHistoryRecorder Function() history;
   final TransferProgressReporter Function() progress;
   final TransferNotifications Function() notifications;
   final ServerTransport Function() serverTransport;

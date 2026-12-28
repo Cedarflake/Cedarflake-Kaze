@@ -3,7 +3,10 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:localsend_app/feature/transfer/transfer_history_recorder.dart';
+import 'package:localsend_app/feature/history/application/incoming_history_recorder.dart';
+import 'package:localsend_app/feature/history/application/outgoing_history_recorder.dart';
+import 'package:localsend_app/feature/history/domain/history_batches.dart';
+import 'package:localsend_app/feature/history/domain/outgoing_history_generation.dart';
 import 'package:localsend_app/feature/transfer/transfer_progress_reporter.dart';
 import 'package:localsend_app/model/persistence/receive_history_entry.dart';
 import 'package:localsend_app/model/state/send/send_session_state.dart';
@@ -254,7 +257,9 @@ void main() {
     final progress = ref.read(fileTransferProvider);
     progress.setStatus(sessionId: session.sessionId, fileId: 'a', status: FileStatus.finished);
     progress.setStatus(sessionId: session.sessionId, fileId: 'b', status: FileStatus.canceled);
-    final recording = ref.read(transferHistoryRecorderProvider).recordOutgoing(session);
+    final recorder = ref.read(outgoingHistoryProvider);
+    final batch = recorder.open(session.sessionId);
+    final recording = recorder.record(batch, session);
     progress.removeSession(session.sessionId);
     write.complete();
     await recording;
@@ -270,7 +275,7 @@ void main() {
     expect(message.path, null);
     expect(message.timestamp, DateTime.fromMillisecondsSinceEpoch(session.endTime!, isUtc: true));
     expect(ref.read(currentReceiveBatchProvider), isEmpty);
-    await ref.read(transferHistoryRecorderProvider).recordOutgoing(sendSession({'a': sending(file('a', 3))}, status: SessionStatus.sending));
+    await recorder.record(batch, sendSession({'a': sending(file('a', 3))}, status: SessionStatus.sending));
     verify(persistence.setReceiveHistory(any)).called(1);
   });
 
@@ -285,21 +290,27 @@ void main() {
     });
     final ref = RefenaContainer(overrides: [persistenceProvider.overrideWithValue(persistence)]);
     addTearDown(ref.disposeContainer);
-    final recorder = ref.read(transferHistoryRecorderProvider);
+    final recorder = ref.read(outgoingHistoryProvider);
     final session = sendSession({'a': sending(file('a', 3)), 'b': sending(file('b', 10))}, status: SessionStatus.canceledByReceiver);
     final progress = ref.read(fileTransferProvider);
     progress.setStatus(sessionId: session.sessionId, fileId: 'a', status: FileStatus.finished);
     progress.setStatus(sessionId: session.sessionId, fileId: 'b', status: FileStatus.canceled);
-    final writing = recorder.recordOutgoing(session);
+    final batch = recorder.open(session.sessionId);
+    final writing = recorder.record(batch, session);
+    batch.retire();
+    expect(recorder.ledger.length, 1);
     progress.removeSession(session.sessionId);
     await writing;
     expect(attempts, 3);
     expect(ref.read(receiveHistoryProvider), isEmpty);
-    expect(recorder.pendingOutgoingBatches, {session.sessionId});
+    expect(recorder.pendingBatches, {session.sessionId});
     when(persistence.setReceiveHistory(any)).thenAnswer((_) async {});
     final next = sendSession({'c': sending(file('c', 1))}, status: SessionStatus.finished).copyWith(sessionId: 'later', endTime: 300);
     progress.setStatus(sessionId: next.sessionId, fileId: 'c', status: FileStatus.finished);
-    await recorder.recordOutgoing(next);
+    final later = recorder.open(next.sessionId);
+    await recorder.record(later, next);
+    later.retire();
+    expect(recorder.ledger.length, 0);
     final history = ref.read(receiveHistoryProvider);
     expect(history.first.batchId, 'later');
     expect(history, hasLength(3));
@@ -307,7 +318,7 @@ void main() {
     expect(entries.map((entry) => entry.batchId).toSet(), {session.sessionId});
     expect(entries.singleWhere((entry) => entry.id == 'a').outgoingFileStatus, 'finished');
     expect(entries.singleWhere((entry) => entry.id == 'b').outgoingFileStatus, 'canceled');
-    expect(recorder.pendingOutgoingBatches, isEmpty);
+    expect(recorder.pendingBatches, isEmpty);
     expect(ref.read(currentReceiveBatchProvider), isEmpty);
   });
   test('a prolonged history outage retains only the newest recoverable batches and pauses after another failure', () async {
@@ -315,28 +326,31 @@ void main() {
     addTearDown(ref.disposeContainer);
     var attempts = 0;
     var unavailable = true;
-    final recorder = TransferHistoryRecorder(
+    final recorder = OutgoingHistoryRecorder(
+      ledger: OutgoingHistoryLedger(),
       persist: (_) async {
         attempts++;
         if (unavailable) throw StateError('storage unavailable');
       },
       recordingEnabled: () => true,
-      isOutgoingSettled: (_, _) => false,
-      beginBatch: (_, _) {},
       progress: () => ref.read(fileTransferProvider),
     );
     final session = sendSession({'a': sending(file('a', 5))}, status: SessionStatus.canceledBySender);
     for (var i = maxHistoryBatches; i >= 0; i--) {
-      await recorder.recordOutgoing(session.copyWith(sessionId: 'batch-$i', endTime: i));
+      final batch = recorder.open('batch-$i');
+      await recorder.record(batch, session.copyWith(sessionId: batch.id, endTime: i));
+      batch.retire();
     }
-    expect(recorder.pendingOutgoingBatches, {for (var i = 1; i <= maxHistoryBatches; i++) 'batch-$i'});
+    expect(recorder.pendingBatches, {for (var i = 1; i <= maxHistoryBatches; i++) 'batch-$i'});
+    expect(recorder.ledger.length, maxHistoryBatches);
     attempts = 0;
-    await Future.wait([recorder.retryPendingOutgoing(), recorder.retryPendingOutgoing()]);
+    await Future.wait([recorder.retryPending(), recorder.retryPending()]);
     expect(attempts, 1);
     unavailable = false;
-    await recorder.retryPendingOutgoing();
+    await recorder.retryPending();
     expect(attempts, maxHistoryBatches + 1);
-    expect(recorder.pendingOutgoingBatches, isEmpty);
+    expect(recorder.ledger.length, 0);
+    expect(recorder.pendingBatches, isEmpty);
   });
 
   test('explicit history clear discards exhausted old receipts even if Done and retry are requested later', () async {
@@ -346,28 +360,92 @@ void main() {
     when(persistence.setReceiveHistory(any)).thenThrow(StateError('synthetic unavailable'));
     final ref = RefenaContainer(overrides: [persistenceProvider.overrideWithValue(persistence)]);
     addTearDown(ref.disposeContainer);
-    final recorder = ref.read(transferHistoryRecorderProvider);
+    final recorder = ref.read(outgoingHistoryProvider);
     final session = sendSession({'a': sending(file('a', 3))}, status: SessionStatus.finishedWithErrors);
     final progress = ref.read(fileTransferProvider);
     progress.setStatus(sessionId: session.sessionId, fileId: 'a', status: FileStatus.failed);
-    await recorder.recordOutgoing(session);
-    expect(recorder.pendingOutgoingBatches, {session.sessionId});
+    final batch = recorder.open(session.sessionId);
+    await recorder.record(batch, session);
+    expect(recorder.pendingBatches, {session.sessionId});
     when(persistence.setReceiveHistory(any)).thenAnswer((_) async {});
     await ref.redux(receiveHistoryProvider).dispatchAsync(RemoveAllHistoryEntriesAction());
-    expect(recorder.pendingOutgoingBatches, isEmpty);
+    expect(recorder.pendingBatches, isEmpty);
     clearInteractions(persistence);
-    await recorder.retryPendingOutgoing();
-    await recorder.recordOutgoing(session);
-    expect(recorder.pendingOutgoingBatches, isEmpty);
+    await recorder.retryPending();
+    await recorder.record(batch, session);
+    expect(recorder.pendingBatches, isEmpty);
     expect(ref.read(receiveHistoryProvider), isEmpty);
     verifyNever(persistence.setReceiveHistory(any));
 
     progress.setStatus(sessionId: session.sessionId, fileId: 'a', status: FileStatus.finished);
-    await recorder.recordOutgoing(
+    await recorder.record(
+      batch,
       session.copyWith(status: SessionStatus.finished, endTime: session.endTime! + 1),
       retryFileIds: {'a'},
     );
     expect(ref.read(receiveHistoryProvider).single.outgoingFileStatus, FileStatus.finished.name);
+  });
+
+  test('retired sends release their guards after delayed writes, without recapturing a stale terminal', () async {
+    final ref = RefenaContainer();
+    addTearDown(ref.disposeContainer);
+    final blocked = [Completer<void>(), Completer<void>()];
+    var attempts = 0;
+    final recorder = OutgoingHistoryRecorder(
+      ledger: OutgoingHistoryLedger(),
+      persist: (_) {
+        final i = attempts++;
+        return i < blocked.length ? blocked[i].future : Future.value();
+      },
+      recordingEnabled: () => true,
+      progress: () => ref.read(fileTransferProvider),
+    );
+    final session = sendSession({'a': sending(file('a', 1))}, status: SessionStatus.finishedWithErrors);
+    final batch = recorder.open(session.sessionId);
+    final first = recorder.record(batch, session);
+    final retry = session.copyWith(status: SessionStatus.finished, endTime: session.endTime! + 1);
+    final second = recorder.record(batch, retry, retryFileIds: {'a'});
+    batch.retire();
+    await recorder.record(batch, retry.copyWith(endTime: session.endTime! + 2));
+    expect(attempts, 2);
+    blocked.last.complete();
+    await second;
+    expect(recorder.ledger.length, 1);
+    blocked.first.complete();
+    await first;
+    expect(recorder.ledger.length, 0);
+    for (var i = 0; i < 2000; i++) {
+      final next = recorder.open('batch-$i');
+      final legacy = session.copyWith(sessionId: next.id, endTime: null);
+      await recorder.record(next, legacy);
+      await recorder.record(next, legacy);
+      next.retire();
+    }
+    expect(attempts, 2002);
+    expect(recorder.ledger.length, 0);
+    expect(recorder.pendingBatches, isEmpty);
+  });
+
+  test('a successful clear releases retired failures without waiting for resume', () async {
+    final persistence = MockPersistenceService();
+    when(persistence.getReceiveHistory()).thenReturn([]);
+    when(persistence.isSaveToHistory()).thenReturn(true);
+    when(persistence.setReceiveHistory(any)).thenThrow(StateError('unavailable'));
+    final ref = RefenaContainer(overrides: [persistenceProvider.overrideWithValue(persistence)]);
+    addTearDown(ref.disposeContainer);
+    final recorder = ref.read(outgoingHistoryProvider);
+    final session = sendSession({'a': sending(file('a', 5))}, status: SessionStatus.finished);
+    final batch = recorder.open(session.sessionId);
+    await recorder.record(batch, session);
+    batch.retire();
+    expect(recorder.ledger.length, 1);
+    when(persistence.setReceiveHistory(any)).thenAnswer((_) async {});
+    await ref.redux(receiveHistoryProvider).dispatchAsync(RemoveAllHistoryEntriesAction());
+    expect(recorder.ledger.length, 0);
+    clearInteractions(persistence);
+    await recorder.retryPending();
+    await recorder.record(batch, session);
+    verifyNever(persistence.setReceiveHistory(any));
   });
 
   test('a late inline receipt replaces the interruption recorded during shutdown even when the file ID differs', () async {
@@ -376,7 +454,7 @@ void main() {
     when(persistence.getReceiveHistory()).thenReturn([]);
     final ref = RefenaContainer(overrides: [persistenceProvider.overrideWithValue(persistence)]);
     addTearDown(ref.disposeContainer);
-    final recorder = ref.read(transferHistoryRecorderProvider);
+    final recorder = ref.read(incomingHistoryProvider);
     final session = receiveSession({'wire-id': receiving(file('wire-id', 5, preview: 'hello'))})
         .copyWith(status: SessionStatus.waiting, batchId: 'local-id');
     await recorder.recordUnreceived(session, ReceiveOutcome.interrupted);
@@ -425,8 +503,8 @@ void main() {
     expect(ReceivedFileHistory.fromReceipt(event(includeReceipt: false)), isNull);
     final captured = ReceivedFileHistory.fromReceipt(event())!;
     ref.notifier(currentReceiveBatchProvider).beginSession(sessionId: 'new-session', localBatchId: 'new-batch');
-    await ref.read(transferHistoryRecorderProvider).recordReceived(captured);
-    await ref.read(transferHistoryRecorderProvider).recordReceived(captured);
+    await ref.read(incomingHistoryProvider).recordReceived(captured);
+    await ref.read(incomingHistoryProvider).recordReceived(captured);
     final entry = ref.read(receiveHistoryProvider).single;
     expect(entry.batchId, 'owned-batch');
     expect(entry.id, 'same-file-id');

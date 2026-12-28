@@ -785,6 +785,8 @@ void main() {
         await session;
         await Future<void>.delayed(const Duration(milliseconds: 220));
         final history = ref.read(receiveHistoryProvider);
+        final ledger = ref.read(outgoingHistoryProvider).ledger;
+        expect(ledger.length, background ? 0 : 1);
         if (historyIntent == 'disabled') {
           expect(history, isEmpty);
           expect(writes, 0);
@@ -794,6 +796,7 @@ void main() {
           expect(ref.read(receiveHistoryProvider), isEmpty);
           expect(writes, 0);
           expect(utf8.decode(ref.read(selectedSendingFilesProvider).single.bytes!), 'newer draft');
+          expect(ledger.length, 0);
           return;
         }
         expect(history, hasLength(1));
@@ -818,6 +821,7 @@ void main() {
           await Future<void>.delayed(Duration.zero);
           expect(ref.read(receiveHistoryProvider), beforeDone);
           expect(writes, writesBeforeDone);
+          expect(ledger.length, 0);
           if (historyIntent != 'keep') expect(beforeDone, isEmpty);
         }
         expect(utf8.decode(ref.read(selectedSendingFilesProvider).single.bytes!), 'newer draft');

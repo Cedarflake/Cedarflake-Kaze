@@ -2,6 +2,7 @@
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
+import 'package:localsend_app/feature/history/domain/outgoing_history_generation.dart';
 import 'package:localsend_app/feature/transfer/application/outgoing_sessions.dart';
 import 'package:localsend_app/feature/transfer/application/remote_send_retirement.dart';
 import 'package:localsend_app/feature/transfer/application/send_negotiation.dart';
@@ -21,6 +22,7 @@ import 'package:localsend_app/provider/clipboard_provider.dart';
 import 'package:localsend_app/provider/device_info_provider.dart';
 import 'package:localsend_app/provider/file_transfer_provider.dart';
 import 'package:localsend_app/provider/http_provider.dart';
+import 'package:localsend_app/provider/receive_history_provider.dart';
 import 'package:localsend_app/provider/selection/desktop_recipient_provider.dart';
 import 'package:localsend_app/provider/selection/selected_sending_files_provider.dart';
 import 'package:localsend_app/provider/selection/selection_services_provider.dart';
@@ -60,6 +62,7 @@ class SendNotifier extends Notifier<Map<String, SendSessionState>> implements Ou
 
   // Explorer and paste can replace the draft while its previous batch is still in flight.
   final _drafts = <String, List<CrossFile>>{};
+  final _historyBatches = <String, OutgoingHistoryBatch>{};
   final _retriedHistoryFiles = <String, Set<String>>{};
   final _cancelWaits = <String, void Function()>{};
   final Duration uploadIdleTimeout;
@@ -141,6 +144,10 @@ class SendNotifier extends Notifier<Map<String, SendSessionState>> implements Ou
       cancel();
     }
     _cancelWaits.clear();
+    for (final batch in _historyBatches.values) {
+      batch.retire();
+    }
+    _historyBatches.clear();
     super.dispose();
   }
 
@@ -456,9 +463,11 @@ class SendNotifier extends Notifier<Map<String, SendSessionState>> implements Ou
   }
 
   void _recordTerminal(SendSessionState session) {
-    unawaited(
-      ref.read(transferHistoryRecorderProvider).recordOutgoing(session, retryFileIds: _retriedHistoryFiles.remove(session.sessionId) ?? const {}),
-    );
+    final id = session.sessionId;
+    if (disposed || state[id]?.attemptId != session.attemptId) return;
+    final recorder = ref.read(outgoingHistoryProvider);
+    final batch = _historyBatches.putIfAbsent(id, () => recorder.open(id));
+    unawaited(recorder.record(batch, session, retryFileIds: _retriedHistoryFiles.remove(id) ?? const {}));
   }
 
   bool _finish({required String sessionId}) {
@@ -812,6 +821,7 @@ class SendNotifier extends Notifier<Map<String, SendSessionState>> implements Ou
     _recordTerminal(sessionState);
     _abandonTerminalRemote(sessionState);
     state = state.removeSession(ref, sessionId);
+    _historyBatches.remove(sessionId)?.retire();
     ref.read(sourceReferencesProvider).releaseSession(sessionId);
     final draft = _drafts.remove(sessionId);
     if (!preserveSelection &&

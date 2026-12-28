@@ -1,4 +1,5 @@
 // Modified by Cedarflake for Kaze: keep the navigation rail stable on the history tab.
+import 'package:localsend_app/feature/history/domain/history_batches.dart';
 import 'package:localsend_app/gen/strings.g.dart';
 import 'package:localsend_app/model/persistence/receive_history_entry.dart';
 import 'package:localsend_app/pages/receive_page.dart';

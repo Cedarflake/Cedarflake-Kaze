@@ -2385,16 +2385,18 @@ void main() {
           .redux(receiveHistoryProvider)
           .dispatchAsync(
             AddHistoryEntryAction(
+              ReceiveHistoryEntry(
+                id: name,
+                fileName: name,
+                fileType: FileType.other,
+                path: 'C:\\Test\\Kaze\\${savedAs ?? name}',
+                savedToGallery: false,
+                isMessage: false,
+                fileSize: 120,
+                senderAlias: 'Pixel',
+                timestamp: DateTime.utc(2025),
+              ),
               sessionId: session,
-              entryId: name,
-              fileName: name,
-              fileType: FileType.other,
-              path: 'C:\\Test\\Kaze\\${savedAs ?? name}',
-              savedToGallery: false,
-              isMessage: false,
-              fileSize: 120,
-              senderAlias: 'Pixel',
-              timestamp: DateTime.utc(2025),
             ),
           );
       await tester.pumpAndSettle();

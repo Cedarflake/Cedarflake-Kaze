@@ -1,12 +1,12 @@
 import 'dart:async';
 
+import 'package:localsend_app/feature/history/application/incoming_history_recorder.dart';
 import 'package:localsend_app/feature/transfer/app_server_event_router.dart';
 import 'package:localsend_app/feature/transfer/domain/receive_decision.dart';
 import 'package:localsend_app/feature/transfer/incoming_receive_workflow.dart';
 import 'package:localsend_app/feature/transfer/receive_prompt.dart';
 import 'package:localsend_app/feature/transfer/server_session_owner.dart';
 import 'package:localsend_app/feature/transfer/session_commands.dart';
-import 'package:localsend_app/feature/transfer/transfer_history_recorder.dart';
 import 'package:localsend_app/feature/transfer/transfer_presentation.dart';
 import 'package:localsend_app/feature/transfer/web_download_workflow.dart';
 import 'package:localsend_app/feature/window/tray_window_controller.dart';
@@ -311,10 +311,10 @@ class ServerService extends Notifier<ServerState?> {
         if (receipt != null) {
           final retained = event.receipt?.clipboard;
           if (retained != null) ref.notifier(clipboardPeersProvider).track(retained);
-          unawaited(ref.read(transferHistoryRecorderProvider).recordRetiredPublication(receipt));
+          unawaited(ref.read(incomingHistoryProvider).recordRetiredPublication(receipt));
         }
       } else if (event is HttpServerSessionEndEvent && event.inlineReceipt != null) {
-        unawaited(ref.read(transferHistoryRecorderProvider).recordDeliveredMessage(event, includePreview: false));
+        unawaited(ref.read(incomingHistoryProvider).recordDeliveredMessage(event, includePreview: false));
       }
       return;
     }
@@ -649,7 +649,7 @@ IncomingReceiveWorkflow bindIncomingReceiveWorkflow(
     beginBatch: (sessionId, localBatchId) => ref.notifier(currentReceiveBatchProvider).beginSession(sessionId: sessionId, localBatchId: localBatchId),
     seedSelection: (files) => ref.notifier(selectedReceivingFilesProvider).setFiles(files),
     fileTransfer: () => ref.read(fileTransferProvider),
-    history: () => ref.read(transferHistoryRecorderProvider),
+    history: () => ref.read(incomingHistoryProvider),
     progress: () => ref.read(transferProgressReporterProvider),
     notifications: () => ref.read(transferNotificationsProvider),
     serverTransport: () => ref.read(serverTransportProvider),

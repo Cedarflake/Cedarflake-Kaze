@@ -1,7 +1,7 @@
+import 'package:localsend_app/feature/transfer/application/transfer_progress.dart';
 import 'package:localsend_app/model/state/send/send_session_state.dart';
 import 'package:localsend_app/model/state/server/receive_session_state.dart';
 import 'package:localsend_app/model/transfer_notifications.dart';
-import 'package:localsend_app/provider/file_transfer_provider.dart';
 import 'package:localsend_isolates/model/dto/file_dto.dart';
 import 'package:localsend_isolates/model/file_status.dart';
 import 'package:localsend_isolates/model/session_status.dart';
@@ -11,7 +11,7 @@ typedef TransferProgress = ({int currentBytes, int totalBytes});
 /// Compute each session's accepted bytes from the existing live progress
 /// owner. TransferNotification retains ownership of cross-session aggregation,
 /// throttling and service lifetime.
-TransferProgress measureSendProgress(SendSessionState session, FileTransferNotifier progress) {
+TransferProgress measureSendProgress(SendSessionState session, TransferProgressReader progress) {
   return _measureProgress(
     session.files.values
         .where((file) => progress.getStatus(sessionId: session.sessionId, fileId: file.file.id) != FileStatus.skipped)
@@ -21,7 +21,7 @@ TransferProgress measureSendProgress(SendSessionState session, FileTransferNotif
   );
 }
 
-TransferProgress measureReceiveProgress(ReceiveSessionState session, FileTransferNotifier progress) {
+TransferProgress measureReceiveProgress(ReceiveSessionState session, TransferProgressReader progress) {
   return _measureProgress(
     session.files.values.where((file) => file.desiredName != null).map((file) => file.file),
     session.sessionId,
@@ -29,7 +29,7 @@ TransferProgress measureReceiveProgress(ReceiveSessionState session, FileTransfe
   );
 }
 
-TransferProgress _measureProgress(Iterable<FileDto> acceptedFiles, String sessionId, FileTransferNotifier progress) {
+TransferProgress _measureProgress(Iterable<FileDto> acceptedFiles, String sessionId, TransferProgressReader progress) {
   int currentBytes = 0;
   int totalBytes = 0;
   for (final file in acceptedFiles) {
@@ -44,7 +44,7 @@ TransferProgress _measureProgress(Iterable<FileDto> acceptedFiles, String sessio
 class TransferProgressReporter {
   TransferProgressReporter({required this._progress, required this._notifications});
 
-  final FileTransferNotifier Function() _progress;
+  final TransferProgressReader Function() _progress;
   final TransferNotifications Function() _notifications;
 
   void reportSend(SendSessionState? session) {
@@ -55,7 +55,7 @@ class TransferProgressReporter {
     _report(session.sessionId, session, (progress) => measureReceiveProgress(session, progress));
   }
 
-  void _report(String sessionId, SessionState session, TransferProgress Function(FileTransferNotifier) measure) {
+  void _report(String sessionId, SessionState session, TransferProgress Function(TransferProgressReader) measure) {
     final notifications = _notifications();
     if (!notifications.shouldUpdate) return;
     final progress = _progress();
