@@ -14,10 +14,11 @@ final incomingHistoryProvider = Provider(
     publish: (session, entry) async {
       await ref.redux(receiveHistoryProvider).dispatchAsync(AddHistoryEntryAction(entry, sessionId: session));
     },
-    reportIncomplete: (entries) async {
-      await ref.redux(receiveHistoryProvider).dispatchAsync(AddUnreceivedItemsAction(entries));
+    reportIncomplete: (entries, interruptedFileIds) async {
+      await ref.redux(receiveHistoryProvider).dispatchAsync(AddUnreceivedItemsAction(entries, interruptedFileIds: interruptedFileIds));
     },
     recordingEnabled: () => ref.read(persistenceProvider).isSaveToHistory(),
+    progress: () => ref.read(fileTransferProvider),
     beginBatch: (sessionId, localBatchId) => ref.notifier(currentReceiveBatchProvider).beginSession(sessionId: sessionId, localBatchId: localBatchId),
   ),
 );

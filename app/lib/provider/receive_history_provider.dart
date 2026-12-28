@@ -217,7 +217,11 @@ class AddHistoryEntryAction extends HistoryUpdate {
 /// A late publication may replace a failed attempt. A failed attempt may
 /// never replace a real file or bring an older batch back to the front.
 class AddUnreceivedItemsAction extends HistoryUpdate {
-  AddUnreceivedItemsAction(Iterable<ReceiveHistoryEntry> entries) : entries = List.unmodifiable(entries);
+  AddUnreceivedItemsAction(Iterable<ReceiveHistoryEntry> entries, {Set<String> interruptedFileIds = const {}})
+    : entries = List.unmodifiable(entries),
+      interruptedFileIds = Set.unmodifiable(interruptedFileIds);
+
+  final Set<String> interruptedFileIds;
 
   final List<ReceiveHistoryEntry> entries;
 
@@ -227,7 +231,11 @@ class AddUnreceivedItemsAction extends HistoryUpdate {
   @override
   Future<List<ReceiveHistoryEntry>> reduce() async {
     if (entries.isEmpty || !notifier._persistence.isSaveToHistory()) return state;
-    final updated = mergeUnreceivedHistory(state, entries.where(notifier._incoming.allows).toList(growable: false));
+    final updated = mergeUnreceivedHistory(
+      state,
+      entries.where(notifier._incoming.allows).toList(growable: false),
+      interruptedFileIds: interruptedFileIds,
+    );
     if (updated == null) return state;
     return await persistHistory(updated) ? updated : state;
   }

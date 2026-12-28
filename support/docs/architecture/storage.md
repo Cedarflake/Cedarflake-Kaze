@@ -75,19 +75,23 @@ the actual fallback location.
 
 The [incoming recorder](../../../app/lib/feature/history/application/incoming_history_recorder.dart)
 tracks published receipts. The [outgoing recorder](../../../app/lib/feature/history/application/outgoing_history_recorder.dart)
-captures terminal outcomes. An undelivered message stores the outcome without its body.
+captures terminal outcomes. Both check the history preference at capture and
+again at persistence. An undelivered message stores the outcome without its body.
 A retry replaces the prior result in place only when its end time is newer.
 [History state](../../../app/lib/provider/receive_history_provider.dart) serializes
 updates, retains 30 batches and counts up to 30 ungrouped legacy items separately.
 Batched writes have three attempts. The recorder retries pending outgoing
 snapshots on resume or after a successful outgoing write. Clearing history
 also retires pending generations. Dismissing a preview preserves history.
-Removing a record preserves its file.
+Removing a record preserves its file. Batch summaries use the remaining files
+and retain session-level reasons such as rejection and timeout.
 
 The [incoming history ledger](../../../app/lib/feature/history/domain/incoming_history_ledger.dart)
 tracks each listener's accepted local batch, unfinished uploads and queued
-writes. A late publication can replace an interrupted row after a listener
-restart. A committed deletion or clear hides the affected rows, and eviction
+writes. A sender cancellation can correct a failed row only for a stream
+the worker identified as interrupted in the same batch. Published files
+and storage errors retain their results. A late publication can replace an
+interrupted row after a listener restart. A committed deletion or clear hides the affected rows, and eviction
 retires the whole batch. Failed edits leave the original receipt eligible.
 The last writer releases the guard once the listener and uploads finish.
 

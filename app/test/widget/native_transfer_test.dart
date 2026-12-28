@@ -2121,6 +2121,49 @@ void main() {
     expect(find.text(t.receiveHistoryPage.batchCount(n: 18)), findsOneWidget);
   }, variant: phones);
 
+  testWidgets('removing one history row recomputes delivery from the visible files on both screens', (tester) async {
+    await prepareHistory(tester);
+    final desktop = defaultTargetPlatform == TargetPlatform.windows;
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = Size(desktop ? 1000 : 390, 740);
+    addTearDown(tester.view.reset);
+    final template = ReceiveHistoryEntry(
+      id: 'one',
+      batchId: 'sent',
+      fileName: 'one.pdf',
+      fileType: FileType.other,
+      path: null,
+      savedToGallery: false,
+      isMessage: false,
+      fileSize: 2048,
+      senderAlias: 'Office',
+      timestamp: DateTime.utc(2026, 11, 2),
+      outgoingStatus: desktop ? 'finished' : 'finishedWithErrors',
+      outgoingFileStatus: desktop ? 'finished' : 'failed',
+    );
+    final retained = template.copyWith(id: 'two', fileName: 'two.pdf', outgoingFileStatus: desktop ? 'skipped' : 'finished');
+    await tester.pumpWidget(SDTFScope(child: workspaceFixture(defaultTargetPlatform, [], history: [template, retained])));
+    await tester.pumpAndSettle();
+    await tester.tap(desktop ? find.text(t.receiveHistoryPage.title) : find.byTooltip(t.receiveHistoryPage.title));
+    await tester.pumpAndSettle();
+    expect(find.textContaining(t.receiveHistoryPage.partial), findsOneWidget);
+    await tester.tap(find.text('Office'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byIcon(Symbols.more_vert_rounded).first);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(t.receiveHistoryPage.entryActions.deleteFromHistory));
+    await tester.pumpAndSettle();
+    expect(find.text('one.pdf'), findsNothing);
+    expect(find.text('two.pdf'), findsOneWidget);
+    final summary = find.textContaining(t.progressPage.fileCount(n: 1));
+    final result = desktop ? t.general.skipped : t.progressPage.sent;
+    expect(tester.widget<Text>(summary).data, contains(result));
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(find.text('two.pdf'), findsNothing);
+    expect(tester.widget<Text>(summary).data, contains(result));
+  }, variant: const TargetPlatformVariant({TargetPlatform.android, TargetPlatform.windows}));
+
   testWidgets('history menus close on removal and a failed edit never deletes a different batch', (tester) async {
     await prepareHistory(tester);
     final desktop = defaultTargetPlatform == TargetPlatform.windows;

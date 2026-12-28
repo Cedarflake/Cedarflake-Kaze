@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:localsend_app/feature/transfer/application/server_session_owner.dart';
 import 'package:localsend_app/model/state/server/receive_session_state.dart';
@@ -33,6 +35,41 @@ HttpServerFileUploadResultEvent receipt(String session, String batch, String nam
     );
 
 void main() {
+  test('items received with history disabled stay private when an older write finishes after re-enabling', () async {
+    final persistence = MockPersistenceService();
+    when(persistence.getReceiveHistory()).thenReturn([]);
+    var saveHistory = true;
+    when(persistence.isSaveToHistory()).thenAnswer((_) => saveHistory);
+    final writing = Completer<void>();
+    final release = Completer<void>();
+    when(persistence.setReceiveHistory(any)).thenAnswer((_) async {
+      if (!writing.isCompleted) writing.complete();
+      await release.future;
+    });
+    final ref = RefenaContainer(overrides: [persistenceProvider.overrideWithValue(persistence)]);
+    addTearDown(ref.disposeContainer);
+    final recorder = ref.read(incomingHistoryProvider);
+    final receiver = bindIncomingReceiveWorkflow(
+      ref,
+      owner: ServerSessionStateOwner(readState: () => null, writeState: (_) => fail('history must not mutate UI')),
+    );
+    final previous = recorder.recordInlineMessage(sessionId: 'previous', message: 'before', senderAlias: 'A');
+    await writing.future;
+    saveHistory = false;
+    final message = recorder.recordInlineMessage(sessionId: 'hidden', message: 'private text', senderAlias: 'A');
+    final file = receiver.onFileUploadResult(receipt('hidden-file', 'batch-hidden', 'private.png'));
+    saveHistory = true;
+    release.complete();
+    await Future.wait([previous, message, file]);
+
+    expect(ref.read(receiveHistoryProvider).map((entry) => entry.fileName), ['before']);
+    expect(ref.read(currentReceiveBatchProvider), isEmpty);
+    await recorder.recordInlineMessage(sessionId: 'next', message: 'after', senderAlias: 'A');
+    expect(ref.read(receiveHistoryProvider).map((entry) => entry.fileName), ['after', 'before']);
+    expect(ref.read(currentReceiveBatchProvider).single.fileName, 'after');
+    verify(persistence.setReceiveHistory(any)).called(2);
+  });
+
   test('new accepted local batch with a reused session ID replaces the entire old preview', () async {
     final persistence = MockPersistenceService();
     when(persistence.getReceiveHistory()).thenReturn([]);

@@ -1301,53 +1301,93 @@ void main() {
     expect(notices.receivingStarts, ['a']);
   });
 
-  test('sender cancellation reconciles only a short stream and preserves real errors and published files', () async {
-    final ref = RefenaContainer(
-      overrides: [
-        transferNotificationsProvider.overrideWithValue(_ExactNotices()),
-        settingsProvider.overrideWithNotifier((_) => _TestSettings(MockPersistenceService(), autoAccept: false)),
-      ],
+  for (final interrupted in [true, false]) {
+    test(
+      interrupted
+          ? 'sender cancellation reconciles only a short stream and preserves real errors and published files'
+          : 'sender cancellation preserves a disk failure while another file is still queued',
+      () async {
+        final storage = MockPersistenceService();
+        when(storage.getReceiveHistory()).thenReturn([]);
+        when(storage.isSaveToHistory()).thenReturn(true);
+        final ref = RefenaContainer(
+          overrides: [
+            persistenceProvider.overrideWithValue(storage),
+            transferNotificationsProvider.overrideWithValue(_ExactNotices()),
+            settingsProvider.overrideWithNotifier((_) => _TestSettings(MockPersistenceService(), autoAccept: false)),
+          ],
+        );
+        addTearDown(ref.disposeContainer);
+        final incoming = _receivingFiles(['stream', 'storage', 'saved']);
+        ServerState? state = ServerState(alias: 'fixture', port: 53317, https: true, session: incoming, web: null);
+        final workflow = bindIncomingReceiveWorkflow(
+          ref,
+          owner: ServerSessionStateOwner(readState: () => state, writeState: (next) => state = next),
+        );
+        final progress = ref.notifier(fileTransferProvider);
+        progress.beginReceive(sessionId: 'a', fileIds: incoming.files.keys);
+        FileStatus status(String id) => progress.getStatus(sessionId: 'a', fileId: id);
+        await workflow.onFileUploadResult(
+          HttpServerFileUploadResultEvent(
+            sessionId: 'a',
+            fileId: 'saved',
+            path: 'saved.bin',
+            savedToGallery: false,
+            error: null,
+            receipt: HttpServerPublicationReceipt(
+              localBatchId: incoming.batchId,
+              senderAlias: 'a',
+              fileName: 'saved.bin',
+              fileType: FileType.other,
+              fileSize: 4,
+              timestamp: DateTime.utc(2026),
+            ),
+          ),
+        );
+        progress.setProgress(sessionId: 'a', fileId: 'stream', progress: .25);
+        for (final (id, error) in [if (interrupted) ('stream', 'Expected 4 bytes, received 1'), ('storage', 'Disk full')]) {
+          await workflow.onFileUploadResult(
+            HttpServerFileUploadResultEvent(
+              sessionId: 'a',
+              fileId: id,
+              path: null,
+              savedToGallery: false,
+              error: error,
+            ),
+          );
+        }
+        expect(state?.session?.status, interrupted ? SessionStatus.finishedWithErrors : SessionStatus.sending);
+        expect(status('stream'), interrupted ? FileStatus.failed : FileStatus.queue);
+        expect(progress.getProgress(sessionId: 'a', fileId: 'stream'), .25);
+        workflow.onSessionEnd(
+          HttpServerSessionEndEvent(
+            sessionId: 'a',
+            reason: ServerSessionEndReason.cancelled,
+            interruptedFileIds: interrupted ? const {'stream'} : const {},
+          ),
+        );
+        expect(state?.session?.status, SessionStatus.canceledBySender);
+        expect(status('stream'), FileStatus.canceled);
+        expect(state?.session?.files['stream']?.errorMessage, isNull);
+        expect(status('storage'), FileStatus.failed);
+        expect(state?.session?.files['storage']?.errorMessage, 'Disk full');
+        expect(status('saved'), FileStatus.finished);
+        // A serialized no-op waits for the terminal writes without a timing assumption.
+        await ref.redux(receiveHistoryProvider).dispatchAsync(RemoveHistoryEntryAction('absent'));
+        final entries = ref.read(receiveHistoryProvider);
+        final restored = entries.map((entry) => ReceiveHistoryEntry.fromJson(entry.toJson()));
+        expect(entries, hasLength(3));
+        expect(
+          {for (final entry in restored) entry.id: entry.incomingOutcome},
+          {
+            'saved': null,
+            'stream': ReceiveOutcome.canceledBySender,
+            'storage': ReceiveOutcome.failed,
+          },
+        );
+      },
     );
-    addTearDown(ref.disposeContainer);
-    final incoming = _receivingFiles(['stream', 'storage', 'saved']);
-    ServerState? state = ServerState(alias: 'fixture', port: 53317, https: true, session: incoming, web: null);
-    final workflow = bindIncomingReceiveWorkflow(
-      ref,
-      owner: ServerSessionStateOwner(readState: () => state, writeState: (next) => state = next),
-    );
-    final progress = ref.notifier(fileTransferProvider);
-    progress.beginReceive(sessionId: 'a', fileIds: incoming.files.keys);
-    FileStatus status(String id) => progress.getStatus(sessionId: 'a', fileId: id);
-    progress.setStatus(sessionId: 'a', fileId: 'saved', status: FileStatus.finished);
-    progress.setProgress(sessionId: 'a', fileId: 'stream', progress: .25);
-    for (final (id, error) in [('stream', 'Expected 4 bytes, received 1'), ('storage', 'Disk full')]) {
-      await workflow.onFileUploadResult(
-        HttpServerFileUploadResultEvent(
-          sessionId: 'a',
-          fileId: id,
-          path: null,
-          savedToGallery: false,
-          error: error,
-        ),
-      );
-    }
-    expect(state?.session?.status, SessionStatus.finishedWithErrors);
-    expect(status('stream'), FileStatus.failed);
-    expect(progress.getProgress(sessionId: 'a', fileId: 'stream'), .25);
-    workflow.onSessionEnd(
-      HttpServerSessionEndEvent(
-        sessionId: 'a',
-        reason: ServerSessionEndReason.cancelled,
-        interruptedFileIds: const {'stream'},
-      ),
-    );
-    expect(state?.session?.status, SessionStatus.canceledBySender);
-    expect(status('stream'), FileStatus.canceled);
-    expect(state?.session?.files['stream']?.errorMessage, isNull);
-    expect(status('storage'), FileStatus.failed);
-    expect(state?.session?.files['storage']?.errorMessage, 'Disk full');
-    expect(status('saved'), FileStatus.finished);
-  });
+  }
 
   test('exact receive cancellation retires local A and notifies its peer even when the connector and peer are unavailable', () async {
     final transport = _ClosedServerTransport();

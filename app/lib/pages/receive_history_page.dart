@@ -182,10 +182,13 @@ List<String> _batchSummaryParts(BuildContext context, List<ReceiveHistoryEntry> 
 String _batchResult(List<ReceiveHistoryEntry> batch) {
   final first = batch.first;
   if (first.isOutgoing) {
-    if (batch.any((e) => e.outgoingFileStatus == 'finished') && batch.any((e) => e.outgoingFileStatus != 'finished')) {
-      return t.receiveHistoryPage.partial;
-    }
-    return _outgoingStatus(first.outgoingStatus);
+    return switch (outgoingBatchResult(batch)) {
+      OutgoingBatchResult.sent => t.progressPage.sent,
+      OutgoingBatchResult.partial => t.receiveHistoryPage.partial,
+      OutgoingBatchResult.skipped => t.general.skipped,
+      OutgoingBatchResult.failed => t.failures.send,
+      OutgoingBatchResult.session => _outgoingStatus(first.outgoingStatus),
+    };
   }
   final failed = batch.where((entry) => !entry.received);
   if (failed.isEmpty) return t.progressPage.received;

@@ -808,7 +808,7 @@ class IncomingReceiveWorkflow {
       }
     }
     if (canceled.isEmpty && receiveSession.status == SessionStatus.finishedWithErrors) return;
-    unawaited(_deps.history().recordUnreceived(receiveSession, ReceiveOutcome.canceledBySender));
+    unawaited(_deps.history().recordUnreceived(receiveSession, ReceiveOutcome.canceledBySender, interruptedFileIds: interrupted));
     _deps.notifications().stop(id);
     if (canceled.isNotEmpty) transfer.setStatuses(sessionId: id, statuses: canceled);
 

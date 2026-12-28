@@ -12,6 +12,25 @@ Iterable<List<ReceiveHistoryEntry>> historyBatches(Iterable<ReceiveHistoryEntry>
 
 DateTime latestTimestamp(List<ReceiveHistoryEntry> batch) => batch.map((entry) => entry.timestamp).reduce((a, b) => a.isAfter(b) ? a : b);
 
+/// A history row keeps the original session outcome, even after the user
+/// removes another item. Summaries describe the files that are still visible.
+enum OutgoingBatchResult { sent, partial, skipped, failed, session }
+
+OutgoingBatchResult outgoingBatchResult(List<ReceiveHistoryEntry> batch) {
+  final statuses = batch.map((entry) => entry.outgoingFileStatus).toSet();
+  if (statuses.contains('finished')) {
+    return statuses.length == 1 ? OutgoingBatchResult.sent : OutgoingBatchResult.partial;
+  }
+  if (statuses.length != 1) return OutgoingBatchResult.session;
+  final session = batch.first.outgoingStatus;
+  return switch (statuses.single) {
+    // A rejected offer also marks every file as skipped. Keep the reason.
+    'skipped' when session != 'declined' && session != 'recipientBusy' && session != 'tooManyAttempts' => OutgoingBatchResult.skipped,
+    'failed' when session != 'expired' => OutgoingBatchResult.failed,
+    _ => OutgoingBatchResult.session,
+  };
+}
+
 /// A retry updates its original row. A late result for a batch no longer
 /// visible competes for a slot by its own timestamp, never by arrival order.
 List<ReceiveHistoryEntry>? mergeOutgoingHistory(
@@ -107,7 +126,11 @@ List<ReceiveHistoryEntry> mergeReceivedHistory(List<ReceiveHistoryEntry> state, 
         ];
 }
 
-List<ReceiveHistoryEntry>? mergeUnreceivedHistory(List<ReceiveHistoryEntry> state, List<ReceiveHistoryEntry> entries) {
+List<ReceiveHistoryEntry>? mergeUnreceivedHistory(
+  List<ReceiveHistoryEntry> state,
+  List<ReceiveHistoryEntry> entries, {
+  Set<String> interruptedFileIds = const {},
+}) {
   if (entries.isEmpty) return null;
   final batch = entries.first.batchId;
   if (batch == null ||
@@ -120,13 +143,27 @@ List<ReceiveHistoryEntry>? mergeUnreceivedHistory(List<ReceiveHistoryEntry> stat
   if (existing.any((e) => e.isOutgoing)) throw StateError('History batch already belongs to a send');
   final ids = existing.map((e) => e.id).toSet();
   final missing = entries.where((e) => ids.add(e.id)).toList();
-  if (missing.isEmpty) return null;
+  // A short read can be reported before the sender's cancellation reaches
+  // the server. Only the worker can identify those interrupted attempts.
+  final withdrawn = {
+    for (final entry in entries)
+      if (entry.incomingOutcome == ReceiveOutcome.canceledBySender && interruptedFileIds.contains(entry.id)) entry.id,
+  };
+  bool wasInterrupted(ReceiveHistoryEntry item) =>
+      item.batchId == batch && item.incomingOutcome == ReceiveOutcome.failed && withdrawn.contains(item.id);
+  if (missing.isEmpty && (withdrawn.isEmpty || !existing.any(wasInterrupted))) return null;
   final index = state.lastIndexWhere((e) => e.batchId == batch);
-  return index < 0
-      ? [
-          ...missing,
-          ...historyBatches(state).take(maxHistoryBatches - 1).expand((batch) => batch),
-          ...state.where((entry) => entry.batchId == null),
-        ]
-      : [...state.take(index + 1), ...missing, ...state.skip(index + 1)];
+  if (index < 0) {
+    return [
+      ...missing,
+      ...historyBatches(state).take(maxHistoryBatches - 1).expand((batch) => batch),
+      ...state.where((entry) => entry.batchId == null),
+    ];
+  }
+  return [
+    for (final previous in state.take(index + 1))
+      if (wasInterrupted(previous)) previous.copyWith(incomingOutcome: ReceiveOutcome.canceledBySender) else previous,
+    ...missing,
+    ...state.skip(index + 1),
+  ];
 }

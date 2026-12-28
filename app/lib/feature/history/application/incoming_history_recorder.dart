@@ -1,8 +1,10 @@
 import 'dart:convert';
 
+import 'package:localsend_app/feature/transfer/application/transfer_progress.dart';
 import 'package:localsend_app/model/persistence/receive_history_entry.dart';
 import 'package:localsend_app/model/state/server/receive_session_state.dart';
 import 'package:localsend_app/model/state/server/receiving_file.dart';
+import 'package:localsend_isolates/model/file_status.dart';
 import 'package:localsend_isolates/model/file_type.dart';
 import 'package:localsend_isolates/model/session_status.dart';
 import 'package:localsend_isolates/server_events.dart';
@@ -71,11 +73,13 @@ class IncomingHistoryRecorder {
     required this._publish,
     required this._reportIncomplete,
     required this._recordingEnabled,
+    required this._progress,
     required this._beginBatch,
   });
 
   final Future<void> Function(String? previewSessionId, ReceiveHistoryEntry entry) _publish;
-  final Future<void> Function(List<ReceiveHistoryEntry> entries) _reportIncomplete;
+  final Future<void> Function(List<ReceiveHistoryEntry> entries, Set<String> interruptedFileIds) _reportIncomplete;
+  final TransferProgressReader Function() _progress;
   final bool Function() _recordingEnabled;
   final void Function(String sessionId, String localBatchId) _beginBatch;
 
@@ -87,39 +91,48 @@ class IncomingHistoryRecorder {
 
   Future<void> _recordReceived(ReceivedFileHistory history, {required bool includePreview}) async {
     try {
+      // Capture consent before joining the write queue. The storage owner
+      // checks again before committing in case recording was disabled.
+      if (!_recordingEnabled()) return;
       await _publish(includePreview ? history._sessionId : null, history._entry);
     } catch (e, st) {
       _receiveLogger.warning('Published file could not be saved to history', e, st);
     }
   }
 
-  Future<void> recordUnreceived(ReceiveSessionState session, ReceiveOutcome outcome) async {
+  Future<void> recordUnreceived(ReceiveSessionState session, ReceiveOutcome outcome, {Set<String> interruptedFileIds = const {}}) async {
     if (session.status == SessionStatus.finished) return;
     try {
       if (!_recordingEnabled()) return;
       final message = session.message != null;
       final offered = session.status == SessionStatus.waiting;
       final time = DateTime.now().toUtc();
-      final entries = <ReceiveHistoryEntry>[
-        for (final file in session.files.values)
-          if ((offered || file.desiredName != null) && file.path == null && !file.savedToGallery)
-            ReceiveHistoryEntry(
-              // An inline success may arrive after the listener has retired.
-              // It must supersede this provisional row under the same key.
-              id: message ? session.batchId : file.file.id,
-              batchId: session.batchId,
-              incomingOutcome: outcome,
-              fileName: message ? '' : file.desiredName ?? file.file.fileName,
-              fileType: file.file.fileType,
-              path: null,
-              savedToGallery: false,
-              isMessage: message,
-              fileSize: file.file.size,
-              senderAlias: session.senderAlias,
-              timestamp: time,
-            ),
-      ];
-      if (entries.isNotEmpty) await _reportIncomplete(entries);
+      final progress = offered ? null : _progress();
+      final entries = <ReceiveHistoryEntry>[];
+      for (final file in session.files.values) {
+        if ((!offered && file.desiredName == null) || file.path != null || file.savedToGallery) continue;
+        final status = progress?.getStatus(sessionId: session.sessionId, fileId: file.file.id);
+        if (status == FileStatus.finished || status == FileStatus.skipped) continue;
+        final withdrawn = outcome == ReceiveOutcome.canceledBySender && interruptedFileIds.contains(file.file.id);
+        entries.add(
+          ReceiveHistoryEntry(
+            // An inline success may arrive after the listener has retired.
+            // It must supersede this provisional row under the same key.
+            id: message ? session.batchId : file.file.id,
+            batchId: session.batchId,
+            incomingOutcome: status == FileStatus.failed && !withdrawn ? ReceiveOutcome.failed : outcome,
+            fileName: message ? '' : file.desiredName ?? file.file.fileName,
+            fileType: file.file.fileType,
+            path: null,
+            savedToGallery: false,
+            isMessage: message,
+            fileSize: file.file.size,
+            senderAlias: session.senderAlias,
+            timestamp: time,
+          ),
+        );
+      }
+      if (entries.isNotEmpty) await _reportIncomplete(entries, interruptedFileIds);
     } catch (e, st) {
       _historyLogger.warning('Could not record a receive outcome', e, st);
     }
@@ -150,6 +163,7 @@ class IncomingHistoryRecorder {
     localBatchId ??= const Uuid().v4();
     if (includePreview) _beginBatch(sessionId, localBatchId);
     try {
+      if (!_recordingEnabled()) return;
       await _publish(
         includePreview ? sessionId : null,
         ReceiveHistoryEntry(

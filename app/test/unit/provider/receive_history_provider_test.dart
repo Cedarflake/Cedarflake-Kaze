@@ -421,6 +421,38 @@ void main() {
     });
   });
 
+  test('summary keeps the reason for a rejected, timed out or legacy send', () {
+    final file = _createEntry('one').copyWith(batchId: 'send');
+    for (final (session, status, expected) in [
+      ('declined', 'skipped', OutgoingBatchResult.session),
+      ('recipientBusy', 'skipped', OutgoingBatchResult.session),
+      ('tooManyAttempts', 'skipped', OutgoingBatchResult.session),
+      ('expired', 'failed', OutgoingBatchResult.session),
+      ('finished', null, OutgoingBatchResult.session),
+      ('canceledByReceiver', 'canceled', OutgoingBatchResult.session),
+      ('finishedWithErrors', 'failed', OutgoingBatchResult.failed),
+      ('finished', 'skipped', OutgoingBatchResult.skipped),
+      ('finishedWithErrors', 'finished', OutgoingBatchResult.sent),
+    ]) {
+      final entry = file.copyWith(outgoingStatus: session, outgoingFileStatus: status);
+      expect(outgoingBatchResult([entry]), expected, reason: '$session / $status');
+    }
+  });
+
+  test('an interrupted stream corrects only the failing row in its own batch and never a successful retry', () {
+    final failed = _createEntry('one').copyWith(batchId: 'old', path: null, savedToGallery: false, incomingOutcome: ReceiveOutcome.failed);
+    final current = failed.copyWith(batchId: 'current');
+    final withdrawn = current.copyWith(incomingOutcome: ReceiveOutcome.canceledBySender, timestamp: DateTime.utc(2026));
+    final state = [current, failed];
+    expect(mergeUnreceivedHistory(state, [withdrawn]), isNull);
+    final corrected = mergeUnreceivedHistory(state, [withdrawn], interruptedFileIds: {'one'})!;
+    expect(corrected, [current.copyWith(incomingOutcome: ReceiveOutcome.canceledBySender), failed]);
+    final published = _createEntry('one').copyWith(batchId: 'current');
+    final retried = mergeReceivedHistory(corrected, published);
+    expect(mergeUnreceivedHistory(retried, [withdrawn], interruptedFileIds: {'one'}), isNull);
+    expect(retried, [published, failed]);
+  });
+
   test('outgoing terminal history uses bounded retry and preserves older batch position on exact retry replay', () async {
     final service = ReduxNotifier.test(redux: ReceiveHistoryService(persistenceService, outgoing: ledger));
     final older = _createEntry('a')
