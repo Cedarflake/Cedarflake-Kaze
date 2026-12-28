@@ -70,11 +70,15 @@ and browser sharing. An unconfirmed stop can be retried without binding a new po
 - Changing send mode archives only the captured terminal results still current
   after persistence. Retries and active transfers retain their sources,
   notifications and background policy.
-- [Progress reporting](../../../app/lib/feature/transfer/application/transfer_progress_reporter.dart)
-  measures accepted file bytes. The [notification service](../../../packages/localsend_isolates/lib/util/transfer_notification.dart)
-  aggregates updates and manages the foreground service. Quick receive retires
-  only the matching route. A passive completion notice preserves access to the
-  received item when another route is active.
+- The progress page, workspace, taskbar and notifications share one
+  [session measurement](../../../app/lib/feature/transfer/application/transfer_progress.dart).
+  Both byte counts use the same files. Sends exclude skipped files even if they
+  still have progress. Receipts include only files with an accepted name.
+  Finished files count in full even if the last progress update was lost.
+  The taskbar sums active sessions. The [notification service](../../../packages/localsend_isolates/lib/util/transfer_notification.dart)
+  aggregates updates and manages the foreground service.
+- Quick receive retires only the matching route. A passive completion notice
+  preserves access to the received item when another route is active.
 
 ## Isolates and lifetimes
 
@@ -139,6 +143,10 @@ Remote cancellation requires a matching peer and session.
    or dismisses the message. Opening a link always requires a separate action.
 3. The [receive runtime](../../../packages/core/src/http/server/v2/receive_session.rs)
    validates each attempt. The writer releases its target before publication.
+   The CLI and Dart bridge use [typed outcomes](../../../packages/core/src/http/server/common/save.rs)
+   to decide whether to retain, retry or discard owned work. Only an explicit
+   grant permits publication. A missing writer result after handoff preserves
+   the work copy for recovery.
    [Publication](../../../packages/localsend_isolates/lib/src/task/server/storage/file_publisher.dart)
    must acknowledge the actual saved result before HTTP success. A checksum
    mismatch retains the target only while the token has attempts left. History
@@ -146,8 +154,12 @@ Remote cancellation requires a matching peer and session.
 4. The [upload worker](../../../packages/localsend_isolates/lib/src/isolate/child/upload_isolate.dart)
    reports whether the same file token can be retried. Failures opening or
    verifying the local source before upload and a v2 capacity rejection before
-   the file was claimed leave the file pending. Once the outcome is uncertain
-   or terminal, the sender discards the token. Both progress views use the same
+   the file was claimed leave the file pending. The [protocol layer](../../../packages/core/src/http/mod.rs)
+   distinguishes legacy 410 and 503 responses by status and wire message
+   before passing the rejection reason to the app or CLI. Once the outcome
+   is uncertain or terminal, the sender discards the token. The bridge confirms
+   success only after the peer acknowledges the upload. A closed progress stream
+   without that confirmation fails the attempt. Both progress views use the same
    [retry action](../../../app/lib/widget/transfer_actions.dart) for failed files
    with a retained token after the original workers have stopped.
 
