@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart' show TargetPlatform;
 import 'package:localsend_app/feature/history/application/incoming_history_recorder.dart';
+import 'package:localsend_app/feature/history/domain/incoming_history_ledger.dart';
 import 'package:localsend_app/feature/transfer/application/app_server_event_router.dart';
 import 'package:localsend_app/feature/transfer/application/incoming_receive_workflow.dart';
 import 'package:localsend_app/feature/transfer/application/receive_host.dart';
@@ -104,7 +105,8 @@ final serverProvider = NotifierProvider<ServerService, ServerState?>(
 /// deliver verified publication receipts while retiring, but no retired
 /// generation may write the live server/receive state or restart its successor.
 class _ServerGeneration {
-  _ServerGeneration(this.config);
+  _ServerGeneration(this.config, this.history);
+  final IncomingHistoryListener history;
   final ServerState config;
   final started = Completer<void>();
   StreamSubscription<HttpServerEvent>? subscription;
@@ -118,7 +120,12 @@ class _ServerGeneration {
 
 class ServerService extends Notifier<ServerState?> {
   late final _sessions = ServerSessionStateOwner(readState: () => state, writeState: (next) => state = next);
-  late final _receiveController = bindIncomingReceiveWorkflow(ref, owner: _sessions, resolveCacheDirectory: _resolveCacheDirectory);
+  late final _receiveController = bindIncomingReceiveWorkflow(
+    ref,
+    owner: _sessions,
+    resolveCacheDirectory: _resolveCacheDirectory,
+    trackPublication: (id) => _generation?.history.accept(id),
+  );
   late final _sendController = WebDownloadWorkflow(
     owner: _sessions,
     transport: () => ref.read(serverTransportProvider),
@@ -236,7 +243,10 @@ class ServerService extends Notifier<ServerState?> {
     }
 
     _logger.info('Starting server...');
-    final generation = _ServerGeneration(ServerState(alias: alias, port: port, https: https, session: null, web: web));
+    final generation = _ServerGeneration(
+      ServerState(alias: alias, port: port, https: https, session: null, web: web),
+      ref.read(incomingHistoryLedgerProvider).openListener(),
+    );
     _generation = generation;
 
     try {
@@ -293,6 +303,7 @@ class ServerService extends Notifier<ServerState?> {
         (event) => _onGenerationEvent(generation, event),
         onError: (Object error, StackTrace stack) => _onGenerationFailure(generation, error, stack),
         onDone: () {
+          generation.history.close();
           generation.subscription = null;
           _onGenerationFailure(generation, StateError('Server event stream closed'));
         },
@@ -316,6 +327,21 @@ class ServerService extends Notifier<ServerState?> {
   }
 
   void _onGenerationEvent(_ServerGeneration generation, HttpServerEvent event) {
+    // Retiring a listener releases its port before all granted file writes
+    // finish. Match starts and results on the original stream, including
+    // events delivered after stop. Queue the receipt before releasing it.
+    final history = generation.history;
+    if (event is HttpServerPrepareUploadEvent) history.endCurrent();
+    if (event is HttpServerFileUploadEvent) history.started(event.localBatchId, event.fileId);
+    try {
+      _dispatchGenerationEvent(generation, event);
+    } finally {
+      if (event is HttpServerFileUploadResultEvent) history.finished(event.localBatchId, event.fileId);
+      if (event is HttpServerSessionEndEvent) history.ended(event.localBatchId);
+    }
+  }
+
+  void _dispatchGenerationEvent(_ServerGeneration generation, HttpServerEvent event) {
     if (!identical(_generation, generation) || generation.stopping) {
       if (event is HttpServerFileUploadResultEvent) {
         final receipt = ReceivedFileHistory.fromReceipt(event);
@@ -644,6 +670,7 @@ class ServerService extends Notifier<ServerState?> {
 IncomingReceiveWorkflow bindIncomingReceiveWorkflow(
   Ref ref, {
   required ReceiveSessionOwner owner,
+  void Function(String localBatchId)? trackPublication,
   Future<String> Function() resolveCacheDirectory = getCacheDirectory,
   Future<String> Function() resolveDestinationDirectory = getDefaultDestinationDirectory,
 }) => IncomingReceiveWorkflow(
@@ -672,6 +699,7 @@ IncomingReceiveWorkflow bindIncomingReceiveWorkflow(
       return next;
     },
     beginBatch: (sessionId, localBatchId) => ref.notifier(currentReceiveBatchProvider).beginSession(sessionId: sessionId, localBatchId: localBatchId),
+    trackPublication: trackPublication,
     seedSelection: (files) => ref.notifier(selectedReceivingFilesProvider).setFiles(files),
     fileTransfer: () => ref.read(fileTransferProvider),
     history: () => ref.read(incomingHistoryProvider),

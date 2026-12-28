@@ -84,6 +84,13 @@ snapshots on resume or after a successful outgoing write. Clearing history
 also retires pending generations. Dismissing a preview preserves history.
 Removing a record preserves its file.
 
+The [incoming history ledger](../../../app/lib/feature/history/domain/incoming_history_ledger.dart)
+tracks each listener's accepted local batch, unfinished uploads and queued
+writes. A late publication can replace an interrupted row after a listener
+restart. A committed deletion or clear hides the affected rows, and eviction
+retires the whole batch. Failed edits leave the original receipt eligible.
+The last writer releases the guard once the listener and uploads finish.
+
 The [outgoing history rules](../../../app/lib/feature/history/domain/outgoing_history_generation.dart)
 compare terminal timestamps within a local batch. A clear suppresses the
 observed results until those files are retried. An explicit deletion also

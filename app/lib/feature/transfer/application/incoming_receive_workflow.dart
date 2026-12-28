@@ -38,6 +38,7 @@ class IncomingReceiveDependencies {
     required this.trackClipboard,
     required this.nextFolder,
     required this.beginBatch,
+    required this.trackPublication,
     required this.seedSelection,
     required this.fileTransfer,
     required this.history,
@@ -57,6 +58,7 @@ class IncomingReceiveDependencies {
   final void Function(ClipboardRetention receipt) trackClipboard;
   final NextReceiveDestination Function() nextFolder;
   final void Function(String sessionId, String localBatchId) beginBatch;
+  final void Function(String localBatchId)? trackPublication;
   final void Function(List<FileDto> files) seedSelection;
   final TransferProgressStore Function() fileTransfer;
   final IncomingHistoryRecorder Function() history;
@@ -683,6 +685,7 @@ class IncomingReceiveWorkflow {
   void _confirmReceive(HttpServerReceiveConfig config, int epoch) {
     final id = config.sessionId;
     try {
+      _deps.trackPublication?.call(config.localBatchId);
       _deps.serverTransport().decideUpload(id, config);
     } catch (error, stack) {
       _logger.warning('Could not confirm receipt with the server', error, stack);

@@ -3,6 +3,7 @@ import 'dart:async';
 
 import 'package:localsend_app/feature/history/application/outgoing_history_recorder.dart';
 import 'package:localsend_app/feature/history/domain/history_batches.dart';
+import 'package:localsend_app/feature/history/domain/incoming_history_ledger.dart';
 import 'package:localsend_app/feature/history/domain/outgoing_history_generation.dart';
 import 'package:localsend_app/model/persistence/receive_history_entry.dart';
 import 'package:localsend_app/provider/file_transfer_provider.dart';
@@ -68,9 +69,17 @@ final Provider<OutgoingHistoryRecorder> outgoingHistoryProvider = Provider(
   ),
 );
 
+final incomingHistoryLedgerProvider = Provider((_) => IncomingHistoryLedger());
+
 final receiveHistoryProvider = ReduxProvider<ReceiveHistoryService, List<ReceiveHistoryEntry>>((ref) {
   final outgoing = ref.read(outgoingHistoryProvider);
-  return ReceiveHistoryService(ref.read(persistenceProvider), ref.notifier(currentReceiveBatchProvider), outgoing.ledger, outgoing.discardSettled);
+  return ReceiveHistoryService(
+    ref.read(persistenceProvider),
+    batch: ref.notifier(currentReceiveBatchProvider),
+    outgoing: outgoing.ledger,
+    discardSettled: outgoing.discardSettled,
+    incoming: ref.read(incomingHistoryLedgerProvider),
+  );
 });
 
 class ReceiveHistoryService extends ReduxNotifier<List<ReceiveHistoryEntry>> {
@@ -94,6 +103,7 @@ class ReceiveHistoryService extends ReduxNotifier<List<ReceiveHistoryEntry>> {
     }
   }
 
+  final IncomingHistoryLedger _incoming;
   final OutgoingHistoryLedger _outgoing;
   final void Function()? _discardSettled;
 
@@ -105,8 +115,14 @@ class ReceiveHistoryService extends ReduxNotifier<List<ReceiveHistoryEntry>> {
     return _batchId;
   }
 
-  ReceiveHistoryService(this._persistence, [this._batch, OutgoingHistoryLedger? outgoing, this._discardSettled])
-    : _outgoing = outgoing ?? OutgoingHistoryLedger();
+  ReceiveHistoryService(
+    this._persistence, {
+    this._batch,
+    IncomingHistoryLedger? incoming,
+    OutgoingHistoryLedger? outgoing,
+    this._discardSettled,
+  }) : _outgoing = outgoing ?? OutgoingHistoryLedger(),
+       _incoming = incoming ?? IncomingHistoryLedger();
 
   @override
   List<ReceiveHistoryEntry> init() => _persistence.getReceiveHistory();
@@ -116,16 +132,23 @@ class ReceiveHistoryService extends ReduxNotifier<List<ReceiveHistoryEntry>> {
 /// runs after() once the state is committed, including on write failure.
 sealed class HistoryUpdate extends AsyncReduxAction<ReceiveHistoryService, List<ReceiveHistoryEntry>> {
   final _done = Completer<void>();
+  void Function()? _releaseIncoming;
+
+  String? get incomingBatchId => null;
 
   @override
   Future<void> before() {
     final previous = notifier._pending;
     notifier._pending = _done.future;
+    _releaseIncoming = notifier._incoming.holdWrite(incomingBatchId);
     return previous;
   }
 
   @override
-  void after() => _done.complete();
+  void after() {
+    _releaseIncoming?.call();
+    _done.complete();
+  }
 
   Future<bool> persistHistory(List<ReceiveHistoryEntry> updated, {int attempts = 3, bool availabilityOnly = false}) async {
     // Keep the immutable receipt and its exact pair through a bounded retry.
@@ -135,6 +158,7 @@ sealed class HistoryUpdate extends AsyncReduxAction<ReceiveHistoryService, List<
       if (!availabilityOnly && !notifier._persistence.isSaveToHistory()) return false;
       try {
         await notifier._persistence.setReceiveHistory(updated);
+        if (!availabilityOnly && state.length >= maxHistoryBatches) notifier._incoming.retireEvicted(state, updated);
         return true;
       } catch (e, st) {
         _logger.warning('Could not persist transfer history (attempt $attempt/$attempts)', e, st);
@@ -166,10 +190,13 @@ class AddHistoryEntryAction extends HistoryUpdate {
   final ReceiveHistoryEntry receipt;
 
   @override
+  String? get incomingBatchId => receipt.batchId;
+
+  @override
   Future<List<ReceiveHistoryEntry>> reduce() async {
     if (!notifier._persistence.isSaveToHistory()) return state;
 
-    if (!canPublishReceipt(state, receipt)) return state;
+    if (!notifier._incoming.allows(receipt) || !canPublishReceipt(state, receipt)) return state;
     final bound = receipt.batchId != null;
     var entry = bound ? receipt : receipt.copyWith(batchId: notifier._batchFor(sessionId));
     // Older private copies may have expired before the first publication was recorded.
@@ -195,9 +222,12 @@ class AddUnreceivedItemsAction extends HistoryUpdate {
   final List<ReceiveHistoryEntry> entries;
 
   @override
+  String? get incomingBatchId => entries.firstOrNull?.batchId;
+
+  @override
   Future<List<ReceiveHistoryEntry>> reduce() async {
     if (entries.isEmpty || !notifier._persistence.isSaveToHistory()) return state;
-    final updated = mergeUnreceivedHistory(state, entries);
+    final updated = mergeUnreceivedHistory(state, entries.where(notifier._incoming.allows).toList(growable: false));
     if (updated == null) return state;
     return await persistHistory(updated) ? updated : state;
   }
@@ -302,6 +332,7 @@ class RemoveHistoryEntryAction extends HistoryUpdate {
     final updated = [...state]..removeAt(index);
     await notifier._persistence.setReceiveHistory(updated);
     final removed = state[index];
+    notifier._incoming.remove(removed);
     if (removed.isOutgoing && removed.batchId != null) {
       notifier._outgoing[removed.batchId!]?.generation.deleteFile(removed.id);
     }
@@ -319,6 +350,9 @@ class RemoveAllHistoryEntriesAction extends HistoryUpdate {
     // suppresses writes already admitted by the serialized history owner.
     for (final batch in historyBatches(state).where((batch) => batch.first.isOutgoing)) {
       notifier._outgoing[batch.first.batchId!]?.generation.clearVisible(batch.map((entry) => entry.id));
+    }
+    for (final entry in state) {
+      notifier._incoming.remove(entry);
     }
     notifier._outgoing.clear();
     notifier._discardSettled?.call();
