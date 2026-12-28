@@ -177,7 +177,6 @@ class _MobileDevicesPageState extends State<MobileDevicesPage> {
     final labels = t.sendTab.mobile;
     context.showSnackBar(
       labels.cleared,
-      margin: const EdgeInsets.fromLTRB(16, 0, 16, 16),
       action: SnackBarAction(
         label: labels.undo,
         onPressed: () {

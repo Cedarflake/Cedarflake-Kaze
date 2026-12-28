@@ -12,11 +12,12 @@ import 'package:refena_flutter/refena_flutter.dart';
 import 'package:yaru/yaru.dart' as yaru;
 
 Widget withKazeSnackBars(BuildContext context, Widget child) {
-  final size = MediaQuery.sizeOf(context);
-  final base = SnackBarTheme.of(context);
-  final wide = Theme.of(context).platform.isKazeDesktop || size.width > size.height || size.width >= 600;
   return SnackBarTheme(
-    data: wide ? base.copyWith(behavior: SnackBarBehavior.floating, width: (size.width - 32).clamp(0.0, 480.0)) : base,
+    data: SnackBarTheme.of(context).copyWith(
+      behavior: SnackBarBehavior.floating,
+      width: (MediaQuery.widthOf(context) - 32).clamp(0.0, 480.0),
+      insetPadding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+    ),
     child: child,
   );
 }

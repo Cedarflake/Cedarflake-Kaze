@@ -175,18 +175,18 @@ void main() {
     final answer = Completer<void>();
     final http = _Http(_AnsweringClient(certFingerprint: 'FAVORITE', claimedFingerprint: 'FAVORITE', answerAfter: answer.future));
     await _pickFavorite(tester, http, pending: true);
-    expect(find.byType(LoadingIndicator), findsNothing);
+    expect(find.byType(CircularProgressIndicator), findsNothing);
     final label = find.text('Favorite\n(192.168.1.2)');
     final bounds = tester.getRect(label);
     await tester.pump(const Duration(milliseconds: 510));
-    expect(find.byType(LoadingIndicator), findsOneWidget);
+    expect(find.byType(CircularProgressIndicator), findsOneWidget);
     expect(tester.getRect(label), bounds);
     await tester.tap(find.text(t.general.cancel));
     await tester.pump();
     answer.complete();
     await tester.pumpAndSettle();
     expect(find.text('Open favorites'), findsOneWidget);
-    expect(find.byType(LoadingIndicator), findsNothing);
+    expect(find.byType(CircularProgressIndicator), findsNothing);
   });
 
   testWidgets('a mismatch arriving after the dialog was closed is ignored', (tester) async {
@@ -225,7 +225,7 @@ void main() {
       await tester.binding.handlePopRoute();
       await tester.pumpAndSettle();
       expect(find.byType(FavoritesDialog), findsOneWidget);
-      expect(find.byType(LoadingIndicator), findsNothing);
+      expect(find.byType(CircularProgressIndicator), findsNothing);
       await tester.tap(find.text('Favorite\n(192.168.1.2)'));
       await tester.pumpAndSettle();
       expect(http.pins, ['FAVORITE', 'FAVORITE']);

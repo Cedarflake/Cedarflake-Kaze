@@ -19,6 +19,7 @@ import 'package:localsend_app/widget/dialogs/transfer_steps.dart';
 import 'package:localsend_isolates/model/device.dart';
 import 'package:localsend_isolates/rust/api/http.dart';
 import 'package:localsend_isolates/rust/api/model.dart' as rust;
+import 'package:material_symbols_icons/symbols.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mockito/mockito.dart';
 import 'package:refena_flutter/refena_flutter.dart';
@@ -175,7 +176,7 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 510));
     expect(tester.widget<FilledButton>(find.byType(FilledButton)).onPressed, isNull);
-    expect(find.byType(LoadingIndicator), findsOneWidget);
+    expect(find.byType(CircularProgressIndicator), findsOneWidget);
     verify(persistence.setFavorites([])).called(1);
 
     gate.completeError(StateError('fixture_persistence_failure'));
@@ -184,7 +185,7 @@ void main() {
     expect(find.textContaining('fixture_persistence_failure'), findsNothing);
     expect(find.descendant(of: editor, matching: find.text(t.failures.favorite)), findsOneWidget);
     expect(find.text('Unsaved name'), findsOneWidget);
-    expect(find.byType(LoadingIndicator), findsNothing);
+    expect(find.byType(CircularProgressIndicator), findsNothing);
     when(persistence.setFavorites(any)).thenAnswer((_) async {});
     await askDelete();
     await tester.tap(find.widgetWithText(FilledButton, t.favoriteDevices.removeFavorite));
@@ -306,7 +307,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('192.168.1.2'), findsOneWidget);
       expect(tester.widget<FilledButton>(confirm).onPressed, isNotNull);
-      expect(find.byType(LoadingIndicator), findsNothing);
+      expect(find.byType(CircularProgressIndicator), findsNothing);
       await tester.tap(confirm);
       await tester.pumpAndSettle();
       expect(find.byType(TextFormField), findsNothing);
@@ -326,16 +327,25 @@ void main() {
       await tester.tap(confirm);
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 499));
-      expect(find.byType(LoadingIndicator), findsNothing);
+      expect(find.byType(CircularProgressIndicator), findsNothing);
       await tester.pump(const Duration(milliseconds: 1));
-      expect(find.descendant(of: confirm, matching: find.byType(LoadingIndicator)), findsOneWidget);
+      final ring = find.descendant(of: confirm, matching: find.byType(CircularProgressIndicator));
+      expect(find.byType(LoadingIndicator), findsNothing);
+      expect(tester.widget<CircularProgressIndicator>(ring).semanticsLabel, t.sendTab.connecting);
+      expect(tester.getCenter(ring).dx, closeTo(before.center.dx, .5));
+      expect(tester.getRect(confirm), before);
+      addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
+      tester.platformDispatcher.accessibilityFeaturesTestValue = const FakeAccessibilityFeatures(reduceMotion: true);
+      await tester.pump();
+      expect(ring, findsNothing);
+      expect(find.descendant(of: confirm, matching: find.byIcon(Symbols.hourglass_empty_rounded)), findsOneWidget);
       expect(tester.getRect(confirm), before);
       await tester.tap(find.text(t.general.cancel));
       await tester.pump();
       gate.complete();
       await tester.pumpAndSettle();
       expect(find.text('Connect'), findsOneWidget);
-      expect(find.byType(LoadingIndicator), findsNothing);
+      expect(find.byType(CircularProgressIndicator), findsNothing);
       verifyNever(persistence.setFavorites(any));
     });
   }

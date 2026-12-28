@@ -190,14 +190,14 @@ void main() {
     await tester.pump();
     expect(executions, hasLength(1));
     expect(tester.widget<FilledButton>(find.widgetWithText(FilledButton, firewall.openFirewall)).onPressed, isNull);
-    expect(find.byType(LoadingIndicator), findsNothing);
+    expect(find.byType(CircularProgressIndicator), findsNothing);
     await tester.pump(loadingDelay);
-    expect(find.byType(LoadingIndicator), findsOneWidget);
+    expect(find.byType(CircularProgressIndicator), findsOneWidget);
     gate.completeError(StateError('native failure 12345'));
     await tester.pumpAndSettle();
     expect(find.text(firewall.failed), findsOneWidget);
     expect(find.textContaining('12345'), findsNothing);
-    expect(find.byType(LoadingIndicator), findsNothing);
+    expect(find.byType(CircularProgressIndicator), findsNothing);
     expect(find.byType(AlertDialog), findsNothing);
     expect(allow, findsOneWidget);
   });

@@ -145,7 +145,7 @@ void main() {
     await tester.pump();
     await tester.pump(loadingDelay - const Duration(milliseconds: 1));
     expect(attempts, 1);
-    expect(find.byType(LoadingIndicator), findsNothing);
+    expect(find.byType(CircularProgressIndicator), findsNothing);
     first.completeError(StateError('raw diagnostic'));
     await tester.pumpAndSettle();
     expect(find.byType(AlertDialog), findsOneWidget);

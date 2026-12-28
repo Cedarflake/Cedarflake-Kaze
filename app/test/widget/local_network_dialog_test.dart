@@ -48,7 +48,7 @@ void main() {
       expect(find.text(labels.description), findsNothing);
       expect(find.byType(TransferNotice), findsOneWidget);
       expect(find.byType(SnackBar), findsNothing);
-      expect(find.byType(LoadingIndicator), findsNothing);
+      expect(find.byType(CircularProgressIndicator), findsNothing);
       tester.view.physicalSize = const Size(568, 320);
       await tester.pumpAndSettle();
       expect(find.text(labels.openFailed), findsOneWidget);
@@ -88,9 +88,9 @@ void main() {
     await tester.pump();
     expect(attempts, 1);
     expect(tester.widget<FilledButton>(settings).onPressed, isNull);
-    expect(find.byType(LoadingIndicator), findsNothing);
+    expect(find.byType(CircularProgressIndicator), findsNothing);
     await tester.pump(loadingDelay);
-    expect(find.byType(LoadingIndicator), findsOneWidget);
+    expect(find.byType(CircularProgressIndicator), findsOneWidget);
     await tester.tap(close);
     await tester.pumpAndSettle();
     await result;

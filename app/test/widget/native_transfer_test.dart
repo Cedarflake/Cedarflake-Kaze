@@ -73,6 +73,7 @@ import 'package:localsend_app/util/native/open_folder.dart';
 import 'package:localsend_app/util/native/platform_check.dart';
 import 'package:localsend_app/util/ui/file_picker.dart';
 import 'package:localsend_app/util/ui/plugin_material.dart';
+import 'package:localsend_app/util/ui/snackbar.dart';
 import 'package:localsend_app/util/ui/transfer_feedback.dart';
 import 'package:localsend_app/widget/animations/kaze_motion.dart';
 import 'package:localsend_app/widget/animations/kaze_page_transition.dart';
@@ -4463,6 +4464,28 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.textContaining('new draft'), findsOneWidget);
     expect(find.textContaining('unsent message'), findsNothing);
+  }, variant: phones);
+
+  testWidgets('share failure feedback floats clear of the edges through rotation and tablet resizing', (tester) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(390, 844);
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(workspaceFixture(defaultTargetPlatform, []));
+    await tester.pumpAndSettle();
+    tester.element(find.byType(TransferWorkspace)).showSnackBar(t.sendTab.shareFailed);
+    final surface = find.descendant(of: find.byType(SnackBar), matching: find.byType(Material)).first;
+    for (final size in [const Size(390, 844), const Size(844, 390), const Size(768, 1024), const Size(1200, 800)]) {
+      tester.view.physicalSize = size;
+      await tester.pumpAndSettle();
+      final bounds = tester.getRect(surface);
+      expect(bounds.center.dx, closeTo(size.width / 2, .5));
+      expect(bounds.width, size.width < 512 ? size.width - 32 : 480);
+      expect(bounds.bottom, lessThanOrEqualTo(size.height - 16));
+      expect(find.text(t.sendTab.shareFailed), findsOneWidget);
+    }
+    await tester.pump(const Duration(seconds: 5));
+    await tester.pumpAndSettle();
+    expect(find.byType(SnackBar), findsNothing);
   }, variant: phones);
 
   testWidgets('the device picker keeps its recipient until the last dismissal frame', (tester) async {

@@ -86,7 +86,7 @@ void main() {
       ),
     );
     await tester.pump(loadingDelay - const Duration(milliseconds: 1));
-    expect(find.byType(LoadingIndicator), findsNothing);
+    expect(find.byType(CircularProgressIndicator), findsNothing);
     bundle.calls.single.completeError(StateError('private file path'));
     await tester.pumpAndSettle();
     expect(find.text(t.changelogPage.loadFailed), findsOneWidget);
@@ -116,7 +116,7 @@ void main() {
     expect(bundle.calls, hasLength(2));
     await tester.pump(loadingDelay);
     await tester.pump();
-    expect(find.byType(LoadingIndicator), findsOneWidget);
+    expect(find.byType(CircularProgressIndicator), findsOneWidget);
     expect(tester.getRect(find.text(t.changelogPage.loadFailed)), errorRect);
     bundle.calls.last.complete(_notes);
     await tester.pumpAndSettle();

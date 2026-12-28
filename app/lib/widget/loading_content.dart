@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:localsend_app/widget/animations/kaze_motion.dart';
+import 'package:material_symbols_icons/symbols.dart';
 import 'package:material_ui/material_ui.dart';
 
 const loadingDelay = Duration(milliseconds: 500);
@@ -81,22 +82,24 @@ class _LoadingContentState extends State<LoadingContent> {
     final reduced = KazeMotion.reduced(context);
     final theme = Theme.of(context);
     final button = widget._buttonChild;
-    final indicator = TickerMode(
-      enabled: !reduced,
-      child: widget._contained
-          ? LoadingIndicator.contained(semanticsLabel: widget.semanticsLabel)
-          : LoadingIndicator(semanticsLabel: widget.semanticsLabel),
-    );
     if (button != null) {
-      // Keep the action's original dimensions during long connection attempts.
+      // Keep the button's footprint, but expose only the current label to accessibility.
       return Stack(
         alignment: Alignment.center,
         children: [
-          Visibility.maintain(visible: !_showIndicator, child: button),
+          Visibility(visible: !_showIndicator, maintainState: true, maintainAnimation: true, maintainSize: true, child: button),
           if (_showIndicator)
             Positioned.fill(
-              child: Center(
-                child: SizedBox.square(dimension: 24, child: FittedBox(child: indicator)),
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: reduced
+                    ? Icon(Symbols.hourglass_empty_rounded, size: 18, color: theme.colorScheme.primary, semanticLabel: widget.semanticsLabel)
+                    : CircularProgressIndicator(
+                        constraints: const BoxConstraints.tightFor(width: 18, height: 18),
+                        strokeWidth: 2,
+                        padding: EdgeInsets.zero,
+                        semanticsLabel: widget.semanticsLabel,
+                      ),
               ),
             ),
         ],
@@ -113,7 +116,12 @@ class _LoadingContentState extends State<LoadingContent> {
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  indicator,
+                  TickerMode(
+                    enabled: !reduced,
+                    child: widget._contained
+                        ? LoadingIndicator.contained(semanticsLabel: widget.semanticsLabel)
+                        : LoadingIndicator(semanticsLabel: widget.semanticsLabel),
+                  ),
                   if (widget.label != null) ...[
                     const SizedBox(height: 12),
                     Text(

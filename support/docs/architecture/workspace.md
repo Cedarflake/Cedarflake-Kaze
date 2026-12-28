@@ -97,6 +97,13 @@ Back clears an idle mobile draft with Undo until replacement.
   A previous selection never confirms a new pick.
   [Transfer notices](../../../app/lib/widget/transfer_notice.dart) show localized recovery guidance
   beside the affected task. Diagnostic details stay in logs.
+  Transient [messages](../../../app/lib/util/ui/snackbar.dart) share the
+  [floating snackbar theme](../../../app/lib/config/theme.dart) across window sizes,
+  including messages with an action.
+- [Loading feedback](../../../app/lib/widget/loading_content.dart) preserves the original
+  action for the first 500 ms. Longer waits use a small circular progress indicator
+  in the same space or a static hourglass with reduced motion. Pages and content
+  areas use the expressive loading indicator.
 - [Release notes](../../../app/lib/pages/changelog_page.dart) read the bundled
   [changelog](../../../app/assets/CHANGELOG.md). Localized entries in Slang use the
   exact version and source order. Untranslated releases use the bundled text.
