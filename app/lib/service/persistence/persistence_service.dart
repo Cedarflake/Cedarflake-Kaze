@@ -528,29 +528,18 @@ class PersistenceService {
   }
 
   WindowDimensions? getWindowLastDimensions() {
-    Size? size;
-    Offset? position;
-    final offsetX = _prefs.getDouble(_windowOffsetX);
-    final offsetY = _prefs.getDouble(_windowOffsetY);
-    final width = _prefs.getDouble(_windowWidth);
-    final height = _prefs.getDouble(_windowHeight);
-
-    if (width != null && height != null) {
-      size = Size(width, height);
+    // Desktop JSON stores can represent whole logical pixels as integers.
+    double? coordinate(String key) {
+      final value = _prefs.get(key);
+      return value is num && value.isFinite ? value.toDouble() : null;
     }
 
-    if (offsetX != null && offsetY != null) {
-      position = Offset(offsetX, offsetY);
-    }
-
-    if (size == null || position == null) {
-      return null;
-    }
-
-    return WindowDimensions(
-      position: position,
-      size: size,
-    );
+    final x = coordinate(_windowOffsetX);
+    final y = coordinate(_windowOffsetY);
+    final width = coordinate(_windowWidth);
+    final height = coordinate(_windowHeight);
+    if (x == null || y == null || width == null || height == null || width <= 0 || height <= 0) return null;
+    return WindowDimensions(position: Offset(x, y), size: Size(width, height));
   }
 
   Future<void> setSaveWindowPlacement(bool savePlacement) async {

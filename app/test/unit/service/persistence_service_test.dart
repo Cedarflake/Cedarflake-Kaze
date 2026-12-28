@@ -62,6 +62,24 @@ void main() {
     expect((await SharedPreferences.getInstance()).getInt('ls_version'), 4);
   });
 
+  test('desktop placement accepts integer JSON numbers and ignores an unusable frame without changing settings', () async {
+    final service = await load({
+      'ls_window_offset_x': -1200,
+      'ls_window_offset_y': 36.5,
+      'ls_window_width': 1080,
+      'ls_window_height': 692,
+    });
+    final prefs = await SharedPreferences.getInstance();
+    expect(service.getWindowLastDimensions()!.position, const Offset(-1200, 36.5));
+    expect(service.getWindowLastDimensions()!.size, const Size(1080, 692));
+    expect(prefs.getInt('ls_window_width'), 1080);
+    await prefs.setString('ls_window_width', 'unknown');
+    expect(service.getWindowLastDimensions(), isNull);
+    await prefs.setDouble('ls_window_width', double.infinity);
+    expect(service.getWindowLastDimensions(), isNull);
+    expect(prefs.getString('ls_alias'), 'Fixture');
+  });
+
   test('preserves existing serialized batch, recipient identities and window geometry schema', () async {
     final service = await load({'ls_version': 4});
     final entry = ReceiveHistoryEntry(
