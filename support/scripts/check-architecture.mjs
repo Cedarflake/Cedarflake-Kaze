@@ -29,15 +29,27 @@ const composition = new Set([app + 'config/init.dart', app + 'config/refena.dart
 const uiHelpers = new Set([app + 'config/theme.dart', app + 'util/system_date_time_formatter.dart']);
 const visualFileException = new Map([[app + 'widget/file_thumbnail.dart', 1]]);
 const adapterPrefixes = [app + 'util/native/', app + 'service/transport/'];
-const semanticWorkflows = new Set([
-  'incoming_receive_workflow.dart', 'web_download_workflow.dart', 'app_server_event_router.dart',
-  'server_session_owner.dart', 'transfer_history_recorder.dart', 'transfer_progress_reporter.dart',
-].map(file=>app+'feature/transfer/'+file));
-semanticWorkflows.add(app+'feature/selection/selection_picker_workflow.dart');
+const runtimeImports = [
+  'dart:io', 'dart:ui', 'package:flutter/', 'package:refena/', 'package:refena_flutter/',
+  'package:material_ui/', 'package:material_navigation/', 'package:wechat_assets_picker/',
+  'package:window_manager/', 'package:tray_manager/', 'package:flutter_displaymode/',
+  'package:desktop_drop/', 'package:device_info_plus/', 'package:image_picker/',
+  'package:pasteboard/', 'package:open_file/', 'package:photo_manager/',
+  'package:url_launcher/', 'package:win32_registry/',
+];
+
+function featureLayer(file) {
+  return /^app\/lib\/feature\/[^/]+\/(domain|application)\//.exec(file)?.[1];
+}
+
+function partOwner(file) {
+  return file.startsWith(app+'feature/') ? file.split('/').slice(0,5).join('/') : layer(file);
+}
 
 function layer(file) {
   if (composition.has(file)) return 'composition';
   if (uiHelpers.has(file) || starts(file, [app + 'pages/', app + 'widget/', app + 'util/ui/'])) return 'ui';
+  if (featureLayer(file) === 'domain') return 'domain';
   if (starts(file, [app + 'provider/', app + 'feature/'])) return 'application';
   if (starts(file, [app + 'service/', app + 'util/native/'])) return 'infrastructure';
   if (file.startsWith(app + 'model/')) return 'domain';
@@ -133,9 +145,25 @@ function rawTransport(target) {
   ]);
 }
 
+// Follow shared values used by domain rules. A selection model used only
+// during staging may carry a picker asset, but a decision must not need it.
+function featureDomainSources(parsed) {
+  const sources = new Set([...parsed.keys()].filter(file => featureLayer(file)==='domain'));
+  for (const file of sources) {
+    for (const {kind,uri} of parsed.get(file).dirs) {
+      if (kind!=='import' && kind!=='export') continue;
+      const target = resolve(file,uri);
+      if (parsed.has(target) && ['domain','app-utility','shared'].includes(layer(target))) sources.add(target);
+    }
+  }
+  return sources;
+}
+
 const reasons = {
   'lower-to-ui': 'Lower layer must not depend on concrete presentation or composition.',
   'domain-to-runtime': 'Domain data must not import application, host or service implementation.',
+  'feature-location': 'Place feature code in its domain or application directory. Bind adapters in providers.',
+  'feature-to-runtime': 'Bind framework state, effects and host services outside feature rules and use cases.',
   'infra-to-app': 'Infrastructure must receive inputs/ports, not resolve application state.',
   'raw-transport-import': 'Only a native/transport adapter or composition root may access raw worker/FRB/protocol implementation.',
   'platform-plugin-import': 'Raw platform/file/network/storage operation belongs behind an adapter.',
@@ -148,9 +176,23 @@ const reasons = {
   'ui-critical-reset': 'UI must request explicit reset intent rather than clear persisted settings directly.',
   'ui-session-lifecycle': 'UI should request a session-bound action rather than control live sessions directly.',
   'selection-cross-owner': 'Outbound selection must not directly mutate current receive preview.',
-  'generic-server-locator': 'Server workflows must use narrow semantic state commands/ports, not universal Ref/setState.',
+  'generic-server-locator': 'Use narrow operation contracts in place of framework state or a service locator.',
   'part-ownership': 'A handwritten part must belong to its declared library and must not cross a layer.',
 };
+
+// A public export is visible to callers of the importing use case. Private
+// imports of a shared model stay internal to that model.
+function exposedToUseCases(parsed) {
+  const visible = new Set([...parsed.keys()].filter(file => featureLayer(file)==='application'));
+  for (const file of visible) {
+    for (const {kind,uri} of parsed.get(file).dirs) {
+      if (kind!=='export' && !(kind==='import' && featureLayer(file)==='application')) continue;
+      const target=resolve(file,uri);
+      if (parsed.has(target)) visible.add(target);
+    }
+  }
+  return visible;
+}
 
 export function scan(sources) {
   const findings = new Map();
@@ -162,6 +204,7 @@ export function scan(sources) {
   const parsed = new Map(), owners = new Map();
   for (const [file, source] of sources) {
     if (generated(file)) continue;
+    if (file.startsWith(app+'feature/') && !featureLayer(file)) hit('feature-location',file,'domain/ or application/');
     const tokens = tokenise(source);
     parsed.set(file,{tokens,dirs:directives(tokens)});
   }
@@ -172,9 +215,11 @@ export function scan(sources) {
       if (!parsed.has(target)) { hit('part-ownership',file,target); continue; }
       if (owners.has(target) && owners.get(target)!==file) hit('part-ownership',target,'multiple libraries');
       owners.set(target,file);
-      if (layer(target)!==layer(file)) hit('part-ownership',target,file);
+      if (partOwner(target)!==partOwner(file)) hit('part-ownership',target,file);
     }
   }
+  const domainSources = featureDomainSources(parsed);
+  const exposed = exposedToUseCases(parsed);
   for (const [file,{tokens,dirs}] of parsed) {
     const library=owners.get(file)??file, ownerLayer=layer(library);
     const part=dirs.find(d=>d.kind==='part-of');
@@ -182,20 +227,28 @@ export function scan(sources) {
       hit('part-ownership',file,part.uri??'named library without matching part');
     }
     const ui=ownerLayer==='ui', application=ownerLayer==='application', infra=ownerLayer==='infrastructure';
-    const lower=['application','infrastructure','domain','app-utility'].includes(ownerLayer);
+    const domainRule = domainSources.has(library);
+    const feature = domainRule || featureLayer(library)==='application';
+    const lower=domainRule || ['application','infrastructure','domain','app-utility'].includes(ownerLayer);
     for (const d of dirs.filter(d=>d.kind==='import'||d.kind==='export')) {
       const target=resolve(file,d.uri);
       if (!target) continue;
       const targetLayer=layer(target);
-      if (lower && (targetLayer==='ui'||targetLayer==='composition'||target==='package:routerino/routerino.dart')) hit('lower-to-ui',file,target);
-      if (ownerLayer==='domain' && ['application','infrastructure','composition'].includes(targetLayer)) hit('domain-to-runtime',file,target);
+      const reexport=d.kind==='export' && exposed.has(library);
+      const visible=feature || reexport;
+      if ((lower || reexport) && (targetLayer==='ui'||targetLayer==='composition'||target==='package:routerino/routerino.dart')) hit('lower-to-ui',file,target);
+      if ((ownerLayer==='domain'||domainRule) && ['application','infrastructure','composition'].includes(targetLayer)) hit('domain-to-runtime',file,target);
+      if (visible && (
+        starts(target, runtimeImports) ||
+        ((application || reexport) && (targetLayer==='infrastructure' || (targetLayer==='application' && !featureLayer(target))))
+      )) hit('feature-to-runtime',file,target);
       if (infra && targetLayer==='application') hit('infra-to-app',file,target);
-      if (lower || ui) {
+      if (lower || ui || reexport) {
         const transportBinding = library===app+'provider/transport_provider.dart'
           && d.kind==='import' && target===isolates+'isolate.dart' && d.only==='parentIsolateProvider';
         if (rawTransport(target) && !starts(library,adapterPrefixes) && !transportBinding) hit('raw-transport-import',file,target);
       }
-      if ((ui||application) && starts(target,[
+      if ((ui||application||visible) && starts(target,[
         'package:permission_handler/','package:shared_preferences/',
         'package:uri_content/','package:network_info_plus/','package:http/',
         'package:file_picker/','package:file_selector/','package:path_provider/',
@@ -223,15 +276,15 @@ export function scan(sources) {
       calls('ui-host-lifecycle','raw selection picker operations',/\b(?:captureCameraPhoto|readLostCameraPhotos|pickAndroidDocumentUris|readFilesAndroid|pickPlatformFiles|pickDirectoryAndroid|readDirectoryAndroid|readClipboardSelection|convertClipboardFile|requestLegacyStoragePermission) \(/g);
       calls('ui-host-lifecycle','raw selection conversion',/\bCrossFileConverters \./g);
       if([app+'util/ui/file_picker.dart',app+'pages/apk_picker_page.dart'].includes(library)) {
-        calls('ui-host-lifecycle','picker direct selection mutation',/\b(?:AddFilesAction|AddDirectoryAction|AddMessageAction|AddBinaryAction) \(/g);
-        calls('ui-host-lifecycle','picker direct selection dispatch',/\bredux \( selectedSendingFilesProvider \)/g);
+        calls('ui-host-lifecycle','picker direct selection mutation',/\b(?:beginImport|AddMessageAction|AddBinaryAction) \(/g);
+        calls('ui-host-lifecycle','picker direct selection dispatch',/\b(?:redux|notifier) \( selectedSendingFilesProvider \)/g);
       }
       for(const method of ['beginSend','endSend','promoteToHome','returnToSource','backgroundTransfer'])
         calls('ui-host-lifecycle','AndroidShare.'+method,new RegExp('\\bAndroidShare \\. '+method+' \\(','g'));
       calls('ui-host-lifecycle','ForegroundService.settleStart',/\bForegroundService \. settleStart \(/g);
       calls('ui-host-lifecycle','openFirewallSettings',/\bopenFirewallSettings \(/g);
       calls('ui-critical-reset','persistenceProvider.clear',/\bpersistenceProvider \) \. clear \(/g);
-      for(const method of ['cancelSession','closeSession','clearAllSessions','archiveCompletedSessions'])
+      for(const method of ['startSession','retryFile','cancelSession','closeSession','clearAllSessions','archiveCompletedSessions'])
         calls('ui-session-lifecycle',method,new RegExp('\\bnotifier \\( (?:serverProvider|sendProvider) \\) \\. '+method+' \\(','g'));
       calls('ui-raw-io','File constructor',/\bFile \(/g,visualFileException.get(file)??0);
       calls('ui-raw-io','Directory/Socket/HttpClient/MethodChannel/EventChannel',/\b(?:Directory|Socket|ServerSocket|HttpClient|MethodChannel|EventChannel) \(/g);
@@ -240,10 +293,8 @@ export function scan(sources) {
       calls('app-raw-io','File/Directory/Socket/HttpClient constructors',/\b(?:File|Directory|Socket|ServerSocket|HttpClient) \(/g);
       calls('app-raw-io','Socket.connect',/\bSocket \. connect \(/g);
     }
-    if(library===app+'feature/selection/selection_picker_workflow.dart'){
-      calls('generic-server-locator','presentation context in selection workflow',/\bBuildContext\b/g);
-    }
-    if(semanticWorkflows.has(library)){
+    if(feature){
+      calls('generic-server-locator','presentation context in feature',/\bBuildContext\b/g);
       calls('generic-server-locator','Ref/global locator',/\b(?:Ref|RefenaScope|refFunc|getStateOrNull)\b/g);
       calls('generic-server-locator','arbitrary setState',/\bsetState\b/g);
     }
