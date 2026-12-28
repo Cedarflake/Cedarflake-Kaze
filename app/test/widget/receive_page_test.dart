@@ -1591,7 +1591,11 @@ void main() {
       final copy = find.text(t.general.copy);
       final source = find.text(_sender.alias);
       expect(tester.getBottomLeft(find.byType(SelectableText)).dy, lessThan(tester.getTopLeft(source).dy));
-      if (desktop) expect(tester.getTopRight(source).dx, lessThan(tester.getTopLeft(copy).dx));
+      if (desktop) {
+        final sender = tester.getRect(find.widgetWithText(ListTile, _sender.alias));
+        final close = tester.getRect(find.widgetWithText(TextButton, t.general.close));
+        expect(close.left - sender.right, closeTo(12, .5), reason: 'Short actions must leave the remaining width to the sender');
+      }
       await tester.tap(copy);
       await tester.pumpAndSettle();
       expect(find.descendant(of: panel, matching: find.text(t.failures.copy)), findsOneWidget);
@@ -1626,6 +1630,10 @@ void main() {
       expect(find.byType(SelectableText), findsOneWidget);
       expect(find.byType(CheckboxListTile), findsNothing);
       expect(find.text(t.general.open), findsOneWidget);
+      if (desktop) {
+        final close = tester.getCenter(find.text(t.general.close));
+        expect(tester.getCenter(find.text(t.general.open)).dy, closeTo(close.dy, .5));
+      }
       expect(accepted, 0);
       await tester.tap(find.text(t.general.copy));
       await tester.pumpAndSettle();

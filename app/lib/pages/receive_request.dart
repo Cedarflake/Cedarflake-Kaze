@@ -486,10 +486,10 @@ class _MessageRequest extends StatelessWidget {
       ),
     );
     final largeText = WorkspaceSurface.hasLargeText(context);
-    final style = largeText ? _labelOnlyStyle : null;
-    final copyIcon = largeText ? null : const Icon(Symbols.content_copy_rounded);
+    final labelOnly = largeText || (desktop && onOpen != null);
+    final style = labelOnly ? _labelOnlyStyle : null;
+    final copyIcon = labelOnly ? null : const Icon(Symbols.content_copy_rounded);
     final actions = OverflowBar(
-      alignment: MainAxisAlignment.end,
       overflowAlignment: OverflowBarAlignment.end,
       overflowSpacing: 8,
       spacing: 8,
@@ -502,7 +502,7 @@ class _MessageRequest extends StatelessWidget {
           FilledButton.icon(
             onPressed: onOpen,
             style: style,
-            icon: largeText ? null : const Icon(Symbols.open_in_new_rounded),
+            icon: labelOnly ? null : const Icon(Symbols.open_in_new_rounded),
             label: Text(t.general.open),
           ),
         ],
@@ -556,7 +556,7 @@ class _MessageRequest extends StatelessWidget {
                 ],
               )
             else
-              actions,
+              Align(alignment: AlignmentDirectional.centerEnd, child: actions),
           ],
         );
       },
