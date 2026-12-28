@@ -65,7 +65,13 @@ final class SelectionImport implements PickerDraft {
   }
 
   Future<bool> drop(List<DroppedSource> items) async {
-    if (_edit.replace) return arguments(items.map((file) => file.path).toList());
+    if (!_current) return false;
+    if (_edit.replace) {
+      // A launch may request Send for an existing directory. A desktop drop
+      // only changes the active tab when there is a new draft to display.
+      final result = await _source.readArguments(items.map((file) => file.path).toList());
+      return _commit(result.files);
+    }
     final sources = await _source.classifyDropped(items);
     for (final path in sources.directories) {
       if (!_current) return false;

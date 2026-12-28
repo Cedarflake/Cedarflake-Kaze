@@ -1760,39 +1760,57 @@ void main() {
     expect(delivered, hasLength(1));
     expect(f.client.canceled, isEmpty);
   });
-  test('a foreground send can finish in place without clearing a replacement draft or incoming progress', () async {
-    final client = _HttpClient();
-    final ref = RefenaContainer(
-      overrides: [
-        tvProvider.overrideWithValue(false),
-        settingsProvider.overrideWithNotifier((ref) => _TestSettingsService(MockPersistenceService())),
-        httpProvider.overrideWithBuilder((_) => NativePeerTransport(_HttpClientCollection(client))),
-        deviceFullInfoProvider.overrideWithBuilder((_) => _createDevice(fingerprint: 'self')),
-        parentIsolateProvider.overrideWithReducer(
-          notifier: (_) => IsolateController(initialState: ParentIsolateState.initial(_SyncState())),
-          reducer: {IsolateDiscoveryReportOutboundAction: null},
-        ),
-      ],
+  for (final reading in [false, true]) {
+    test(
+      reading
+          ? 'finishing a send preserves a replacement import still reading its files'
+          : 'a foreground send can finish in place without clearing a replacement draft or incoming progress',
+      () async {
+        final client = _HttpClient();
+        final ref = RefenaContainer(
+          overrides: [
+            tvProvider.overrideWithValue(false),
+            settingsProvider.overrideWithNotifier((ref) => _TestSettingsService(MockPersistenceService())),
+            httpProvider.overrideWithBuilder((_) => NativePeerTransport(_HttpClientCollection(client))),
+            deviceFullInfoProvider.overrideWithBuilder((_) => _createDevice(fingerprint: 'self')),
+            parentIsolateProvider.overrideWithReducer(
+              notifier: (_) => IsolateController(initialState: ParentIsolateState.initial(_SyncState())),
+              reducer: {IsolateDiscoveryReportOutboundAction: null},
+            ),
+          ],
+        );
+        addTearDown(ref.disposeContainer);
+        final sender = ref.notifier(sendProvider);
+        ref.redux(selectedSendingFilesProvider).dispatch(AddMessageAction(message: 'first'));
+        final request = sender.startSession(
+          target: _createDevice(fingerprint: 'target'),
+          files: ref.read(selectedSendingFilesProvider),
+          background: false,
+        );
+        await client.prepareUploadCalled.future;
+        final gate = Completer<CrossFile>();
+        late final Future<bool> pending;
+        if (reading) {
+          pending = ref.notifier(selectedSendingFilesProvider).beginImport(replace: true).files([() => gate.future]);
+        } else {
+          ref.redux(selectedSendingFilesProvider).dispatch(AddMessageAction(message: 'next', replace: true));
+        }
+        client.prepareUploadResponse.complete(const PrepareUploadResult(statusCode: 204, response: null));
+        await request;
+        expect(ref.read(sendProvider), isEmpty);
+        if (reading) {
+          expect(ref.read(selectedSendingFilesProvider), isEmpty);
+          gate.complete(messageFile('next'));
+          expect(await pending, isTrue);
+        }
+        expect(utf8.decode(ref.read(selectedSendingFilesProvider).single.bytes!), 'next');
+        final transfer = ref.notifier(fileTransferProvider);
+        transfer.setStatus(sessionId: 'receive', fileId: 'photo', status: FileStatus.sending);
+        sender.archiveModeResults(ref.read(sendProvider).values.toList());
+        expect(transfer.getStatus(sessionId: 'receive', fileId: 'photo'), FileStatus.sending);
+      },
     );
-    addTearDown(ref.disposeContainer);
-    final sender = ref.notifier(sendProvider);
-    ref.redux(selectedSendingFilesProvider).dispatch(AddMessageAction(message: 'first'));
-    final request = sender.startSession(
-      target: _createDevice(fingerprint: 'target'),
-      files: ref.read(selectedSendingFilesProvider),
-      background: false,
-    );
-    await client.prepareUploadCalled.future;
-    ref.redux(selectedSendingFilesProvider).dispatch(AddMessageAction(message: 'next', replace: true));
-    client.prepareUploadResponse.complete(const PrepareUploadResult(statusCode: 204, response: null));
-    await request;
-    expect(ref.read(sendProvider), isEmpty);
-    expect(utf8.decode(ref.read(selectedSendingFilesProvider).single.bytes!), 'next');
-    final transfer = ref.notifier(fileTransferProvider);
-    transfer.setStatus(sessionId: 'receive', fileId: 'photo', status: FileStatus.sending);
-    sender.archiveModeResults(ref.read(sendProvider).values.toList());
-    expect(transfer.getStatus(sessionId: 'receive', fileId: 'photo'), FileStatus.sending);
-  });
+  }
 
   for (final (viaResponse, earlierFailure) in [
     (false, false),

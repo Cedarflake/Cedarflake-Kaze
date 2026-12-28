@@ -162,13 +162,17 @@ class RemoveSelectedFileAction extends ReduxAction<SelectedSendingFilesNotifier,
 
 /// Removes all files from the list.
 class ClearSelectionAction extends ReduxAction<SelectedSendingFilesNotifier, List<CrossFile>> {
-  ClearSelectionAction({this.allowUndo = false});
+  ClearSelectionAction({this.allowUndo = false}) : _cancelReads = true;
+
+  /// The completed send owns its visible draft, never the next pending pick.
+  ClearSelectionAction.afterTransfer({this.allowUndo = false}) : _cancelReads = false;
 
   final bool allowUndo;
+  final bool _cancelReads;
 
   @override
   List<CrossFile> reduce() {
-    notifier._order.discard();
+    if (_cancelReads) notifier._order.discard();
     return allowUndo ? List<CrossFile>.unmodifiable([]) : const [];
   }
 

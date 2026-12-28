@@ -9,6 +9,6 @@ final sendBatchWorkflowProvider = Provider(
     sender: () => ref.read(outgoingSessionsProvider),
     liveDevices: () => ref.read(nearbyDevicesProvider).allDevices.values,
     currentDraft: () => ref.read(selectedSendingFilesProvider),
-    clearDraft: () => ref.redux(selectedSendingFilesProvider).dispatch(ClearSelectionAction()),
+    clearDraft: () => ref.redux(selectedSendingFilesProvider).dispatch(ClearSelectionAction.afterTransfer()),
   ),
 );

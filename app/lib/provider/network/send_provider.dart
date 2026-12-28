@@ -125,7 +125,7 @@ class SendNotifier extends Notifier<Map<String, SendSessionState>> with Outgoing
   @override
   void clearOriginalDraft(List<CrossFile> draft) {
     if (identical(ref.read(selectedSendingFilesProvider), draft)) {
-      ref.redux(selectedSendingFilesProvider).dispatch(ClearSelectionAction(allowUndo: true));
+      ref.redux(selectedSendingFilesProvider).dispatch(ClearSelectionAction.afterTransfer(allowUndo: true));
     }
   }
 

@@ -19,12 +19,14 @@ void main() {
 
   test('non-desktop drops append directories before individual files, desktop replaces and empty imports leave the draft', () async {
     final dir = await Directory.systemTemp.createTemp('kaze-drop-fixture-');
+    final empty = await Directory(p.join(dir.path, 'empty')).create();
     final nested = await Directory(p.join(dir.path, 'album')).create();
     final track = await File(p.join(nested.path, 'track.bin')).writeAsBytes([1]);
     final item = await File(p.join(dir.path, 'other.bin')).writeAsBytes([2]);
     addTearDown(() async {
       await track.delete();
       await item.delete();
+      await empty.delete();
       await nested.delete();
       await dir.delete();
     });
@@ -47,7 +49,8 @@ void main() {
     expect(combined.skip(1).map((file) => file.size), [1, 1]);
 
     expect(await ref.notifier(selectedSendingFilesProvider).beginImport(replace: true).drop([]), false);
-    expect(ref.read(selectedSendingFilesProvider), combined);
+    expect(await ref.notifier(selectedSendingFilesProvider).beginImport(replace: true).drop(captureDroppedSources([XFile(empty.path)])), isFalse);
+    expect(ref.read(selectedSendingFilesProvider), same(combined));
     expect(await ref.notifier(selectedSendingFilesProvider).beginImport(replace: true).drop(captureDroppedSources([XFile(item.path)])), true);
     expect(ref.read(selectedSendingFilesProvider).single.name, 'other.bin');
   });
