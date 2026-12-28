@@ -236,4 +236,91 @@ void main() {
     await tester.pump(const Duration(days: 1));
     expect(calls, hasLength(4));
   });
+
+  testWidgets('clipboard retention keeps release notifications received during a busy retry', (tester) async {
+    final now = tester.binding.clock.now;
+    final item = (id: 'busy', path: '/cache/busy', expiresAt: now().add(const Duration(seconds: 1)));
+    final changes = StreamController<void>.broadcast();
+    final second = Completer<Set<String>>();
+    final third = Completer<Set<String>>();
+    final deleted = <String>[];
+    var checks = 0;
+    var subscriptions = 0;
+    final queue = ClipboardRetentionQueue(
+      now: now,
+      restore: () async => [item],
+      changes: () {
+        subscriptions++;
+        return changes.stream;
+      },
+      expire: (items) async {
+        checks++;
+        if (checks == 1) return {};
+        if (checks == 2) return second.future;
+        if (checks == 3) return third.future;
+        return {items.single.id};
+      },
+      onRemoved: (paths) async => deleted.addAll(paths),
+    );
+    addTearDown(queue.dispose);
+    addTearDown(changes.close);
+    await queue.start();
+    await tester.pump(const Duration(seconds: 1));
+    await tester.pump(const Duration(minutes: 30));
+    expect(checks, 2);
+    changes.add(null);
+    changes.add(null);
+    await tester.pump(const Duration(seconds: 2));
+    expect(checks, 2);
+    second.complete({});
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+    expect(checks, 3);
+    queue.retryReleased();
+    queue.retryReleased();
+    third.complete({});
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+    expect(checks, 4);
+    expect(deleted, [item.path]);
+    expect(subscriptions, 1);
+    expect(changes.hasListener, isFalse);
+  });
+
+  testWidgets('clipboard retention retries a failed index restore on resume without polling', (tester) async {
+    final now = tester.binding.clock.now;
+    final old = (id: 'old', path: '/cache/old', expiresAt: now().subtract(const Duration(hours: 1)));
+    final fresh = (id: 'fresh', path: '/cache/fresh', expiresAt: now().add(const Duration(hours: 24)));
+    final restored = Completer<void>();
+    final deleted = <String>[];
+    var loads = 0;
+    final queue = ClipboardRetentionQueue(
+      now: now,
+      restore: () async {
+        if (++loads == 1) throw StateError('Index temporarily unavailable');
+        await restored.future;
+        return [old];
+      },
+      changes: () => const Stream.empty(),
+      expire: (items) async => {for (final item in items) item.id},
+      onRemoved: (paths) async => deleted.addAll(paths),
+    );
+    addTearDown(queue.dispose);
+    await queue.start();
+    await tester.pump(const Duration(hours: 1));
+    expect(loads, 1);
+    queue.retryReleased();
+    queue.retryReleased();
+    await tester.pump(const Duration(seconds: 1));
+    expect(loads, 2);
+    queue.track(fresh);
+    restored.complete();
+    await tester.pump();
+    await tester.pump(Duration.zero);
+    expect(deleted, [old.path]);
+    queue.retryReleased();
+    await tester.pump(const Duration(hours: 23));
+    expect(loads, 2);
+    expect(deleted, [old.path, fresh.path]);
+  });
 }
