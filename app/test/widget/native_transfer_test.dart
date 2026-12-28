@@ -1511,14 +1511,9 @@ void main() {
     await tester.pumpWidget(workspaceFixture(defaultTargetPlatform, [], liveSelection: true, peers: [_peer, second], sender: sender));
     final ref = tester.element(find.byType(TransferWorkspace)).ref;
     const name = 'Project/Part A/plan.pdf';
-    await ref
-        .redux(selectedSendingFilesProvider)
-        .dispatchAsync(
-          AddFilesAction<String>(
-            files: const [name],
-            converter: (name) => CrossFileConverters.convertFileInfo(FileInfo(name: name, size: 1024, uri: 'content://plan', lastModified: null)),
-          ),
-        );
+    await ref.notifier(selectedSendingFilesProvider).beginImport(replace: false).files([
+      () => CrossFileConverters.convertFileInfo(FileInfo(name: name, size: 1024, uri: 'content://plan', lastModified: null)),
+    ]);
     await tester.pumpAndSettle();
     await tester.tap(find.text(_peer.alias));
     await tester.tap(find.text(second.alias));
@@ -2461,15 +2456,12 @@ void main() {
 
   test('a new desktop pick replaces the previous batch atomically, including overlapping files', () async {
     final ref = RefenaContainer();
-    final selection = ref.redux(selectedSendingFilesProvider);
+    final selection = ref.notifier(selectedSendingFilesProvider);
     Future<void> pick(List<String> names) async {
-      await selection.dispatchAsync(
-        AddFilesAction<String>(
-          replace: true,
-          files: names,
-          converter: (name) => CrossFileConverters.convertFileInfo(FileInfo(name: name, size: 10, uri: 'content://$name', lastModified: null)),
-        ),
-      );
+      await selection.beginImport(replace: true).files([
+        for (final name in names)
+          () => CrossFileConverters.convertFileInfo(FileInfo(name: name, size: 10, uri: 'content://$name', lastModified: null)),
+      ]);
     }
 
     List<String> names() => ref.read(selectedSendingFilesProvider).map((file) => file.name).toList();
@@ -2479,13 +2471,11 @@ void main() {
     await pick(['b', 'c', 'b']);
     expect(names(), ['b', 'c']);
     await expectLater(
-      selection.dispatchAsync(
-        AddFilesAction<String>(files: ['bad'], replace: true, converter: (_) async => throw const FileSystemException('failed')),
-      ),
+      selection.beginImport(replace: true).files([() async => throw const FileSystemException('failed')]),
       throwsA(isA<FileSystemException>()),
     );
     expect(names(), ['b', 'c']);
-    await selection.dispatchAsyncTakeResult(LoadSelectionFromArgsAction(['--text', 'first', '--text', 'second'], replace: true));
+    await selection.beginImport(replace: true).arguments(['--text', 'first', '--text', 'second']);
     expect(ref.read(selectedSendingFilesProvider).map((f) => String.fromCharCodes(f.bytes!)), ['first', 'second']);
   });
 
@@ -2495,14 +2485,10 @@ void main() {
     addTearDown(tester.view.reset);
     await tester.pumpWidget(workspaceFixture(TargetPlatform.windows, [], liveSelection: true));
     final context = tester.element(find.byType(TransferWorkspace));
-    final selected = context.redux(selectedSendingFilesProvider);
-    await selected.dispatchAsync(
-      AddFilesAction<String>(
-        replace: true,
-        files: List.generate(17, (i) => 'note-$i.txt'),
-        converter: (name) => CrossFileConverters.convertFileInfo(FileInfo(name: name, size: 1024, uri: 'content://$name', lastModified: null)),
-      ),
-    );
+    await context.ref.notifier(selectedSendingFilesProvider).beginImport(replace: true).files([
+      for (var i = 0; i < 17; i++)
+        () => CrossFileConverters.convertFileInfo(FileInfo(name: 'note-$i.txt', size: 1024, uri: 'content://note-$i.txt', lastModified: null)),
+    ]);
     await tester.pumpAndSettle();
     expect(find.byType(TextField), findsNothing);
     expect(find.text(t.sendTab.selection.empty), findsNothing);
@@ -2788,7 +2774,15 @@ void main() {
     expect(selection[1].lastModified, _timestamp);
     expect(selection[2].lastModified, isNull);
     expect(FileMetadata(lastModified: selection[1].lastModified, lastAccessed: null).toJson(), {'modified': _timestamp});
-    await ref.redux(selectedSendingFilesProvider).dispatchAsync(AddFilesAction(files: batch.files, converter: CrossFileConverters.convertFileInfo));
+    await ref
+        .notifier(selectedSendingFilesProvider)
+        .beginImport(replace: false)
+        .files(
+          batch.files.map(
+            (file) =>
+                () => CrossFileConverters.convertFileInfo(file),
+          ),
+        );
     expect(ref.read(selectedSendingFilesProvider), hasLength(2));
   });
 

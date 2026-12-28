@@ -1,7 +1,8 @@
 import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:localsend_app/feature/selection/selection_picker_workflow.dart';
+import 'package:localsend_app/feature/selection/application/selection_import.dart';
+import 'package:localsend_app/feature/selection/application/selection_picker_workflow.dart';
 import 'package:localsend_app/model/apk_source.dart';
 import 'package:localsend_app/model/cross_file.dart';
 import 'package:localsend_app/model/selection_picker.dart';
@@ -167,6 +168,36 @@ class _Presentation implements PickerPresentation, PickerLoading {
   }
 }
 
+class _Draft implements PickerDraft {
+  _Draft(this.calls, this.selection, this.replace);
+
+  final List<Object?> calls;
+  final List<String> selection;
+  final bool replace;
+
+  @override
+  Future<bool> files(Iterable<PickedFile> readers) async {
+    calls.add(('commit-files', replace));
+    final incoming = [for (final file in readers) (await file()).name];
+    if (incoming.isEmpty) return false;
+    if (replace) selection.clear();
+    selection.addAll(incoming);
+    return true;
+  }
+
+  @override
+  Future<bool> directory(String path) async {
+    calls.add(('commit-directory', path, replace));
+    return true;
+  }
+
+  @override
+  void text(String message, {required bool fromClipboard}) => calls.add(('commit-text', message, replace, fromClipboard));
+
+  @override
+  void clipboardImage(Uint8List bytes, String name) => calls.add(('commit-image', bytes, name, replace));
+}
+
 class _Fixture {
   _Fixture() {
     host = _Host(calls);
@@ -183,21 +214,7 @@ class _Fixture {
         calls.add('raw-sdk');
         return rawSdk;
       },
-      commitFiles: (files, {required replace}) async {
-        calls.add(('commit-files', replace));
-        final incoming = <String>[];
-        for (final file in files) {
-          incoming.add((await file()).name);
-        }
-        if (incoming.isEmpty) return;
-        if (replace) selection.clear();
-        selection.addAll(incoming);
-      },
-      commitDirectory: (path, {required replace}) async {
-        calls.add(('commit-directory', path, replace));
-      },
-      commitText: (text, {required replace, required fromClipboard}) => calls.add(('commit-text', text, replace, fromClipboard)),
-      commitClipboardImage: (bytes, name, {required replace}) => calls.add(('commit-image', bytes, name, replace)),
+      beginImport: ({required replace, whileActive}) => _Draft(calls, selection, replace),
     );
   }
   final calls = <Object?>[];

@@ -1,9 +1,11 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:file_selector/file_selector.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:localsend_app/feature/selection/application/selection_import.dart';
 import 'package:localsend_app/feature/selection/application/source_references.dart';
-import 'package:localsend_app/feature/selection/workspace_selection_coordinator.dart';
+import 'package:localsend_app/feature/selection/application/workspace_selection_coordinator.dart';
 import 'package:localsend_app/model/cross_file.dart';
 import 'package:localsend_app/model/selection_source.dart';
 import 'package:localsend_app/provider/selection/selected_sending_files_provider.dart';
@@ -31,12 +33,81 @@ CrossFile _file(String path) => CrossFile(
 );
 
 class _Source extends Fake implements SelectionSource {
+  final pending = Completer<List<CrossFile>>();
+  @override
+  Future<({List<CrossFile> files, bool filesAdded})> readArguments(List<String> args) async => (files: await pending.future, filesAdded: true);
+
   List<CrossFile> files = [];
   @override
   Future<List<CrossFile>> readDirectory(String path) async => files;
 }
 
 void main() {
+  test('a late launch import cannot replace a newer pick, release its source or select another tab', () async {
+    final source = _Source();
+    var clears = 0;
+    final references = SourceReferences();
+    final ref = RefenaContainer(
+      overrides: [
+        selectionSourceProvider.overrideWithValue(source),
+        workspaceSelectionCoordinatorProvider.overrideWithValue(
+          WorkspaceSelectionCoordinator(references: references, clearReceivePreview: () => clears++),
+        ),
+      ],
+    );
+    addTearDown(ref.disposeContainer);
+    final selection = ref.notifier(selectedSendingFilesProvider);
+    final pending = selection.beginImport(replace: true).arguments(['old']);
+    source.files = [_file('new')];
+    await selection.beginImport(replace: true).directory('new');
+    source.pending.complete([_file('old')]);
+    expect(await pending, isFalse);
+    expect(ref.read(selectedSendingFilesProvider), source.files);
+    expect(references.retainedPaths, {'new'});
+    expect(clears, 1);
+  });
+
+  test('concurrent appends merge, but a clear invalidates pending reads even on an empty draft', () async {
+    final ref = RefenaContainer();
+    addTearDown(ref.disposeContainer);
+    final selection = ref.redux(selectedSendingFilesProvider);
+    Future<void> pick(Completer<CrossFile> item) async {
+      await ref.notifier(selectedSendingFilesProvider).beginImport(replace: false).files([() => item.future]);
+    }
+
+    final first = Completer<CrossFile>();
+    final second = Completer<CrossFile>();
+    final both = Future.wait([pick(first), pick(second)]);
+    first.complete(_file('first'));
+    second.complete(_file('second'));
+    await both;
+    expect(ref.read(selectedSendingFilesProvider).map((f) => f.path), ['first', 'second']);
+    selection.dispatch(ClearSelectionAction());
+    final late = Completer<CrossFile>();
+    final pending = pick(late);
+    selection.dispatch(ClearSelectionAction());
+    late.complete(_file('late'));
+    await pending;
+    expect(ref.read(selectedSendingFilesProvider), isEmpty);
+  });
+
+  test('an empty or failed replacement does not invalidate a pending pick, and disposal drops its remaining reads', () async {
+    final ref = RefenaContainer();
+    final selection = ref.notifier(selectedSendingFilesProvider);
+    final pending = selection.beginImport(replace: true);
+    expect(await selection.beginImport(replace: true).files([]), isFalse);
+    await expectLater(selection.beginImport(replace: true).files([() async => throw StateError('unavailable')]), throwsStateError);
+    final picked = _file('picked');
+    expect(await pending.files([() async => picked]), isTrue);
+    expect(ref.read(selectedSendingFilesProvider), [picked]);
+
+    final gate = Completer<CrossFile>();
+    final read = selection.beginImport(replace: true).files([() => gate.future, () => fail('stale read')]);
+    ref.disposeContainer();
+    gate.complete(_file('late'));
+    expect(await read, isFalse);
+  });
+
   test('pure selection combine does not mutate receive preview; successful replacement explicitly coordinates workspace', () async {
     final source = _Source();
     final references = SourceReferences();
@@ -55,18 +126,18 @@ void main() {
     addTearDown(ref.disposeContainer);
     final file = _file('fixture-source');
     final notifier = ref.notifier(selectedSendingFilesProvider);
-    expect(notifier.combine([file, file], replace: true), [file]);
+    expect(combineSelection(ref.read(selectedSendingFilesProvider), [file, file], replace: true), [file]);
     expect(ref.read(selectedSendingFilesProvider), isEmpty);
     expect(previewClears, 0);
     expect(references.retainedPaths, isEmpty);
 
     source.files = [file, file];
-    await ref.redux(selectedSendingFilesProvider).dispatchAsync(AddDirectoryAction('synthetic', replace: true));
+    await notifier.beginImport(replace: true).directory('synthetic');
     expect(ref.read(selectedSendingFilesProvider), [file]);
     expect(previewClears, 1);
     expect(references.retainedPaths, {'fixture-source'});
     source.files = [];
-    await ref.redux(selectedSendingFilesProvider).dispatchAsync(AddDirectoryAction('empty', replace: true));
+    await notifier.beginImport(replace: true).directory('empty');
     expect(ref.read(selectedSendingFilesProvider), [file]);
     expect(previewClears, 1);
     references.retainSession('first', [file]);

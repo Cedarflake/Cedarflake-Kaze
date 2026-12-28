@@ -2,7 +2,6 @@ import 'dart:io';
 
 import 'package:file_selector/file_selector.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:localsend_app/feature/selection/dropped_selection.dart';
 import 'package:localsend_app/provider/selection/selected_sending_files_provider.dart';
 import 'package:localsend_app/util/native/selection_source.dart';
 import 'package:localsend_isolates/rust/api/model.dart' as rust;
@@ -35,15 +34,21 @@ void main() {
     ref.redux(selectedSendingFilesProvider).dispatch(AddMessageAction(message: 'existing'));
     final original = ref.read(selectedSendingFilesProvider).single;
 
-    expect(await importDroppedSelection(ref, captureDroppedSources([XFile(item.path), XFile(nested.path)]), replace: false), true);
+    expect(
+      await ref
+          .notifier(selectedSendingFilesProvider)
+          .beginImport(replace: false)
+          .drop(captureDroppedSources([XFile(item.path), XFile(nested.path)])),
+      true,
+    );
     final combined = ref.read(selectedSendingFilesProvider);
     expect(combined.first, original);
     expect(combined.skip(1).map((file) => file.name), ['album/track.bin', 'other.bin']);
     expect(combined.skip(1).map((file) => file.size), [1, 1]);
 
-    expect(await importDroppedSelection(ref, [], replace: true), false);
+    expect(await ref.notifier(selectedSendingFilesProvider).beginImport(replace: true).drop([]), false);
     expect(ref.read(selectedSendingFilesProvider), combined);
-    expect(await importDroppedSelection(ref, captureDroppedSources([XFile(item.path)]), replace: true), true);
+    expect(await ref.notifier(selectedSendingFilesProvider).beginImport(replace: true).drop(captureDroppedSources([XFile(item.path)])), true);
     expect(ref.read(selectedSendingFilesProvider).single.name, 'other.bin');
   });
 }

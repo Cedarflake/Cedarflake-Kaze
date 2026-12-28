@@ -9,9 +9,9 @@ class WorkspaceSelectionCoordinator {
   final SourceReferences _references;
   final void Function() _clearReceivePreview;
 
-  void commit(List<CrossFile> files, {required bool replace, required bool hasIncoming}) {
+  void commit(List<CrossFile> files, {required bool replace}) {
     _references.replaceDraft(files);
-    if (replace && hasIncoming) _clearReceivePreview();
+    if (replace) _clearReceivePreview();
   }
 
   void updateDraft(List<CrossFile> files) => _references.replaceDraft(files);

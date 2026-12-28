@@ -3,7 +3,6 @@ import 'dart:math' as math;
 
 import 'package:desktop_drop/desktop_drop.dart';
 import 'package:localsend_app/config/theme.dart';
-import 'package:localsend_app/feature/selection/dropped_selection.dart';
 import 'package:localsend_app/gen/strings.g.dart';
 import 'package:localsend_app/model/workspace/home_tab.dart';
 import 'package:localsend_app/pages/mobile_home.dart';
@@ -12,6 +11,7 @@ import 'package:localsend_app/pages/tabs/receive_tab.dart';
 import 'package:localsend_app/pages/tabs/send_tab.dart';
 import 'package:localsend_app/pages/tabs/send_tab_vm.dart';
 import 'package:localsend_app/pages/tabs/settings_tab.dart';
+import 'package:localsend_app/provider/selection/selected_sending_files_provider.dart';
 import 'package:localsend_app/provider/tv_provider.dart';
 import 'package:localsend_app/provider/workspace_provider.dart';
 import 'package:localsend_app/util/native/platform_check.dart';
@@ -80,8 +80,11 @@ class _HomePageState extends State<HomePage> with Refena {
         });
       },
       onDragDone: (event) async {
-        final picked = await importDroppedSelection(ref, captureDroppedSources(event.files), replace: Theme.of(context).platform.isKazeDesktop);
-        if (picked) vm.changeTab(HomeTab.send);
+        final draft = ref
+            .notifier(selectedSendingFilesProvider)
+            .beginImport(replace: Theme.of(context).platform.isKazeDesktop, whileActive: () => mounted);
+        final picked = await draft.drop(captureDroppedSources(event.files));
+        if (mounted && picked) vm.changeTab(HomeTab.send);
       },
       child: HomeShell(vm: vm, initialTab: widget.initialTab, dragging: _dragAndDropIndicator),
     );

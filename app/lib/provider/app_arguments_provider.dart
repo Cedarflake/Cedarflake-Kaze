@@ -37,7 +37,7 @@ class HandleAppStartArgumentsAction extends AsyncGlobalAction {
 
     final presentation = ref.read(transferPresentationProvider);
     final filesAdded = await presentation.withSelectionLoading(
-      () => ref.redux(selectedSendingFilesProvider).dispatchAsyncTakeResult(LoadSelectionFromArgsAction(args, replace: checkPlatformIsDesktop())),
+      () => ref.notifier(selectedSendingFilesProvider).beginImport(replace: checkPlatformIsDesktop()).arguments(args),
     );
     if (filesAdded) {
       presentation.selectSendWorkspace();

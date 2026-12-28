@@ -192,7 +192,9 @@ class HandleAndroidShareAction extends AsyncGlobalAction {
       return;
     }
     if (share.files.isNotEmpty) {
-      await ref.redux(selectedSendingFilesProvider).dispatchAsync(AddFilesAction(files: share.files, converter: CrossFileConverters.convertFileInfo));
+      final draft = ref.notifier(selectedSendingFilesProvider).beginImport(replace: false);
+      final readers = [for (final file in share.files) () => CrossFileConverters.convertFileInfo(file)];
+      if (!await draft.files(readers)) return;
     }
     ref.redux(homePageControllerProvider).dispatch(ChangeTabAction(HomeTab.send));
   }

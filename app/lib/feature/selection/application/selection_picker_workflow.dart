@@ -1,5 +1,4 @@
-import 'dart:typed_data';
-
+import 'package:localsend_app/feature/selection/application/selection_import.dart';
 import 'package:localsend_app/model/apk_source.dart';
 import 'package:localsend_app/model/selection_picker.dart';
 import 'package:logging/logging.dart';
@@ -41,10 +40,7 @@ class SelectionPickerWorkflow {
     required this.replaceDesktop,
     required this.derivedAndroidSdk,
     required this.rawAndroidSdk,
-    required this.commitFiles,
-    required this.commitDirectory,
-    required this.commitText,
-    required this.commitClipboardImage,
+    required this.beginImport,
   });
 
   final SelectionPickerHost host;
@@ -53,22 +49,31 @@ class SelectionPickerWorkflow {
   final bool Function() replaceDesktop;
   final int? Function() derivedAndroidSdk;
   final int? Function() rawAndroidSdk;
-  final Future<void> Function(List<PickedFile> files, {required bool replace}) commitFiles;
-  final Future<void> Function(String path, {required bool replace}) commitDirectory;
-  final void Function(String text, {required bool replace, required bool fromClipboard}) commitText;
-  final void Function(Uint8List bytes, String name, {required bool replace}) commitClipboardImage;
+  final PickerDraft Function({required bool replace, bool Function()? whileActive}) beginImport;
 
   Future<void> pick(PickerSourceKind source, PickerPresentation presentation) async {
+    final draft = beginImport(
+      whileActive: source == PickerSourceKind.camera ? null : () => presentation.active,
+      replace: switch (source) {
+        PickerSourceKind.file ||
+        PickerSourceKind.otherFiles ||
+        PickerSourceKind.audio ||
+        PickerSourceKind.folder ||
+        PickerSourceKind.text ||
+        PickerSourceKind.clipboard => replaceDesktop(),
+        _ => false,
+      },
+    );
     switch (source) {
       case PickerSourceKind.camera:
-        await _takePhoto(presentation);
+        await _takePhoto(draft, presentation);
       case PickerSourceKind.audio:
-        await _pickFiles(presentation, mimeType: 'audio/*');
+        await _pickFiles(draft, presentation, mimeType: 'audio/*');
       case PickerSourceKind.otherFiles:
       case PickerSourceKind.file:
-        await _pickFiles(presentation);
+        await _pickFiles(draft, presentation);
       case PickerSourceKind.folder:
-        await _pickFolder(presentation);
+        await _pickFolder(draft, presentation);
       case PickerSourceKind.albums:
       case PickerSourceKind.images:
       case PickerSourceKind.videos:
@@ -79,37 +84,39 @@ class SelectionPickerWorkflow {
           _ => PickerMediaKind.common,
         };
         if (isAndroid()) {
-          await _pickFiles(presentation, media: media);
+          await _pickFiles(draft, presentation, media: media);
         } else {
           final result = await _attempt(presentation, PickerFeedback.mediaFailed, () => presentation.promptMedia(media));
           if (result != null && presentation.active) {
-            await _commitSelection(presentation, result, replace: false);
+            await _commitSelection(draft, presentation, result);
           }
         }
       case PickerSourceKind.text:
         final message = await presentation.promptText();
-        if (message != null) commitText(message, replace: replaceDesktop(), fromClipboard: false);
+        if (message != null && presentation.active) draft.text(message, fromClipboard: false);
       case PickerSourceKind.clipboard:
-        await _pickClipboard(presentation);
+        await _pickClipboard(draft, presentation);
       case PickerSourceKind.app:
         await presentation.promptApk();
     }
   }
 
   /// Activity recreation may deliver a previous camera result without a UI.
-  Future<bool> restoreCameraSelection() async {
+  Future<bool> restoreCameraSelection({bool Function()? whileActive}) async {
     try {
+      final draft = beginImport(replace: false, whileActive: whileActive);
       final photos = await host.recoverCameraPhotos();
       if (photos == null || photos.isEmpty) return false;
-      await commitFiles(photos, replace: false);
-      return true;
+      return await draft.files(photos);
     } catch (e) {
       _logger.warning('Could not restore camera result', e);
       return false;
     }
   }
 
-  Future<void> addApplications(List<ApkSource> apps) => commitFiles(host.captureApplications(apps), replace: false);
+  Future<void> addApplications(List<ApkSource> apps) async {
+    await beginImport(replace: false).files(host.captureApplications(apps));
+  }
 
   Future<T?> _attempt<T>(PickerPresentation presentation, PickerFeedback fallback, Future<T> Function() work) async {
     try {
@@ -132,16 +139,16 @@ class SelectionPickerWorkflow {
   }
 
   // Native picks are lazy. Reading a source can fail after the dialog closed.
-  Future<void> _commitSelection(PickerPresentation presentation, List<PickedFile> files, {required bool replace}) async {
-    await _attempt(presentation, PickerFeedback.readFailed, () => commitFiles(files, replace: replace));
+  Future<void> _commitSelection(PickerDraft draft, PickerPresentation presentation, List<PickedFile> files) async {
+    await _attempt(presentation, PickerFeedback.readFailed, () => draft.files(files));
   }
 
-  Future<void> _takePhoto(PickerPresentation presentation) async {
+  Future<void> _takePhoto(PickerDraft draft, PickerPresentation presentation) async {
     final photo = await _attempt(presentation, PickerFeedback.cameraFailed, host.capturePhoto);
-    if (photo != null) await _commitSelection(presentation, [photo], replace: false);
+    if (photo != null) await _commitSelection(draft, presentation, [photo]);
   }
 
-  Future<void> _pickFiles(PickerPresentation presentation, {String mimeType = '*/*', PickerMediaKind? media}) async {
+  Future<void> _pickFiles(PickerDraft draft, PickerPresentation presentation, {String mimeType = '*/*', PickerMediaKind? media}) async {
     final loading = presentation.captureLoading();
     if (isAndroid()) {
       final uris = await _attempt(presentation, PickerFeedback.pickerFailed, () => host.pickAndroidDocuments(mimeType: mimeType, media: media));
@@ -149,7 +156,7 @@ class SelectionPickerWorkflow {
       await _attempt(presentation, PickerFeedback.readFailed, () async {
         final files = await loading.during(host.readAndroidDocuments(uris));
         if (!presentation.active) return;
-        if (files.isNotEmpty) await commitFiles(files, replace: false);
+        if (files.isNotEmpty) await draft.files(files);
         if (presentation.active && files.length < uris.length) {
           await presentation.feedback(files.isEmpty ? PickerFeedback.readFailed : PickerFeedback.unreadableSelection);
         }
@@ -157,11 +164,11 @@ class SelectionPickerWorkflow {
     } else {
       final files = await _attempt(presentation, PickerFeedback.pickerFailed, () => host.pickPlatformFiles(mimeType: mimeType));
       if (files == null || !presentation.active) return;
-      await _attempt(presentation, PickerFeedback.readFailed, () => loading.during(commitFiles(files, replace: replaceDesktop())));
+      await _attempt(presentation, PickerFeedback.readFailed, () => loading.during(draft.files(files)));
     }
   }
 
-  Future<void> _pickFolder(PickerPresentation presentation) async {
+  Future<void> _pickFolder(PickerDraft draft, PickerPresentation presentation) async {
     final android = isAndroid();
     final useTree = android && (derivedAndroidSdk() ?? 0) >= host.androidTreeMinSdk;
     if (android && !useTree) {
@@ -184,7 +191,7 @@ class SelectionPickerWorkflow {
       if (tree == null || !presentation.active) return;
       Future<bool> readTree() async {
         final files = await host.readAndroidTree(tree);
-        if (files.isNotEmpty && presentation.active) await commitFiles(files, replace: false);
+        if (files.isNotEmpty && presentation.active) await draft.files(files);
         return files.isEmpty;
       }
 
@@ -197,20 +204,20 @@ class SelectionPickerWorkflow {
         () => host.pickDirectory(androidSdkInt: android ? rawAndroidSdk() : null),
       );
       if (path == null || !presentation.active) return;
-      await _attempt(presentation, PickerFeedback.readFailed, () => loading.during(commitDirectory(path, replace: replaceDesktop())));
+      await _attempt(presentation, PickerFeedback.readFailed, () => loading.during(draft.directory(path)));
     }
   }
 
-  Future<void> _pickClipboard(PickerPresentation presentation) async {
+  Future<void> _pickClipboard(PickerDraft draft, PickerPresentation presentation) async {
     final selection = await _attempt(presentation, PickerFeedback.clipboardUnavailable, host.readClipboard);
-    if (selection == null) return;
+    if (selection == null || !presentation.active) return;
     switch (selection) {
       case PickedClipboardText(:final text):
-        commitText(text, replace: replaceDesktop(), fromClipboard: true);
+        draft.text(text, fromClipboard: true);
       case PickedClipboardImage(:final bytes, :final name):
-        commitClipboardImage(bytes, name, replace: replaceDesktop());
+        draft.clipboardImage(bytes, name);
       case PickedClipboardFiles(:final files):
-        await _commitSelection(presentation, files, replace: replaceDesktop());
+        await _commitSelection(draft, presentation, files);
       case PickedClipboardEmpty():
         if (presentation.active) await presentation.feedback(PickerFeedback.emptyClipboard);
     }
