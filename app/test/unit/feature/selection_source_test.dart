@@ -94,6 +94,21 @@ void main() {
     expect(ref.read(selectedSendingFilesProvider), isEmpty);
   });
 
+  test('a late multi-file paste keeps distinct files without reverting a more recent paste at the same path', () async {
+    final ref = RefenaContainer();
+    addTearDown(ref.disposeContainer);
+    final selection = ref.notifier(selectedSendingFilesProvider);
+    final old = _file('content://fixture/item').copyWith(fromClipboard: true);
+    final fresh = old.copyWith(size: 42);
+    final extra = _file('content://fixture/extra').copyWith(fromClipboard: true);
+    final pending = Completer<CrossFile>();
+    final first = selection.beginImport(replace: false).files([() async => old, () => pending.future]);
+    await selection.beginImport(replace: false).files([() async => fresh]);
+    pending.complete(extra);
+    await first;
+    expect(ref.read(selectedSendingFilesProvider), [same(fresh), same(extra)]);
+  });
+
   test('an empty or failed replacement does not invalidate a pending pick, and disposal drops its remaining reads', () async {
     final ref = RefenaContainer();
     final selection = ref.notifier(selectedSendingFilesProvider);
@@ -180,7 +195,14 @@ void main() {
     await file.writeAsString('two');
     await file.setLastModified(time);
     expect(await host.stillReadable(selection), isFalse);
-    expect(await host.stillReadable(await convertClipboardFile(XFile(file.path))), isTrue);
+    final refreshed = await convertClipboardFile(XFile(file.path));
+    final before = _file('before');
+    final after = _file('after');
+    final appended = combineSelection([before, selection, after], [refreshed], replace: false);
+    expect(appended, [same(before), same(refreshed), same(after)]);
+    expect(await host.stillReadable(appended[1]), isTrue);
+    final ordinary = _file(file.path);
+    expect(combineSelection([ordinary], [refreshed], replace: false).single, same(ordinary));
   }, skip: skipNative);
 
   test('an Explorer batch with a moved path keeps nested and empty files and their distinct modification times', () async {
