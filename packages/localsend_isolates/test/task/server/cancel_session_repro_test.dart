@@ -18,6 +18,7 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:localsend_isolates/rust/api/server.dart';
+import 'package:localsend_isolates/src/task/server/http_server.dart';
 import 'package:localsend_isolates/util/future_queue.dart';
 
 import '../../native_library.dart';
@@ -106,7 +107,7 @@ void main() {
             final queue = s.uploads.putIfAbsent(fileId, () => FutureQueue());
             queue.add(() async {
               try {
-                final progressStream = server.respondFileUpload(
+                final progressStream = server.respondFileUploadWithResult(
                   sessionId: sessionId,
                   fileId: fileId,
                   attemptId: attemptId,
@@ -114,7 +115,7 @@ void main() {
                   fileDescriptor: null,
                   fileSize: file.size,
                 );
-                await for (final progress in progressStream) {
+                await for (final progress in receiveProgress(progressStream)) {
                   if (progress > 0.2) {
                     // Receiver-side cancel mid-transfer (HttpServerCancelSessionTask).
                     triggerReceiverCancel(sessionId);
@@ -229,6 +230,7 @@ void main() {
     // The aborted uploads must fail via the progress stream
     // (not as uncaught async errors, which would kill the server isolate).
     expect(uploadErrors, isNotEmpty);
+    expect(uploadErrors, everyElement(isA<RsReceiveEvent_Failed>()));
 
     // Session B: this returned 500 before the fix.
     final (statusB, bodyB) = await prepareUpload(['file-b'], size: 1024).timeout(

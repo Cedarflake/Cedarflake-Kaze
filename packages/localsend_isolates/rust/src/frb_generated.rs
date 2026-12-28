@@ -45,7 +45,7 @@ flutter_rust_bridge::frb_generated_boilerplate!(
     default_rust_auto_opaque = RustAutoOpaqueMoi,
 );
 pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_VERSION: &str = "2.12.0";
-pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 = -847584490;
+pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 = 710615310;
 
 // Section: executor
 
@@ -1779,7 +1779,7 @@ fn wire__crate__api__server__RsHttpServer_respond_file_download_impl(
         },
     )
 }
-fn wire__crate__api__server__RsHttpServer_respond_file_upload_impl(
+fn wire__crate__api__server__RsHttpServer_respond_file_upload_with_result_impl(
     port_: flutter_rust_bridge::for_generated::MessagePort,
     ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
     rust_vec_len_: i32,
@@ -1787,7 +1787,7 @@ fn wire__crate__api__server__RsHttpServer_respond_file_upload_impl(
 ) {
     FLUTTER_RUST_BRIDGE_HANDLER.wrap_async::<flutter_rust_bridge::for_generated::SseCodec, _, _, _>(
         flutter_rust_bridge::for_generated::TaskInfo {
-            debug_name: "RsHttpServer_respond_file_upload",
+            debug_name: "RsHttpServer_respond_file_upload_with_result",
             port: Some(port_),
             mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
         },
@@ -1804,10 +1804,10 @@ fn wire__crate__api__server__RsHttpServer_respond_file_upload_impl(
             let api_that = <RustOpaqueMoi<
                 flutter_rust_bridge::for_generated::RustAutoOpaqueInner<RsHttpServer>,
             >>::sse_decode(&mut deserializer);
-            let api_sink =
-                <StreamSink<f64, flutter_rust_bridge::for_generated::SseCodec>>::sse_decode(
-                    &mut deserializer,
-                );
+            let api_sink = <StreamSink<
+                crate::api::server::RsReceiveEvent,
+                flutter_rust_bridge::for_generated::SseCodec,
+            >>::sse_decode(&mut deserializer);
             let api_session_id = <String>::sse_decode(&mut deserializer);
             let api_file_id = <String>::sse_decode(&mut deserializer);
             let api_attempt_id = <String>::sse_decode(&mut deserializer);
@@ -1838,7 +1838,7 @@ fn wire__crate__api__server__RsHttpServer_respond_file_upload_impl(
                         }
                         let api_that_guard = api_that_guard.unwrap();
                         let output_ok = Result::<_, ()>::Ok({
-                            crate::api::server::RsHttpServer::respond_file_upload(
+                            crate::api::server::RsHttpServer::respond_file_upload_with_result(
                                 &*api_that_guard,
                                 api_sink,
                                 api_session_id,
@@ -4584,14 +4584,6 @@ impl SseDecode for StreamSink<RTCFileReceiver, flutter_rust_bridge::for_generate
     }
 }
 
-impl SseDecode for StreamSink<f64, flutter_rust_bridge::for_generated::SseCodec> {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
-        let mut inner = <String>::sse_decode(deserializer);
-        return StreamSink::deserialize(inner);
-    }
-}
-
 impl SseDecode for StreamSink<Vec<u8>, flutter_rust_bridge::for_generated::SseCodec> {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
@@ -4618,6 +4610,16 @@ impl SseDecode
         crate::api::crypto::RsHashFileEvent,
         flutter_rust_bridge::for_generated::SseCodec,
     >
+{
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut inner = <String>::sse_decode(deserializer);
+        return StreamSink::deserialize(inner);
+    }
+}
+
+impl SseDecode
+    for StreamSink<crate::api::server::RsReceiveEvent, flutter_rust_bridge::for_generated::SseCodec>
 {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
@@ -5246,6 +5248,19 @@ impl SseDecode for Option<u64> {
     }
 }
 
+impl SseDecode for Option<crate::api::http::UploadRejection> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        if (<bool>::sse_decode(deserializer)) {
+            return Some(<crate::api::http::UploadRejection>::sse_decode(
+                deserializer,
+            ));
+        } else {
+            return None;
+        }
+    }
+}
+
 impl SseDecode for Option<Vec<String>> {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
@@ -5643,32 +5658,38 @@ impl SseDecode for crate::api::http::RsHttpClientError {
             0 => {
                 let mut var_status = <u16>::sse_decode(deserializer);
                 let mut var_message = <Option<String>>::sse_decode(deserializer);
+                let mut var_uploadRejection =
+                    <Option<crate::api::http::UploadRejection>>::sse_decode(deserializer);
                 return crate::api::http::RsHttpClientError::StatusCode {
                     status: var_status,
                     message: var_message,
+                    upload_rejection: var_uploadRejection,
                 };
             }
             1 => {
-                let mut var_field0 = <String>::sse_decode(deserializer);
-                return crate::api::http::RsHttpClientError::Unreachable(var_field0);
+                return crate::api::http::RsHttpClientError::ClipboardSourceChanged;
             }
             2 => {
                 let mut var_field0 = <String>::sse_decode(deserializer);
-                return crate::api::http::RsHttpClientError::Reqwest(var_field0);
+                return crate::api::http::RsHttpClientError::Unreachable(var_field0);
             }
             3 => {
                 let mut var_field0 = <String>::sse_decode(deserializer);
-                return crate::api::http::RsHttpClientError::Json(var_field0);
+                return crate::api::http::RsHttpClientError::Reqwest(var_field0);
             }
             4 => {
                 let mut var_field0 = <String>::sse_decode(deserializer);
-                return crate::api::http::RsHttpClientError::Io(var_field0);
+                return crate::api::http::RsHttpClientError::Json(var_field0);
             }
             5 => {
                 let mut var_field0 = <String>::sse_decode(deserializer);
-                return crate::api::http::RsHttpClientError::Other(var_field0);
+                return crate::api::http::RsHttpClientError::Io(var_field0);
             }
             6 => {
+                let mut var_field0 = <String>::sse_decode(deserializer);
+                return crate::api::http::RsHttpClientError::Other(var_field0);
+            }
+            7 => {
                 let mut var_status = <u16>::sse_decode(deserializer);
                 let mut var_remoteSessionId = <String>::sse_decode(deserializer);
                 let mut var_cancellationAcknowledged = <bool>::sse_decode(deserializer);
@@ -5694,6 +5715,53 @@ impl SseDecode for crate::api::discovery::RsOutbound {
             1 => crate::api::discovery::RsOutbound::Reachable,
             2 => crate::api::discovery::RsOutbound::Failed,
             _ => unreachable!("Invalid variant for RsOutbound: {}", inner),
+        };
+    }
+}
+
+impl SseDecode for crate::api::server::RsReceiveEvent {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut tag_ = <i32>::sse_decode(deserializer);
+        match tag_ {
+            0 => {
+                let mut var_progress = <f64>::sse_decode(deserializer);
+                return crate::api::server::RsReceiveEvent::Progress {
+                    progress: var_progress,
+                };
+            }
+            1 => {
+                return crate::api::server::RsReceiveEvent::Granted;
+            }
+            2 => {
+                let mut var_kind =
+                    <crate::api::server::RsReceiveFailureKind>::sse_decode(deserializer);
+                let mut var_message = <String>::sse_decode(deserializer);
+                return crate::api::server::RsReceiveEvent::Failed {
+                    kind: var_kind,
+                    message: var_message,
+                };
+            }
+            _ => {
+                unimplemented!("");
+            }
+        }
+    }
+}
+
+impl SseDecode for crate::api::server::RsReceiveFailureKind {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut inner = <i32>::sse_decode(deserializer);
+        return match inner {
+            0 => crate::api::server::RsReceiveFailureKind::DurabilityUncertain,
+            1 => crate::api::server::RsReceiveFailureKind::Interrupted,
+            2 => crate::api::server::RsReceiveFailureKind::CancelledByReceiver,
+            3 => crate::api::server::RsReceiveFailureKind::RetryableChecksumMismatch,
+            4 => crate::api::server::RsReceiveFailureKind::ChecksumRetriesExhausted,
+            5 => crate::api::server::RsReceiveFailureKind::IdleTimeout,
+            6 => crate::api::server::RsReceiveFailureKind::Failed,
+            _ => unreachable!("Invalid variant for RsReceiveFailureKind: {}", inner),
         };
     }
 }
@@ -5860,6 +5928,9 @@ impl SseDecode for crate::api::http::RsUploadEvent {
                 let mut var_error = <crate::api::http::RsHttpClientError>::sse_decode(deserializer);
                 return crate::api::http::RsUploadEvent::Failed { error: var_error };
             }
+            2 => {
+                return crate::api::http::RsUploadEvent::Succeeded;
+            }
             _ => {
                 unimplemented!("");
             }
@@ -6002,6 +6073,18 @@ impl SseDecode for u8 {
 impl SseDecode for () {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {}
+}
+
+impl SseDecode for crate::api::http::UploadRejection {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut inner = <i32>::sse_decode(deserializer);
+        return match inner {
+            0 => crate::api::http::UploadRejection::Capacity,
+            1 => crate::api::http::UploadRejection::CancelledByReceiver,
+            _ => unreachable!("Invalid variant for UploadRejection: {}", inner),
+        };
+    }
 }
 
 impl SseDecode for usize {
@@ -6291,7 +6374,7 @@ fn pde_ffi_dispatcher_primary_impl(
             rust_vec_len,
             data_len,
         ),
-        28 => wire__crate__api__server__RsHttpServer_respond_file_upload_impl(
+        28 => wire__crate__api__server__RsHttpServer_respond_file_upload_with_result_impl(
             port,
             ptr,
             rust_vec_len,
@@ -7411,33 +7494,41 @@ impl flutter_rust_bridge::IntoIntoDart<crate::api::crypto::RsHashFileEvent>
 impl flutter_rust_bridge::IntoDart for crate::api::http::RsHttpClientError {
     fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
         match self {
-            crate::api::http::RsHttpClientError::StatusCode { status, message } => [
+            crate::api::http::RsHttpClientError::StatusCode {
+                status,
+                message,
+                upload_rejection,
+            } => [
                 0.into_dart(),
                 status.into_into_dart().into_dart(),
                 message.into_into_dart().into_dart(),
+                upload_rejection.into_into_dart().into_dart(),
             ]
             .into_dart(),
-            crate::api::http::RsHttpClientError::Unreachable(field0) => {
-                [1.into_dart(), field0.into_into_dart().into_dart()].into_dart()
+            crate::api::http::RsHttpClientError::ClipboardSourceChanged => {
+                [1.into_dart()].into_dart()
             }
-            crate::api::http::RsHttpClientError::Reqwest(field0) => {
+            crate::api::http::RsHttpClientError::Unreachable(field0) => {
                 [2.into_dart(), field0.into_into_dart().into_dart()].into_dart()
             }
-            crate::api::http::RsHttpClientError::Json(field0) => {
+            crate::api::http::RsHttpClientError::Reqwest(field0) => {
                 [3.into_dart(), field0.into_into_dart().into_dart()].into_dart()
             }
-            crate::api::http::RsHttpClientError::Io(field0) => {
+            crate::api::http::RsHttpClientError::Json(field0) => {
                 [4.into_dart(), field0.into_into_dart().into_dart()].into_dart()
             }
-            crate::api::http::RsHttpClientError::Other(field0) => {
+            crate::api::http::RsHttpClientError::Io(field0) => {
                 [5.into_dart(), field0.into_into_dart().into_dart()].into_dart()
+            }
+            crate::api::http::RsHttpClientError::Other(field0) => {
+                [6.into_dart(), field0.into_into_dart().into_dart()].into_dart()
             }
             crate::api::http::RsHttpClientError::InvalidPrepareResponse {
                 status,
                 remote_session_id,
                 cancellation_acknowledged,
             } => [
-                6.into_dart(),
+                7.into_dart(),
                 status.into_into_dart().into_dart(),
                 remote_session_id.into_into_dart().into_dart(),
                 cancellation_acknowledged.into_into_dart().into_dart(),
@@ -7479,6 +7570,63 @@ impl flutter_rust_bridge::IntoIntoDart<crate::api::discovery::RsOutbound>
     for crate::api::discovery::RsOutbound
 {
     fn into_into_dart(self) -> crate::api::discovery::RsOutbound {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::server::RsReceiveEvent {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        match self {
+            crate::api::server::RsReceiveEvent::Progress { progress } => {
+                [0.into_dart(), progress.into_into_dart().into_dart()].into_dart()
+            }
+            crate::api::server::RsReceiveEvent::Granted => [1.into_dart()].into_dart(),
+            crate::api::server::RsReceiveEvent::Failed { kind, message } => [
+                2.into_dart(),
+                kind.into_into_dart().into_dart(),
+                message.into_into_dart().into_dart(),
+            ]
+            .into_dart(),
+            _ => {
+                unimplemented!("");
+            }
+        }
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::api::server::RsReceiveEvent
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::server::RsReceiveEvent>
+    for crate::api::server::RsReceiveEvent
+{
+    fn into_into_dart(self) -> crate::api::server::RsReceiveEvent {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::server::RsReceiveFailureKind {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        match self {
+            Self::DurabilityUncertain => 0.into_dart(),
+            Self::Interrupted => 1.into_dart(),
+            Self::CancelledByReceiver => 2.into_dart(),
+            Self::RetryableChecksumMismatch => 3.into_dart(),
+            Self::ChecksumRetriesExhausted => 4.into_dart(),
+            Self::IdleTimeout => 5.into_dart(),
+            Self::Failed => 6.into_dart(),
+            _ => unreachable!(),
+        }
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::api::server::RsReceiveFailureKind
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::server::RsReceiveFailureKind>
+    for crate::api::server::RsReceiveFailureKind
+{
+    fn into_into_dart(self) -> crate::api::server::RsReceiveFailureKind {
         self
     }
 }
@@ -7643,6 +7791,7 @@ impl flutter_rust_bridge::IntoDart for crate::api::http::RsUploadEvent {
             crate::api::http::RsUploadEvent::Failed { error } => {
                 [1.into_dart(), error.into_into_dart().into_dart()].into_dart()
             }
+            crate::api::http::RsUploadEvent::Succeeded => [2.into_dart()].into_dart(),
             _ => {
                 unimplemented!("");
             }
@@ -7797,6 +7946,27 @@ impl flutter_rust_bridge::IntoIntoDart<FrbWrapper<crate::api::server::TlsConfig>
     for crate::api::server::TlsConfig
 {
     fn into_into_dart(self) -> FrbWrapper<crate::api::server::TlsConfig> {
+        self.into()
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for FrbWrapper<crate::api::http::UploadRejection> {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        match self.0 {
+            crate::api::http::UploadRejection::Capacity => 0.into_dart(),
+            crate::api::http::UploadRejection::CancelledByReceiver => 1.into_dart(),
+            _ => unreachable!(),
+        }
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for FrbWrapper<crate::api::http::UploadRejection>
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<FrbWrapper<crate::api::http::UploadRejection>>
+    for crate::api::http::UploadRejection
+{
+    fn into_into_dart(self) -> FrbWrapper<crate::api::http::UploadRejection> {
         self.into()
     }
 }
@@ -8253,13 +8423,6 @@ impl SseEncode for StreamSink<RTCFileReceiver, flutter_rust_bridge::for_generate
     }
 }
 
-impl SseEncode for StreamSink<f64, flutter_rust_bridge::for_generated::SseCodec> {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
-        unimplemented!("")
-    }
-}
-
 impl SseEncode for StreamSink<Vec<u8>, flutter_rust_bridge::for_generated::SseCodec> {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
@@ -8284,6 +8447,15 @@ impl SseEncode
         crate::api::crypto::RsHashFileEvent,
         flutter_rust_bridge::for_generated::SseCodec,
     >
+{
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        unimplemented!("")
+    }
+}
+
+impl SseEncode
+    for StreamSink<crate::api::server::RsReceiveEvent, flutter_rust_bridge::for_generated::SseCodec>
 {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
@@ -8799,6 +8971,16 @@ impl SseEncode for Option<u64> {
     }
 }
 
+impl SseEncode for Option<crate::api::http::UploadRejection> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <bool>::sse_encode(self.is_some(), serializer);
+        if let Some(value) = self {
+            <crate::api::http::UploadRejection>::sse_encode(value, serializer);
+        }
+    }
+}
+
 impl SseEncode for Option<Vec<String>> {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
@@ -9085,29 +9267,40 @@ impl SseEncode for crate::api::http::RsHttpClientError {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
         match self {
-            crate::api::http::RsHttpClientError::StatusCode { status, message } => {
+            crate::api::http::RsHttpClientError::StatusCode {
+                status,
+                message,
+                upload_rejection,
+            } => {
                 <i32>::sse_encode(0, serializer);
                 <u16>::sse_encode(status, serializer);
                 <Option<String>>::sse_encode(message, serializer);
+                <Option<crate::api::http::UploadRejection>>::sse_encode(
+                    upload_rejection,
+                    serializer,
+                );
+            }
+            crate::api::http::RsHttpClientError::ClipboardSourceChanged => {
+                <i32>::sse_encode(1, serializer);
             }
             crate::api::http::RsHttpClientError::Unreachable(field0) => {
-                <i32>::sse_encode(1, serializer);
-                <String>::sse_encode(field0, serializer);
-            }
-            crate::api::http::RsHttpClientError::Reqwest(field0) => {
                 <i32>::sse_encode(2, serializer);
                 <String>::sse_encode(field0, serializer);
             }
-            crate::api::http::RsHttpClientError::Json(field0) => {
+            crate::api::http::RsHttpClientError::Reqwest(field0) => {
                 <i32>::sse_encode(3, serializer);
                 <String>::sse_encode(field0, serializer);
             }
-            crate::api::http::RsHttpClientError::Io(field0) => {
+            crate::api::http::RsHttpClientError::Json(field0) => {
                 <i32>::sse_encode(4, serializer);
                 <String>::sse_encode(field0, serializer);
             }
-            crate::api::http::RsHttpClientError::Other(field0) => {
+            crate::api::http::RsHttpClientError::Io(field0) => {
                 <i32>::sse_encode(5, serializer);
+                <String>::sse_encode(field0, serializer);
+            }
+            crate::api::http::RsHttpClientError::Other(field0) => {
+                <i32>::sse_encode(6, serializer);
                 <String>::sse_encode(field0, serializer);
             }
             crate::api::http::RsHttpClientError::InvalidPrepareResponse {
@@ -9115,7 +9308,7 @@ impl SseEncode for crate::api::http::RsHttpClientError {
                 remote_session_id,
                 cancellation_acknowledged,
             } => {
-                <i32>::sse_encode(6, serializer);
+                <i32>::sse_encode(7, serializer);
                 <u16>::sse_encode(status, serializer);
                 <String>::sse_encode(remote_session_id, serializer);
                 <bool>::sse_encode(cancellation_acknowledged, serializer);
@@ -9135,6 +9328,50 @@ impl SseEncode for crate::api::discovery::RsOutbound {
                 crate::api::discovery::RsOutbound::Untested => 0,
                 crate::api::discovery::RsOutbound::Reachable => 1,
                 crate::api::discovery::RsOutbound::Failed => 2,
+                _ => {
+                    unimplemented!("");
+                }
+            },
+            serializer,
+        );
+    }
+}
+
+impl SseEncode for crate::api::server::RsReceiveEvent {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        match self {
+            crate::api::server::RsReceiveEvent::Progress { progress } => {
+                <i32>::sse_encode(0, serializer);
+                <f64>::sse_encode(progress, serializer);
+            }
+            crate::api::server::RsReceiveEvent::Granted => {
+                <i32>::sse_encode(1, serializer);
+            }
+            crate::api::server::RsReceiveEvent::Failed { kind, message } => {
+                <i32>::sse_encode(2, serializer);
+                <crate::api::server::RsReceiveFailureKind>::sse_encode(kind, serializer);
+                <String>::sse_encode(message, serializer);
+            }
+            _ => {
+                unimplemented!("");
+            }
+        }
+    }
+}
+
+impl SseEncode for crate::api::server::RsReceiveFailureKind {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <i32>::sse_encode(
+            match self {
+                crate::api::server::RsReceiveFailureKind::DurabilityUncertain => 0,
+                crate::api::server::RsReceiveFailureKind::Interrupted => 1,
+                crate::api::server::RsReceiveFailureKind::CancelledByReceiver => 2,
+                crate::api::server::RsReceiveFailureKind::RetryableChecksumMismatch => 3,
+                crate::api::server::RsReceiveFailureKind::ChecksumRetriesExhausted => 4,
+                crate::api::server::RsReceiveFailureKind::IdleTimeout => 5,
+                crate::api::server::RsReceiveFailureKind::Failed => 6,
                 _ => {
                     unimplemented!("");
                 }
@@ -9270,6 +9507,9 @@ impl SseEncode for crate::api::http::RsUploadEvent {
                 <i32>::sse_encode(1, serializer);
                 <crate::api::http::RsHttpClientError>::sse_encode(error, serializer);
             }
+            crate::api::http::RsUploadEvent::Succeeded => {
+                <i32>::sse_encode(2, serializer);
+            }
             _ => {
                 unimplemented!("");
             }
@@ -9396,6 +9636,22 @@ impl SseEncode for u8 {
 impl SseEncode for () {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {}
+}
+
+impl SseEncode for crate::api::http::UploadRejection {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <i32>::sse_encode(
+            match self {
+                crate::api::http::UploadRejection::Capacity => 0,
+                crate::api::http::UploadRejection::CancelledByReceiver => 1,
+                _ => {
+                    unimplemented!("");
+                }
+            },
+            serializer,
+        );
+    }
 }
 
 impl SseEncode for usize {

@@ -534,6 +534,36 @@ fn require_v2(state: &AppState) -> Result<Arc<V2State>, AppError> {
 #[cfg(test)]
 mod target_claim_tests {
     use super::*;
+    use crate::http::dto::ErrorResponse;
+    use crate::http::{StatusCodeError, UploadRejection};
+    use http_body_util::BodyExt;
+
+    #[tokio::test]
+    async fn upload_rejections_preserve_the_v2_wire_distinctions() {
+        for (failure, expected) in [
+            (
+                ReceiveSessionError::Overloaded,
+                Some(UploadRejection::Capacity),
+            ),
+            (
+                ReceiveSessionError::UploadCancelled,
+                Some(UploadRejection::CancelledByReceiver),
+            ),
+            (ReceiveSessionError::Expired, None),
+        ] {
+            let response = AppError::from(failure).to_response();
+            let status = response.status().as_u16();
+            let bytes = response.into_body().collect().await.unwrap().to_bytes();
+            let message = serde_json::from_slice::<ErrorResponse>(&bytes)
+                .unwrap()
+                .message;
+            let error = StatusCodeError {
+                status,
+                message: Some(message),
+            };
+            assert_eq!(error.upload_rejection(), expected);
+        }
+    }
 
     #[tokio::test]
     async fn simultaneous_ready_target_timeout_and_exact_cancellation_report_cancel() {

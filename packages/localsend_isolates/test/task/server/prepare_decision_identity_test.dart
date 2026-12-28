@@ -10,6 +10,7 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:localsend_isolates/model/file_type.dart';
 import 'package:localsend_isolates/rust/api/server.dart';
+import 'package:localsend_isolates/src/task/server/http_server.dart';
 import 'package:localsend_isolates/util/rust.dart';
 import 'package:path/path.dart' as p;
 
@@ -138,14 +139,26 @@ void main() {
     expect(upload.attemptId, isNotEmpty);
     final wrong = '${upload.attemptId}-stale';
     await expectLater(
-      server.respondFileUpload(sessionId: upload.sessionId, fileId: upload.fileId, attemptId: wrong, path: staged.path, fileSize: BigInt.one),
-      emitsError(anything),
+      receiveProgress(
+        server.respondFileUploadWithResult(
+          sessionId: upload.sessionId,
+          fileId: upload.fileId,
+          attemptId: wrong,
+          path: staged.path,
+          fileSize: BigInt.one,
+        ),
+      ),
+      emitsError(isA<RsReceiveEvent_Failed>().having((event) => event.kind, 'kind', RsReceiveFailureKind.failed)),
     );
     await server.failFileUpload(sessionId: upload.sessionId, fileId: upload.fileId, attemptId: wrong);
-    await server
-        .respondFileUpload(sessionId: upload.sessionId, fileId: upload.fileId, attemptId: upload.attemptId, path: staged.path, fileSize: BigInt.one)
-        .drain<void>()
-        .timeout(const Duration(seconds: 10));
+    final uploadEvents = server.respondFileUploadWithResult(
+      sessionId: upload.sessionId,
+      fileId: upload.fileId,
+      attemptId: upload.attemptId,
+      path: staged.path,
+      fileSize: BigInt.one,
+    );
+    await receiveProgress(uploadEvents).drain<void>().timeout(const Duration(seconds: 10));
     expect(await staged.readAsBytes(), [42]);
     await expectLater(
       server.ackFilePublication(sessionId: upload.sessionId, fileId: upload.fileId, attemptId: wrong),

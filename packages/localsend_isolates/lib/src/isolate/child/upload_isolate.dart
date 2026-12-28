@@ -30,8 +30,8 @@ const _maxUploadAttempts = 3;
 /// the file pending. A later 503 or a broken stream can follow a claim.
 bool canRetryUploadFailure(Object error, {required bool openingSource}) =>
     openingSource ||
-    error is RsHttpClientError_Io && error.field0 == 'Clipboard source unavailable or changed' ||
-    error is RsHttpClientError_StatusCode && error.status == 503 && error.message == 'Status code: 503 Service Unavailable';
+    error is RsHttpClientError_ClipboardSourceChanged ||
+    error is RsHttpClientError_StatusCode && error.uploadRejection == UploadRejection.capacity;
 
 final _uploads = Provider((ref) => <int, ({RsCancellationToken token, AndroidReadRequests reads})>{});
 
@@ -141,7 +141,7 @@ Future<void> setupHttpUploadIsolate(
                 break;
               } on RsHttpClientError_StatusCode catch (e) {
                 if (!active()) return;
-                if (e.status == 410 && e.message == 'Upload cancelled by receiver') {
+                if (e.uploadRejection == UploadRejection.cancelledByReceiver) {
                   cancel(task.id);
                   sendToMain(
                     IsolateTaskStreamResult.event(

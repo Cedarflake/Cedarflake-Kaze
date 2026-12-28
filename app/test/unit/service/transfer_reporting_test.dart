@@ -7,6 +7,7 @@ import 'package:localsend_app/feature/history/application/incoming_history_recor
 import 'package:localsend_app/feature/history/application/outgoing_history_recorder.dart';
 import 'package:localsend_app/feature/history/domain/history_batches.dart';
 import 'package:localsend_app/feature/history/domain/outgoing_history_generation.dart';
+import 'package:localsend_app/feature/transfer/application/transfer_progress.dart';
 import 'package:localsend_app/feature/transfer/application/transfer_progress_reporter.dart';
 import 'package:localsend_app/model/persistence/receive_history_entry.dart';
 import 'package:localsend_app/model/state/send/send_session_state.dart';
@@ -220,8 +221,15 @@ void main() {
     progress.setProgress(sessionId: session.sessionId, fileId: 'a', progress: 0.5);
     progress.setProgress(sessionId: session.sessionId, fileId: 'b', progress: 0.26);
     progress.setProgress(sessionId: 'another-session', fileId: 'queue', progress: 1);
-    expect(measureSendProgress(session, progress), (currentBytes: 5, totalBytes: 20));
-    expect(measureSendProgress(sendSession({}), progress), (currentBytes: 0, totalBytes: 0));
+    expect(measureTransferProgress(session, progress), (currentBytes: 5, totalBytes: 20, finishedFiles: 0, fileCount: 4));
+    progress.setStatus(sessionId: session.sessionId, fileId: 'a', status: FileStatus.finished);
+    progress.setStatus(sessionId: session.sessionId, fileId: 'zero', status: FileStatus.finished);
+    progress.setStatus(sessionId: session.sessionId, fileId: 'b', status: FileStatus.failed);
+    progress.setStatus(sessionId: session.sessionId, fileId: 'stale', status: FileStatus.finished);
+    expect(measureTransferProgress(session, progress), (currentBytes: 6, totalBytes: 20, finishedFiles: 2, fileCount: 4));
+    progress.beginFile(sessionId: session.sessionId, fileId: 'b', size: 10);
+    expect(measureTransferProgress(session, progress), (currentBytes: 3, totalBytes: 20, finishedFiles: 2, fileCount: 4));
+    expect(measureTransferProgress(sendSession({}), progress), (currentBytes: 0, totalBytes: 0, finishedFiles: 0, fileCount: 0));
   });
 
   test('receive progress uses accepted desired names rather than send status and rounds per file', () {
@@ -238,8 +246,13 @@ void main() {
     progress.setProgress(sessionId: session.sessionId, fileId: 'a', progress: 0.5);
     progress.setProgress(sessionId: session.sessionId, fileId: 'b', progress: 0.26);
     progress.setProgress(sessionId: session.sessionId, fileId: 'skip', progress: 1);
-    expect(measureReceiveProgress(session, progress), (currentBytes: 5, totalBytes: 13));
-    expect(measureReceiveProgress(receiveSession({'skip': receiving(file('skip', 1000))}), progress), (currentBytes: 0, totalBytes: 0));
+    expect(measureTransferProgress(session, progress), (currentBytes: 5, totalBytes: 13, finishedFiles: 0, fileCount: 3));
+    progress.setStatus(sessionId: session.sessionId, fileId: 'b', status: FileStatus.finished);
+    expect(measureTransferProgress(session, progress), (currentBytes: 12, totalBytes: 13, finishedFiles: 1, fileCount: 3));
+    expect(
+      measureTransferProgress(receiveSession({'skip': receiving(file('skip', 1000))}), progress),
+      (currentBytes: 0, totalBytes: 0, finishedFiles: 0, fileCount: 0),
+    );
   });
 
   test('outgoing history captures exact terminal file statuses before live session retirement', () async {

@@ -2,6 +2,7 @@ use crate::api::cancel::RsCancellationToken;
 use crate::api::stream;
 use crate::frb_generated::StreamSink;
 use flutter_rust_bridge::frb;
+pub use localsend::http::UploadRejection;
 pub use localsend::http::client::{ClientError, LsHttpClientVersion};
 pub use localsend::http::dto::{
     PrepareUploadRequestDto, PrepareUploadResponseDto, PrepareUploadResult, RegisterDto,
@@ -190,9 +191,10 @@ impl RsHttpClient {
         }
         .await;
 
-        if let Err(error) = result {
-            let _ = sink.add(RsUploadEvent::Failed { error });
-        }
+        let _ = sink.add(match result {
+            Ok(()) => RsUploadEvent::Succeeded,
+            Err(error) => RsUploadEvent::Failed { error },
+        });
     }
 
     pub async fn cancel(
@@ -218,7 +220,7 @@ async fn open_clipboard_source(
     expected_size: u64,
     source: RsClipboardSource,
 ) -> Result<FileContent, RsHttpClientError> {
-    let changed = || RsHttpClientError::Io("Clipboard source unavailable or changed".into());
+    let changed = || RsHttpClientError::ClipboardSourceChanged;
     let (file, meta, identity) = super::metadata::open_clipboard_file(path.to_owned())
         .await
         .ok_or_else(changed)?;
@@ -287,6 +289,9 @@ pub enum RsUploadEvent {
 
     /// The upload failed. Always the last event of the stream.
     Failed { error: RsHttpClientError },
+
+    /// The peer confirmed the upload. Sending all bytes alone is insufficient.
+    Succeeded,
 }
 
 #[derive(Clone)]
@@ -294,7 +299,10 @@ pub enum RsHttpClientError {
     StatusCode {
         status: u16,
         message: Option<String>,
+        upload_rejection: Option<UploadRejection>,
     },
+    /// Rejected locally before submitting an upload request.
+    ClipboardSourceChanged,
 
     /// The request got no response: the connection could not be established
     /// (refused, timed out, failed TLS handshake) or broke before the peer
@@ -330,6 +338,7 @@ impl From<ClientError> for RsHttpClientError {
         match e {
             ClientError::StatusCode(e) => RsHttpClientError::StatusCode {
                 status: e.status,
+                upload_rejection: e.upload_rejection(),
                 message: e.message,
             },
             ClientError::InvalidPrepareResponse {
@@ -348,6 +357,12 @@ impl From<ClientError> for RsHttpClientError {
             ClientError::Cancelled => RsHttpClientError::Other("Upload cancelled".to_string()),
         }
     }
+}
+
+#[frb(mirror(UploadRejection))]
+pub enum _UploadRejection {
+    Capacity,
+    CancelledByReceiver,
 }
 
 #[frb(mirror(LsHttpClientVersion))]

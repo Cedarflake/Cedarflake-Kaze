@@ -56,11 +56,12 @@ extension RsHttpClientErrorPatterns on RsHttpClientError {
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeMap<TResult extends Object?>({TResult Function( RsHttpClientError_StatusCode value)?  statusCode,TResult Function( RsHttpClientError_Unreachable value)?  unreachable,TResult Function( RsHttpClientError_Reqwest value)?  reqwest,TResult Function( RsHttpClientError_Json value)?  json,TResult Function( RsHttpClientError_Io value)?  io,TResult Function( RsHttpClientError_Other value)?  other,TResult Function( RsHttpClientError_InvalidPrepareResponse value)?  invalidPrepareResponse,required TResult orElse(),}){
+@optionalTypeArgs TResult maybeMap<TResult extends Object?>({TResult Function( RsHttpClientError_StatusCode value)?  statusCode,TResult Function( RsHttpClientError_ClipboardSourceChanged value)?  clipboardSourceChanged,TResult Function( RsHttpClientError_Unreachable value)?  unreachable,TResult Function( RsHttpClientError_Reqwest value)?  reqwest,TResult Function( RsHttpClientError_Json value)?  json,TResult Function( RsHttpClientError_Io value)?  io,TResult Function( RsHttpClientError_Other value)?  other,TResult Function( RsHttpClientError_InvalidPrepareResponse value)?  invalidPrepareResponse,required TResult orElse(),}){
 final _that = this;
 switch (_that) {
 case RsHttpClientError_StatusCode() when statusCode != null:
-return statusCode(_that);case RsHttpClientError_Unreachable() when unreachable != null:
+return statusCode(_that);case RsHttpClientError_ClipboardSourceChanged() when clipboardSourceChanged != null:
+return clipboardSourceChanged(_that);case RsHttpClientError_Unreachable() when unreachable != null:
 return unreachable(_that);case RsHttpClientError_Reqwest() when reqwest != null:
 return reqwest(_that);case RsHttpClientError_Json() when json != null:
 return json(_that);case RsHttpClientError_Io() when io != null:
@@ -84,11 +85,12 @@ return invalidPrepareResponse(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult map<TResult extends Object?>({required TResult Function( RsHttpClientError_StatusCode value)  statusCode,required TResult Function( RsHttpClientError_Unreachable value)  unreachable,required TResult Function( RsHttpClientError_Reqwest value)  reqwest,required TResult Function( RsHttpClientError_Json value)  json,required TResult Function( RsHttpClientError_Io value)  io,required TResult Function( RsHttpClientError_Other value)  other,required TResult Function( RsHttpClientError_InvalidPrepareResponse value)  invalidPrepareResponse,}){
+@optionalTypeArgs TResult map<TResult extends Object?>({required TResult Function( RsHttpClientError_StatusCode value)  statusCode,required TResult Function( RsHttpClientError_ClipboardSourceChanged value)  clipboardSourceChanged,required TResult Function( RsHttpClientError_Unreachable value)  unreachable,required TResult Function( RsHttpClientError_Reqwest value)  reqwest,required TResult Function( RsHttpClientError_Json value)  json,required TResult Function( RsHttpClientError_Io value)  io,required TResult Function( RsHttpClientError_Other value)  other,required TResult Function( RsHttpClientError_InvalidPrepareResponse value)  invalidPrepareResponse,}){
 final _that = this;
 switch (_that) {
 case RsHttpClientError_StatusCode():
-return statusCode(_that);case RsHttpClientError_Unreachable():
+return statusCode(_that);case RsHttpClientError_ClipboardSourceChanged():
+return clipboardSourceChanged(_that);case RsHttpClientError_Unreachable():
 return unreachable(_that);case RsHttpClientError_Reqwest():
 return reqwest(_that);case RsHttpClientError_Json():
 return json(_that);case RsHttpClientError_Io():
@@ -108,11 +110,12 @@ return invalidPrepareResponse(_that);}
 /// }
 /// ```
 
-@optionalTypeArgs TResult? mapOrNull<TResult extends Object?>({TResult? Function( RsHttpClientError_StatusCode value)?  statusCode,TResult? Function( RsHttpClientError_Unreachable value)?  unreachable,TResult? Function( RsHttpClientError_Reqwest value)?  reqwest,TResult? Function( RsHttpClientError_Json value)?  json,TResult? Function( RsHttpClientError_Io value)?  io,TResult? Function( RsHttpClientError_Other value)?  other,TResult? Function( RsHttpClientError_InvalidPrepareResponse value)?  invalidPrepareResponse,}){
+@optionalTypeArgs TResult? mapOrNull<TResult extends Object?>({TResult? Function( RsHttpClientError_StatusCode value)?  statusCode,TResult? Function( RsHttpClientError_ClipboardSourceChanged value)?  clipboardSourceChanged,TResult? Function( RsHttpClientError_Unreachable value)?  unreachable,TResult? Function( RsHttpClientError_Reqwest value)?  reqwest,TResult? Function( RsHttpClientError_Json value)?  json,TResult? Function( RsHttpClientError_Io value)?  io,TResult? Function( RsHttpClientError_Other value)?  other,TResult? Function( RsHttpClientError_InvalidPrepareResponse value)?  invalidPrepareResponse,}){
 final _that = this;
 switch (_that) {
 case RsHttpClientError_StatusCode() when statusCode != null:
-return statusCode(_that);case RsHttpClientError_Unreachable() when unreachable != null:
+return statusCode(_that);case RsHttpClientError_ClipboardSourceChanged() when clipboardSourceChanged != null:
+return clipboardSourceChanged(_that);case RsHttpClientError_Unreachable() when unreachable != null:
 return unreachable(_that);case RsHttpClientError_Reqwest() when reqwest != null:
 return reqwest(_that);case RsHttpClientError_Json() when json != null:
 return json(_that);case RsHttpClientError_Io() when io != null:
@@ -135,10 +138,11 @@ return invalidPrepareResponse(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>({TResult Function( int status,  String? message)?  statusCode,TResult Function( String field0)?  unreachable,TResult Function( String field0)?  reqwest,TResult Function( String field0)?  json,TResult Function( String field0)?  io,TResult Function( String field0)?  other,TResult Function( int status,  String remoteSessionId,  bool cancellationAcknowledged)?  invalidPrepareResponse,required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>({TResult Function( int status,  String? message,  UploadRejection? uploadRejection)?  statusCode,TResult Function()?  clipboardSourceChanged,TResult Function( String field0)?  unreachable,TResult Function( String field0)?  reqwest,TResult Function( String field0)?  json,TResult Function( String field0)?  io,TResult Function( String field0)?  other,TResult Function( int status,  String remoteSessionId,  bool cancellationAcknowledged)?  invalidPrepareResponse,required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case RsHttpClientError_StatusCode() when statusCode != null:
-return statusCode(_that.status,_that.message);case RsHttpClientError_Unreachable() when unreachable != null:
+return statusCode(_that.status,_that.message,_that.uploadRejection);case RsHttpClientError_ClipboardSourceChanged() when clipboardSourceChanged != null:
+return clipboardSourceChanged();case RsHttpClientError_Unreachable() when unreachable != null:
 return unreachable(_that.field0);case RsHttpClientError_Reqwest() when reqwest != null:
 return reqwest(_that.field0);case RsHttpClientError_Json() when json != null:
 return json(_that.field0);case RsHttpClientError_Io() when io != null:
@@ -162,10 +166,11 @@ return invalidPrepareResponse(_that.status,_that.remoteSessionId,_that.cancellat
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>({required TResult Function( int status,  String? message)  statusCode,required TResult Function( String field0)  unreachable,required TResult Function( String field0)  reqwest,required TResult Function( String field0)  json,required TResult Function( String field0)  io,required TResult Function( String field0)  other,required TResult Function( int status,  String remoteSessionId,  bool cancellationAcknowledged)  invalidPrepareResponse,}) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>({required TResult Function( int status,  String? message,  UploadRejection? uploadRejection)  statusCode,required TResult Function()  clipboardSourceChanged,required TResult Function( String field0)  unreachable,required TResult Function( String field0)  reqwest,required TResult Function( String field0)  json,required TResult Function( String field0)  io,required TResult Function( String field0)  other,required TResult Function( int status,  String remoteSessionId,  bool cancellationAcknowledged)  invalidPrepareResponse,}) {final _that = this;
 switch (_that) {
 case RsHttpClientError_StatusCode():
-return statusCode(_that.status,_that.message);case RsHttpClientError_Unreachable():
+return statusCode(_that.status,_that.message,_that.uploadRejection);case RsHttpClientError_ClipboardSourceChanged():
+return clipboardSourceChanged();case RsHttpClientError_Unreachable():
 return unreachable(_that.field0);case RsHttpClientError_Reqwest():
 return reqwest(_that.field0);case RsHttpClientError_Json():
 return json(_that.field0);case RsHttpClientError_Io():
@@ -185,10 +190,11 @@ return invalidPrepareResponse(_that.status,_that.remoteSessionId,_that.cancellat
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>({TResult? Function( int status,  String? message)?  statusCode,TResult? Function( String field0)?  unreachable,TResult? Function( String field0)?  reqwest,TResult? Function( String field0)?  json,TResult? Function( String field0)?  io,TResult? Function( String field0)?  other,TResult? Function( int status,  String remoteSessionId,  bool cancellationAcknowledged)?  invalidPrepareResponse,}) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>({TResult? Function( int status,  String? message,  UploadRejection? uploadRejection)?  statusCode,TResult? Function()?  clipboardSourceChanged,TResult? Function( String field0)?  unreachable,TResult? Function( String field0)?  reqwest,TResult? Function( String field0)?  json,TResult? Function( String field0)?  io,TResult? Function( String field0)?  other,TResult? Function( int status,  String remoteSessionId,  bool cancellationAcknowledged)?  invalidPrepareResponse,}) {final _that = this;
 switch (_that) {
 case RsHttpClientError_StatusCode() when statusCode != null:
-return statusCode(_that.status,_that.message);case RsHttpClientError_Unreachable() when unreachable != null:
+return statusCode(_that.status,_that.message,_that.uploadRejection);case RsHttpClientError_ClipboardSourceChanged() when clipboardSourceChanged != null:
+return clipboardSourceChanged();case RsHttpClientError_Unreachable() when unreachable != null:
 return unreachable(_that.field0);case RsHttpClientError_Reqwest() when reqwest != null:
 return reqwest(_that.field0);case RsHttpClientError_Json() when json != null:
 return json(_that.field0);case RsHttpClientError_Io() when io != null:
@@ -206,11 +212,12 @@ return invalidPrepareResponse(_that.status,_that.remoteSessionId,_that.cancellat
 
 
 class RsHttpClientError_StatusCode extends RsHttpClientError {
-  const RsHttpClientError_StatusCode({required this.status, this.message}): super._();
+  const RsHttpClientError_StatusCode({required this.status, this.message, this.uploadRejection}): super._();
   
 
  final  int status;
  final  String? message;
+ final  UploadRejection? uploadRejection;
 
 /// Create a copy of RsHttpClientError
 /// with the given fields replaced by the non-null parameter values.
@@ -222,18 +229,18 @@ $RsHttpClientError_StatusCodeCopyWith<RsHttpClientError_StatusCode> get copyWith
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is RsHttpClientError_StatusCode&&(identical(other.status, status) || other.status == status)&&(identical(other.message, message) || other.message == message));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is RsHttpClientError_StatusCode&&(identical(other.status, status) || other.status == status)&&(identical(other.message, message) || other.message == message)&&(identical(other.uploadRejection, uploadRejection) || other.uploadRejection == uploadRejection));
 }
 
 
 @override
 int get hashCode {
-    return Object.hash(runtimeType,status,message);
+    return Object.hash(runtimeType,status,message,uploadRejection);
 }
 
 @override
 String toString() {
-    return 'RsHttpClientError.statusCode(status: $status, message: $message)';
+    return 'RsHttpClientError.statusCode(status: $status, message: $message, uploadRejection: $uploadRejection)';
 }
 
 
@@ -244,7 +251,7 @@ abstract mixin class $RsHttpClientError_StatusCodeCopyWith<$Res> implements $RsH
   factory $RsHttpClientError_StatusCodeCopyWith(RsHttpClientError_StatusCode value, $Res Function(RsHttpClientError_StatusCode) _then) = _$RsHttpClientError_StatusCodeCopyWithImpl;
 @useResult
 $Res call({
- int status, String? message
+ int status, String? message, UploadRejection? uploadRejection
 });
 
 
@@ -261,16 +268,49 @@ class _$RsHttpClientError_StatusCodeCopyWithImpl<$Res>
 
 /// Create a copy of RsHttpClientError
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') $Res call({Object? status = null,Object? message = freezed,}) {
+@pragma('vm:prefer-inline') $Res call({Object? status = null,Object? message = freezed,Object? uploadRejection = freezed,}) {
   return _then(RsHttpClientError_StatusCode(
 status: null == status ? _self.status : status // ignore: cast_nullable_to_non_nullable
 as int,message: freezed == message ? _self.message : message // ignore: cast_nullable_to_non_nullable
-as String?,
+as String?,uploadRejection: freezed == uploadRejection ? _self.uploadRejection : uploadRejection // ignore: cast_nullable_to_non_nullable
+as UploadRejection?,
   ));
 }
 
 
 }
+
+/// @nodoc
+
+
+class RsHttpClientError_ClipboardSourceChanged extends RsHttpClientError {
+  const RsHttpClientError_ClipboardSourceChanged(): super._();
+
+
+
+
+
+
+
+@override
+bool operator ==(Object other) {
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is RsHttpClientError_ClipboardSourceChanged);
+}
+
+
+@override
+int get hashCode => runtimeType.hashCode;
+
+@override
+String toString() {
+    return 'RsHttpClientError.clipboardSourceChanged()';
+}
+
+
+}
+
+
+
 
 /// @nodoc
 
@@ -728,12 +768,13 @@ extension RsUploadEventPatterns on RsUploadEvent {
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeMap<TResult extends Object?>({TResult Function( RsUploadEvent_Progress value)?  progress,TResult Function( RsUploadEvent_Failed value)?  failed,required TResult orElse(),}){
+@optionalTypeArgs TResult maybeMap<TResult extends Object?>({TResult Function( RsUploadEvent_Progress value)?  progress,TResult Function( RsUploadEvent_Failed value)?  failed,TResult Function( RsUploadEvent_Succeeded value)?  succeeded,required TResult orElse(),}){
 final _that = this;
 switch (_that) {
 case RsUploadEvent_Progress() when progress != null:
 return progress(_that);case RsUploadEvent_Failed() when failed != null:
-return failed(_that);case _:
+return failed(_that);case RsUploadEvent_Succeeded() when succeeded != null:
+return succeeded(_that);case _:
   return orElse();
 
 }
@@ -751,12 +792,13 @@ return failed(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult map<TResult extends Object?>({required TResult Function( RsUploadEvent_Progress value)  progress,required TResult Function( RsUploadEvent_Failed value)  failed,}){
+@optionalTypeArgs TResult map<TResult extends Object?>({required TResult Function( RsUploadEvent_Progress value)  progress,required TResult Function( RsUploadEvent_Failed value)  failed,required TResult Function( RsUploadEvent_Succeeded value)  succeeded,}){
 final _that = this;
 switch (_that) {
 case RsUploadEvent_Progress():
 return progress(_that);case RsUploadEvent_Failed():
-return failed(_that);}
+return failed(_that);case RsUploadEvent_Succeeded():
+return succeeded(_that);}
 }
 /// A variant of `map` that fallback to returning `null`.
 ///
@@ -770,12 +812,13 @@ return failed(_that);}
 /// }
 /// ```
 
-@optionalTypeArgs TResult? mapOrNull<TResult extends Object?>({TResult? Function( RsUploadEvent_Progress value)?  progress,TResult? Function( RsUploadEvent_Failed value)?  failed,}){
+@optionalTypeArgs TResult? mapOrNull<TResult extends Object?>({TResult? Function( RsUploadEvent_Progress value)?  progress,TResult? Function( RsUploadEvent_Failed value)?  failed,TResult? Function( RsUploadEvent_Succeeded value)?  succeeded,}){
 final _that = this;
 switch (_that) {
 case RsUploadEvent_Progress() when progress != null:
 return progress(_that);case RsUploadEvent_Failed() when failed != null:
-return failed(_that);case _:
+return failed(_that);case RsUploadEvent_Succeeded() when succeeded != null:
+return succeeded(_that);case _:
   return null;
 
 }
@@ -792,11 +835,12 @@ return failed(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>({TResult Function( double progress)?  progress,TResult Function( RsHttpClientError error)?  failed,required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>({TResult Function( double progress)?  progress,TResult Function( RsHttpClientError error)?  failed,TResult Function()?  succeeded,required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case RsUploadEvent_Progress() when progress != null:
 return progress(_that.progress);case RsUploadEvent_Failed() when failed != null:
-return failed(_that.error);case _:
+return failed(_that.error);case RsUploadEvent_Succeeded() when succeeded != null:
+return succeeded();case _:
   return orElse();
 
 }
@@ -814,11 +858,12 @@ return failed(_that.error);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>({required TResult Function( double progress)  progress,required TResult Function( RsHttpClientError error)  failed,}) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>({required TResult Function( double progress)  progress,required TResult Function( RsHttpClientError error)  failed,required TResult Function()  succeeded,}) {final _that = this;
 switch (_that) {
 case RsUploadEvent_Progress():
 return progress(_that.progress);case RsUploadEvent_Failed():
-return failed(_that.error);}
+return failed(_that.error);case RsUploadEvent_Succeeded():
+return succeeded();}
 }
 /// A variant of `when` that fallback to returning `null`
 ///
@@ -832,11 +877,12 @@ return failed(_that.error);}
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>({TResult? Function( double progress)?  progress,TResult? Function( RsHttpClientError error)?  failed,}) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>({TResult? Function( double progress)?  progress,TResult? Function( RsHttpClientError error)?  failed,TResult? Function()?  succeeded,}) {final _that = this;
 switch (_that) {
 case RsUploadEvent_Progress() when progress != null:
 return progress(_that.progress);case RsUploadEvent_Failed() when failed != null:
-return failed(_that.error);case _:
+return failed(_that.error);case RsUploadEvent_Succeeded() when succeeded != null:
+return succeeded();case _:
   return null;
 
 }
@@ -988,5 +1034,37 @@ $RsHttpClientErrorCopyWith<$Res> get error {
   });
 }
 }
+
+/// @nodoc
+
+
+class RsUploadEvent_Succeeded extends RsUploadEvent {
+  const RsUploadEvent_Succeeded(): super._();
+
+
+
+
+
+
+
+@override
+bool operator ==(Object other) {
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is RsUploadEvent_Succeeded);
+}
+
+
+@override
+int get hashCode => runtimeType.hashCode;
+
+@override
+String toString() {
+    return 'RsUploadEvent.succeeded()';
+}
+
+
+}
+
+
+
 
 // dart format on

@@ -5,7 +5,9 @@ use flutter_rust_bridge::frb;
 pub use localsend::http::dto_v2::RegisterDtoV2;
 use localsend::http::server::ServerConfigV2;
 pub use localsend::http::server::TlsConfig;
-use localsend::http::server::common::save::FileUploadTarget;
+use localsend::http::server::common::save::{
+    FileUploadTarget, ReceiveError, ReceiveResult, writer_outcome,
+};
 use localsend::http::server::internal::{InternalConfig, InternalEvent};
 pub use localsend::http::server::v2::SessionEndReasonV2;
 use localsend::http::server::v2::{
@@ -25,10 +27,54 @@ use std::sync::Arc;
 use tokio::sync::{Mutex, mpsc, oneshot};
 use tokio_util::sync::CancellationToken;
 
+/// Only an explicit publication grant permits moving the receiver's work copy.
+pub enum RsReceiveEvent {
+    Progress {
+        progress: f64,
+    },
+    Granted,
+    Failed {
+        kind: RsReceiveFailureKind,
+        message: String,
+    },
+}
+
+pub enum RsReceiveFailureKind {
+    DurabilityUncertain,
+    Interrupted,
+    CancelledByReceiver,
+    RetryableChecksumMismatch,
+    ChecksumRetriesExhausted,
+    IdleTimeout,
+    Failed,
+}
+
+impl From<ReceiveError> for RsReceiveEvent {
+    fn from(error: ReceiveError) -> Self {
+        let kind = match error {
+            ReceiveError::DurabilityUncertain(_) => RsReceiveFailureKind::DurabilityUncertain,
+            ReceiveError::ShortBody { .. } | ReceiveError::Aborted => {
+                RsReceiveFailureKind::Interrupted
+            }
+            ReceiveError::CancelledByReceiver => RsReceiveFailureKind::CancelledByReceiver,
+            ReceiveError::ChecksumMismatch => RsReceiveFailureKind::RetryableChecksumMismatch,
+            ReceiveError::ChecksumRetriesExhausted => {
+                RsReceiveFailureKind::ChecksumRetriesExhausted
+            }
+            ReceiveError::IdleTimeout => RsReceiveFailureKind::IdleTimeout,
+            ReceiveError::Failed(_) => RsReceiveFailureKind::Failed,
+        };
+        Self::Failed {
+            kind,
+            message: error.to_string(),
+        }
+    }
+}
+
 /// Events emitted by the HTTP server that must be handled by the application.
 ///
 /// [RsServerEvent::PrepareUpload] must be answered with [RsHttpServer::respond_prepare_upload]
-/// and [RsServerEvent::FileUpload] with [RsHttpServer::respond_file_upload].
+/// and [RsServerEvent::FileUpload] with [RsHttpServer::respond_file_upload_with_result].
 ///
 /// The `ip` of an event renders a link-local IPv6 peer as `fe80::1%3`,
 /// including the interface scope, which the Rust HTTP client accepts back as
@@ -889,17 +935,15 @@ impl RsHttpServer {
     /// The app must then publish its target and call [RsHttpServer::ack_file_publication].
     /// A successful write stream is not a successful HTTP upload response.
     ///
-    /// The progress (fraction of [file_size]) is emitted on [sink]
-    /// while the file is being received. Failures are emitted on [sink] as
-    /// well: flutter_rust_bridge discards the returned `Result` of functions
-    /// taking a [StreamSink], so a returned error would become an uncaught
-    /// async error killing the calling isolate.
+    /// Progress is followed by a single grant or typed failure. FRB discards
+    /// the returned Result of functions taking a StreamSink. This entry point
+    /// has a distinct name so FRB can reject the old progress-only ABI.
     ///
     /// Timestamps provided in the sender's file metadata are applied to the
     /// written file by the server.
-    pub async fn respond_file_upload(
+    pub async fn respond_file_upload_with_result(
         &self,
-        sink: StreamSink<f64>,
+        sink: StreamSink<RsReceiveEvent>,
         session_id: String,
         file_id: String,
         attempt_id: String,
@@ -908,32 +952,30 @@ impl RsHttpServer {
         journal: Option<JournalStage>,
         file_size: u64,
     ) {
-        let result = async {
-            let (progress_tx, mut progress_rx) = mpsc::channel::<u64>(16);
-            let progress_sink = sink.clone();
-            tokio::spawn(async move {
-                let mut last_emit = None::<std::time::Instant>;
-                while let Some(written) = progress_rx.recv().await {
-                    let now = std::time::Instant::now();
-                    let is_final = written >= file_size;
-                    if !is_final {
-                        if let Some(last) = last_emit {
-                            if now.duration_since(last) < std::time::Duration::from_millis(20) {
-                                continue;
-                            }
+        let (progress_tx, mut progress_rx) = mpsc::channel::<u64>(16);
+        let progress = async {
+            let mut last_emit = None::<std::time::Instant>;
+            while let Some(written) = progress_rx.recv().await {
+                let now = std::time::Instant::now();
+                let is_final = written >= file_size;
+                if !is_final {
+                    if let Some(last) = last_emit {
+                        if now.duration_since(last) < std::time::Duration::from_millis(20) {
+                            continue;
                         }
                     }
-                    last_emit = Some(now);
-                    let progress = if file_size == 0 {
-                        1.0
-                    } else {
-                        (written as f64 / file_size as f64).min(1.0)
-                    };
-                    let _ = progress_sink.add(progress);
                 }
-            });
-
-            let (result_tx, result_rx) = oneshot::channel::<Result<(), String>>();
+                last_emit = Some(now);
+                let progress = if file_size == 0 {
+                    1.0
+                } else {
+                    (written as f64 / file_size as f64).min(1.0)
+                };
+                let _ = sink.add(RsReceiveEvent::Progress { progress });
+            }
+        };
+        let write = async {
+            let (result_tx, result_rx) = oneshot::channel::<ReceiveResult>();
             let (publication_tx, publication_rx) = oneshot::channel::<Result<(), String>>();
             let key = (session_id, file_id, attempt_id);
             let pending = self.pending_uploads.lock().await.remove(&key);
@@ -975,27 +1017,28 @@ impl RsHttpServer {
                 .send(target)
                 .map_err(|_| anyhow::anyhow!("Upload request already ended"))?;
 
-            match result_rx.await {
-                Ok(Ok(())) => {
-                    // A grant is irrevocable: even if the coordinator's
-                    // deadline elapsed, the app must keep this verified copy.
-                    // Sending the late result will fail, not delete the data.
-                    let mut pending = self.pending_publications.lock().await;
-                    pending.retain(|_, tx| !tx.is_closed());
-                    if !publication_tx.is_closed() {
-                        pending.insert(key, publication_tx);
-                    }
-                    Ok(())
+            let result = writer_outcome(result_rx).await;
+            if result.is_ok() {
+                // A grant is irrevocable: even if the coordinator's
+                // deadline elapsed, the app must keep this verified copy.
+                // Sending the late result will fail, not delete the data.
+                let mut pending = self.pending_publications.lock().await;
+                pending.retain(|_, tx| !tx.is_closed());
+                if !publication_tx.is_closed() {
+                    pending.insert(key, publication_tx);
                 }
-                Ok(Err(err)) => Err(anyhow::anyhow!(err)),
-                Err(_) => Err(anyhow::anyhow!("Upload request aborted")),
             }
-        }
-        .await;
-
-        if let Err(err) = result {
-            let _ = sink.add_error(err);
-        }
+            Ok(result)
+        };
+        // Release and drain the progress sender before the terminal event.
+        // A late buffered tick must never follow a failure or grant.
+        let (result, ()) = tokio::join!(write, progress);
+        let terminal = match result {
+            Ok(Ok(())) => RsReceiveEvent::Granted,
+            Ok(Err(error)) => error.into(),
+            Err(error) => ReceiveError::Failed(error.to_string()).into(),
+        };
+        let _ = sink.add(terminal);
     }
 
     /// Reports the actual result of publication for the exact granted attempt.
@@ -1154,7 +1197,7 @@ async fn recv_opt<T>(rx: &mut Option<mpsc::Receiver<T>>) -> Option<T> {
 fn resolve_upload_target(
     path: Option<String>,
     file_descriptor: Option<i32>,
-    result_tx: oneshot::Sender<Result<(), String>>,
+    result_tx: oneshot::Sender<ReceiveResult>,
     progress_tx: mpsc::Sender<u64>,
     publication_rx: oneshot::Receiver<Result<(), String>>,
 ) -> anyhow::Result<FileUploadTarget> {

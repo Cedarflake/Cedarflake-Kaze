@@ -13,6 +13,7 @@ part 'server.freezed.dart';
 
 // These functions are ignored because they are not marked as `pub`: `clear_pending_decision`, `handle_server_event`, `handle_web_event`, `listen_with`, `reconcile_active`, `reconcile_matching_active`, `reconcile_matching_prepare`, `reconcile_prepare`, `recv_opt`, `resolve_file_content`, `resolve_upload_target`, `stop`, `wait_active_outcome`, `wait_prepare_outcome`
 // These types are ignored because they are neither used by any `pub` functions nor (for structs and enums) marked `#[frb(unignore)]`: `ObservedActive`, `ObservedPrepare`, `ServerInstance`
+// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `from`
 
 /// Starts the HTTP server on the given port (IPv4 and IPv6).
 /// The server runs until [RsHttpServer::stop] is called.
@@ -107,15 +108,13 @@ abstract class RsHttpServer implements RustOpaqueInterface {
   /// The app must then publish its target and call [RsHttpServer::ack_file_publication].
   /// A successful write stream is not a successful HTTP upload response.
   ///
-  /// The progress (fraction of [file_size]) is emitted on [sink]
-  /// while the file is being received. Failures are emitted on [sink] as
-  /// well: flutter_rust_bridge discards the returned `Result` of functions
-  /// taking a [StreamSink], so a returned error would become an uncaught
-  /// async error killing the calling isolate.
+  /// Progress is followed by a single grant or typed failure. FRB discards
+  /// the returned Result of functions taking a StreamSink. This entry point
+  /// has a distinct name so FRB can reject the old progress-only ABI.
   ///
   /// Timestamps provided in the sender's file metadata are applied to the
   /// written file by the server.
-  Stream<double> respondFileUpload({
+  Stream<RsReceiveEvent> respondFileUploadWithResult({
     required String sessionId,
     required String fileId,
     required String attemptId,
@@ -186,6 +185,30 @@ class RegisterDtoV2 {
           port == other.port &&
           protocol == other.protocol &&
           download == other.download;
+}
+
+@freezed
+sealed class RsReceiveEvent with _$RsReceiveEvent {
+  const RsReceiveEvent._();
+
+  const factory RsReceiveEvent.progress({
+    required double progress,
+  }) = RsReceiveEvent_Progress;
+  const factory RsReceiveEvent.granted() = RsReceiveEvent_Granted;
+  const factory RsReceiveEvent.failed({
+    required RsReceiveFailureKind kind,
+    required String message,
+  }) = RsReceiveEvent_Failed;
+}
+
+enum RsReceiveFailureKind {
+  durabilityUncertain,
+  interrupted,
+  cancelledByReceiver,
+  retryableChecksumMismatch,
+  checksumRetriesExhausted,
+  idleTimeout,
+  failed,
 }
 
 @freezed

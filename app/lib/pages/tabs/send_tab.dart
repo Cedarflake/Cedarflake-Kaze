@@ -2,6 +2,7 @@
 import 'package:collection/collection.dart';
 import 'package:localsend_app/config/theme.dart';
 import 'package:localsend_app/feature/transfer/application/session_commands.dart';
+import 'package:localsend_app/feature/transfer/application/transfer_progress.dart';
 import 'package:localsend_app/gen/strings.g.dart';
 import 'package:localsend_app/model/send_mode.dart';
 import 'package:localsend_app/pages/device_details_page.dart';
@@ -587,21 +588,16 @@ class _MultiSendDeviceListTile extends StatelessWidget {
     final sessions = ref.watch(sendProvider);
     final session = sessionId == null ? sessions.values.firstWhereOrNull((s) => matchesSendPeer(s.target, device)) : sessions[sessionId];
     final String? info;
-    final double? progress;
+    double? progress;
     if (session != null) {
-      final files = session.files.values.where((f) => f.token != null);
-      final transferNotifier = ref.watch(fileTransferProvider);
-      final currBytes = files.fold<int>(
-        0,
-        (prev, curr) => prev + ((transferNotifier.getProgress(sessionId: session.sessionId, fileId: curr.file.id) * curr.file.size).round()),
-      );
-      final totalBytes = files.fold<int>(0, (prev, curr) => prev + curr.file.size);
-      progress = totalBytes == 0 ? 0 : currBytes / totalBytes;
-      info = session.hashedFileCount < session.files.length
+      info = session.status == SessionStatus.waiting && session.hashedFileCount < session.files.length
           ? t.sendPage.calculatingChecksum(curr: session.hashedFileCount, n: session.files.length)
           : session.status.humanString;
+      if (session.status == SessionStatus.sending) {
+        final measured = measureTransferProgress(session, ref.watch(fileTransferProvider));
+        progress = measured.totalBytes == 0 ? 0 : measured.currentBytes / measured.totalBytes;
+      }
     } else {
-      progress = null;
       info = null;
     }
     return DeviceListTile(

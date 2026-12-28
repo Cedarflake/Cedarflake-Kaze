@@ -461,6 +461,7 @@ async fn upload_target_event_full_queue_is_bounded_before_any_writer_is_created(
     )
     .await
     .expect("full target event queue occupied active slot");
+    assert!(matches!(&result, Err(ClientError::StatusCode(e)) if e.upload_rejection().is_none()));
     assert_status(result, 503);
     assert!(matches!(
         next_event(&mut f.events).await,

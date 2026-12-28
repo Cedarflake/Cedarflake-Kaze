@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:localsend_app/feature/transfer/application/session_commands.dart';
+import 'package:localsend_app/feature/transfer/application/transfer_progress.dart';
 import 'package:localsend_app/gen/strings.g.dart';
 import 'package:localsend_app/model/received_content.dart';
 import 'package:localsend_app/model/state/send/send_session_state.dart';
@@ -233,20 +234,19 @@ class TransferSummary extends StatelessWidget {
       SessionStatus.canceledByReceiver => t.progressPage.total.title.canceledReceiver,
       SessionStatus.finishedWithErrors => problem?.title ?? t.failures.summary,
     };
-    final files = incoming?.files.values.map((f) => f.file) ?? outgoing!.files.values.map((f) => f.file);
-    final transfer = context.read(fileTransferProvider);
-    final selected = files.where((f) => transfer.getStatus(sessionId: id, fileId: f.id) != FileStatus.skipped).toList(growable: false);
-    final fileCount = !active && outgoing != null && selected.isEmpty ? outgoing.files.length : selected.length;
-    final size = selected.fold<int>(0, (total, f) => total + f.size);
+    final showProgress = status == SessionStatus.sending || hashing;
+    final transfer = showProgress ? context.watch(fileTransferProvider) : context.read(fileTransferProvider);
+    final measured = measureTransferProgress(session, transfer);
+    final fileCount = !active && outgoing != null && measured.fileCount == 0 ? outgoing.files.length : measured.fileCount;
+    final size = measured.totalBytes;
     final showFolder =
         incoming != null &&
         checkPlatformWithFileSystem() &&
-        selected.any((file) {
-          final entry = incoming.files[file.id]!;
+        incoming.files.values.any((entry) {
+          if (entry.desiredName == null) return false;
           if (entry.path != null || entry.savedToGallery) return !entry.savedToGallery;
-          return !incoming.saveToGallery || (file.fileType != FileType.image && file.fileType != FileType.video);
+          return !incoming.saveToGallery || (entry.file.fileType != FileType.image && entry.file.fileType != FileType.video);
         });
-    final showProgress = status == SessionStatus.sending || hashing;
     return Padding(
       padding: const EdgeInsets.only(bottom: 12),
       child: Column(
@@ -276,7 +276,7 @@ class TransferSummary extends StatelessWidget {
               runSpacing: 4,
               crossAxisAlignment: WrapCrossAlignment.center,
               children: [
-                Text([t.progressPage.fileCount(n: fileCount), if (!showProgress && selected.length > 1) size.asReadableFileSize].join(' · ')),
+                Text([t.progressPage.fileCount(n: fileCount), if (!showProgress && measured.fileCount > 1) size.asReadableFileSize].join(' · ')),
                 if (showFolder)
                   Tooltip(
                     message: destinationLabel(incoming.destinationDirectory),
@@ -314,46 +314,27 @@ class TransferSummary extends StatelessWidget {
               padding: const EdgeInsets.symmetric(horizontal: 16),
               child: TransferNotice(message: problem?.hint ?? t.failures.pinLimit),
             ),
-          if (showProgress)
-            Consumer(
-              builder: (context, ref) {
-                final notifier = ref.watch(fileTransferProvider);
-                var bytes = 0;
-                var finished = 0;
-                for (final file in selected) {
-                  if (notifier.getStatus(sessionId: id, fileId: file.id) == FileStatus.finished) {
-                    bytes += file.size;
-                    finished++;
-                  } else {
-                    bytes += (notifier.getProgress(sessionId: id, fileId: file.id) * file.size).round();
-                  }
-                }
-                return Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    const SizedBox(height: 8),
-                    LinearProgressIndicator(value: size > 0 ? (bytes / size).clamp(0, 1) : null, semanticsLabel: title),
-                    const SizedBox(height: 8),
-                    TransferEstimate(
-                      sessionId: id,
-                      session: session,
-                      progress: notifier,
-                      bytes: bytes,
-                      totalBytes: size,
-                      builder: (speed, remaining) => Text(
-                        [
-                          if (selected.length > 1 && !hashing) '$finished / ${selected.length}',
-                          '${bytes.asReadableFileSize} / ${size.asReadableFileSize}',
-                          if (speed != null && speed > 0) '${speed.asReadableFileSize}/s',
-                          if (remaining != null && remaining.isNotEmpty) remaining,
-                        ].join(' · '),
-                        style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant),
-                      ),
-                    ),
-                  ],
-                );
-              },
+          if (showProgress) ...[
+            const SizedBox(height: 8),
+            LinearProgressIndicator(value: size > 0 ? measured.currentBytes / size : null, semanticsLabel: title),
+            const SizedBox(height: 8),
+            TransferEstimate(
+              sessionId: id,
+              session: session,
+              progress: transfer,
+              bytes: measured.currentBytes,
+              totalBytes: size,
+              builder: (speed, remaining) => Text(
+                [
+                  if (fileCount > 1 && !hashing) '${measured.finishedFiles} / $fileCount',
+                  '${measured.currentBytes.asReadableFileSize} / ${size.asReadableFileSize}',
+                  if (speed != null && speed > 0) '${speed.asReadableFileSize}/s',
+                  if (remaining != null && remaining.isNotEmpty) remaining,
+                ].join(' · '),
+                style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+              ),
             ),
+          ],
         ],
       ),
     );
@@ -491,17 +472,10 @@ class _TransferMonitorState extends State<TransferMonitor> {
         final progress = context.watch(fileTransferProvider);
         var total = 0;
         var bytes = 0;
-        for (final MapEntry(:key, :value) in sessions.entries) {
-          if (value.status != SessionStatus.sending) continue;
-          final files = value is ReceiveSessionState
-              ? value.files.values.map((f) => f.file)
-              : (value as SendSessionState).files.values.map((f) => f.file);
-          for (final file in files) {
-            final state = progress.getStatus(sessionId: key, fileId: file.id);
-            if (state == FileStatus.skipped) continue;
-            total += file.size;
-            bytes += state == FileStatus.finished ? file.size : (file.size * progress.getProgress(sessionId: key, fileId: file.id)).round();
-          }
+        for (final session in active) {
+          final measured = measureTransferProgress(session, progress);
+          total += measured.totalBytes;
+          bytes += measured.currentBytes;
         }
         unawaited(TaskbarHelper.setProgressBar(bytes, total));
       } else if (status != _lastStatus) {

@@ -13,6 +13,342 @@ part of 'server.dart';
 // dart format off
 T _$identity<T>(T value) => value;
 /// @nodoc
+mixin _$RsReceiveEvent {
+
+
+
+
+
+@override
+bool operator ==(Object other) {
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is RsReceiveEvent);
+}
+
+
+@override
+int get hashCode => runtimeType.hashCode;
+
+@override
+String toString() {
+    return 'RsReceiveEvent()';
+}
+
+
+}
+
+/// @nodoc
+class $RsReceiveEventCopyWith<$Res>  {
+$RsReceiveEventCopyWith(RsReceiveEvent _, $Res Function(RsReceiveEvent) __);
+}
+
+
+/// Adds pattern-matching-related methods to [RsReceiveEvent].
+extension RsReceiveEventPatterns on RsReceiveEvent {
+/// A variant of `map` that fallback to returning `orElse`.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case _:
+///     return orElse();
+/// }
+/// ```
+
+@optionalTypeArgs TResult maybeMap<TResult extends Object?>({TResult Function( RsReceiveEvent_Progress value)?  progress,TResult Function( RsReceiveEvent_Granted value)?  granted,TResult Function( RsReceiveEvent_Failed value)?  failed,required TResult orElse(),}){
+final _that = this;
+switch (_that) {
+case RsReceiveEvent_Progress() when progress != null:
+return progress(_that);case RsReceiveEvent_Granted() when granted != null:
+return granted(_that);case RsReceiveEvent_Failed() when failed != null:
+return failed(_that);case _:
+  return orElse();
+
+}
+}
+/// A `switch`-like method, using callbacks.
+///
+/// Callbacks receives the raw object, upcasted.
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case final Subclass2 value:
+///     return ...;
+/// }
+/// ```
+
+@optionalTypeArgs TResult map<TResult extends Object?>({required TResult Function( RsReceiveEvent_Progress value)  progress,required TResult Function( RsReceiveEvent_Granted value)  granted,required TResult Function( RsReceiveEvent_Failed value)  failed,}){
+final _that = this;
+switch (_that) {
+case RsReceiveEvent_Progress():
+return progress(_that);case RsReceiveEvent_Granted():
+return granted(_that);case RsReceiveEvent_Failed():
+return failed(_that);}
+}
+/// A variant of `map` that fallback to returning `null`.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case _:
+///     return null;
+/// }
+/// ```
+
+@optionalTypeArgs TResult? mapOrNull<TResult extends Object?>({TResult? Function( RsReceiveEvent_Progress value)?  progress,TResult? Function( RsReceiveEvent_Granted value)?  granted,TResult? Function( RsReceiveEvent_Failed value)?  failed,}){
+final _that = this;
+switch (_that) {
+case RsReceiveEvent_Progress() when progress != null:
+return progress(_that);case RsReceiveEvent_Granted() when granted != null:
+return granted(_that);case RsReceiveEvent_Failed() when failed != null:
+return failed(_that);case _:
+  return null;
+
+}
+}
+/// A variant of `when` that fallback to an `orElse` callback.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case _:
+///     return orElse();
+/// }
+/// ```
+
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>({TResult Function( double progress)?  progress,TResult Function()?  granted,TResult Function( RsReceiveFailureKind kind,  String message)?  failed,required TResult orElse(),}) {final _that = this;
+switch (_that) {
+case RsReceiveEvent_Progress() when progress != null:
+return progress(_that.progress);case RsReceiveEvent_Granted() when granted != null:
+return granted();case RsReceiveEvent_Failed() when failed != null:
+return failed(_that.kind,_that.message);case _:
+  return orElse();
+
+}
+}
+/// A `switch`-like method, using callbacks.
+///
+/// As opposed to `map`, this offers destructuring.
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case Subclass2(:final field2):
+///     return ...;
+/// }
+/// ```
+
+@optionalTypeArgs TResult when<TResult extends Object?>({required TResult Function( double progress)  progress,required TResult Function()  granted,required TResult Function( RsReceiveFailureKind kind,  String message)  failed,}) {final _that = this;
+switch (_that) {
+case RsReceiveEvent_Progress():
+return progress(_that.progress);case RsReceiveEvent_Granted():
+return granted();case RsReceiveEvent_Failed():
+return failed(_that.kind,_that.message);}
+}
+/// A variant of `when` that fallback to returning `null`
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case _:
+///     return null;
+/// }
+/// ```
+
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>({TResult? Function( double progress)?  progress,TResult? Function()?  granted,TResult? Function( RsReceiveFailureKind kind,  String message)?  failed,}) {final _that = this;
+switch (_that) {
+case RsReceiveEvent_Progress() when progress != null:
+return progress(_that.progress);case RsReceiveEvent_Granted() when granted != null:
+return granted();case RsReceiveEvent_Failed() when failed != null:
+return failed(_that.kind,_that.message);case _:
+  return null;
+
+}
+}
+
+}
+
+/// @nodoc
+
+
+class RsReceiveEvent_Progress extends RsReceiveEvent {
+  const RsReceiveEvent_Progress({required this.progress}): super._();
+
+
+ final  double progress;
+
+/// Create a copy of RsReceiveEvent
+/// with the given fields replaced by the non-null parameter values.
+@JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+$RsReceiveEvent_ProgressCopyWith<RsReceiveEvent_Progress> get copyWith => _$RsReceiveEvent_ProgressCopyWithImpl<RsReceiveEvent_Progress>(this, _$identity);
+
+
+
+@override
+bool operator ==(Object other) {
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is RsReceiveEvent_Progress&&(identical(other.progress, progress) || other.progress == progress));
+}
+
+
+@override
+int get hashCode {
+    return Object.hash(runtimeType,progress);
+}
+
+@override
+String toString() {
+    return 'RsReceiveEvent.progress(progress: $progress)';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class $RsReceiveEvent_ProgressCopyWith<$Res> implements $RsReceiveEventCopyWith<$Res> {
+  factory $RsReceiveEvent_ProgressCopyWith(RsReceiveEvent_Progress value, $Res Function(RsReceiveEvent_Progress) _then) = _$RsReceiveEvent_ProgressCopyWithImpl;
+@useResult
+$Res call({
+ double progress
+});
+
+
+
+
+}
+/// @nodoc
+class _$RsReceiveEvent_ProgressCopyWithImpl<$Res>
+    implements $RsReceiveEvent_ProgressCopyWith<$Res> {
+  _$RsReceiveEvent_ProgressCopyWithImpl(this._self, this._then);
+
+  final RsReceiveEvent_Progress _self;
+  final $Res Function(RsReceiveEvent_Progress) _then;
+
+/// Create a copy of RsReceiveEvent
+/// with the given fields replaced by the non-null parameter values.
+@pragma('vm:prefer-inline') $Res call({Object? progress = null,}) {
+  return _then(RsReceiveEvent_Progress(
+progress: null == progress ? _self.progress : progress // ignore: cast_nullable_to_non_nullable
+as double,
+  ));
+}
+
+
+}
+
+/// @nodoc
+
+
+class RsReceiveEvent_Granted extends RsReceiveEvent {
+  const RsReceiveEvent_Granted(): super._();
+
+
+
+
+
+
+
+@override
+bool operator ==(Object other) {
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is RsReceiveEvent_Granted);
+}
+
+
+@override
+int get hashCode => runtimeType.hashCode;
+
+@override
+String toString() {
+    return 'RsReceiveEvent.granted()';
+}
+
+
+}
+
+
+
+
+/// @nodoc
+
+
+class RsReceiveEvent_Failed extends RsReceiveEvent {
+  const RsReceiveEvent_Failed({required this.kind, required this.message}): super._();
+
+
+ final  RsReceiveFailureKind kind;
+ final  String message;
+
+/// Create a copy of RsReceiveEvent
+/// with the given fields replaced by the non-null parameter values.
+@JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+$RsReceiveEvent_FailedCopyWith<RsReceiveEvent_Failed> get copyWith => _$RsReceiveEvent_FailedCopyWithImpl<RsReceiveEvent_Failed>(this, _$identity);
+
+
+
+@override
+bool operator ==(Object other) {
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is RsReceiveEvent_Failed&&(identical(other.kind, kind) || other.kind == kind)&&(identical(other.message, message) || other.message == message));
+}
+
+
+@override
+int get hashCode {
+    return Object.hash(runtimeType,kind,message);
+}
+
+@override
+String toString() {
+    return 'RsReceiveEvent.failed(kind: $kind, message: $message)';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class $RsReceiveEvent_FailedCopyWith<$Res> implements $RsReceiveEventCopyWith<$Res> {
+  factory $RsReceiveEvent_FailedCopyWith(RsReceiveEvent_Failed value, $Res Function(RsReceiveEvent_Failed) _then) = _$RsReceiveEvent_FailedCopyWithImpl;
+@useResult
+$Res call({
+ RsReceiveFailureKind kind, String message
+});
+
+
+
+
+}
+/// @nodoc
+class _$RsReceiveEvent_FailedCopyWithImpl<$Res>
+    implements $RsReceiveEvent_FailedCopyWith<$Res> {
+  _$RsReceiveEvent_FailedCopyWithImpl(this._self, this._then);
+
+  final RsReceiveEvent_Failed _self;
+  final $Res Function(RsReceiveEvent_Failed) _then;
+
+/// Create a copy of RsReceiveEvent
+/// with the given fields replaced by the non-null parameter values.
+@pragma('vm:prefer-inline') $Res call({Object? kind = null,Object? message = null,}) {
+  return _then(RsReceiveEvent_Failed(
+kind: null == kind ? _self.kind : kind // ignore: cast_nullable_to_non_nullable
+as RsReceiveFailureKind,message: null == message ? _self.message : message // ignore: cast_nullable_to_non_nullable
+as String,
+  ));
+}
+
+
+}
+
+/// @nodoc
 mixin _$RsServerEvent {
 
 

@@ -5,6 +5,7 @@ import 'dart:typed_data';
 import 'package:flutter/gestures.dart';
 import 'package:localsend_app/config/theme.dart';
 import 'package:localsend_app/feature/transfer/application/session_commands.dart';
+import 'package:localsend_app/feature/transfer/application/transfer_progress.dart';
 import 'package:localsend_app/gen/strings.g.dart';
 import 'package:localsend_app/model/received_content.dart';
 import 'package:localsend_app/provider/file_transfer_provider.dart';
@@ -192,15 +193,7 @@ class _ProgressPageState extends State<ProgressPage> with Refena {
     }
 
     final files = snapshot.files;
-    final selectedFiles = files
-        .where((f) => transferNotifier.getStatus(sessionId: widget.sessionId, fileId: f.id) != FileStatus.skipped)
-        .map((f) => f.id)
-        .toSet();
-    final totalBytes = files.where((f) => selectedFiles.contains(f.id)).fold<int>(0, (prev, curr) => prev + curr.size);
-    final currBytes = files.fold<int>(
-      0,
-      (prev, curr) => prev + ((transferNotifier.getProgress(sessionId: widget.sessionId, fileId: curr.id) * curr.size).round()),
-    );
+    final (:totalBytes, currentBytes: currBytes, :finishedFiles, :fileCount) = measureTransferProgress(commonSessionState, transferNotifier);
     final status = commonSessionState.status;
 
     if (status == SessionStatus.sending) {
@@ -213,7 +206,6 @@ class _ProgressPageState extends State<ProgressPage> with Refena {
     }
 
     final title = widget.direction == ProgressDirection.incoming ? t.progressPage.titleReceiving : t.progressPage.titleSending;
-    final finishedCount = transferNotifier.getStatuses(widget.sessionId).where((s) => s == FileStatus.finished).length;
 
     return PopScope(
       onPopInvokedWithResult: (didPop, result) {
@@ -449,8 +441,8 @@ class _ProgressPageState extends State<ProgressPage> with Refena {
                                   children: [
                                     Text(
                                       t.progressPage.total.count(
-                                        curr: finishedCount,
-                                        n: selectedFiles.length,
+                                        curr: finishedFiles,
+                                        n: fileCount,
                                       ),
                                     ),
                                     Text(

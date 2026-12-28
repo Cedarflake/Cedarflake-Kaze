@@ -20,6 +20,7 @@ use localsend::discovery::{
     DEFAULT_DISCOVERY_TIMEOUT, DeviceChannel, DeviceIdentity, DiscoveryConfig, DiscoveryEvent,
     DiscoveryHandle, HttpChannel,
 };
+use localsend::http::server::common::save::ReceiveResult;
 use localsend::http::server::v2::ServerEventV2;
 use localsend::http::server::web::{WebConfig, WebDownloadEvent};
 use localsend::http::server::{ServerConfigV2, ServerHandle, start_with_port};
@@ -57,7 +58,7 @@ pub enum AppEvent {
         session_id: String,
         file_id: String,
         attempt_id: String,
-        result: Result<(), String>,
+        result: ReceiveResult,
     },
 
     /// The first request of the send task had an outcome: the device
@@ -427,7 +428,7 @@ async fn run_interactive(
 async fn drain_receive_results(
     uploads: TaskTracker,
     events: &mut mpsc::Receiver<AppEvent>,
-    mut account: impl FnMut(String, String, String, Result<(), String>),
+    mut account: impl FnMut(String, String, String, ReceiveResult),
 ) {
     uploads.close();
     let _ = tokio::time::timeout(Duration::from_secs(1), async {

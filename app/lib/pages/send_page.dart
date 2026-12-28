@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:localsend_app/config/theme.dart';
+import 'package:localsend_app/feature/transfer/application/transfer_progress.dart';
 import 'package:localsend_app/gen/strings.g.dart';
 import 'package:localsend_app/model/state/send/send_session_state.dart';
 import 'package:localsend_app/pages/verify_page.dart';
@@ -38,17 +39,12 @@ class SendPage extends StatefulWidget {
   State<SendPage> createState() => _SendPageState();
 }
 
-double _hashProgress(SendSessionState sendState, FileTransferNotifier transferNotifier) {
-  final files = sendState.files.values;
-  final totalBytes = files.fold<int>(0, (prev, curr) => prev + curr.file.size);
-  if (totalBytes == 0) {
+double _hashProgress(SendSessionState sendState, TransferProgressReader progress) {
+  final measured = measureTransferProgress(sendState, progress);
+  if (measured.totalBytes == 0) {
     return sendState.files.isEmpty ? 0 : sendState.hashedFileCount / sendState.files.length;
   }
-  final hashedBytes = files.fold<double>(
-    0,
-    (prev, curr) => prev + transferNotifier.getProgress(sessionId: sendState.sessionId, fileId: curr.file.id) * curr.file.size,
-  );
-  return (hashedBytes / totalBytes).clamp(0, 1);
+  return measured.currentBytes / measured.totalBytes;
 }
 
 class _SendPageState extends State<SendPage> with Refena {

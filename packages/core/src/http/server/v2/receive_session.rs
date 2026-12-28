@@ -2,7 +2,7 @@ use super::{
     ActiveSessionLifecycle, ActiveSessionOutcome, PrepareLifecycle, PrepareOutcome, ServerEventV2,
     SessionEndAuthority, SessionEndReasonV2,
 };
-use crate::http::server::common::save::{SaveResult, ValidatedSave};
+use crate::http::server::common::save::{ReceiveError, SaveResult, ValidatedSave};
 use crate::http::server::common::session::{
     CancelledUploadSession, FileStatusV2, PendingSessionV2, SessionFileV2, SessionStateV2,
     UploadSessionV2,
@@ -648,7 +648,7 @@ impl UploadGuard {
             // Keep the HTTP 422 response stable, but tell the local writer
             // when it can retire the retry target before the batch ends.
             if result == SaveResult::HashMismatch && self.attempt >= MAX_UPLOAD_ATTEMPTS {
-                validated.abort("Checksum mismatch: retry limit reached");
+                validated.abort(ReceiveError::ChecksumRetriesExhausted);
             } else {
                 drop(validated.report());
             }
@@ -715,7 +715,7 @@ async fn publish_and_finalize(
     timeout: Duration,
 ) -> Result<SaveResult, ReceiveSessionError> {
     if !guard.grant_publication().await {
-        validated.abort("Upload cancelled by receiver");
+        validated.abort(ReceiveError::CancelledByReceiver);
         guard.finish(SaveResult::Failed).await;
         return Err(ReceiveSessionError::UploadCancelled);
     }
@@ -1185,7 +1185,7 @@ mod prepare_identity_tests {
         assert!(matches!(result, Err(ReceiveSessionError::UploadCancelled)));
         assert_eq!(
             outcome_rx.await.unwrap(),
-            Err("Upload cancelled by receiver".into())
+            Err(ReceiveError::CancelledByReceiver)
         );
         assert!(v2.slot.lock().await.is_none());
         assert!(matches!(

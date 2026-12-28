@@ -12,6 +12,7 @@ import 'package:localsend_app/model/state/settings_state.dart';
 import 'package:localsend_app/model/transport/worker_configuration.dart';
 import 'package:localsend_app/pages/progress_page.dart';
 import 'package:localsend_app/pages/transfer/router_transfer_presentation.dart';
+import 'package:localsend_app/provider/favorites_provider.dart';
 import 'package:localsend_app/provider/file_transfer_provider.dart';
 import 'package:localsend_app/provider/network/send_provider.dart';
 import 'package:localsend_app/provider/network/server/server_provider.dart';
@@ -21,6 +22,7 @@ import 'package:localsend_app/util/ui/transfer_prompt_routes.dart';
 import 'package:localsend_app/widget/dialogs/cancel_session_dialog.dart';
 import 'package:localsend_app/widget/dialogs/open_file_dialog.dart';
 import 'package:localsend_app/widget/transfer_activity.dart';
+import 'package:localsend_app/widget/transfer_estimate.dart';
 import 'package:localsend_isolates/model/device.dart';
 import 'package:localsend_isolates/model/dto/file_dto.dart';
 import 'package:localsend_isolates/model/file_status.dart';
@@ -94,6 +96,11 @@ class _SettingsService extends SettingsService {
   final bool autoFinish;
   @override
   SettingsState init() => _Settings(autoFinish);
+}
+
+class _Names extends DeviceNicknames {
+  @override
+  Map<String, String> init() => const {};
 }
 
 class _Config extends Fake implements WorkerConfiguration {
@@ -172,6 +179,7 @@ Future<RefenaContainer> _mount(
   addTearDown(() => debugDefaultTargetPlatformOverride = null);
   final ref = RefenaContainer(
     overrides: [
+      deviceNicknamesProvider.overrideWithNotifier((_) => _Names()),
       serverProvider.overrideWithNotifier((_) => server),
       sendProvider.overrideWithNotifier((_) => sender),
       fileTransferProvider.overrideWithNotifier(
@@ -396,6 +404,40 @@ void main() {
   });
 
   for (final workspace in [false, true]) {
+    testWidgets('progress ignores stale skipped bytes and counts completed files without a final tick, workspace=$workspace', (tester) async {
+      const id = 'outgoing';
+      final initial = _outgoing(id, size: 20);
+      final file = initial.files.values.single;
+      final session = initial.copyWith(
+        files: {
+          ...initial.files,
+          'skip': file.copyWith(file: _file('skip.bin', 'skip', size: 1000), token: null),
+        },
+      );
+      final ref = await _mount(tester, _Server(null), _Sender({id: session}), id, ProgressDirection.outgoing, openInitial: false);
+      final progress = ref.notifier(fileTransferProvider)
+        ..setStatus(sessionId: id, fileId: 'skip', status: FileStatus.skipped)
+        ..setProgress(sessionId: id, fileId: 'skip', progress: 1)
+        ..setProgress(sessionId: id, fileId: file.file.id, progress: 0.25);
+      if (workspace) {
+        Navigator.of(tester.element(find.text('open progress'))).push(
+          MaterialPageRoute<void>(
+            builder: (context) => Scaffold(
+              body: CustomScrollView(slivers: [TransferSection(send: context.watch(sendProvider)[id])]),
+            ),
+          ),
+        );
+      } else {
+        await tester.tap(find.text('open progress'));
+      }
+      await tester.pumpAndSettle();
+      TransferEstimate estimate() => tester.widget<TransferEstimate>(find.byType(TransferEstimate));
+      expect((estimate().bytes, estimate().totalBytes), (5, 20));
+      progress.setStatus(sessionId: id, fileId: file.file.id, status: FileStatus.finished);
+      await tester.pump();
+      expect((estimate().bytes, estimate().totalBytes), (20, 20));
+    });
+
     testWidgets('a retry appears only for a settled failed file with a valid request, workspace=$workspace', (tester) async {
       const id = 'outgoing-A';
       final failed = _outgoing(id, status: SessionStatus.finishedWithErrors);
