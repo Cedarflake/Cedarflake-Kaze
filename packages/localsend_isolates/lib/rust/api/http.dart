@@ -166,7 +166,11 @@ sealed class RsHttpClientError with _$RsHttpClientError implements FrbException 
   const factory RsHttpClientError.statusCode({
     required int status,
     String? message,
+    UploadRejection? uploadRejection,
   }) = RsHttpClientError_StatusCode;
+
+  /// Rejected locally before submitting an upload request.
+  const factory RsHttpClientError.clipboardSourceChanged() = RsHttpClientError_ClipboardSourceChanged;
 
   /// The request got no response: the connection could not be established
   /// (refused, timed out, failed TLS handshake) or broke before the peer
@@ -212,4 +216,12 @@ sealed class RsUploadEvent with _$RsUploadEvent {
   const factory RsUploadEvent.failed({
     required RsHttpClientError error,
   }) = RsUploadEvent_Failed;
+
+  /// The peer confirmed the upload. Sending all bytes alone is insufficient.
+  const factory RsUploadEvent.succeeded() = RsUploadEvent_Succeeded;
+}
+
+enum UploadRejection {
+  capacity,
+  cancelledByReceiver,
 }

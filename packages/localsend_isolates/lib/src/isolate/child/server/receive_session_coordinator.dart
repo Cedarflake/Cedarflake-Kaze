@@ -283,7 +283,8 @@ class ReceiveSessionCoordinator {
     final isImage = dartFile.fileType == FileType.image;
     final shouldSaveToGallery = config.saveToGallery && (isImage || dartFile.fileType == FileType.video);
 
-    void emitFailed(Object e, {String? recoveredPath}) {
+    void emitFailed(Object e, {String? recoveredPath, bool cancelled = false}) {
+      final message = e.humanErrorMessage;
       emit(
         HttpServerFileUploadResultEvent(
           localBatchId: session.config.localBatchId,
@@ -291,8 +292,8 @@ class ReceiveSessionCoordinator {
           fileId: fileId,
           path: recoveredPath,
           savedToGallery: false,
-          cancelled: e.humanErrorMessage == 'Upload cancelled by receiver',
-          error: recoveredPath == null ? e.humanErrorMessage : '${e.humanErrorMessage}\nReceive work retained at: $recoveredPath',
+          cancelled: cancelled,
+          error: recoveredPath == null ? message : '$message\nReceive work retained at: $recoveredPath',
         ),
       );
     }
@@ -368,23 +369,21 @@ class ReceiveSessionCoordinator {
           );
         }
       } catch (e, st) {
-        final error = e.humanErrorMessage;
-        if (_interruptedBody(error, dartFile.size)) {
+        final kind = e is RsReceiveEvent_Failed ? e.kind : RsReceiveFailureKind.failed;
+        if (kind == RsReceiveFailureKind.interrupted) {
           session.interruptedFileIds.add(fileId);
           _logger.fine('Upload stream interrupted', e, st);
-        } else if (error != 'Upload cancelled by receiver') {
+        } else if (kind != RsReceiveFailureKind.cancelledByReceiver) {
           _logger.severe('Failed to save file', e, st);
         }
-        if (error.startsWith('Receive work durability uncertain:')) {
+        if (kind == RsReceiveFailureKind.durabilityUncertain) {
           // A full close/sync could not be established. Preserve the ambiguous
           // work for inspection rather than deleting or publishing it.
           queue.markWritten();
           emitFailed(e, recoveredPath: target.recoverablePath);
         } else {
-          emitFailed(e);
-          // Only this exact recoverable mismatch leaves a pending token.
-          // Exhausted attempts must release their storage and work lease.
-          if (error != 'Checksum mismatch') {
+          emitFailed(e, cancelled: kind == RsReceiveFailureKind.cancelledByReceiver);
+          if (kind != RsReceiveFailureKind.retryableChecksumMismatch) {
             await queue.discardIncomplete();
           }
         }
@@ -468,14 +467,4 @@ class ReceiveSessionCoordinator {
       queue.releaseCompletedWork();
     }
   }
-}
-
-// Only the native stream's short-read diagnostics qualify. Preserve oversized
-// bodies and writer, checksum or publication errors even on a later cancel.
-bool _interruptedBody(String message, int expected) {
-  if (message == 'Upload aborted') return true;
-  final prefix = 'Expected $expected bytes, received ';
-  if (!message.startsWith(prefix)) return false;
-  final received = int.tryParse(message.substring(prefix.length));
-  return received != null && received >= 0 && received < expected;
 }

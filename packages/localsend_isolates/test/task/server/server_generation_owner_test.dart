@@ -1,7 +1,6 @@
 import 'dart:async';
 import 'dart:io';
 
-import 'package:flutter_rust_bridge/flutter_rust_bridge.dart' show AnyhowException;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:localsend_isolates/rust/api/cancel.dart';
 import 'package:localsend_isolates/rust/api/model.dart';
@@ -29,6 +28,7 @@ class _Server extends HttpServerService {
   int stops = 0;
   int writes = 0;
   Completer<void>? syncGate;
+  RsReceiveEvent_Failed? writeFailure;
   final syncEntered = Completer<void>();
   String? targetPath;
 
@@ -62,8 +62,8 @@ class _Server extends HttpServerService {
     if (syncGate != null) {
       syncEntered.complete();
       await syncGate!.future;
-      throw AnyhowException('Receive work durability uncertain: injected native sync failure');
     }
+    if (writeFailure case final failure?) throw failure;
   }
 
   @override
@@ -131,6 +131,17 @@ void main() {
   setUpAll(() async {
     if (hasLibrary) await initRustLib(nativeLibraryPath: library);
   });
+
+  test('only a grant permits publication, even after all bytes arrived', () async {
+    const last = RsReceiveEvent.progress(progress: 1);
+    const failure = RsReceiveEvent.failed(kind: RsReceiveFailureKind.failed, message: 'Checksum mismatch');
+    final uncertain = isA<RsReceiveEvent_Failed>().having((event) => event.kind, 'kind', RsReceiveFailureKind.durabilityUncertain);
+    await expectLater(receiveProgress(Stream.value(last)), emitsInOrder([1.0, emitsError(uncertain), emitsDone]));
+    await expectLater(receiveProgress(Stream.error(StateError('bridge disconnected'))), emitsError(uncertain));
+    await expectLater(receiveProgress(Stream.fromIterable([last, failure])), emitsInOrder([1.0, emitsError(same(failure)), emitsDone]));
+    await expectLater(receiveProgress(Stream.fromIterable([last, const RsReceiveEvent.granted()])), emitsInOrder([1.0, emitsDone]));
+  });
+
   test('child serializes overlapping start/stop and retains the exact failed stop until recovery', () async {
     final servers = [_Server(), _Server()];
     var created = 0;
@@ -291,10 +302,39 @@ void main() {
     await b.receive.endEventStream();
   }, skip: !hasLibrary);
 
+  test('ordinary write failures cannot retain a target or report cancellation by diagnostic text', () async {
+    final directory = Directory((await Directory.systemTemp.createTemp('receive-error-fixture-')).resolveSymbolicLinksSync());
+    addTearDown(directory.delete);
+    for (final message in ['Receive work durability uncertain: ordinary failure', 'Upload cancelled by receiver']) {
+      final server = _Server()..writeFailure = RsReceiveEvent_Failed(kind: RsReceiveFailureKind.failed, message: message);
+      final owner = ServerGenerationOwner(createServer: () => server);
+      final handle = await owner.start(_open);
+      final file = _file('failed.bin');
+      final result = Completer<HttpServerFileUploadResultEvent>();
+      void emit(HttpServerEvent event) {
+        if (event is HttpServerFileUploadResultEvent) result.complete(event);
+      }
+
+      await handle.receive.onPrepareUpload(_prepare('a', file), emit);
+      await handle.receive.respondPrepareUpload(_accept('a', file, directory.path));
+      handle.receive.onFileUpload(_upload('a', file, 'attempt-a'), emit);
+      final failure = await result.future.timeout(const Duration(seconds: 2));
+      await owner.stop();
+      await handle.receive.endEventStream();
+      expect(failure.error, message);
+      expect(failure.cancelled, isFalse);
+      expect(failure.path, isNull);
+      expect(failure.receipt, isNull);
+      expect(server.acknowledged, isEmpty);
+      expect(File(server.targetPath!).existsSync(), isFalse);
+    }
+  }, skip: !hasLibrary);
+
   test('stop deadline followed by native durability uncertainty retains complete owned staging while B succeeds', () async {
     final directory = Directory((await Directory.systemTemp.createTemp('uncertain-receive-fixture-')).resolveSymbolicLinksSync());
     final servers = [_Server(), _Server()];
     servers[0].syncGate = Completer<void>();
+    servers[0].writeFailure = const RsReceiveEvent_Failed(kind: RsReceiveFailureKind.durabilityUncertain, message: 'sync failed after close');
     var created = 0;
     final owner = ServerGenerationOwner(
       createServer: () => servers[created++],
@@ -355,7 +395,7 @@ void main() {
     servers[0].syncGate!.complete();
     final uncertain = await aResult.future.timeout(const Duration(seconds: 2));
     await aDrain.timeout(const Duration(seconds: 2));
-    expect(uncertain.error, startsWith('Receive work durability uncertain:'));
+    expect(uncertain.error, contains('sync failed after close'));
     expect(uncertain.path, stage);
     expect(uncertain.receipt, isNull);
     expect(uncertain.cancelled, isFalse);

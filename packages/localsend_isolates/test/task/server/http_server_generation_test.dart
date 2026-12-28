@@ -260,7 +260,10 @@ void main() {
           await source.writeAsBytes([43]);
           await source.setLastModified(DateTime.utc(2003, 1, 2));
           final rejected = await attemptUpload(stamp).timeout(const Duration(seconds: 5));
-          expect(rejected.single, isA<RsUploadEvent_Failed>().having((event) => event.error, 'source', isA<RsHttpClientError_Io>()));
+          expect(
+            rejected.single,
+            isA<RsUploadEvent_Failed>().having((event) => event.error, 'source', isA<RsHttpClientError_ClipboardSourceChanged>()),
+          );
         } finally {
           if (await source.exists()) await source.delete();
           await parked.rename(source.path);
@@ -328,7 +331,9 @@ void main() {
     final (bGrant, bSenderResult) = await grant(b, bEvents, destinationB);
     expect(bGrant.sessionId, isNot(aGrant.sessionId));
     await b.ackFilePublication(sessionId: bGrant.sessionId, fileId: bGrant.fileId, attemptId: bGrant.attemptId, error: null);
-    expect((await bSenderResult.timeout(const Duration(seconds: 5))).whereType<RsUploadEvent_Failed>(), isEmpty);
+    final events = await bSenderResult.timeout(const Duration(seconds: 5));
+    expect(events.last, isA<RsUploadEvent_Succeeded>());
+    expect(events.take(events.length - 1), everyElement(isA<RsUploadEvent_Progress>()));
     expect(await destinationA.readAsBytes(), [42]);
     expect(await destinationB.readAsBytes(), [42]);
   }, skip: !hasLibrary);

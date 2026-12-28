@@ -107,6 +107,8 @@ extension HumanErrorMessageExt on Object {
   String get humanErrorMessage {
     final e = this;
     return switch (e) {
+      rust_server.RsReceiveEvent_Failed(:final message) => message,
+      rust_http.RsHttpClientError_ClipboardSourceChanged() => 'Clipboard source unavailable or changed',
       rust_http.RsHttpClientError_StatusCode(:final status, :final message) when message != null => '[$status] $message',
       rust_http.RsHttpClientError_InvalidPrepareResponse(:final status, :final cancellationAcknowledged) =>
         cancellationAcknowledged

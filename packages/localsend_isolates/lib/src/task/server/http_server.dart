@@ -4,6 +4,31 @@ import 'package:localsend_isolates/rust/api/model.dart';
 import 'package:localsend_isolates/rust/api/receive_journal.dart';
 import 'package:localsend_isolates/rust/api/server.dart';
 
+/// A closed bridge without a terminal event cannot prove either a publication
+/// grant or that removing the work copy is safe.
+Stream<double> receiveProgress(Stream<RsReceiveEvent> events) async* {
+  try {
+    await for (final event in events) {
+      switch (event) {
+        case RsReceiveEvent_Progress(:final progress):
+          yield progress;
+        case RsReceiveEvent_Granted():
+          return;
+        case RsReceiveEvent_Failed():
+          throw event;
+      }
+    }
+  } on RsReceiveEvent_Failed {
+    rethrow;
+  } catch (error, stackTrace) {
+    Error.throwWithStackTrace(
+      RsReceiveEvent_Failed(kind: RsReceiveFailureKind.durabilityUncertain, message: error.toString()),
+      stackTrace,
+    );
+  }
+  throw const RsReceiveEvent_Failed(kind: RsReceiveFailureKind.durabilityUncertain, message: 'Receive stream closed without a result');
+}
+
 /// Owns one exact native server generation. Keep its handle through the
 /// retirement of any old granted publication or owned target preparation.
 /// A new listener always uses a fresh service, never this handle.
@@ -85,14 +110,16 @@ class HttpServerService {
     required int fileSize,
     JournalStage? journal,
   }) {
-    return _requireServer().respondFileUpload(
-      sessionId: sessionId,
-      fileId: fileId,
-      attemptId: attemptId,
-      path: path,
-      fileDescriptor: fileDescriptor,
-      fileSize: BigInt.from(fileSize),
-      journal: journal,
+    return receiveProgress(
+      _requireServer().respondFileUploadWithResult(
+        sessionId: sessionId,
+        fileId: fileId,
+        attemptId: attemptId,
+        path: path,
+        fileDescriptor: fileDescriptor,
+        fileSize: BigInt.from(fileSize),
+        journal: journal,
+      ),
     );
   }
 

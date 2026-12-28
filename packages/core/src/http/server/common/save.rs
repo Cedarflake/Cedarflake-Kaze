@@ -16,6 +16,40 @@ const UPLOAD_CHANNEL_CAPACITY: usize = 16;
 /// TLS record, ~16 KiB) into larger file writes.
 const WRITE_BUFFER_SIZE: usize = 512 * 1024;
 
+/// Local write and validation results. The HTTP response and the subsequent
+/// publication acknowledgement are separate from this ownership decision.
+pub type ReceiveResult = Result<(), ReceiveError>;
+
+#[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
+pub enum ReceiveError {
+    #[error("Receive work durability uncertain: {0}")]
+    DurabilityUncertain(String),
+    #[error("Expected {expected} bytes, received {received}")]
+    ShortBody { expected: u64, received: u64 },
+    #[error("Upload aborted")]
+    Aborted,
+    #[error("Upload cancelled by receiver")]
+    CancelledByReceiver,
+    #[error("Upload stalled")]
+    IdleTimeout,
+    #[error("Checksum mismatch")]
+    ChecksumMismatch,
+    #[error("Checksum mismatch: retry limit reached")]
+    ChecksumRetriesExhausted,
+    #[error("{0}")]
+    Failed(String),
+}
+
+/// Once the receiver hands off a target, a missing writer result cannot
+/// distinguish an unwritten target from a complete copy awaiting validation.
+pub async fn writer_outcome(result: oneshot::Receiver<ReceiveResult>) -> ReceiveResult {
+    result.await.unwrap_or_else(|_| {
+        Err(ReceiveError::DurabilityUncertain(
+            "writer result unavailable".into(),
+        ))
+    })
+}
+
 /// Where the content of an uploaded file should go, decided by the application.
 #[derive(Debug)]
 pub enum FileUploadTarget {
@@ -35,7 +69,7 @@ pub enum FileUploadTarget {
 
         /// Channel on which the application reports whether the file was
         /// processed successfully.
-        result_rx: oneshot::Receiver<Result<(), String>>,
+        result_rx: oneshot::Receiver<ReceiveResult>,
     },
 
     /// The server writes the file to this path (created or truncated)
@@ -49,7 +83,7 @@ pub enum FileUploadTarget {
 
         /// Channel on which the server reports whether the file was saved
         /// successfully, including the checksum verification if one was given.
-        result_tx: oneshot::Sender<Result<(), String>>,
+        result_tx: oneshot::Sender<ReceiveResult>,
 
         /// Optional channel on which the server reports the number of bytes
         /// written so far. Events are dropped when the channel is full.
@@ -65,7 +99,7 @@ pub enum FileUploadTarget {
     /// the handle avoids following a replacement at a previously checked path.
     Open {
         file: std::fs::File,
-        result_tx: oneshot::Sender<Result<(), String>>,
+        result_tx: oneshot::Sender<ReceiveResult>,
         progress_tx: Option<mpsc::Sender<u64>>,
         publication_rx: Option<oneshot::Receiver<Result<(), String>>>,
     },
@@ -83,7 +117,7 @@ pub enum FileUploadTarget {
 
         /// Channel on which the server reports whether the file was saved
         /// successfully, including the checksum verification if one was given.
-        result_tx: oneshot::Sender<Result<(), String>>,
+        result_tx: oneshot::Sender<ReceiveResult>,
 
         /// Optional channel on which the server reports the number of bytes
         /// written so far. Events are dropped when the channel is full.
@@ -134,8 +168,8 @@ pub(crate) enum SaveResult {
 pub(crate) struct ValidatedSave {
     pub result: SaveResult,
     pub publication_rx: Option<oneshot::Receiver<Result<(), String>>>,
-    outcome_tx: Option<oneshot::Sender<Result<(), String>>>,
-    error: Option<String>,
+    outcome_tx: Option<oneshot::Sender<ReceiveResult>>,
+    error: Option<ReceiveError>,
 }
 
 impl ValidatedSave {
@@ -146,8 +180,8 @@ impl ValidatedSave {
         self.publication_rx.take()
     }
 
-    pub(crate) fn abort(mut self, message: &str) {
-        self.error = Some(message.to_string());
+    pub(crate) fn abort(mut self, error: ReceiveError) {
+        self.error = Some(error);
         drop(self.report());
     }
 }
@@ -301,8 +335,8 @@ pub(crate) async fn save_req_to_target(
     drop(binary_tx);
 
     // Determine the outcome; `error` carries the reason for the application.
-    let (result, error): (SaveResult, Option<String>) = 'outcome: {
-        let timed_out = || (SaveResult::IdleTimeout, Some("Upload stalled".to_owned()));
+    let (result, error) = 'outcome: {
+        let timed_out = || (SaveResult::IdleTimeout, Some(ReceiveError::IdleTimeout));
         if stalled {
             break 'outcome timed_out();
         }
@@ -318,15 +352,12 @@ pub(crate) async fn save_req_to_target(
             };
             break 'outcome (
                 SaveResult::Failed,
-                if error
-                    .as_deref()
-                    .is_some_and(|e| e.starts_with("Receive work durability uncertain:"))
-                {
+                if matches!(error, Some(ReceiveError::DurabilityUncertain(_))) {
                     error
                 } else if cancel.is_cancelled() {
-                    Some("Upload cancelled by receiver".to_string())
+                    Some(ReceiveError::CancelledByReceiver)
                 } else {
-                    error.or(Some("Upload aborted".to_string()))
+                    error.or(Some(ReceiveError::Aborted))
                 },
             );
         }
@@ -334,7 +365,7 @@ pub(crate) async fn save_req_to_target(
         let received = tokio::select! {
             biased;
             _ = cancel.cancelled(), if app_outcome_tx.is_none() =>
-                break 'outcome (SaveResult::Failed, Some("Upload cancelled by receiver".to_string())),
+                break 'outcome (SaveResult::Failed, Some(ReceiveError::CancelledByReceiver)),
             _ = tokio::time::sleep_until(deadline) => break 'outcome timed_out(),
             result = result_rx => result,
         };
@@ -344,7 +375,7 @@ pub(crate) async fn save_req_to_target(
                 tracing::warn!("Failed to process file: {err}");
                 break 'outcome (SaveResult::Failed, Some(err));
             }
-            Err(_) => break 'outcome (SaveResult::Failed, Some("Upload aborted".to_string())),
+            Err(_) => break 'outcome (SaveResult::Failed, Some(ReceiveError::Aborted)),
         }
 
         if let (Some(hasher), Some(expected)) = (hasher, expected_sha256) {
@@ -353,16 +384,13 @@ pub(crate) async fn save_req_to_target(
                 tracing::warn!("Checksum mismatch: expected {expected}, got {actual}");
                 break 'outcome (
                     SaveResult::HashMismatch,
-                    Some("Checksum mismatch".to_string()),
+                    Some(ReceiveError::ChecksumMismatch),
                 );
             }
         }
 
         if cancel.is_cancelled() {
-            break 'outcome (
-                SaveResult::Failed,
-                Some("Upload cancelled by receiver".to_string()),
-            );
+            break 'outcome (SaveResult::Failed, Some(ReceiveError::CancelledByReceiver));
         }
         (SaveResult::Success, None)
     };
@@ -385,13 +413,13 @@ fn spawn_file_writer(
     expected_size: u64,
     progress_tx: Option<mpsc::Sender<u64>>,
     timestamps: FileTimestamps,
-    app_result_tx: oneshot::Sender<Result<(), String>>,
+    app_result_tx: oneshot::Sender<ReceiveResult>,
     require_durable_path: bool,
     work: Arc<tokio::sync::SemaphorePermit<'static>>,
 ) -> (
     mpsc::Sender<Bytes>,
-    oneshot::Receiver<Result<(), String>>,
-    oneshot::Sender<Result<(), String>>,
+    oneshot::Receiver<ReceiveResult>,
+    oneshot::Sender<ReceiveResult>,
 ) {
     spawn_writer_task(
         move |mut binary_rx| async move {
@@ -417,19 +445,19 @@ fn spawn_file_writer(
 /// without changing real filesystem permissions or exhausting a disk.
 fn spawn_writer_task<W, F>(
     write: W,
-    app_result_tx: oneshot::Sender<Result<(), String>>,
+    app_result_tx: oneshot::Sender<ReceiveResult>,
 ) -> (
     mpsc::Sender<Bytes>,
-    oneshot::Receiver<Result<(), String>>,
-    oneshot::Sender<Result<(), String>>,
+    oneshot::Receiver<ReceiveResult>,
+    oneshot::Sender<ReceiveResult>,
 )
 where
     W: FnOnce(mpsc::Receiver<Bytes>) -> F + Send + 'static,
-    F: Future<Output = Result<(), String>> + Send + 'static,
+    F: Future<Output = ReceiveResult> + Send + 'static,
 {
     let (binary_tx, binary_rx) = mpsc::channel::<Bytes>(UPLOAD_CHANNEL_CAPACITY);
-    let (internal_tx, internal_rx) = oneshot::channel::<Result<(), String>>();
-    let (outcome_tx, outcome_rx) = oneshot::channel::<Result<(), String>>();
+    let (internal_tx, internal_rx) = oneshot::channel::<ReceiveResult>();
+    let (outcome_tx, outcome_rx) = oneshot::channel::<ReceiveResult>();
 
     tokio::spawn(async move {
         let result = write(binary_rx).await;
@@ -442,12 +470,10 @@ where
         // not a publication grant. In particular, an uncertain durable copy
         // must not be relabelled an ordinary cancel/abort which permits
         // the application to discard its owned staging file.
-        let outcome = outcome_rx
-            .await
-            .unwrap_or_else(|_| Err("Upload aborted".to_string()));
+        let outcome = outcome_rx.await.unwrap_or(Err(ReceiveError::Aborted));
         let outcome = match writer_error {
             Some(error)
-                if error.starts_with("Receive work durability uncertain:") || outcome.is_ok() =>
+                if matches!(error, ReceiveError::DurabilityUncertain(_)) || outcome.is_ok() =>
             {
                 Err(error)
             }
@@ -467,15 +493,15 @@ async fn receive_file_chunks<W: tokio::io::AsyncWrite + Unpin>(
     rx: &mut mpsc::Receiver<Bytes>,
     progress_tx: Option<&mpsc::Sender<u64>>,
     require_durable_path: bool,
-) -> Result<u64, String> {
+) -> Result<u64, ReceiveError> {
     use tokio::io::AsyncWriteExt;
     let mut written: u64 = 0;
     while let Some(chunk) = rx.recv().await {
         written += chunk.len() as u64;
         if written > expected_size {
-            return Err(format!(
+            return Err(ReceiveError::Failed(format!(
                 "Expected {expected_size} bytes, received at least {written}"
-            ));
+            )));
         }
         writer.write_all(&chunk).await.map_err(|e| {
             writer_stage_error("write", e, written, expected_size, require_durable_path)
@@ -488,9 +514,10 @@ async fn receive_file_chunks<W: tokio::io::AsyncWrite + Unpin>(
         writer_stage_error("flush", e, written, expected_size, require_durable_path)
     })?;
     if written != expected_size {
-        return Err(format!(
-            "Expected {expected_size} bytes, received {written}"
-        ));
+        return Err(ReceiveError::ShortBody {
+            expected: expected_size,
+            received: written,
+        });
     }
     Ok(written)
 }
@@ -504,11 +531,11 @@ fn writer_stage_error(
     attempted: u64,
     expected: u64,
     require_durable_path: bool,
-) -> String {
+) -> ReceiveError {
     if require_durable_path && attempted == expected {
-        format!("Receive work durability uncertain: failed to {stage} file: {error}")
+        ReceiveError::DurabilityUncertain(format!("failed to {stage} file: {error}"))
     } else {
-        format!("Failed to {stage} file: {error}")
+        ReceiveError::Failed(format!("Failed to {stage} file: {error}"))
     }
 }
 /// Writes all chunks received on `rx` to the file provided by `open`.
@@ -529,9 +556,12 @@ async fn write_file_from_receiver(
     progress_tx: Option<mpsc::Sender<u64>>,
     timestamps: FileTimestamps,
     require_durable_path: bool,
-) -> Result<(), String> {
-    let mut file = tokio::io::BufWriter::with_capacity(WRITE_BUFFER_SIZE, open.await?);
-    let result: Result<(), String> = async {
+) -> ReceiveResult {
+    let mut file = tokio::io::BufWriter::with_capacity(
+        WRITE_BUFFER_SIZE,
+        open.await.map_err(ReceiveError::Failed)?,
+    );
+    let result: ReceiveResult = async {
         let written = receive_file_chunks(
             &mut file,
             expected_size,
@@ -543,9 +573,9 @@ async fn write_file_from_receiver(
         // Best-effort truncation for providers which ignore the "wt" mode.
         if let Err(e) = file.get_ref().set_len(written).await {
             if require_durable_path {
-                return Err(format!(
-                    "Receive work durability uncertain: could not set length: {e}"
-                ));
+                return Err(ReceiveError::DurabilityUncertain(format!(
+                    "could not set length: {e}"
+                )));
             }
             tracing::warn!("Could not truncate file to {written} bytes: {e}");
         }
@@ -553,7 +583,7 @@ async fn write_file_from_receiver(
             file.get_ref()
                 .sync_all()
                 .await
-                .map_err(|e| format!("Receive work durability uncertain: {e}"))?;
+                .map_err(|e| ReceiveError::DurabilityUncertain(e.to_string()))?;
         }
         Ok(())
     }
@@ -597,7 +627,7 @@ mod writer_tests {
         let (at_sync, sync_entered) = oneshot::channel::<()>();
         let (sync_release, sync_gate) = oneshot::channel::<()>();
         let (app_tx, mut app_rx) = oneshot::channel();
-        let uncertainty = "Receive work durability uncertain: injected sync failure";
+        let uncertainty = || ReceiveError::DurabilityUncertain("injected sync failure".into());
         let (binary, internal, outcome) = spawn_writer_task(
             move |mut rx| async move {
                 let mut file = tokio::fs::File::create(writer_path).await.unwrap();
@@ -611,7 +641,7 @@ mod writer_tests {
                 sync_gate.await.unwrap();
                 file.sync_all().await.unwrap();
                 drop(file);
-                Err(uncertainty.to_string())
+                Err(uncertainty())
             },
             app_tx,
         );
@@ -633,20 +663,15 @@ mod writer_tests {
         );
         sync_release.send(()).unwrap();
         if consume_internal {
-            assert_eq!(
-                result.take().unwrap().await.unwrap(),
-                Err(uncertainty.to_string())
-            );
-            assert!(
-                tokio::time::timeout(Duration::from_millis(30), &mut app_rx)
-                    .await
-                    .is_err()
-            );
+            assert_eq!(result.take().unwrap().await.unwrap(), Err(uncertainty()));
+            assert!(tokio::time::timeout(Duration::from_millis(30), &mut app_rx)
+                .await
+                .is_err());
             if explicit_cancel {
                 validation
                     .take()
                     .unwrap()
-                    .send(Err("Upload cancelled by receiver".to_string()))
+                    .send(Err(ReceiveError::CancelledByReceiver))
                     .unwrap();
             } else {
                 drop(validation.take());
@@ -659,7 +684,7 @@ mod writer_tests {
         let retained = tokio::fs::read(&path).await.unwrap();
         tokio::fs::remove_file(&path).await.unwrap(); // cleanup only this exact test fixture
         assert_eq!(retained, contents);
-        assert_eq!(actual, Err(uncertainty.to_string()));
+        assert_eq!(actual, Err(uncertainty()));
     }
 
     #[tokio::test]
@@ -691,7 +716,7 @@ mod writer_tests {
         drop(binary);
         assert_eq!(internal.await.unwrap(), Ok(()));
         drop(validation);
-        assert_eq!(app_rx.await.unwrap(), Err("Upload aborted".to_string()));
+        assert_eq!(app_rx.await.unwrap(), Err(ReceiveError::Aborted));
     }
     /// Inject an actual partial-write or flush I/O failure around a real
     /// temporary file without altering permissions, exhausting storage, or
@@ -750,7 +775,7 @@ mod writer_tests {
         fail_after: Option<usize>,
         flush_failure: bool,
         durable: bool,
-    ) -> (String, Vec<u8>) {
+    ) -> (ReceiveError, Vec<u8>) {
         let path = std::env::temp_dir().join(format!("kaze-chunk-fault-{}", uuid::Uuid::new_v4()));
         let mut writer = FaultingFile {
             file: tokio::fs::File::create(&path).await.unwrap(),
@@ -774,7 +799,7 @@ mod writer_tests {
         let (error, bytes) = actual_chunk_fault(b"abcd", None, true, true).await;
         assert_eq!(bytes, b"abcd");
         assert!(
-            error.starts_with("Receive work durability uncertain:"),
+            matches!(error, ReceiveError::DurabilityUncertain(_)),
             "{error}"
         );
     }
@@ -784,7 +809,7 @@ mod writer_tests {
         let (error, bytes) = actual_chunk_fault(b"abcd", Some(2), false, true).await;
         assert_eq!(bytes, b"ab");
         assert!(
-            error.starts_with("Receive work durability uncertain:"),
+            matches!(error, ReceiveError::DurabilityUncertain(_)),
             "{error}"
         );
     }
@@ -793,14 +818,13 @@ mod writer_tests {
     async fn failure_provably_before_final_bytes_remains_incomplete() {
         let (error, bytes) = actual_chunk_fault(b"ab", Some(1), false, true).await;
         assert_eq!(bytes, b"a");
-        assert!(error.starts_with("Failed to write file:"), "{error}");
-        assert!(!error.starts_with("Receive work durability uncertain:"));
+        assert!(matches!(error, ReceiveError::Failed(_)), "{error}");
     }
     #[tokio::test]
     async fn non_durable_target_keeps_its_existing_failure_classification() {
         let (error, bytes) = actual_chunk_fault(b"abcd", None, true, false).await;
         assert_eq!(bytes, b"abcd");
-        assert!(error.starts_with("Failed to flush file:"), "{error}");
+        assert!(matches!(error, ReceiveError::Failed(_)), "{error}");
     }
     /// Dropping the HTTP task must not tell the application to delete or
     /// reopen a destination whose writer has not even opened it yet.
@@ -810,7 +834,7 @@ mod writer_tests {
         let writer_path = path.clone();
         let (opening_tx, opening_rx) = oneshot::channel::<()>();
         let (gate_tx, gate_rx) = oneshot::channel::<()>();
-        let (app_tx, mut app_rx) = oneshot::channel::<Result<(), String>>();
+        let (app_tx, mut app_rx) = oneshot::channel::<ReceiveResult>();
         static WORK: tokio::sync::Semaphore = tokio::sync::Semaphore::const_new(1);
         let (binary, writer_result, validation) = spawn_file_writer(
             async move {
@@ -833,18 +857,16 @@ mod writer_tests {
         drop(binary);
         drop(writer_result);
         drop(validation);
-        assert!(
-            tokio::time::timeout(Duration::from_millis(50), &mut app_rx)
-                .await
-                .is_err()
-        );
+        assert!(tokio::time::timeout(Duration::from_millis(50), &mut app_rx)
+            .await
+            .is_err());
         assert!(WORK.try_acquire().is_err());
         gate_tx.send(()).unwrap();
         let outcome = tokio::time::timeout(Duration::from_secs(5), app_rx)
             .await
             .unwrap()
             .unwrap();
-        assert_eq!(outcome, Err("Upload aborted".to_string()));
+        assert_eq!(outcome, Err(ReceiveError::Aborted));
         assert_eq!(WORK.available_permits(), 1);
         // Once signalled, the target can be cleaned without a late writer
         // reopening it. The gate prevents timing-dependent false passes.
@@ -855,7 +877,7 @@ mod writer_tests {
 
 #[cfg(test)]
 pub(crate) fn test_validated_save(
-    outcome_tx: oneshot::Sender<Result<(), String>>,
+    outcome_tx: oneshot::Sender<ReceiveResult>,
     publication_rx: oneshot::Receiver<Result<(), String>>,
 ) -> ValidatedSave {
     ValidatedSave {

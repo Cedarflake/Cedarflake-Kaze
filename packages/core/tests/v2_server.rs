@@ -1191,6 +1191,10 @@ async fn test_receiver_cancel_interrupts_active_upload_without_sender_help() {
         Err(ClientError::StatusCode(err)) => {
             assert_eq!(err.status, 410);
             assert_eq!(err.message.as_deref(), Some("Upload cancelled by receiver"));
+            assert_eq!(
+                err.upload_rejection(),
+                Some(localsend::http::UploadRejection::CancelledByReceiver)
+            );
         }
         other => panic!("expected receiver cancellation, got {other:?}"),
     }

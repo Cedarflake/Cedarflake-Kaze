@@ -78,11 +78,11 @@ class RustLib extends BaseEntrypoint<RustLibApi, RustLibApiImpl, RustLibWire> {
   String get codegenVersion => '2.12.0';
 
   @override
-  int get rustContentHash => -847584490;
+  int get rustContentHash => 710615310;
 
   static const kDefaultExternalLibraryLoaderConfig = ExternalLibraryLoaderConfig(
     stem: 'rust_lib_localsend_app',
-    ioDirectory: 'rust/target/release/',
+    ioDirectory: '../../../../../packages/localsend_isolates/rust/target/release/',
     webPrefix: 'pkg/',
     wasmBindgenName: 'wasm_bindgen',
   );
@@ -233,7 +233,7 @@ abstract class RustLibApi extends BaseApi {
     int? fileDescriptor,
   });
 
-  Stream<double> crateApiServerRsHttpServerRespondFileUpload({
+  Stream<RsReceiveEvent> crateApiServerRsHttpServerRespondFileUploadWithResult({
     required RsHttpServer that,
     required String sessionId,
     required String fileId,
@@ -1356,7 +1356,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   );
 
   @override
-  Stream<double> crateApiServerRsHttpServerRespondFileUpload({
+  Stream<RsReceiveEvent> crateApiServerRsHttpServerRespondFileUploadWithResult({
     required RsHttpServer that,
     required String sessionId,
     required String fileId,
@@ -1366,14 +1366,14 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     JournalStage? journal,
     required BigInt fileSize,
   }) {
-    final sink = RustStreamSink<double>();
+    final sink = RustStreamSink<RsReceiveEvent>();
     unawaited(
       handler.executeNormal(
         NormalTask(
           callFfi: (port_) {
             final serializer = SseSerializer(generalizedFrbRustBinding);
             sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRsHttpServer(that, serializer);
-            sse_encode_StreamSink_f_64_Sse(sink, serializer);
+            sse_encode_StreamSink_rs_receive_event_Sse(sink, serializer);
             sse_encode_String(sessionId, serializer);
             sse_encode_String(fileId, serializer);
             sse_encode_String(attemptId, serializer);
@@ -1387,7 +1387,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
             decodeSuccessData: sse_decode_unit,
             decodeErrorData: null,
           ),
-          constMeta: kCrateApiServerRsHttpServerRespondFileUploadConstMeta,
+          constMeta: kCrateApiServerRsHttpServerRespondFileUploadWithResultConstMeta,
           argValues: [that, sink, sessionId, fileId, attemptId, path, fileDescriptor, journal, fileSize],
           apiImpl: this,
         ),
@@ -1396,8 +1396,8 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     return sink.stream;
   }
 
-  TaskConstMeta get kCrateApiServerRsHttpServerRespondFileUploadConstMeta => const TaskConstMeta(
-    debugName: 'RsHttpServer_respond_file_upload',
+  TaskConstMeta get kCrateApiServerRsHttpServerRespondFileUploadWithResultConstMeta => const TaskConstMeta(
+    debugName: 'RsHttpServer_respond_file_upload_with_result',
     argNames: ['that', 'sink', 'sessionId', 'fileId', 'attemptId', 'path', 'fileDescriptor', 'journal', 'fileSize'],
   );
 
@@ -3086,12 +3086,6 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
-  RustStreamSink<double> dco_decode_StreamSink_f_64_Sse(dynamic raw) {
-    // Codec=Dco (DartCObject based), see doc to use other codecs
-    throw UnimplementedError();
-  }
-
-  @protected
   RustStreamSink<Uint8List> dco_decode_StreamSink_list_prim_u_8_strict_Sse(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     throw UnimplementedError();
@@ -3105,6 +3099,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
 
   @protected
   RustStreamSink<RsHashFileEvent> dco_decode_StreamSink_rs_hash_file_event_Sse(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    throw UnimplementedError();
+  }
+
+  @protected
+  RustStreamSink<RsReceiveEvent> dco_decode_StreamSink_rs_receive_event_Sse(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     throw UnimplementedError();
   }
@@ -3319,6 +3319,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   BigInt dco_decode_box_autoadd_u_64(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return dco_decode_u_64(raw);
+  }
+
+  @protected
+  UploadRejection dco_decode_box_autoadd_upload_rejection(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return dco_decode_upload_rejection(raw);
   }
 
   @protected
@@ -3665,6 +3671,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  UploadRejection? dco_decode_opt_box_autoadd_upload_rejection(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return raw == null ? null : dco_decode_box_autoadd_upload_rejection(raw);
+  }
+
+  @protected
   List<String>? dco_decode_opt_list_String(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return raw == null ? null : dco_decode_list_String(raw);
@@ -3990,28 +4002,31 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
         return RsHttpClientError_StatusCode(
           status: dco_decode_u_16(raw[1]),
           message: dco_decode_opt_String(raw[2]),
+          uploadRejection: dco_decode_opt_box_autoadd_upload_rejection(raw[3]),
         );
       case 1:
+        return RsHttpClientError_ClipboardSourceChanged();
+      case 2:
         return RsHttpClientError_Unreachable(
           dco_decode_String(raw[1]),
         );
-      case 2:
+      case 3:
         return RsHttpClientError_Reqwest(
           dco_decode_String(raw[1]),
         );
-      case 3:
+      case 4:
         return RsHttpClientError_Json(
           dco_decode_String(raw[1]),
         );
-      case 4:
+      case 5:
         return RsHttpClientError_Io(
           dco_decode_String(raw[1]),
         );
-      case 5:
+      case 6:
         return RsHttpClientError_Other(
           dco_decode_String(raw[1]),
         );
-      case 6:
+      case 7:
         return RsHttpClientError_InvalidPrepareResponse(
           status: dco_decode_u_16(raw[1]),
           remoteSessionId: dco_decode_String(raw[2]),
@@ -4026,6 +4041,32 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   RsOutbound dco_decode_rs_outbound(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return RsOutbound.values[raw as int];
+  }
+
+  @protected
+  RsReceiveEvent dco_decode_rs_receive_event(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    switch (raw[0]) {
+      case 0:
+        return RsReceiveEvent_Progress(
+          progress: dco_decode_f_64(raw[1]),
+        );
+      case 1:
+        return RsReceiveEvent_Granted();
+      case 2:
+        return RsReceiveEvent_Failed(
+          kind: dco_decode_rs_receive_failure_kind(raw[1]),
+          message: dco_decode_String(raw[2]),
+        );
+      default:
+        throw Exception('unreachable');
+    }
+  }
+
+  @protected
+  RsReceiveFailureKind dco_decode_rs_receive_failure_kind(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return RsReceiveFailureKind.values[raw as int];
   }
 
   @protected
@@ -4137,6 +4178,8 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
         return RsUploadEvent_Failed(
           error: dco_decode_box_autoadd_rs_http_client_error(raw[1]),
         );
+      case 2:
+        return RsUploadEvent_Succeeded();
       default:
         throw Exception('unreachable');
     }
@@ -4250,6 +4293,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   void dco_decode_unit(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return;
+  }
+
+  @protected
+  UploadRejection dco_decode_upload_rejection(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return UploadRejection.values[raw as int];
   }
 
   @protected
@@ -4658,12 +4707,6 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
-  RustStreamSink<double> sse_decode_StreamSink_f_64_Sse(SseDeserializer deserializer) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    throw UnimplementedError('Unreachable ()');
-  }
-
-  @protected
   RustStreamSink<Uint8List> sse_decode_StreamSink_list_prim_u_8_strict_Sse(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     throw UnimplementedError('Unreachable ()');
@@ -4677,6 +4720,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
 
   @protected
   RustStreamSink<RsHashFileEvent> sse_decode_StreamSink_rs_hash_file_event_Sse(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    throw UnimplementedError('Unreachable ()');
+  }
+
+  @protected
+  RustStreamSink<RsReceiveEvent> sse_decode_StreamSink_rs_receive_event_Sse(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     throw UnimplementedError('Unreachable ()');
   }
@@ -4893,6 +4942,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   BigInt sse_decode_box_autoadd_u_64(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     return (sse_decode_u_64(deserializer));
+  }
+
+  @protected
+  UploadRejection sse_decode_box_autoadd_upload_rejection(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return (sse_decode_upload_rejection(deserializer));
   }
 
   @protected
@@ -5376,6 +5431,17 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  UploadRejection? sse_decode_opt_box_autoadd_upload_rejection(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    if (sse_decode_bool(deserializer)) {
+      return (sse_decode_box_autoadd_upload_rejection(deserializer));
+    } else {
+      return null;
+    }
+  }
+
+  @protected
   List<String>? sse_decode_opt_list_String(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
 
@@ -5684,23 +5750,26 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       case 0:
         var var_status = sse_decode_u_16(deserializer);
         var var_message = sse_decode_opt_String(deserializer);
-        return RsHttpClientError_StatusCode(status: var_status, message: var_message);
+        var var_uploadRejection = sse_decode_opt_box_autoadd_upload_rejection(deserializer);
+        return RsHttpClientError_StatusCode(status: var_status, message: var_message, uploadRejection: var_uploadRejection);
       case 1:
-        var var_field0 = sse_decode_String(deserializer);
-        return RsHttpClientError_Unreachable(var_field0);
+        return RsHttpClientError_ClipboardSourceChanged();
       case 2:
         var var_field0 = sse_decode_String(deserializer);
-        return RsHttpClientError_Reqwest(var_field0);
+        return RsHttpClientError_Unreachable(var_field0);
       case 3:
         var var_field0 = sse_decode_String(deserializer);
-        return RsHttpClientError_Json(var_field0);
+        return RsHttpClientError_Reqwest(var_field0);
       case 4:
         var var_field0 = sse_decode_String(deserializer);
-        return RsHttpClientError_Io(var_field0);
+        return RsHttpClientError_Json(var_field0);
       case 5:
         var var_field0 = sse_decode_String(deserializer);
-        return RsHttpClientError_Other(var_field0);
+        return RsHttpClientError_Io(var_field0);
       case 6:
+        var var_field0 = sse_decode_String(deserializer);
+        return RsHttpClientError_Other(var_field0);
+      case 7:
         var var_status = sse_decode_u_16(deserializer);
         var var_remoteSessionId = sse_decode_String(deserializer);
         var var_cancellationAcknowledged = sse_decode_bool(deserializer);
@@ -5719,6 +5788,33 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     // Codec=Sse (Serialization based), see doc to use other codecs
     var inner = sse_decode_i_32(deserializer);
     return RsOutbound.values[inner];
+  }
+
+  @protected
+  RsReceiveEvent sse_decode_rs_receive_event(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    var tag_ = sse_decode_i_32(deserializer);
+    switch (tag_) {
+      case 0:
+        var var_progress = sse_decode_f_64(deserializer);
+        return RsReceiveEvent_Progress(progress: var_progress);
+      case 1:
+        return RsReceiveEvent_Granted();
+      case 2:
+        var var_kind = sse_decode_rs_receive_failure_kind(deserializer);
+        var var_message = sse_decode_String(deserializer);
+        return RsReceiveEvent_Failed(kind: var_kind, message: var_message);
+      default:
+        throw UnimplementedError('');
+    }
+  }
+
+  @protected
+  RsReceiveFailureKind sse_decode_rs_receive_failure_kind(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var inner = sse_decode_i_32(deserializer);
+    return RsReceiveFailureKind.values[inner];
   }
 
   @protected
@@ -5829,6 +5925,8 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       case 1:
         var var_error = sse_decode_box_autoadd_rs_http_client_error(deserializer);
         return RsUploadEvent_Failed(error: var_error);
+      case 2:
+        return RsUploadEvent_Succeeded();
       default:
         throw UnimplementedError('');
     }
@@ -5931,6 +6029,13 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   @protected
   void sse_decode_unit(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
+  }
+
+  @protected
+  UploadRejection sse_decode_upload_rejection(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var inner = sse_decode_i_32(deserializer);
+    return UploadRejection.values[inner];
   }
 
   @protected
@@ -6393,20 +6498,6 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
-  void sse_encode_StreamSink_f_64_Sse(RustStreamSink<double> self, SseSerializer serializer) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    sse_encode_String(
-      self.setupAndSerialize(
-        codec: SseCodec(
-          decodeSuccessData: sse_decode_f_64,
-          decodeErrorData: sse_decode_AnyhowException,
-        ),
-      ),
-      serializer,
-    );
-  }
-
-  @protected
   void sse_encode_StreamSink_list_prim_u_8_strict_Sse(RustStreamSink<Uint8List> self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_String(
@@ -6441,6 +6532,20 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       self.setupAndSerialize(
         codec: SseCodec(
           decodeSuccessData: sse_decode_rs_hash_file_event,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+      ),
+      serializer,
+    );
+  }
+
+  @protected
+  void sse_encode_StreamSink_rs_receive_event_Sse(RustStreamSink<RsReceiveEvent> self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_String(
+      self.setupAndSerialize(
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_rs_receive_event,
           decodeErrorData: sse_decode_AnyhowException,
         ),
       ),
@@ -6699,6 +6804,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   void sse_encode_box_autoadd_u_64(BigInt self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_u_64(self, serializer);
+  }
+
+  @protected
+  void sse_encode_box_autoadd_upload_rejection(UploadRejection self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_upload_rejection(self, serializer);
   }
 
   @protected
@@ -7109,6 +7220,16 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  void sse_encode_opt_box_autoadd_upload_rejection(UploadRejection? self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    sse_encode_bool(self != null, serializer);
+    if (self != null) {
+      sse_encode_box_autoadd_upload_rejection(self, serializer);
+    }
+  }
+
+  @protected
   void sse_encode_opt_list_String(List<String>? self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
 
@@ -7345,31 +7466,34 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   void sse_encode_rs_http_client_error(RsHttpClientError self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     switch (self) {
-      case RsHttpClientError_StatusCode(status: final status, message: final message):
+      case RsHttpClientError_StatusCode(status: final status, message: final message, uploadRejection: final uploadRejection):
         sse_encode_i_32(0, serializer);
         sse_encode_u_16(status, serializer);
         sse_encode_opt_String(message, serializer);
-      case RsHttpClientError_Unreachable(field0: final field0):
+        sse_encode_opt_box_autoadd_upload_rejection(uploadRejection, serializer);
+      case RsHttpClientError_ClipboardSourceChanged():
         sse_encode_i_32(1, serializer);
-        sse_encode_String(field0, serializer);
-      case RsHttpClientError_Reqwest(field0: final field0):
+      case RsHttpClientError_Unreachable(field0: final field0):
         sse_encode_i_32(2, serializer);
         sse_encode_String(field0, serializer);
-      case RsHttpClientError_Json(field0: final field0):
+      case RsHttpClientError_Reqwest(field0: final field0):
         sse_encode_i_32(3, serializer);
         sse_encode_String(field0, serializer);
-      case RsHttpClientError_Io(field0: final field0):
+      case RsHttpClientError_Json(field0: final field0):
         sse_encode_i_32(4, serializer);
         sse_encode_String(field0, serializer);
-      case RsHttpClientError_Other(field0: final field0):
+      case RsHttpClientError_Io(field0: final field0):
         sse_encode_i_32(5, serializer);
+        sse_encode_String(field0, serializer);
+      case RsHttpClientError_Other(field0: final field0):
+        sse_encode_i_32(6, serializer);
         sse_encode_String(field0, serializer);
       case RsHttpClientError_InvalidPrepareResponse(
         status: final status,
         remoteSessionId: final remoteSessionId,
         cancellationAcknowledged: final cancellationAcknowledged,
       ):
-        sse_encode_i_32(6, serializer);
+        sse_encode_i_32(7, serializer);
         sse_encode_u_16(status, serializer);
         sse_encode_String(remoteSessionId, serializer);
         sse_encode_bool(cancellationAcknowledged, serializer);
@@ -7378,6 +7502,28 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
 
   @protected
   void sse_encode_rs_outbound(RsOutbound self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.index, serializer);
+  }
+
+  @protected
+  void sse_encode_rs_receive_event(RsReceiveEvent self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    switch (self) {
+      case RsReceiveEvent_Progress(progress: final progress):
+        sse_encode_i_32(0, serializer);
+        sse_encode_f_64(progress, serializer);
+      case RsReceiveEvent_Granted():
+        sse_encode_i_32(1, serializer);
+      case RsReceiveEvent_Failed(kind: final kind, message: final message):
+        sse_encode_i_32(2, serializer);
+        sse_encode_rs_receive_failure_kind(kind, serializer);
+        sse_encode_String(message, serializer);
+    }
+  }
+
+  @protected
+  void sse_encode_rs_receive_failure_kind(RsReceiveFailureKind self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_i_32(self.index, serializer);
   }
@@ -7474,6 +7620,8 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       case RsUploadEvent_Failed(error: final error):
         sse_encode_i_32(1, serializer);
         sse_encode_box_autoadd_rs_http_client_error(error, serializer);
+      case RsUploadEvent_Succeeded():
+        sse_encode_i_32(2, serializer);
     }
   }
 
@@ -7565,6 +7713,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   @protected
   void sse_encode_unit(void self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
+  }
+
+  @protected
+  void sse_encode_upload_rejection(UploadRejection self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.index, serializer);
   }
 
   @protected
@@ -8070,15 +8224,13 @@ class RsHttpServerImpl extends RustOpaque implements RsHttpServer {
   /// The app must then publish its target and call [RsHttpServer::ack_file_publication].
   /// A successful write stream is not a successful HTTP upload response.
   ///
-  /// The progress (fraction of [file_size]) is emitted on [sink]
-  /// while the file is being received. Failures are emitted on [sink] as
-  /// well: flutter_rust_bridge discards the returned `Result` of functions
-  /// taking a [StreamSink], so a returned error would become an uncaught
-  /// async error killing the calling isolate.
+  /// Progress is followed by a single grant or typed failure. FRB discards
+  /// the returned Result of functions taking a StreamSink. This entry point
+  /// has a distinct name so FRB can reject the old progress-only ABI.
   ///
   /// Timestamps provided in the sender's file metadata are applied to the
   /// written file by the server.
-  Stream<double> respondFileUpload({
+  Stream<RsReceiveEvent> respondFileUploadWithResult({
     required String sessionId,
     required String fileId,
     required String attemptId,
@@ -8086,7 +8238,7 @@ class RsHttpServerImpl extends RustOpaque implements RsHttpServer {
     int? fileDescriptor,
     JournalStage? journal,
     required BigInt fileSize,
-  }) => RustLib.instance.api.crateApiServerRsHttpServerRespondFileUpload(
+  }) => RustLib.instance.api.crateApiServerRsHttpServerRespondFileUploadWithResult(
     that: this,
     sessionId: sessionId,
     fileId: fileId,

@@ -9,7 +9,9 @@ use crate::ui::Category;
 use crate::util::{self, SpeedMeter};
 use localsend::http::client::v2::LsHttpClientV2;
 use localsend::http::server::ServerHandle;
-use localsend::http::server::common::save::FileUploadTarget;
+use localsend::http::server::common::save::{
+    FileUploadTarget, ReceiveError, ReceiveResult, writer_outcome,
+};
 use localsend::http::server::v2::{
     ActiveSessionLifecycle, ActiveSessionOutcome, PrepareLifecycle, PrepareOutcome,
     PrepareUploadDecisionV2, ServerEventV2, SessionEndReasonV2,
@@ -495,44 +497,51 @@ async fn receive_into(
     reservation: util::ReservedFile,
     progress: Arc<AtomicU64>,
     target_tx: oneshot::Sender<FileUploadTarget>,
-) -> Result<(), String> {
+) -> ReceiveResult {
     let (progress_tx, mut progress_rx) = mpsc::channel::<u64>(16);
-    let (result_tx, result_rx) = oneshot::channel::<Result<(), String>>();
+    let (result_tx, result_rx) = oneshot::channel::<ReceiveResult>();
     let file = match reservation.writer() {
         Ok(file) => file,
         Err(e) => {
             let _ = reservation.discard();
-            return Err(format!("Could not open the receive target: {e}"));
+            return Err(ReceiveError::Failed(format!(
+                "Could not open the receive target: {e}"
+            )));
         }
     };
-    let _ = target_tx.send(FileUploadTarget::Open {
+    let target = FileUploadTarget::Open {
         file,
         result_tx,
         progress_tx: Some(progress_tx),
         publication_rx: None,
-    });
+    };
 
-    // A disconnected request may outlive its result channel. Wait for the
-    // writer's final progress sender before discarding its reservation.
-    let (result, ()) = tokio::join!(result_rx, async {
-        while let Some(written) = progress_rx.recv().await {
-            progress.store(written, Ordering::Relaxed);
-        }
-    });
+    let result = if target_tx.send(target).is_err() {
+        Err(ReceiveError::Aborted)
+    } else {
+        // Wait for the writer to release its handle even when the result is lost.
+        let (result, ()) = tokio::join!(writer_outcome(result_rx), async {
+            while let Some(written) = progress_rx.recv().await {
+                progress.store(written, Ordering::Relaxed);
+            }
+        });
+        result
+    };
 
-    let result = result.unwrap_or_else(|_| Err("Upload aborted".to_string()));
-    if let Err(reason) = &result {
-        if reason.starts_with("Receive work durability uncertain:") {
-            return Err(format!(
-                "{reason} (retained {})",
-                reservation.path.display()
-            ));
-        }
-        if let Err(error) = reservation.discard() {
-            return Err(format!("{reason} (incomplete file retained: {error})"));
+    match result {
+        Ok(()) => Ok(()),
+        Err(ReceiveError::DurabilityUncertain(reason)) => Err(ReceiveError::DurabilityUncertain(
+            format!("{reason} (retained {})", reservation.path.display()),
+        )),
+        Err(reason) => {
+            if let Err(error) = reservation.discard() {
+                return Err(ReceiveError::Failed(format!(
+                    "{reason} (incomplete file retained: {error})"
+                )));
+            }
+            Err(reason)
         }
     }
-    result
 }
 
 impl App {
@@ -839,7 +848,9 @@ impl App {
             Err(err) => {
                 // Dropping the responder fails the request.
                 let destination = destination.display();
-                let result = Err(format!("Failed to create a file in {destination}: {err}"));
+                let result = Err(ReceiveError::Failed(format!(
+                    "Failed to create a file in {destination}: {err}"
+                )));
                 self.receive_file_result(session_id, file_id, attempt_id, result);
                 return;
             }
@@ -864,7 +875,7 @@ impl App {
         session_id: String,
         file_id: String,
         attempt_id: String,
-        result: Result<(), String>,
+        result: ReceiveResult,
     ) {
         let Some(session) =
             self.receive
@@ -873,8 +884,9 @@ impl App {
             return;
         };
         if let Err(err) = result
-            && err != "Upload cancelled by receiver"
-            && !(session.ended == Some(ReceiveEnd::CancelledLocally) && err == "Upload aborted")
+            && err != ReceiveError::CancelledByReceiver
+            && !(session.ended == Some(ReceiveEnd::CancelledLocally)
+                && err == ReceiveError::Aborted)
         {
             let name = session
                 .files
@@ -1006,7 +1018,7 @@ mod tests {
         MAX_MESSAGE_BYTES, PendingReceive, ReceiveEnd, ReceiveSession, ReceiveSessionEndEffect,
         Receives, SenderTarget, apply_receive_session_end, message_of, receive_into,
     };
-    use localsend::http::server::common::save::FileUploadTarget;
+    use localsend::http::server::common::save::{FileUploadTarget, ReceiveError, ReceiveResult};
     use localsend::http::server::v2::SessionEndReasonV2;
     use localsend::model::discovery::ProtocolType;
     use localsend::model::transfer::FileDto;
@@ -1226,7 +1238,7 @@ mod tests {
             &mut self,
             session: &mut ReceiveSession,
             token: String,
-        ) -> (String, Result<(), String>) {
+        ) -> (String, ReceiveResult) {
             let client = self.client.clone();
             let port = self.server.port();
             let id = session.session_id.clone();
@@ -1763,7 +1775,7 @@ mod tests {
                             session_id,
                             file_id: "file".into(),
                             attempt_id,
-                            result: Err("Upload cancelled by receiver".into()),
+                            result: Err(ReceiveError::CancelledByReceiver),
                         })
                         .await
                         .is_ok()
@@ -2243,8 +2255,8 @@ mod tests {
     /// An upload that is being received, with the ends of it the server has.
     struct Upload {
         path: PathBuf,
-        outcome: JoinHandle<Result<(), String>>,
-        result_tx: oneshot::Sender<Result<(), String>>,
+        outcome: JoinHandle<ReceiveResult>,
+        result_tx: oneshot::Sender<ReceiveResult>,
         progress_tx: mpsc::Sender<u64>,
     }
 
@@ -2293,15 +2305,17 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn a_failed_file_is_removed() {
-        let upload = start_upload().await;
-
-        drop(upload.progress_tx);
-        let error = Err("Checksum mismatch".to_string());
-        upload.result_tx.send(error.clone()).unwrap();
-
-        assert_eq!(upload.outcome.await.unwrap(), error);
-        assert!(!upload.path.exists());
+    async fn a_failed_file_is_removed_regardless_of_its_diagnostic() {
+        for failure in [
+            ReceiveError::ChecksumMismatch,
+            ReceiveError::Failed("Receive work durability uncertain: ordinary failure".into()),
+        ] {
+            let upload = start_upload().await;
+            drop(upload.progress_tx);
+            upload.result_tx.send(Err(failure.clone())).unwrap();
+            assert_eq!(upload.outcome.await.unwrap(), Err(failure));
+            assert!(!upload.path.exists());
+        }
     }
 
     #[tokio::test]
@@ -2309,30 +2323,34 @@ mod tests {
         let upload = start_upload().await;
 
         // The request is gone, but its writer may still hold the reservation.
-        drop(upload.result_tx);
+        upload.result_tx.send(Err(ReceiveError::Aborted)).unwrap();
         tokio::time::sleep(Duration::from_millis(50)).await;
         assert!(upload.path.exists());
         #[cfg(windows)]
         assert!(std::fs::rename(&upload.path, upload.path.with_extension("moved")).is_err());
         drop(upload.progress_tx);
 
-        let error = Err("Upload aborted".to_string());
+        let error = Err(ReceiveError::Aborted);
         assert_eq!(upload.outcome.await.unwrap(), error);
         assert!(!upload.path.exists());
     }
 
     #[tokio::test]
     async fn an_uncertain_completed_file_is_retained() {
-        let upload = start_upload().await;
-        drop(upload.progress_tx);
-        upload
-            .result_tx
-            .send(Err("Receive work durability uncertain: sync".into()))
-            .unwrap();
-        let error = upload.outcome.await.unwrap().unwrap_err();
-        assert!(error.contains("retained"));
-        assert_eq!(std::fs::read(&upload.path).unwrap(), b"first bytes");
-        std::fs::remove_file(upload.path).unwrap();
+        for failure in [None, Some(ReceiveError::DurabilityUncertain("sync".into()))] {
+            let upload = start_upload().await;
+            drop(upload.progress_tx);
+            if let Some(error) = failure {
+                upload.result_tx.send(Err(error)).unwrap();
+            } else {
+                drop(upload.result_tx);
+            }
+            let error = upload.outcome.await.unwrap().unwrap_err();
+            assert!(matches!(error, ReceiveError::DurabilityUncertain(_)));
+            assert!(error.to_string().contains("retained"));
+            assert_eq!(std::fs::read(&upload.path).unwrap(), b"first bytes");
+            std::fs::remove_file(upload.path).unwrap();
+        }
     }
 
     #[cfg(unix)]
@@ -2343,7 +2361,10 @@ mod tests {
         std::fs::rename(&upload.path, &moved).unwrap();
         std::fs::write(&upload.path, "replacement").unwrap();
         drop(upload.progress_tx);
-        drop(upload.result_tx);
+        upload
+            .result_tx
+            .send(Err(ReceiveError::CancelledByReceiver))
+            .unwrap();
         assert!(upload.outcome.await.unwrap().is_err());
         assert_eq!(std::fs::read(&upload.path).unwrap(), b"replacement");
         std::fs::remove_file(upload.path).unwrap();
@@ -2359,7 +2380,7 @@ mod tests {
 
         let result = receive_into(reservation, Arc::new(AtomicU64::new(0)), target_tx).await;
 
-        assert_eq!(result, Err("Upload aborted".to_string()));
+        assert_eq!(result, Err(ReceiveError::Aborted));
         assert!(!path.exists());
     }
 }

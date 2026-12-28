@@ -8,6 +8,57 @@ import 'package:refena_flutter/refena_flutter.dart';
 
 final httpUploadProvider = ViewProvider((ref) => HttpUploadService());
 
+/// A complete body still needs the peer's HTTP acknowledgement.
+Future<void> awaitUploadResult(Stream<RsUploadEvent> events, void Function(double) onProgress) async {
+  await for (final event in events) {
+    switch (event) {
+      case RsUploadEvent_Progress(:final progress):
+        onProgress(progress);
+      case RsUploadEvent_Failed(:final error):
+        throw error;
+      case RsUploadEvent_Succeeded():
+        return;
+    }
+  }
+  throw StateError('Upload stream closed without a result');
+}
+
+/// The peer may reject this file before the source has finished streaming.
+/// Only a source read failure needs to abort the still-open request.
+Future<void> feedUploadBody({
+  required Stream<List<int>> source,
+  required Dart2RustStreamSink sink,
+  required Future<void> result,
+  required void Function() abort,
+}) async {
+  // Observe early failures until the source is drained or rejected.
+  result.ignore();
+  ({Object error, StackTrace trace})? writeFailure;
+  try {
+    await for (final chunk in source) {
+      try {
+        await sink.add(data: chunk);
+      } catch (error, trace) {
+        writeFailure = (error: error, trace: trace);
+        break;
+      }
+    }
+  } catch (_) {
+    abort();
+    try {
+      await result;
+    } catch (_) {}
+    rethrow;
+  } finally {
+    sink.close();
+  }
+
+  // Use the native rejection in preference to a closed sink. Cancelling the
+  // shared token here would stop unrelated files in the same batch.
+  await result;
+  if (writeFailure != null) Error.throwWithStackTrace(writeFailure.error, writeFailure.trace);
+}
+
 class HttpUploadService {
   const HttpUploadService();
 
@@ -33,63 +84,31 @@ class HttpUploadService {
   }) async {
     final (sink, receiver) = stream != null ? await createStream() : (null, null);
 
-    final uploadFuture = client
-        .upload(
-          protocol: target.getProtocolType(),
-          ip: target.ip!,
-          port: target.port,
-          // The peer is already verified during the TLS handshake by the
-          // fingerprint [client] is pinned to.
-          publicKey: null,
-          sessionId: remoteSessionId ?? '',
-          fileId: fileId,
-          token: token,
-          binary: receiver,
-          path: path,
-          fileDescriptor: fileDescriptor,
-          clipboardSource: clipboardSource == null || path == null
-              ? null
-              : RsClipboardSource(
-                  modified: clipboardSource.modified,
-                  cachedModifiedMs: clipboardSource.cachedModifiedMs,
-                  identity: clipboardSource.identity,
-                ),
-          contentLength: BigInt.from(contentLength),
-          cancelToken: cancelToken,
-        )
-        .forEach((event) {
-          switch (event) {
-            case RsUploadEvent_Progress(:final progress):
-              onSendProgress(progress);
-            case RsUploadEvent_Failed(:final error):
-              // Fails [uploadFuture] with the typed client error.
-              throw error;
-          }
-        });
-
-    try {
-      await for (final chunk in stream ?? const Stream<List<int>>.empty()) {
-        try {
-          await sink!.add(data: chunk);
-        } catch (_) {
-          // The Rust side dropped the receiver, i.e. the upload request already
-          // ended (e.g. rejected by the receiver or cancelled).
-          // The actual error is thrown here:
-          await uploadFuture;
-          rethrow;
-        }
-      }
-      sink?.close();
-    } catch (e) {
-      // The source stream failed, so the upload request must be aborted.
-      // [e] is the root cause, thus the error of the upload request is swallowed.
-      cancelToken.cancel();
-      try {
-        await uploadFuture;
-      } catch (_) {}
-      rethrow;
-    }
-
-    await uploadFuture;
+    final events = client.upload(
+      protocol: target.getProtocolType(),
+      ip: target.ip!,
+      port: target.port,
+      // The peer is already verified during the TLS handshake by the
+      // fingerprint [client] is pinned to.
+      publicKey: null,
+      sessionId: remoteSessionId ?? '',
+      fileId: fileId,
+      token: token,
+      binary: receiver,
+      path: path,
+      fileDescriptor: fileDescriptor,
+      clipboardSource: clipboardSource == null || path == null
+          ? null
+          : RsClipboardSource(
+              modified: clipboardSource.modified,
+              cachedModifiedMs: clipboardSource.cachedModifiedMs,
+              identity: clipboardSource.identity,
+            ),
+      contentLength: BigInt.from(contentLength),
+      cancelToken: cancelToken,
+    );
+    final uploadFuture = awaitUploadResult(events, onSendProgress);
+    if (stream == null) return uploadFuture;
+    return feedUploadBody(source: stream, sink: sink!, result: uploadFuture, abort: cancelToken.cancel);
   }
 }

@@ -5,6 +5,7 @@ use crate::ui::Category;
 use crate::util;
 use bytes::Bytes;
 use localsend::discovery::StatefulDevice;
+use localsend::http::UploadRejection;
 use localsend::http::client::v2::LsHttpClientV2;
 use localsend::http::client::{ClientError, LsHttpClient};
 use localsend::http::dto_v2::PrepareUploadRequestDtoV2;
@@ -261,8 +262,7 @@ async fn send_inner(
                 progress.store(sent_bytes, Ordering::Relaxed);
             }
             Err(ClientError::StatusCode(error))
-                if error.status == 410
-                    && error.message.as_deref() == Some("Upload cancelled by receiver") =>
+                if error.upload_rejection() == Some(UploadRejection::CancelledByReceiver) =>
             {
                 log(format!(
                     "{alias}: Cancelled by receiver ({sent_files} file(s) sent)"
