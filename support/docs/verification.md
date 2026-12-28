@@ -21,7 +21,8 @@ to `main`. Device checks run separately.
 
 | Subject | Location |
 | --- | --- |
-| Application rules | `app/test/unit/{model,provider,util}/` |
+| Domain rules and use cases | `app/test/unit/{model,feature}/` |
+| State, adapters and utilities | `app/test/unit/{provider,service,util}/` |
 | Flutter interactions | `app/test/widget/` |
 | Transfer tasks and mappings | `packages/localsend_isolates/test/{task,util}/` |
 | Rust internals | Unit tests beside the implementation |
@@ -97,6 +98,18 @@ flutter test test/unit/provider/receive_history_provider_test.dart test/unit/pro
 flutter test test/widget/receive_page_test.dart test/unit/i18n_test.dart
 ```
 
+For [transfer boundary changes](architecture/migration.md), run the relevant
+groups from `app/` with `flutter test --no-pub -j 1`. Use the same bridge library
+for the before and after runs.
+
+| Concern | Suites under `test/` |
+| --- | --- |
+| Session decisions, PIN cancellation and delayed replies | `unit/feature/send_negotiation_test.dart`, `unit/feature/remote_send_retirement_test.dart`, `unit/provider/send_provider_test.dart`, `unit/service/native_peer_transport_test.dart` |
+| Draft edits and recipient identity | `unit/feature/selection_source_test.dart`, `unit/feature/selection_picker_workflow_test.dart`, `widget/native_transfer_test.dart`, `widget/legacy_send_mode_test.dart` |
+| Startup, discovery and system sharing | `unit/feature/workspace_lifecycle_test.dart`, `unit/provider/nearby_devices_provider_test.dart`, `unit/feature/workspace_share_intake_test.dart`, `unit/feature/share_transfer_coordinator_test.dart` |
+| Receive selection, publication and listener replacement | `unit/provider/receive_prepare_identity_test.dart`, `unit/provider/receive_publication_receipt_test.dart`, `unit/feature/server_subscription_test.dart`, `unit/service/restart_configured_server_test.dart`, `widget/receive_page_test.dart` |
+| Retry, cancellation and history | `widget/progress_session_identity_test.dart`, `unit/provider/receive_history_provider_test.dart`, `unit/service/transfer_reporting_test.dart` |
+
 ### `packages/localsend_isolates/`
 
 ```sh
@@ -138,7 +151,7 @@ removing test data.
 | Android sharing | Dismiss a cold gallery share and inspect Recents. Reopen from the launcher with an in-app draft and a pending share. Send with Kaze closed and already running. Rotate the sheet, confirm the workspace owns the transfer, then use Back during upload and verify completion. Repeat on a secondary display |
 | Android storage | Deny library access. Exercise Albums, Images, Videos and audio. Check filtering, multiple selection, missing metadata and lost grants. Compare gallery JPG and PNG modification times separately from capture and creation dates. Verify Downloads, gallery fallback and persisted custom folders |
 | Slow sources | Delay a document open or metadata lookup. Cancel during the delay and send another file. Check that a late result leaves the new transfer intact and the old descriptor closed |
-| Mobile resizing | Rotate phones and tablets across [layout thresholds](architecture.md#workspace-layout). Check split view, cutouts, keyboard, language search and sheet dismissal. Preserve the draft, recipients and active page. Scroll to the last file with actions reachable |
+| Mobile resizing | Rotate phones and tablets across [layout thresholds](architecture/workspace.md#workspace-layout). Check split view, cutouts, keyboard, language search and sheet dismissal. Preserve the draft, recipients and active page. Scroll to the last file with actions reachable |
 
 ## Upgrade checks
 
