@@ -4553,7 +4553,7 @@ void main() {
     }
   }, variant: const TargetPlatformVariant({TargetPlatform.windows, TargetPlatform.android, TargetPlatform.iOS}));
 
-  testWidgets('content sheet confirmation cannot send a new draft during dismissal', (tester) async {
+  testWidgets('content sheet confirmation expires on a recipient transition or a replacement draft', (tester) async {
     tester.view.devicePixelRatio = 1;
     tester.view.physicalSize = const Size(390, 780);
     addTearDown(tester.view.reset);
@@ -4570,6 +4570,16 @@ void main() {
     await tester.pumpAndSettle();
     final sheet = find.byType(BottomSheet);
     final submit = find.descendant(of: sheet, matching: find.widgetWithText(FilledButton, t.sendTab.title));
+    final held = await tester.startGesture(tester.getCenter(submit));
+    await tester.tap(find.descendant(of: sheet, matching: find.text(t.sendTab.sendTo(device: _peer.alias))));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 50));
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    await held.up();
+    await tester.pumpAndSettle();
+    expect(sheet, findsOneWidget);
+    expect(sent, isEmpty);
     await tester.tap(submit);
     await tester.pump();
     expect(sheet, findsOneWidget);
