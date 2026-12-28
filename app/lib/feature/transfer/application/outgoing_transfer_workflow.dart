@@ -124,7 +124,7 @@ mixin OutgoingTransferWorkflow implements OutgoingSessions {
 
   // A receiver can cancel just after accepting, before prepare-upload's
   // response has supplied its remote session ID to the sender.
-  final _earlyReceiverCancels = <(String, String), DateTime>{};
+  final _earlyReceiverCancels = <(String, String), ({DateTime receivedAt, Set<String> waiting})>{};
 
   @override
   bool syncsClipboard(Device target, List<CrossFile> files) => files.isNotEmpty && files.first.fromClipboard && clipboard.shouldMark(target, files);
@@ -310,7 +310,9 @@ mixin OutgoingTransferWorkflow implements OutgoingSessions {
     };
     if (remoteSessionId != null) {
       _pruneEarlyReceiverCancels();
-      if (_earlyReceiverCancels.remove((target.ip!, remoteSessionId)) != null) {
+      final key = (target.ip!, remoteSessionId);
+      if (_earlyReceiverCancels[key]?.waiting.contains(sessionId) == true) {
+        _earlyReceiverCancels.remove(key);
         cancelSessionByReceiver(sessionId);
         return;
       }
@@ -704,15 +706,17 @@ mixin OutgoingTransferWorkflow implements OutgoingSessions {
     closeSession(sessionId);
   }
 
-  void _invalidateUnfinishedTokens(String sessionId, {String? errorMessage}) {
+  bool _invalidateUnfinishedTokens(String sessionId, {String? errorMessage}) {
+    final session = disposed ? null : outgoing[sessionId];
+    if (session == null) return false;
     final progress = fileProgress;
-    _updateSession(
-      sessionId: sessionId,
-      state: (s) => s?.invalidateUnfinishedTokens(
-        (id) => progress.getStatus(sessionId: sessionId, fileId: id),
-        errorMessage: errorMessage,
-      ),
+    final updated = session.invalidateUnfinishedTokens(
+      (id) => progress.getStatus(sessionId: sessionId, fileId: id),
+      errorMessage: errorMessage,
     );
+    if (identical(updated, session)) return false;
+    publishOutgoing(updated);
+    return true;
   }
 
   /// Keep a failed result retryable until the user abandons it (Done or a
@@ -726,22 +730,30 @@ mixin OutgoingTransferWorkflow implements OutgoingSessions {
 
   void _pruneEarlyReceiverCancels() {
     final cutoff = DateTime.now().subtract(const Duration(seconds: 30));
-    _earlyReceiverCancels.removeWhere((_, receivedAt) => receivedAt.isBefore(cutoff));
+    _earlyReceiverCancels.removeWhere((_, event) => event.receivedAt.isBefore(cutoff));
   }
 
   void onRemoteCancel({required String remoteSessionId, required String ip}) {
     _pruneEarlyReceiverCancels();
+    String? failedId;
+    final waiting = <String>{};
     for (final session in outgoing.values) {
-      if (session.remoteSessionId == remoteSessionId && session.target.ip == ip) {
+      if (session.target.ip != ip) continue;
+      if (session.remoteSessionId == null && session.status == SessionStatus.waiting) waiting.add(session.sessionId);
+      if (session.remoteSessionId != remoteSessionId) continue;
+      if (session.status == SessionStatus.waiting || session.status == SessionStatus.sending) {
         cancelSessionByReceiver(session.sessionId);
         return;
       }
+      if (session.status == SessionStatus.finishedWithErrors) failedId = session.sessionId;
     }
-    // Only retain a bounded, short-lived event from a peer with a pending
-    // prepare request. It is applied only if its exact session ID matches.
-    if (outgoing.values.any((s) => s.target.ip == ip && s.status == SessionStatus.waiting && s.remoteSessionId == null)) {
+    // An old result can share a remote ID with a new offer. Revoke a live
+    // retry without changing the recorded failure or absorbing a later cancel.
+    if (failedId != null && _invalidateUnfinishedTokens(failedId)) return;
+    // Only a prepare already waiting when this event arrived can consume it.
+    if (waiting.isNotEmpty) {
       if (_earlyReceiverCancels.length >= 64) _earlyReceiverCancels.remove(_earlyReceiverCancels.keys.first);
-      _earlyReceiverCancels[(ip, remoteSessionId)] = DateTime.now();
+      _earlyReceiverCancels[(ip, remoteSessionId)] = (receivedAt: DateTime.now(), waiting: waiting);
     }
   }
 

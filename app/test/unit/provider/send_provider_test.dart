@@ -217,6 +217,8 @@ class _RetirementHttpClient extends Fake implements RsHttpClient {
   int prepares = 0;
   bool failCancel = false;
   String? remoteBusy;
+  String? nextRemoteId;
+  void Function()? beforeReply;
   PrepareUploadRequestDto? lastOffer;
   final canceled = <String>[];
 
@@ -233,11 +235,12 @@ class _RetirementHttpClient extends Fake implements RsHttpClient {
     final number = ++prepares;
     if (remoteBusy != null) throw const RsHttpClientError.statusCode(status: 409, message: 'Synthetic remote slot busy');
     lastOffer = payload;
-    final id = remoteBusy = 'remote-$number';
+    final id = remoteBusy = nextRemoteId ?? 'remote-$number';
     if (number == 1) {
       firstPrepare.complete();
       if (lateFirst) await firstResponse.future;
     }
+    beforeReply?.call();
     return PrepareUploadResult(
       statusCode: 200,
       response: PrepareUploadResponseDto(sessionId: id, files: {for (final key in payload.files.keys) key: 'token-$key'}),
@@ -1107,6 +1110,70 @@ void main() {
     });
   }
 
+  test('receiver cancellation after a source failure revokes only the matching retry and preserves history', () async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.windows;
+    addTearDown(() => debugDefaultTargetPlatformOverride = null);
+    final f = _retirementFixture();
+    final sender = f.ref.notifier(sendProvider);
+    final target = _createDevice(fingerprint: 'peer');
+    final recorded = f.ref.stream(receiveHistoryProvider).firstWhere((event) => event.next.isNotEmpty);
+    await sender.startSession(target: target, files: [_retireSource], background: true);
+    final history = (await recorded.timeout(const Duration(seconds: 2))).next;
+    final failed = f.ref.read(sendProvider).values.single;
+    final file = failed.files.values.single;
+    expect(failed.status, SessionStatus.finishedWithErrors);
+    expect(file.token, isNotNull);
+    expect(history.single.outgoingFileStatus, 'failed');
+
+    sender.onRemoteCancel(remoteSessionId: 'other', ip: target.ip!);
+    sender.onRemoteCancel(remoteSessionId: failed.remoteSessionId!, ip: '192.168.1.99');
+    expect(f.ref.read(sendProvider).values.single, same(failed));
+
+    f.client.remoteBusy = null;
+    sender.onRemoteCancel(remoteSessionId: failed.remoteSessionId!, ip: target.ip!);
+    final withdrawn = f.ref.read(sendProvider).values.single;
+    expect(withdrawn.files.values.single.token, isNull);
+    expect(withdrawn.files.values.single.errorMessage, file.errorMessage);
+    expect(withdrawn.status, SessionStatus.finishedWithErrors);
+    expect(withdrawn.endTime, failed.endTime);
+    await sender.retryFile(sessionId: failed.sessionId, file: file);
+    expect(f.ref.read(sendProvider).values.single, same(withdrawn));
+    expect(f.ref.read(receiveHistoryProvider), history);
+    expect(f.client.canceled, isEmpty);
+  });
+
+  for (final early in [true, false]) {
+    test('receiver cancellation reaches the new owner of a reused remote ID (before reply: $early)', () async {
+      debugDefaultTargetPlatformOverride = TargetPlatform.windows;
+      addTearDown(() => debugDefaultTargetPlatformOverride = null);
+      final f = _retirementFixture();
+      final sender = f.ref.notifier(sendProvider);
+      final target = _createDevice(fingerprint: 'peer');
+      await sender.startSession(target: target, files: [_retireSource], background: true);
+      final failed = f.ref.read(sendProvider).values.single;
+      final remoteId = failed.remoteSessionId!;
+      f.client.cancelGate.complete();
+      f.client.nextRemoteId = remoteId;
+      void withdraw() => sender.onRemoteCancel(remoteSessionId: remoteId, ip: target.ip!);
+
+      if (early) f.client.beforeReply = withdraw;
+      final active = early
+          ? null
+          : f.ref.stream(sendProvider).firstWhere((event) => event.next.values.any((s) => s.sendingTasks?.isNotEmpty == true));
+      final next = sender.startSession(target: target, files: [_retireSource], background: true);
+      if (active != null) {
+        await active.timeout(const Duration(seconds: 2));
+        withdraw();
+      }
+      await next;
+      final sessions = f.ref.read(sendProvider);
+      expect(sessions[failed.sessionId]?.status, SessionStatus.finishedWithErrors);
+      expect(sessions[failed.sessionId]?.endTime, failed.endTime);
+      expect(sessions.values.singleWhere((s) => s.sessionId != failed.sessionId).status, SessionStatus.canceledByReceiver);
+      expect(f.client.canceled, [remoteId]);
+    });
+  }
+
   test('abandoning accepted source failure retires the exact remote before preparing a new batch for that peer', () async {
     debugDefaultTargetPlatformOverride = TargetPlatform.windows;
     addTearDown(() => debugDefaultTargetPlatformOverride = null);
@@ -1157,6 +1224,8 @@ void main() {
     final first = sender.startSession(target: target, files: [_retireSource], background: true);
     await f.client.firstPrepare.future;
     final oldId = f.ref.read(sendProvider).keys.single;
+    // An unmatched cancel during this offer must not follow a future offer.
+    sender.onRemoteCancel(remoteSessionId: 'remote-2', ip: target.ip!);
     sender.cancelSession(oldId);
     final delivered = <String>[];
     final next = sender.startSession(target: target, files: [_retireSource], background: true, onDelivered: delivered.add);
