@@ -32,8 +32,10 @@ final class WorkspaceShareIntake {
   final void Function(List<String>) _insertText;
   final Future<void> Function() _showWindow;
   final Future<bool> Function(IntakeActive current) _restoreCamera;
-  final Future<void> Function(AndroidShareEvent, IntakeActive current) _dispatchAndroid;
-  final Future<void> Function(IosSharePayload, IntakeActive current) _dispatchIos;
+  // Dispatch returns the number of skipped attachments that still need a
+  // workspace notice. A visible share sheet reports its own partial failures.
+  final Future<int> Function(AndroidShareEvent, IntakeActive current) _dispatchAndroid;
+  final Future<int> Function(IosSharePayload, IntakeActive current) _dispatchIos;
   final void Function(bool opening) _setOpening;
   StreamSubscription<void>? _mobile;
   StreamSubscription<List<String>>? _macFiles;
@@ -84,8 +86,8 @@ final class WorkspaceShareIntake {
           .listenAndroid()
           .asyncMap((event) async {
             if (!current()) return;
-            await _dispatchAndroid(event, current);
-            if (current() && event is AndroidSharePayload && event.skipped > 0) onShareFailed();
+            final skipped = await _dispatchAndroid(event, current);
+            if (current() && skipped > 0) onShareFailed();
           })
           .listen(
             null,
@@ -101,7 +103,8 @@ final class WorkspaceShareIntake {
       if (!current()) return;
       _setOpening(true);
       try {
-        await _dispatchIos(payload, current);
+        final skipped = await _dispatchIos(payload, current);
+        if (current() && skipped > 0) onShareFailed();
       } finally {
         if (identical(_mount, mount)) _setOpening(false);
       }
@@ -155,7 +158,7 @@ final class WorkspaceShareIntake {
 
 /// Keep source order and import each URI or attachment path once. A retired
 /// read must not open additional sources granted to a different activity.
-Future<List<CrossFile>> sharedFiles<T>({
+Future<({List<CrossFile> files, int skipped})> sharedFiles<T>({
   required String? text,
   required Iterable<T> attachments,
   required String Function(T) key,
@@ -164,9 +167,17 @@ Future<List<CrossFile>> sharedFiles<T>({
 }) async {
   final seen = <String>{};
   final files = <CrossFile>[if (text != null && text.trim().isNotEmpty) messageFile(text)];
+  var skipped = 0;
   for (final item in attachments) {
-    if (!current()) return const [];
-    if (seen.add(key(item))) files.add(await read(item));
+    if (!current()) break;
+    if (!seen.add(key(item))) continue;
+    // A provider can revoke one attachment between the share intent and
+    // metadata lookup. Preserve the order of the other readable items.
+    try {
+      files.add(await read(item));
+    } on Exception {
+      skipped++;
+    }
   }
-  return current() ? List.unmodifiable(files) : const [];
+  return current() ? (files: List<CrossFile>.unmodifiable(files), skipped: skipped) : (files: const <CrossFile>[], skipped: 0);
 }

@@ -59,18 +59,34 @@ WorkspaceShareIntake bindShareIntake(
   showWindow: () => showDesktopWindow(ref),
   restoreCamera: restoreCamera ?? (current) => ref.read(selectionPickerWorkflowProvider).restoreCameraSelection(whileActive: current),
   dispatchAndroid: (event, current) => handleAndroidShareEvent(ref, event, whileActive: current),
-  dispatchIos: (payload, current) => dispatchIos?.call(payload) ?? ref.global.dispatchAsync(HandleIosShareAction(payload, whileActive: current)),
-  setOpening: (opening) {
-    if (!ref.container.disposed) ref.notifier(openingShareProvider).setState((_) => opening);
+  dispatchIos: (payload, current) async {
+    if (dispatchIos == null) return ref.global.dispatchAsync(HandleIosShareAction(payload, whileActive: current));
+    await dispatchIos(payload);
+    return 0;
   },
+  setOpening: (opening) => _setOpening(ref, opening),
 );
 
-Future<void> handleAndroidShareEvent(Ref ref, AndroidShareEvent event, {IntakeActive? whileActive}) async {
-  if (whileActive?.call() == false) return;
+void _setOpening(Ref ref, bool opening) {
+  if (ref.container.disposed) return;
+  ref.notifier(openingShareProvider).setState((_) => opening);
+  if (opening) _retireExternalDraft(ref);
+}
+
+// A new intent supersedes the old sheet even if none of its attachments
+// can be opened. The local draft and transfers have separate owners.
+void _retireExternalDraft(Ref ref) {
+  final home = ref.read(homePageControllerProvider);
+  if (home.sharedFiles != null) home.changeTab(HomeTab.send);
+}
+
+Future<int> handleAndroidShareEvent(Ref ref, AndroidShareEvent event, {IntakeActive? whileActive}) async {
+  if (ref.container.disposed || whileActive?.call() == false) return 0;
+  var skipped = 0;
   switch (event) {
     case AndroidShareSignal.reading:
-      ref.notifier(openingShareProvider).setState((_) => true);
-      return;
+      _setOpening(ref, true);
+      return 0;
     case AndroidShareSignal.home:
       final home = ref.read(homePageControllerProvider);
       final sending = ref
@@ -80,12 +96,13 @@ Future<void> handleAndroidShareEvent(Ref ref, AndroidShareEvent event, {IntakeAc
       final receiving = ref.read(serverProvider)?.session?.status == SessionStatus.sending;
       if (home.sharedFiles != null || sending || receiving) home.changeTab(HomeTab.send);
     case AndroidSharePayload():
-      await ref.global.dispatchAsync(HandleAndroidShareAction(event, asSheet: !ref.read(tvProvider), whileActive: whileActive));
+      skipped = await ref.global.dispatchAsync(HandleAndroidShareAction(event, asSheet: !ref.read(tvProvider), whileActive: whileActive));
   }
-  if (!ref.container.disposed && whileActive?.call() != false) ref.notifier(openingShareProvider).setState((_) => false);
+  if (whileActive?.call() != false) _setOpening(ref, false);
+  return skipped;
 }
 
-class HandleAndroidShareAction extends AsyncGlobalAction {
+class HandleAndroidShareAction extends AsyncGlobalActionWithResult<int> {
   final AndroidSharePayload share;
 
   final bool asSheet;
@@ -94,51 +111,52 @@ class HandleAndroidShareAction extends AsyncGlobalAction {
   HandleAndroidShareAction(this.share, {this.asSheet = true, this.whileActive});
 
   @override
-  Future<void> reduce() async {
+  Future<int> reduce() async {
     bool current() => !ref.container.disposed && (whileActive?.call() ?? true);
-    if (!current()) return;
-    final text = share.text;
-    if (asSheet) {
-      final files = await sharedFiles(
-        text: text,
-        attachments: share.files,
-        key: (file) => file.uri,
-        read: CrossFileConverters.convertFileInfo,
-        current: current,
-      );
-      if (current() && files.isNotEmpty) ref.redux(homePageControllerProvider).dispatch(ChangeTabAction(HomeTab.send, sharedFiles: files));
-      return;
+    if (!current()) return 0;
+    final draft = asSheet ? null : ref.notifier(selectedSendingFilesProvider).beginImport(replace: false, whileActive: current);
+    if (asSheet) _retireExternalDraft(ref);
+    final (:files, :skipped) = await sharedFiles(
+      text: share.text,
+      attachments: share.files,
+      key: (file) => file.uri,
+      read: CrossFileConverters.convertFileInfo,
+      current: () => draft?.isCurrent ?? current(),
+    );
+    if (!current() || draft?.isCurrent == false) return 0;
+    final missing = skipped + share.skipped;
+    if (files.isEmpty) return missing;
+    if (draft != null) {
+      if (!draft.commit(files)) return 0;
+      ref.redux(homePageControllerProvider).dispatch(ChangeTabAction(HomeTab.send));
+      return missing;
     }
-    if (text != null && text.trim().isNotEmpty) {
-      ref.redux(selectedSendingFilesProvider).dispatch(AddMessageAction(message: text));
-    } else if (share.files.isEmpty) {
-      return;
-    }
-    if (share.files.isNotEmpty) {
-      final draft = ref.notifier(selectedSendingFilesProvider).beginImport(replace: false, whileActive: current);
-      final readers = [for (final file in share.files) () => CrossFileConverters.convertFileInfo(file)];
-      if (!await draft.files(readers)) return;
-    }
-    if (current()) ref.redux(homePageControllerProvider).dispatch(ChangeTabAction(HomeTab.send));
+    ref.redux(homePageControllerProvider).dispatch(ChangeTabAction(HomeTab.send, sharedFiles: files, shareIncomplete: missing > 0));
+    return 0;
   }
 }
 
-class HandleIosShareAction extends AsyncGlobalAction {
+class HandleIosShareAction extends AsyncGlobalActionWithResult<int> {
   final IosSharePayload payload;
 
   final IntakeActive? whileActive;
   HandleIosShareAction(this.payload, {this.whileActive});
 
   @override
-  Future<void> reduce() async {
+  Future<int> reduce() async {
     bool current() => !ref.container.disposed && (whileActive?.call() ?? true);
-    final files = await sharedFiles(
+    if (!current()) return 0;
+    _retireExternalDraft(ref);
+    final (:files, :skipped) = await sharedFiles(
       text: payload.content,
       attachments: payload.attachmentPaths,
       key: (path) => path,
       read: CrossFileConverters.convertSharedPath,
       current: current,
     );
-    if (current() && files.isNotEmpty) ref.redux(homePageControllerProvider).dispatch(ChangeTabAction(HomeTab.send, sharedFiles: files));
+    if (!current()) return 0;
+    if (files.isEmpty) return skipped;
+    ref.redux(homePageControllerProvider).dispatch(ChangeTabAction(HomeTab.send, sharedFiles: files, shareIncomplete: skipped > 0));
+    return 0;
   }
 }

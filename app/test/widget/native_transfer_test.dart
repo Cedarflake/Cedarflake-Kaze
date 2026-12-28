@@ -4765,6 +4765,65 @@ void main() {
     expect(ref.read(homePageControllerProvider).sharedFiles, isNull);
   });
 
+  testWidgets('an unreadable replacement share retires the previous sheet and preserves the local draft', (tester) async {
+    final platform = defaultTargetPlatform;
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(390, 844);
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(workspaceFixture(platform, [], liveSelection: true));
+    await tester.pumpAndSettle();
+    final ref = tester.element(find.byType(TransferWorkspace)).ref;
+    ref.redux(selectedSendingFilesProvider).dispatch(AddMessageAction(message: 'local note'));
+    final local = ref.read(selectedSendingFilesProvider);
+    Future<void> receive(String? text) async {
+      if (platform == TargetPlatform.android) {
+        await handleAndroidShareEvent(ref, AndroidShareSignal.reading);
+        await tester.pump();
+        await handleAndroidShareEvent(ref, AndroidShare.fromMap({'text': text, 'files': [], 'skipped': text == null ? 1 : 0}));
+      } else {
+        await ref.global.dispatchAsync(HandleIosShareAction(IosSharePayload(content: text, attachmentPaths: const [])));
+      }
+      await tester.pumpAndSettle();
+    }
+
+    await receive('previous share');
+    expect(find.text('previous share'), findsOneWidget);
+    await receive(null);
+    expect(ref.read(homePageControllerProvider).sharedFiles, isNull);
+    expect(find.byType(BottomSheet), findsNothing);
+    expect(find.text('previous share'), findsNothing);
+    expect(ref.read(selectedSendingFilesProvider), same(local));
+    expect(find.text('local note'), findsOneWidget);
+    await receive('next share');
+    expect(find.byType(BottomSheet), findsOneWidget);
+    expect(find.text('next share'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  }, variant: phones);
+
+  testWidgets('a partial system share shows the skipped attachment warning above the sheet actions', (tester) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(390, 844);
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(workspaceFixture(TargetPlatform.android, [], liveSelection: true));
+    await tester.pumpAndSettle();
+    final context = tester.element(find.byType(TransferWorkspace));
+    final skipped = await handleAndroidShareEvent(context.ref, AndroidShare.fromMap({'text': 'ready item', 'files': [], 'skipped': 1}));
+    expect(skipped, 0, reason: 'the sheet owns this warning');
+    await tester.pumpAndSettle();
+    expect(find.text('ready item'), findsOneWidget);
+    final warning = find.text(t.sendTab.shareFailed);
+    expect(warning, findsOneWidget);
+    expect(warning.hitTestable(), findsOneWidget);
+    expect(find.descendant(of: find.byType(BottomSheet), matching: warning), findsOneWidget);
+    tester.view.physicalSize = const Size(740, 360);
+    await tester.pumpAndSettle();
+    expect(warning.hitTestable(), findsOneWidget);
+    await handleAndroidShareEvent(context.ref, AndroidShare.fromMap({'text': 'next item', 'files': [], 'skipped': 0}));
+    await tester.pumpAndSettle();
+    expect(warning, findsNothing);
+    expect(find.text('next item'), findsOneWidget);
+  });
+
   testWidgets('a new share replaces only the external batch and Back keeps the in-app draft', (tester) async {
     final platform = defaultTargetPlatform;
     const channel = MethodChannel('org.localsend.localsend_app/localsend');

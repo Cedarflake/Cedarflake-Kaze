@@ -13,9 +13,10 @@ final openingShareProvider = StateProvider<bool>((_) => false);
 class HomePageVm {
   final HomeTab currentTab;
   final List<CrossFile>? sharedFiles;
+  final bool shareIncomplete;
   final void Function(HomeTab) changeTab;
 
-  const HomePageVm({required this.currentTab, required this.changeTab, this.sharedFiles});
+  const HomePageVm({required this.currentTab, required this.changeTab, this.sharedFiles, this.shareIncomplete = false});
 }
 
 final homePageControllerProvider = ReduxProvider<HomePageController, HomePageVm>(
@@ -39,13 +40,14 @@ class HomePageController extends ReduxNotifier<HomePageVm> {
 class ChangeTabAction extends ReduxAction<HomePageController, HomePageVm> {
   final HomeTab tab;
   final List<CrossFile>? sharedFiles;
+  final bool shareIncomplete;
 
-  ChangeTabAction(this.tab, {this.sharedFiles});
+  ChangeTabAction(this.tab, {this.sharedFiles, this.shareIncomplete = false});
 
   @override
   HomePageVm reduce() {
-    if (state.currentTab == tab && state.sharedFiles == sharedFiles) return state;
+    if (state.currentTab == tab && state.sharedFiles == sharedFiles && state.shareIncomplete == shareIncomplete) return state;
     notifier._references.replaceSharedDraft(sharedFiles ?? const []);
-    return HomePageVm(currentTab: tab, sharedFiles: sharedFiles, changeTab: state.changeTab);
+    return HomePageVm(currentTab: tab, sharedFiles: sharedFiles, shareIncomplete: shareIncomplete, changeTab: state.changeTab);
   }
 }

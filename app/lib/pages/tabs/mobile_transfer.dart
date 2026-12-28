@@ -86,7 +86,7 @@ class _MobileDevicesPageState extends State<MobileDevicesPage> {
 
   bool _ownsShare(List<CrossFile> files) => identical(context.read(homePageControllerProvider).sharedFiles, files);
 
-  Future<void> _showShare(List<CrossFile> files) async {
+  Future<void> _showShare(List<CrossFile> files, {required bool incomplete}) async {
     if (!mounted || !_ownsShare(files)) return;
     final navigator = Navigator.of(context);
     // Only dismiss pickers owned by the nested phone navigator.
@@ -115,7 +115,7 @@ class _MobileDevicesPageState extends State<MobileDevicesPage> {
               WidgetsBinding.instance.addPostFrameCallback((_) => dismissSupersededShare());
               return const SizedBox.shrink();
             }
-            return _SharePanel(files: files);
+            return _SharePanel(files: files, incomplete: incomplete);
           },
         ),
         minimumBottom: 12,
@@ -224,7 +224,7 @@ class _MobileDevicesPageState extends State<MobileDevicesPage> {
     if (incoming == null) _presented = null;
     if (incoming != null && !identical(incoming, _presented)) {
       _presented = incoming;
-      WidgetsBinding.instance.addPostFrameCallback((_) => _showShare(incoming));
+      WidgetsBinding.instance.addPostFrameCallback((_) => _showShare(incoming, incomplete: home.shareIncomplete));
     }
     final receiving = workspaceReceiveSession(context);
     final sending = context.watch(sendProvider).values;

@@ -1,7 +1,8 @@
 part of 'mobile_transfer.dart';
 
 class _SharePanel extends StatefulWidget {
-  const _SharePanel({required this.files});
+  const _SharePanel({required this.files, required this.incomplete});
+  final bool incomplete;
   final List<CrossFile> files;
 
   @override
@@ -139,6 +140,7 @@ class _SharePanelState extends State<_SharePanel> {
         if (!_excluded.contains(index)) file,
     ];
     final heading = TransferSectionHeader(title: t.sendTab.selection.pending, detail: transferSelectionSummary(selected), actions: const []);
+    final warning = widget.incomplete && !_failed ? TransferNotice(message: t.sendTab.shareFailed) : null;
     final devices = Column(
       mainAxisSize: MainAxisSize.min,
       children: [
@@ -155,7 +157,7 @@ class _SharePanelState extends State<_SharePanel> {
       primary: false,
       itemCount: widget.files.length + (withHeading ? 1 : 0),
       itemBuilder: (context, index) {
-        if (withHeading && index == 0) return heading;
+        if (withHeading && index == 0) return Column(mainAxisSize: MainAxisSize.min, children: [heading, ?warning]);
         final i = withHeading ? index - 1 : index;
         return TransferFileTile.share(
           key: ValueKey('shared-file-$i'),
@@ -211,6 +213,7 @@ class _SharePanelState extends State<_SharePanel> {
                             child: fileList(shrinkWrap: widget.files.length * defaultThumbnailSize < maxListHeight),
                           ),
                           const SizedBox(height: 8),
+                          ?warning,
                           devices,
                         ],
                       ),

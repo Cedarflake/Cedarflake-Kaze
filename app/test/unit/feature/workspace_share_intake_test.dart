@@ -1,8 +1,10 @@
 import 'dart:async';
+import 'dart:io';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:localsend_app/provider/app_arguments_provider.dart';
+import 'package:localsend_app/provider/selection/selected_sending_files_provider.dart';
 import 'package:localsend_app/provider/share_intake_provider.dart';
 import 'package:localsend_app/provider/tv_provider.dart';
 import 'package:localsend_app/provider/workspace_provider.dart';
@@ -39,10 +41,10 @@ class _Observer extends RefenaObserver {
   }
 }
 
-RefenaContainer fixture(List<String> events) => RefenaContainer(
+RefenaContainer fixture(List<String> events, {bool tv = false}) => RefenaContainer(
   observers: [_Observer(events)],
   overrides: [
-    tvProvider.overrideWithValue(false),
+    tvProvider.overrideWithValue(tv),
     globalReduxProvider.overrideWithGlobalReducer(
       reducer: {
         HandleAppStartArgumentsAction: null,
@@ -152,14 +154,14 @@ void main() {
     first.add(AndroidShareSignal.reading);
     await until(() => ref.read(openingShareProvider));
     first.add(shared('first draft', skipped: 2));
-    await until(() => events.contains('failure-first'));
+    await until(() => ref.read(homePageControllerProvider).shareIncomplete);
     expect(ref.read(openingShareProvider), false);
     expect(ref.read(homePageControllerProvider).sharedFiles, isNotEmpty);
 
     final remount = intake.start(appStart: false, onShareFailed: () => events.add('failure-second'));
     await until(() => events.contains('cancel-first'));
     expect(streams, 1);
-    expect(events, ['args', 'camera', 'listen-first', 'failure-first', 'cancel-first']);
+    expect(events, ['args', 'camera', 'listen-first', 'cancel-first']);
     cancelDone.complete();
     await remount;
     expect(streams, 2);
@@ -170,15 +172,63 @@ void main() {
     await Future<void>.delayed(Duration.zero);
     expect(ref.read(openingShareProvider), false);
     expect(ref.read(homePageControllerProvider).sharedFiles, same(previousDraft));
-    expect(events.where((event) => event == 'failure-first').length, 1);
+    expect(events, isNot(contains('failure-first')));
     second.add(AndroidShareSignal.reading);
     await until(() => ref.read(openingShareProvider));
+    expect(ref.read(homePageControllerProvider).sharedFiles, isNull);
+    expect(ref.read(homePageControllerProvider).shareIncomplete, isFalse);
     second.addError(StateError('share provider unavailable'));
     await until(() => events.contains('failure-second'));
     expect(ref.read(openingShareProvider), false);
     expect(events.where((event) => event == 'camera').length, 1);
     expect(events.where((event) => event == 'args').length, 1);
   });
+
+  for (final tv in [false, true]) {
+    test('a lost cached Android attachment preserves the other items and reports once (TV: $tv)', () async {
+      debugDefaultTargetPlatformOverride = TargetPlatform.android;
+      final events = <String>[];
+      final ref = fixture(events, tv: tv);
+      if (tv) ref.redux(selectedSendingFilesProvider).dispatch(AddMessageAction(message: 'local'));
+      addTearDown(ref.disposeContainer);
+      final dir = await Directory.systemTemp.createTemp('kaze-removed-share-');
+      addTearDown(dir.delete);
+      final stream = StreamController<AndroidShareEvent>();
+      final reported = Completer<void>();
+      final intake = bindShareIntake(ref, intake: NativeShareIntake(listenAndroid: () => stream.stream));
+      addTearDown(() async {
+        await intake.close();
+        await stream.close();
+      });
+      await intake.start(
+        appStart: false,
+        onShareFailed: () {
+          events.add('failed');
+          if (!reported.isCompleted) reported.complete();
+        },
+      );
+      stream.add(AndroidShareSignal.reading);
+      stream.add(
+        AndroidShare.fromMap({
+          'text': 'caption',
+          'files': [
+            {'name': 'missing.jpg', 'uri': File.fromUri(dir.uri.resolve('missing.jpg')).path, 'size': 3},
+            {'name': 'ready.jpg', 'uri': 'content://photos/ready', 'size': 4},
+          ],
+          'skipped': 1,
+        }),
+      );
+      if (tv) {
+        await reported.future.timeout(const Duration(seconds: 5));
+      } else {
+        await until(() => ref.read(homePageControllerProvider).shareIncomplete);
+      }
+      final selection = tv ? ref.read(selectedSendingFilesProvider) : ref.read(homePageControllerProvider).sharedFiles;
+      expect(selection?.map((file) => file.path), [if (tv) null, null, 'content://photos/ready']);
+      expect(ref.read(openingShareProvider), isFalse);
+      expect(events.where((e) => e == 'failed'), hasLength(tv ? 1 : 0));
+    });
+  }
 
   test('Android restores camera data before receiving subsequent shares', () async {
     debugDefaultTargetPlatformOverride = TargetPlatform.android;
