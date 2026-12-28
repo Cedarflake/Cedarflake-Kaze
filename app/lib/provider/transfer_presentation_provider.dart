@@ -1,5 +1,6 @@
 import 'package:localsend_app/feature/transfer/application/receive_prompt.dart';
 import 'package:localsend_app/feature/transfer/application/transfer_feedback.dart';
+import 'package:localsend_app/model/selection_picker.dart';
 import 'package:refena_flutter/refena_flutter.dart';
 
 /// Application-visible effects, not transfer rules. The composition root
@@ -15,7 +16,8 @@ abstract interface class TransferPresentation implements SendFeedback, ReceiveFe
   void selectSendWorkspace();
   void showNextReceiveFolder(String selected, {required void Function() onCancel});
   void showInvalidReceiveFolder();
-  Future<bool> withSelectionLoading(Future<bool> Function() work);
+  void showSelectionFeedback(PickerFeedback feedback);
+  Future<PickerFeedback?> withSelectionLoading(Future<PickerFeedback?> Function() work);
 }
 
 final transferPresentationProvider = Provider<TransferPresentation>(

@@ -1,5 +1,6 @@
 // Modified by Cedarflake for Kaze: keep picker errors with the current draft.
 import 'package:localsend_app/gen/strings.g.dart';
+import 'package:localsend_app/model/cross_file.dart';
 import 'package:localsend_app/provider/selection/selected_sending_files_provider.dart';
 import 'package:localsend_app/util/ui/file_picker.dart';
 import 'package:localsend_app/widget/dialogs/transfer_sheet.dart';
@@ -14,8 +15,9 @@ class AddFileDialog extends StatelessWidget {
 
   final List<FilePickerOption> options;
 
-  static Future<bool> open({required BuildContext context, required List<FilePickerOption> options}) async {
-    return await openTransferPanel<bool>(context, AddFileDialog(options: options)) == true;
+  static Future<List<CrossFile>?> open({required BuildContext context, required List<FilePickerOption> options}) async {
+    final files = await openTransferPanel<List<CrossFile>>(context, AddFileDialog(options: options));
+    return files != null && context.mounted && identical(files, context.read(selectedSendingFilesProvider)) ? files : null;
   }
 
   @override
@@ -42,11 +44,9 @@ class AddFileDialog extends StatelessWidget {
                       primary: option == FilePickerOption.file,
                       onPick: (option) async {
                         final ref = picker.ref;
-                        final previous = ref.read(selectedSendingFilesProvider);
-                        await ref.global.dispatchAsync(PickFileAction(option: option, context: picker));
-                        if (!picker.mounted || PickerFeedbackArea.maybeOf(picker)?.hasFeedback == true) return;
-                        final next = ref.read(selectedSendingFilesProvider);
-                        if (next.isNotEmpty && !identical(next, previous)) TransferSteps.finish(picker, true);
+                        final files = await ref.global.dispatchAsync(PickFileAction(option: option, context: picker));
+                        if (files == null || !picker.mounted || PickerFeedbackArea.maybeOf(picker)?.hasFeedback == true) return;
+                        if (identical(files, ref.read(selectedSendingFilesProvider))) TransferSteps.finish(picker, files);
                       },
                     ),
                 ],

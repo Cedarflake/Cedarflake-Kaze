@@ -4,6 +4,7 @@ import 'package:localsend_app/feature/transfer/application/receive_prompt.dart';
 import 'package:localsend_app/feature/transfer/application/session_commands.dart';
 import 'package:localsend_app/feature/transfer/application/transfer_feedback.dart';
 import 'package:localsend_app/gen/strings.g.dart';
+import 'package:localsend_app/model/selection_picker.dart';
 import 'package:localsend_app/model/workspace/home_tab.dart';
 import 'package:localsend_app/pages/progress_page.dart';
 import 'package:localsend_app/pages/receive_page.dart' hide ReceivePageVm;
@@ -20,6 +21,7 @@ import 'package:localsend_app/widget/dialogs/loading_dialog.dart';
 import 'package:localsend_app/widget/dialogs/open_file_dialog.dart';
 import 'package:localsend_app/widget/dialogs/pin_dialog.dart';
 import 'package:localsend_app/widget/dialogs/transfer_sheet.dart';
+import 'package:localsend_app/widget/picker_feedback.dart';
 import 'package:localsend_isolates/model/session_status.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as p;
@@ -292,7 +294,13 @@ class RouterTransferPresentation implements TransferPresentation {
   }
 
   @override
-  Future<bool> withSelectionLoading(Future<bool> Function() work) {
+  void showSelectionFeedback(PickerFeedback feedback) {
+    final context = _ref.read(navigationProvider).key.currentContext;
+    if (context != null && context.mounted) context.showSnackBar(feedback.message);
+  }
+
+  @override
+  Future<PickerFeedback?> withSelectionLoading(Future<PickerFeedback?> Function() work) {
     return LoadingDialog.during(_ref.read(navigationProvider).key.currentState, work());
   }
 }

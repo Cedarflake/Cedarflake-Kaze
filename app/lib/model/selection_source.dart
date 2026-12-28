@@ -8,8 +8,10 @@ class DroppedSource {
   final Future<CrossFile> Function() readFile;
 }
 
+typedef LaunchSelection = ({List<CrossFile> files, bool missing, bool emptyFolder});
+
 abstract interface class SelectionSource {
   Future<List<CrossFile>> readDirectory(String path);
-  Future<({List<CrossFile> files, bool filesAdded})> readArguments(List<String> args);
+  Future<LaunchSelection> readArguments(List<String> args);
   Future<({List<String> directories, List<DroppedSource> files})> classifyDropped(List<DroppedSource> items);
 }

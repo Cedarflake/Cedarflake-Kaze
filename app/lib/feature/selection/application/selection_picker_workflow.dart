@@ -1,22 +1,10 @@
 import 'package:localsend_app/feature/selection/application/selection_import.dart';
 import 'package:localsend_app/model/apk_source.dart';
+import 'package:localsend_app/model/cross_file.dart';
 import 'package:localsend_app/model/selection_picker.dart';
 import 'package:logging/logging.dart';
 
 final _logger = Logger('FilePickerHelper');
-
-enum PickerFeedback {
-  cameraFailed,
-  mediaFailed,
-  pickerFailed,
-  readFailed,
-  unreadableSelection,
-  permission,
-  storageFull,
-  emptyFolder,
-  emptyClipboard,
-  clipboardUnavailable,
-}
 
 /// A captured loading effect retains the original navigator even while the
 /// native picker is visible. The UI presents it; the workflow owns its work.
@@ -30,7 +18,7 @@ abstract interface class PickerPresentation {
   Future<void> feedback(PickerFeedback feedback);
   Future<List<PickedFile>?> promptMedia(PickerMediaKind kind);
   Future<String?> promptText();
-  Future<void> promptApk();
+  Future<List<CrossFile>?> promptApk();
 }
 
 class SelectionPickerWorkflow {
@@ -51,7 +39,7 @@ class SelectionPickerWorkflow {
   final int? Function() rawAndroidSdk;
   final PickerDraft Function({required bool replace, bool Function()? whileActive}) beginImport;
 
-  Future<void> pick(PickerSourceKind source, PickerPresentation presentation) async {
+  Future<List<CrossFile>?> pick(PickerSourceKind source, PickerPresentation presentation) async {
     final draft = beginImport(
       whileActive: source == PickerSourceKind.camera ? null : () => presentation.active,
       replace: switch (source) {
@@ -97,8 +85,9 @@ class SelectionPickerWorkflow {
       case PickerSourceKind.clipboard:
         await _pickClipboard(draft, presentation);
       case PickerSourceKind.app:
-        await presentation.promptApk();
+        return presentation.promptApk();
     }
+    return draft.committed;
   }
 
   /// Activity recreation may deliver a previous camera result without a UI.
@@ -114,8 +103,10 @@ class SelectionPickerWorkflow {
     }
   }
 
-  Future<void> addApplications(List<ApkSource> apps) async {
-    await beginImport(replace: false).files(host.captureApplications(apps));
+  Future<List<CrossFile>?> addApplications(List<ApkSource> apps, {bool Function()? whileActive}) async {
+    final draft = beginImport(replace: false, whileActive: whileActive);
+    await draft.files(host.captureApplications(apps));
+    return draft.committed;
   }
 
   Future<T?> _attempt<T>(PickerPresentation presentation, PickerFeedback fallback, Future<T> Function() work) async {
@@ -196,7 +187,7 @@ class SelectionPickerWorkflow {
       }
 
       final empty = await _attempt(presentation, PickerFeedback.readFailed, () => loading.during(readTree()));
-      if (empty == true && presentation.active) await presentation.feedback(PickerFeedback.emptyFolder);
+      if (empty == true && draft.isCurrent && presentation.active) await presentation.feedback(PickerFeedback.emptyFolder);
     } else {
       final path = await _attempt(
         presentation,
@@ -204,13 +195,14 @@ class SelectionPickerWorkflow {
         () => host.pickDirectory(androidSdkInt: android ? rawAndroidSdk() : null),
       );
       if (path == null || !presentation.active) return;
-      await _attempt(presentation, PickerFeedback.readFailed, () => loading.during(draft.directory(path)));
+      final added = await _attempt(presentation, PickerFeedback.readFailed, () => loading.during(draft.directory(path)));
+      if (added == false && draft.isCurrent && presentation.active) await presentation.feedback(PickerFeedback.emptyFolder);
     }
   }
 
   Future<void> _pickClipboard(PickerDraft draft, PickerPresentation presentation) async {
     final selection = await _attempt(presentation, PickerFeedback.clipboardUnavailable, host.readClipboard);
-    if (selection == null || !presentation.active) return;
+    if (selection == null || !draft.isCurrent || !presentation.active) return;
     switch (selection) {
       case PickedClipboardText(:final text):
         draft.text(text, fromClipboard: true);

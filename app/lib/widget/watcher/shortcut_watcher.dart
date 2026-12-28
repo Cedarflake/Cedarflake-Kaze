@@ -1,5 +1,6 @@
 import 'package:flutter/services.dart';
 import 'package:localsend_app/model/workspace/home_tab.dart';
+import 'package:localsend_app/provider/selection/selected_sending_files_provider.dart';
 import 'package:localsend_app/provider/workspace_provider.dart';
 import 'package:localsend_app/util/native/exit_helper.dart';
 import 'package:localsend_app/util/native/platform_check.dart';
@@ -40,9 +41,19 @@ class ShortcutWatcher extends StatelessWidget {
           _PopPageIntent: CallbackAction(onInvoke: (_) async => Navigator.of(Routerino.context).maybePop()),
           _PasteIntent: CallbackAction(
             onInvoke: (_) async {
-              await context.global.dispatchAsync(PickFileAction(option: FilePickerOption.clipboard, context: context));
-              if (context.mounted) {
-                context.redux(homePageControllerProvider).dispatch(ChangeTabAction(HomeTab.send));
+              // ShortcutWatcher is above MaterialApp. Resolve the current
+              // messenger inside the app and leave dialogs to handle paste.
+              final navigator = Routerino.navigatorKey.currentState;
+              if (navigator == null || navigator.canPop()) return null;
+              final ref = context.ref;
+              final home = ref.read(homePageControllerProvider);
+              if (home.sharedFiles != null) return null;
+              bool active() => context.mounted && navigator.mounted && !navigator.canPop() && identical(ref.read(homePageControllerProvider), home);
+              final files = await ref.global.dispatchAsync(
+                PickFileAction(option: FilePickerOption.clipboard, context: navigator.context, whileActive: active),
+              );
+              if (files != null && active() && identical(ref.read(selectedSendingFilesProvider), files)) {
+                ref.redux(homePageControllerProvider).dispatch(ChangeTabAction(HomeTab.send));
               }
               return null;
             },

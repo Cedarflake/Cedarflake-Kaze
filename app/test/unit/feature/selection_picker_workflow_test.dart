@@ -163,8 +163,9 @@ class _Presentation implements PickerPresentation, PickerLoading {
   }
 
   @override
-  Future<void> promptApk() async {
+  Future<List<CrossFile>?> promptApk() async {
     calls.add('apk');
+    return null;
   }
 }
 
@@ -174,6 +175,10 @@ class _Draft implements PickerDraft {
   final List<Object?> calls;
   final List<String> selection;
   final bool replace;
+  @override
+  bool get isCurrent => true;
+  @override
+  List<CrossFile>? committed;
 
   @override
   Future<bool> files(Iterable<PickedFile> readers) async {
@@ -182,13 +187,14 @@ class _Draft implements PickerDraft {
     if (incoming.isEmpty) return false;
     if (replace) selection.clear();
     selection.addAll(incoming);
+    committed = selection.map(_file).toList();
     return true;
   }
 
   @override
   Future<bool> directory(String path) async {
     calls.add(('commit-directory', path, replace));
-    return true;
+    return path != 'empty';
   }
 
   @override
@@ -342,6 +348,11 @@ void main() {
     f.calls.clear();
     await f.pick(PickerSourceKind.folder);
     expect(f.calls, ['capture-loading', ('directory', null), ('commit-directory', 'fixture', true), 'loading-start', 'loading-end']);
+    f.calls.clear();
+    f.host.directory = 'empty';
+    await f.pick(PickerSourceKind.folder);
+    expect(f.calls.last, PickerFeedback.emptyFolder);
+    expect(f.selection, ['a', 'b']);
   });
 
   test('file and folder pickers distinguish unavailable prompts, denied access and unreadable selections', () async {
@@ -452,10 +463,11 @@ void main() {
     f.host.recovered = [];
     expect(await f.workflow.restoreCameraSelection(), isFalse);
     f.host.files = [_source('sample.apk', f.calls)];
-    await f.workflow.addApplications(const [
+    final committed = await f.workflow.addApplications(const [
       ApkSource(appName: 'Fixture', packageName: 'example.fixture', versionName: '1', apkFilePath: 'fixture.apk', icon: null),
     ]);
     expect(f.selection, ['prior', 'photo', 'recovered', 'sample.apk']);
+    expect(committed?.map((file) => file.name), f.selection);
     expect(f.calls, [
       'camera',
       ('commit-files', false),

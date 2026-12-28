@@ -42,7 +42,10 @@ resolve metadata, clipboard input, dropped paths and directory contents.
 [draft edit](../../../app/lib/feature/selection/domain/draft_order.dart) before the first
 asynchronous read. Only a successful, nonempty replacement clears the receipt preview.
 Desktop replacements respect the order of successful picks. Mobile appends combine
-across categories. A clear, removal or replacement invalidates older pending reads.
+across categories. A clear, edit, removal or replacement invalidates older pending reads.
+An empty folder or failed handoff leaves the draft intact. A drop or launch
+with missing paths selects the available files and reports the omission.
+A paste shortcut changes tabs only when its import succeeds on the originating page.
 Back clears an idle mobile draft with Undo until replacement.
 
 - On phones, the toolbar keeps local device details available during drafting
@@ -56,6 +59,8 @@ Back clears an idle mobile draft with Undo until replacement.
 - An in-app draft without a recipient opens the [recipient picker](../../../app/lib/widget/dialogs/recipient_picker.dart)
   in a desktop dialog or mobile sheet. Only confirmation commits the choice and sends.
   A replacement draft, system share or active transfer invalidates the picker.
+  Content pickers return the committed selection. Confirmation rechecks the draft
+  and recipients after dismissal, including changes during the exit animation.
 - [Transfer panels](../../../app/lib/widget/dialogs/transfer_sheet.dart) present the same editor
   in a desktop dialog or a mobile bottom sheet, including on wide tablets.
   [Transfer steps](../../../app/lib/widget/dialogs/transfer_steps.dart) keep text input, IP entry,

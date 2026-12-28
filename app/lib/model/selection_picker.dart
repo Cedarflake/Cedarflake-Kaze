@@ -7,6 +7,19 @@ enum PickerSourceKind { camera, albums, images, audio, videos, otherFiles, file,
 
 enum PickerMediaKind { common, image, video }
 
+enum PickerFeedback {
+  cameraFailed,
+  mediaFailed,
+  pickerFailed,
+  readFailed,
+  unreadableSelection,
+  permission,
+  storageFull,
+  emptyFolder,
+  emptyClipboard,
+  clipboardUnavailable,
+}
+
 enum PickerFailure { cancelled, busy, pickerFailed, permission, storageFull, readFailed, other }
 
 /// Each native source is read lazily and sequentially when the application

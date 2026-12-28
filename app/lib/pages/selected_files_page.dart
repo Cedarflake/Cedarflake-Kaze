@@ -55,6 +55,7 @@ class SelectedFilesPage extends StatelessWidget {
                       alignment: AlignmentDirectional.centerEnd,
                       child: FilledButton(
                         onPressed: () {
+                          if (!identical(ref.read(selectedSendingFilesProvider), selectedFiles)) return;
                           ref.redux(selectedSendingFilesProvider).dispatch(ClearSelectionAction());
                           context.popUntilRoot();
                         },
@@ -112,22 +113,23 @@ class SelectedFilesPage extends StatelessWidget {
                                 IconButton(
                                   tooltip: t.general.edit,
                                   onPressed: () async {
+                                    final owner = ref.container;
+                                    final route = ModalRoute.of(context);
+                                    final original = utf8.decode(messageBytes, allowMalformed: true);
                                     final result = await showDialog<String>(
                                       context: context,
-                                      builder: (_) => MessageInputDialog(initialText: utf8.decode(messageBytes, allowMalformed: true)),
+                                      builder: (_) => MessageInputDialog(initialText: original),
                                     );
-                                    if (result != null) {
-                                      ref.redux(selectedSendingFilesProvider).dispatch(UpdateMessageAction(message: result, index: index));
-                                    }
+                                    if (result == null || result == original || owner.disposed || route?.isCurrent != true) return;
+                                    owner.redux(selectedSendingFilesProvider).dispatch(UpdateMessageAction(message: result, original: file));
                                   },
                                   icon: const Icon(Symbols.edit_rounded),
                                 ),
                               IconButton(
                                 tooltip: t.sendTab.selection.remove,
                                 onPressed: () {
-                                  final currCount = ref.read(selectedSendingFilesProvider).length;
-                                  ref.redux(selectedSendingFilesProvider).dispatch(RemoveSelectedFileAction(index));
-                                  if (currCount == 1) {
+                                  ref.redux(selectedSendingFilesProvider).dispatch(RemoveSelectedFileAction(file));
+                                  if (ref.read(selectedSendingFilesProvider).isEmpty) {
                                     context.popUntilRoot();
                                   }
                                 },

@@ -22,8 +22,7 @@ class PendingFileList extends StatelessWidget {
     final original = utf8.decode(file.bytes!, allowMalformed: true);
     final text = await openTransferPanel<String>(context, MessageInputDialog(initialText: original));
     if (text == null || text == original || route?.isCurrent != true || owner.disposed) return;
-    final index = owner.read(selectedSendingFilesProvider).indexWhere((candidate) => identical(candidate, file));
-    if (index != -1) owner.redux(selectedSendingFilesProvider).dispatch(UpdateMessageAction(message: text, index: index));
+    owner.redux(selectedSendingFilesProvider).dispatch(UpdateMessageAction(message: text, original: file));
   }
 
   @override
@@ -60,11 +59,7 @@ class PendingFileList extends StatelessWidget {
                     child: Text('${index + 1}', style: numberStyle, textAlign: TextAlign.end, maxLines: 1),
                   ),
             onEdit: () => _edit(context, file),
-            onRemove: () {
-              final current = context.read(selectedSendingFilesProvider);
-              final position = identical(current, files) ? index : current.indexWhere((candidate) => identical(candidate, file));
-              if (position >= 0) context.redux(selectedSendingFilesProvider).dispatch(RemoveSelectedFileAction(position));
-            },
+            onRemove: () => context.redux(selectedSendingFilesProvider).dispatch(RemoveSelectedFileAction(file)),
           ),
         );
       },

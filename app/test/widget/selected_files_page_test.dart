@@ -58,6 +58,21 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('an open editor never overwrites a replacement message at the same position', (tester) async {
+    await pumpSelection(tester, 'first');
+    final ref = tester.element(find.byType(SelectedFilesPage)).ref;
+    await tester.tap(find.byTooltip(t.general.edit));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextFormField), 'old edit');
+    ref.redux(selectedSendingFilesProvider).dispatch(AddMessageAction(message: 'new draft', replace: true));
+    await tester.pump();
+    await tester.tap(find.text(t.general.confirm));
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    expect(find.text('"new draft"'), findsOneWidget);
+    expect(utf8.decode(ref.read(selectedSendingFilesProvider).single.bytes!), 'new draft');
+  });
+
   testWidgets('large clipboard text stays editable without laying out the full content', (tester) async {
     final text = 'a' * 105000;
     await pumpSelection(tester, text);

@@ -58,9 +58,10 @@ class NativeSelectionSource implements SelectionSource {
   }
 
   @override
-  Future<({List<CrossFile> files, bool filesAdded})> readArguments(List<String> args) async {
+  Future<LaunchSelection> readArguments(List<String> args) async {
     final incoming = <CrossFile>[];
-    bool filesAdded = false;
+    var missing = false;
+    var emptyFolder = false;
     bool nextShare = false;
     bool nextText = false;
     for (final arg in args) {
@@ -83,14 +84,12 @@ class NativeSelectionSource implements SelectionSource {
         for (final attachment in payload.attachments?.whereType<SharedAttachment>() ?? const <SharedAttachment>[]) {
           incoming.add(await CrossFileConverters.convertSharedAttachment(attachment));
         }
-        filesAdded = true;
         continue;
       }
       if (nextText) {
         nextText = false;
         if (arg.trim().isNotEmpty) {
           incoming.add(messageFile(arg.trim()));
-          filesAdded = true;
         }
         continue;
       }
@@ -103,14 +102,16 @@ class NativeSelectionSource implements SelectionSource {
 
       if (file.existsSync()) {
         incoming.add(await CrossFileConverters.convertFile(file));
-        filesAdded = true;
       } else if (directory.existsSync()) {
-        incoming.addAll(await readDirectory(arg));
-        filesAdded = true;
+        final files = await readDirectory(arg);
+        if (files.isEmpty) emptyFolder = true;
+        incoming.addAll(files);
+      } else {
+        missing = true;
       }
     }
 
-    return (files: incoming, filesAdded: filesAdded);
+    return (files: incoming, missing: missing, emptyFolder: emptyFolder);
   }
 
   @override

@@ -3,6 +3,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:localsend_app/feature/selection/application/selection_picker_workflow.dart';
 import 'package:localsend_app/gen/strings.g.dart';
+import 'package:localsend_app/model/cross_file.dart';
 import 'package:localsend_app/model/selection_picker.dart';
 import 'package:localsend_app/pages/apk_picker_page.dart';
 import 'package:localsend_app/provider/selection/picker_workflow_provider.dart';
@@ -13,6 +14,7 @@ import 'package:localsend_app/util/ui/snackbar.dart';
 import 'package:localsend_app/widget/dialogs/loading_dialog.dart';
 import 'package:localsend_app/widget/dialogs/message_input_dialog.dart';
 import 'package:localsend_app/widget/dialogs/transfer_sheet.dart';
+import 'package:localsend_app/widget/dialogs/transfer_steps.dart';
 import 'package:localsend_app/widget/picker_feedback.dart';
 import 'package:material_symbols_icons/symbols.dart';
 import 'package:material_ui/material_ui.dart';
@@ -83,21 +85,27 @@ enum FilePickerOption {
   }
 }
 
-class PickFileAction extends AsyncGlobalAction {
+class PickFileAction extends AsyncGlobalActionWithResult<List<CrossFile>?> {
   final FilePickerOption option;
   final BuildContext context;
+  final bool Function()? whileActive;
 
-  PickFileAction({required this.option, required this.context});
+  PickFileAction({required this.option, required this.context, this.whileActive});
 
   @override
-  Future<void> reduce() {
+  Future<List<CrossFile>?> reduce() {
     if (!context.mounted) return Future.value();
-    PickerFeedbackArea.maybeOf(context)?.show(null);
+    final area = PickerFeedbackArea.maybeOf(context);
+    area?.show(null);
+    // A dismissed picker stays mounted until its exit animation completes.
+    // Standalone pages can be covered by their own loading route.
+    final route = area == null ? null : ModalRoute.of(context);
+    bool active() => (whileActive?.call() ?? true) && (route == null || route.isCurrent && TransferSteps.isCurrent(context));
     return ref
         .read(selectionPickerWorkflowProvider)
         .pick(
           PickerSourceKind.values.byName(option.name),
-          _PickerPresentation(context),
+          _PickerPresentation(context, active),
         );
   }
 
@@ -113,11 +121,12 @@ class _PickerLoading implements PickerLoading {
 }
 
 class _PickerPresentation implements PickerPresentation {
-  const _PickerPresentation(this.context);
+  const _PickerPresentation(this.context, this.whileActive);
   final BuildContext context;
+  final bool Function() whileActive;
 
   @override
-  bool get active => context.mounted;
+  bool get active => context.mounted && whileActive();
 
   @override
   PickerLoading captureLoading() => PickerFeedbackArea.maybeOf(context) ?? _PickerLoading(Navigator.of(context));
@@ -143,13 +152,11 @@ class _PickerPresentation implements PickerPresentation {
   Future<String?> promptText() => openTransferPanel<String>(context, const MessageInputDialog());
 
   @override
-  Future<void> promptApk() async {
-    await Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const ApkPickerPage()));
-  }
+  Future<List<CrossFile>?> promptApk() => Navigator.of(context).push(MaterialPageRoute<List<CrossFile>>(builder: (_) => const ApkPickerPage()));
 
   @override
   Future<void> feedback(PickerFeedback feedback) async {
-    if (!context.mounted) return;
+    if (!active) return;
     final area = PickerFeedbackArea.maybeOf(context);
     if (area != null) {
       area.show(feedback);

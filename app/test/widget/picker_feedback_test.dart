@@ -4,19 +4,26 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:localsend_app/gen/strings.g.dart';
+import 'package:localsend_app/model/apk_source.dart';
 import 'package:localsend_app/model/cross_file.dart';
 import 'package:localsend_app/model/selection_picker.dart';
+import 'package:localsend_app/model/workspace/home_tab.dart';
+import 'package:localsend_app/pages/apk_picker_page.dart';
 import 'package:localsend_app/pages/tabs/transfer_workspace.dart';
+import 'package:localsend_app/provider/apk_provider.dart';
 import 'package:localsend_app/provider/selection/picker_workflow_provider.dart';
 import 'package:localsend_app/provider/selection/selected_sending_files_provider.dart';
+import 'package:localsend_app/provider/workspace_provider.dart';
 import 'package:localsend_app/util/native/selection_picker_host.dart';
 import 'package:localsend_app/util/ui/file_picker.dart';
 import 'package:localsend_app/widget/dialogs/add_file_dialog.dart';
 import 'package:localsend_app/widget/transfer_controls.dart';
 import 'package:localsend_app/widget/transfer_notice.dart';
+import 'package:localsend_app/widget/watcher/shortcut_watcher.dart';
 import 'package:localsend_isolates/model/file_type.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:refena_flutter/refena_flutter.dart';
+import 'package:routerino/routerino.dart';
 
 import 'native_transfer_test.dart' show workspaceFixture;
 
@@ -25,6 +32,17 @@ enum _Result { canceled, busy, denied, full, partial, success }
 class _Documents extends NativeSelectionPickerHost {
   _Result next = _Result.canceled;
   int requests = 0;
+  var apk = Completer<CrossFile>();
+  @override
+  List<PickedFile> captureApplications(List<ApkSource> apps) => [() => apk.future];
+
+  Future<PickedClipboard> Function() read = () async => const PickedClipboardEmpty();
+
+  @override
+  Future<PickedClipboard> readClipboard() {
+    requests++;
+    return read();
+  }
 
   @override
   Future<List<PickedFile>> pickPlatformFiles({required String mimeType}) async {
@@ -114,6 +132,169 @@ Future<void> _pick(WidgetTester tester, _Documents documents, Finder button, _Re
 }
 
 void main() {
+  testWidgets('paste shortcut keeps the current tab on empty or superseded reads and shows feedback', (tester) async {
+    final savedNavigator = Routerino.navigatorKey;
+    addTearDown(() => Routerino.navigatorKey = savedNavigator);
+    final navigator = Routerino.navigatorKey = GlobalKey<NavigatorState>();
+    final documents = _Documents();
+    final scope = RefenaScope(
+      overrides: [selectionPickerHostProvider.overrideWithValue(documents)],
+      child: ShortcutWatcher(
+        child: MaterialApp(
+          navigatorKey: navigator,
+          home: Scaffold(
+            body: TextButton(autofocus: true, onPressed: () {}, child: const Text('Keyboard focus')),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpWidget(scope);
+    await tester.pumpAndSettle();
+    final home = scope.redux(homePageControllerProvider);
+    home.dispatch(ChangeTabAction(HomeTab.settings));
+    final selection = scope.redux(selectedSendingFilesProvider);
+    selection.dispatch(AddMessageAction(message: 'previous'));
+    final original = scope.read(selectedSendingFilesProvider);
+    final modifier = defaultTargetPlatform == TargetPlatform.macOS ? LogicalKeyboardKey.metaLeft : LogicalKeyboardKey.controlLeft;
+    Future<void> paste() async {
+      await tester.sendKeyDownEvent(modifier);
+      await tester.sendKeyEvent(LogicalKeyboardKey.keyV);
+      await tester.sendKeyUpEvent(modifier);
+      await tester.pumpAndSettle();
+    }
+
+    await paste();
+    expect(documents.requests, 1);
+    expect(scope.read(selectedSendingFilesProvider), same(original));
+    expect(scope.read(homePageControllerProvider).currentTab, HomeTab.settings);
+    expect(find.text(t.general.noItemInClipboard), findsOneWidget);
+    final delayed = Completer<PickedClipboard>();
+    documents.read = () => delayed.future;
+    await paste();
+    selection.dispatch(AddMessageAction(message: 'newer pick', replace: true));
+    final newer = scope.read(selectedSendingFilesProvider);
+    delayed.complete(const PickedClipboardText('old clipboard'));
+    await tester.pumpAndSettle();
+    expect(scope.read(selectedSendingFilesProvider), same(newer));
+    expect(scope.read(homePageControllerProvider).currentTab, HomeTab.settings);
+    final leftPage = Completer<PickedClipboard>();
+    documents.read = () => leftPage.future;
+    await paste();
+    home.dispatch(ChangeTabAction(HomeTab.history));
+    leftPage.complete(const PickedClipboardText('no longer on this page'));
+    await tester.pumpAndSettle();
+    expect(scope.read(selectedSendingFilesProvider), same(newer));
+    expect(scope.read(homePageControllerProvider).currentTab, HomeTab.history);
+    final beforeShare = documents.requests;
+    home.dispatch(ChangeTabAction(HomeTab.send, sharedFiles: newer));
+    await paste();
+    expect(documents.requests, beforeShare);
+    expect(scope.read(homePageControllerProvider).sharedFiles, same(newer));
+    home.dispatch(ChangeTabAction(HomeTab.settings));
+    documents.read = () async => const PickedClipboardText('paste this');
+    await paste();
+    expect(scope.read(homePageControllerProvider).currentTab, HomeTab.send);
+    expect(scope.read(selectedSendingFilesProvider).single.fromClipboard, isTrue);
+    expect(tester.takeException(), isNull);
+  }, variant: const TargetPlatformVariant({TargetPlatform.windows, TargetPlatform.macOS}));
+
+  testWidgets('a covered app picker stays usable and closes only its own route on retry', (tester) async {
+    final documents = _Documents();
+    final scope = await _mount(tester, documents);
+    const app = ApkSource(appName: 'Sample', packageName: 'org.example.fixture', versionName: '1', apkFilePath: 'sample.apk', icon: null);
+    await scope.set(apkProvider.overrideWithFutureBuilder((_, _) async => [app]));
+    await scope.set(apkSizeProvider.overrideWithFutureBuilder((_, _) async => 1));
+    final context = tester.element(find.byType(TransferWorkspace));
+    final pending = scope.global.dispatchAsync(PickFileAction(context: context, option: FilePickerOption.app));
+    await tester.pumpAndSettle();
+    final tile = find.widgetWithText(ListTile, app.appName);
+    const sample = CrossFile(
+      name: 'sample.apk',
+      fileType: FileType.apk,
+      size: 1,
+      thumbnail: null,
+      asset: null,
+      path: 'sample.apk',
+      bytes: null,
+      lastModified: null,
+      lastAccessed: null,
+    );
+    for (final root in [false, true]) {
+      documents.apk = Completer<CrossFile>();
+      await tester.tap(tile);
+      await tester.pump();
+      expect(tester.widget<ListTile>(tile).enabled, isFalse);
+      final navigator = Navigator.of(tester.element(tile), rootNavigator: root);
+      unawaited(
+        showDialog<void>(
+          context: tester.element(tile),
+          useRootNavigator: root,
+          builder: (_) => const AlertDialog(title: Text('Incoming')),
+        ),
+      );
+      await tester.pumpAndSettle();
+      documents.apk.complete(sample);
+      await tester.pumpAndSettle();
+      expect(find.text('Incoming'), findsOneWidget);
+      navigator.pop();
+      await tester.pumpAndSettle();
+      expect(tester.widget<ListTile>(tile).enabled, isTrue);
+      expect(scope.read(selectedSendingFilesProvider), isEmpty);
+    }
+    await tester.tap(tile);
+    await tester.pumpAndSettle();
+    expect(find.byType(ApkPickerPage), findsNothing);
+    expect(await pending, same(scope.read(selectedSendingFilesProvider)));
+    expect(scope.read(selectedSendingFilesProvider).single.name, 'sample.apk');
+  }, variant: const TargetPlatformVariant({TargetPlatform.android}));
+
+  testWidgets('a superseded or closing add-file dialog cannot confirm a replacement from elsewhere', (tester) async {
+    final documents = _Documents();
+    final scope = await _mount(tester, documents);
+    final selection = scope.redux(selectedSendingFilesProvider);
+    final context = tester.element(find.byType(TransferWorkspace));
+    final completed = <bool>[];
+    final pending = Completer<PickedClipboard>();
+    documents.read = () => pending.future;
+    unawaited(AddFileDialog.open(context: context, options: const [FilePickerOption.clipboard]).then((files) => completed.add(files != null)));
+    await tester.pumpAndSettle();
+    final form = find.byType(AddFileDialog);
+    final select = find.descendant(of: form, matching: find.byType(TransferSourceButton));
+    await tester.tap(select);
+    await tester.pump();
+    expect(documents.requests, 1);
+    selection.dispatch(AddMessageAction(message: 'other source', replace: true));
+    pending.complete(const PickedClipboardText('stale'));
+    await tester.pumpAndSettle();
+    expect(form, findsOneWidget);
+    expect(completed, isEmpty);
+
+    documents.read = () async => const PickedClipboardText('confirmed');
+    await tester.tap(select);
+    await tester.pump();
+    expect(documents.requests, 2);
+    expect(completed, isEmpty);
+    selection.dispatch(AddMessageAction(message: 'during dismissal', replace: true));
+    final last = scope.read(selectedSendingFilesProvider);
+    await tester.pumpAndSettle();
+    expect(form, findsNothing);
+    expect(completed, [false]);
+    expect(scope.read(selectedSendingFilesProvider), same(last));
+
+    final closed = Completer<PickedClipboard>();
+    documents.read = () => closed.future;
+    unawaited(AddFileDialog.open(context: context, options: const [FilePickerOption.clipboard]).then((files) => completed.add(files != null)));
+    await tester.pumpAndSettle();
+    await tester.tap(select);
+    await tester.pump();
+    expect(documents.requests, 3);
+    await tester.tap(find.descendant(of: form, matching: find.text(t.general.close)));
+    closed.complete(const PickedClipboardText('after close'));
+    await tester.pumpAndSettle();
+    expect(completed, [false, false]);
+    expect(scope.read(selectedSendingFilesProvider), same(last));
+  }, variant: const TargetPlatformVariant({TargetPlatform.android, TargetPlatform.windows}));
+
   testWidgets('add file keeps the same form over a draft until a successful selection or explicit close', (tester) async {
     final documents = _Documents();
     final scope = await _mount(tester, documents);
@@ -131,7 +312,7 @@ void main() {
     final close = find.descendant(of: form, matching: find.text(t.general.close));
     Future<void> open() async {
       final context = tester.element(find.byType(TransferWorkspace));
-      unawaited(AddFileDialog.open(context: context, options: const [FilePickerOption.file]).then(completed.add));
+      unawaited(AddFileDialog.open(context: context, options: const [FilePickerOption.file]).then((files) => completed.add(files != null)));
       await tester.pumpAndSettle();
     }
 

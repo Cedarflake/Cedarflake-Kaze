@@ -155,9 +155,9 @@ final sendTabVmProvider = ViewProvider((ref) {
     if (!context.mounted || !identical(ref.read(selectedSendingFilesProvider), files)) return;
     final previous = background ? ref.read(sendProvider).values.firstWhereOrNull((s) => matchesSendPeer(s.target, device)) : null;
     if (files.isEmpty) {
-      if (!await AddFileDialog.open(context: context, options: pickerOptions) || !context.mounted) return;
-      files = ref.read(selectedSendingFilesProvider);
-      if (files.isEmpty) return;
+      final picked = await AddFileDialog.open(context: context, options: pickerOptions);
+      if (picked == null || !context.mounted) return;
+      files = picked;
       pending = PendingRecipient(device, sender, files);
     }
 
@@ -171,6 +171,40 @@ final sendTabVmProvider = ViewProvider((ref) {
     await sender.startSession(target: target, files: files, background: background);
   }
 
+  Future<void> chooseDevice(BuildContext context, {required bool favorite}) async {
+    final selecting = desktop(context);
+    final dialog = favorite ? const FavoritesDialog() : AddressInputDialog(preferIp: selecting);
+    if (selecting) {
+      final device = await TransferSteps.open<Device>(context, dialog);
+      if (device != null && context.mounted) await selectRecipient(device);
+      return;
+    }
+
+    // TV picks content before entering an address, or after selecting a
+    // favorite. Neither dialog authorizes a change of draft or sender.
+    final sender = ref.read(outgoingSessionsProvider);
+    var files = selectedFiles;
+    bool current() => identical(ref.read(selectedSendingFilesProvider), files) && identical(ref.read(outgoingSessionsProvider), sender);
+    if (!context.mounted || !current()) return;
+    if (!favorite && files.isEmpty) {
+      final picked = await AddFileDialog.open(context: context, options: pickerOptions);
+      if (picked == null) return;
+      files = picked;
+      if (!context.mounted || !current()) return;
+    }
+    final device = await TransferSteps.open<Device>(context, dialog);
+    if (device == null || !context.mounted || !current()) return;
+    if (!useTransferWorkspace(context) && await openExistingForPeer(context, device)) return;
+    if (!context.mounted || !current()) return;
+    if (files.isEmpty) {
+      final picked = await AddFileDialog.open(context: context, options: pickerOptions);
+      if (picked == null) return;
+      files = picked;
+      if (!context.mounted || !current()) return;
+    }
+    await sender.startSession(target: device, files: files, background: false);
+  }
+
   return SendTabVm(
     sendMode: sendMode,
     selectedFiles: selectedFiles,
@@ -178,70 +212,12 @@ final sendTabVmProvider = ViewProvider((ref) {
     nearbyDevices: nearbyDevices,
     favoriteDevices: favoriteDevices,
     nicknames: ref.watch(deviceNicknamesProvider),
-    onTapAddress: (context) async {
-      var files = ref.read(selectedSendingFilesProvider);
-      final selecting = desktop(context);
-      if (!selecting && files.isEmpty) {
-        if (!await AddFileDialog.open(context: context, options: pickerOptions)) return;
-      }
-
-      files = ref.read(selectedSendingFilesProvider);
-
-      if ((!selecting && files.isEmpty) || !context.mounted) {
-        return;
-      }
-      final device = await TransferSteps.open<Device>(context, AddressInputDialog(preferIp: selecting));
-      if (device != null && context.mounted) {
-        if (selecting) return selectRecipient(device);
-        if (!useTransferWorkspace(context) && await openExistingForPeer(context, device)) return;
-        if (!context.mounted) return;
-        await ref
-            .read(outgoingSessionsProvider)
-            .startSession(
-              target: device,
-              files: files,
-              background: false,
-            );
-      }
-    },
-    onTapFavorite: (context) async {
-      final device = await TransferSteps.open<Device>(context, const FavoritesDialog());
-      if (device != null && context.mounted) {
-        if (desktop(context)) return selectRecipient(device);
-        if (!useTransferWorkspace(context) && await openExistingForPeer(context, device)) return;
-        if (!context.mounted) return;
-        var files = ref.read(selectedSendingFilesProvider);
-        if (files.isEmpty) {
-          if (!await AddFileDialog.open(context: context, options: pickerOptions)) return;
-        }
-
-        files = ref.read(selectedSendingFilesProvider);
-
-        if (files.isEmpty) {
-          return;
-        }
-
-        await ref
-            .read(outgoingSessionsProvider)
-            .startSession(
-              target: device,
-              files: files,
-              background: false,
-            );
-      }
-    },
+    onTapAddress: (context) => chooseDevice(context, favorite: false),
+    onTapFavorite: (context) => chooseDevice(context, favorite: true),
     onTapSendMode: (context, mode) async {
       if (mode == SendMode.link) {
-        var files = ref.read(selectedSendingFilesProvider);
-        if (files.isEmpty) {
-          if (!await AddFileDialog.open(context: context, options: pickerOptions)) return;
-        }
-
-        files = ref.read(selectedSendingFilesProvider);
-
-        if (files.isEmpty || !context.mounted) {
-          return;
-        }
+        final files = selectedFiles.isEmpty ? await AddFileDialog.open(context: context, options: pickerOptions) : selectedFiles;
+        if (files == null || !context.mounted || !identical(files, ref.read(selectedSendingFilesProvider))) return;
         await WebSharePage.open(context, files);
         return;
       }

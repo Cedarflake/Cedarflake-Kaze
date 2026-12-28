@@ -4529,6 +4529,38 @@ void main() {
     }
   }, variant: const TargetPlatformVariant({TargetPlatform.windows, TargetPlatform.android, TargetPlatform.iOS}));
 
+  testWidgets('content sheet confirmation cannot send a new draft during dismissal', (tester) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(390, 780);
+    addTearDown(tester.view.reset);
+    final sent = <Device>[];
+    await tester.pumpWidget(workspaceFixture(defaultTargetPlatform, [], liveSelection: true, onSend: (_, device) async => sent.add(device)));
+    await tester.pumpAndSettle();
+    final ref = tester.element(find.byType(TransferWorkspace)).ref;
+    final selection = ref.redux(selectedSendingFilesProvider);
+    selection.dispatch(AddMessageAction(message: 'selected'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(_peer.alias));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip(t.general.add));
+    await tester.pumpAndSettle();
+    final sheet = find.byType(BottomSheet);
+    final submit = find.descendant(of: sheet, matching: find.widgetWithText(FilledButton, t.sendTab.title));
+    await tester.tap(submit);
+    await tester.pump();
+    expect(sheet, findsOneWidget);
+    selection.dispatch(AddMessageAction(message: 'replacement', replace: true));
+    await tester.pumpAndSettle();
+    expect(sheet, findsNothing);
+    expect(sent, isEmpty);
+    expect(find.text('replacement'), findsOneWidget);
+    await tester.tap(find.byTooltip(t.general.add));
+    await tester.pumpAndSettle();
+    await tester.tap(submit);
+    await tester.pumpAndSettle();
+    expect(sent, [_peer]);
+  }, variant: phones);
+
   testWidgets('content, text and recipients share one sheet and Back returns to the draft', (tester) async {
     tester.view.devicePixelRatio = 1;
     tester.view.physicalSize = const Size(360, 720);

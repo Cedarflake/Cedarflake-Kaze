@@ -16,10 +16,12 @@ import 'package:localsend_app/provider/tv_provider.dart';
 import 'package:localsend_app/provider/workspace_provider.dart';
 import 'package:localsend_app/util/native/platform_check.dart';
 import 'package:localsend_app/util/native/selection_source.dart';
+import 'package:localsend_app/util/ui/snackbar.dart';
 import 'package:localsend_app/util/ui/workspace_mount.dart';
 import 'package:localsend_app/util/ui/workspace_presentation.dart';
 import 'package:localsend_app/widget/animations/kaze_motion.dart';
 import 'package:localsend_app/widget/kaze_logo.dart';
+import 'package:localsend_app/widget/picker_feedback.dart';
 import 'package:localsend_app/widget/responsive_builder.dart';
 import 'package:localsend_app/widget/transfer_activity.dart';
 import 'package:localsend_app/widget/tv_focus_ring.dart';
@@ -83,8 +85,10 @@ class _HomePageState extends State<HomePage> with Refena {
         final draft = ref
             .notifier(selectedSendingFilesProvider)
             .beginImport(replace: Theme.of(context).platform.isKazeDesktop, whileActive: () => mounted);
-        final picked = await draft.drop(captureDroppedSources(event.files));
-        if (mounted && picked) vm.changeTab(HomeTab.send);
+        final feedback = await draft.drop(captureDroppedSources(event.files));
+        if (!context.mounted || !draft.ownsResult(ref.read(selectedSendingFilesProvider))) return;
+        if (draft.committed != null) vm.changeTab(HomeTab.send);
+        if (feedback != null) context.showSnackBar(feedback.message);
       },
       child: HomeShell(vm: vm, initialTab: widget.initialTab, dragging: _dragAndDropIndicator),
     );

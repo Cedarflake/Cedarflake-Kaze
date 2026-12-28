@@ -7,6 +7,7 @@ import 'package:localsend_app/feature/selection/application/selection_import.dar
 import 'package:localsend_app/feature/selection/application/source_references.dart';
 import 'package:localsend_app/feature/selection/application/workspace_selection_coordinator.dart';
 import 'package:localsend_app/model/cross_file.dart';
+import 'package:localsend_app/model/selection_picker.dart';
 import 'package:localsend_app/model/selection_source.dart';
 import 'package:localsend_app/provider/selection/selected_sending_files_provider.dart';
 import 'package:localsend_app/provider/selection/selection_services_provider.dart';
@@ -35,7 +36,7 @@ CrossFile _file(String path) => CrossFile(
 class _Source extends Fake implements SelectionSource {
   final pending = Completer<List<CrossFile>>();
   @override
-  Future<({List<CrossFile> files, bool filesAdded})> readArguments(List<String> args) async => (files: await pending.future, filesAdded: true);
+  Future<LaunchSelection> readArguments(List<String> args) async => (files: await pending.future, missing: false, emptyFolder: false);
 
   List<CrossFile> files = [];
   @override
@@ -57,11 +58,13 @@ void main() {
     );
     addTearDown(ref.disposeContainer);
     final selection = ref.notifier(selectedSendingFilesProvider);
-    final pending = selection.beginImport(replace: true).arguments(['old']);
+    final launch = selection.beginImport(replace: true);
+    final pending = launch.arguments(['old']);
     source.files = [_file('new')];
     await selection.beginImport(replace: true).directory('new');
     source.pending.complete([_file('old')]);
-    expect(await pending, isFalse);
+    expect(await pending, isNull);
+    expect(launch.committed, isNull);
     expect(ref.read(selectedSendingFilesProvider), source.files);
     expect(references.retainedPaths, {'new'});
     expect(clears, 1);
@@ -153,7 +156,7 @@ void main() {
     expect(references.retainedPaths, isEmpty);
     ref.redux(selectedSendingFilesProvider).dispatch(RestoreSelectionAction([file]));
     expect(references.retainedPaths, {'fixture-source'});
-    ref.redux(selectedSendingFilesProvider).dispatch(RemoveSelectedFileAction(0));
+    ref.redux(selectedSendingFilesProvider).dispatch(RemoveSelectedFileAction(file));
     expect(references.retainedPaths, isEmpty);
   });
 
@@ -180,6 +183,37 @@ void main() {
     expect(await host.stillReadable(await convertClipboardFile(XFile(file.path))), isTrue);
   }, skip: skipNative);
 
+  test('an Explorer batch with a moved path keeps nested and empty files and their distinct modification times', () async {
+    final root = await Directory.systemTemp.createTemp('kaze-handoff-');
+    addTearDown(() => root.delete(recursive: true));
+    final folder = await Directory(p.join(root.path, '相册 1')).create();
+    final nested = await Directory(p.join(folder.path, '现场')).create();
+    final empty = await File(p.join(nested.path, '说明.txt')).create();
+    final photo = await File(p.join(folder.path, '照片.jpg')).writeAsBytes([4, 5, 6]);
+    final missing = await File(p.join(root.path, '已移动.txt')).writeAsString('moved');
+    final oldPath = missing.path;
+    await missing.rename(p.join(root.path, 'renamed.txt'));
+    final times = [DateTime.utc(2022, 1, 8, 7, 6, 5), DateTime.utc(2023, 2, 9, 8, 7, 6)];
+    await empty.setLastModified(times.first);
+    await photo.setLastModified(times.last);
+
+    final ref = RefenaContainer();
+    addTearDown(ref.disposeContainer);
+    final selection = ref.notifier(selectedSendingFilesProvider);
+    final handoff = selection.beginImport(replace: true);
+    expect(await handoff.arguments([oldPath, folder.path]), PickerFeedback.unreadableSelection);
+    final files = ref.read(selectedSendingFilesProvider);
+    expect(files, same(handoff.committed));
+    final byName = {for (final file in files) file.name: file};
+    expect(byName.keys, unorderedEquals(['相册 1/现场/说明.txt', '相册 1/照片.jpg']));
+    expect(byName['相册 1/现场/说明.txt']!.size, 0);
+    expect(byName['相册 1/照片.jpg']!.size, 3);
+    expect(DateTime.parse(byName['相册 1/现场/说明.txt']!.lastModified!), times.first);
+    expect(DateTime.parse(byName['相册 1/照片.jpg']!.lastModified!), times.last);
+    expect(await selection.beginImport(replace: true).arguments([oldPath]), PickerFeedback.readFailed);
+    expect(ref.read(selectedSendingFilesProvider), same(files));
+  }, skip: skipNative);
+
   test('directory and launch selections skip linked sources and preserve file metadata', () async {
     final root = await Directory.systemTemp.createTemp('kaze-native-source-fixture-');
     addTearDown(() => root.delete(recursive: true));
@@ -197,11 +231,11 @@ void main() {
     expect(files.single.path, file.path);
     expect(files.single.lastModified, isNotNull);
     final result = await source.readArguments(['--text', ' message ', '--invalid', file.path, album.path]);
-    expect(result.filesAdded, isTrue);
+    expect(result.missing, isFalse);
     expect(result.files.map((entry) => entry.size), [7, 3, 3]);
     expect(result.files.skip(1).map((entry) => entry.name), ['fixture.txt', 'album/fixture.txt']);
     final missing = await source.readArguments([p.join(root.path, 'not-present')]);
-    expect(missing.filesAdded, isFalse);
+    expect(missing.missing, isTrue);
     expect(missing.files, isEmpty);
   }, skip: skipNative);
 }

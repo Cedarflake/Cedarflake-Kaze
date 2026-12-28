@@ -57,7 +57,6 @@ class _CommitImport extends ReduxAction<SelectedSendingFilesNotifier, List<Cross
 /// Adds a message.
 class AddMessageAction extends ReduxAction<SelectedSendingFilesNotifier, List<CrossFile>> {
   final String message;
-  final int? index;
   final bool replace;
 
   final bool fromClipboard;
@@ -66,7 +65,6 @@ class AddMessageAction extends ReduxAction<SelectedSendingFilesNotifier, List<Cr
     this.fromClipboard = false,
     this.replace = false,
     required this.message,
-    this.index,
   });
 
   @override
@@ -74,27 +72,28 @@ class AddMessageAction extends ReduxAction<SelectedSendingFilesNotifier, List<Cr
     final file = messageFile(message, fromClipboard: fromClipboard);
     notifier._order.begin(replace: replace).accept();
     if (replace) return notifier._commit([file], replace: true);
-    final result = List<CrossFile>.unmodifiable([...state]..insert(index ?? state.length, file));
+    final result = List<CrossFile>.unmodifiable([...state, file]);
     notifier._workspace.updateDraft(result);
     return result;
   }
 }
 
-/// Updates a message.
+/// An editor can outlive a replacement draft, even at the same list index.
 class UpdateMessageAction extends ReduxAction<SelectedSendingFilesNotifier, List<CrossFile>> {
   final String message;
-  final int index;
+  final CrossFile original;
 
-  UpdateMessageAction({
-    required this.message,
-    required this.index,
-  });
+  UpdateMessageAction({required this.message, required this.original});
 
   @override
   List<CrossFile> reduce() {
-    dispatch(RemoveSelectedFileAction(index));
-    dispatch(AddMessageAction(message: message, index: index));
-    return state;
+    final index = state.indexWhere((file) => identical(original, file));
+    if (index < 0 || original.fileType != FileType.text || original.bytes == null) return state;
+    final edited = [...state]..[index] = messageFile(message);
+    notifier._order.discard();
+    final result = List<CrossFile>.unmodifiable(edited);
+    notifier._workspace.updateDraft(result);
+    return result;
   }
 }
 
@@ -141,14 +140,15 @@ class RemoveStaleClipboardFiles extends ReduxAction<SelectedSendingFilesNotifier
   }
 }
 
-/// Removes a file at the given [index].
 class RemoveSelectedFileAction extends ReduxAction<SelectedSendingFilesNotifier, List<CrossFile>> {
-  final int index;
+  final CrossFile file;
 
-  RemoveSelectedFileAction(this.index);
+  RemoveSelectedFileAction(this.file);
 
   @override
   List<CrossFile> reduce() {
+    final index = state.indexWhere((item) => identical(item, file));
+    if (index < 0) return state;
     final kept = [...state]..removeAt(index);
     notifier._order.discard();
     return List<CrossFile>.unmodifiable(kept);

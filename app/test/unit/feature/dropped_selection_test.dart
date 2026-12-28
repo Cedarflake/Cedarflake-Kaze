@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:file_selector/file_selector.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:localsend_app/model/selection_picker.dart';
 import 'package:localsend_app/provider/selection/selected_sending_files_provider.dart';
 import 'package:localsend_app/util/native/selection_source.dart';
 import 'package:localsend_isolates/rust/api/model.dart' as rust;
@@ -36,22 +37,30 @@ void main() {
     ref.redux(selectedSendingFilesProvider).dispatch(AddMessageAction(message: 'existing'));
     final original = ref.read(selectedSendingFilesProvider).single;
 
-    expect(
-      await ref
-          .notifier(selectedSendingFilesProvider)
-          .beginImport(replace: false)
-          .drop(captureDroppedSources([XFile(item.path), XFile(nested.path)])),
-      true,
-    );
+    final selection = ref.notifier(selectedSendingFilesProvider);
+    final append = selection.beginImport(replace: false);
+    expect(await append.drop(captureDroppedSources([XFile(item.path), XFile(nested.path)])), isNull);
     final combined = ref.read(selectedSendingFilesProvider);
+    expect(append.committed, same(combined));
     expect(combined.first, original);
     expect(combined.skip(1).map((file) => file.name), ['album/track.bin', 'other.bin']);
     expect(combined.skip(1).map((file) => file.size), [1, 1]);
 
-    expect(await ref.notifier(selectedSendingFilesProvider).beginImport(replace: true).drop([]), false);
-    expect(await ref.notifier(selectedSendingFilesProvider).beginImport(replace: true).drop(captureDroppedSources([XFile(empty.path)])), isFalse);
+    final nothing = selection.beginImport(replace: true);
+    expect(await nothing.drop([]), isNull);
+    expect(nothing.committed, isNull);
+    final folder = selection.beginImport(replace: true);
+    expect(await folder.drop(captureDroppedSources([XFile(empty.path)])), PickerFeedback.emptyFolder);
+    expect(folder.committed, isNull);
     expect(ref.read(selectedSendingFilesProvider), same(combined));
-    expect(await ref.notifier(selectedSendingFilesProvider).beginImport(replace: true).drop(captureDroppedSources([XFile(item.path)])), true);
+    final missing = XFile(p.join(dir.path, 'missing.bin'));
+    final partial = selection.beginImport(replace: true);
+    expect(await partial.drop(captureDroppedSources([XFile(item.path), missing])), PickerFeedback.unreadableSelection);
+    expect(partial.committed, same(ref.read(selectedSendingFilesProvider)));
     expect(ref.read(selectedSendingFilesProvider).single.name, 'other.bin');
+    final complete = selection.beginImport(replace: true);
+    expect(await complete.drop(captureDroppedSources([XFile(item.path)])), isNull);
+    expect(complete.committed, same(ref.read(selectedSendingFilesProvider)));
+    expect(complete.committed!.single.name, 'other.bin');
   });
 }

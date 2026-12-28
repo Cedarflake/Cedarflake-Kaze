@@ -37,11 +37,10 @@ class HandleAppStartArgumentsAction extends AsyncGlobalAction {
     }
 
     final presentation = ref.read(transferPresentationProvider);
-    final filesAdded = await presentation.withSelectionLoading(
-      () => ref.notifier(selectedSendingFilesProvider).beginImport(replace: checkPlatformIsDesktop(), whileActive: whileActive).arguments(args),
-    );
-    if (filesAdded && whileActive?.call() != false) {
-      presentation.selectSendWorkspace();
-    }
+    final draft = ref.notifier(selectedSendingFilesProvider).beginImport(replace: checkPlatformIsDesktop(), whileActive: whileActive);
+    final feedback = await presentation.withSelectionLoading(() => draft.arguments(args));
+    if (ref.container.disposed || whileActive?.call() == false || !draft.ownsResult(ref.read(selectedSendingFilesProvider))) return;
+    if (draft.committed != null) presentation.selectSendWorkspace();
+    if (feedback != null) presentation.showSelectionFeedback(feedback);
   }
 }

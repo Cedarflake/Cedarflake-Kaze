@@ -1,5 +1,6 @@
 import 'package:localsend_app/feature/selection/application/selection_picker_workflow.dart';
 import 'package:localsend_app/gen/strings.g.dart';
+import 'package:localsend_app/model/selection_picker.dart';
 import 'package:localsend_app/widget/loading_content.dart';
 import 'package:localsend_app/widget/transfer_notice.dart';
 import 'package:material_symbols_icons/symbols.dart';

@@ -211,6 +211,27 @@ Future<void> _switchSingle(WidgetTester tester) async {
 }
 
 void main() {
+  testWidgets('address and favorite confirmations apply only to the draft that opened the dialog', (tester) async {
+    final f = await _mount(tester);
+    final context = tester.element(find.byType(SendTab));
+    final device = _peerA.copyWith(fingerprint: 'manual', alias: 'Manual', ip: '192.0.2.7');
+    for (final favorite in [false, true]) {
+      for (final replace in [true, false]) {
+        final before = f.sender.targets.length;
+        final vm = f.ref.read(sendTabVmProvider);
+        final pending = favorite ? vm.onTapFavorite(context) : vm.onTapAddress(context);
+        await tester.pumpAndSettle();
+        expect(find.text(favorite ? t.dialogs.favoriteDialog.title : t.dialogs.addressInput.title), findsOneWidget);
+        if (replace) f.ref.redux(selectedSendingFilesProvider).dispatch(AddMessageAction(message: 'updated', replace: true));
+        Navigator.of(context).pop(device);
+        await tester.pumpAndSettle();
+        await pending;
+        expect(f.sender.targets.length, before + (replace ? 0 : 1), reason: 'favorite=$favorite, replace=$replace');
+      }
+    }
+    expect(f.sender.targets, [device, device]);
+  });
+
   for (final multi in [false, true]) {
     testWidgets('a pending ${multi ? "background" : "foreground"} send rechecks the draft and live recipient after inspection', (tester) async {
       final f = await _mount(tester);

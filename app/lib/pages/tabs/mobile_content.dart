@@ -52,6 +52,8 @@ class _DraftHeader extends StatelessWidget {
   }
 }
 
+typedef _ContentSubmission = ({List<CrossFile> files, RecipientDraft recipients});
+
 class _ContentSheet extends StatelessWidget {
   const _ContentSheet({required this.targets});
   final _Recipients targets;
@@ -115,7 +117,7 @@ class _ContentSheet extends StatelessWidget {
                     ),
                     const SizedBox(width: 8),
                     FilledButton(
-                      onPressed: () => Navigator.pop(context, directed),
+                      onPressed: () => Navigator.pop<_ContentSubmission>(context, directed ? (files: files, recipients: draft) : null),
                       child: Text(directed ? t.sendTab.title : t.general.done),
                     ),
                   ],

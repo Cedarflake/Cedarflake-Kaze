@@ -44,18 +44,21 @@ class _ApkPickerPageState extends State<ApkPickerPage> with Refena {
   }
 
   Future<void> _add(Iterable<ApkSource> apps) async {
-    if (_adding) return;
+    final route = ModalRoute.of(context);
+    final navigator = Navigator.of(context);
+    // A receive prompt can cover either the picker or its enclosing phone route.
+    final parent = ModalRoute.of(navigator.context);
+    bool active() => mounted && route?.isCurrent == true && (parent?.isCurrent ?? true);
+    if (_adding || !active()) return;
     setState(() => _adding = true);
     try {
-      await ref.read(selectionPickerWorkflowProvider).addApplications(apps.toList());
+      final files = await ref.read(selectionPickerWorkflowProvider).addApplications(apps.toList(), whileActive: active);
+      if (files != null && active()) navigator.pop(files);
     } catch (_) {
-      if (mounted) {
-        setState(() => _adding = false);
-        context.showSnackBar(t.sendTab.unreadableSelection);
-      }
-      return;
+      if (mounted && active()) context.showSnackBar(t.sendTab.unreadableSelection);
+    } finally {
+      if (mounted) setState(() => _adding = false);
     }
-    if (mounted) Navigator.of(context).pop();
   }
 
   @override

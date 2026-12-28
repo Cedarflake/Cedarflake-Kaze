@@ -149,15 +149,17 @@ class _MobileDevicesPageState extends State<MobileDevicesPage> {
   Future<void> _openPicker() async {
     if (_pickerOpen || _busy) return;
     _pickerOpen = true;
-    bool? confirmed;
+    _ContentSubmission? confirmed;
     try {
-      confirmed = await showTransferSheet<bool>(context, PickerFeedbackArea(child: _ContentSheet(targets: _targets)));
+      confirmed = await showTransferSheet<_ContentSubmission>(context, PickerFeedbackArea(child: _ContentSheet(targets: _targets)));
     } finally {
       _pickerOpen = false;
     }
     if (!mounted) return;
-    if (confirmed == true) {
-      await _send();
+    if (confirmed != null) {
+      // The sheet waits for its exit animation. Never transfer a selection
+      // that arrived after the user pressed Send.
+      if (identical(confirmed.recipients, _targets.value)) await _send(confirmed.files);
     } else if (context.read(sendTabVmProvider).selectedFiles.isEmpty) {
       _targets.reset();
     } else {
@@ -187,9 +189,15 @@ class _MobileDevicesPageState extends State<MobileDevicesPage> {
     );
   }
 
-  Future<void> _send() async {
-    final files = context.read(sendTabVmProvider).selectedFiles;
-    if (_busy || files.isEmpty) return;
+  Future<void> _send(List<CrossFile> files) async {
+    if (_busy ||
+        files.isEmpty ||
+        !identical(context.read(sendTabVmProvider).selectedFiles, files) ||
+        context.read(homePageControllerProvider).sharedFiles != null ||
+        context.read(sendProvider).isNotEmpty ||
+        workspaceReceiveSession(context, listen: false) != null) {
+      return;
+    }
     if (!_targets.syncLive(context.read(desktopRecipientProvider), context.read(sendTabVmProvider).nearbyDevices)) return;
     if (_targets.value.devices.isEmpty) {
       final picked = await chooseRecipients(context, files: files, scanButton: widget.scanButton);
@@ -301,7 +309,9 @@ class _MobileDevicesPageState extends State<MobileDevicesPage> {
         ],
       ),
     );
-    final actions = draft ? _SendActions(vm: widget.vm, targets: _targets, files: files, pickOnSend: true, onSend: _busy ? null : _send) : completion;
+    final actions = draft
+        ? _SendActions(vm: widget.vm, targets: _targets, files: files, pickOnSend: true, onSend: _busy ? null : () => _send(files))
+        : completion;
     final content = paired
         ? Padding(
             padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
