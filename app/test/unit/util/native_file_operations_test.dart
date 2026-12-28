@@ -3,8 +3,8 @@ import 'dart:io';
 import 'package:flutter/foundation.dart' show TargetPlatform, debugDefaultTargetPlatformOverride;
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:localsend_app/feature/selection/restore_camera_selection.dart';
 import 'package:localsend_app/model/selection_picker.dart';
+import 'package:localsend_app/provider/selection/picker_workflow_provider.dart';
 import 'package:localsend_app/provider/selection/selected_sending_files_provider.dart';
 import 'package:localsend_app/util/native/file_picker.dart';
 import 'package:localsend_app/util/native/open_file.dart';
@@ -194,15 +194,15 @@ void main() {
         'pathList': [file.path],
       };
     });
-    expect(await restoreCameraSelection(ref), true);
+    expect(await ref.read(selectionPickerWorkflowProvider).restoreCameraSelection(), true);
     expect(ref.read(selectedSendingFilesProvider).single.path, file.path);
     expect(ref.read(selectedSendingFilesProvider).single.size, 3);
     expect(original, isEmpty);
     messenger.setMockMethodCallHandler(camera, (call) async => null);
-    expect(await restoreCameraSelection(ref), false);
+    expect(await ref.read(selectionPickerWorkflowProvider).restoreCameraSelection(), false);
     expect(ref.read(selectedSendingFilesProvider).length, 1);
     messenger.setMockMethodCallHandler(camera, (call) async => throw PlatformException(code: 'unavailable'));
-    expect(await restoreCameraSelection(ref), false);
+    expect(await ref.read(selectionPickerWorkflowProvider).restoreCameraSelection(), false);
     expect(ref.read(selectedSendingFilesProvider).length, 1);
   });
 

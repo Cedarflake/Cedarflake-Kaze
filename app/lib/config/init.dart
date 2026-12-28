@@ -45,7 +45,7 @@ import 'package:refena_flutter/refena_flutter.dart';
 import 'package:routerino/routerino.dart';
 import 'package:window_manager/window_manager.dart';
 
-export 'package:localsend_app/feature/workspace/share_intake.dart' show HandleAndroidShareAction, HandleIosShareAction, handleAndroidShareEvent;
+export 'package:localsend_app/provider/share_intake_provider.dart' show HandleAndroidShareAction, HandleIosShareAction, handleAndroidShareEvent;
 export 'package:localsend_app/util/ui/workspace_mount.dart' show postInit;
 
 final _logger = Logger('Init');

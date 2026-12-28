@@ -3,7 +3,6 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:localsend_app/feature/workspace/share_intake.dart';
 import 'package:localsend_app/feature/workspace/workspace_lifecycle.dart';
 import 'package:localsend_app/gen/assets.gen.dart';
 import 'package:localsend_app/model/state/server/server_state.dart';
@@ -15,6 +14,7 @@ import 'package:localsend_app/provider/network/nearby_devices_provider.dart';
 import 'package:localsend_app/provider/network/scan_facade.dart';
 import 'package:localsend_app/provider/network/server/server_provider.dart';
 import 'package:localsend_app/provider/persistence_provider.dart';
+import 'package:localsend_app/provider/share_intake_provider.dart';
 import 'package:localsend_app/provider/tv_provider.dart';
 import 'package:localsend_app/provider/version_provider.dart';
 import 'package:localsend_app/provider/whats_new_provider.dart';
@@ -171,14 +171,16 @@ void main() {
             StartSmartScan: null,
           },
         ),
-        workspaceShareIntakeProvider.overrideWithBuilder(
-          (ref) => WorkspaceShareIntake(
-            ref,
-            intake: NativeShareIntake(listenAndroid: () => stream.stream),
-            restoreCamera: (_) async {
-              events.add('camera');
-              return false;
-            },
+        workspaceShareIntakeProvider.overrideWithNotifier(
+          (ref) => ShareIntakeOwner(
+            bindShareIntake(
+              ref,
+              intake: NativeShareIntake(listenAndroid: () => stream.stream),
+              restoreCamera: (_) async {
+                events.add('camera');
+                return false;
+              },
+            ),
           ),
         ),
         versionProvider.overrideWithFuture((_) async => VersionData(version: '1.2.3', buildNumber: '1')),

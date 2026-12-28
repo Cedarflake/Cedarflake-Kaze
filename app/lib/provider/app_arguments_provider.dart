@@ -15,17 +15,18 @@ final appArgumentsProvider = Provider(
 class HandleAppStartArgumentsAction extends AsyncGlobalAction {
   final List<String> args;
 
-  HandleAppStartArgumentsAction({required this.args});
+  final bool Function()? whileActive;
+  HandleAppStartArgumentsAction({required this.args, this.whileActive});
 
   @override
   Future<void> reduce() async {
-    if (args.isEmpty) {
+    if (args.isEmpty || whileActive?.call() == false) {
       return;
     }
     if (args.first == receiveHereFlag) {
       final folder = ref.notifier(nextReceiveFolderProvider);
       final choice = await folder.choose(args.length == 2 ? args[1] : null);
-      if (!folder.isCurrent(choice)) return;
+      if (!folder.isCurrent(choice) || whileActive?.call() == false) return;
       final presentation = ref.read(transferPresentationProvider);
       if (choice.path case final selected?) {
         presentation.showNextReceiveFolder(selected, onCancel: () => folder.undo(choice));
@@ -37,9 +38,9 @@ class HandleAppStartArgumentsAction extends AsyncGlobalAction {
 
     final presentation = ref.read(transferPresentationProvider);
     final filesAdded = await presentation.withSelectionLoading(
-      () => ref.notifier(selectedSendingFilesProvider).beginImport(replace: checkPlatformIsDesktop()).arguments(args),
+      () => ref.notifier(selectedSendingFilesProvider).beginImport(replace: checkPlatformIsDesktop(), whileActive: whileActive).arguments(args),
     );
-    if (filesAdded) {
+    if (filesAdded && whileActive?.call() != false) {
       presentation.selectSendWorkspace();
     }
   }

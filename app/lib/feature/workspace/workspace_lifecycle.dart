@@ -2,7 +2,6 @@ import 'dart:async';
 
 import 'package:flutter/services.dart';
 import 'package:flutter_displaymode/flutter_displaymode.dart';
-import 'package:localsend_app/feature/workspace/share_intake.dart';
 import 'package:localsend_app/gen/assets.gen.dart';
 import 'package:localsend_app/provider/clipboard_provider.dart';
 import 'package:localsend_app/provider/http_provider.dart';
@@ -12,6 +11,7 @@ import 'package:localsend_app/provider/network/server/server_provider.dart';
 import 'package:localsend_app/provider/network/webrtc/signaling_provider.dart';
 import 'package:localsend_app/provider/persistence_provider.dart';
 import 'package:localsend_app/provider/selection/selection_services_provider.dart';
+import 'package:localsend_app/provider/share_intake_provider.dart';
 import 'package:localsend_app/provider/tv_provider.dart';
 import 'package:localsend_app/provider/version_provider.dart';
 import 'package:localsend_app/provider/whats_new_provider.dart';

@@ -1,12 +1,12 @@
 import 'dart:async';
 
-import 'package:flutter/foundation.dart';
 import 'package:localsend_app/feature/transfer/application/send_batch_workflow.dart';
 import 'package:localsend_app/model/cross_file.dart';
 import 'package:localsend_app/model/share/share_handoff_port.dart';
 import 'package:localsend_app/model/state/send/send_session_state.dart';
 import 'package:localsend_isolates/model/device.dart';
 import 'package:localsend_isolates/model/session_status.dart';
+import 'package:logging/logging.dart';
 
 enum ShareReturnRequest { promoted, afterForeground }
 
@@ -15,7 +15,8 @@ enum ShareReturnEffect { none, promoted, dismiss }
 /// A presentation generation lives only as long as the attached sheet.
 /// Transfer/session identity remains owned by the longer-lived draft attempt.
 class SharePresentation {
-  SharePresentation._();
+  SharePresentation._(this._onChanged);
+  final void Function()? _onChanged;
 }
 
 /// An opaque navigation claim. Only its owner can resolve, consume or release
@@ -90,7 +91,8 @@ class ShareTransferCoordinator {
   Future<void> backgroundActiveTransfer() => _handoff().backgroundTransfer();
 }
 
-class ShareTransferAttempt extends ChangeNotifier {
+class ShareTransferAttempt {
+  static final _logger = Logger('ShareTransferAttempt');
   ShareTransferAttempt._(this._owner, this._draft);
 
   final ShareTransferCoordinator _owner;
@@ -124,36 +126,19 @@ class ShareTransferAttempt extends ChangeNotifier {
     _sessions.clear();
     _delivered.clear();
     _targetCount = recipients.length;
-    notifyListeners();
+    _notify();
 
-    final host = _owner._handoff();
-    if (android && !await host.reserve()) {
-      _sending = false;
-      notifyListeners();
-      return ShareSendResult.failed;
-    }
-    if (!_current(presentationActive)) {
-      if (android) await host.release();
-      _sending = false;
-      notifyListeners();
-      return ShareSendResult.ignored;
-    }
-
-    // The native Activity/URI grants must finish moving to the workspace
-    // before starting upload. Preserve selected file and recipient identity.
-    if (android && !await host.promote()) {
-      await host.release();
-      _sending = false;
-      notifyListeners();
-      return ShareSendResult.failed;
-    }
-    if (!_current(presentationActive)) {
-      if (android) await host.release();
-      _sending = false;
-      notifyListeners();
-      return ShareSendResult.ignored;
-    }
+    ShareHandoffPort? reservation;
     try {
+      if (android) {
+        final host = _owner._handoff();
+        if (!await host.reserve()) return ShareSendResult.failed;
+        reservation = host;
+        if (!_current(presentationActive)) return ShareSendResult.ignored;
+        // The activity must take ownership of URI grants before upload.
+        if (!await host.promote()) return ShareSendResult.failed;
+      }
+      if (!_current(presentationActive)) return ShareSendResult.ignored;
       _owner._archiveCompleted();
       final result = await _owner._batch().send(
         selected,
@@ -162,20 +147,30 @@ class ShareTransferAttempt extends ChangeNotifier {
         presentationActive: presentationActive,
         onCreated: (id) {
           _sessions.add(id);
-          notifyListeners();
+          _notify();
         },
         onDelivered: (id) {
           _delivered.add(id);
-          notifyListeners();
+          _notify();
         },
       );
       return result ? ShareSendResult.sent : ShareSendResult.failed;
+    } on Exception catch (error, stack) {
+      _logger.warning('Could not start the shared transfer', error, stack);
+      return ShareSendResult.failed;
     } finally {
-      if (android && _sessions.isEmpty) await host.release();
-      _sending = false;
-      notifyListeners();
+      try {
+        if (reservation != null && _sessions.isEmpty) await reservation.release();
+      } on Exception catch (error, stack) {
+        _logger.warning('Could not release the share host', error, stack);
+      } finally {
+        _sending = false;
+        _notify();
+      }
     }
   }
+
+  void _notify() => _presentation?._onChanged?.call();
 
   void markCanceled() {
     _canceled = true;
@@ -189,8 +184,8 @@ class ShareTransferAttempt extends ChangeNotifier {
 
   /// Attaching a fresh sheet invalidates only the previous presentation's
   /// navigation claim, not its draft/session ownership or host reservation.
-  SharePresentation attachPresentation() {
-    final presentation = SharePresentation._();
+  SharePresentation attachPresentation({void Function()? onChanged}) {
+    final presentation = SharePresentation._(onChanged);
     _presentation = presentation;
     _returnClaim = null;
     return presentation;

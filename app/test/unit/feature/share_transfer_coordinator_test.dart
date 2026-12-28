@@ -2,9 +2,9 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:localsend_app/feature/share/application/share_transfer_coordinator.dart';
 import 'package:localsend_app/feature/transfer/application/outgoing_sessions.dart';
 import 'package:localsend_app/feature/transfer/application/send_batch_workflow.dart';
-import 'package:localsend_app/feature/workspace/share_transfer_coordinator.dart';
 import 'package:localsend_app/model/cross_file.dart';
 import 'package:localsend_app/model/share/share_handoff_port.dart';
 import 'package:localsend_app/model/state/send/send_session_state.dart';
@@ -157,6 +157,22 @@ void main() {
     expect(fixture.host.events, ['reserve', 'reserve', 'release']);
     expect(fixture.sender.started, isEmpty);
     expect(fixture.archived, 0);
+  });
+
+  test('failed Android promotion releases the reservation and allows retry on the same draft', () async {
+    final fixture = _Fixture();
+    final attempt = fixture.coordinator.forDraft(fixture.draft);
+    fixture.host.promoteGate = Completer<bool>();
+    final sending = attempt.send(fixture.draft, [_device], android: true, presentationActive: () => true);
+    await Future<void>.delayed(Duration.zero);
+    fixture.host.promoteGate!.completeError(Exception('host unavailable'));
+    expect(await sending, ShareSendResult.failed);
+    expect(fixture.host.events, ['reserve', 'promote', 'release']);
+    expect(attempt.sending, isFalse);
+    expect(fixture.sender.started, isEmpty);
+    fixture.host.promoteGate = null;
+    expect(await attempt.send(fixture.draft, [_device], android: true, presentationActive: () => true), ShareSendResult.sent);
+    expect(fixture.sender.started, hasLength(1));
   });
 
   test('handoff and queued sends resolve live verified identities without reusing an HTTP address', () async {

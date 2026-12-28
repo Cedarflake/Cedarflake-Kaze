@@ -2,7 +2,7 @@ import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:localsend_app/feature/selection/domain/recipient_selection.dart';
-import 'package:localsend_app/feature/workspace/share_transfer_coordinator.dart';
+import 'package:localsend_app/feature/share/application/share_transfer_coordinator.dart';
 import 'package:localsend_app/gen/strings.g.dart';
 import 'package:localsend_app/model/cross_file.dart';
 import 'package:localsend_app/model/state/send/send_session_state.dart';
