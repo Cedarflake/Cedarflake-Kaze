@@ -44,7 +44,7 @@ class _QuickActionsDialogState extends State<QuickActionsDialog> with Refena {
   late final _names = ref.read(selectedReceivingFilesProvider).values;
   late final _sortedFirst = _names.reduce((a, b) => a.compareTo(b) < 0 ? a : b);
 
-  bool get _isValid => _prefix.isEmpty || isAllowedFilename(_prefix);
+  bool get _isValid => _prefix.isEmpty || (_prefix == _prefix.fileName && isAllowedFilename(_prefix));
 
   @override
   Widget build(BuildContext context) {

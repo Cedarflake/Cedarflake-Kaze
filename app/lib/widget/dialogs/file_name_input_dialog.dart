@@ -25,31 +25,23 @@ class _FileNameInputDialogState extends State<FileNameInputDialog> {
   @override
   void initState() {
     super.initState();
-    _textController.text = widget.initialName;
+    _textController.text = widget.initialName.fileName;
   }
 
-  bool _validate(String input) {
-    if (input.isEmpty) {
-      setState(() {
-        _errorMessage = t.sanitization.empty;
-      });
-      return false;
+  String? _validatedName(String value) {
+    var name = value.trim();
+    if (name.isNotEmpty && !name.contains('.')) {
+      name = widget.originalName.fileName.withFileNameKeepExtension(name);
     }
 
-    if (!isAllowedFilename(input)) {
-      setState(() {
-        _errorMessage = t.sanitization.invalid;
-      });
-      return false;
+    var error = '';
+    if (name.isEmpty) {
+      error = t.sanitization.empty;
+    } else if (name != name.fileName || !isAllowedFilename(name)) {
+      error = t.sanitization.invalid;
     }
-
-    if (_errorMessage.isNotEmpty) {
-      setState(() {
-        _errorMessage = '';
-      });
-    }
-
-    return true;
+    if (_errorMessage != error) setState(() => _errorMessage = error);
+    return error.isEmpty ? name : null;
   }
 
   @override
@@ -59,19 +51,9 @@ class _FileNameInputDialogState extends State<FileNameInputDialog> {
   }
 
   void _submit() {
-    if (mounted && TransferSteps.isCurrent(context)) {
-      String input = _textController.text.trim();
-
-      if (!_validate(input)) {
-        return;
-      }
-
-      if (!input.contains('.') && widget.originalName.contains('.')) {
-        // user forgot extension, we fix it
-        input = input.withExtension(widget.originalName.extension);
-      }
-      TransferSteps.finish(context, input);
-    }
+    if (!mounted || !TransferSteps.isCurrent(context)) return;
+    final name = _validatedName(_textController.text);
+    if (name != null) TransferSteps.finish(context, widget.originalName.withFileName(name));
   }
 
   @override
@@ -87,7 +69,7 @@ class _FileNameInputDialogState extends State<FileNameInputDialog> {
           controller: _textController,
           autofocus: true,
           decoration: InputDecoration(errorText: _errorMessage.isEmpty ? null : _errorMessage, errorMaxLines: 3),
-          onChanged: (value) => _validate(value.trim()),
+          onChanged: _validatedName,
           onEditingComplete: _submit,
         ),
       ),

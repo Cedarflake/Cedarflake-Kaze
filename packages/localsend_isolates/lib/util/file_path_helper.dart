@@ -1,3 +1,5 @@
+import 'dart:math' show max;
+
 import 'package:localsend_isolates/model/file_type.dart';
 
 /// Matches myFile (123) -> "myFile", " (123)"
@@ -13,12 +15,18 @@ extension FilePathStringExt on String {
     }
   }
 
-  String get fileName {
-    return replaceAll('\\', '/').split('/').last;
-  }
+  int get _fileNameStart => max(lastIndexOf('/'), lastIndexOf('\\')) + 1;
+
+  String get fileName => substring(_fileNameStart);
+
+  String withFileName(String name) => replaceRange(_fileNameStart, length, name);
 
   String withFileNameKeepExtension(String fileNameWithoutExt) {
-    return fileNameWithoutExt.withExtension(extension);
+    // Only a dot inside the leaf starts an extension. Preserve its original case.
+    final start = _fileNameStart;
+    final dot = lastIndexOf('.');
+    final end = dot > start && dot < length - 1 ? dot : length;
+    return replaceRange(start, end, fileNameWithoutExt);
   }
 
   String withExtension(String ext) {

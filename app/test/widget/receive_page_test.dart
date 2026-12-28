@@ -55,7 +55,8 @@ class _TestSettingsService extends SettingsService {
 
 class _EditorNames extends Fake implements RustLibApi {
   @override
-  bool crateApiFilenameIsValidFileName({required String name}) => const {'old-edit', 'receipt', 'project-'}.contains(name);
+  bool crateApiFilenameIsValidFileName({required String name}) =>
+      const {'old-edit.txt', 'receipt', 'receipt.txt', r'other\receipt', 'project-'}.contains(name);
 }
 
 class _TestSelection extends SelectedReceivingFilesNotifier {
@@ -1283,6 +1284,53 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text(t.general.decline));
     await tester.pumpAndSettle();
+  });
+
+  testWidgets('receive options edit only the leaf inside a dotted folder', (tester) async {
+    const nested = FileDto(id: 'file-id', fileName: 'docs.v1/README', size: 25, fileType: FileType.text, hash: null, preview: null, metadata: null);
+    Map<String, String>? acceptedFiles;
+    final vm = ReceivePageVm(
+      sessionId: _detailFixture.session!.sessionId,
+      status: SessionStatus.waiting,
+      sender: _sender,
+      showSenderInfo: true,
+      files: const [nested],
+      message: null,
+      acceptLiveSelection: (files, begin) {
+        acceptedFiles = files;
+        begin();
+        return true;
+      },
+      onAccept: () {},
+      onDecline: () {},
+      onClose: () {},
+    );
+    await openRequest(tester, provider: ViewProvider((_) => vm));
+    await tester.tap(find.byTooltip(t.receiveOptionsPage.title));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip(t.general.reset));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip(t.dialogs.fileNameInput.title));
+    await tester.pumpAndSettle();
+    expect(tester.widget<EditableText>(find.byType(EditableText)).controller.text, 'README');
+    await tester.enterText(find.byType(TextFormField), r'other\receipt');
+    await tester.pumpAndSettle();
+    expect(find.text(t.sanitization.invalid), findsOneWidget);
+    expect(tester.widget<FilledButton>(find.widgetWithText(FilledButton, t.general.confirm)).onPressed, isNull);
+    await tester.enterText(find.byType(TextFormField), 'receipt');
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(t.general.confirm));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip(t.dialogs.quickActions.title));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('docs.v1/1'), findsOneWidget);
+    await tester.tap(find.text(t.general.cancel));
+    await tester.pumpAndSettle();
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(t.general.accept));
+    await tester.pumpAndSettle();
+    expect(acceptedFiles, {nested.id: 'docs.v1/receipt'});
   });
 
   testWidgets('an old options checkbox cannot modify a replacement receive with the same IDs', (tester) async {
