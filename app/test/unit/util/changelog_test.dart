@@ -71,6 +71,8 @@ Android+iOS only hotfix update.
   });
 
   test('isNewerVersion compares numerically', () {
+    expect(isNewerVersion('0.1.0-beta.1', '0.1.0-alpha.8'), true);
+    expect(isNewerVersion('0.1.0-alpha.8', '0.1.0-beta.1'), false);
     expect(isNewerVersion('0.1.0-alpha.10', '0.1.0-alpha.9'), true);
     expect(isNewerVersion('0.1.0', '0.1.0-alpha.9'), true);
     expect(isNewerVersion('0.1.0-alpha.9', '0.1.0'), false);

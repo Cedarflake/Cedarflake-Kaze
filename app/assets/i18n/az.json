@@ -581,6 +581,12 @@
         "Android-in paylaşma menyusundan və ya Kaze-də məzmun seçərək bir neçə cihaza eyni anda göndərin.",
         "Mənbə və hədəf dəstəkləyirsə, Kaze faylın ilkin dəyişiklik vaxtını saxlayır."
       ],
+      "0.1.0-beta.1": [
+        "Sevimli cihazlar oflayn olduqda da görünür. Fayllar yalnız seçdiyiniz onlayn cihazlara göndərilir.",
+        "IP ünvanı ilə qoşularkən cihazı yoxlamaq və sevimlilərə əlavə etmək üçün ulduzu seçin.",
+        "Telefonda və ya planşetdə seçdiyiniz faylları saxlayaraq cihazı dəyişmək üçün alıcının yanındakı oxa toxunun.",
+        "Kaze paylaşılan faylların bəzilərini aça bilmədikdə sizə xəbər verir. Digər fayllar göndərilməyə hazır qalır."
+      ],
       "0.1.0-alpha.8": [
         "Şəbəkə məlumatlarına baxmaq, qəbulu açmaq və ya bağlamaq üçün telefonda yuxarıdakı cihaz nişanına toxunun.",
         "Hər cihazda digərinin məlumatlarını açıb bufer sinxronizasiyasını aktiv edin. “Bufer”dən mətni və ya dəstəklənən faylları göndərib digər cihazda yapışdırın. Təkcə kopyalayanda heç nə göndərilmir.",

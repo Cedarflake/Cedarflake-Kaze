@@ -1,3 +1,10 @@
+# Cedarflake Kaze 0.1.0-beta.1
+
+- Favorite devices stay visible when offline. Kaze sends files only to the selected devices that are online.
+- When connecting by IP address, select the star to review the device and add it to your favorites.
+- On a phone or tablet, tap the arrow next to the recipient to change devices without losing your file selection.
+- If Kaze can’t open some shared files, it warns you and keeps the rest ready to send.
+
 # Cedarflake Kaze 0.1.0-alpha.8
 
 - On your phone, tap the device icon at the top to see your network details or turn receiving on or off.

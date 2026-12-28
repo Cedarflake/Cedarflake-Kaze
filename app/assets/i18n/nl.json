@@ -584,6 +584,12 @@
         "Deel bestanden vanuit een Android-app of kies ze in Kaze en verstuur ze naar meerdere apparaten.",
         "Kaze behoudt de oorspronkelijke wijzigingsdatum als de bron en de bestemming dit ondersteunen."
       ],
+      "0.1.0-beta.1": [
+        "Favoriete apparaten blijven ook offline zichtbaar. Alleen geselecteerde apparaten die online zijn, ontvangen bestanden.",
+        "Kies de ster als je verbinding maakt via een IP-adres om het apparaat te controleren en aan je favorieten toe te voegen.",
+        "Tik op je telefoon of tablet op de pijl naast de ontvanger om van apparaat te wisselen. Je bestanden blijven geselecteerd.",
+        "Als Kaze sommige gedeelde bestanden niet kan openen, krijg je een melding. De overige bestanden blijven klaarstaan voor verzending."
+      ],
       "0.1.0-alpha.8": [
         "Tik op je telefoon bovenaan op het apparaatpictogram om je netwerkgegevens te bekijken of de ontvangst in of uit te schakelen.",
         "Open op beide apparaten de details van het andere apparaat en schakel ‘Klembord synchroniseren’ in. Verstuur tekst of ondersteunde bestanden via ‘Klembord’ en plak ze op het andere apparaat. Alleen kopiëren verstuurt niets.",

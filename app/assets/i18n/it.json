@@ -584,6 +584,12 @@
         "Condividi da un’app Android o seleziona i file in Kaze e inviali a più dispositivi.",
         "Kaze conserva la data di modifica originale quando l’origine e la destinazione lo consentono."
       ],
+      "0.1.0-beta.1": [
+        "I dispositivi preferiti restano visibili anche offline. Solo i dispositivi selezionati e online ricevono i file.",
+        "Quando ti connetti tramite indirizzo IP, seleziona la stella per verificare il dispositivo e aggiungerlo ai preferiti.",
+        "Sul telefono o sul tablet, tocca la freccia accanto al destinatario per cambiare dispositivo senza perdere la selezione dei file.",
+        "Se non riesce ad aprire alcuni file condivisi, Kaze ti avvisa e tiene gli altri pronti per l’invio."
+      ],
       "0.1.0-alpha.8": [
         "Sul telefono, tocca l’icona del dispositivo in alto per controllare i dettagli della rete o attivare e disattivare la ricezione.",
         "Su ciascun dispositivo apri i dettagli dell’altro e attiva «Sincronizza appunti». Invia testo o file supportati da «Appunti», poi incollali sull’altro dispositivo. La sola copia non invia nulla.",

@@ -971,6 +971,12 @@ class _Translations$changelogPage$hu extends Translations$changelogPage$en {
       'Osszon meg tartalmakat egy androidos alkalmazásból, vagy jelöljön ki fájlokat a Kaze alkalmazásban, és küldje el őket több eszközre.',
       'A Kaze megőrzi a fájl eredeti módosítási idejét, ha ezt a forrás és a cél is támogatja.',
     ],
+    '0.1.0-beta.1': [
+      'A kedvenc eszközök kapcsolat nélkül is láthatók. A fájlokat csak a kijelölt, online eszközök kapják meg.',
+      'Ha IP-címmel csatlakozol, a csillagot választva ellenőrizheted és a kedvencekhez adhatod az eszközt.',
+      'Telefonon vagy táblagépen a címzett melletti nyílra koppintva másik eszközt választhatsz. A fájlok kijelölése megmarad.',
+      'A Kaze jelzi, ha egyes megosztott fájlokat nem tud megnyitni. A többi fájl továbbra is küldésre kész.',
+    ],
     '0.1.0-alpha.8': [
       'A telefonon koppintson a képernyő tetején lévő eszközikonra. Itt megnézheti a hálózat adatait, és be- vagy kikapcsolhatja a fogadást.',
       'Mindkét eszközön nyissa meg a másik eszköz adatait, és kapcsolja be a „Vágólap szinkronizálása” lehetőséget. Küldje el a szöveget vagy a támogatott fájlokat a „Vágólap” menüpontból, majd illessze be őket a másik eszközön. A másolás önmagában nem indít küldést.',

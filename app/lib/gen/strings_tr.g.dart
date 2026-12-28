@@ -965,6 +965,12 @@ class _Translations$changelogPage$tr extends Translations$changelogPage$en {
       'Android paylaşım menüsünden veya Kaze’de içerik seçerek aynı anda birden fazla cihaza gönderin.',
       'Kaynak ve hedef destekliyorsa Kaze dosyanın özgün değiştirilme zamanını korur.',
     ],
+    '0.1.0-beta.1': [
+      'Favori cihazlar çevrimdışıyken de görünür. Dosyalar yalnızca seçtiğiniz çevrimiçi cihazlara gönderilir.',
+      'IP adresiyle bağlanırken cihazı kontrol edip favorilerinize eklemek için yıldızı seçin.',
+      'Telefonda veya tablette, dosya seçiminizi kaybetmeden cihaz değiştirmek için alıcının yanındaki oka dokunun.',
+      'Kaze paylaşılan dosyalardan bazılarını açamazsa sizi uyarır. Diğer dosyalar gönderilmeye hazır kalır.',
+    ],
     '0.1.0-alpha.8': [
       'Ağ bilgilerini görmek ya da alımı açıp kapatmak için telefonda üstteki cihaz simgesine dokunun.',
       'İki cihazda da diğerinin ayrıntılarını açıp Panoyu eşitle seçeneğini etkinleştirin. Pano’dan metin veya desteklenen dosyaları gönderip diğer cihazda yapıştırın. Sadece kopyalamak hiçbir şey göndermez.',

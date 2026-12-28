@@ -584,6 +584,12 @@
         "Kongsi daripada aplikasi Android atau pilih fail dalam Kaze, kemudian hantar ke beberapa peranti.",
         "Kaze mengekalkan masa pengubahsuaian asal jika lokasi sumber dan destinasi menyokongnya."
       ],
+      "0.1.0-beta.1": [
+        "Peranti kegemaran masih dipaparkan walaupun di luar talian. Fail hanya dihantar kepada peranti terpilih yang berada dalam talian.",
+        "Apabila menyambung melalui alamat IP, pilih bintang untuk menyemak peranti dan menambahkannya pada kegemaran.",
+        "Pada telefon atau tablet, ketik anak panah di sebelah penerima untuk menukar peranti tanpa kehilangan pilihan fail.",
+        "Jika sesetengah fail yang dikongsi tidak dapat dibuka, Kaze akan memaklumkan anda. Fail lain masih sedia untuk dihantar."
+      ],
       "0.1.0-alpha.8": [
         "Pada telefon, ketik ikon peranti di bahagian atas untuk melihat butiran rangkaian atau menghidupkan dan mematikan penerimaan.",
         "Pada setiap peranti, buka butiran peranti satu lagi dan hidupkan “Segerakkan papan keratan”. Hantar teks atau fail yang disokong daripada “Papan keratan”, kemudian tampalkan pada peranti satu lagi. Menyalin sahaja tidak akan menghantar apa-apa.",

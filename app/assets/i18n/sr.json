@@ -588,6 +588,12 @@
         "Podelite fajlove iz aplikacije za Android ili ih izaberite u aplikaciji Kaze i pošaljite na više uređaja.",
         "Kaze čuva izvorno vreme izmene fajla kada to podržavaju i izvor i odredište."
       ],
+      "0.1.0-beta.1": [
+        "Omiljeni uređaji su vidljivi i kada su van mreže. Datoteke dobijaju samo izabrani uređaji koji su na mreži.",
+        "Pri povezivanju preko IP adrese izaberite zvezdicu da proverite uređaj i dodate ga u omiljene.",
+        "Na telefonu ili tabletu dodirnite strelicu pored primaoca da promenite uređaj. Izbor datoteka ostaje sačuvan.",
+        "Ako neke deljene datoteke ne mogu da se otvore, Kaze će vas obavestiti. Ostale su spremne za slanje."
+      ],
       "0.1.0-alpha.8": [
         "Na telefonu dodirnite ikonu uređaja na vrhu da vidite podatke o mreži ili uključite i isključite prijem.",
         "Na svakom uređaju otvorite detalje drugog i uključite „Sinhronizacija privremene memorije“. Iz odeljka „Privremena memorija“ pošaljite tekst ili podržane fajlove, pa ih nalepite na drugom uređaju. Samo kopiranje ne šalje ništa.",

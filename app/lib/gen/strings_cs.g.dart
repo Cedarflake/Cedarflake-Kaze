@@ -975,6 +975,12 @@ class _Translations$changelogPage$cs extends Translations$changelogPage$en {
       'Sdílejte obsah z aplikace pro Android nebo vyberte soubory v Kaze a odešlete je na více zařízení.',
       'Pokud to zdroj i cíl podporují, Kaze zachová původní čas poslední změny souboru.',
     ],
+    '0.1.0-beta.1': [
+      'Oblíbená zařízení zůstávají viditelná i bez připojení. Soubory se odešlou jen na vybraná zařízení, která jsou online.',
+      'Při připojování přes IP adresu vyberte hvězdičku, abyste mohli zařízení zkontrolovat a přidat k oblíbeným.',
+      'Na telefonu nebo tabletu klepněte na šipku vedle příjemce a změňte zařízení. Výběr souborů zůstane zachován.',
+      'Pokud Kaze nedokáže otevřít některé sdílené soubory, upozorní vás. Ostatní soubory zůstanou připravené k odeslání.',
+    ],
     '0.1.0-alpha.8': [
       'Klepnutím na ikonu zařízení nahoře na telefonu zobrazíte údaje o síti a můžete zapnout nebo vypnout příjem.',
       'Na obou zařízeních otevřete podrobnosti o tom druhém a zapněte „Synchronizovat schránku“. Přes volbu „Schránka“ odešlete text nebo podporované soubory a na druhém zařízení je vložte. Samotným zkopírováním se nic neodešle.',

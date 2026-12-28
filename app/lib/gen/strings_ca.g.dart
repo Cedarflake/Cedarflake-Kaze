@@ -973,6 +973,12 @@ class _Translations$changelogPage$ca extends Translations$changelogPage$en {
       'Compartiu fitxers des d\'una aplicació de l\'Android o seleccioneu-los al Kaze i envieu-los a diversos dispositius.',
       'El Kaze conserva la data i l\'hora de modificació originals si l\'origen i la destinació ho permeten.',
     ],
+    '0.1.0-beta.1': [
+      'Els dispositius preferits continuen visibles encara que estiguin fora de línia. Només reben fitxers els dispositius seleccionats que estan en línia.',
+      'Quan et connectis per adreça IP, selecciona l’estrella per comprovar el dispositiu i afegir-lo als preferits.',
+      'Al mòbil o a la tauleta, toca la fletxa al costat del destinatari per canviar de dispositiu sense perdre la selecció de fitxers.',
+      'Si el Kaze no pot obrir alguns fitxers compartits, t’avisa i deixa la resta a punt per enviar.',
+    ],
     '0.1.0-alpha.8': [
       'Al mòbil, toqueu la icona del dispositiu de la part superior per veure les dades de la xarxa o activar i desactivar la recepció.',
       'A cada dispositiu, obriu els detalls de l\'altre i activeu «Sincronitza el porta-retalls». Envieu text o fitxers compatibles des de «Porta-retalls» i enganxeu-los a l\'altre dispositiu. El fet de copiar no envia res.',

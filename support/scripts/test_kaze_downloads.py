@@ -41,7 +41,7 @@ class DownloadLinks(unittest.TestCase):
         return {"tag_name": f"v{version}", "draft": False, "assets": assets}
 
     def test_every_locale_links_all_builds_across_releases(self):
-        for version in ("1.2.3-alpha.1", "1.2.3-alpha.2"):
+        for version in ("1.2.3-alpha.1", "1.2.3-beta.1"):
             release = self.release(version)
             UPDATE(version, self.manifest, iter(self.documents), release)
             for path in self.documents:

@@ -971,6 +971,12 @@ class _Translations$changelogPage$de extends Translations$changelogPage$en {
       'Teile Dateien aus einer Android-App oder wähle Inhalte in Kaze aus und sende sie an mehrere Geräte.',
       'Kaze behält das ursprüngliche Änderungsdatum bei, wenn Quelle und Ziel dies unterstützen.',
     ],
+    '0.1.0-beta.1': [
+      'Favoriten bleiben auch offline sichtbar. Dateien werden nur an ausgewählte Geräte gesendet, die online sind.',
+      'Wähle beim Verbinden über eine IP-Adresse den Stern aus, um das Gerät zu prüfen und als Favorit zu speichern.',
+      'Tippe auf dem Smartphone oder Tablet auf den Pfeil neben dem Empfänger, um das Ziel zu wechseln. Die Dateien bleiben ausgewählt.',
+      'Kann Kaze einige geteilte Dateien nicht öffnen, erhältst du einen Hinweis. Die übrigen Dateien kannst du weiterhin senden.',
+    ],
     '0.1.0-alpha.8': [
       'Tippe auf dem Smartphone oben auf das Gerätesymbol, um Netzwerkdetails anzuzeigen oder den Empfang ein- und auszuschalten.',
       'Öffne auf beiden Geräten die Details des jeweils anderen Geräts und aktiviere „Zwischenablage synchronisieren“. Sende Text oder unterstützte Dateien über „Zwischenablage“ und füge sie auf dem anderen Gerät ein. Kopieren allein sendet nichts.',

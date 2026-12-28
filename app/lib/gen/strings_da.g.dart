@@ -966,6 +966,12 @@ class _Translations$changelogPage$da extends Translations$changelogPage$en {
       'Del fra en Android-app, eller vælg filer i Kaze, og send dem til flere enheder.',
       'Kaze bevarer det oprindelige ændringstidspunkt, når både kilden og destinationen understøtter det.',
     ],
+    '0.1.0-beta.1': [
+      'Favoritter er stadig synlige, når de er offline. Filer sendes kun til de valgte enheder, der er online.',
+      'Når du opretter forbindelse via en IP-adresse, kan du vælge stjernen for at tjekke enheden og føje den til dine favoritter.',
+      'Tryk på pilen ud for modtageren på din telefon eller tablet for at skifte enhed. Dine filer forbliver valgt.',
+      'Hvis Kaze ikke kan åbne nogle af de delte filer, får du besked. Resten er stadig klar til at blive sendt.',
+    ],
     '0.1.0-alpha.8': [
       'Tryk på enhedsikonet øverst på telefonen for at se netværksoplysninger eller slå modtagelse til og fra.',
       'Åbn den anden enheds oplysninger på begge enheder, og slå „Synkroniser udklipsholder“ til. Send tekst eller understøttede filer via „Udklipsholder“, og indsæt indholdet på den anden enhed. Der sendes ikke noget, når du blot kopierer.',

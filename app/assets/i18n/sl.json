@@ -594,6 +594,12 @@
         "Delite vsebino iz aplikacije za Android ali izberite datoteke v aplikaciji Kaze in jih pošljite v več naprav.",
         "Če to podpirata izvor in cilj, Kaze ohrani prvotni čas zadnje spremembe datoteke."
       ],
+      "0.1.0-beta.1": [
+        "Priljubljene naprave so vidne tudi brez povezave. Datoteke se pošljejo samo izbranim napravam, ki so povezane.",
+        "Ko se povezujete prek naslova IP, izberite zvezdico, da preverite napravo in jo dodate med priljubljene.",
+        "V telefonu ali tablici tapnite puščico ob prejemniku, da zamenjate napravo. Izbrane datoteke ostanejo označene.",
+        "Če Kaze ne more odpreti nekaterih datotek v skupni rabi, vas o tem obvesti. Preostale datoteke so še vedno pripravljene za pošiljanje."
+      ],
       "0.1.0-alpha.8": [
         "Na telefonu se dotaknite ikone naprave na vrhu zaslona, da si ogledate podatke o omrežju ter vklopite ali izklopite prejemanje.",
         "V vsaki napravi odprite podrobnosti druge naprave in vklopite »Sinhroniziraj odložišče«. Z možnostjo »Odložišče« pošljite besedilo ali podprte datoteke in jih prilepite v drugi napravi. S kopiranjem samim ne pošljete ničesar.",

@@ -594,6 +594,12 @@
         "Zdieľajte obsah z aplikácie pre Android alebo vyberte súbory v Kaze a odošlite ich do viacerých zariadení.",
         "Ak to zdroj aj cieľ podporujú, Kaze zachová pôvodný čas poslednej úpravy súboru."
       ],
+      "0.1.0-beta.1": [
+        "Obľúbené zariadenia sa zobrazujú aj offline. Súbory sa odošlú len do vybraných zariadení, ktoré sú online.",
+        "Pri pripájaní cez IP adresu vyberte hviezdičku, aby ste mohli zariadenie skontrolovať a pridať medzi obľúbené.",
+        "V telefóne alebo tablete ťuknite na šípku vedľa príjemcu a zmeňte zariadenie. Výber súborov sa zachová.",
+        "Ak sa niektoré zdieľané súbory nedajú otvoriť, Kaze vás upozorní. Ostatné zostanú pripravené na odoslanie."
+      ],
       "0.1.0-alpha.8": [
         "Ťuknutím na ikonu zariadenia v hornej časti obrazovky telefónu zobrazíte údaje o sieti a môžete zapnúť alebo vypnúť príjem.",
         "Na oboch zariadeniach otvorte podrobnosti o tom druhom a zapnite „Synchronizovať schránku“. Cez možnosť „Schránka“ odošlite text alebo podporované súbory a na druhom zariadení ich prilepte. Samotným skopírovaním sa nič neodošle.",

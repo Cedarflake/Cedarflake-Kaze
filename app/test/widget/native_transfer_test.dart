@@ -4571,11 +4571,17 @@ void main() {
     final sheet = find.byType(BottomSheet);
     final submit = find.descendant(of: sheet, matching: find.widgetWithText(FilledButton, t.sendTab.title));
     final held = await tester.startGesture(tester.getCenter(submit));
-    await tester.tap(find.descendant(of: sheet, matching: find.text(t.sendTab.sendTo(device: _peer.alias))));
+    final recipient = find.descendant(
+      of: sheet,
+      matching: find.text(t.sendTab.sendTo(device: _peer.alias)),
+    );
+    await tester.tap(recipient);
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 50));
+    expect(submit.hitTestable(), findsNothing);
     await tester.binding.handlePopRoute();
     await tester.pumpAndSettle();
+    expect(submit.hitTestable(), findsOneWidget);
     await held.up();
     await tester.pumpAndSettle();
     expect(sheet, findsOneWidget);

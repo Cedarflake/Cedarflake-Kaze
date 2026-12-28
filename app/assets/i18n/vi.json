@@ -584,6 +584,12 @@
         "Chia sẻ từ một ứng dụng Android hoặc chọn tập tin trong Kaze rồi gửi đến nhiều thiết bị.",
         "Kaze giữ nguyên thời gian sửa đổi ban đầu nếu cả nơi gửi và nơi lưu đều hỗ trợ."
       ],
+      "0.1.0-beta.1": [
+        "Thiết bị yêu thích vẫn hiển thị khi ngoại tuyến. Trong số các thiết bị đã chọn, chỉ những thiết bị đang trực tuyến mới nhận được tệp.",
+        "Khi kết nối bằng địa chỉ IP, hãy chọn biểu tượng ngôi sao để kiểm tra thiết bị và thêm vào mục yêu thích.",
+        "Trên điện thoại hoặc máy tính bảng, nhấn vào mũi tên bên cạnh người nhận để đổi thiết bị mà vẫn giữ các tệp đã chọn.",
+        "Nếu không mở được một số tệp được chia sẻ, Kaze sẽ thông báo cho bạn. Các tệp còn lại vẫn sẵn sàng để gửi."
+      ],
       "0.1.0-alpha.8": [
         "Trên điện thoại, nhấn biểu tượng thiết bị ở phía trên để xem thông tin mạng hoặc bật, tắt chế độ nhận.",
         "Trên mỗi thiết bị, mở phần chi tiết của thiết bị kia và bật “Đồng bộ bộ nhớ tạm”. Gửi văn bản hoặc tập tin được hỗ trợ từ “Bộ nhớ tạm”, sau đó dán trên thiết bị kia. Chỉ sao chép thì sẽ không có nội dung nào được gửi đi.",

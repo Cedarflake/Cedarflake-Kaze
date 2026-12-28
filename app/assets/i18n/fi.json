@@ -584,6 +584,12 @@
         "Jaa tiedostoja Android-sovelluksesta tai valitse ne Kazessa ja lähetä useaan laitteeseen.",
         "Kaze säilyttää alkuperäisen muokkausajan, kun sekä lähde että kohde tukevat sitä."
       ],
+      "0.1.0-beta.1": [
+        "Suosikkilaitteet näkyvät myös ilman yhteyttä. Tiedostot lähetetään vain valituille laitteille, jotka ovat verkossa.",
+        "Kun muodostat yhteyden IP-osoitteella, voit tarkistaa laitteen ja lisätä sen suosikkeihin valitsemalla tähden.",
+        "Vaihda vastaanottavaa laitetta napauttamalla puhelimessa tai tabletissa vastaanottajan vieressä olevaa nuolta. Tiedostovalintasi säilyy.",
+        "Jos Kaze ei voi avata osaa jaetuista tiedostoista, saat ilmoituksen. Muut tiedostot ovat valmiina lähetettäviksi."
+      ],
       "0.1.0-alpha.8": [
         "Napauta puhelimen yläreunan laitekuvaketta, kun haluat tarkistaa verkkotiedot tai ottaa vastaanoton käyttöön tai poistaa sen käytöstä.",
         "Avaa kummassakin laitteessa toisen laitteen tiedot ja ota Synkronoi leikepöytä käyttöön. Lähetä tekstiä tai tuettuja tiedostoja Leikepöytä-toiminnolla ja liitä sisältö toisessa laitteessa. Pelkkä kopiointi ei lähetä mitään.",

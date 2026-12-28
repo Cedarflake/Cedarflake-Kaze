@@ -584,6 +584,12 @@
         "Dela från en Android-app eller välj filer i Kaze och skicka dem till flera enheter.",
         "Kaze bevarar den ursprungliga ändringstiden när både källan och målet har stöd för det."
       ],
+      "0.1.0-beta.1": [
+        "Favoritenheter visas även när de är offline. Bara valda enheter som är online får filerna.",
+        "Välj stjärnan när du ansluter via en IP-adress för att kontrollera enheten och lägga till den bland favoriterna.",
+        "Tryck på pilen bredvid mottagaren på mobilen eller surfplattan för att byta enhet. Dina filer förblir valda.",
+        "Om några av de delade filerna inte går att öppna meddelar Kaze dig. Resten är fortfarande klara att skickas."
+      ],
       "0.1.0-alpha.8": [
         "Tryck på enhetsikonen högst upp på mobilen för att se nätverksuppgifter eller slå på och av mottagningen.",
         "Öppna uppgifterna om den andra enheten på båda enheterna och slå på ”Synkronisera urklipp”. Skicka text eller filer som stöds via ”Urklipp” och klistra sedan in innehållet på den andra enheten. Inget skickas när du bara kopierar.",

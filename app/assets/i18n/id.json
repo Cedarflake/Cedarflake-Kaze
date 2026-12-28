@@ -584,6 +584,12 @@
         "Bagikan dari aplikasi Android atau pilih berkas di Kaze, lalu kirim ke beberapa perangkat.",
         "Kaze mempertahankan waktu modifikasi asli jika lokasi asal dan tujuan mendukungnya."
       ],
+      "0.1.0-beta.1": [
+        "Perangkat favorit tetap terlihat saat offline. File hanya dikirim ke perangkat terpilih yang sedang online.",
+        "Saat menghubungkan lewat alamat IP, pilih ikon bintang untuk memeriksa perangkat dan menambahkannya ke favorit.",
+        "Di ponsel atau tablet, ketuk panah di samping penerima untuk berganti perangkat tanpa kehilangan pilihan file.",
+        "Jika sebagian file yang dibagikan tidak dapat dibuka, Kaze akan memberi tahu Anda. File lainnya tetap siap dikirim."
+      ],
       "0.1.0-alpha.8": [
         "Di ponsel, ketuk ikon perangkat di bagian atas untuk melihat detail jaringan atau mengaktifkan dan menonaktifkan penerimaan.",
         "Di setiap perangkat, buka detail perangkat lainnya dan aktifkan “Sinkronkan papan klip”. Kirim teks atau berkas yang didukung dari “Papan klip”, lalu tempelkan di perangkat lain. Menyalin saja tidak akan mengirim apa pun.",

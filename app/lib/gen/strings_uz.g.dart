@@ -965,6 +965,12 @@ class _Translations$changelogPage$uz extends Translations$changelogPage$en {
       'Android ilovasidan ulashing yoki Kaze’da fayl tanlab, bir nechta qurilmaga bir vaqtda yuboring.',
       'Manba va manzil qoʻllasa, Kaze faylning asl oʻzgartirilgan vaqtini saqlaydi.',
     ],
+    '0.1.0-beta.1': [
+      'Sevimli qurilmalar oflayn holatda ham koʻrinadi. Fayllar faqat tanlangan qurilmalarning onlayn boʻlganlariga yuboriladi.',
+      'IP manzil orqali ulanishda qurilmani tekshirish va sevimlilarga qoʻshish uchun yulduzchani tanlang.',
+      'Telefon yoki planshetda tanlangan fayllarni saqlagan holda qurilmani almashtirish uchun qabul qiluvchi yonidagi strelkani bosing.',
+      'Ulashilgan fayllarning ayrimlari ochilmasa, Kaze sizga xabar beradi. Qolgan fayllar yuborishga tayyor turadi.',
+    ],
     '0.1.0-alpha.8': [
       'Tarmoq tafsilotlarini koʻrish, qabulni yoqish yoki oʻchirish uchun telefon ekranining yuqorisidagi qurilma belgisiga teging.',
       'Har bir qurilmada ikkinchi qurilma tafsilotlarini ochib, bufer sinxronlashni yoqing. Matn yoki qoʻllab-quvvatlanadigan fayllarni buferdan yuborib, boshqa qurilmaga joylang. Nusxalashning oʻzi hech narsa yubormaydi.',

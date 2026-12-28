@@ -584,6 +584,12 @@
         "Magbahagi mula sa isang Android app o pumili ng mga file sa Kaze, saka ipadala sa ilang device.",
         "Pinapanatili ng Kaze ang orihinal na oras ng pagbabago ng file kung sinusuportahan ito ng pinagmulan at patutunguhan."
       ],
+      "0.1.0-beta.1": [
+        "Makikita pa rin ang mga paboritong device kahit offline. Sa mga napiling device, ang mga online lang ang makakatanggap ng mga file.",
+        "Kapag kumokonekta gamit ang IP address, piliin ang bituin para suriin ang device at idagdag ito sa mga paborito.",
+        "Sa telepono o tablet, i-tap ang arrow sa tabi ng tatanggap para magpalit ng device. Mananatiling napili ang mga file mo.",
+        "Aabisuhan ka ng Kaze kung may mga ibinahaging file na hindi mabuksan. Handa pa ring ipadala ang iba."
+      ],
       "0.1.0-alpha.8": [
         "Sa telepono, i-tap ang icon ng device sa itaas para makita ang mga detalye ng network o i-on o i-off ang pagtanggap.",
         "Sa bawat device, buksan ang mga detalye ng kabilang device at i-on ang “I-sync ang clipboard”. Magpadala ng teksto o mga suportadong file mula sa “Clipboard”, saka i-paste ang mga ito sa kabilang device. Walang maipapadala kung kokopyahin mo lang.",

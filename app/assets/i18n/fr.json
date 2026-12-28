@@ -584,6 +584,12 @@
         "Partagez des fichiers depuis une appli Android ou sélectionnez-les dans Kaze pour les envoyer à plusieurs appareils.",
         "Kaze conserve la date de modification d’origine lorsque la source et la destination le permettent."
       ],
+      "0.1.0-beta.1": [
+        "Les appareils favoris restent visibles hors ligne. Seuls les appareils sélectionnés et en ligne reçoivent les fichiers.",
+        "Lors de la connexion par adresse IP, sélectionnez l’étoile pour vérifier l’appareil et l’ajouter aux favoris.",
+        "Sur téléphone ou tablette, touchez la flèche à côté du destinataire pour changer d’appareil sans perdre la sélection de fichiers.",
+        "Si certains fichiers partagés ne peuvent pas être ouverts, Kaze vous prévient. Les autres restent prêts à être envoyés."
+      ],
       "0.1.0-alpha.8": [
         "Sur votre téléphone, touchez l’icône de l’appareil en haut de l’écran pour consulter les détails du réseau ou activer et désactiver la réception.",
         "Sur chaque appareil, ouvrez les détails de l’autre et activez « Synchroniser le presse-papiers ». Envoyez du texte ou des fichiers compatibles via « Presse-papiers », puis collez-les sur l’autre appareil. Une simple copie ne déclenche aucun envoi.",

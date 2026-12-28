@@ -584,6 +584,12 @@
         "Partilhe a partir de uma aplicação Android ou escolha ficheiros no Kaze e envie-os para vários dispositivos.",
         "O Kaze mantém a data e a hora da última modificação se a origem e o destino o permitirem."
       ],
+      "0.1.0-beta.1": [
+        "Os dispositivos favoritos continuam visíveis mesmo quando estão offline. Só os dispositivos selecionados que estiverem online recebem os ficheiros.",
+        "Ao estabelecer uma ligação por endereço IP, selecione a estrela para verificar o dispositivo e adicioná-lo aos favoritos.",
+        "No telemóvel ou tablet, toque na seta junto ao destinatário para mudar de dispositivo sem perder a seleção de ficheiros.",
+        "Se não conseguir abrir alguns ficheiros partilhados, o Kaze avisa e mantém os restantes prontos a enviar."
+      ],
       "0.1.0-alpha.8": [
         "No telemóvel, toque no ícone do dispositivo na parte superior para consultar os detalhes da rede ou ativar e desativar a receção.",
         "Em cada dispositivo, abra os detalhes do outro e ative «Sincronizar área de transferência». Envie texto ou ficheiros compatíveis a partir da «Área de transferência» e cole o conteúdo no outro dispositivo. Copiar, por si só, não envia nada.",

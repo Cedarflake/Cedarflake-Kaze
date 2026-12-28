@@ -978,6 +978,12 @@ class _Translations$changelogPage$pl extends Translations$changelogPage$en {
       'Udostępnij zawartość z aplikacji na Androidzie lub wybierz pliki w Kaze i wyślij je na kilka urządzeń.',
       'Kaze zachowuje oryginalną datę i godzinę modyfikacji pliku, jeśli pozwalają na to źródło i miejsce docelowe.',
     ],
+    '0.1.0-beta.1': [
+      'Ulubione urządzenia są widoczne również w trybie offline. Pliki otrzymają tylko wybrane urządzenia, które są online.',
+      'Podczas łączenia przez adres IP wybierz gwiazdkę, aby sprawdzić urządzenie i dodać je do ulubionych.',
+      'Na telefonie lub tablecie dotknij strzałki obok odbiorcy, aby zmienić urządzenie bez utraty zaznaczenia plików.',
+      'Jeśli nie uda się otworzyć niektórych udostępnionych plików, Kaze Cię o tym powiadomi. Pozostałe pliki będą gotowe do wysłania.',
+    ],
     '0.1.0-alpha.8': [
       'Na telefonie dotknij ikony urządzenia u góry ekranu, aby zobaczyć szczegóły sieci lub włączyć albo wyłączyć odbieranie.',
       'Na każdym urządzeniu otwórz szczegóły drugiego i włącz „Synchronizuj schowek”. Wyślij tekst lub obsługiwane pliki za pomocą opcji „Schowek”, a następnie wklej je na drugim urządzeniu. Samo kopiowanie niczego nie wysyła.',

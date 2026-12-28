@@ -967,6 +967,12 @@ class _Translations$changelogPage$et extends Translations$changelogPage$en {
       'Jaga faile Androidi rakendusest või vali need Kazes ja saada korraga mitmesse seadmesse.',
       'Kaze säilitab algse muutmisaja, kui nii lähte- kui ka sihtkoht seda toetavad.',
     ],
+    '0.1.0-beta.1': [
+      'Lemmikseadmed on näha ka siis, kui need pole võrgus. Failid saadetakse ainult valitud seadmetele, mis on võrgus.',
+      'IP-aadressi kaudu ühenduse loomisel vali tärn, et seadet kontrollida ja see lemmikutesse lisada.',
+      'Puuduta telefonis või tahvelarvutis saaja kõrval olevat noolt, et vahetada seadet. Failid jäävad valituks.',
+      'Kui Kaze ei saa mõnda jagatud faili avada, annab ta sellest teada. Ülejäänud failid on saatmiseks valmis.',
+    ],
     '0.1.0-alpha.8': [
       'Puuduta telefonis ülaservas olevat seadmeikooni, et vaadata võrguandmeid või lülitada vastuvõtt sisse või välja.',
       'Ava mõlemas seadmes teise seadme andmed ja lülita sisse „Sünkrooni lõikelaud“. Saada tekst või toetatud failid valiku „Lõikelaud“ kaudu ja kleebi need teises seadmes. Ainult kopeerides ei saadeta midagi.',

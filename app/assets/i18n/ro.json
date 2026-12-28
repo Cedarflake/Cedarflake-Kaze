@@ -589,6 +589,12 @@
         "Partajează conținut dintr-o aplicație Android sau alege fișiere în Kaze și trimite-le pe mai multe dispozitive.",
         "Kaze păstrează data și ora inițiale ale modificării fișierului dacă sursa și destinația permit acest lucru."
       ],
+      "0.1.0-beta.1": [
+        "Dispozitivele favorite rămân vizibile și când sunt offline. Fișierele sunt trimise doar către dispozitivele selectate care sunt online.",
+        "Când te conectezi prin adresa IP, selectează steaua pentru a verifica dispozitivul și a-l adăuga la favorite.",
+        "Pe telefon sau tabletă, atinge săgeata de lângă destinatar pentru a schimba dispozitivul fără a pierde selecția de fișiere.",
+        "Dacă unele fișiere partajate nu pot fi deschise, Kaze te anunță. Celelalte rămân pregătite pentru trimitere."
+      ],
       "0.1.0-alpha.8": [
         "Pe telefon, atinge pictograma dispozitivului din partea de sus pentru a vedea detaliile rețelei sau pentru a activa ori dezactiva primirea.",
         "Pe fiecare dispozitiv, deschide detaliile celuilalt și activează „Sincronizează clipboardul”. Trimite text sau fișiere acceptate prin „Clipboard”, apoi lipește-le pe celălalt dispozitiv. Simpla copiere nu trimite nimic.",

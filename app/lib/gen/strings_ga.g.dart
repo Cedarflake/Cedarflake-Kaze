@@ -986,6 +986,12 @@ class _Translations$changelogPage$ga extends Translations$changelogPage$en {
       'Comhroinn ó aip Android nó roghnaigh comhaid in Kaze agus seol chuig roinnt gléasanna iad.',
       'Coinníonn Kaze am an athraithe bhunaidh ar an gcomhad má thacaíonn an fhoinse agus an ceann scríbe leis.',
     ],
+    '0.1.0-beta.1': [
+      'Bíonn na gléasanna is ansa leat le feiceáil fiú agus iad as líne. Ní fhaigheann ach na gléasanna roghnaithe atá ar líne na comhaid.',
+      'Agus tú ag ceangal le seoladh IP, roghnaigh an réalta chun an gléas a sheiceáil agus a chur le do rogha gléasanna.',
+      'Ar fhón nó ar tháibléad, tapáil an tsaighead in aice leis an bhfaighteoir chun gléas a athrú gan do rogha comhad a chailleadh.',
+      'Mura féidir le Kaze cuid de na comhaid chomhroinnte a oscailt, cuirfidh sé ar an eolas thú. Beidh an chuid eile réidh le seoladh.',
+    ],
     '0.1.0-alpha.8': [
       'Ar do ghuthán, tapáil deilbhín an ghléis ag barr an scáileáin chun sonraí an líonra a fheiceáil nó glacadh comhad a chur ar siúl nó a mhúchadh.',
       'Ar an dá ghléas, oscail sonraí an ghléis eile agus cuir “Sioncronaigh an ghearrthaisce” ar siúl. Seol téacs nó comhaid a dtacaítear leo ó “Gearrthaisce”, ansin greamaigh ar an ngléas eile iad. Ní sheoltar rud ar bith nuair nach ndéanann tú ach é a chóipeáil.',

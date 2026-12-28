@@ -967,6 +967,12 @@ class _Translations$changelogPage$en_IN extends Translations$changelogPage$en {
       'Share from an Android app or select files in Kaze and send them to several devices.',
       'Kaze preserves the original modification time when the source and destination support it.',
     ],
+    '0.1.0-beta.1': [
+      'Favourite devices stay visible when offline. Kaze sends files only to the selected devices that are online.',
+      'When connecting by IP address, select the star to review the device and add it to your favourites.',
+      'On a phone or tablet, tap the arrow next to the recipient to change devices without losing your file selection.',
+      'If Kaze can’t open some shared files, it warns you and keeps the rest ready to send.',
+    ],
     '0.1.0-alpha.8': [
       'On your phone, tap the device icon at the top to see your network details or turn receiving on or off.',
       'On each device, open the other device’s details and turn on Sync clipboard. Send text or supported files from Clipboard, then paste on the other device. Copying alone never sends anything.',

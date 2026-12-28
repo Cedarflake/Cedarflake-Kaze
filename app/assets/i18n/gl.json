@@ -584,6 +584,12 @@
         "Comparte desde unha aplicación de Android ou selecciona ficheiros en Kaze e envíaos a varios dispositivos.",
         "Kaze conserva a data e a hora de modificación orixinais se a orixe e o destino o permiten."
       ],
+      "0.1.0-beta.1": [
+        "Os dispositivos favoritos seguen visibles aínda que estean sen conexión. Só reciben ficheiros os dispositivos seleccionados que están conectados.",
+        "Ao conectar por enderezo IP, selecciona a estrela para comprobar o dispositivo e engadilo aos favoritos.",
+        "No móbil ou na tableta, toca a frecha a carón do destinatario para cambiar de dispositivo sen perder a selección de ficheiros.",
+        "Se Kaze non pode abrir algúns ficheiros compartidos, avísate e deixa os demais listos para enviar."
+      ],
       "0.1.0-alpha.8": [
         "No móbil, toca a icona do dispositivo na parte superior para consultar os datos da rede ou activar e desactivar a recepción.",
         "En cada dispositivo, abre os detalles do outro e activa «Sincronizar o portapapeis». Envía texto ou ficheiros compatibles desde «Portapapeis» e pega o contido no outro dispositivo. Copiar algo non o envía.",

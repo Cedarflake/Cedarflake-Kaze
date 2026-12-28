@@ -970,6 +970,12 @@ class Translations$changelogPage$pt_BR extends Translations$changelogPage$en {
       'Compartilhe de um aplicativo Android ou selecione arquivos no Kaze e envie para vários dispositivos.',
       'O Kaze mantém a data e a hora da última modificação se a origem e o destino permitirem.',
     ],
+    '0.1.0-beta.1': [
+      'Os dispositivos favoritos continuam visíveis mesmo offline. Só os dispositivos selecionados que estiverem online receberão os arquivos.',
+      'Ao se conectar por endereço IP, selecione a estrela para conferir o dispositivo e adicioná-lo aos favoritos.',
+      'No celular ou tablet, toque na seta ao lado do destinatário para trocar de dispositivo sem perder a seleção de arquivos.',
+      'Se não conseguir abrir alguns arquivos compartilhados, o Kaze avisa e mantém os demais prontos para envio.',
+    ],
     '0.1.0-alpha.8': [
       'No celular, toque no ícone do dispositivo na parte superior para ver os dados da rede ou ativar e desativar o recebimento.',
       'Em cada dispositivo, abra os detalhes do outro e ative “Sincronizar área de transferência”. Envie texto ou arquivos compatíveis pela “Área de transferência” e cole no outro dispositivo. Só copiar não envia nada.',

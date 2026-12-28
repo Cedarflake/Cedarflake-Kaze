@@ -969,6 +969,12 @@ class _Translations$changelogPage$eu extends Translations$changelogPage$en {
       'Partekatu Android aplikazio batetik edo hautatu fitxategiak Kazen, eta bidali hainbat gailutara.',
       'Kazek fitxategiaren jatorrizko aldaketa-data eta -ordua gordetzen ditu jatorriak eta helburuak horretarako aukera ematen badute.',
     ],
+    '0.1.0-beta.1': [
+      'Gailu gogokoak ikusgai geratzen dira konexiorik gabe ere. Hautatutako gailuetatik, konektatuta daudenek soilik jasoko dituzte fitxategiak.',
+      'IP helbide bidez konektatzean, hautatu izarra gailua egiaztatu eta gogokoetara gehitzeko.',
+      'Telefonoan edo tabletan, sakatu hartzailearen ondoko gezia gailuz aldatzeko, fitxategien hautapena galdu gabe.',
+      'Kaze-k ezin baditu partekatutako fitxategi batzuk ireki, abisatu egingo dizu. Gainerakoak bidaltzeko prest izango dituzu.',
+    ],
     '0.1.0-alpha.8': [
       'Mugikorrean, sakatu goiko gailuaren ikonoa sarearen xehetasunak ikusteko edo harrera gaitzeko zein desgaitzeko.',
       'Gailu bakoitzean, ireki bestearen xehetasunak eta gaitu «Sinkronizatu arbela». Bidali testua edo fitxategi bateragarriak «Arbela» aukeratik, eta itsatsi beste gailuan. Kopiatze hutsak ez du ezer bidaltzen.',
