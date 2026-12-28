@@ -455,7 +455,9 @@ class _TransferMonitorState extends State<TransferMonitor> {
   @override
   Widget build(BuildContext context) {
     final incoming = workspaceReceiveSession(context);
-    final outgoing = context.watch(sendProvider).values.where((s) => !s.background);
+    // Multi-send owns its own completion, but each active upload still
+    // contributes to native progress and keeps the device awake.
+    final outgoing = context.watch(sendProvider).values.where((s) => !s.background || s.status == SessionStatus.sending);
     final sessions = <String, SessionState>{
       ?incoming?.sessionId: ?incoming,
       for (final s in outgoing) s.sessionId: s,

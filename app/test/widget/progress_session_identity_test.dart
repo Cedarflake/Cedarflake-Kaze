@@ -30,6 +30,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:refena_flutter/addons.dart';
 import 'package:refena_flutter/refena_flutter.dart';
 import 'package:routerino/routerino.dart';
+import 'package:wakelock_plus/wakelock_plus.dart';
 
 import '../mocks.mocks.dart';
 
@@ -67,6 +68,13 @@ SendSessionState _outgoing(String id, {SessionStatus status = SessionStatus.send
     endTime: null,
     sendingTasks: [],
   );
+}
+
+class _ScreenLock extends Fake implements WakelockPlusWindowsPlugin {
+  final changes = <bool>[];
+
+  @override
+  Future<void> toggle({required bool enable}) async => changes.add(enable);
 }
 
 class _Settings extends Fake implements SettingsState {
@@ -206,6 +214,40 @@ Future<RefenaContainer> _mount(
 }
 
 void main() {
+  testWidgets('multi-send keeps the screen awake until the last upload ends without closing background results', (tester) async {
+    final original = wakelockPlusPlatformInstance;
+    final lock = _ScreenLock();
+    wakelockPlusPlatformInstance = lock;
+    addTearDown(() => wakelockPlusPlatformInstance = original);
+    final sender = _Sender({});
+    final ref = await _mount(tester, _Server(null), sender, 'A', ProgressDirection.outgoing, openInitial: false, autoFinish: true);
+    debugDefaultTargetPlatformOverride = TargetPlatform.linux;
+    await tester.pumpWidget(
+      RefenaScope.withContainer(
+        container: ref,
+        ownsContainer: false,
+        child: const TransferMonitor(child: SizedBox.shrink()),
+      ),
+    );
+    final first = _outgoing('A').copyWith(background: true);
+    final second = _outgoing('B').copyWith(background: true);
+    sender.show(first.copyWith(status: SessionStatus.waiting));
+    await tester.pump();
+    expect(lock.changes, isEmpty);
+    sender.show(first);
+    sender.show(second);
+    await tester.pump();
+    expect(lock.changes, [true]);
+    sender.show(first.copyWith(status: SessionStatus.finished));
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 4));
+    expect(lock.changes, [true]);
+    expect(sender.closed, isEmpty);
+    sender.show(second.copyWith(status: SessionStatus.canceledByReceiver));
+    await tester.pump();
+    expect(lock.changes, [true, false]);
+  });
+
   testWidgets('workspace receive estimates expire three seconds after actual growth without rebuilding the list', (tester) async {
     const id = 'incoming-A';
     const file = 'incoming-file';
