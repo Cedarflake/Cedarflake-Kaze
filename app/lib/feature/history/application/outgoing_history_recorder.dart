@@ -50,7 +50,7 @@ class OutgoingHistoryRecorder {
     final lastCaptured = batch.lastCaptured;
     if (lastCaptured != null && !timestamp.isAfter(lastCaptured)) {
       final pending = _pending[batch];
-      if (pending != null && pending.timestamp == timestamp) await _write(pending);
+      if (pending != null && pending.timestamp == timestamp) await _writeAndRecover(pending);
       return;
     }
     final progress = _progress();
@@ -94,8 +94,14 @@ class OutgoingHistoryRecorder {
     final old = _pending[batch];
     _pending[batch] = receipt;
     if (old != null && old._writing == null) batch.release();
+    await _writeAndRecover(receipt);
+  }
+
+  // The first successful write after an outage may be a repeat of the
+  // latest terminal event. Resume the backlog from either entry point.
+  Future<void> _writeAndRecover(OutgoingHistoryWrite receipt) async {
     await _write(receipt);
-    if (_pending.isNotEmpty && !_pending.containsKey(batch)) await retryPending();
+    if (_pending.isNotEmpty && !_pending.containsKey(receipt.batch)) await retryPending();
   }
 
   Set<String> get pendingBatches {

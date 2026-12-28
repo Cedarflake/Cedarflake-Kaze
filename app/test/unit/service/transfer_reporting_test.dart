@@ -279,48 +279,61 @@ void main() {
     verify(persistence.setReceiveHistory(any)).called(1);
   });
 
-  test('exhausted terminal history retains immutable statuses after retirement and replays the exact batch on recovery', () async {
-    final persistence = MockPersistenceService();
-    when(persistence.getReceiveHistory()).thenReturn([]);
-    when(persistence.isSaveToHistory()).thenReturn(true);
-    var attempts = 0;
-    when(persistence.setReceiveHistory(any)).thenAnswer((_) async {
-      attempts++;
-      throw StateError('synthetic history unavailable');
-    });
-    final ref = RefenaContainer(overrides: [persistenceProvider.overrideWithValue(persistence)]);
-    addTearDown(ref.disposeContainer);
-    final recorder = ref.read(outgoingHistoryProvider);
-    final session = sendSession({'a': sending(file('a', 3)), 'b': sending(file('b', 10))}, status: SessionStatus.canceledByReceiver);
-    final progress = ref.read(fileTransferProvider);
-    progress.setStatus(sessionId: session.sessionId, fileId: 'a', status: FileStatus.finished);
-    progress.setStatus(sessionId: session.sessionId, fileId: 'b', status: FileStatus.canceled);
-    final batch = recorder.open(session.sessionId);
-    final writing = recorder.record(batch, session);
-    batch.retire();
-    expect(recorder.ledger.length, 1);
-    progress.removeSession(session.sessionId);
-    await writing;
-    expect(attempts, 3);
-    expect(ref.read(receiveHistoryProvider), isEmpty);
-    expect(recorder.pendingBatches, {session.sessionId});
-    when(persistence.setReceiveHistory(any)).thenAnswer((_) async {});
-    final next = sendSession({'c': sending(file('c', 1))}, status: SessionStatus.finished).copyWith(sessionId: 'later', endTime: 300);
-    progress.setStatus(sessionId: next.sessionId, fileId: 'c', status: FileStatus.finished);
-    final later = recorder.open(next.sessionId);
-    await recorder.record(later, next);
-    later.retire();
-    expect(recorder.ledger.length, 0);
-    final history = ref.read(receiveHistoryProvider);
-    expect(history.first.batchId, 'later');
-    expect(history, hasLength(3));
-    final entries = history.skip(1);
-    expect(entries.map((entry) => entry.batchId).toSet(), {session.sessionId});
-    expect(entries.singleWhere((entry) => entry.id == 'a').outgoingFileStatus, 'finished');
-    expect(entries.singleWhere((entry) => entry.id == 'b').outgoingFileStatus, 'canceled');
-    expect(recorder.pendingBatches, isEmpty);
-    expect(ref.read(currentReceiveBatchProvider), isEmpty);
-  });
+  for (final repeat in [false, true]) {
+    test(
+      repeat
+          ? 'retrying the latest terminal receipt also recovers older retired batches'
+          : 'exhausted terminal history retains immutable statuses after retirement and replays the exact batch on recovery',
+      () async {
+        final persistence = MockPersistenceService();
+        when(persistence.getReceiveHistory()).thenReturn([]);
+        when(persistence.isSaveToHistory()).thenReturn(true);
+        var attempts = 0;
+        when(persistence.setReceiveHistory(any)).thenAnswer((_) async {
+          attempts++;
+          throw StateError('synthetic history unavailable');
+        });
+        final ref = RefenaContainer(overrides: [persistenceProvider.overrideWithValue(persistence)]);
+        addTearDown(ref.disposeContainer);
+        final recorder = ref.read(outgoingHistoryProvider);
+        final session = sendSession({'a': sending(file('a', 3)), 'b': sending(file('b', 10))}, status: SessionStatus.canceledByReceiver);
+        final progress = ref.read(fileTransferProvider);
+        progress.setStatus(sessionId: session.sessionId, fileId: 'a', status: FileStatus.finished);
+        progress.setStatus(sessionId: session.sessionId, fileId: 'b', status: FileStatus.canceled);
+        final batch = recorder.open(session.sessionId);
+        final writing = recorder.record(batch, session);
+        batch.retire();
+        expect(recorder.ledger.length, 1);
+        progress.removeSession(session.sessionId);
+        await writing;
+        expect(attempts, 3);
+        expect(ref.read(receiveHistoryProvider), isEmpty);
+        expect(recorder.pendingBatches, {session.sessionId});
+        final next = sendSession({'c': sending(file('c', 1))}, status: SessionStatus.finished).copyWith(sessionId: 'later', endTime: 300);
+        progress.setStatus(sessionId: next.sessionId, fileId: 'c', status: FileStatus.finished);
+        final later = recorder.open(next.sessionId);
+        if (repeat) {
+          await recorder.record(later, next);
+          expect(recorder.pendingBatches, {session.sessionId, next.sessionId});
+          progress.removeSession(next.sessionId);
+        }
+        when(persistence.setReceiveHistory(any)).thenAnswer((_) async {});
+        await recorder.record(later, next);
+        later.retire();
+        expect(recorder.ledger.length, 0);
+        final history = ref.read(receiveHistoryProvider);
+        expect(history.first.batchId, 'later');
+        expect(history.first.outgoingFileStatus, 'finished');
+        expect(history, hasLength(3));
+        final entries = history.skip(1);
+        expect(entries.map((entry) => entry.batchId).toSet(), {session.sessionId});
+        expect(entries.singleWhere((entry) => entry.id == 'a').outgoingFileStatus, 'finished');
+        expect(entries.singleWhere((entry) => entry.id == 'b').outgoingFileStatus, 'canceled');
+        expect(recorder.pendingBatches, isEmpty);
+        expect(ref.read(currentReceiveBatchProvider), isEmpty);
+      },
+    );
+  }
   test('a prolonged history outage retains only the newest recoverable batches and pauses after another failure', () async {
     final ref = RefenaContainer();
     addTearDown(ref.disposeContainer);
