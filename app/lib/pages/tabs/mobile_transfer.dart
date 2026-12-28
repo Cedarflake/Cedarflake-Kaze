@@ -1,10 +1,10 @@
 import 'dart:async';
 import 'dart:math' as math;
 
+import 'package:localsend_app/feature/selection/domain/recipient_selection.dart';
 import 'package:localsend_app/feature/workspace/share_transfer_coordinator.dart';
 import 'package:localsend_app/gen/strings.g.dart';
 import 'package:localsend_app/model/cross_file.dart';
-import 'package:localsend_app/model/recipient_selection.dart';
 import 'package:localsend_app/model/state/send/send_session_state.dart';
 import 'package:localsend_app/pages/device_details_page.dart';
 import 'package:localsend_app/pages/home_page.dart';
@@ -143,7 +143,7 @@ class _MobileDevicesPageState extends State<MobileDevicesPage> {
     final device = await _deviceAction(context, action);
     if (!mounted || device == null || _busy || context.read(homePageControllerProvider).sharedFiles != null) return;
     context.redux(nearbyDevicesProvider).dispatch(RegisterDeviceAction(device));
-    if (mounted && !_busy && context.read(homePageControllerProvider).sharedFiles == null) _targets.select(device);
+    if (mounted && !_busy && context.read(homePageControllerProvider).sharedFiles == null) _targets.value = _targets.value.select(device);
   }
 
   Future<void> _openPicker() async {
@@ -191,12 +191,12 @@ class _MobileDevicesPageState extends State<MobileDevicesPage> {
     final files = context.read(sendTabVmProvider).selectedFiles;
     if (_busy || files.isEmpty) return;
     if (!_targets.syncLive(context.read(desktopRecipientProvider), context.read(sendTabVmProvider).nearbyDevices)) return;
-    if (_targets.value.isEmpty) {
+    if (_targets.value.devices.isEmpty) {
       final picked = await chooseRecipients(context, files: files, scanButton: widget.scanButton);
       if (!mounted || picked == null || _busy || !identical(context.read(sendTabVmProvider).selectedFiles, files)) return;
-      _targets.value = picked;
+      _targets.value = RecipientDraft.selected(picked);
     }
-    final targets = _targets.value;
+    final targets = _targets.value.devices;
     setState(() => _busy = true);
     try {
       if (targets.length == 1) {

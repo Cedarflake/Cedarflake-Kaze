@@ -64,7 +64,8 @@ class _ContentSheet extends StatelessWidget {
     final theme = Theme.of(context);
     return ValueListenableBuilder(
       valueListenable: targets,
-      builder: (context, selected, _) {
+      builder: (context, draft, _) {
+        final selected = draft.devices;
         final directed = selected.isNotEmpty;
         final heading = directed ? sendLabel(vm, selected) : labels.chooseContent;
         return Column(
@@ -83,7 +84,7 @@ class _ContentSheet extends StatelessWidget {
                             onPressed: () async {
                               final choice = await TransferSteps.open<RecipientSelection>(context, _ChooseRecipients(initial: selected));
                               if (!context.mounted || choice == null || !TransferSteps.isCurrent(context)) return;
-                              targets.value = choice.resolve(context.read(sendTabVmProvider).nearbyDevices);
+                              targets.value = RecipientDraft.selected(choice.resolve(context.read(sendTabVmProvider).nearbyDevices));
                             },
                             label: Text(
                               heading,

@@ -65,7 +65,7 @@ class _SharePanelState extends State<_SharePanel> {
     if (_failed) setState(() => _failed = false);
     final result = await _attempt.send(
       files,
-      _targets.value,
+      _targets.value.devices,
       android: Theme.of(context).platform == TargetPlatform.android,
       presentationActive: () => mounted,
     );

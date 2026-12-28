@@ -2,7 +2,6 @@ import 'dart:math' as math;
 
 import 'package:localsend_app/feature/transfer/application/outgoing_sessions.dart';
 import 'package:localsend_app/model/cross_file.dart';
-import 'package:localsend_app/model/recipient_selection.dart';
 import 'package:localsend_isolates/model/device.dart';
 
 /// Application owns the bounded fan-out, immutable source snapshot and
@@ -27,13 +26,13 @@ class SendBatchWorkflow {
     final delivered = <String>{};
     // Later recipients can wait behind the first four transfers. A setting
     // change must not silently turn a queued ordinary send into a sync.
-    final pending = [for (final target in targets) (device: target, sync: sender.syncsClipboard(target, snapshot))].iterator;
+    final pending = [for (final target in targets) PendingRecipient(target, sender, snapshot)].iterator;
     var unavailable = false;
     Future<void> sendNext() async {
       while (pending.moveNext()) {
         // Discovery may change during Android handoff or while waiting for a slot.
-        final target = RecipientSelection.fromDevices([pending.current.device]).resolve(_liveDevices()).singleOrNull;
-        if (target == null || pending.current.sync != sender.syncsClipboard(target, snapshot)) {
+        final target = pending.current.resolve(_liveDevices(), sender, snapshot);
+        if (target == null) {
           unavailable = true;
           continue;
         }
