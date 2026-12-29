@@ -45,7 +45,10 @@ class _TrayWatcherState extends State<TrayWatcher> with TrayListener {
 
   @override
   void onTrayIconRightMouseDown() async {
-    await trayManager.popUpContextMenu();
+    // Win32 only dismisses a tray menu on outside clicks when its owner
+    // is foreground. This does not show a hidden window.
+    // ignore: deprecated_member_use
+    await trayManager.popUpContextMenu(bringAppToFront: checkPlatform([TargetPlatform.windows]));
   }
 
   @override
